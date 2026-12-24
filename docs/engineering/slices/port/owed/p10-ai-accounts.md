@@ -16,4 +16,5 @@
 ## Must act
 
 - `slice/ai-accounts` `OwnAi`, `saveOwnAi`, `ListedPlan`, `Chosen` -> none: nobody saves an AI of a team's own yet, no package reads a plan's door, and a step's door is handed on whole.
+- `slice/ai-accounts` `AiAccountsStart` (its comment alone: the secrets hold is bound with both purposes, not one) -> none: `app/plane` binds both.
 - `fleet/agent` `AiAsked`, `OwnDoor` -> none: a door is taken as `slice/ai-accounts` answers it.

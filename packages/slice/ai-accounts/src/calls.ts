@@ -108,6 +108,7 @@ function stillServes(
   if (account.stop !== null) return refuse("account_stopped");
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
   const isByLoan = isLentFor(account, held);
+  // The upkeep takes a purged project's name out of the step, and the loan went with the project.
   if (isByLoan && (held.project === null || loanTo(state, account, held.project) === null))
     return refuse("account_absent");
   const view = catalog.ai(held.ai);

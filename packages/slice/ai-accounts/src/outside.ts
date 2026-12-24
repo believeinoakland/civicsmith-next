@@ -234,8 +234,9 @@ async function endPresented(
     return way === "program_key" ? { ...ended, atProvider: "may_stay" } : ended;
   }
   if (connectionName !== null && connectionName !== but) return undo(state, connectionName);
-  // A key taken out of the store is good with its provider until its owner withdraws it there.
+  // A key taken out of the store, or in one of its owner's own, is good with its provider until they withdraw it there.
   if (place !== null) return { gone: await emptyPlace(state, place), atProvider: "may_stay" };
+  if (way === "reference") return { gone: true, atProvider: "may_stay" };
   return { gone: true, atProvider: "nothing" };
 }
 
@@ -284,11 +285,12 @@ export function straySecrets(state: AiState): readonly { readonly secret: Sealed
 export const endConnection = (state: AiState, name: ConnectionName): Promise<Ended> => undo(state, name);
 
 /** Ends the sign-in a stray secret opens, and destroys it; one sealed for loans, whose sign-in serves its owner still,
- *  or kept for a purpose this package no longer has, as a provider's token was, is only destroyed. */
+ *  or kept for a purpose this package no longer has, as a provider's token was, is only destroyed. One sealed for an
+ *  account lent again since it was found stray is that loan's, and stays. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 export async function endSecret(state: AiState, ctx: CallContext, { id, purpose }: SealedSecret): Promise<void> {
   if (purpose === AI_PROGRAM_SIGN_IN_PURPOSE.name) await endInProgram(state, ctx, id);
-  else destroyForLoans(state, ctx, id);
+  else if (straySecrets(state).some(({ secret }) => secret.id === id)) destroyForLoans(state, ctx, id);
 }
 
 /** Destroys what was sealed for an account's loans, which has none any more. */

@@ -385,6 +385,69 @@ export const Cases = casesObject({
     assert.deepEqual([w.sealed(), w.programs.signIns.size], [[], 0]);
   },
 
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  "an account lent again while the upkeep clears up after its last loan keeps what is sealed for the new one": async (
+    state,
+  ) => {
+    const { w, ann, bob, project, account, lend } = await lent(state, calls(9), KEY_IN_PROGRAM);
+    // A sign-in never finished, which the upkeep ends first.
+    const seat = { owner: OWN, plan: SEAT, name: "A seat" };
+    const begun = { for: seat, way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS } as const;
+    await w.done(w.fay, beginSignIn, begun);
+    await keyInProgram(w, bob, account);
+    value(await lend());
+    const yard = await w.project(ann, "The Yard");
+    await w.join(yard, ann, "bob", bob);
+    await w.done(ann, removeParticipant, { project, member: actor("bob"), comment: null });
+    await w.later(DAY);
+    const [anns, bobs] = [await w.signedIn("ann"), await w.signedIn("bob")];
+    let again = 0;
+    w.programs.does.meanwhile = async () => {
+      again += 1;
+      value(await lend({ project: yard }, bobs));
+    };
+    await w.fire();
+    assert.equal(again, 1);
+    const { hold } = value(await w.choose(anns, w.asked("ann", { project: yard })));
+    value(await w.seam.credential(await w.admit(anns), hold, true));
+  },
+
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  "a new key leaves the loans standing while the list held cannot be read of the account's plan": async (state) => {
+    const { w, bob, account, lend, ask } = await lent(state);
+    value(await lend());
+    const { account: waiting } = await w.done(bob, reconnectAccount, {
+      ...{ account, password: PASSWORD, given: { way: "key_at_gateway" }, limitsTold: [] },
+    });
+    w.keys.set(waiting.keyDue as string, "new");
+    const takes = async (list: object) => {
+      w.published.list = await w.key.sign(list);
+      await w.later(DAY);
+      await w.fire();
+    };
+    await takes({ ...withPlan(KEYS, { kind: "barter" as never }), number: 2 });
+    await w.done(await w.signedIn("bob"), confirmKeyEntered, { account });
+    await takes({ ...listOf(), number: 3 });
+    assert.equal(value(await ask(await w.signedIn("cyd"), "cyd")).account, account);
+  },
+
+  // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+  // canon:g9d4dd — A member's own subscription serves only that member
+  "a teammate's step presents nothing more once the project it was lent to is purged, its name gone from the step too":
+    async (state) => {
+      const { w, project, lend, ask } = await lent(state);
+      value(await lend());
+      await w.later(DAY);
+      const cyd = await w.signedIn("cyd");
+      const { hold } = value(await ask(cyd, "cyd"));
+      value(await w.seam.credential(await w.admit(cyd), hold, true));
+      await w.purge(project);
+      await w.fire();
+      assert.ok(!w.everything().includes(project));
+      for (const by of [cyd, w.scheduler])
+        refusedWith(await w.seam.credential(await w.admit(by), hold, true), "account_absent");
+    },
+
   "a key in a program is lent only where it can be sealed for others and what opens it still does": async (state) => {
     const { w, bob, account, project } = await lent(state, calls(9), KEY_IN_PROGRAM);
     await keyInProgram(w, bob, account);

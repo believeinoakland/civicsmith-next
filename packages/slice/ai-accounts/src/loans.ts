@@ -69,11 +69,9 @@ export const loanAmounts = (state: AiState, account: C.AiAccountId, besides: str
 export const isLent = (state: AiState, account: C.AiAccountId): boolean =>
   state.row(sql`SELECT 1 AS held FROM ${LOAN} WHERE account = ${account} LIMIT 1`) !== null;
 
-/** Whether a member's own account would serve this work as one lent, and so by the loan's limit. */
-export const isLentFor = (
-  { owner }: Account,
-  { member, project }: { readonly member: Actor | null; readonly project: ProjectId | null },
-): boolean => owner.kind === "member" && member !== null && project !== null && owner.member !== member;
+/** Whether a member's own account could serve this member's work only as one lent, and so by a loan's limit. */
+export const isLentFor = ({ owner }: Account, { member }: { readonly member: Actor | null }): boolean =>
+  owner.kind === "member" && member !== null && owner.member !== member;
 
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
 export async function lendAccount(
@@ -211,7 +209,7 @@ export function endLeftLoans(state: AiState, by: Actor): void {
 }
 
 /** Ends every loan of an account that may be lent no more, as it is connected another way or its plan changes, and says
- *  so in its owner's history. */
+ *  so in its owner's history. A plan whose kind the list held does not say (`undefined`) ends none by itself. */
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
 // canon:g9d4dd — A member's own subscription serves only that member
 export function endUnlendable(
@@ -222,7 +220,7 @@ export function endUnlendable(
   way: C.ConnectWay,
   by: Actor,
 ): void {
-  if (isApi(kind, way)) return;
+  if (isApi(kind ?? "pay_per_use", way)) return;
   for (const { project } of state.rows(sql`SELECT project FROM ${LOAN} WHERE account = ${account} ORDER BY project`)) {
     dropLoan(put, account, String(project));
     putChange(state, put, owner, by, "loan_ended", account, null);

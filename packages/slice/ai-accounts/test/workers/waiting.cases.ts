@@ -10,11 +10,13 @@ import {
   aiAttention,
   aiUse,
   answerExploring,
+  confirmKeyEntered,
   type Exploring,
   type KeyPlace,
   markAttentionSeen,
   myAi,
   type OwnerGiven,
+  reconnectAccount,
   setExploring,
   setLimits,
   switchRetests,
@@ -27,6 +29,7 @@ import {
   HOUR,
   MINUTE,
   OTHER_QUESTION,
+  PASSWORD,
   QUESTION,
   refusedWith,
   value,
@@ -274,6 +277,31 @@ export const Cases = casesObject({
       assert.deepEqual([held?.account, held?.connection, held?.place], [account, "refused", null]);
       assert.equal((await seen(w, back))[0]?.about, "reconnect");
     },
+
+  // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+  "a member who came back has the key they are entering waited for, and what they gave before they left goes": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const ann = await w.member("ann");
+    const { account } = await w.account(ann, OWN);
+    const atGateway = { way: "key_at_gateway" } as const;
+    const unfinished = await w.account(ann, OWN, { given: atGateway, on: false });
+    w.keys.set(unfinished.keyDue as KeyPlace, "entered before");
+    await w.leave("ann");
+    await w.done(w.fay, reactivateMember, { member: actor("ann"), reason: null } as never);
+    w.pass(MINUTE);
+    const { account: waiting } = await w.done(await w.signedIn("ann"), reconnectAccount, {
+      ...{ account, password: PASSWORD, given: atGateway, limitsTold: [] },
+    });
+    const due = waiting.keyDue as KeyPlace;
+    w.keys.set(due, "entered since");
+    await w.fire(DAY);
+    await w.fire(HOUR);
+    assert.deepEqual([...w.keys.keys()], [due]);
+    const now = await w.done(await w.signedIn("ann"), confirmKeyEntered, { account });
+    assert.deepEqual([now.connection, now.place, now.keyDue], ["held", due, null]);
+  },
 
   "a project purged has its accounts and key places go, and each member's own use of them stays": async (state) => {
     const w = await world(state);

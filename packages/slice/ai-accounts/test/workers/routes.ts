@@ -36,6 +36,8 @@ export function fakePrograms(clock: Clock) {
     /** Whether the program's own sign-out ends well. */
     saysOut: true,
     codeToType: null as string | null,
+    /** Done while a sign-in is being ended. */
+    meanwhile: async () => {},
   };
   const endsByCode = (program: string) =>
     programCatalog.find((one) => one.program === program)?.signInEnds === "code-pasted";
@@ -96,6 +98,7 @@ export function fakePrograms(clock: Clock) {
     },
     signOut: async (ref) => {
       if (does.signsOut !== null) return does.signsOut;
+      await does.meanwhile();
       if (of(ref) === undefined) return { ok: false, code: "sign-in-unknown" };
       signIns.delete(ref.signIn);
       return { ok: true, programSignedOut: does.saysOut };

@@ -47,6 +47,12 @@ export async function keyForm(
 export const keepPlace = (state: AiState, place: C.KeyPlace): boolean =>
   state.row(sql`SELECT 1 AS held FROM ${KEY_PLACE} WHERE place = ${place}`) !== null;
 
+/** When a place was made, or `null` where it is recorded no more. */
+export function placeMade(state: AiState, place: C.KeyPlace): number | null {
+  const row = state.row(sql`SELECT made_ms FROM ${KEY_PLACE} WHERE place = ${place}`);
+  return row === null ? null : Number(row.made_ms);
+}
+
 /** Every place no live account has or waits for a key in, with the instant from which it can be emptied for good. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 export const strayPlaces = (state: AiState): readonly { readonly place: C.KeyPlace; readonly due: number }[] =>

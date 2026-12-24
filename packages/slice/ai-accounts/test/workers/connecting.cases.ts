@@ -361,6 +361,10 @@ export const Cases = casesObject({
     const lines = await w.look(ann, aiUse, { of: { kind: "account", account }, from: day, to: day });
     assert.equal(lines[0]?.totals.calls, 1);
     refusedWith(await w.act(w.fay, aiUse, { of: { kind: "account", account }, from: day, to: day }), "account_absent");
+    // A key the owner's own store keeps is as good with its provider as one taken out of the gateway's.
+    const reference = { way: "reference", reference: { store: "vault", name: "the key" } } as const;
+    const theirs = await w.account(ann, OWN, { given: reference });
+    assert.equal((await w.done(ann, removeAccount, { account: theirs.account })).atProvider, "may_stay");
   },
 
   // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run

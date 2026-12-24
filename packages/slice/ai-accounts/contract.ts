@@ -675,7 +675,7 @@ export const AI_PROGRAM_LOAN_PURPOSE: SecretPurpose = AI_PROGRAM_LOAN_PURPOSEImp
 export type AiAccountsRoot = Branded<object, "AiAccountsRoot">;
 
 /** What starting this package takes: its store handle, ops hold and scheduler hold; its hold on the sealed secrets,
- *  bound with the purpose above; the password confirmer; the clock and randomness; what reaches outside; the readers
+ *  bound with both purposes above; the password confirmer; the clock and randomness; what reaches outside; the readers
  *  of who has joined a project, of which are hidden, of a project's owners and of who administers; the adapters this
  *  copy speaks through; the pass marks in force (`PASS_MARKS` of `found/ai-gate`), by which what a test measured of
  *  the team's own AI is judged at each look; the public keys whose signature a list is accepted by, as
