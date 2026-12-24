@@ -3,6 +3,7 @@
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-capture";
 import {
+  act,
   type FactShown,
   figure,
   fold,
@@ -27,7 +28,8 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { documentAt, gradeOf, heldWhy, INTAKE, joined, line, sentences, space, whyGrade } from "./parts.ts";
+import { OPS } from "./ops.ts";
+import { asText, documentAt, gradeOf, heldWhy, INTAKE, joined, line, sentences, space, whyGrade } from "./parts.ts";
 import type { DocumentView, Text } from "./seen.ts";
 
 const SHOWN = 4;
@@ -111,10 +113,6 @@ export function textStands({ state: stands }: Text): FactShown {
   }
 }
 
-/** An instant or a name that stands inside what another package answers as plain data (`AsData`), whose type then says
- *  every part of a text and no longer that it is one. */
-const asText = (given: { readonly charAt: unknown }): string => given as unknown as string;
-
 /** What is said beside its text besides where that stands: a reading again that goes on, that it could be read better,
  *  and that a hold on its file was released. */
 export const textNotes = (text: Text): readonly View[] => [
@@ -184,7 +182,7 @@ const project = (id: string): View =>
 
 /** Every state of the document that a member has to know of before they rely on it, each a row. */
 // canon:88x0zb — Show what matters at this level, named, signaled and with its consequences
-function states(held: HeldDocument, text: Text | null): readonly RowParts[] {
+function states(view: DocumentView, held: HeldDocument, text: Text | null): readonly RowParts[] {
   const { document, state: stands, setAside, heldFrom, limitedTo, uncaptured, redacted, page } = held;
   const toFile = link(screenAddress(INTAKE.file, { subject: document }), said("screen.document.about-the-file"));
   return [
@@ -216,6 +214,7 @@ function states(held: HeldDocument, text: Text | null): readonly RowParts[] {
             strong(said("screen.document.collected")),
             ...(heldFrom === null ? [space, said("screen.document.collected-says")] : []),
           ),
+          ...(setAside === null && vouching(view, held)),
         }
       : stands === "verified"
         ? { mark: withIcon("accepted"), words: said("screen.document.verified") }
@@ -292,9 +291,28 @@ const partOf = (words: Phrase, document: string): RowParts => ({
   end: documentAt(document),
 });
 
-export function howItStands({ readings: { text } }: DocumentView, held: HeldDocument): View {
+/** Vouching for a copy that waits, with what its reviewer is told first. What the member saw goes back with the act. */
+// canon:1h6m8e — Release a captured document: vouch for it
+function vouching({ readings: { review } }: DocumentView, { document }: HeldDocument): Pick<RowParts, "says" | "end"> {
+  if (review.is !== "read") return {};
+  const { cautions, seen } = review.value;
+  return {
+    ...(cautions.length > 0 && { says: list(cautions.map((one) => said(codeWord("capture", one)))) }),
+    end: act(OPS.releaseDocuments, {
+      on: document,
+      label: "screen.document.vouch",
+      tone: "primary",
+      reason: "asked",
+      phone: "larger",
+      args: ({ reason }) => ({ documents: [{ document, seen }], reason, alike: null }),
+    }),
+  };
+}
+
+export function howItStands(view: DocumentView, held: HeldDocument): View {
+  const { text } = view.readings;
   const known = text.is === "read" ? text.value : null;
-  return layout("sheet", ...states(held, known).map(row), ...(known === null ? [] : textNotes(known)));
+  return layout("sheet", ...states(view, held, known).map(row), ...(known === null ? [] : textNotes(known)));
 }
 
 /** Who sent it, in their own words, for what came in from outside. */

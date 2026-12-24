@@ -19,6 +19,7 @@ import {
   pageText,
   paragraph,
   press,
+  quiet,
   type RowParts,
   row,
   type Stretch,
@@ -36,7 +37,9 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { mayCite, onPassage } from "./citing.ts";
 import { toldApart } from "./diff.ts";
+import { mending } from "./mending.ts";
 import { INTAKE, joined, line, pageAt, pageOf, placeOf, sentences, space, turning } from "./parts.ts";
 import {
   againstOf,
@@ -120,9 +123,24 @@ function passage(unit: Unit, someByMachine: boolean): PassageShown {
 
 /** The passages of a page, labeled as a machine's reading where a machine read them. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-function shownWords(units: readonly Unit[]): View {
+function shownWords(view: DocumentView, units: readonly Unit[]): View {
+  const { memory, remember } = view;
   const all = units.every(({ machineRead }) => machineRead);
-  const text = pageText({ passages: units.map((unit) => passage(unit, !all)) });
+  const text = pageText({
+    passages: units.map((unit) => passage(unit, !all)),
+    ...(mayCite(view) && {
+      choosing: {
+        chosen: memory.passage?.key ?? null,
+        choose: (key) => {
+          const unit = units.find((one) => `unit-${one.unit}` === key);
+          remember({
+            passage: unit === undefined ? null : { key: `unit-${unit.unit}`, place: unit.place, text: wordsOf(unit) },
+          });
+        },
+        beneath: onPassage(view),
+      },
+    }),
+  });
   if (!all) return text;
   const engines = [
     ...new Set(units.flatMap(({ producers }) => producers.flatMap(({ engine }) => (engine === null ? [] : [engine])))),
@@ -140,7 +158,8 @@ function shownWords(units: readonly Unit[]): View {
 }
 
 /** Which page this is, the ways to the others, and the way to the file itself. */
-function pageBar({ address, remember }: DocumentView, text: Text, page: number | null): View {
+function pageBar(view: DocumentView, text: Text, page: number | null): View {
+  const { address, memory, remember } = view;
   const pages = text.reading?.pages ?? null;
   const go = (to: number, label: Phrase, icon: "back" | "next"): View =>
     press({
@@ -148,7 +167,7 @@ function pageBar({ address, remember }: DocumentView, text: Text, page: number |
       means: "screen.document.page-means",
       icon,
       tone: "quiet",
-      does: () => remember({ page: to, on: [] }),
+      does: () => remember({ page: to, on: [], passage: null }),
     });
   return layout(
     "pagebar",
@@ -163,6 +182,9 @@ function pageBar({ address, remember }: DocumentView, text: Text, page: number |
         ),
     page === null || page === 0 ? null : go(page - 1, "screen.document.previous-page", "back"),
     page === null || pages === null || page + 1 >= pages ? null : go(page + 1, "screen.document.next-page", "next"),
+    memory.view === "page" && text.state.text === "read" && mayCite(view)
+      ? quiet(said("screen.document.select-to-cite"))
+      : null,
     link(screenAddress(INTAKE.file, { subject: address.subject }), said("screen.document.open-original")),
   );
 }
@@ -185,7 +207,7 @@ function byPage(view: DocumentView, text: Text): View {
     return together(
       pageBar(view, text, page),
       units.length > 0
-        ? shownWords(units)
+        ? shownWords(view, units)
         : page === null
           ? empty("screen.document.no-words")
           : nothingOnIt(readings.unread.is === "read" ? readings.unread.value : null, page),
@@ -716,6 +738,7 @@ export function readIt(view: DocumentView, held: HeldDocument): View {
           body: memory.view === "copies" ? besideAnother(view, text) : byPage(view, text),
         }),
         notRead(view),
+        mending(view, held, text),
         subsection("screen.document.beside-its-text", heldBeside(view)),
         subsection("screen.document.how-read", howItWasRead(view, text)),
       );

@@ -4,10 +4,13 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-capture";
 import {
+  act,
   called,
   changed,
   empty,
   event,
+  field,
+  form,
   gap,
   identifier,
   layout,
@@ -24,7 +27,8 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
-import { documentAt, INTAKE, line, pageAt, space, turning } from "./parts.ts";
+import { OPS } from "./ops.ts";
+import { documentAt, INTAKE, isProject, line, pageAt, space, turning } from "./parts.ts";
 import { againstOf, type DocumentView, turnedIn, turner, type Version, type Versions } from "./seen.ts";
 
 /** What stands beside a copy: that it is this one, or repeats another, and the way to read it beside this one. */
@@ -75,6 +79,39 @@ function atItsSource({ source }: HeldDocument): View {
   );
 }
 
+/** Having the address looked at from now on. How a page is to be taken is the member's to say; a file is taken as its
+ *  source sends it. */
+// canon:a91wgz — Document
+function watching({ address: { within }, offers }: DocumentView, { document, page }: HeldDocument): View | null {
+  if (!offers(OPS.watchDocument)) return null;
+  const HOW = ["as_seen", "as_served"] as const;
+  return form(
+    page === null
+      ? null
+      : field({
+          name: "watch-page",
+          label: "screen.document.watch-page",
+          takes: { one: HOW.map((value) => ({ value, words: said(codeWord("capture", value)) })) },
+          choices: "plain",
+        }),
+    act(OPS.watchDocument, {
+      label: "screen.document.watch",
+      args: ({ chosen }) => {
+        const how = page === null ? "as_served" : HOW.find((one) => one === chosen("watch-page"));
+        return how === undefined
+          ? { missing: "screen.document.watch-page-needed" }
+          : {
+              document,
+              project: within !== null && isProject(within) ? within : null,
+              page: how,
+              archiveSave: "team_setting" as const,
+              until: null,
+            };
+      },
+    }),
+  );
+}
+
 // canon:02fp31 — See the versions the record holds of one address
 export function versions(view: DocumentView, held: HeldDocument): View {
   const { memory, readings } = view;
@@ -95,6 +132,7 @@ export function versions(view: DocumentView, held: HeldDocument): View {
               turning("versions", turnedIn(memory, "versions"), next, turner(view, "versions")),
             );
           }),
+          watching(view, held),
           layout("links", link(screenAddress(INTAKE.watched), said("screen.document.see-watched"))),
         ),
     { means: "screen.document.versions-means" },

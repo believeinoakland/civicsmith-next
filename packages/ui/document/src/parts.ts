@@ -35,6 +35,10 @@ export const INTAKE = {
 /** Whether an id that an address carries is a project's (`PROJ` of `kernel/authority`). */
 export const isProject = (id: string): boolean => id.startsWith("PROJ-");
 
+/** An instant or a name that stands inside what another package answers as plain data (`AsData`), whose type then says
+ *  every part of a text and no longer that it is one. */
+export const asText = (given: { readonly charAt: unknown }): string => given as unknown as string;
+
 export const space = called(" ");
 /** Several said one after another, a separator between each two. */
 export const joined = (all: readonly View[], by = ", "): View =>

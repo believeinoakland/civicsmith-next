@@ -11,6 +11,7 @@ import {
   layout,
   origin,
   paragraph,
+  press,
   type RowParts,
   row,
   said,
@@ -28,6 +29,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { pieceOpened } from "./citing.ts";
 import { heldWhy, joined, placeOf, sentences, space, turning } from "./parts.ts";
 import { type DocumentView, type Pieces, type Resting, turnedIn, turner } from "./seen.ts";
 
@@ -137,10 +139,13 @@ export function markShown(mark: Mark): View {
   }
 }
 
-function pieceRow(piece: Piece, marks: readonly Mark[], more: boolean): RowParts {
+function pieceRow(view: DocumentView, piece: Piece, marks: readonly Mark[], more: boolean): RowParts {
+  const { memory, remember } = view;
   const { address, place, madeBy, stale, current, typed, wordsWider, useLimit, heldFrom, standing, hidden } = piece;
+  const opened = memory.open?.is === "piece" && memory.open.address === address;
   const says: ViewPart[] = [
-    ...marks.map(markShown),
+    opened ? pieceOpened(view) : null,
+    ...marks.map((mark) => paragraph(markShown(mark))),
     more ? said("screen.document.more-marks") : null,
     wordsWider ? said("screen.document.words-wider") : null,
     useLimit === null
@@ -164,7 +169,15 @@ function pieceRow(piece: Piece, marks: readonly Mark[], more: boolean): RowParts
       hidden ? said("screen.document.hidden") : null,
       heldFrom === null ? null : heldWhy(heldFrom),
     ],
-    ...(says.length > 0 && { says: layout("stack", ...says.map((one) => paragraph(one))) }),
+    ...(says.length > 0 && { says: layout("stack", ...says) }),
+    end: press({
+      key: address,
+      label: "screen.document.open-passage",
+      means: "screen.document.open-passage-means",
+      tone: "quiet",
+      on: opened,
+      does: () => remember({ open: opened ? null : { is: "piece", address } }),
+    }),
   };
 }
 
@@ -182,7 +195,7 @@ export function passagesMarked(view: DocumentView): View {
               "sheet",
               ...items.map((piece, at) => {
                 const side = read?.is === "read" ? read.value[at] : undefined;
-                return row(pieceRow(piece, side?.marks ?? [], side?.more ?? false));
+                return row(pieceRow(view, piece, side?.marks ?? [], side?.more ?? false));
               }),
             ),
         // Marks that could not be read are not said to be none.

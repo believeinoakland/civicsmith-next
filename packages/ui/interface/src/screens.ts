@@ -1,6 +1,6 @@
 // Every screen there is, by the package it comes from.
 
-import { document } from "@civicsmith/ui-document";
+import { contradiction, document } from "@civicsmith/ui-document";
 import { about, chooseNewPassword, doorbell, forgot, front, give, join, setup, tour } from "@civicsmith/ui-entry";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
 import type { AnyScreen } from "@civicsmith/ui-shell";
@@ -27,4 +27,5 @@ export const SCREENS: readonly AnyScreen[] = [
   watched,
   // `ui/document`
   document,
+  contradiction,
 ];

@@ -6011,25 +6011,52 @@ importers:
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../intake/fetch
       '@civicsmith/intake-sources':
         specifier: workspace:*
         version: link:../../intake/sources
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
+      '@civicsmith/slice-ai-accounts':
+        specifier: workspace:*
+        version: link:../../slice/ai-accounts
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../../slice/content
       '@civicsmith/slice-contradiction':
         specifier: workspace:*
         version: link:../../slice/contradiction
+      '@civicsmith/slice-find':
+        specifier: workspace:*
+        version: link:../../slice/find
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../../slice/inquiry
+      '@civicsmith/slice-operations':
+        specifier: workspace:*
+        version: link:../../slice/operations
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-ties':
+        specifier: workspace:*
+        version: link:../../substrate/ties
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell
+      '@civicsmith/ui-signing':
+        specifier: workspace:*
+        version: link:../signing
     devDependencies:
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
       '@types/node':
         specifier: ^22
         version: 22.20.8

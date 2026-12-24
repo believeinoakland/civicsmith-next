@@ -1,75 +1,98 @@
 // What the screen Document reads and remembers, for the files that draw its parts.
 
-import type {
-  besideText,
-  compareCaptures,
-  pagesOf,
-  picturesOf,
-  readingsOf,
-  readText,
-  textOf,
-  unreadOf,
-} from "@civicsmith/intake-acquisition";
-import type {
-  captureAccounts,
-  HeldDocument,
-  heldAt,
-  heldDocument,
-  linksOf,
-  linkVerdicts,
-  observationsOf,
-  partsOf,
-} from "@civicsmith/intake-capture";
-import type { sourcesOf } from "@civicsmith/intake-sources";
-import type { contentOfDocument } from "@civicsmith/slice-content";
-import type { marksOn } from "@civicsmith/slice-contradiction";
-import type { readQuestion, restingOn } from "@civicsmith/slice-inquiry";
+import type { HeldDocument } from "@civicsmith/intake-capture";
 import type { Reading, ScreenView } from "@civicsmith/ui-shell";
-import type { AnswerOf } from "./ops.ts";
-import type { Turned } from "./parts.ts";
+import type { Answer } from "./ops.ts";
+import type { Placed, Turned } from "./parts.ts";
+import type { Finds } from "./picking.ts";
 
 /** An answer, with the reading of what was asked of it in turn. */
-type With<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
+export type With<T, U> = { readonly given: T; readonly each: readonly Reading<U>[] };
 
-export type Text = AnswerOf<typeof textOf>;
-export type Words = AnswerOf<typeof readText>;
-export type Unread = AnswerOf<typeof unreadOf>;
-export type Versions = AnswerOf<typeof heldAt>;
+export type Text = Answer<"textOf">;
+export type Words = Answer<"readText">;
+export type Unread = Answer<"unreadOf">;
+export type Versions = Answer<"heldAt">;
 export type Version = Versions["items"][number];
-export type Links = With<AnswerOf<typeof linksOf>, HeldDocument>;
+export type Links = With<Answer<"linksOf">, HeldDocument>;
 export type Link = Links["given"]["items"][number];
-export type Pieces = With<AnswerOf<typeof contentOfDocument>, AnswerOf<typeof marksOn>>;
-export type Resting = With<AnswerOf<typeof restingOn>, AnswerOf<typeof readQuestion>>;
-export type Beside = AnswerOf<typeof besideText>;
+export type Pieces = With<Answer<"contentOfDocument">, Answer<"marksOn">>;
+export type Resting = With<Answer<"restingOn">, Answer<"readQuestion">>;
+export type Beside = Answer<"besideText">;
 export type BesideKind = Beside["items"][number]["of"];
 
 /** What the screen reads. What stands behind something the member has yet to ask for is asked once they do. */
 export type Reads = {
   /** The document, and, where it is of an address, every document held of that address. */
-  readonly document: With<AnswerOf<typeof heldDocument>, Versions>;
+  readonly document: With<Answer<"heldDocument">, Versions>;
   readonly text: Text;
   readonly words: Words;
   readonly unread: Unread;
   readonly resting: Resting;
   readonly pieces: Pieces;
   readonly links: Links;
-  readonly verdicts: AnswerOf<typeof linkVerdicts>;
-  readonly parts: AnswerOf<typeof partsOf>;
-  readonly arrivals: AnswerOf<typeof sourcesOf>;
-  readonly seen: AnswerOf<typeof observationsOf>;
-  readonly accounts: AnswerOf<typeof captureAccounts>;
+  readonly verdicts: Answer<"linkVerdicts">;
+  readonly parts: Answer<"partsOf">;
+  readonly arrivals: Answer<"sourcesOf">;
+  readonly seen: Answer<"observationsOf">;
+  readonly accounts: Answer<"captureAccounts">;
   /** The other copy set beside this one: its words at the same page, and what changed between the two. */
   readonly otherWords: Words;
-  readonly change: AnswerOf<typeof compareCaptures>;
-  readonly pictures: AnswerOf<typeof picturesOf>;
+  readonly change: Answer<"compareCaptures">;
+  readonly pictures: Answer<"picturesOf">;
   readonly beside: Beside;
-  readonly readings: AnswerOf<typeof readingsOf>;
-  readonly pages: AnswerOf<typeof pagesOf>;
+  readonly readings: Answer<"readingsOf">;
+  readonly pages: Answer<"pagesOf">;
+  /** What a member needs before they vouch for the copy. */
+  readonly review: Answer<"reviewForRelease">;
+  /** The open questions a passage may be cited in, once one is chosen. */
+  readonly questions: Answer<"questions">;
+  /** The marked passage the member opened, with its words. */
+  readonly piece: PieceRead;
+  readonly typings: Answer<"typingsOf">;
+  readonly proposals: Answer<"openReadingProposals">;
+  /** What reading it again would take, and what having pages transcribed would. */
+  readonly rereading: Answer<"rereadCost">;
+  readonly transcribing: Answer<"transcriptionCost">;
+  /** The accounts that may pay for the assistant's work. */
+  readonly payers: Answer<"myAi">;
+  /** Each leg on it with the newer copies it was told of; and those a member asked for, of one leg. */
+  readonly noticed: With<Answer<"restingOn">, Answer<"newerCopiesNoticed">>;
+  readonly newer: Answer<"newerCopiesOf">;
+  /** Whom its words name, with what each is called; and the documents that name one of them too. */
+  readonly names: With<Answer<"resolutionsFor">, Answer<"labelsOf">>;
+  readonly naming: Answer<"documentsNaming">;
+  readonly asserted: With<Answer<"asserted">, HeldDocument>;
+  readonly drawn: With<Answer<"connectionsOf">, HeldDocument>;
+  readonly placed: With<Answer<"connectionsOf">, Answer<"readTheme">>;
+  readonly redactions: Answer<"redactionsOf">;
+  readonly photo: Answer<"photoMarks">;
+  /** What was looked for by name: documents, subjects or themes. */
+  readonly found: Answer<"search">;
+  readonly subjects: Answer<"subjectsNamed">;
+  readonly themes: Answer<"themes">;
+  /** The marked passages of this document and of another, with their words, as two of them are set against each other. */
+  readonly mine: PiecesRead;
+  readonly theirs: PiecesRead;
 };
+export type PieceRead = Answer<"readContent">;
+export type PiecesRead = With<Answer<"contentOfDocument">, PieceRead>;
 
 /** What of a list is shown: the pages turned to. */
 export type ListName =
-  "unread" | "resting" | "pieces" | "links" | "parts" | "seen" | "holds" | "readings" | "pages" | "versions";
+  | "unread"
+  | "resting"
+  | "pieces"
+  | "typings"
+  | "proposals"
+  | "drawn"
+  | "links"
+  | "parts"
+  | "seen"
+  | "holds"
+  | "readings"
+  | "pages"
+  | "versions";
 
 export type Memory = {
   readonly view: "page" | "copies";
@@ -87,9 +110,43 @@ export type Memory = {
   /** The link the member is about to follow out of the record, and the one whose verdicts they asked for. */
   readonly leaving: number | null;
   readonly judged: number | null;
+  /** The passage the member chose on the page, to be cited or marked. */
+  readonly passage: Chosen | null;
+  /** The one row or part opened to be acted on: its kind, and which. */
+  readonly open: Opened | null;
+  readonly finds: Finds;
+  /** What of it is to be read again, and the pages and the account for having them transcribed: the cost of each is then
+   *  shown. */
+  readonly reread: "unread" | "pictures" | "whole" | null;
+  readonly transcribe: { readonly pages: readonly number[]; readonly account: string } | null;
+  /** How many of the names are shown. */
+  readonly names: number;
+  /** What is to be covered in a copy, as far as the member has said. */
+  readonly covers: readonly Cover[];
+  /** What came of the last asking for a timestamp or a public copy; and a passage in another language, which is kept
+   *  nowhere else. */
+  readonly attested: Answer<"requestTimestamp"> | Answer<"requestArchiveSave"> | null;
+  readonly translated: Answer<"translateContent"> | null;
+};
+/** A passage of the page: its key there, its place, and its words. */
+export type Chosen = { readonly key: string; readonly place: Placed; readonly text: string };
+export type Opened =
+  | { readonly is: "piece"; readonly address: string }
+  | { readonly is: "part"; readonly digest: string }
+  | { readonly is: "arrival"; readonly at: string }
+  | { readonly is: "newer"; readonly question: string; readonly leg: string; readonly address: string }
+  | { readonly is: "name"; readonly key: string | null; readonly label: string }
+  | { readonly is: "contradicts" };
+/** One place to be covered, of what class and why. */
+export type Cover = {
+  readonly place: { readonly at: "extent"; readonly extent: Placed } | { readonly at: "page"; readonly page: number };
+  readonly class: string;
+  readonly reason: string;
 };
 
 export type DocumentView = ScreenView<Reads, Memory>;
+/** How many names are shown at first, and more at each press. */
+export const NAMES = 20;
 export const BEGINS: Memory = {
   view: "page",
   page: null,
@@ -100,6 +157,15 @@ export const BEGINS: Memory = {
   how: null,
   leaving: null,
   judged: null,
+  passage: null,
+  open: null,
+  finds: null,
+  reread: null,
+  transcribe: null,
+  names: NAMES,
+  covers: [],
+  attested: null,
+  translated: null,
 };
 
 /** What it takes to set another copy beside this one: the two told apart by when their source served them. */

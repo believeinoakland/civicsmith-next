@@ -20,20 +20,34 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { passagesMarked, questionsIn, whatCitesIt } from "./cited.ts";
+import { cameFrom, thisCopy } from "./keeping.ts";
 import { carriedLinks } from "./links.ts";
+import { rereadAsked } from "./mending.ts";
+import { isMatch, itNames, namedIds } from "./naming.ts";
+import { citations, legsAsked } from "./newer.ts";
 import { OPS } from "./ops.ts";
 import { AT, isProject, namedAs, pageAt, space } from "./parts.ts";
+import { documentsFound, subjectsFound, themesFound } from "./picking.ts";
 import { isBeside, readFrom, readIt, UNITS } from "./reading.ts";
 import { fingerprint, recordOfCopy } from "./record.ts";
 import { BEGINS, type DocumentView, type ListName, type Memory, type Reads, turnedIn } from "./seen.ts";
 import { atItsHead, howItStands, senderWrote } from "./standing.ts";
+import { connections, documentsAt, drawnHere, inThemes, themesAt } from "./tied.ts";
 import { versions } from "./versions.ts";
 
 /** The most items of a list shown at once; and of one whose items are each asked about. */
 const PAGE = 50;
 const ASKED_ABOUT = 25;
+/** The most ids whose names are asked for at once, and the most connections looked through for themes. */
+const LABELS = 500;
 
 function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
+  const { open, finds, passage } = memory;
+  const piecesOf = (one: string) =>
+    each(look(OPS.contentOfDocument, { document: one, after: null, limit: ASKED_ABOUT }), ({ items }) =>
+      items.map(({ address }) => look(OPS.readContent, { document: one, address })),
+    );
+  const others = (ids: readonly string[]) => ids.map((one) => look(OPS.heldDocument, { document: one }));
   const listed = (name: ListName, limit = PAGE) => ({ document, after: pageAt(turnedIn(memory, name)), limit });
   const from = readFrom(memory);
   return {
@@ -82,6 +96,60 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     ...(memory.holds === "pictures" && { pictures: look(OPS.picturesOf, listed("holds")) }),
     ...(isBeside(memory.holds) && { beside: look(OPS.besideText, { ...listed("holds"), what: memory.holds }) }),
     ...(memory.how === "readings" && { readings: look(OPS.readingsOf, listed("readings")) }),
+    review: look(OPS.reviewForRelease, { document }),
+    typings: look(OPS.typingsOf, listed("typings")),
+    proposals: look(OPS.openReadingProposals, { request: null, ...listed("proposals", ASKED_ABOUT) }),
+    noticed: each(
+      look(OPS.restingOn, { on: document, after: pageAt(turnedIn(memory, "resting")), limit: ASKED_ABOUT }),
+      ({ items }) =>
+        legsAsked(items).map(({ question, leg }) =>
+          look(OPS.newerCopiesNoticed, { question, version: null, leg: String(leg) }),
+        ),
+    ),
+    names: each(look(OPS.resolutionsFor, { document }), (names) =>
+      names.some(isMatch) ? [look(OPS.labelsOf, { ids: namedIds(names).slice(0, LABELS) })] : [],
+    ),
+    drawn: each(
+      look(OPS.connectionsOf, { of: document, after: pageAt(turnedIn(memory, "drawn")), limit: ASKED_ABOUT }),
+      ({ items }) => others(documentsAt(drawnHere(items), document)),
+    ),
+    asserted: each(look(OPS.asserted, { document, limit: PAGE }), ({ member, source, containment }) =>
+      others(documentsAt([...member, ...source, ...containment], document)),
+    ),
+    placed: each(look(OPS.connectionsOf, { of: document, after: null, limit: LABELS }), ({ items }) =>
+      themesAt(items, document).map((theme) => look(OPS.readTheme, { theme, limit: LABELS })),
+    ),
+    redactions: look(OPS.redactionsOf, { document }),
+    photo: look(OPS.photoMarks, { document }),
+    payers: look(OPS.myAi, { project: null }),
+    ...(passage !== null && {
+      questions: look(OPS.questions, { states: ["open"], about: null, project: null, after: null, limit: PAGE }),
+    }),
+    ...(open?.is === "piece" && { piece: look(OPS.readContent, { document, address: open.address }) }),
+    ...(open?.is === "newer" && { newer: look(OPS.newerCopiesOf, { document, address: open.address }) }),
+    ...(open?.is === "name" && {
+      naming: look(OPS.documentsNaming, {
+        names: open.key === null ? { label: open.label } : { key: open.key },
+        after: null,
+        limit: PAGE,
+      }),
+    }),
+    ...(open?.is === "contradicts" && {
+      mine: piecesOf(document),
+      ...(finds?.for === "contradicts" && finds.chosen !== null && { theirs: piecesOf(finds.chosen.id) }),
+    }),
+    ...(finds !== null &&
+      (finds.for === "who"
+        ? { subjects: subjectsFound(finds.words) }
+        : finds.for === "theme"
+          ? { themes: themesFound(finds.words) }
+          : { found: documentsFound(finds.words) })),
+    ...(memory.reread !== null && {
+      rereading: look(OPS.rereadCost, { documents: [rereadAsked(document, memory.reread)] }),
+    }),
+    ...(memory.transcribe !== null && {
+      transcribing: look(OPS.transcriptionCost, { document, project: null, ...memory.transcribe }),
+    }),
     ...(memory.how === "pages" && { pages: look(OPS.pagesOf, listed("pages")) }),
   };
 }
@@ -148,11 +216,17 @@ export const document: Screen<Reads, Memory> = {
           senderWrote(held),
           readIt(view, held),
           versions(view, held),
+          citations(view),
           recordOfCopy(view, held),
           fingerprint(held),
           whatCitesIt(view),
           passagesMarked(view),
           carriedLinks(view),
+          itNames(view, held.document),
+          connections(view, held.document),
+          inThemes(view, held.document),
+          thisCopy(view, held),
+          cameFrom(view, held),
         ),
       ),
     );

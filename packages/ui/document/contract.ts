@@ -7,6 +7,7 @@
 
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
+import { contradiction as contradictionImpl } from "./src/contradiction.ts";
 import { document as documentImpl } from "./src/document.ts";
 
 /** One document as the record holds it, at `/app/document/<document>`, or `/app/document/<document>/<project or question>`
@@ -23,4 +24,4 @@ export const document: AnyScreen = defineScreen(documentImpl);
  *  whose other side the member may not see, and nothing of that side. Opens the kind `contradiction`, whose id is the
  *  candidate's (`readCandidate` of `slice/contradiction`). */
 // canon:8x26f7 — Two documents in tension
-export declare const contradiction: AnyScreen;
+export const contradiction: AnyScreen = defineScreen(contradictionImpl);
