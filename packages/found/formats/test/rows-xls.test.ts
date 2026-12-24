@@ -387,7 +387,7 @@ test("a directory known in part, and names that cannot be read whole, are stated
   assert.deepEqual((await whole(old, "xls")).unread, [
     unreadOf("part-partly-decoded", { part: "Book", count: 1 }),
     unreadOf("part-partly-decoded", { textLost: false, part: "Book", count: 1 }),
-    unreadOf("part-malformed", { textLost: false, part: "Book", count: 1 }),
+    unreadOf("part-malformed", { textLost: false, part: "Book", count: 1, misses: ["links"] }),
     unreadOf("part-partly-decoded", { textLost: false, part: "Book/S\uFFFD", count: 1 }),
   ]);
 });
@@ -403,7 +403,7 @@ test("sheets said to begin at one place are not read, and one without its end en
   assert.deepEqual(told(shared), [["sheet-rows", "A!A1:A1", "1"]]);
   assert.deepEqual(
     shared.unread,
-    ["B", "C"].map((s) => unreadOf("part-malformed", { part: `Workbook/${s}` })),
+    ["B", "C"].map((s) => unreadOf("part-malformed", { part: `Workbook/${s}`, apart: true })),
   );
   const boxed = [...shape(1, BOX, 0, 0), ...worded("box of B")];
   const open = await whole(
@@ -436,7 +436,7 @@ test("a sheet that cannot be read is stated beside those that can, and a workboo
   const bytes = X.xls(astray(good, 1));
   const read = await whole(bytes, "xls");
   assert.deepEqual(told(read), [["sheet-rows", "Good!A1:A1", "1"]]);
-  const lost = unreadOf("part-malformed", { part: "Workbook/Lost" });
+  const lost = unreadOf("part-malformed", { part: "Workbook/Lost", apart: true });
   assert.deepEqual(read.unread, [lost]);
   assert.deepEqual((await structureOf(bytes, "xls")).unread, [lost]);
   const none = await opened(X.xls(astray(good, 2)), "xls");
@@ -520,7 +520,9 @@ test("each hyperlink is in its partition from its own cells, and names and table
     { name: "area", place: rangeAt("B b", "A1:B4") },
     { name: "Costs", place: rangeAt("B b", "A2:B5") },
   ]);
-  assert.deepEqual(unread, [unreadOf("part-malformed", { textLost: false, part: "Workbook/A", count: 1 })]);
+  assert.deepEqual(unread, [
+    unreadOf("part-malformed", { textLost: false, part: "Workbook/A", count: 1, misses: ["links"] }),
+  ]);
   // The envelope has no place to say that a link is missing from it.
   assert.deepEqual(await C.readWorkbook(bytes), {
     ok: false,

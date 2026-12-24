@@ -832,14 +832,16 @@ export interface PageSourceOptions {
  * it, and every object it references, renumbered), read through `source` alone by the trailer, the cross-reference
  * chain and the page tree, so the bytes read are bounded by the page and not the file. Anything the chain does not
  * name, or names wrongly, is a fallback with the reason. `pages` is the document's pages as its page tree counts them,
- * told of a page that could not be cut too; null where the count was not reached. Never rejects.
+ * told of a page that could not be cut too, an encrypted file's included; null where the count was not reached.
+ * `producer` is who made the document's text layer, as a whole reading's `text.producer` states it, since the page's own
+ * file has no `/Info` and says nothing of it. Never rejects.
  */
 export const pageSource: (
   source: PdfRangeSource,
   pageIndex: number,
   options?: PageSourceOptions,
 ) => Promise<
-  | { readonly ok: true; readonly pages: number; readonly bytes: Uint8Array }
+  | { readonly ok: true; readonly pages: number; readonly bytes: Uint8Array; readonly producer: Producer }
   | { readonly ok: false; readonly fallback: true; readonly why: PageSourceWhy; readonly pages: number | null }
 > = pageSourceImpl;
 

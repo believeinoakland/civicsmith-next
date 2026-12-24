@@ -514,6 +514,9 @@ function lossesIn(notes: readonly Note[]): readonly Unread[] {
     .map((note) => ({
       code: "part-unreadable",
       textLost: true,
+      // It may be of any page, those whose text is given too.
+      apart: false,
+      misses: ["images", "links", "active"],
       part: null,
       at: null,
       detail: OVER.has(note.code) ? "over-limit" : null,

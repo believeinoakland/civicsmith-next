@@ -109,6 +109,10 @@ export type PageUnread =
   | "undecoded"
   /** The page could not be reached in the file. */
   | "page-unreadable"
+  /** What keeps the file did not give it, however often it was asked (`StepFailed.unavailable`), which says nothing of
+   *  the page: a later try may read it. */
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  | "file-unavailable"
   /** The PDF worker reached it and could not read it: alone, without its pictures, it is more than the worker holds at
    *  once. No other reader gave text of it. */
   // canon:pwc60v — A Worker has a 128 MB memory ceiling
@@ -177,14 +181,17 @@ export interface HeldReading {
 /** What a reading is for. */
 export type ReadingPurpose =
   /** The document whole, from its bytes. Of `held`, the pages an OCR engine or a model transcribed are kept under the
-   *  chain they were read by, and not asked for again; `null` for a first reading, or one that keeps nothing. */
+   *  chain they were read by, and not asked for again, but for one told as unread, of whose text the caller holds only a
+   *  part: the OCR worker, where one is installed, is asked for its picture anew, and it stands as held, still unread,
+   *  where that gives nothing. `null` for a first reading, or one that keeps nothing. */
   | { readonly read: "whole"; readonly held: HeldReading | null }
   /** Only these pages, by the OCR worker, at a member's request; everything else stands as held. A page an engine or a
    *  model read before is read again and its text replaced, or stands as held where it is not read now. */
   // canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
   // canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
   | { readonly read: "ocr-pages"; readonly pages: readonly number[]; readonly held: HeldReading }
-  /** Only these pages, transcribed from their pictures by a model, at a member's request: those no engine read. */
+  /** Only these pages, transcribed from their pictures by a model, at a member's request: those no engine or model read,
+   *  or that are told as unread though some of their text is held. */
   // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
   | { readonly read: "transcribe-pages"; readonly pages: readonly number[]; readonly held: HeldReading };
 
@@ -232,7 +239,7 @@ export type BeginRefusal =
   /** A page asked for is not one the held reading has. */
   | { readonly ok: false; readonly code: "no-such-page"; readonly page: number }
   /** A page asked for is no picture to be read: its text is its own, or is there and undecoded; or, asked of a model,
-   *  it has been read already. */
+   *  it has been read already and is not told as unread. */
   // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
   | { readonly ok: false; readonly code: "page-not-a-picture"; readonly page: number }
   /** A page asked for holds a page number of its own, and the held reading does not give its text, which would be lost. */
@@ -377,12 +384,15 @@ export const nextStep: (state: ReadingState) => ReadingStep = nextStepImpl;
 // ---- the answers ----
 
 /** A step that could not be done: the code its reader, worker or the caller gave, and whether trying again may succeed.
- *  `ended` says the platform ended the program that did it. */
+ *  `ended` says the platform ended the program that did it. `unavailable` is there, and true, where what keeps the file
+ *  did not give it, which says nothing of the file: each page then left with no text for it is `file-unavailable` and
+ *  stays owed. A document refused or cut short for it says so by this `code` alone (`StatedWhy`). */
 export interface StepFailed {
   readonly ok: false;
   readonly code: string;
   readonly again: boolean;
   readonly ended: boolean;
+  readonly unavailable?: true;
 }
 
 /** The first piece of a document, or a later one. `head` and the first piece of the structure come with the first,
@@ -624,7 +634,8 @@ export type StatedWhy =
   | { readonly why: "refused"; readonly refusal: DocumentRefusal | NotAPdf | PdfUnreadable }
   /** Its reader was ended by the platform each time it was tried, before anything was read. */
   | { readonly why: "reader-ended" }
-  /** Its reader failed, before anything was read, with this code, and trying again would not help. */
+  /** Its reader failed, before anything was read, with this code, and trying again would not help, but where the code is
+   *  that of a file not given (`StepFailed.unavailable`). */
   // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
   | { readonly why: "reader-failed"; readonly code: string };
 

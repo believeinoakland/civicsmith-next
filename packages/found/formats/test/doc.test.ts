@@ -24,12 +24,15 @@ const refOf = (e: C.Unit["place"] | null): string | null => (e === null ? null :
 /** A unit in one line: its kind, its place and its words. */
 const line = (u: C.Unit): string => `${u.kind} ${u.place.ref}: ${u.text}`;
 const linesOf = async (bytes: Uint8Array): Promise<string[]> => (await read(bytes, "doc")).units.map(line);
-/** What was not read, each in one line; of a part, or of markup, it ends in `no-text-lost` where it says so. */
+/** What was not read, each in one line; of a part, or of markup, it ends in `no-text-lost` where it says so, and in
+ * `rested-on` where a part was not read by which the text that is given was. */
 const unreadOf = async (bytes: Uint8Array): Promise<string[]> =>
   (await read(bytes, "doc")).pieces
     .flatMap((x) => x.unread)
     .map((u) => {
-      const none = /^(?:part|markup)-/.test(u.code) && !u.textLost ? "no-text-lost" : null;
+      const isPart = /^part-(?:un|not)/.test(u.code);
+      const lost = isPart && !u.apart ? "rested-on" : null;
+      const none = /^(?:part|markup)-/.test(u.code) && !u.textLost ? "no-text-lost" : lost;
       return [u.code, u.part, refOf(u.at), u.detail, u.count, none];
     })
     .map((said) => said.filter((x) => x !== null).join(" "));
@@ -484,8 +487,9 @@ test("what a form's drop-down list shows is read as its field's text, and one th
     assert.deepEqual(await linesOf(file(damaged)), ["body ¶1: Choice: ."]);
     assert.deepEqual(await unreadOf(file(damaged)), ["part-malformed Data"]);
   }
+  // The word is missing from the paragraph itself.
   const old = D.doc({ old: old6(0x0409), stories: { body: [p(["\u0013", S6], "FORMDROPDOWN", ["\u0015", S6], "x")] } });
-  assert.deepEqual(await unreadOf(old.bytes), ["part-not-opened WordDocument"]);
+  assert.deepEqual(await unreadOf(old.bytes), ["part-not-opened WordDocument rested-on"]);
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer

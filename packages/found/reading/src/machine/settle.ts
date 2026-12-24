@@ -7,6 +7,7 @@ import type {
   FinishedReading,
   OcrLine,
   PageRecord,
+  PageUnread,
   ReadingProvenance,
   StatedWhy,
   StepFailed,
@@ -117,6 +118,13 @@ export const noFacts = (container: StoredFacts["container"]): StoredFacts => ({
 /** Why a step's reader or worker, which will not succeed, gave nothing. */
 export const failedWhy = ({ ended, code }: StepFailed): NonNullable<FinishedReading["cut"]> =>
   ended ? { why: "reader-ended" } : { why: "reader-failed", code };
+
+/** Why a page is unread whose step will not succeed: `failed`, where neither the file was withheld nor the platform ended
+ *  the program. */
+export const unreadBy = ({ ended, unavailable }: StepFailed, failed: PageUnread): PageUnread => {
+  if (unavailable) return "file-unavailable";
+  return ended ? "reader-ended" : failed;
+};
 
 /** The reading refused whole, with why: nothing of it stands. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document

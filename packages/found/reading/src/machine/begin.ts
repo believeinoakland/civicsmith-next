@@ -178,7 +178,7 @@ function beginPages(
     if (record === undefined) return { ok: false, code: "no-such-page", page };
     const own = hasOwnText(record) ? (texts.get(page) ?? "") : "";
     // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
-    const read = isTranscribed(record) && base.purpose === "transcribe-pages";
+    const read = isTranscribed(record) && record.unread === null && base.purpose === "transcribe-pages";
     const picture = read ? null : pictureOf(record, own);
     if (picture === null) return { ok: false, code: "page-not-a-picture", page };
     if (hasOwnText(record) && glyphs(own) === 0) return { ok: false, code: "page-number-not-given", page };

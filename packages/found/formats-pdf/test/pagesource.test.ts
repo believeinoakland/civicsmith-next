@@ -451,3 +451,23 @@ test("the module reads through readRange alone and takes the same answer from a 
   /* the same page twice is the same bytes */
   assert.deepEqual(Buffer.from((await pageSource(sourceOf(file), 7)).bytes), Buffer.from(a.bytes));
 });
+
+test("a page cut out says who made the text layer as the whole file does, and an encrypted file how many pages it has", async () => {
+  const infos = [
+    null,
+    "<< /Producer (ABBYY FineReader 11) >>",
+    "<< /Producer (A press) /Creator (Tesseract 5) >>",
+    "(no dictionary)",
+  ];
+  for (const xref of ["table", "stream"])
+    for (const info of infos) {
+      const objs = info === null ? TREE : { ...TREE, 60: info };
+      const file = indexed(objs, { trailer: `/Root 1 0 R${info === null ? "" : " /Info 60 0 R"}`, xref });
+      const got = await pageSource(sourceOf(file), 0);
+      assert.ok(got.ok, JSON.stringify(got));
+      assert.deepEqual(got.producer, (await readPdf(file)).text.producer, `${info}, ${xref}`);
+    }
+  const locked = "/Root 1 0 R /Encrypt << /Filter /Standard /R 3 /V 2 /O (x) /U (y) /P -4 >>";
+  const got = await pageSource(sourceOf(indexed(TREE, { trailer: locked })), 0);
+  assert.deepEqual([got.ok, got.pages], [false, 5]);
+});
