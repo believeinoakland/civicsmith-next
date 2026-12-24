@@ -99,7 +99,11 @@ import {
   withdrawFact as withdrawFactImpl,
 } from "./src/declare.ts";
 import { FIND_SCAN_MAX as FIND_SCAN_MAXImpl } from "./src/find.ts";
-import { inForce as inForceImpl, inForceResolver as inForceResolverImpl } from "./src/inforce.ts";
+import {
+  inForce as inForceImpl,
+  inForceResolver as inForceResolverImpl,
+  versionInForce as versionInForceImpl,
+} from "./src/inforce.ts";
 import { namedDetail as namedDetailImpl } from "./src/named.ts";
 import { NORMS_READINGS as NORMS_READINGSImpl } from "./src/readings.ts";
 import {
@@ -1458,6 +1462,31 @@ export const inForce: (
   ctx: CallContext,
   ask: InForceAsk,
 ) => Outcome<InForceAnswer, NormUnknown | PortionUnknown | DateMalformed> = inForceImpl;
+
+/** One version's own in-force answer on a date, with what it rests on beside the norm and its relations, whose bounds,
+ *  basis and copy `normOf` and `relationsAt` give: where its reason is a known-through record, every standing record
+ *  whose source the call may see that names that date or a later one, any one of which gives the answer, the latest
+ *  first; and where it is in force past the date its codifier's copy is current through, the versions of its
+ *  instrument the call may see that start after that date, any one of which allows it. Each list is empty otherwise. */
+// canon:zpzwpr — A member may record that a held version is known to be in force through a date
+// canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
+export type VersionInForce = {
+  readonly answer: InForceAnswer;
+  readonly knownThrough: readonly KnownThrough[];
+  readonly laterVersions: readonly Norm[];
+};
+
+/** Takes the handle, the call's context, a norm and a date, and answers whether that version, the whole of it, was in
+ *  force, read alone as `binds` reads it: another version of its instrument that covers the date too leaves the answer
+ *  as it is, where `inForce` is undetermined. For a package that keeps an answer resting on it, and shows that only to
+ *  who may see what states it; writes nothing. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:7twzkr — The in-force read writes nothing
+export const versionInForce: (
+  norms: Norms,
+  ctx: CallContext,
+  ask: { readonly norm: NormId; readonly date: string },
+) => Outcome<VersionInForce, NormUnknown | DateMalformed> = versionInForceImpl;
 
 /** Takes a norm or an instrument's key, a portion's path or `null`, and a date, and answers what was in force. */
 // canon:z17m3g — "In force on this date?" has four answers, each with its reason

@@ -443,6 +443,7 @@ function cellOf({ row, column, style, held, formula, unspelled, array }: Cell, b
     unspelled,
     kind: null,
     stored: null,
+    asText: held.is === "text" || held.is === "shared",
     undetermined: null,
   };
   switch (held.is) {

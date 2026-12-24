@@ -8,6 +8,7 @@ import {
   declareNorm,
   recordAdoption,
   recordImposition,
+  recordKnownThrough,
   withdrawFact as withdrawNormFact,
 } from "@civicsmith/substrate-norms";
 import { releasePolicy } from "@civicsmith/substrate-policies";
@@ -739,6 +740,52 @@ export const Cases = casesObject({
         refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
         refusedWith(calculationForCase(w.analysis, w.ctx.bo, made.id), "calculation_unknown");
       }
+    },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:zpzwpr — A member may record that a held version is known to be in force through a date
+  // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
+  "a target's reading is absent to who may not see the record its norm is known in force by, or the later version that allows it":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const [part, whole] = [
+        value(await table(w, "office\r\nPorts\r\n", [column("office")])).written.key,
+        value(await table(w, CSV, COLUMNS)).written.key,
+      ];
+      const kept = { restrictedTo: [PROJECT_A] };
+      const pledge = (over: Record<string, unknown>) =>
+        targetPolicy(w, harbour, "at_least", figure("0.4"), false, false, undefined, over);
+      const cites = page(captured(w));
+      const from = (start: string) => ({
+        start: { stated: true, date: day(start), cites },
+        end: { stated: false },
+      });
+      const measured = async (norm: string) => {
+        const made = await wrote(w, createCalculation, targetArgs(part, whole, norm));
+        assert.deepEqual(made.target?.reading, { binds: true, met: "not_met" });
+        return made.id;
+      };
+      const reason = "The clerk was asked that day.";
+      const open = await pledge({ ...kept, period: from("2020-01-01") });
+      const through = { norm: open.id, through: "2026-01-01", reason };
+      await wrote(w, recordKnownThrough, { ...through, source: page(captured(w, true)) });
+      const byHidden = await measured(open.id);
+      await wrote(w, recordKnownThrough, { ...through, source: cites });
+      const byEither = await measured(open.id);
+      await wrote(w, releasePolicy, { policy: open.id, reason: "It may be public." }, w.ctx.ada);
+      refusedWith(await act(w, readCalculation, { calculation: byHidden }, w.ctx.bo), "calculation_unknown");
+      assert.equal((await looked(w, readCalculation, { calculation: byEither }, w.ctx.bo)).id, byEither);
+
+      const copied = await pledge({
+        citation: "HSO 4/21",
+        copy: { declared: "codifier", saysOfItself: [], currentThrough: { date: "2024-12-31", cites } },
+      });
+      await pledge({ ...kept, citation: "HSO 4/21", period: from("2026-06-01") });
+      refusedWith(
+        await act(w, readCalculation, { calculation: await measured(copied.id) }, w.ctx.bo),
+        "calculation_unknown",
+      );
     },
 
   // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark

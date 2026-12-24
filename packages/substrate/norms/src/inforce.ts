@@ -8,12 +8,13 @@ import { type PortionPath, parsePortionPath } from "@civicsmith/found-passages";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { AsJson } from "@civicsmith/substrate-entities";
+import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
+import { undeterminedOf } from "./cited.ts";
 import { parseInForceAt } from "./declare.ts";
 import { factSeen } from "./facts.ts";
-import { basisSeen, copySeen, periodSeen, portionRow, portionSeen } from "./norms.ts";
+import { basisSeen, copySeen, normFrom, periodSeen, portionRow, portionSeen } from "./norms.ts";
 import { accept, refuse } from "./outcome.ts";
 import { relationSeen } from "./relations.ts";
 import { retrievalDays } from "./retrieval.ts";
@@ -92,20 +93,35 @@ function relationEnds(state: NormsState, ctx: CallContext, norm: string, path: s
   return out;
 }
 
+/** The standing known-through records of the version whose source the call may see, the latest date first. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+const knownRows = (state: NormsState, ctx: CallContext, norm: string): readonly Row[] =>
+  state
+    .rows(sql`SELECT * FROM ${KNOWN} WHERE norm = ${norm} ORDER BY through DESC, write_order DESC`)
+    .filter((row) => notWithdrawn(state, row.id) && state.sees(ctx, json<CitedPassage>(row.source).document));
+
 /** The latest date a standing known-through record of the version names, with the record. */
 function knownThrough(
   state: NormsState,
   ctx: CallContext,
   norm: string,
 ): { readonly id: string; readonly through: string } | null {
-  const rows = state.rows(
-    sql`SELECT id, through, source FROM ${KNOWN} WHERE norm = ${norm} ORDER BY through DESC, write_order DESC`,
-  );
-  for (const row of rows)
-    if (notWithdrawn(state, row.id) && state.sees(ctx, json<{ document: string }>(row.source).document))
-      return { id: text(row.id), through: text(row.through) };
-  return null;
+  const [row] = knownRows(state, ctx, norm);
+  return row === undefined ? null : { id: text(row.id), through: text(row.through) };
 }
+
+const knownFrom = (state: NormsState, ctx: CallContext, row: Row): C.KnownThrough => ({
+  id: text(row.id) as C.FactId,
+  norm: text(row.norm) as C.NormId,
+  through: text(row.through),
+  source: json(row.source),
+  as: text(row.as_kind) as C.KnownThrough["as"],
+  by: text(row.by) as C.KnownThrough["by"],
+  at: text(row.at) as C.KnownThrough["at"],
+  reason: text(row.reason),
+  placeUndetermined: undeterminedOf(state, ctx, text(row.id)),
+  withdrawn: null,
+});
 
 /** The versions of the instrument the call may see, oldest declared first. */
 export function versionRows(state: NormsState, ctx: CallContext, key: string): readonly Row[] {
@@ -114,16 +130,24 @@ export function versionRows(state: NormsState, ctx: CallContext, key: string): r
     .filter((row) => state.normRow(ctx, row.id) !== null);
 }
 
-/** Whether a later version of the instrument than the copy's current-through date is held and seen. */
-function laterVersionHeld(state: NormsState, ctx: CallContext, row: Row, through: string): boolean {
-  if (row.instrument === null) return false;
-  return versionRows(state, ctx, text(row.instrument)).some((other) => {
+/** The versions of the instrument held and seen that start later than the copy's current-through date. */
+function laterVersions(state: NormsState, ctx: CallContext, row: Row, through: string): readonly Row[] {
+  if (row.instrument === null) return [];
+  return versionRows(state, ctx, text(row.instrument)).filter((other) => {
     if (other.id === row.id) return false;
     const start = periodSeen(state, ctx, json<C.Period>(other.period)).start;
     if (!start.stated || !("date" in start)) return false;
     const earliest = dayBand(start.date as AsJson<DateTime>).earliest;
     return earliest !== null && earliest > through;
   });
+}
+
+/** The date a codifier's copy is current through, where the date asked is past it; else `null`. */
+// canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
+function pastThrough(state: NormsState, ctx: CallContext, row: Row, date: string): string | null {
+  const copy = copySeen(state, ctx, json<C.Copy>(row.copy));
+  const through = copy.declared === "codifier" ? (copy.currentThrough?.date ?? null) : null;
+  return through !== null && date > through ? through : null;
 }
 
 /** One version against a date. */
@@ -192,20 +216,38 @@ export function versionAt(
     answer = decided("undetermined", { boundNotStated: "end" }, null);
   if (answer === null) answer = decided("in_force", { covered: period }, id);
   // A codifier's copy speaks only through its current-through date.
-  const copy = copySeen(state, ctx, json<C.Copy>(row.copy));
-  if (
-    answer.answer === "in_force" &&
-    copy.declared === "codifier" &&
-    copy.currentThrough !== null &&
-    date > copy.currentThrough.date &&
-    !laterVersionHeld(state, ctx, row, copy.currentThrough.date)
-  )
-    answer = decided("undetermined", { pastCurrentThrough: copy.currentThrough.date }, null);
+  const past = pastThrough(state, ctx, row, date);
+  if (answer.answer === "in_force" && past !== null && laterVersions(state, ctx, row, past).length === 0)
+    answer = decided("undetermined", { pastCurrentThrough: past }, null);
   if (path !== null) {
     const overridden = overriddenAt(state, ctx, id, path, date);
     if (overridden !== null) return overridden;
   }
   return answer;
+}
+
+/** One version's own answer on a date, with the known-through records and the later versions it rests on. */
+export function versionInForce(
+  norms: C.Norms,
+  ctx: CallContext,
+  ask: { readonly norm: C.NormId; readonly date: string },
+): Outcome<C.VersionInForce, C.NormUnknown | C.DateMalformed> {
+  const state = NormsState.of(norms).serve();
+  if (!calendarDate(ask.date)) return refuse("date_malformed");
+  const row = state.normRow(ctx, ask.norm);
+  if (row === null) return refuse("norm_unknown");
+  const answer = versionAt(state, ctx, row, null, ask.date);
+  const isKnown = "knownThrough" in answer.reason;
+  const past = answer.answer === "in_force" ? pastThrough(state, ctx, row, ask.date) : null;
+  return accept({
+    answer,
+    knownThrough: isKnown
+      ? knownRows(state, ctx, ask.norm)
+          .filter((one) => text(one.through) >= ask.date)
+          .map((one) => knownFrom(state, ctx, one))
+      : [],
+    laterVersions: past === null ? [] : laterVersions(state, ctx, row, past).map((one) => normFrom(state, ctx, one)),
+  });
 }
 
 /** How a norm stands over a stretch of days: `in` where it is the version in force on one of them; `out` where, on

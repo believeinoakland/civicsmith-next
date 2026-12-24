@@ -183,14 +183,16 @@ export type EngineIdentity = {
 
 /** One formula cell as the engine computed it: its sheet and address; its value as text, a number as a plain decimal
  *  and an error every spreadsheet program gives as that error's text, or the engine's code for why it could not compute
- *  it; `doubt`, its code for why the value may not be the workbook's own though it gave one (`null` for none); and
+ *  it; what kind of value that is (`null` with no value), so that a text `7` is told from the number; `doubt`, its code for why the value may not be the workbook's own though it gave one (`null` for none); and
  *  whether the cell is volatile, by its own formula or by one it rests on. A doubted value that agrees agrees, and one
  *  that differs is a cell the engine cannot compute. */
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
+// canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 export type EngineCell = {
   readonly sheet: string;
   readonly cell: string;
   readonly value: string | null;
+  readonly kind: "number" | "text" | "boolean" | "error" | null;
   readonly cannotCompute: ForeignCode | null;
   readonly doubt: ForeignCode | null;
   readonly volatile: boolean;
@@ -1538,7 +1540,9 @@ export type BindingComparison = {
 };
 
 /** A recompute's outcome, a closed list: agrees, differs, partial, or not recomputed here. It is partial where none
- *  differed and either a cell could not be computed or had no cached value, or no cell was found to agree at all.
+ *  differed and either a cell could not be computed or had no cached value, or no cell was found to agree at all. A
+ *  cell agrees by its kind of value and the value both: a cached text `7` differs from the number 7, which is compared
+ *  within the relative difference, where text and a true-or-false value match exactly.
  *  Agreement is between two engines, never called accuracy. */
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 // canon:7maxag — Agreement is agreement between two engines, never called accuracy

@@ -61,7 +61,7 @@ const BOOK = () =>
 function worker(
   values: Readonly<Record<string, string | null>>,
   refuse: string | null = null,
-  of: { readonly doubted?: string; readonly volatile?: string } = {},
+  of: { readonly doubted?: string; readonly volatile?: string; readonly text?: string } = {},
 ): SheetEngine & { readonly asked: string[] } {
   const engine = { name: "test-engine", version: "1.0", agreement: null };
   const asked: string[] = [];
@@ -74,6 +74,7 @@ function worker(
         sheet: "Model",
         cell,
         value: v,
+        kind: v === null ? null : cell === of.text ? "text" : "number",
         cannotCompute: v === null ? ("function_unsupported" as ForeignCode) : null,
         doubt: cell === of.doubted ? ("function_unsupported" as ForeignCode) : null,
         volatile: cell === of.volatile,
@@ -479,14 +480,20 @@ export const Cases = casesObject({
   // canon:8ghvb1 — Undetermined is a first-class answer
   "text agrees only exactly, a cell with no cached value is counted apart, and no agreement is said where none was found":
     async (s) => {
-      const found = async (cached: { readonly text: string } | { readonly number: string } | null, formula = "1+1") => {
-        const w = await world(s, { sheets: worker({ A1: "7" }) });
+      const found = async (
+        cached: { readonly text: string } | { readonly number: string } | null,
+        formula = "1+1",
+        text = false,
+      ) => {
+        const w = await world(s, { sheets: worker({ A1: "7" }, null, text ? { text: "A1" } : {}) });
         const id = await added(w, spreadsheet([{ name: "Model", rows: [[{ formula, cached }]] }]));
         const { outcome, counts } = await wrote(w, recomputeWorkbook, { calculation: id });
         return [outcome, counts.agree, counts.differ, counts.uncached];
       };
       assert.deepEqual(await found({ number: "7" }), ["agrees", 1, 0, 0]);
-      assert.deepEqual(await found({ text: "007" }), ["differs", 0, 1, 0]);
+      assert.deepEqual(await found({ text: "7" }), ["differs", 0, 1, 0]);
+      assert.deepEqual(await found({ text: "7" }, "1+1", true), ["agrees", 1, 0, 0]);
+      assert.deepEqual(await found({ number: "7" }, "1+1", true), ["differs", 0, 1, 0]);
       assert.deepEqual(await found(null), ["partial", 0, 0, 1]);
       assert.deepEqual(await found({ number: "7" }, "NOW()"), ["partial", 0, 0, 0]);
       assert.deepEqual(await found({ text: "#N/A" }), ["partial", 0, 0, 0]);

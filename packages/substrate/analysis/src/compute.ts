@@ -21,7 +21,7 @@ import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
-import { type BindingBasis, binds, inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
+import { binds, inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
 import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
@@ -49,6 +49,7 @@ import {
 import { type EvaluationRead, identifierReader, type Kept, settingsOf } from "./settings.ts";
 import { asJson, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
+import type { BoundBy } from "./stated.ts";
 
 /** The one hash and canonical JSON of the record, given to the evaluator. */
 export const HASHING: Hashing = {
@@ -70,9 +71,6 @@ export type Asked = {
   readonly recipe: unknown;
   readonly threshold: Threshold | null;
 };
-
-/** What the core's answer whether a target binds a body rests on, and the norm it was asked of. */
-type BoundBy = { readonly norm: NormId; readonly restsOn: readonly BindingBasis[] };
 
 /** What a computation answers: what creation stores, with what a target's reading rests on (`null` for no reading),
  *  from which creation keeps what states it. */
@@ -434,7 +432,7 @@ function targetReading(
   const { norm, body } = threshold;
   const read = (reading: TargetReading["reading"]) => ({
     target: { norm, body, definition, reading },
-    bound: { norm, restsOn: answer?.ok ? answer.value.restsOn : [] },
+    bound: { norm, on: day, restsOn: answer?.ok ? answer.value.restsOn : [] },
   });
   if (answer !== null && answer.ok && answer.value.answer === "binds") return read({ binds: true, met });
   if (answer !== null && answer.ok && answer.value.answer === "benchmark")

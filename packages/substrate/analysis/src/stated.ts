@@ -2,7 +2,14 @@
 // when, or whether a target binds a body, as whoever made it could read them. It is seen only by who may see a document,
 // or a record, that states each.
 import { type CallContext, call } from "@civicsmith/kernel-ops";
-import { type BindingBasis, type NormId, normOf, relationsAt, whomItBinds } from "@civicsmith/substrate-norms";
+import {
+  type BindingBasis,
+  type NormId,
+  normOf,
+  relationsAt,
+  versionInForce,
+  whomItBinds,
+} from "@civicsmith/substrate-norms";
 import {
   type Attestation,
   type AttestationId,
@@ -78,11 +85,15 @@ export class Stated {
     if (event.ok) this.dated(event.value);
   }
 
-  /** Whether a norm was in force: the norm, each bound of its period by its passage or its event, and each amendment or
-   *  repeal of the whole of it, which bounds it too. A record that it is known in force through a day is told to
-   *  whoever sees the norm, since the core refuses one resting on material more closed than the norm. */
+  /** Whether a norm was in force on a date: the norm; each bound of its period by its passage or its event; the captures
+   *  it starts between; each amendment or repeal of the whole of it, which bounds it too; any one of the records that it
+   *  is known in force through that date or a later one; and, past the date its codifier's copy is current through,
+   *  what says that date, or any one of the later versions held. */
   // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
-  inForce(id: NormId): void {
+  // canon:e1j1fb — A version resting on two captures starts between them, and never takes an enactment date it does not have
+  // canon:zpzwpr — A member may record that a held version is known to be in force through a date
+  // canon:4wr2yx — A date past a codifier's current-through date, with no later version held, is undetermined, never in force
+  inForce(id: NormId, date: string): void {
     this.by(id);
     const norm = must(normOf(this.#state.norms, this.#ctx, id), "a norm a binding rests on");
     for (const bound of [norm.period.start, norm.period.end]) {
@@ -95,6 +106,17 @@ export class Stated {
       this.by(one.cites.document);
       if (one.effective !== null && "event" in one.effective) this.happened(one.effective.event);
     }
+    if (norm.basis !== null && "captures" in norm.basis) for (const one of norm.basis.captures) this.by(one.document);
+    const read = must(versionInForce(this.#state.norms, this.#ctx, { norm: id, date }), "a norm's own answer");
+    if (read.knownThrough.length > 0) this.#hold(read.knownThrough.map((one) => [one.source.document]));
+    if (read.laterVersions.length > 0)
+      this.#hold(
+        read.laterVersions.map(({ id: later, period: { start } }) =>
+          "cites" in start ? [later, start.cites.document] : [later],
+        ),
+      );
+    if ("pastCurrentThrough" in read.answer.reason && norm.copy.currentThrough !== null)
+      this.by(norm.copy.currentThrough.cites.document);
   }
 
   #hold(statements: readonly (readonly string[])[]): void {
@@ -135,6 +157,10 @@ export class Stated {
   }
 }
 
+/** The core's answer whether a target binds a body, as what it rests on is found: the norm and the date it was asked of
+ *  (`null` where the calculation's period gives none, and nothing was asked), and what it names itself resting on. */
+export type BoundBy = { readonly norm: NormId; readonly on: string | null; readonly restsOn: readonly BindingBasis[] };
+
 /** What the core's answer whether a norm binds a body rests on: that the norm was in force; each norm that incorporates
  *  it, and that it was in force; each adoption, by the passage that states it, its act and the days its events give; and
  *  each imposition, by its passage and that the law that imposes it was in force. What puts nothing in force (the
@@ -146,16 +172,15 @@ export class Stated {
 export async function bindingRests(
   state: AnalysisState,
   ctx: CallContext,
-  norm: NormId,
-  basis: readonly BindingBasis[],
+  { norm, on, restsOn: basis }: BoundBy,
 ): Promise<Rests> {
   const stated = new Stated(state, ctx);
-  if (basis.every((one) => "kindDefault" in one || "benchmark" in one)) return stated.all();
-  stated.inForce(norm);
+  if (on === null || basis.every((one) => "kindDefault" in one || "benchmark" in one)) return stated.all();
+  stated.inForce(norm, on);
   const incorporating = basis.flatMap((one) => ("incorporatedBy" in one ? [one.incorporatedBy] : []));
   const norms = [norm, ...new Set(incorporating.map((one) => one.norm))];
   for (const one of norms) {
-    if (one !== norm) stated.inForce(one);
+    if (one !== norm) stated.inForce(one, on);
     for (const { id, cites } of must(relationsAt(state.norms, ctx, one, "referential"), "a norm's relations"))
       if (incorporating.some(({ relation }) => relation === id)) stated.by(cites.document);
   }
@@ -175,7 +200,7 @@ export async function bindingRests(
     for (const { id, by, cites } of whom.impositions) {
       if (!facts.delete(id)) continue;
       stated.by(cites.document);
-      stated.inForce(by.norm);
+      stated.inForce(by.norm, on);
     }
   }
   if (facts.size > 0) throw new TypeError("analysis: a binding rests on a fact no norm of it holds");

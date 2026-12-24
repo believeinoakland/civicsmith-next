@@ -12,6 +12,7 @@ import {
   type Norm,
   recordKnownThrough,
   roleKinds,
+  versionInForce,
   withdrawFact,
   writeOverride,
   writeRelation,
@@ -38,6 +39,9 @@ import {
 /** Asks the in-force read of a norm, as Ann. */
 const at = (w: World, n: Norm | string, date: string, path: string | null = null) =>
   value(inForce(w.norms, w.ctx.ann, { norm: (typeof n === "string" ? n : n.id) as never, path: path as never, date }));
+
+/** One version's own answer, with what it rests on, as Ann. */
+const alone = (w: World, n: Norm, date: string) => value(versionInForce(w.norms, w.ctx.ann, { norm: n.id, date }));
 
 const period = (doc: string, start: string | null, end: string | null) => ({
   start: start === null ? UNSTATED : on(start, page(doc, 0)),
@@ -155,6 +159,7 @@ export const Cases = casesObject({
       reason: "Checked the codifier.",
     });
     assert.deepEqual(at(w, n, "2026-06-30"), { answer: "in_force", reason: { knownThrough: known.id }, version: n.id });
+    assert.deepEqual(alone(w, n, "2026-06-30").knownThrough, [known]);
     assert.deepEqual(at(w, n, "2026-07-01").reason, { boundNotStated: "end" });
     assert.equal(at(w, n, "2019-01-01").answer, "not_in_force");
     await wrote(w, withdrawFact, { fact: known.id, reason: "The check was of another code." });
@@ -218,7 +223,11 @@ export const Cases = casesObject({
       reason: { pastCurrentThrough: "2025-06-30" },
       version: null,
     });
-    await norm(w, { period: period(doc, "2026-01-01", null) }, doc);
+    const later = await norm(w, { period: period(doc, "2026-01-01", null) }, doc);
+    assert.deepEqual(
+      alone(w, n, "2025-07-01").laterVersions.map((one) => one.id),
+      [later.id],
+    );
     const after = value(inForce(w.norms, w.ctx.ann, { norm: n.id, path: null, date: "2025-07-01" }));
     assert.equal(after.answer, "in_force");
   },
@@ -245,6 +254,7 @@ export const Cases = casesObject({
       reason: { versionsCover: [second.id, third.id] },
       version: null,
     });
+    assert.equal(alone(w, second, "2025-01-01").answer.answer, "in_force");
     await norm(w, { period: period(doc, null, null) }, doc);
     assert.equal(byKey("2015-01-01").answer, "undetermined");
     assert.ok("noVersionDecides" in byKey("2015-01-01").reason);

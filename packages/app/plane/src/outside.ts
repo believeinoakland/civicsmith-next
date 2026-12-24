@@ -99,6 +99,7 @@ const cellOf = ({ sheet, cell, volatile, result, doubt }: RecomputedCell): Engin
     cell,
     volatile,
     value: result.kind === "error" ? (failed ? null : result.error) : result.value,
+    kind: failed ? null : result.kind,
     cannotCompute: failed ? (result.cause as string as ForeignCode) : null,
     doubt: (doubt?.cause ?? null) as string | null as ForeignCode | null,
   };

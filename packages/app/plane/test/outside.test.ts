@@ -121,12 +121,18 @@ test("an error every program gives is a cell's value, one of this engine's own i
   const said = await engine.recompute(CAPTURE);
   assert.ok(said.cells.ok, JSON.stringify(said));
   assert.deepEqual(
-    said.cells.value.map(({ value, cannotCompute, doubt, volatile }) => [value, cannotCompute, doubt, volatile]),
+    said.cells.value.map(({ value, kind, cannotCompute, doubt, volatile }) => [
+      value,
+      kind,
+      cannotCompute,
+      doubt,
+      volatile,
+    ]),
     [
-      ["1.5", null, null, false],
-      ["#DIV/0!", null, null, false],
-      [null, "circular", null, false],
-      ["x", null, "unsupported-function", true],
+      ["1.5", "number", null, null, false],
+      ["#DIV/0!", "error", null, null, false],
+      [null, null, "circular", null, false],
+      ["x", "text", null, "unsupported-function", true],
     ],
   );
   assert.equal(JSON.parse(asked[0] ?? "").digest, CAPTURE);

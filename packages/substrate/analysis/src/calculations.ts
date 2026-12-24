@@ -177,7 +177,7 @@ export async function judgeCalculation(state: AnalysisState, ctx: CallContext, g
   const read: EvaluationRead =
     computed.bound === null
       ? computed.read
-      : { ...computed.read, binding: await bindingRests(state, ctx, computed.bound.norm, computed.bound.restsOn) };
+      : { ...computed.read, binding: await bindingRests(state, ctx, computed.bound) };
   const now = state.now();
   return accept((tx: Transaction): CalculationId => {
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");

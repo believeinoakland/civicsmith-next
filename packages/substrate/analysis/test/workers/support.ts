@@ -904,7 +904,7 @@ export async function payment(
 
 /** Declares a policy as Ann, held as the text of a fresh document (restricted where asked, and the policy with it), issued by the body given (or, with `owner`, by a
  *  named council and owned by the body) and carrying a target of the comparator and figure given, its period stated in
- *  force 2020 through 2030; answers it. */
+ *  force 2020 through 2030, any field of the declaration overridable; answers it. */
 export async function targetPolicy(
   w: World,
   body: string,
@@ -913,6 +913,7 @@ export async function targetPolicy(
   owner = false,
   restricted = false,
   start?: unknown,
+  over: Record<string, unknown> = {},
 ): Promise<Norm> {
   const doc = captured(w, restricted);
   const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
@@ -939,6 +940,7 @@ export async function targetPolicy(
         definition: { stated: false },
       },
     },
+    ...over,
   });
 }
 

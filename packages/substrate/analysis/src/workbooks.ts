@@ -11,7 +11,7 @@ import {
   parseFigure,
   sameCell,
 } from "@civicsmith/found-calc";
-import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
+import { readWorkbook as readEnvelope, type WorkbookRead } from "@civicsmith/found-formats";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { canonicalJson, type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
@@ -24,6 +24,7 @@ import type {
   Column,
   ComputedOver,
   ComputedRow,
+  EngineCell,
   GradeFacts,
   LintFinding,
   LintKind,
@@ -66,7 +67,8 @@ const DIFFERING_LISTED = 20;
 const AGREE_WITHIN = 1e-9;
 
 /** A workbook as captured, as analysis keeps it. A formula's `stored` is the number behind a cached date, `null` for any
- *  other value. */
+ *  other value; its `kind` is what the file cached, a date being a number, and is absent in a workbook held before a
+ *  text was told from a number. */
 type Envelope = {
   readonly sheets: readonly string[];
   readonly formulas: readonly {
@@ -75,6 +77,7 @@ type Envelope = {
     readonly formula: string;
     readonly cached: string | null;
     readonly stored: string | null;
+    readonly kind?: NonNullable<EngineCell["kind"]>;
     readonly volatile: boolean;
   }[];
   readonly constants: readonly { readonly sheet: string; readonly cell: string; readonly value: string }[];
@@ -292,8 +295,8 @@ function stopsShort(envelope: Envelope): (range: { readonly sheet: string; reado
   };
 }
 
-/** The kinds of finding no workbook is looked at for. A number stored as text is one: `found/formats` gives a text cell
- *  and a plain number the same kind, so neither can be told from the other. */
+/** The kinds of finding no workbook is looked at for. A number stored as text is one: of a constant
+ *  cell `found/formats` doesn't say whether the file holds a number or text. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 const LINT_NOT_CHECKED: readonly LintKind[] = Object.freeze(["number_as_text"]);
 
@@ -520,6 +523,18 @@ function regrade(
 
 // ---- the ops ----
 
+/** A file's formulas as analysis keeps them. */
+const formulasOf = (read: WorkbookRead): Envelope["formulas"] =>
+  read.formulas.map(({ sheet, cell, formula, cached, cachedKind, cachedStored, cachedAsText, volatile }) => ({
+    sheet,
+    cell,
+    formula,
+    cached,
+    stored: cachedKind === "date" ? cachedStored : null,
+    kind: cachedAsText ? "text" : cachedKind === "boolean" || cachedKind === "error" ? cachedKind : "number",
+    volatile,
+  }));
+
 /** Holds a captured spreadsheet as a calculation whose engine is that file, as the member's act. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine
@@ -563,14 +578,7 @@ export async function addWorkbookRun(
   if (cells > bound) return refuse("workbook_over", { size: cells, bound });
   const envelope: Envelope = {
     sheets: read.sheets.map((sheet) => sheet.name),
-    formulas: read.formulas.map(({ sheet, cell, formula, cached, cachedKind, cachedStored, volatile }) => ({
-      sheet,
-      cell,
-      formula,
-      cached,
-      stored: cachedKind === "date" ? cachedStored : null,
-      volatile,
-    })),
+    formulas: formulasOf(read),
     constants: read.constants.map(({ sheet, cell, value }) => ({ sheet, cell, value })),
     hidden: read.hidden.map((part) =>
       part.what === "sheet"
@@ -736,16 +744,18 @@ export async function unbindRun(
 
 /** A number as the engine gives one: a plain decimal, with no zero before its whole part. */
 const PLAIN_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?$/;
-/** A number as a file may store one, an exponent included. Any other text that could be read as a number (`007`, `0x10`)
- *  is text. */
+/** A number as a file may store one, an exponent included. */
 const STORED_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([Ee][+-]?\d+)?$/;
 
-/** Two values compared as a recompute compares them: numbers within a relative difference, text exactly. A cached text
- *  written as a number is (`7`) can't be told from one: `found/formats` doesn't say which a cell holds. */
+/** Whether what the file cached agrees with what the engine computed: a number with a number within a relative
+ *  difference, text with text and a true-or-false value with another exactly. A text `7` is not the number 7. An error is
+ *  compared as it is written, since some programs store one as text. */
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
-function agrees(cached: string, computed: string): boolean {
+function agrees(cached: string, kind: EngineCell["kind"], computed: string, computedKind: EngineCell["kind"]): boolean {
+  if (kind === "error" || computedKind === "error") return cached === computed;
+  if (kind !== computedKind) return false;
   if (cached === computed) return true;
-  if (!STORED_NUMBER.test(cached) || !PLAIN_NUMBER.test(computed)) return false;
+  if (kind !== "number" || !STORED_NUMBER.test(cached) || !PLAIN_NUMBER.test(computed)) return false;
   const [a, b] = [Number(cached), Number(computed)];
   return Math.abs(a - b) <= AGREE_WITHIN * Math.max(Math.abs(a), Math.abs(b));
 }
@@ -797,6 +807,12 @@ export async function recomputeRun(
     const over = captured.value.bytes.byteLength > boundOf("sheet_worker", "bytes");
     const answer = over ? null : await engine.recompute(text(held.book.capture) as Sha256Hex);
     const cells = answer?.cells ?? null;
+    let formulas = envelope.formulas;
+    if (formulas.some((one) => one.kind === undefined)) {
+      const read = await readEnvelope(captured.value.bytes);
+      if (!read.ok) return refuse("port_refused", { portCode: read.code });
+      formulas = formulasOf(read);
+    }
     if (cells === null || !cells.ok) {
       recompute = {
         outcome: "not_recomputed_here",
@@ -811,7 +827,7 @@ export async function recomputeRun(
       const computed = new Map(cells.value.map((one) => [`${one.sheet}!${one.cell}`, one]));
       const cannot: { sheet: string; cell: string; cause: ForeignCode }[] = [];
       const found: { sheet: string; cell: string }[] = [];
-      for (const formula of envelope.formulas) {
+      for (const formula of formulas) {
         const one = computed.get(`${formula.sheet}!${formula.cell}`);
         if (formula.volatile || one?.volatile === true) {
           counts.volatile++;
@@ -833,7 +849,7 @@ export async function recomputeRun(
           continue;
         }
         // The engine gives a date as the number the file stores, which the cached text is a reading of.
-        if (agrees(formula.stored ?? formula.cached, one.value)) counts.agree++;
+        if (agrees(formula.stored ?? formula.cached, formula.kind ?? null, one.value, one.kind)) counts.agree++;
         else if (one.doubt !== null) {
           counts.cannotCompute++;
           cannot.push({ sheet: formula.sheet, cell: formula.cell, cause: one.doubt });

@@ -6,7 +6,7 @@
 
 **Owed by others:**
 
-- `found/formats`, for `substrate/analysis`: `readWorkbook` says of a constant cell neither that it is a number nor that it is text, so the lint `number_as_text` (`w44jb0`) is never found. Nor does it say so of a formula's cached value, so a recompute takes a cached text written as a number is (`7`) for that number, where text must match exactly (`56smyt`). Blocks nothing else. `main` has only the kinds date, boolean and error.
+- `found/formats`, for `substrate/analysis`: `readWorkbook` says of a constant cell neither that it is a number nor that it is text, so the lint `number_as_text` (`w44jb0`) is never found. Blocks nothing else. `main` has only the kinds date, boolean and error; pull request 398 adds it.
 - `substrate/obligations` or `substrate/time`, for `substrate/analysis`: neither `HeldUse` nor `Event` says an act's stated reason or its outcome, so a frozen table of uses holds both as undetermined (`not_looked_for`), and the measures of `9pqt3j` over them can't be made. `main` has neither.
 - Nobody's yet, for `substrate/analysis`: the class of an act's subject, and what relationship the record holds between its decider and its subject. A frozen table of uses holds both as undetermined in the same way; the relationship's cell reads "none held" (`b0fwqj`) though none was looked for.
 
@@ -22,3 +22,6 @@
 - `substrate/analysis` `CalculationUnknown`, `CalculationStale`, `TableUnknown` -> none: they say that a target's reading rests too on what states the norm in force, and that a target calculation, or a frozen table of uses, made before what states it was kept is absent to everybody, and is made again.
 - `substrate/analysis` `bindingResolver`, `BindingUnknown`, `IngestUnknown`, `BindingRolesRefused` -> none: a binding whose payer, payee or fund is read through a crosswalk is answered only to who may see the crosswalk's table, with its ingests; `substrate/money` asks the resolver before it shows a fact written from a table, so the fact follows both documents (`p80hn5`) and money changes nothing.
 - `substrate/analysis` `Calculation` (`evidenceOf`) -> none: an occurrence is named only to who may see also what set it running.
+- `substrate/analysis` `EngineCell`, `RecomputeOutcome` -> none: the engine's answer says of each value whether it is a number, text, a true-or-false value or an error, so that a cached text `7` no longer agrees with the number 7 (`56smyt`); `app/plane`, which alone makes one, gives the sheet worker's own kind since the same pull request.
+- `found/formats` `FormulaCell` -> none: `cachedAsText` is added, which `substrate/analysis` reads since the same pull request; the other readers of formulas compare no cached value with a computed one.
+- `substrate/norms` `VersionInForce`, `versionInForce` -> none: new, for a package that keeps an answer resting on a norm's being in force; `substrate/analysis` alone does, and uses it since the same pull request.
