@@ -1,5 +1,7 @@
 # `intake/sources` split (119 KB, branch `claude/p11-arrivals`)
 
+> **Moved, not written anew** (item 530, 24 December 2026): pull request 406 changes a package on `main` and rebuilds none. It rests on capture as pull request 400 had it; the capture it will stand on is written anew, behind the contracts drawn in [`capture.md`](capture.md).
+
 > **Mended on reading all the drawings together, 24 December 2026.** The present binding is counted with `inbox`, but its names are not: `SOURCES_PACKAGE`, `Sources`, `SourcesStart` and `startSources` stay with `intake/sources`, and `inbox` writes its own under its own name.
 
 **In short**
