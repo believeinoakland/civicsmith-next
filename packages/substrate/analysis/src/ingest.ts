@@ -26,7 +26,7 @@ import type {
   TableKey,
 } from "../contract.ts";
 import { heldOutOfUse } from "./citations.ts";
-import { declarationSeen, declarationsOf, rowsOf, tableRow, tableSeen } from "./datasets.ts";
+import { crossed, declarationSeen, declarationsOf, rowsOf, tableRow, tableSeen, type Walks } from "./datasets.ts";
 import { parseAdoptBinding, parseReadIngest, parseWriteMoney } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { isObject, json, memberText, seqAfter, text, wholeIn } from "./shapes.ts";
@@ -68,7 +68,7 @@ const BASES: readonly string[] = ["budgetary", "cash", "modified_accrual", "accr
 function valueRead(role: string, value: string): boolean {
   switch (role) {
     case "kind":
-      return value in STAGE_FAMILIES;
+      return Object.hasOwn(STAGE_FAMILIES, value);
     case "stage":
       return Object.values(STAGE_FAMILIES).some((stages) => (stages as readonly string[]).includes(value));
     case "phase":
@@ -299,52 +299,6 @@ function boundRow(
     if (through.space !== null) fields[`${field}Space`] = through.space;
   }
   return { row: String(row.row), fields };
-}
-
-/** A party's value and the space it resolves in: through the column's space, or through its captured crosswalk to the
- *  partner its other end lists and that end's space; `null` where the crosswalk lists none. */
-// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
-/** The crosswalks a page has read, each once: its pairs by the value at its near end, and its far end's space. */
-type Walks = Map<string, { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null>;
-
-/** A crosswalk read once for a page: the first partner its far end lists for each value at its near end. */
-function walkOf(state: AnalysisState, key: string, walks: Walks) {
-  if (walks.has(key)) return walks.get(key) ?? null;
-  const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${key} LIMIT 1`);
-  let read: { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null = null;
-  if (walk !== undefined) {
-    const cols = json<readonly Column[]>(walk.columns);
-    const from = cols.findIndex((one) => one.role === "crosswalk_from");
-    const end = cols[cols.findIndex((one) => one.role === "crosswalk_to")];
-    const to = end === undefined ? -1 : cols.indexOf(end);
-    const pairs = new Map<string, string>();
-    for (const row of rowsOf(state, key)) {
-      const near = row.cells[from]?.trim();
-      const far = row.cells[to];
-      if (near !== undefined && far !== null && far !== undefined && !pairs.has(near)) pairs.set(near, far);
-    }
-    read =
-      end === undefined
-        ? null
-        : { pairs, space: end.resolves !== null && "space" in end.resolves ? end.resolves.space : null };
-  }
-  walks.set(key, read);
-  return read;
-}
-
-function crossed(
-  state: AnalysisState,
-  column: Column,
-  value: string,
-  walks: Walks,
-): { readonly value: string; readonly space: string | null } | null {
-  const resolves = column.resolves;
-  if (resolves === null) return { value, space: null };
-  if ("space" in resolves) return { value, space: resolves.space };
-  const walk = walkOf(state, resolves.crosswalk, walks);
-  const found = walk?.pairs.get(value.trim());
-  if (walk === null || found === undefined) return null;
-  return { value: found, space: walk.space };
 }
 
 /** The consumer that writes the rows of members' requested ingests through money's act, a page of rows a call, a few

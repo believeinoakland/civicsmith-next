@@ -24,7 +24,7 @@ import type {
   Vintage,
 } from "../contract.ts";
 import { occurrenceEvidence as evidenceOf, gradeFactsOfRun, staleSinceRun } from "./calculations.ts";
-import { rosterMatches, rowsOf, tableSeen } from "./datasets.ts";
+import { rosterMatches, rowsOf, tableRow, tableSeen } from "./datasets.ts";
 import { calculationForCaseRun } from "./for-case.ts";
 import { bindingResolver as resolverOf } from "./ingest.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -56,8 +56,9 @@ export function occurrenceEvidence(analysis: Analysis): OccurrenceEvidence {
 
 /** The roster source organisations' `registerRosterSource` is filled with: each table with roster roles whose vintage
  *  is valid on the day asked and that the call may see, with its rows naming the organisation or one of its units, as
- *  written, and the person each resolved to through its identifier space. A table with rows for them whose vintage does
- *  not settle the day is not read, and is answered with why, without entries; no row is copied into lines. */
+ *  written, and the person each resolved to through its identifier space or its crosswalk, one the call may not see
+ *  telling it nothing. A table with rows for them whose vintage does not settle the day, or that was declared with none,
+ *  is not read, and is answered with why, without entries; no row is copied into lines. */
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
 export function rosterSource(analysis: Analysis): RosterSource {
@@ -68,16 +69,24 @@ export function rosterSource(analysis: Analysis): RosterSource {
     const out: RosterAnswer[] = [];
     const read = new Set<string>();
     const notRead = new Map<string, RosterAnswer>();
-    for (const row of state.rows(sql`SELECT * FROM ${DATA_TABLE} WHERE vintage IS NOT NULL ORDER BY seq`)) {
+    for (const row of state.rows(sql`SELECT * FROM ${DATA_TABLE} ORDER BY seq`)) {
       const cols = json<readonly Column[]>(row.columns);
       const at = (role: Column["role"]) => cols.findIndex((column) => column.role === role);
       const organisation = at("roster_organisation");
       const key = text(row.key);
       if (organisation < 0 || read.has(key) || !tableSeen(state, ctx, row)) continue;
-      const valid = validAt(json<Vintage>(row.vintage).valid as unknown as Validity, ask.at as unknown as DateTime);
+      const told = (column: Column | undefined) =>
+        !(column?.resolves && "crosswalk" in column.resolves) ||
+        tableRow(state, ctx, column.resolves.crosswalk) !== null;
+      if (!told(cols[organisation])) continue;
+      const valid =
+        row.vintage === null
+          ? "undetermined"
+          : validAt(json<Vintage>(row.vintage).valid as unknown as Validity, ask.at as unknown as DateTime);
       if (valid === "out") continue;
       const person = at("roster_person");
       const post = at("roster_post");
+      const personTold = told(cols[person]);
       const matches = rosterMatches(state, Number(row.seq));
       const rows = rowsOf(state, key)
         .map((one, seq) => ({ ...one, resolved: matches.get(seq) ?? {} }))
@@ -99,7 +108,7 @@ export function rosterSource(analysis: Analysis): RosterSource {
         row: String(one.row),
         name: person < 0 ? "" : (one.cells[person] ?? ""),
         post: post < 0 ? null : (one.cells[post] ?? null),
-        person: (one.resolved.roster_person ?? null) as EntityId | null,
+        person: (personTold ? (one.resolved.roster_person ?? null) : null) as EntityId | null,
       }));
       out.push({ table: key as TableKey, entries, more: false, level: "content" });
     }

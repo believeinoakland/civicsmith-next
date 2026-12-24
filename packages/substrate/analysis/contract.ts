@@ -307,8 +307,7 @@ export type RegistrationRefused = "registration_refused";
  *  `kernel/scheduler`, `analysis-patterns` (it runs the shipped patterns within its budget into their own results,
  *  idempotently), `analysis-money-ingest` (it writes the rows of members' requested ingests within its budget, each row
  *  once) and `analysis-staleness` (it marks stale each calculation whose input's fingerprint changed, once; nothing
- *  recomputes); registers its work kinds (a proposed recipe, a table's types or structure, an explanation of lint) with
- *  `kernel/work`; provides every op below; and returns the handle, or refuses. Called once, at startup. */
+ *  recomputes); provides every op below; and returns the handle, or refuses. Called once, at startup. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 // canon:rd9d8p — The system runs shipped patterns within a budget and holds them behind their gate
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
@@ -836,11 +835,12 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
 
 /** A calculation as held: its id, engine and kind (`null` for a workbook, whose formulas say what it computes); its
  *  question, terms and period; its inputs; its recipe (`null` for a workbook) or its captured workbook (`null` for a
- *  recipe); its threshold; its method version and method note; what it is evidence of; its result key and results, with
- *  when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target, its reading;
- *  its grade facts; those of the passages it cites that the record could not place in their documents when it was made
- *  (none where it could place every one); its status; its acceptance (`null` until accepted); the project it names as
- *  its focus, to who may see that project (`null` otherwise); who made it and when. */
+ *  recipe); its threshold; its method version and method note; what it is evidence of, each to who may see the
+ *  obligation; its result key and results, with when they were computed (a workbook's value is undetermined, a
+ *  third-party engine's); for kind target, its reading; its grade facts; those of the passages it cites that the record
+ *  could not place in their documents when it was made (none where it could place every one); its status; its
+ *  acceptance (`null` until accepted); the project it names as its focus, to who may see that project (`null`
+ *  otherwise); who made it and when. */
 // canon:9kdg28 — Calculation
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
 // canon:akrcn1 — A read answers the stored results, with when they were computed and under which method version
@@ -1514,8 +1514,9 @@ export type BindingComparison = {
   readonly differing: readonly { readonly cell: string; readonly held: string; readonly source: string }[];
 };
 
-/** A recompute's outcome, a closed list: agrees, differs, partial, or not recomputed here. Agreement is between two
- *  engines, never called accuracy. */
+/** A recompute's outcome, a closed list: agrees, differs, partial, or not recomputed here. It is partial where none
+ *  differed and either a cell could not be computed or had no cached value, or no cell was found to agree at all.
+ *  Agreement is between two engines, never called accuracy. */
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 // canon:7maxag — Agreement is agreement between two engines, never called accuracy
 export type RecomputeOutcome = "agrees" | "differs" | "partial" | "not_recomputed_here";
@@ -1525,10 +1526,11 @@ export type RecomputeOutcome = "agrees" | "differs" | "partial" | "not_recompute
 export type NotRecomputedWhy = "no_worker" | "worker_refused" | "over_bound";
 
 /** One recompute of a workbook: its outcome; its counts (formula cells that agree, differ, cannot be computed, are
- *  volatile and so listed and never compared, and stale caches, an error cached where the engine gives a value); the
- *  cells it could not compute, each with the engine's code; the volatile cells; why, when not recomputed here, with the
- *  worker's code when it refused; the engine that answered and its measured agreement (`null` when none did); who asked
- *  and when. Every statement of it carries the disclosure the interface words from these fields. */
+ *  volatile and so listed and never compared, stale caches, an error cached where the engine gives a value, and those
+ *  uncached, for which the file holds no value to compare with); the cells it could not compute, each with the engine's
+ *  code; the volatile cells; why, when not recomputed here, with the worker's code when it refused; the engine that
+ *  answered and its measured agreement (`null` when none did); who asked and when. Every statement of it carries the
+ *  disclosure the interface words from these fields. */
 // canon:xydm9p — A cell the engine cannot compute is listed with its cause, and a volatile cell is listed and never compared
 // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
 // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
@@ -1542,6 +1544,7 @@ export type Recompute = {
     readonly cannotCompute: number;
     readonly volatile: number;
     readonly staleCache: number;
+    readonly uncached: number;
   };
   readonly cannotCompute: readonly { readonly sheet: string; readonly cell: string; readonly cause: ForeignCode }[];
   readonly volatile: readonly { readonly sheet: string; readonly cell: string }[];

@@ -192,6 +192,7 @@ type JudgedThreshold = {
   readonly comparator: "at_least" | "at_most" | "within" | null;
   readonly body: EntityId | null;
   readonly definitionStated: boolean;
+  readonly normText: readonly string[];
 };
 
 /** A threshold judged for the period: a value whose passage the call may see, or a held norm that is a measure for the
@@ -213,6 +214,7 @@ function judgeThreshold(
       comparator: null,
       body: null,
       definitionStated: false,
+      normText: [],
     };
   }
   const norm = normOf(state.norms, ctx, threshold.norm);
@@ -238,6 +240,7 @@ function judgeThreshold(
     comparator: target.threshold.comparator,
     body: "entity" in issuer ? issuer.entity : null,
     definitionStated: "cites" in target.definition,
+    normText: [...new Set(norm.value.held.state === "text" ? norm.value.held.text.map((one) => one.document) : [])],
   };
 }
 
@@ -577,6 +580,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     read: {
       settings: settingsOf(recipe, tables, people, jurisdiction),
       threshold: threshold?.figure ?? null,
+      normText: threshold?.normText ?? [],
       fields: Object.fromEntries(kept.map(({ name, table }) => [name, table.fields])),
     },
     kept,

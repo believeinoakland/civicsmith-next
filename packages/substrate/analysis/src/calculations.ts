@@ -1,14 +1,25 @@
 // Calculations: created by a member's act and evaluated at once, tried without writing, accepted by a member where a
 // recompute agrees, read with their stored results, listed, exported as a spreadsheet; and what the packages above and
 // below read of them: grade facts, stalings, and measured evidence of an occurrence.
-import { type Recipe, ratioDefault, type TraceStep } from "@civicsmith/found-calc";
-import type { DateTime } from "@civicsmith/found-civil-time";
+import {
+  type Condition,
+  compareDecimals,
+  decimalText,
+  parseDecimal,
+  parseFigure,
+  type Recipe,
+  ratioDefault,
+  type TableField,
+  type TraceStep,
+} from "@civicsmith/found-calc";
+import { type DateTime, isCalendarDate } from "@civicsmith/found-civil-time";
 import { type WriteCell, type WriteTable, type WriteValue, writeSpreadsheet } from "@civicsmith/found-formats";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import {
   canonicalJson,
   type Id,
   type Instant,
+  instantAt,
   type JsonValue,
   type Outcome,
   parseId,
@@ -20,7 +31,7 @@ import type { AsJson, Page } from "@civicsmith/substrate-entities";
 import {
   type MeasuredEvidence,
   type OccurrenceEvidence,
-  obligationOf,
+  occurrenceAt,
   type PassageUndetermined,
 } from "@civicsmith/substrate-obligations";
 import type {
@@ -39,7 +50,7 @@ import type {
   Trial,
 } from "../contract.ts";
 import { focusAllowed, focusSeen, hypothesisFence } from "./acts.ts";
-import { type Asked, askedOf, type ComputeRefusal, compute, lastDay, passagesOf } from "./compute.ts";
+import { type Asked, askedOf, type ComputeRefusal, compute, passagesOf } from "./compute.ts";
 import { type Supersession, supersessionSeen, supersessionsOf, tableRow } from "./datasets.ts";
 import {
   CALCULATION_ID,
@@ -81,7 +92,7 @@ export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row):
     threshold: row.threshold === null ? null : json<Threshold>(row.threshold),
     method: text(row.method) as Calculation["method"],
     methodNote: textOrNull(row.method_note),
-    evidenceOf: json<readonly EvidenceOf[]>(row.evidence ?? "[]"),
+    evidenceOf: evidenceSeen(state, ctx, text(row.id)),
     resultKey: text(row.result_key) as Calculation["resultKey"],
     results: json<Results>(row.results),
     computedAt: text(row.computed_at) as Instant,
@@ -99,22 +110,34 @@ export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row):
   };
 }
 
-/** What a calculation names as evidence, from outside, or `null`: an obligation the call may see on the period's last
- *  day, and an occurrence's key in the form obligations makes. */
+/** What a held calculation is evidence of, in the order named: each occurrence whose obligation the call may see. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
-function evidenceOf(
+const evidenceSeen = (state: AnalysisState, ctx: CallContext, calculation: string): readonly EvidenceOf[] =>
+  state
+    .rows(
+      sql`SELECT obligation, occurrence FROM ${CALC_EVIDENCE} WHERE calculation = ${calculation} ORDER BY write_order`,
+    )
+    .map((one) => ({
+      obligation: text(one.obligation) as EvidenceOf["obligation"],
+      occurrence: text(one.occurrence) as EvidenceOf["occurrence"],
+    }))
+    .filter((one) => state.sees(ctx, one.obligation));
+
+/** What a calculation names as evidence, from outside, or the code refusing it: an obligation the call may see, and an
+ *  occurrence obligations derives of it now. */
+// canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+async function evidenceOf(
   state: AnalysisState,
   ctx: CallContext,
   given: readonly unknown[],
-  period: AsJson<DateTime>,
-): readonly EvidenceOf[] | "arguments_malformed" | "evidence_refused" {
+): Promise<readonly EvidenceOf[] | "arguments_malformed" | "evidence_refused"> {
   const out: EvidenceOf[] = [];
-  const day = lastDay(period) ?? state.now().slice(0, 10);
+  const asOf = instantAt(state.nowMs(), "second");
   for (const one of given) {
     if (!isObject(one) || !keysAre(one, ["obligation", "occurrence"])) return "arguments_malformed";
     if (idText(one.obligation) === null || typeof one.occurrence !== "string") return "arguments_malformed";
-    if (!/^OCC-[0-9a-f]{32}$/.test(one.occurrence)) return "evidence_refused";
-    if (!obligationOf(state.obligations, ctx, one.obligation, day).ok) return "evidence_refused";
+    const { obligation, occurrence } = one as { readonly obligation: string; readonly occurrence: string };
+    if (!(await occurrenceAt(state.obligations, ctx, { obligation, occurrence, asOf })).ok) return "evidence_refused";
     out.push({
       obligation: one.obligation as EvidenceOf["obligation"],
       occurrence: one.occurrence as EvidenceOf["occurrence"],
@@ -166,7 +189,7 @@ export async function judgeCalculation(state: AnalysisState, ctx: CallContext, g
   if ("ok" in cited) return refused(cited);
   const computed = compute(state, ctx, asked);
   if ("ok" in computed) return refused(computed);
-  const evidence = evidenceOf(state, ctx, given.evidenceOf, asked.period);
+  const evidence = await evidenceOf(state, ctx, given.evidenceOf);
   if (typeof evidence === "string") return refuse(evidence);
   const now = state.now();
   return accept((tx: Transaction): CalculationId => {
@@ -314,10 +337,12 @@ export async function calculationsOfRun(
   return accept({ items, next: null });
 }
 
-/** A figure as a spreadsheet cell: its signed value, or its low bound's for a range; anything else as text. */
+/** A figure as a spreadsheet cell: its signed value, or, for a range, both its ends as text, which no formula takes for
+ *  a number; anything else as text. */
 function cellOf(value: unknown): WriteValue | null {
   if (typeof value === "string") return { text: value };
   if (!isObject(value)) return null;
+  if (typeof value.low === "string") return { text: `${value.low} to ${value.high}` };
   if (typeof value.value === "string") return { number: `${value.sign === "-" ? "-" : ""}${value.value}` };
   if ("value" in value && isObject(value.value)) return cellOf(value.value);
   if ("rows" in value && typeof value.rows === "number") return { number: String(value.rows) };
@@ -325,8 +350,35 @@ function cellOf(value: unknown): WriteValue | null {
   return null;
 }
 
-/** A sheet's name for an input: its name, within a spreadsheet's limits. */
-const sheetName = (name: string) => name.replace(/[[\]:*?/\\']/g, "_").slice(0, 31);
+/** A table's cell as a spreadsheet's: one of a field of numbers that reads as a figure is that number, so that a sum or
+ *  a test over the sheet reads what the evaluator read; any other as `cellOf` gives it. */
+function tableCell(value: unknown, type: TableField["type"]): WriteValue | null {
+  if (typeof value !== "string" || (type !== "number" && type !== "integer")) return cellOf(value);
+  const figure = parseFigure(value);
+  return cellOf(figure.ok ? figure : value);
+}
+
+/** The most characters a sheet's name holds. */
+const SHEET_NAME_MAX = 31;
+
+/** A sheet's name for an input, added to those taken (in lower case, as spreadsheets tell them apart): its own, cut to a
+ *  sheet's length, and numbered where another sheet has it. */
+function sheetName(name: string, taken: Set<string>): string {
+  let out = name.slice(0, SHEET_NAME_MAX);
+  for (let n = 2; taken.has(out.toLowerCase()); n++) {
+    const suffix = `_${n}`;
+    out = `${name.slice(0, SHEET_NAME_MAX - suffix.length)}${suffix}`;
+  }
+  taken.add(out.toLowerCase());
+  return out;
+}
+
+/** An input table as exported: its sheet, its fields, and its rows as the sheet's cells. */
+type Place = {
+  readonly sheet: string;
+  readonly fields: readonly TableField[];
+  readonly cells: readonly (readonly (WriteValue | null)[])[];
+};
 
 /** A column's letters, from its index counted from zero. */
 function columnLetters(index: number): string {
@@ -339,27 +391,73 @@ function columnLetters(index: number): string {
   return out;
 }
 
-/** A condition as a spreadsheet's criteria: a test of one field against one literal; `null` for `in` and `between`,
- *  which no single criterion states. */
-function criterion(test: string, literal: unknown): string | null {
-  if (Array.isArray(literal) || (typeof literal !== "string" && typeof literal !== "number")) return null;
-  const sign = { eq: "=", ne: "<>", lt: "<", le: "<=", gt: ">", ge: ">=" }[test];
-  return sign === undefined ? null : `"${sign}${String(literal).replace(/"/g, '""')}"`;
+/** The most characters a text written in a spreadsheet's formula holds. */
+const FORMULA_TEXT_MAX = 255;
+
+/** A test of one field against one literal over a sheet's cells: the formula that is 1 for each row it holds for and 0
+ *  for any other, and whether it holds for a cell. `null` where none states it exactly: `in`, `between`, an ordering of
+ *  text, and a field of any other type. A spreadsheet's own criteria (`COUNTIFS`) are not used, since they ignore case,
+ *  read `*` and `?` as wildcards, and take a text date for a number. */
+function tested(
+  { sheet, fields, cells }: Place,
+  { field, test, value: literal }: Condition,
+): { readonly formula: string; readonly holds: (cell: WriteValue | null | undefined) => boolean } | null {
+  const at = fields.findIndex((one) => one.name === field);
+  const type = fields[at]?.type;
+  const sign = { eq: "=", ne: "<>", lt: "<", le: "<=", gt: ">", ge: ">=", in: null, between: null }[test];
+  if (sign === null || type === undefined) return null;
+  const range = `'${sheet}'!${columnLetters(at)}2:${columnLetters(at)}${cells.length + 1}`;
+  const stands = (order: number) =>
+    ({ "=": order === 0, "<>": order !== 0, "<": order < 0, "<=": order <= 0, ">": order > 0, ">=": order >= 0 })[
+      sign
+    ] === true;
+  if (type === "number" || type === "integer") {
+    if (typeof literal !== "string" && typeof literal !== "number") return null;
+    const against = numberOf(cellOf(parseFigure(String(literal))));
+    if (against === null) return null;
+    // A spreadsheet orders every text after every number.
+    const holds = (cell: WriteValue | null | undefined) => {
+      const number = numberOf(cell ?? null);
+      return stands(number === null ? 1 : compareDecimals(number, against));
+    };
+    return { formula: `--(${range}${sign}${decimalText(against)})`, holds };
+  }
+  if (typeof literal !== "string" || literal.length > FORMULA_TEXT_MAX) return null;
+  const textOf = (cell: WriteValue | null | undefined) => (cell && "text" in cell ? cell.text : "");
+  const quoted = `"${literal.replace(/"/g, '""')}"`;
+  if (type === "string" && (test === "eq" || test === "ne"))
+    return {
+      formula: `${test === "eq" ? "--" : "1-"}EXACT(${range},${quoted})`,
+      holds: (cell) => (textOf(cell) === literal) === (test === "eq"),
+    };
+  // Days written alike, year first, stand in their own order as text.
+  if (type === "date" && [literal, ...cells.map((row) => textOf(row[at]))].every(isCalendarDate))
+    return {
+      formula: `--(${range}${sign}${quoted})`,
+      holds: (cell) => stands(textOf(cell) < literal ? -1 : textOf(cell) > literal ? 1 : 0),
+    };
+  return null;
 }
+
+/** The number a cell holds, or `null`. */
+const numberOf = (cell: WriteValue | null) => (cell !== null && "number" in cell ? parseDecimal(cell.number) : null);
+
+/** Whether a value a step answered, or an input's figure, is a range, or a ratio whose value is one. */
+const isRange = (value: unknown): boolean => isObject(value) && ("low" in value || isRange(value.value));
 
 /** The spreadsheet function each rounding mode is written as. A spreadsheet's `ROUND` takes a tie away from zero, so
  *  half-even and half-up part only on an exact tie at the last place kept. */
 const ROUNDING = { half_even: "ROUND", half_up: "ROUND", down: "ROUNDDOWN", up: "ROUNDUP" } as const;
 
 /** A recipe's steps as spreadsheet formulas over the exported sheets: a count, total, difference, ratio, share,
- *  comparison or rounding of whole inputs, of a selection of one input by tests a criterion states, of figure
- *  inputs and of earlier steps. A step the evaluator set rows aside in, or left undetermined, or one no formula
- *  states (a group, span, join, sort, or a selection the criteria cannot state) is written as its stored value, which
- *  is what it is. */
+ *  comparison or rounding of whole inputs, of a selection of one input by tests a formula states, of figure
+ *  inputs and of earlier steps. A step the evaluator set rows aside in, or left undetermined or a range, or one no
+ *  formula states (a group, span, join, sort, or a selection whose tests none states, or that would take other rows of
+ *  the sheet than the evaluator took) is written as its stored value, which is what it is. */
 function formulasOf(
   recipe: Recipe,
   trace: readonly TraceStep[],
-  tables: ReadonlyMap<string, { readonly sheet: string; readonly rows: number; readonly fields: readonly string[] }>,
+  tables: ReadonlyMap<string, Place>,
   figures: ReadonlyMap<string, string>,
 ): ReadonlyMap<string, string> {
   const out = new Map<string, string>();
@@ -369,44 +467,44 @@ function formulasOf(
     return (
       one !== undefined &&
       one.setAside.length === 0 &&
-      !(isObject(one.output) && (one.output as { undetermined?: unknown }).undetermined === true)
+      !(isObject(one.output) && (one.output as { undetermined?: unknown }).undetermined === true) &&
+      !isRange(one.output)
     );
   };
   // A value's cell: a figure input on the inputs sheet, or an earlier step's on this sheet.
   const value = (name: string): string | null =>
     figures.get(name) ?? (out.has(name) || (rowOf.has(name) && clean(name)) ? `B${rowOf.get(name)}` : null);
-  const column = (
-    place: { readonly sheet: string; readonly rows: number; readonly fields: readonly string[] },
-    field: string,
-  ) => {
-    const at = place.fields.indexOf(field);
-    return at < 0 ? null : `'${place.sheet}'!${columnLetters(at)}2:${columnLetters(at)}${place.rows + 1}`;
+  const column = (place: Place, field: string) => {
+    const at = place.fields.findIndex((one) => one.name === field);
+    return at < 0 ? null : `'${place.sheet}'!${columnLetters(at)}2:${columnLetters(at)}${place.cells.length + 1}`;
   };
   // A table's rows as a counted or summed expression: a whole input, or one selection of it the criteria state.
   const over = (name: string, field: string | null): string | null => {
     const whole = tables.get(name);
     if (whole !== undefined) {
-      if (whole.rows === 0) return "0";
-      if (field === null) return `ROWS('${whole.sheet}'!A2:A${whole.rows + 1})`;
+      if (whole.cells.length === 0) return "0";
+      if (field === null) return `ROWS('${whole.sheet}'!A2:A${whole.cells.length + 1})`;
       const range = column(whole, field);
       return range === null ? null : `SUM(${range})`;
     }
     const chosen = recipe.steps.find((one) => one.as === name);
     if (chosen === undefined || chosen.op !== "select" || !clean(name)) return null;
     const from = tables.get(chosen.from);
-    if (from === undefined || from.rows === 0) return null;
-    const tests: string[] = [];
+    if (from === undefined || from.cells.length === 0) return null;
+    if (chosen.where.length === 0) return over(chosen.from, field);
+    const tests: { readonly formula: string; readonly holds: (row: Place["cells"][number]) => boolean }[] = [];
     for (const condition of chosen.where) {
-      const range = column(from, condition.field);
-      const stated = criterion(condition.test, condition.value);
-      if (range === null || stated === null) return null;
-      tests.push(range, stated);
+      const at = from.fields.findIndex((one) => one.name === condition.field);
+      const stated = tested(from, condition);
+      if (stated === null) return null;
+      tests.push({ formula: stated.formula, holds: (row) => stated.holds(row[at]) });
     }
-    if (field === null)
-      return tests.length === 0 ? `ROWS('${from.sheet}'!A2:A${from.rows + 1})` : `COUNTIFS(${tests.join(",")})`;
-    const range = column(from, field);
-    if (range === null) return null;
-    return tests.length === 0 ? `SUM(${range})` : `SUMIFS(${range},${tests.join(",")})`;
+    const taken = from.cells.filter((row) => tests.every((one) => one.holds(row))).length;
+    const output = trace.find((one) => one.step === name)?.output as { readonly rows?: unknown } | undefined;
+    if (output?.rows !== taken) return null;
+    const range = field === null ? null : column(from, field);
+    if (field !== null && range === null) return null;
+    return `SUMPRODUCT(${[...tests.map((one) => one.formula), ...(range === null ? [] : [range])].join(",")})`;
   };
   for (const step of recipe.steps) {
     if (!clean(step.as)) continue;
@@ -456,10 +554,8 @@ export async function exportRun(
   if (text(row.engine) !== "recipe") return refuse("export_refused", { detail: "workbook" });
   const recipe = json<Recipe>(row.recipe);
   const tables: WriteTable[] = [];
-  const places = new Map<
-    string,
-    { readonly sheet: string; readonly rows: number; readonly fields: readonly string[] }
-  >();
+  const places = new Map<string, Place>();
+  const taken = new Set([STEPS_SHEET, INPUTS_SHEET]);
   const figures = new Map<string, string>();
   const figureRows: WriteCell[][] = [];
   let cells = 0;
@@ -471,29 +567,24 @@ export async function exportRun(
       return refuse("export_refused", { detail: "stale" });
     if (!("fields" in one.bound)) {
       figureRows.push([{ text: input.name }, cellOf(one.bound)]);
-      figures.set(input.name, `'${INPUTS_SHEET}'!B${figureRows.length}`);
+      if (!isRange(one.bound)) figures.set(input.name, `'${INPUTS_SHEET}'!B${figureRows.length}`);
       continue;
     }
-    const fields = one.bound.fields.map((field) => field.name);
+    const { fields } = one.bound;
     const rows = Array.isArray(one.bound.rows)
       ? (one.bound.rows as readonly { readonly [k: string]: JsonValue }[])
       : [];
     cells += (rows.length + 1) * fields.length;
     if (cells > bound) return refuse("export_refused", { detail: "too_large", size: cells, bound });
-    const sheet = sheetName(input.name);
-    places.set(input.name, { sheet, rows: rows.length, fields });
-    tables.push({
-      name: sheet,
-      rows: [
-        fields.map((field) => ({ text: field })),
-        ...rows.map((r) => fields.map((field) => cellOf(r[field] ?? null))),
-      ],
-    });
+    const sheet = sheetName(input.name, taken);
+    const written = rows.map((r) => fields.map((field) => tableCell(r[field.name] ?? null, field.type)));
+    places.set(input.name, { sheet, fields, cells: written });
+    tables.push({ name: sheet, rows: [fields.map((field) => ({ text: field.name })), ...written] });
   }
   const threshold = row.threshold === null ? null : json<Threshold>(row.threshold);
   if (threshold !== null && "value" in threshold && recipe.inputs.some((one) => one.name === THRESHOLD_NAME)) {
     figureRows.push([{ text: THRESHOLD_NAME }, cellOf(threshold.value)]);
-    figures.set(THRESHOLD_NAME, `'${INPUTS_SHEET}'!B${figureRows.length}`);
+    if (!isRange(threshold.value)) figures.set(THRESHOLD_NAME, `'${INPUTS_SHEET}'!B${figureRows.length}`);
   }
   if (figureRows.length > 0) tables.push({ name: INPUTS_SHEET, rows: figureRows });
   const trace = json<Results>(row.results).trace as unknown as readonly TraceStep[];
@@ -503,13 +594,15 @@ export async function exportRun(
     const formula = formulas.get(one.step);
     return { name: one.step, result: formula === undefined ? cached : { formula, cached } };
   });
-  const written = writeSpreadsheet(tables, { sheet: "steps", steps });
+  const written = writeSpreadsheet(tables, { sheet: STEPS_SHEET, steps });
   if (!written.ok) return refuse("port_refused", { portCode: written.code });
   return accept({ file: base64(written.bytes), name: `${text(row.id)}.xlsx` });
 }
 
 /** The sheet an export writes its figure inputs on. */
 const INPUTS_SHEET = "figures";
+/** The sheet an export writes its steps on. */
+const STEPS_SHEET = "steps";
 
 // ---- for the packages above ----
 
@@ -683,13 +776,21 @@ const inputCauses = (state: AnalysisState, ctx: CallContext, row: Row): readonly
   });
 
 /** Whether a calculation's inputs, or a workbook's standing bindings, no longer read as they were computed over, by a
- *  cause the call may see, marked stale already or not. */
+ *  cause the call may see, marked stale already or not, nor do those of a calculation taken as an input. */
 // canon:m3nb22 — A count is a disclosure
-export const movedFor = (state: AnalysisState, ctx: CallContext, row: Row): boolean =>
-  statusSeen(state, ctx, row) === "stale" ||
-  (row.workbook === null ? inputCauses(state, ctx, row) : bindingCauses(state, ctx, text(row.id))).some(
-    ({ by }) => by === null || supersessionSeen(state, ctx, by),
-  );
+// canon:r2pxqg — When an input changes, the calculation is marked stale and those registered are told once; nothing recomputes by itself
+export function movedFor(state: AnalysisState, ctx: CallContext, row: Row, asked: Set<string> = new Set()): boolean {
+  if (statusSeen(state, ctx, row) === "stale") return true;
+  const causes = row.workbook === null ? inputCauses(state, ctx, row) : bindingCauses(state, ctx, text(row.id));
+  if (causes.some(({ by }) => by === null || supersessionSeen(state, ctx, by))) return true;
+  // A calculation keeps its result when its own input moves, so each one taken as an input is asked in its turn, once.
+  return json<readonly Input[]>(row.inputs).some(({ ref }) => {
+    if (!("calculation" in ref) || asked.has(ref.calculation)) return false;
+    asked.add(ref.calculation);
+    const input = calculationRow(state, ctx, ref.calculation);
+    return input === null || movedFor(state, ctx, input, asked);
+  });
+}
 
 /** Why a workbook's standing bindings no longer read as they were bound: a table superseded or no longer read, or a
  *  figure's document no longer seen. */

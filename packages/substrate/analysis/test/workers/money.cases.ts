@@ -58,6 +58,7 @@ export const Cases = casesObject({
       refusedWith(await act(w, adoptBinding, { table: t.key, roles, reason: "It is so." }), "binding_roles_refused");
     await refused({ ...ROLES, payee: { column: "amount" } });
     await refused({ ...ROLES, kind: { value: "loan" } });
+    await refused({ ...ROLES, kind: { value: "constructor" } });
     await refused({ ...ROLES, payer: { value: "V-999" } });
     const { currency: _c, ...missing } = ROLES;
     await refused(missing);

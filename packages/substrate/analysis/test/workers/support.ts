@@ -124,6 +124,7 @@ import {
   OBLIGATIONS_PACKAGE,
   OBLIGATIONS_WORK_KINDS,
   type Obligations,
+  occurrencesOf,
   registerHypothesisTest as registerObligationsHypothesisTest,
   registerOccurrenceEvidence,
   registerProceedingReader,
@@ -637,6 +638,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
         ANALYSIS_PACKAGE.name,
         OBLIGATIONS_PACKAGE.name,
         NORMS_PACKAGE.name,
+        POLICIES_PACKAGE.name,
         ORGANISATIONS_PACKAGE.name,
         MONEY_PACKAGE.name,
         TIME_PACKAGE.name,
@@ -897,7 +899,7 @@ export async function payment(
   ).fact;
 }
 
-/** Declares a policy as Ann, held as the text of a fresh document, issued by the body given (or, with `owner`, by a
+/** Declares a policy as Ann, held as the text of a fresh document (restricted where asked, and the policy with it), issued by the body given (or, with `owner`, by a
  *  named council and owned by the body) and carrying a target of the comparator and figure given, its period stated in
  *  force 2020 through 2030; answers it. */
 export async function targetPolicy(
@@ -906,8 +908,9 @@ export async function targetPolicy(
   comparator = "at_least",
   figure: Record<string, unknown> = { value: "90", sign: "+", precision: "exact", unit: "percent" },
   owner = false,
+  restricted = false,
 ): Promise<Norm> {
-  const doc = captured(w);
+  const doc = captured(w, restricted);
   const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
   return wrote(w, declareNorm, {
     citation: "Harbour Service Pledge 2020",
@@ -920,7 +923,7 @@ export async function targetPolicy(
     supersedes: null,
     reason: "The harbour pledges its service.",
     inquiry: null,
-    restrictedTo: null,
+    restrictedTo: restricted ? [PROJECT_A] : null,
     detail: {
       family: null,
       forceSource: null,
@@ -990,6 +993,14 @@ export async function heldUses(
     events.push(one);
   }
   return { clerk, events, power: power.obligation };
+}
+
+/** The one occurrence the power of `heldUses` derives, by its key. */
+export async function occurrenceOf(w: World, obligation: string): Promise<string> {
+  const read = await looked(w, occurrencesOf, { obligation, asOf: "2026-03-09T16:00:00Z", from: null, to: null });
+  const [one, ...more] = read.occurrences;
+  if (one === undefined || more.length > 0) assert.fail("the power derives one occurrence");
+  return one.key;
 }
 
 /** Makes every marking of a proposal's uptake fail, as a storage failure would; answers what puts it right. */

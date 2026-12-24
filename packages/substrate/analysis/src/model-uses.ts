@@ -45,7 +45,7 @@ const recipe = json(
   "A recipe: `method`, its version; `inputs`, each a `name` and a `kind` (table or figure); `steps`, each named by `as` with an `op` of select, count, sum, difference, ratio, share, group, span, compare, round, join or sort and that op's fields; and `output`, the name of the step answered.",
 );
 
-const column = (roles: readonly string[]) =>
+const column = (roles: readonly string[], locales: readonly string[]) =>
   record("A column.", {
     name: text("Its name."),
     type: word("What its values are.", ["string", "number", "integer", "date", "datetime", "boolean"]),
@@ -58,13 +58,19 @@ const column = (roles: readonly string[]) =>
     ),
     unit: orNull(text("The unit or currency of its figures; null where it holds none.")),
     combinedMeasure: flag("Whether a value in it is composed from more than one quantity."),
-    locale: orNull(text("The BCP 47 tag its figures are written in; null where none is needed.")),
+    locale: orNull(
+      word(
+        "How its figures are written: a point before the decimals and commas between thousands, or a comma before the decimals and points between thousands; null where it isn't known or none is needed.",
+        locales,
+      ),
+    ),
   });
 
 /** The closed lists what a model is told names. */
 export type Lists = {
   readonly calculationKinds: readonly string[];
   readonly columnRoles: readonly string[];
+  readonly figureLocales: readonly string[];
   readonly lintKinds: readonly string[];
 };
 
@@ -166,7 +172,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
         record("A table's column types.", {
           types: record("The types.", {
             table: text("The table's key."),
-            columns: list("Every column, in order.", column(lists.columnRoles)),
+            columns: list("Every column, in order.", column(lists.columnRoles, lists.figureLocales)),
           }),
         }),
         record("A table's place in a captured file.", {

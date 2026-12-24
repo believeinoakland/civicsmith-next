@@ -13,10 +13,13 @@ import type { AnalysisState } from "./state.ts";
 import { COMPUTED_ROW } from "./tables.ts";
 
 /** What is kept of an evaluation beside its results: its settings; the threshold's figure, which its norm may state
- *  otherwise later (`null` for no threshold); and the fields of each input whose rows are kept, by its name. */
+ *  otherwise later (`null` for no threshold); the documents that norm's text is in, by which a calculation measured against
+ *  it is seen (absent where it was made before they were kept); and the fields of each input whose rows are kept, by its
+ *  name. */
 export type EvaluationRead = {
   readonly settings: EvaluationSettings;
   readonly threshold: Figure | null;
+  readonly normText?: readonly string[];
   readonly fields: Readonly<Record<string, readonly TableField[]>>;
 };
 

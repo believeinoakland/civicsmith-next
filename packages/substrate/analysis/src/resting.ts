@@ -17,6 +17,7 @@ import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { Analysis, Column, Input, InputRef, Threshold } from "../contract.ts";
 import { declarationsOf } from "./datasets.ts";
 import { CALCULATION_ID } from "./declare.ts";
+import type { EvaluationRead } from "./settings.ts";
 import { json, text } from "./shapes.ts";
 import { AnalysisState } from "./state.ts";
 import {
@@ -165,8 +166,8 @@ class Outside {
     return row.question === null ? this.#drawn(row) : [...this.#drawn(row), ...this.#visits(text(row.key))];
   }
 
-  /** What a calculation is seen by: its inputs, its threshold's passage or norm and, for a workbook, its capture and the
-   *  source of every binding, withdrawn ones included. */
+  /** What a calculation is seen by: its inputs, its threshold's passage, or norm and that one's text, and, for a workbook, its
+   *  capture and the source of every binding, withdrawn ones included. */
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
   // canon:4xadaf — A workbook whose capture, or any bound source, the viewer may not see is withheld whole
   computed(row: Row): readonly Told[] {
@@ -174,6 +175,8 @@ class Outside {
     if (row.threshold !== null) {
       const threshold = json<Threshold>(row.threshold);
       on.push(this.id("value" in threshold ? (threshold.cites as CitedPassage).document : threshold.norm));
+      // A norm released is seen by whoever may not read its text, and a calculation resting on its target is not.
+      if (row.read !== null) on.push(...(json<EvaluationRead>(row.read).normText ?? []).map(this.id));
     }
     if (row.workbook !== null) {
       const id = text(row.id);

@@ -9,7 +9,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
-import { normOf } from "@civicsmith/substrate-norms";
+import { isMeasure } from "@civicsmith/substrate-norms";
+import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
   CalculationId,
   Column,
@@ -397,10 +398,16 @@ export function refSeen(state: AnalysisState, ctx: CallContext, ref: InputRef, s
   return draw !== null && (draw.question === null || visitsSeen(state, ctx, ref.draw));
 }
 
-/** Whether the call may see what a threshold rests on: its passage, or its norm. */
+/** Whether the call may see what a threshold rests on: its passage; or its norm, the text of it and the passages its
+ *  target rests on. A declaration is never revised, so a norm answered here without a target is one whose target the
+ *  call may not read. */
+// canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
 export function thresholdSeen(state: AnalysisState, ctx: CallContext, threshold: Threshold): boolean {
   if ("value" in threshold) return state.sees(ctx, (threshold.cites as CitedPassage).document);
-  return normOf(state.norms, ctx, threshold.norm).ok;
+  const measure = isMeasure(state.norms, ctx, threshold.norm);
+  if (!measure.ok || !measure.value.measure) return false;
+  const detail = policyDetail(state.policies, ctx, threshold.norm);
+  return detail.ok && (detail.value?.target ?? null) !== null;
 }
 
 /** Whether the call may see a workbook's capture and every binding's source, a withdrawn one included, since a read

@@ -27,7 +27,15 @@ import type {
 } from "../contract.ts";
 import { focusAllowed, focusSeen } from "./acts.ts";
 import { readCapture } from "./citations.ts";
-import { COLUMN_ROLES, oneOf, parseDeclareTable, parseReadTable, parseValidOn, RESOLVED_ROLES } from "./declare.ts";
+import {
+  COLUMN_ROLES,
+  FIGURE_LOCALES,
+  oneOf,
+  parseDeclareTable,
+  parseReadTable,
+  parseValidOn,
+  RESOLVED_ROLES,
+} from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { utf8 } from "./platform.ts";
 import { asJson, idText, isObject, json, keysAre, NAME_MAX, seqAfter, shaKey, text, wholeIn } from "./shapes.ts";
@@ -165,9 +173,6 @@ export function vintageOf(value: unknown): Vintage | null | undefined {
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 const localeAmbiguous = (cell: string): boolean =>
   /^[^\d]*\d{1,3}([.,])\d{3}(?![\d.,])/.test(cell.trim()) && !/\d[.,]\d{3}[.,]/.test(cell);
-
-/** The locales a column may state its figures in. */
-const FIGURE_LOCALES: readonly FigureLocale[] = ["decimal_point", "decimal_comma"];
 
 /** A figure of a column whose stated locale writes a comma before the fraction, in canonical form: the comma and the
  *  point exchanged, so `1.234,5` is held as `1,234.5`. Any other cell, and text that is no figure, is held as written. */
@@ -383,6 +388,53 @@ export function rowsOf(
   }));
 }
 
+/** The crosswalks read for one page or table, each once: its pairs by the value at its near end, and its far end's
+ *  space. */
+export type Walks = Map<string, { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null>;
+
+/** A crosswalk read once: the first partner its far end lists for each value at its near end. */
+function walkOf(state: AnalysisState, key: string, walks: Walks) {
+  if (walks.has(key)) return walks.get(key) ?? null;
+  const [walk] = state.rows(sql`SELECT columns FROM ${DATA_TABLE} WHERE key = ${key} LIMIT 1`);
+  let read: { readonly pairs: ReadonlyMap<string, string>; readonly space: string | null } | null = null;
+  if (walk !== undefined) {
+    const cols = json<readonly Column[]>(walk.columns);
+    const from = cols.findIndex((one) => one.role === "crosswalk_from");
+    const end = cols[cols.findIndex((one) => one.role === "crosswalk_to")];
+    const to = end === undefined ? -1 : cols.indexOf(end);
+    const pairs = new Map<string, string>();
+    for (const row of rowsOf(state, key)) {
+      const near = row.cells[from]?.trim();
+      const far = row.cells[to];
+      if (near !== undefined && far !== null && far !== undefined && !pairs.has(near)) pairs.set(near, far);
+    }
+    read =
+      end === undefined
+        ? null
+        : { pairs, space: end.resolves !== null && "space" in end.resolves ? end.resolves.space : null };
+  }
+  walks.set(key, read);
+  return read;
+}
+
+/** A cell's value and the space it resolves in: through its column's space, or through its captured crosswalk to the
+ *  partner its other end lists and that end's space; `null` where the crosswalk lists none. */
+// canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
+export function crossed(
+  state: AnalysisState,
+  column: Column,
+  value: string,
+  walks: Walks,
+): { readonly value: string; readonly space: string | null } | null {
+  const resolves = column.resolves;
+  if (resolves === null) return { value, space: null };
+  if ("space" in resolves) return { value, space: resolves.space };
+  const walk = walkOf(state, resolves.crosswalk, walks);
+  const found = walk?.pairs.get(value.trim());
+  if (walk === null || found === undefined) return null;
+  return { value: found, space: walk.space };
+}
+
 /** The entities the roster rows of a declaration resolved to, by each row's order in the table. */
 export const rosterMatches = (
   state: AnalysisState,
@@ -547,8 +599,9 @@ export async function judgeTable(state: AnalysisState, ctx: CallContext, given: 
 }
 
 /** The entities a roster's organisation and person columns name, each value resolved once through the identifier
- *  space its column resolves through, on the vintage's first day or today; a value resolved through a crosswalk, or
- *  through no entity, is left unresolved. */
+ *  space its column resolves through, or through its captured crosswalk and the space of that one's far end, on the
+ *  vintage's first day or today; a value that comes to no space, or to no entity, is left unresolved. */
+// canon:3r1jr9 — Rows may be keyed by person, and joined to registered people only through an identifier or a captured crosswalk
 // canon:6sesx5 — A payroll or staff roster stays a captured table, never copied into lines
 async function resolveRosters(
   state: AnalysisState,
@@ -565,14 +618,17 @@ async function resolveRosters(
   const from = vintage === null ? null : (vintage.valid as unknown as Validity).valid.from;
   const at = typeof from === "string" && isCalendarDate(from) ? from : state.now().slice(0, 10);
   const memo = new Map<string, string | null>();
+  const walks: Walks = new Map();
   for (const [seq, row] of built.rows.entries())
     for (const { column, index } of roster) {
       const value = row[index];
-      if (value === null || value === undefined || column.resolves === null || !("space" in column.resolves)) continue;
-      const space = column.resolves.space;
-      const memoKey = `${space}\u0000${value}`;
+      if (value === null || value === undefined) continue;
+      const through = crossed(state, column, value, walks);
+      if (through === null || through.space === null) continue;
+      const { space } = through;
+      const memoKey = `${space}\u0000${through.value}`;
       if (!memo.has(memoKey)) {
-        const found = await call(state.ops, ctx, entityByIdentifier, { space, value: value.trim(), at });
+        const found = await call(state.ops, ctx, entityByIdentifier, { space, value: through.value.trim(), at });
         memo.set(memoKey, found.ok && found.value.found === "entity" ? found.value.entity : null);
       }
       const entity = memo.get(memoKey);

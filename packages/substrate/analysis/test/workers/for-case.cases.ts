@@ -83,6 +83,14 @@ export const Cases = casesObject({
         kind: "total",
         threshold: { value: figure("5"), cites: page(captured(w)) },
       });
+      const over = await create(w, [{ name: "total", ref: { calculation: made.id } }], {
+        recipe: {
+          method: "bio-calc/1",
+          inputs: [{ name: "total", kind: "figure" }],
+          steps: [{ as: "rounded", op: "round", of: "total", places: 0, mode: "half_even" }],
+          output: "rounded",
+        },
+      });
       const before = value(carried(w, made.id));
       assert.deepEqual(before.calculation, await looked(w, readCalculation, { calculation: made.id }));
       assert.deepEqual([before.workbook, before.settings], [null, { people: [], businessDays: null, spaces: [] }]);
@@ -98,6 +106,7 @@ export const Cases = casesObject({
       const after = value(carried(w, made.id));
       assert.equal((await looked(w, readCalculation, { calculation: made.id })).status, "unchecked");
       assert.deepEqual(after, { ...before, calculation: { ...before.calculation, status: "stale" } });
+      assert.equal(value(carried(w, over.id)).calculation.status, "stale", "it rests on the one that moved");
     },
 
   // canon:fp4kz9 — What the case file holds
