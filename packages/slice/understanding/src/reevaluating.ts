@@ -9,6 +9,7 @@ import { readCandidate } from "@civicsmith/slice-contradiction";
 import { readFiling } from "@civicsmith/slice-docket";
 import { type InquiryPage, type RestingLeg, restingOn, settleFlag } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
+import { basesOf } from "./bearings.ts";
 import { closedOn, closingId, isClosed } from "./causes.ts";
 import { everyQuestion, isFinding, resting, standingOn, wait } from "./findings.ts";
 import { type ActRefused, questionOpen } from "./hypotheses.ts";
@@ -25,11 +26,23 @@ import { keepWords, wordingOf, written } from "./wording.ts";
 
 // ---- what was closed ----
 
+/** Whether the call may see what a cause was about. What is gone is seen by nobody, and that it went by whoever sees the
+ *  leg that named it. */
+function seesTarget(eyes: Eyes, question: string, { why, target }: C.Cause): boolean {
+  if (eyes.target(target as LegTarget)) return true;
+  const named = canonicalJson(plain(target));
+  return (
+    why === "gone" &&
+    basesOf(eyes, question).some(({ legs }) =>
+      legs.some((leg) => leg.seen && canonicalJson(plain(leg.target)) === named),
+    )
+  );
+}
 /** Whether the call may still be told of a cause as it stood when a member closed it. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
-async function seesClosed(eyes: Eyes, cause: C.Cause): Promise<boolean> {
+async function seesClosed(eyes: Eyes, question: string, cause: C.Cause): Promise<boolean> {
   const { ctx, state } = eyes;
-  if (cause.target !== null && !eyes.target(cause.target as LegTarget)) return false;
+  if (cause.target !== null && !seesTarget(eyes, question, cause)) return false;
   switch (cause.why) {
     case "found_wrong":
     case "conflict_found":
@@ -63,7 +76,7 @@ export async function closingsOn(eyes: Eyes, question: string): Promise<readonly
       .rows(sql`SELECT stood FROM ${CLOSED} WHERE act = ${act} ORDER BY cause`)
       .map(({ stood }) => json<C.Cause>(stood));
     let isSeen = true;
-    for (const cause of causes) isSeen = isSeen && (await seesClosed(eyes, cause));
+    for (const cause of causes) isSeen = isSeen && (await seesClosed(eyes, question, cause));
     if (isSeen) all.push({ act, by: String(row.by_actor) as Actor, at: String(row.at) as Instant, causes });
   }
   return all;

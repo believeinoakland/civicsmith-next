@@ -71,7 +71,8 @@ export const Cases = casesObject({
     const { hypothesis } = await w.done("ann", C.takeUpHypothesis, { ...TAKING, proposal: proposal as never });
     const { act } = hypothesis.statement;
     const revised = {
-      ...{ kind: "other", statement: say("Somebody told us."), joins: null, about: [], acknowledged: [] },
+      kind: "other",
+      ...{ statement: say("Somebody told us."), joins: null, about: [], acknowledged: [] },
       ...{ hypothesis: hypothesis.hypothesis, reason: say(SECRET), was: act },
     } as const;
     await w.done("ann", C.reviseHypothesis, revised);

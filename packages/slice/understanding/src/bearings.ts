@@ -154,7 +154,9 @@ export async function sideBySideRun(
   );
   const judged = (target: string): readonly C.Bearing[] =>
     held.flatMap((row, i) =>
-      (said[i] ?? []).filter((one) => one.target === target).map((one) => bearingOf(state, one, String(row.words_act))),
+      (said[i] ?? []) // What a judgment says of a document goes for every reader with that document, though its leg still stands.
+        .filter((one) => one.target === target && (one.document === null || eyes.held(String(one.document))))
+        .map((one) => bearingOf(state, one, String(row.words_act))),
     );
   type Ordered = { readonly order: number; readonly row: RowShown };
   const live = basesOf(eyes, question.id).find(({ version }) => version === null)?.legs ?? [];
