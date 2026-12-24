@@ -40,12 +40,6 @@
       "path": "../../slice/action"
     },
     {
-      "path": "../../slice/ai-accounts"
-    },
-    {
-      "path": "../../slice/case-document"
-    },
-    {
       "path": "../../slice/determinations"
     },
     {
@@ -70,6 +64,9 @@
       "path": "../../slice/projects"
     },
     {
+      "path": "../../substrate/calendar"
+    },
+    {
       "path": "../../substrate/entities"
     },
     {
@@ -80,6 +77,15 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../ai-use"
+    },
+    {
+      "path": "../case-facts"
+    },
+    {
+      "path": "../watches"
     }
   ]
 }

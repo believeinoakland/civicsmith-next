@@ -2,7 +2,7 @@
 // below that starts to compile fails the type-check, and so does one that must compile and stops to.
 
 import type { Op } from "@civicsmith/kernel-ops";
-import type { registerStandingQuestions } from "@civicsmith/slice-following";
+import type { registerStandingQuestions } from "@civicsmith/slice-watches";
 import type {
   askStanding,
   clearStanding,

@@ -70,6 +70,9 @@
       "path": "../../substrate/analysis"
     },
     {
+      "path": "../../substrate/calendar"
+    },
+    {
       "path": "../../substrate/entities"
     },
     {
@@ -86,6 +89,15 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../citing"
+    },
+    {
+      "path": "../public-docket"
+    },
+    {
+      "path": "../question-reading"
     }
   ]
 }

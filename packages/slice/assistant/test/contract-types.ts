@@ -15,24 +15,19 @@ import type {
   Trouble,
 } from "@civicsmith/fleet-agent";
 import type { registerTranscriber } from "@civicsmith/intake-acquisition";
-import type { registerRunReader } from "@civicsmith/intake-capture";
 import type { registerMandateReader } from "@civicsmith/intake-fetch";
+import type { registerRunReader } from "@civicsmith/intake-gathering";
 import type { Op, registerAssistantGate } from "@civicsmith/kernel-ops";
 import type { Route } from "@civicsmith/kernel-work";
-import type {
-  CallCredential,
-  CallMade,
-  Chosen,
-  Metered,
-  OpeningFor,
-  ProviderTrouble,
-} from "@civicsmith/slice-ai-accounts";
+import type { OpeningFor } from "@civicsmith/slice-ai-accounts";
+import type { Metered } from "@civicsmith/slice-ai-catalog";
+import type { CallCredential, CallMade, Chosen, ProviderTrouble } from "@civicsmith/slice-ai-use";
 import type { registerWorkProducts } from "@civicsmith/slice-bias";
-import type { registerTranslator } from "@civicsmith/slice-content";
-import type { registerMeasured } from "@civicsmith/slice-contradiction";
+import type { registerMeasured } from "@civicsmith/slice-contradiction-acts";
 import type { registerRulesCheck } from "@civicsmith/slice-guides";
 import type { LookId, registerAuthority, registerFrontierSource } from "@civicsmith/slice-looks";
 import type { registerReplyRuns } from "@civicsmith/slice-plans";
+import type { registerTranslator } from "@civicsmith/slice-renditions";
 import type { registerStandingReader } from "@civicsmith/slice-standing";
 import type { registerFalseAlarms } from "@civicsmith/slice-understanding";
 import type { SearchCode, searchFor, WebResult } from "@civicsmith/slice-web-search";

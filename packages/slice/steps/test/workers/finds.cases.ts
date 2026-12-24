@@ -1,7 +1,7 @@
 // What a step looked for and what it brought: a member's look and a run's, the later look that finds the same, and the
 // things tied to a step.
 import assert from "node:assert/strict";
-import { limitToProjects } from "@civicsmith/intake-capture";
+import { limitToProjects } from "@civicsmith/intake-withholding";
 import type { RunId } from "@civicsmith/kernel-ops";
 import { markCitable } from "@civicsmith/slice-content";
 import { LOOK_DEPTH_MAX, recordLead } from "@civicsmith/slice-looks";

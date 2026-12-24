@@ -1,16 +1,18 @@
 // What the contract's types must refuse, and the shape of each slot this package fills. The compiler is the test: a line
 // below that starts to compile fails the type-check, and so does one that must compile and stops to.
 
-import type { registerPurposeWords } from "@civicsmith/intake-acquisition";
+import type { registerPurposeWords } from "@civicsmith/intake-interpretation";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Op } from "@civicsmith/kernel-ops";
 import type { registerWorkProducts } from "@civicsmith/slice-bias";
 import type { registerFocus, registerTeamText } from "@civicsmith/slice-find";
-import type { registerProjects } from "@civicsmith/slice-import";
-import type { chainOf, Drawing } from "@civicsmith/slice-inquiry";
+import type { registerProjects } from "@civicsmith/slice-import-lens";
+import type { Drawing } from "@civicsmith/slice-inquiry";
 import type { registerAuthority } from "@civicsmith/slice-looks";
-import type { registerProjectStanding, registerRestingSources } from "@civicsmith/slice-operations";
-import type { registerProjectFacts } from "@civicsmith/slice-registers";
+import type { registerRestingSources } from "@civicsmith/slice-operations";
+import type { chainOf } from "@civicsmith/slice-question-reading";
+import type { registerProjectFacts } from "@civicsmith/slice-register-imports";
+import type { registerProjectStanding } from "@civicsmith/slice-standing-acts";
 import type { registerOpenGaps, registerPursuitSource } from "@civicsmith/slice-understanding";
 import type { registerProjectConcerns } from "@civicsmith/substrate-organisations";
 import type { registerTimelineSource } from "@civicsmith/substrate-time";

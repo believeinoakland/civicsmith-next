@@ -40,12 +40,6 @@
       "path": "../../slice/action"
     },
     {
-      "path": "../../slice/case-document"
-    },
-    {
-      "path": "../../slice/case-drafts"
-    },
-    {
       "path": "../../slice/content"
     },
     {
@@ -73,6 +67,9 @@
       "path": "../../slice/publication"
     },
     {
+      "path": "../../substrate/calendar"
+    },
+    {
       "path": "../../substrate/entities"
     },
     {
@@ -83,6 +80,15 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../case-facts"
+    },
+    {
+      "path": "../case-judging"
+    },
+    {
+      "path": "../review-copies"
     }
   ]
 }

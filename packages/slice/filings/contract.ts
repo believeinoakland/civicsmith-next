@@ -96,8 +96,8 @@ import type {
   TooMany,
   Wording,
 } from "@civicsmith/slice-action";
-import type { Credit, RiskTier, SentenceFault } from "@civicsmith/slice-case-document";
-import type { CreditNotYours, Leaves } from "@civicsmith/slice-case-drafts";
+import type { Credit, RiskTier } from "@civicsmith/slice-case-facts";
+import type { SentenceFault } from "@civicsmith/slice-case-judging";
 import type { Contents, PieceNamed } from "@civicsmith/slice-content";
 import type {
   DeterminationId,
@@ -115,10 +115,12 @@ import type { Inquiries, QuestionId, QuestionUnknown } from "@civicsmith/slice-i
 import type { DemandKindReader, OpenedReader, OwnWordsChecker, StakeUnread } from "@civicsmith/slice-projects";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
+import type { CreditNotYours, Leaves } from "@civicsmith/slice-review-copies";
+import type { DueDate } from "@civicsmith/substrate-calendar";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { NormId, Norms, NormUnknown } from "@civicsmith/substrate-norms";
 import type { Organisations } from "@civicsmith/substrate-organisations";
-import type { DueDate, Time, Timeline } from "@civicsmith/substrate-time";
+import type { Time, Timeline } from "@civicsmith/substrate-time";
 
 // ---- binding ----
 

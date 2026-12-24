@@ -18,8 +18,9 @@
 // one taken in none, whoever asks.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { Capturing, RestingReader } from "@civicsmith/intake-capture";
+import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ArgumentsMalformed,

@@ -76,31 +76,33 @@ import type {
 } from "@civicsmith/kernel-work";
 import type { Axis, FrozenStrength, LegRole, LegTarget } from "@civicsmith/slice-basis";
 import type { Serves } from "@civicsmith/slice-bias";
+import type { QuestionOpener } from "@civicsmith/slice-citing";
 import type { Contents, PieceAsked, PieceNamed } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions } from "@civicsmith/slice-contradiction";
 import type { Docket, FilingId } from "@civicsmith/slice-docket";
 import type { Importing } from "@civicsmith/slice-import";
 import type {
-  FlagEvent,
   Inquiries,
   LegKey,
   PersonUnacknowledged,
   QuestionDivided,
   QuestionId,
-  QuestionOpener,
   QuestionUnknown,
   SubjectAsked,
   SubjectUnknown,
 } from "@civicsmith/slice-inquiry";
-import type { EditionRef, Publication } from "@civicsmith/slice-publication";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
+import type { Publication } from "@civicsmith/slice-publication";
+import type { FlagEvent } from "@civicsmith/slice-question-reading";
 import type { Steps } from "@civicsmith/slice-steps";
 import type { Analysis } from "@civicsmith/substrate-analysis";
+import type { ProgressionKey } from "@civicsmith/substrate-calendar";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { Money } from "@civicsmith/substrate-money";
 import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
-import type { ProgressionKey, Time } from "@civicsmith/substrate-time";
+import type { Time } from "@civicsmith/substrate-time";
 
 // ---- binding ----
 

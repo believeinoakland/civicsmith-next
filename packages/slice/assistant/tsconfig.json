@@ -25,6 +25,9 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/gathering"
+    },
+    {
       "path": "../../intake/sources"
     },
     {
@@ -67,12 +70,6 @@
       "path": "../../slice/bias"
     },
     {
-      "path": "../../slice/content"
-    },
-    {
-      "path": "../../slice/contradiction"
-    },
-    {
       "path": "../../slice/guides"
     },
     {
@@ -101,6 +98,18 @@
     },
     {
       "path": "../../substrate/entities"
+    },
+    {
+      "path": "../ai-catalog"
+    },
+    {
+      "path": "../ai-use"
+    },
+    {
+      "path": "../contradiction-acts"
+    },
+    {
+      "path": "../renditions"
     }
   ]
 }
