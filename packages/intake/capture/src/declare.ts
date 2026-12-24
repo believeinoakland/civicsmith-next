@@ -208,7 +208,8 @@ const observing = (effectOutside: boolean): Weight => ({
 });
 const REVERSIBLE = weight("reversible");
 const REASONED = weight("reasoned");
-const IRREVERSIBLE = weight("irreversible", true);
+/** The act can never be undone, and neither destroys nor publishes: what it opens to others stays open. */
+const REASONED_FOR_GOOD = weight("reasoned", true);
 /** The act destroys something for good, and publishes nothing. */
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 const FOR_GOOD = weight("terminal", true);
@@ -398,7 +399,7 @@ export const limitedDocuments: typeof C.limitedDocuments = lookOp({ name: "limit
 
 export const openToTeam: typeof C.openToTeam = authoredEach({
   name: "open_to_team",
-  weighs: IRREVERSIBLE,
+  weighs: REASONED_FOR_GOOD,
   asksPassword: false,
   on: DOCUMENT,
   args: { documents: list(text, 1), reason: text },
@@ -638,7 +639,7 @@ export const redactDocument: typeof C.redactDocument = authoredOp({
 
 export const approveRedaction: typeof C.approveRedaction = authoredOp({
   name: "approve_redaction",
-  weighs: IRREVERSIBLE,
+  weighs: REASONED_FOR_GOOD,
   asksPassword: false,
   args: {
     redaction: text,
