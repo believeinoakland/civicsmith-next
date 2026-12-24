@@ -3,7 +3,8 @@
 // list of fonts. Both keep a byte for each character. Where the descriptions of Word 1 differ, the one that is of Word 1
 // alone is followed: past the places the two versions share it says where the rest are, and agrees with itself.
 
-import type { DocumentProperties } from "../../../contract.ts";
+import type { DocumentProperties, UnreadCode } from "../../../contract.ts";
+import { unread } from "../../units.ts";
 import { encodingIn, encodingRead, NO_CHARACTER, narrow, pageOfCharset, pageOfHead, SYMBOLS } from "../charset.ts";
 import { textsOf, timeOf } from "../lists.ts";
 import { MAIN_STREAM } from "../names.ts";
@@ -132,10 +133,10 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
     u32(head, HEAD.lengths + 4 * n),
   );
   const length = body + footnotes + headers + macros + comments;
-  const pieces =
+  const { pieces, untold } =
     (flags & PIECED) !== 0
-      ? piecesOf(await table(version.pieces), version, length)
-      : wholeText(u32(head, HEAD.textFrom), u32(head, HEAD.textTo));
+      ? piecesOf(await table(version.pieces), version, length, () => streams.broken(MAIN_STREAM))
+      : { pieces: wholeText(u32(head, HEAD.textFrom), u32(head, HEAD.textTo)), untold: [] };
   const shown = pieces.filter((piece) => piece.length > 0);
   // Text said to stand in the head is none.
   if (length === 0 || !shown.some(({ at }) => at < streams.main.size) || shown.some(({ at }) => at < version.end))
@@ -189,7 +190,7 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
     picture: null,
     properties: propertiesOf(tables.associations ?? null, settings, codePage, version),
     unread: [],
-    untold: [],
+    untold: untold.map((code) => unread(code, { part: MAIN_STREAM })),
   };
 }
 
@@ -202,14 +203,21 @@ const wholeText = (from: number, to: number): Pieces => [{ length: Math.max(0, t
 
 /** The pieces of a file saved in haste: lists of changes, then the pieces' table behind its length, which has two bytes
  * where Word 6's has four. No description says that Word 1 writes them so too: its own are read only where the table
- * fills what is stated of it and its pieces reach the end of the text. */
-function piecesOf(b: Uint8Array | null, version: Version, length: number): Pieces {
+ * fills what is stated of it and its pieces reach the end of the text. Told with them is what their changes leave
+ * untold. */
+function piecesOf(
+  b: Uint8Array | null,
+  version: Version,
+  length: number,
+  lost: () => void,
+): { readonly pieces: Pieces; readonly untold: readonly UnreadCode[] } {
   if (b === null) return stop(malformed(MAIN_STREAM));
-  const lists: Uint8Array[] = [];
+  const lists: { readonly made: Uint8Array; readonly from: Uint8Array }[] = [];
   let at = 0;
   while (b[at] === 1) {
     const size = u16(b, at + 1);
-    lists.push(list(changed(b.subarray(at + 3, at + 3 + size), version)));
+    const from = b.subarray(at + 3, at + 3 + size);
+    lists.push({ made: list(changed(from, version)), from });
     at += 3 + size;
   }
   const size = u16(b, at + 1);
@@ -219,17 +227,30 @@ function piecesOf(b: Uint8Array | null, version: Version, length: number): Piece
     b[at] === 2 && table.count > 0 && from + size <= b.length && 4 + 12 * table.count === size && table.cp(0) === 0;
   if (!sound || (version === ONE && (from + size !== b.length || table.cp(table.count) < length)))
     return stop(malformed(MAIN_STREAM));
-  return Array.from({ length: table.count }, (_, n) => {
+  const untold = new Set<UnreadCode>();
+  const pieces = Array.from({ length: table.count }, (_, n) => {
     const [first, end] = [table.cp(n), table.cp(n + 1)];
     if (end < first) return stop(malformed(MAIN_STREAM));
     const record = table.record(n);
     const property = record.getUint16(6, true);
     // A piece names one of the lists, or holds one change of a byte itself.
     const own = (property & 1) !== 0 ? lists[property >>> 1] : undefined;
+    if ((property & 1) !== 0 && own === undefined) lost();
     const code = (property >>> 1) & 0x7f;
-    const one = (property & 1) === 0 && code !== 0 ? changed(Uint8Array.of(code, property >>> 8), version) : [];
-    return { length: end - first, at: record.getUint32(2, true), changes: own ?? (one.length > 0 ? list(one) : null) };
+    const short = (property & 1) === 0 && code !== 0 ? Uint8Array.of(code, property >>> 8) : NOTHING;
+    if (end > first)
+      for (const { code } of changesIn(own?.from ?? short, version)) {
+        const what = UNTOLD.get(code);
+        if (what !== undefined) untold.add(what);
+      }
+    const one = changed(short, version);
+    return {
+      length: end - first,
+      at: record.getUint32(2, true),
+      changes: own?.made ?? (one.length > 0 ? list(one) : null),
+    };
   });
+  return { pieces, untold: [...untold] };
 }
 
 // Word 1 names the country by its telephone's number where a Windows language's would be greater; those written in
@@ -365,6 +386,7 @@ const NAMES: ReadonlyMap<number, OldChange[0]> = new Map([
   [25, "rowEnd"],
   [53, "deleted"],
   [54, "inserted"],
+  [57, "unformatted"],
   [58, "plain"],
   [62, "struck"],
   [67, "hidden"],
@@ -372,6 +394,15 @@ const NAMES: ReadonlyMap<number, OldChange[0]> = new Map([
   [152, "row"],
   [154, "row"],
   [161, "mergeAcross"],
+]);
+
+/** The changes of a piece whose values are in a form no description gives, by what cannot be told for them: a table that
+ * makes styles others, a heading made deeper, and formatting given back to the style, hiding among it. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const UNTOLD: ReadonlyMap<number, UnreadCode> = new Map([
+  [3, "styles-untold"],
+  [4, "styles-untold"],
+  [78, "hidden-words-untold"],
 ]);
 
 /** What of a list the reader asks. A style is named by its code, which is its place in the sheet made for it. */
@@ -387,7 +418,7 @@ function changed(b: Uint8Array, version: Version): OldChange[] {
 
 /** A run's properties: a record of fixed fields, cut after the last that is not zero. Bits that turn about what the
  * style says are Word 6's value for that. A bit in Word 1 says that words are struck out; whether that was a deletion
- * no description tells. */
+ * no description tells. Whose change it was and when, neither's record or list of changes has a place for. */
 function ofRun(b: Uint8Array, version: Version): OldChange[] {
   const all: OldChange[] = [];
   const [first, second, given] = [b[0] ?? 0, b[1] ?? 0, b[2] ?? 0];

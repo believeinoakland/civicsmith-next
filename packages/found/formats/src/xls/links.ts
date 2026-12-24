@@ -12,6 +12,7 @@ type Supplier = {
   readonly kind: "own" | "add-in" | "file" | "program" | "none";
   /** The file as the link names it, or the program and its document. */
   readonly target: string;
+  /** Its sheets; of this workbook, the one BIFF5 names, or "" for the sheet a formula stands on. */
   readonly sheets: readonly string[];
   /** The names it gives, in the order the links count them, each with BIFF5's number of the link to the sheet it is of,
    * or 0. */
@@ -19,6 +20,8 @@ type Supplier = {
   /** Whether the file keeps a copy of the other's cells. */
   copied: boolean;
 };
+/** Whether a link leads to the sheet its formula stands on, which a program shows as nothing before the `!`. */
+const isHere = ({ kind, sheets }: Supplier): boolean => kind === "own" && sheets[0] === "";
 type Joint = { readonly supplier: number; readonly first: number; readonly last: number };
 
 /** The room a link of one sheet takes, which is three numbers. */
@@ -150,7 +153,7 @@ export class Links implements Scope {
       return this.add("none");
     }
     // A path of one NUL is the sheet a formula stands on, and of one space a link nothing uses (MS-XLS 2.4.271).
-    if (told.text === "\0") return this.add("own");
+    if (told.text === "\0") return this.add("own", "", [""]);
     if (told.text === " ") return this.add("none");
     if (count === 0) return this.add("program", told.text.replace("\u0003", "|"));
     const sheets: string[] = [];
@@ -184,7 +187,8 @@ export class Links implements Scope {
     const text = roughly(told);
     // A mark says that the name is in code, or that it is of this workbook: every other is a file's as it stands, or a
     // program's with its document.
-    if (text === "" || (mark !== 1 && mark < 5)) return this.add("own", "", [text.slice(1)]);
+    // The sheet a formula stands on has no name, and the workbook as a whole no sheet.
+    if (text === "" || (mark !== 1 && mark < 5)) return this.add("own", "", mark === 4 ? [] : [text.slice(1)]);
     if (text === ":") return this.add("add-in");
     if (mark !== 1 && text.includes("\u0003")) return this.add("program", text.replace("\u0003", "|"));
     const target = pathShown(text);
@@ -218,10 +222,14 @@ export class Links implements Scope {
     const sheet = own.sheet === 0 ? undefined : this.sheetNames()[own.sheet - 1];
     return sheet === undefined ? own.name : `${quoted(sheet)}!${own.name}`;
   }
+  /** A name by a link to the sheet a formula stands on: one the link gives, else one of the workbook's. */
+  private nameHere(supplier: Supplier, index: number): string | null {
+    const name = supplier.names[index - 1]?.name ?? this.name(index);
+    return name === null ? null : `!${name}`;
+  }
   private ownSheets(first: number, last: number): string | null {
     // A sheet that was deleted leaves its number at -1.
     if (first === -1) return "#REF!";
-    if (first < 0) return "";
     const names = this.sheetNames();
     const [a, b] = [names[first], names[last]];
     return a === undefined || b === undefined ? null : `${first === last ? quoted(a) : spanned(a, b)}!`;
@@ -232,7 +240,7 @@ export class Links implements Scope {
     const supplier = joint === undefined ? undefined : this.suppliers[joint.supplier];
     if (joint === undefined || supplier === undefined) return null;
     const { first, last } = joint;
-    if (supplier.kind === "own") return this.ownSheets(first, last);
+    if (supplier.kind === "own") return isHere(supplier) ? "!" : this.ownSheets(first, last);
     if (supplier.kind !== "file") return null;
     if (first === -1) return "#REF!";
     if (first < 0) return `${quoted(supplier.target)}!`;
@@ -243,6 +251,7 @@ export class Links implements Scope {
     const joint = this.joints[link];
     const supplier = joint === undefined ? undefined : this.suppliers[joint.supplier];
     if (supplier === undefined || supplier.kind === "none") return null;
+    if (isHere(supplier)) return this.nameHere(supplier, index);
     if (supplier.kind === "own") return this.ownName(index);
     const name = supplier.names[index - 1]?.name;
     if (name === undefined || supplier.kind === "add-in") return name ?? null;
@@ -253,12 +262,13 @@ export class Links implements Scope {
     if (link <= 0) return this.ownSheets(signed(first), signed(last));
     const supplier = this.suppliers[link - 1];
     if (supplier === undefined || (supplier.kind !== "own" && supplier.kind !== "file")) return null;
-    // One of the workbook's own is named by the record itself; one with no name is the sheet the formula is on.
-    const [sheet = ""] = supplier.sheets;
-    return sheet === "" ? "" : `${quoted(sheet)}!`;
+    if (isHere(supplier)) return "!";
+    const [sheet] = supplier.sheets;
+    return sheet === undefined ? null : `${quoted(sheet)}!`;
   }
   linkedName5(link: number, index: number): string | null {
     const supplier = link <= 0 ? undefined : this.suppliers[link - 1];
+    if (supplier !== undefined && isHere(supplier)) return this.nameHere(supplier, index);
     if (link <= 0 || (supplier?.kind === "own" && supplier.names.length === 0)) return this.ownName(index);
     const named = supplier?.names[index - 1];
     if (supplier === undefined || named === undefined) return null;

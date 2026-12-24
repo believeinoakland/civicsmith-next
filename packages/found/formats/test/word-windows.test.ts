@@ -191,6 +191,18 @@ test("a file saved in haste is read in the document's order, each piece's own ch
       "tracked-deletion ¶2: gone",
     ]);
     assert.deepEqual(await unreadOf(bytes), ["hidden-words-kept WordDocument ¶2"]);
+    // Changes of styles, and of formatting to the style's, whose form no description gives.
+    const restyled = (...lists: number[][]): Promise<string[]> =>
+      unreadOf(wordWindows(version, { ...spec, lists: [[53, 1], ...lists] }));
+    const kept = "hidden-words-kept WordDocument ¶2";
+    assert.deepEqual(await restyled([3, 3, 1, 1, 2]), [kept, "styles-untold WordDocument"]);
+    assert.deepEqual(await restyled([4, 1]), [kept, "styles-untold WordDocument"]);
+    assert.deepEqual(await restyled([78, 1, 128]), [kept, "hidden-words-untold WordDocument"]);
+    // One of its pieces names a list that the file has not.
+    assert.deepEqual(await unreadOf(wordWindows(version, { ...spec, lists: [[53, 1]] })), [
+      "part-malformed WordDocument",
+      kept,
+    ]);
     // Pieces that end before the text does: in Word 2 the words there are are read, and Word 1's are not told to be so.
     const cut = await C.openDocument(wordWindows(version, { ...spec, pieces: spec.pieces?.slice(0, 1) ?? [] }), "doc");
     assert.equal(cut.ok, version === 2);

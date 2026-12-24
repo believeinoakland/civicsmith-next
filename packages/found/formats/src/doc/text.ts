@@ -10,7 +10,7 @@ import type { Fib, Range } from "./fib.ts";
 import { chosenEntry } from "./form.ts";
 import { DATA_STREAM, MAIN_STREAM } from "./names.ts";
 import type { Entry, Older } from "./older/form.ts";
-import { codeOfShort, isNumber, listOfChange, SPRM, type Sprm, sprmsOf } from "./sprm.ts";
+import { codeOfShort, isNumber, listOfChange, mappedStyle, SPRM, type Sprm, sprmsOf } from "./sprm.ts";
 import { malformed, stop } from "./stop.ts";
 import { neededTable, placesOf, type Streams } from "./streams.ts";
 import type { DocStyles } from "./styles.ts";
@@ -197,13 +197,13 @@ export function lastAtOrBefore(sorted: ArrayLike<number>, value: number): number
 }
 
 export class DocText {
-  private readonly streams: Streams;
+  readonly streams: Streams;
   private readonly fib: Fib;
   private readonly pieces: readonly Piece[];
   private readonly starts: readonly number[];
   private readonly runs: PropertyPages<Uint8Array | null>;
   private readonly paragraphs: PropertyPages<Marked>;
-  private readonly styles: DocStyles;
+  readonly styles: DocStyles;
   /** The character set of each font a Word 6 file lists, by the font's number. */
   private readonly charsets: ReadonlyMap<number, number>;
   /** The first East Asian code page those fonts name, null for none. */
@@ -238,6 +238,7 @@ export class DocText {
   static async open(streams: Streams, fib: Fib, styles: DocStyles): Promise<DocText> {
     const { old } = fib;
     const { older } = streams;
+    const by = { streams, styles };
     const runs = await pagesOf(streams, fib, "runs");
     const paragraphs = await pagesOf(streams, fib, "paragraphs");
     if (older !== null)
@@ -248,7 +249,7 @@ export class DocText {
         new PropertyPages(streams, runs, (number) => older.runs.read(number)),
         new PropertyPages(streams, paragraphs, async (number) => {
           const page = await older.paragraphs.read(number);
-          return page === null ? null : markedIn(page, (value, room) => markedOf(streams, 0, value, old, room));
+          return page === null ? null : markedIn(page, (value, room) => markedOf(by, 0, value, old, room));
         }),
         styles,
         older.fonts,
@@ -279,7 +280,7 @@ export class DocText {
           if (length < 0) length = 2 * (bytes[++from] ?? 0);
           return bytes.slice(from + 1, from + 1 + length);
         });
-        return markedIn(lists, (value, room) => markedOf(streams, u16(value, 0), value.subarray(2), old, room));
+        return markedIn(lists, (value, room) => markedOf(by, u16(value, 0), value.subarray(2), old, room));
       }),
       styles,
       old ? charsetsOf(await streams.table(fib, "fonts")) : new Map(),
@@ -371,8 +372,8 @@ export class DocText {
     if (piece.changes === null && piece.short === null) return value ?? none;
     const marked = { ...(value ?? none) };
     const room = { bytes: PAGE_LISTS };
-    if (piece.changes !== null) await change(this.streams, marked, piece.changes, this.fib.old, room);
-    if (piece.short !== null) await change(this.streams, marked, shortList(piece.short), false, room);
+    if (piece.changes !== null) await change(this, marked, piece.changes, this.fib.old, room);
+    if (piece.short !== null) await change(this, marked, shortList(piece.short), false, room);
     return marked;
   }
 
@@ -394,11 +395,12 @@ export class DocText {
       const { to, value } = await this.runs.at(offset + i * unit);
       let next = Math.min(count, Math.max(i + 1, Math.ceil((to - offset) / unit)));
       const run = plain();
-      if (value !== null) applyRun(run, value, sprmsOf(value, this.fib.old));
-      if (piece.changes !== null) applyRun(run, piece.changes, piece.ofRuns);
+      const { old } = this.fib;
+      if (value !== null) applyRun(run, value, sprmsOf(value, old), old);
+      if (piece.changes !== null) applyRun(run, piece.changes, piece.ofRuns, old);
       if (piece.short !== null) {
         const list = shortList(piece.short);
-        applyRun(run, list, sprmsOf(list, false));
+        applyRun(run, list, sprmsOf(list, false), false);
       }
       let words: string;
       if (text !== null) words = text.slice(i, next);
@@ -510,19 +512,55 @@ function wide(bytes: Uint8Array): string {
 const u16 = (b: Uint8Array, at: number): number => (b[at] ?? 0) | ((b[at + 1] ?? 0) << 8);
 const u32 = (b: Uint8Array, at: number): number => (u16(b, at) | (u16(b, at + 2) << 16)) >>> 0;
 
-/** The changes of a list that settle a run's properties: the last of each kind, in their order. A piece's list may be
- * long, and is asked for every run. */
-function settling(list: Uint8Array, old: boolean): readonly Sprm[] {
+/** The changes that ask what those before them made of a run. */
+const ASKING: ReadonlySet<number> = new Set([SPRM.mappedCharacterStyle, SPRM.likeStyle, SPRM.likeStyleOnce]);
+/** The most of them a list may have. Word saves in haste no more than 15 times on end, and a list of more is damaged. */
+const MOST_ASKING = 64;
+
+/** The changes of a piece's list that settle a run's properties: the last of each kind, in their order, before each
+ * that asks what they made. Such a list may be long, and is asked for every run. `broken` is told of one that is not
+ * what its form allows, its paragraphs' changes among them. */
+function settling(list: Uint8Array, old: boolean, broken: () => void): readonly Sprm[] {
+  const all: Sprm[] = [];
   const last = new Map<number, Sprm>();
+  let asking = 0;
   for (const sprm of sprmsOf(list, old)) {
-    last.delete(sprm.code);
-    last.set(sprm.code, sprm);
+    const { code } = sprm;
+    if ((code === SPRM.mappedStyle || code === SPRM.mappedCharacterStyle) && mappedStyle(list, sprm, 0) === null)
+      broken();
+    if (ASKING.has(code)) {
+      if (++asking > MOST_ASKING) continue;
+      all.push(...last.values(), sprm);
+      last.clear();
+    } else {
+      last.delete(code);
+      last.set(code, sprm);
+    }
   }
-  return [...last.values()];
+  if (asking > MOST_ASKING) broken();
+  return [...all, ...last.values()];
 }
 
-function applyRun(run: Run, list: Uint8Array, changes: Iterable<Sprm>): void {
-  for (const { code, at, size } of changes) {
+/** The style of a run that names none. */
+const NO_STYLE = 10;
+
+/** Gives back to its paragraph's style what of a run is as a list of changes says, or, where that says nothing, as text
+ * is by itself; a run with a style of its own keeps all it has. */
+function likeStyle(run: Run, list: Uint8Array, old: boolean): void {
+  if ((run.style ?? NO_STYLE) !== NO_STYLE) return;
+  const asked = plain();
+  applyRun(asked, list, sprmsOf(list, old), old);
+  const hides = (asked.hidden ?? 0) & 1;
+  // One that is the opposite of its style either is as the list says, and its style is then the opposite of that, or is
+  // the opposite of it itself.
+  if (run.hidden === 0x81) run.hidden = 1 - hides;
+  else if (run.hidden === hides) run.hidden = null;
+  if (run.font === (asked.font ?? 0)) run.font = null;
+}
+
+function applyRun(run: Run, list: Uint8Array, changes: Iterable<Sprm>, old: boolean): void {
+  for (const sprm of changes) {
+    const { code, at, size } = sprm;
     const on = (list[at] ?? 0) !== 0;
     switch (code) {
       case SPRM.deleted:
@@ -551,6 +589,17 @@ function applyRun(run: Run, list: Uint8Array, changes: Iterable<Sprm>): void {
         break;
       case SPRM.characterStyle:
         run.style = u16(list, at);
+        break;
+      case SPRM.mappedCharacterStyle:
+        run.style = mappedStyle(list, sprm, run.style ?? NO_STYLE) ?? run.style;
+        break;
+      case SPRM.unformatted:
+        run.hidden = 0;
+        run.struck = false;
+        break;
+      case SPRM.likeStyle:
+      case SPRM.likeStyleOnce:
+        likeStyle(run, list.subarray(at, at + size), old);
         break;
       case SPRM.plain:
         run.hidden = run.font = run.eastFont = run.charset = null;
@@ -605,9 +654,12 @@ const unmarked = (style: number): Marked => ({
 /** The bytes of lists kept outside their page that may still be read for what is in hand. */
 type Room = { bytes: number };
 
-async function markedOf(streams: Streams, style: number, list: Uint8Array, old: boolean, room: Room): Promise<Marked> {
+/** What a list of a paragraph's changes is read by. */
+type By = { readonly streams: Streams; readonly styles: DocStyles };
+
+async function markedOf(by: By, style: number, list: Uint8Array, old: boolean, room: Room): Promise<Marked> {
   const marked = unmarked(style);
-  await change(streams, marked, list, old, room);
+  await change(by, marked, list, old, room);
   return marked;
 }
 
@@ -629,20 +681,53 @@ const LIST_BYTES = 0x3fa2;
 /** The most bytes of such lists the paragraphs of one page may lead to; the longest rows a page can hold need less. */
 const PAGE_LISTS = 256 * 1024;
 
+/** Gives a paragraph another style. What it said itself of its level and its list goes with the one it had. */
+function restyle(marked: Marked, style: number): void {
+  marked.style = style;
+  marked.outline = marked.list = marked.level = marked.numbered = null;
+}
+
+/** Word's own headings, by their places among the styles. */
+const HEADINGS = { first: 1, last: 9 } as const;
+const BODY_TEXT = 9;
+const within = (n: number, least: number, most: number): number => Math.min(most, Math.max(least, n));
+
+/** Makes a heading of Word's own the one so many levels deeper, and another paragraph's outline level so much greater;
+ * one that is body text stays so. */
+function deepen(marked: Marked, by: number, styles: DocStyles): void {
+  const { style } = marked;
+  if (style >= HEADINGS.first && style <= HEADINGS.last) {
+    marked.style = within(style + by, HEADINGS.first, HEADINGS.last);
+    marked.outline = null;
+    return;
+  }
+  const level = styles.heading(style, marked.outline)?.level ?? null;
+  if (level !== null) marked.outline = within(level - 1 + by, 0, BODY_TEXT);
+}
+
 async function change(
-  streams: Streams,
+  by: By,
   marked: Marked,
   list: Uint8Array,
   old: boolean,
   room: Room,
   left = { lists: LISTS },
 ): Promise<void> {
+  const { streams, styles } = by;
   for (const sprm of sprmsOf(list, old)) {
     const { code, at, size } = sprm;
     const on = (list[at] ?? 0) !== 0;
     switch (code) {
       case SPRM.style:
-        marked.style = u16(list, at);
+        restyle(marked, u16(list, at));
+        break;
+      case SPRM.mappedStyle: {
+        const style = mappedStyle(list, sprm, marked.style);
+        if (style !== null && style !== marked.style) restyle(marked, style);
+        break;
+      }
+      case SPRM.deeperHeading:
+        deepen(marked, ((list[at] ?? 0) << 24) >> 24, styles);
         break;
       case SPRM.outline:
         marked.outline = (list[at] ?? 9) <= 9 ? (list[at] ?? 9) : null;
@@ -684,7 +769,7 @@ async function change(
       case SPRM.longRow: {
         const long = left.lists-- > 0 ? await longList(streams, u32(list, at), room) : null;
         if (long === null) streams.broken(DATA_STREAM);
-        else await change(streams, marked, long, old, room, left);
+        else await change(by, marked, long, old, room, left);
         break;
       }
       default:
@@ -767,7 +852,7 @@ function piecesOfOlder(pieces: Older["pieces"]): readonly Piece[] {
   return pieces.flatMap(({ length, at, changes }): Piece[] => {
     if (length <= 0) return [];
     const to = from + length;
-    const ofRuns = changes === null ? [] : settling(changes, true);
+    const ofRuns = changes === null ? [] : settling(changes, true, () => {});
     const piece = { from, to, at, wide: false, changes, ofRuns, short: null };
     from = to;
     return [piece];
@@ -786,7 +871,7 @@ async function piecesOf(streams: Streams, fib: Fib): Promise<readonly Piece[]> {
   while (b[at] === 1) {
     const size = u16(b, at + 1);
     const changes = b.subarray(at + 3, at + 3 + size);
-    lists.push({ changes, ofRuns: settling(changes, old) });
+    lists.push({ changes, ofRuns: settling(changes, old, () => streams.broken(fib.tables)) });
     at += 3 + size;
   }
   const size = u32(b, at + 1);
@@ -801,8 +886,9 @@ async function piecesOf(streams: Streams, fib: Fib): Promise<readonly Piece[]> {
     const where = v.getUint32(2, true);
     const narrowed = !old && (where & 0x40000000) !== 0;
     const property = v.getUint16(6, true);
-    const short = codeOfShort((property >>> 1) & 0x7f);
+    const short = codeOfShort((property >>> 1) & 0x7f, old);
     const named = (property & 1) !== 0 ? lists[property >>> 1] : undefined;
+    if ((property & 1) !== 0 && named === undefined) streams.broken(fib.tables);
     pieces.push({
       from,
       to,
