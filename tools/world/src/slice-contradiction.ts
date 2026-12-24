@@ -1,0 +1,61 @@
+import { registerContested, registerRestingReader } from "@civicsmith/intake-capture";
+import {
+  CONTRADICTION_ITEMS,
+  CONTRADICTION_PACKAGE,
+  CONTRADICTION_WORK,
+  contestedReader,
+  flagCandidate,
+  restingReader,
+  type SideAsked,
+  startContradiction,
+} from "@civicsmith/slice-contradiction";
+import { bindQuestionOpener } from "@civicsmith/slice-inquiry";
+import { acquiringOf } from "./intake-acquisition.ts";
+import { capturingOf } from "./intake-capture.ts";
+import { dimensionOf } from "./kernel-dimension.ts";
+import { contentsOf } from "./slice-content.ts";
+import { inquiriesOf } from "./slice-inquiry.ts";
+import { entitiesOf } from "./substrate-entities.ts";
+import { moneyOf } from "./substrate-money.ts";
+import { normsOf } from "./substrate-policies.ts";
+import { starter, value, type Who, type World } from "./world.ts";
+
+export const contradictionsOf = starter("slice-contradiction", (w) => {
+  const own = w.holds(CONTRADICTION_PACKAGE);
+  const contradictions = value(
+    startContradiction({
+      store: own.store,
+      ops: own.ops,
+      record: own.record(),
+      scheduler: own.scheduler,
+      work: own.work(CONTRADICTION_WORK),
+      items: own.items(CONTRADICTION_ITEMS),
+      dimension: dimensionOf(w, CONTRADICTION_PACKAGE),
+      opener: value(bindQuestionOpener(inquiriesOf(w), CONTRADICTION_PACKAGE.name)),
+      inquiries: inquiriesOf(w),
+      contents: contentsOf(w),
+      capturing: capturingOf(w),
+      acquiring: acquiringOf(w),
+      entities: entitiesOf(w),
+      money: moneyOf(w),
+      norms: normsOf(w),
+      contribute: w.authority.contribute,
+      position: w.authority.position,
+      fence: w.authority.fence,
+      hidden: w.authority.hidden,
+      ownMatter: w.authority.ownMatter,
+      demandKinds: w.demandKinds,
+      whole: w.whole,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+  if (w.resting.includes(CONTRADICTION_PACKAGE.name))
+    value(registerRestingReader(capturingOf(w), CONTRADICTION_PACKAGE.name, restingReader(contradictions)));
+  value(registerContested(capturingOf(w), contestedReader(contradictions)));
+  return contradictions;
+});
+
+/** Has a member say that two things conflict, and answers the candidate. */
+export const conflict = async (w: World, a: SideAsked, b: SideAsked, who: Who = "ann") =>
+  (await w.done(who, flagCandidate, { a, b, reason: "They cannot both be so." })).candidate;

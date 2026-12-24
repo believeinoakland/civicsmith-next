@@ -1,0 +1,12 @@
+{
+  "name": "@civicsmith/world",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/world.ts",
+    "./*": "./src/*.ts"
+  },
+  "dependencies": {
+    "@civicsmith/workers-test": "workspace:*"
+  }
+}
