@@ -14,6 +14,7 @@ import {
   pause,
   press,
   q,
+  receipt,
   sent,
   session,
   shows,
@@ -21,7 +22,7 @@ import {
   type,
   word,
 } from "./desk.ts";
-import { no, yes } from "./program.ts";
+import { described, no, yes } from "./program.ts";
 
 const front = "document.querySelector('main')?.dataset.screen === 'front'";
 const own = "localStorage.setItem('civicsmith:kind', '\"own\"')";
@@ -228,5 +229,35 @@ test("Enter presses the act of a form, whose session begins at the address it na
   assert.equal(sent("roster").length, 1);
   assert.equal(sent("sign_in").length, 1);
   assert.equal(await tab.run("localStorage.getItem('civicsmith:kind')"), '"own"');
+  await done(tab);
+});
+
+test("whoever signs out by an act of a screen is signed out as from the menu: nothing is locked, and the next to sign in begins at their home", async () => {
+  here.offered.push(described("sign_out", "authored", { rung: null, ground: "own_settings" }));
+  const tab = await opened("/app/leaving", own);
+  await tab.until(q(button("sign_out")));
+  await tab.run(press(button("sign_out")));
+  await tab.until(front);
+  assert.equal(await tab.run("location.pathname"), "/");
+  assert.equal(sent(NAMES.out).length, 1);
+  await tab.run(signIn);
+  await tab.run(press(button("sign_in")));
+  await tab.until("document.querySelector('main').dataset.screen === 'home'");
+  await done(tab);
+});
+
+// canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
+test("whoever steps down is shown nothing of an administrator's from then on, with no page opened again", async () => {
+  here.answers.set(NAMES.own, () => yes({ ...ANA, administrator: true }));
+  here.answers.set("create_entity", () => {
+    here.answers.set(NAMES.own, () => yes(ANA));
+    return receipt({ name: "made" });
+  });
+  here.offered.push(described("create_entity", "authored", {}));
+  const tab = await opened("/app/leaving");
+  await tab.until(shows("The team's"));
+  await tab.run(press(button("create_entity")));
+  await tab.until(`!(${shows("The team's")})`);
+  assert.equal(await tab.run("document.querySelector('main').dataset.screen"), "leaving");
   await done(tab);
 });

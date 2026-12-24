@@ -1,0 +1,25 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "lib": ["es2023", "dom", "dom.iterable"]
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    { "path": "../../edge/words" },
+    { "path": "../../intake/capture" },
+    { "path": "../../intake/fetch" },
+    { "path": "../../intake/file-safety" },
+    { "path": "../../intake/sources" },
+    { "path": "../../kernel/store" },
+    { "path": "../../slice/content" },
+    { "path": "../../slice/following" },
+    { "path": "../../slice/inquiry" },
+    { "path": "../../slice/looks" },
+    { "path": "../../slice/operations" },
+    { "path": "../../substrate/entities" },
+    { "path": "../../substrate/organisations" },
+    { "path": "../shell" }
+  ]
+}

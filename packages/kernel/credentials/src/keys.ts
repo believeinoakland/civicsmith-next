@@ -8,11 +8,11 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type {
   CredentialsRoot,
   KeyEntry,
-  KeyKindOffered,
   KeyStatus,
   KeyUnaccepted,
   OwnerKeyReader,
   SigningKey,
+  SIGNING_KEY_KINDS as SigningKeyKinds,
 } from "../contract.ts";
 import * as args from "./args.ts";
 import { signingKeyOf } from "./args.ts";
@@ -23,7 +23,7 @@ import { accept, refuse } from "./outcome.ts";
 import { KEY_APPROVALS, KEYS } from "./tables.ts";
 
 // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
-export const SIGNING_KEY_KINDS: readonly KeyKindOffered[] = Object.freeze([
+export const SIGNING_KEY_KINDS: typeof SigningKeyKinds = Object.freeze([
   Object.freeze({ kind: "personal", canBeCopied: true, advised: false }),
   Object.freeze({ kind: "device", canBeCopied: false, advised: true }),
 ]);

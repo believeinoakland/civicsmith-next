@@ -6,7 +6,7 @@ import { TIP_BOX } from "./page.ts";
 import type { Listener } from "./view.ts";
 
 const SVG = "http://www.w3.org/2000/svg";
-const SVG_TAGS = new Set(["svg", "use"]);
+const SVG_TAGS = new Set(["svg", "use", "g", "line", "circle", "rect", "path", "text"]);
 
 type Held = {
   readonly key: string | undefined;
@@ -39,6 +39,9 @@ function setAttribute(element: Element, name: string, value: string | true): voi
     if (field.value !== text) field.value = text;
   } else if (name === "checked") (element as HTMLInputElement).checked = true;
   else if (name === "data-tall") (element as HTMLElement).style.height = `${text}px`;
+  else if (name === "data-from") (element as HTMLElement).style.left = `${text}%`;
+  else if (name === "data-share") (element as HTMLElement).style.width = `${text}%`;
+  else if (name === "data-n") (element as HTMLElement).style.setProperty("--n", text);
   else if (name === "data-rail" || name === "data-dock")
     (element as HTMLElement).style.setProperty(`--${name.slice("data-".length)}`, `${text}px`);
   else if (element.getAttribute(name) !== text) element.setAttribute(name, text);

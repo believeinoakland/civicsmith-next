@@ -1,6 +1,7 @@
 // What a view says and holds, before anything draws it: these need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { say } from "@civicsmith/edge-words";
 import { type createProject, type memberFacts, ownFacts, roster } from "@civicsmith/kernel-authority";
 import { ASSETS } from "@civicsmith/ui-assets";
 import {
@@ -8,6 +9,7 @@ import {
   activity,
   actsIn,
   called,
+  cannotWait,
   changed,
   defineScreen,
   due,
@@ -15,6 +17,7 @@ import {
   fileAddress,
   gap,
   grade,
+  graph,
   hint,
   hunch,
   itemClass,
@@ -22,6 +25,7 @@ import {
   ladder,
   look,
   machineWork,
+  meter,
   misnamed,
   nextSteps,
   opRef,
@@ -47,6 +51,16 @@ import {
   wait,
   written,
 } from "../contract.ts";
+import { daysBetween } from "../src/days.ts";
+import { draw, wordsAlone } from "../src/drawn.ts";
+import { contentOf } from "../src/view.ts";
+
+// canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
+test("an age counts the days of the team's zone, and not spans of 24 hours", () => {
+  const morning = Date.parse("2026-10-06T15:00:00Z"); // 8 AM in Los Angeles
+  const old = (at: string) => daysBetween(at, morning, "America/Los_Angeles");
+  assert.deepEqual(["2026-10-06T06:00:00Z", "2026-10-06T07:00:00Z", "2026-10-03T12:00:00Z"].map(old), [1, 0, 3]);
+});
 
 // canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
 test("undetermined is never said without its reason", () => {
@@ -86,6 +100,111 @@ test("a grade names its scale and what its letter means, and a strength says its
   assert.ok(keysIn(whole).includes("mark.strength.means"));
   assert.ok(keysIn(whole).includes("screen.shell.no-answer"));
 });
+
+// canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+test("what can't wait is said in four readings at most, none of them at zero", () => {
+  const some = (many: number, count: number) =>
+    Array.from({ length: many }, () => ({ count, words: said("screen.shell.overdue"), to: "/app" }));
+  assert.throws(() => cannotWait(some(5, 1), "/app/queue"));
+  assert.deepEqual(keysIn(cannotWait(some(5, 0), "/app/queue")), []);
+  const shown = keysIn(cannotWait([...some(4, 1), ...some(1, 0)], "/app/queue"));
+  assert.equal(shown.filter((key) => key === "screen.shell.overdue").length, 4);
+});
+
+// canon:rv0aqz — What reads at a glance on a dashboard
+test("a limit is close from four fifths of it, and in words too", () => {
+  const near = (used: number, limit: number | null) =>
+    keysIn(meter({ says: null, used, limit })).includes("screen.shell.meter-near");
+  assert.deepEqual([near(7.96, 10), near(8, 10), near(9.96, 10), near(80, null)], [false, true, true, false]);
+  const reached = (used: number, limit: number) =>
+    keysIn(meter({ says: null, used, limit })).includes("screen.shell.meter-reached");
+  assert.deepEqual([reached(9.96, 10), reached(10, 10), reached(12, 10), reached(1, 0)], [false, true, true, true]);
+});
+
+test("a graph's center, and what was its center, are among its things", () => {
+  const things = [{ key: "here", name: "Here", is: "person", card: [] }] as const;
+  const drawn = (...trail: [string, ...string[]]) => graph({ trail, things, steps: [], choose: () => {} });
+  assert.ok(drawn("here"));
+  assert.throws(() => drawn("gone"));
+  assert.throws(() => drawn("gone", "here"));
+});
+
+// canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
+for (const [language, spoken] of [
+  ["in English", (word: Parameters<typeof say>[0]) => say(word)],
+  ["in a language of longer words", (word: Parameters<typeof say>[0]) => `${say(word)} ${say(word)}`],
+] as const)
+  test(`however much a graph joins, no thing, line, word or grade is drawn on another, but for a line across a line, ${language}`, () => {
+    const joined = "screen.shell.graph-mention" as const;
+    const near = Array.from({ length: 6 }, (_, at) => `near ${at}`);
+    const far = near.flatMap((one, at) => Array.from({ length: at === 1 ? 12 : 3 }, (_, nth) => `${one} far ${nth}`));
+    const joins = (from: string, to: string) =>
+      ({ key: `${from} to ${to}`, from, to, kind: "part", word: said(joined), grade: "B", card: [] }) as const;
+    const view = graph({
+      trail: ["center"],
+      things: ["center", ...near, ...far].map((key) => ({ key, name: key, is: "document", card: [] })),
+      steps: [
+        ...near.map((one) => joins("center", one)),
+        ...far.map((one) => joins(one.slice(0, 6), one)),
+        // Straight through the center, past those beside it, and one more between two that are joined already.
+        ...[0, 1, 2].map((at) => joins(`near ${at}`, `near ${at + 3}`)),
+        joins("near 0 far 0", "near 3 far 1"),
+        joins("near 2", "center"),
+      ],
+      choose: () => {},
+    });
+    const drawn = draw(contentOf(view), wordsAlone(spoken));
+    const stand = [...JSON.stringify(drawn).matchAll(/"node[^"]*","transform":"translate\((\S+) (\S+)\)"/g)].map(
+      ([, x, y]) => [Number(x), Number(y)] as const,
+    );
+    assert.equal(stand.length, 1 + near.length + far.length);
+    // Each shape is 44 pixels wide and tall, with two lines of words under it.
+    for (const [at, [x, y]] of stand.entries())
+      for (const [u, v] of stand.slice(at + 1)) assert.ok(Math.abs(x - u) > 90 || Math.abs(y - v) > 70);
+
+    type Box = readonly [left: number, top: number, right: number, bottom: number];
+    const steps = JSON.stringify(drawn).split('"class":"edge"').slice(1);
+    assert.equal(steps.length, near.length + far.length + 5);
+    const numbers = (found: RegExpMatchArray | null): number[] => {
+      assert.ok(found);
+      return found.slice(1).map(Number);
+    };
+    const lines = steps.map((step) => {
+      const [ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0] = numbers(
+        step.match(/"d":"M([-\d.]+) ([-\d.]+) Q([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/),
+      );
+      return Array.from({ length: 101 }, (_, nth): readonly [number, number] => {
+        const part = nth / 100;
+        const [a, b, c] = [(1 - part) ** 2, 2 * part * (1 - part), part ** 2];
+        return [a * ax + b * bx + c * cx, a * ay + b * by + c * cy];
+      });
+    });
+    // A letter is at least 5.6 pixels wide on the whole, and stands on its line; a grade is 18 by 16.
+    const half = (key: Parameters<typeof say>[0]): number => 2.8 * spoken(key).length;
+    const words = steps.map((step): Box => {
+      const [x = 0, y = 0] = numbers(step.match(/"class":"w","x":"([-\d.]+)","y":"([-\d.]+)"/));
+      return [x - half(joined), y - 11, x + half(joined), y + 4];
+    });
+    const grades = steps.map((step): Box => {
+      const [x = 0, y = 0] = numbers(step.match(/"class":"gchip","transform":"translate\(([-\d.]+) ([-\d.]+)\)"/));
+      return [x - 9, y - 8, x + 9, y + 8];
+    });
+    const things = stand.flatMap(([x, y]): Box[] => [
+      [x - 22, y - 18, x + 22, y + 18],
+      [x - half("screen.shell.graph-document"), y + 28, x + half("screen.shell.graph-document"), y + 55],
+    ]);
+    const through = (line: readonly (readonly [number, number])[], [left, top, right, bottom]: Box): boolean =>
+      line.some(([x, y]) => x > left && x < right && y > top && y < bottom);
+    for (const [at, line] of lines.entries()) {
+      for (const box of [...things, ...words]) assert.equal(through(line, box), false);
+      for (const [of, box] of grades.entries()) assert.ok(of === at || !through(line, box));
+    }
+    const small = [...words, ...grades];
+    for (const [at, [left, top, right, bottom]] of small.entries())
+      for (const other of [...things, ...small.slice(at + 1)])
+        assert.ok(left >= other[2] || right <= other[0] || top >= other[3] || bottom <= other[1]);
+  });
 
 // canon:4y3mhy — Machine work has a dotted edge and another team's work a double rule, and the words always say it too
 test("who made something is said in words", () => {

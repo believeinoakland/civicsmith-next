@@ -18,6 +18,7 @@ import type {
   TeamShown,
 } from "../contract.ts";
 import { mapOf, type Opened, screenAddress, secretIn } from "./address.ts";
+import { daysBetween } from "./days.ts";
 import { Device, DOCK, SAID } from "./device.ts";
 import { type Drawing, draw, textOf, wordsAlone } from "./drawn.ts";
 import { calledOutside, type FrameState, framed, lockedOver, type Panelled } from "./frame.ts";
@@ -44,6 +45,8 @@ import {
   contentOf,
   type Element as Drawn,
   element,
+  guidance,
+  icon,
   type Offers,
   type Phrase,
   sayIt,
@@ -62,6 +65,7 @@ export const SHELL_OPS = {
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 // canon:cagrsg — Your team's page
 const AWAY = { own: 30 * MINUTE, shared: 15 * MINUTE } as const;
 const GONE = 12 * HOUR;
@@ -71,7 +75,7 @@ const LOOKED = 10 * SECOND;
 const FRESH = 45 * SECOND;
 /** When a member is asked whether to keep explanations as they are. */
 // canon:6214yv — Two levels of explanation: marks and names always, and guidance
-const MONTH = 30 * 24 * HOUR;
+const MONTH = 30 * DAY;
 const PHONE = "(max-width: 760px)";
 
 type Said = { readonly said?: unknown };
@@ -112,6 +116,8 @@ class Running {
 
   #offers: Offers | null = null;
   #me: MemberFacts | null = null;
+  /** How often it was asked again what the member may do: the answer to the last time alone counts. */
+  #askedMe = 0;
   #here: Instance | null = null;
   #path = "";
   /** Whether this page was loaded as the one the browser tool hands a copy to, which alone keeps its link to the window
@@ -287,6 +293,22 @@ class Running {
     this.#frameAsks();
   }
 
+  /** Asks again what the member may do, since an act of theirs or of somebody else's can change it while the page is open.
+   *  Whoever steps down has the frame and the screens of a member from then on, and the other way round. */
+  // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
+  async #readMe(): Promise<void> {
+    if (this.#me === null) return;
+    this.#askedMe += 1;
+    const asked = this.#askedMe;
+    const came = await this.#program.ask({ to: "op", op: SHELL_OPS.ownFacts.name, args: {} });
+    if (this.#ended || asked !== this.#askedMe || came.is !== "read") return;
+    const facts = came.value as MemberFacts;
+    // Somebody else signed in from another tab is met as that tab says so.
+    if (this.#me?.member !== facts.member) return;
+    this.#me = facts;
+    this.#redraw();
+  }
+
   /** The page was opened again after its member had been away too long: their session is ended before anything of theirs
    *  is read, and on their own device the page is locked for them. */
   async #foundAway(member: string): Promise<void> {
@@ -392,6 +414,9 @@ class Running {
     const came = await this.#signOutThere();
     // Said as it is: a session that could not be ended still stands, so the member is not shown as signed out.
     if (!wasHeard(came)) return this.#askWhoLater(came);
+    await this.#hasLeft(left);
+  }
+  async #hasLeft(left: "signed_out" | "ended"): Promise<void> {
     this.#left = left;
     await this.#leave();
   }
@@ -591,6 +616,7 @@ class Running {
   #instance({ screen, address }: Opened): Instance {
     const at: Surroundings = {
       window: this.#window,
+      now: () => this.#browser.now(),
       program: this.#program,
       offers: () => this.#offers,
       me: () => this.#me,
@@ -607,6 +633,7 @@ class Running {
         phone: () => this.#narrow.matches,
         moment: (moment) => this.#moment(moment),
         signedIn: (device, opens) => void this.#signedIn(device, opens),
+        signedOut: () => void this.#hasLeft("signed_out"),
         pressed: (op, answered) => {
           if (this.#ring?.op === op) this.#ring = null;
           this.#onAct(op, answered);
@@ -695,6 +722,7 @@ class Running {
   // ---- asking again ----
 
   #refresh(which: "all" | "live"): void {
+    void this.#readMe();
     for (const one of [this.#here, this.#panels.assistant, this.#panels.guide]) one?.refresh(which);
     if (which === "live") this.#frameAsks();
     this.#redraw();
@@ -823,6 +851,22 @@ class Running {
       }) + (stated ? "" : " UTC")
     );
   };
+  #hour = (at: string): string => {
+    const zone = this.#known.get("zone");
+    return new Date(at).toLocaleTimeString(this.#language, {
+      hour: "numeric",
+      timeZone: typeof zone === "string" ? zone : "UTC",
+    });
+  };
+  #age = (at: string): string => {
+    const zone = this.#known.get("zone");
+    const days = daysBetween(at, this.#browser.now(), typeof zone === "string" ? zone : "UTC");
+    if (Number.isNaN(days)) return at;
+    if (days < 1) return this.#say("screen.shell.age-today");
+    return days === 1
+      ? this.#say("screen.shell.age-day")
+      : this.#say({ key: "screen.shell.age-days", values: { days } });
+  };
   get #language(): string {
     const language = this.#likes.language;
     return language === "en" ? "en-US" : language;
@@ -840,7 +884,10 @@ class Running {
           : when.toLocaleDateString(this.#language, { dateStyle: "long", timeZone: "UTC" });
       },
       moment: this.#moment,
+      hour: this.#hour,
+      age: this.#age,
       place: "",
+      kept: instance.kept,
       folded: (element, place) => this.#folded(instance, element, place),
       made: (content, place) => {
         switch (content.is) {
@@ -850,6 +897,12 @@ class Running {
             return instance.given.field(content.options);
           case "table":
             return instance.given.table(content.options, this.#narrow.matches);
+          case "rows":
+            return instance.given.rows(content.options);
+          case "press":
+            return instance.given.press(content.options, place);
+          case "headed":
+            return this.#headed(instance, content.heading);
           case "keep":
             return instance.given.keep(content.given);
           case "thing": {
@@ -869,6 +922,34 @@ class Running {
         }
       },
     };
+  }
+
+  /** A screen's heading, with the wizard's mark beside it where a wizard walks through the screen. */
+  // canon:126044 — The wizard mark is a walked path, never a gear
+  #headed(instance: Instance, heading: Content): Content {
+    const walks = instance === this.#here ? this.#parts.guide?.walks : undefined;
+    const names = walks?.through(instance.screen.id) ?? [];
+    if (walks === undefined || names.length === 0) return heading;
+    return element("div", { class: "mk-titlerow" }, [
+      heading,
+      element(
+        "button",
+        { type: "button", class: "cs-wizmark" },
+        [
+          icon("wizard"),
+          sayIt(
+            names.length === 1
+              ? "screen.shell.show-me-how"
+              : { key: "screen.shell.show-me-how-several", values: { count: names.length } },
+          ),
+        ],
+        {
+          key: "wizard",
+          tip: guidance(...names.map(contentOf), sayIt("screen.shell.show-me-how-means")),
+          on: { click: () => walks.offer(instance.screen.id) },
+        },
+      ),
+    ]);
   }
 
   #ringing(op: string, act: Content): Content {
@@ -921,7 +1002,7 @@ class Running {
             ? this.#nothingThere()
             : content;
     const title = screen === null ? null : sayIt(screen.title);
-    const panel = this.#panel(inner);
+    const panel = this.#panel();
     const state: FrameState = {
       frame: screen?.frame ?? (this.#me === null ? "public" : "working"),
       body,
@@ -1032,7 +1113,10 @@ class Running {
       }
       instance.folds.set(kept, open);
     }
-    const toggle = (_: Event, at: HTMLElement): void => void instance.folds.set(kept, (at as HTMLDetailsElement).open);
+    const toggle = (_: Event, at: HTMLElement): void => {
+      instance.folds.set(kept, (at as HTMLDetailsElement).open);
+      instance.given.center(at);
+    };
     return { ...content, attributes: { ...attributes, "data-opens": open }, on: { ...content.on, toggle } };
   }
 
@@ -1045,12 +1129,18 @@ class Running {
     this.#redraw();
   }
 
-  #panel(inner: (instance: Instance | null) => { readonly content: Content }): Panelled | null {
+  #panel(): Panelled | null {
     if (this.#me === null) return null;
-    if (this.#guideShown && this.#panels.guide !== null)
-      return { which: "guide", body: inner(this.#panels.guide).content };
+    const drawn = (which: Panelled["which"], instance: Instance): Panelled => {
+      const content = instance.draw(instance.view);
+      const settled = (one: Content): Content => this.#settledIn(instance, one);
+      if (content.is !== "docked") return { which, beside: several(), body: settled(content), foot: null };
+      const { beside, body, foot } = content;
+      return { which, beside: settled(beside), body: settled(body), foot: foot === null ? null : settled(foot) };
+    };
+    if (this.#guideShown && this.#panels.guide !== null) return drawn("guide", this.#panels.guide);
     if (this.#assistantOpen && this.#known.get("assistant") === true && this.#panels.assistant !== null)
-      return { which: "assistant", body: inner(this.#panels.assistant).content };
+      return drawn("assistant", this.#panels.assistant);
     return null;
   }
 

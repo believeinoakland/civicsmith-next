@@ -88,6 +88,17 @@ test("a list or a name that could not be read is never said to be none", () => {
   assert.ok(!founding.includes("screen.setup.second-says"));
 });
 
+// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
+test("a published case says its first finding as the list gives it, or that an order withholds it", () => {
+  const listed = (firstReliedOn: unknown) => {
+    const standing = { withdrawn: false, deletedBy: null };
+    const one = { case: "c", title: "T", newest: 1, publishedAt: "2026-12-24T00:00:00.000Z", standing, firstReliedOn };
+    return drawn(front, { readings: { team: UNREAD, cases: yes({ cases: [one] }) } });
+  };
+  assert.ok(listed("The bridge was not inspected.").text.includes("The bridge was not inspected."));
+  assert.notDeepEqual(listed({ withheld: "o" }).keys, listed(null).keys);
+});
+
 // canon:4bdaaa — Forgot your password
 // canon:91cyry — Choose a new password
 test("before a forgotten password is replaced, what that loses is said", () => {

@@ -6,6 +6,7 @@ import type { ActNeeds } from "@civicsmith/kernel-ops";
 import type { Address, Ask, DeviceKnown, Liking, Reading, ScreenView } from "../contract.ts";
 import { type ActDesk, Acts } from "./acts.ts";
 import { GivenHere } from "./given.ts";
+import type { Picture } from "./kit/lines.ts";
 import {
   type Came,
   type HeldAsk,
@@ -19,7 +20,7 @@ import {
   saysSessionOver,
 } from "./reach.ts";
 import type { HeldScreen } from "./screen.ts";
-import { type Content, contentOf, type Offers } from "./view.ts";
+import { type Content, contentOf, type Offers, type Sizes } from "./view.ts";
 
 /** One thing asked: the ask as last drawn, which drawing that was, what came of it, and whether the last time it was
  *  asked it was not answered, so that it is to be asked again. */
@@ -28,6 +29,7 @@ type Asked = { ask: HeldAsk; same: string; turn: number; drawn: number; came: Ca
 /** What an instance needs of the interface it stands in. */
 export type Surroundings = {
   readonly window: Window & typeof globalThis;
+  readonly now: () => number;
   readonly program: Program;
   readonly offers: () => Offers | null;
   readonly me: () => MemberFacts | null;
@@ -41,13 +43,17 @@ export type Surroundings = {
   readonly team: () => string | null;
   /** Something was not answered that may be later: it is to be asked again. */
   readonly again: () => void;
-  readonly acting: Pick<ActDesk, "phone" | "moment" | "signedIn" | "pressed" | "sound" | "later"> & {
+  readonly acting: Pick<ActDesk, "phone" | "moment" | "signedIn" | "signedOut" | "pressed" | "sound" | "later"> & {
     readonly settled: (op: string) => void;
   };
 };
 
 const WAITING: Reading<never> = { is: "waiting" };
 const NEEDS = "needs ";
+/** Before the name of what is asked of an answer. */
+const EACH = "each ";
+/** How many pictures are kept, those drawn last. */
+const PICTURES_MOST = 8;
 
 export class Instance {
   readonly screen: HeldScreen;
@@ -59,6 +65,7 @@ export class Instance {
   readonly acts: Acts;
   /** The parts and folds of this visit, each open or closed as the member left it. */
   readonly folds = new Map<string, boolean>();
+  readonly #pictures = new Map<string, Picture>();
   readonly #at: Surroundings;
   readonly #asked = new Map<string, Asked>();
   #memory: object;
@@ -100,6 +107,7 @@ export class Instance {
           onlyReads(ask, at.offers());
           return readingOf(ask, await at.program.ask(ask.request), at.offers() ?? new Map()) as Reading<never>;
         },
+        now: at.now,
       }) ?? (() => {});
   }
 
@@ -116,7 +124,7 @@ export class Instance {
 
   get view(): ScreenView<Record<string, unknown>, object> {
     const me = this.#at.me();
-    const asks = Object.entries(this.screen.asks(this.address, this.#memory, me, this.beside));
+    const asks = Object.entries(this.screen.asks(this.address, this.#memory, me, this.beside, this.#at.now));
     return {
       address: this.address,
       beside: this.beside,
@@ -131,8 +139,19 @@ export class Instance {
       choose: this.#at.choose,
       device: this.#at.device(),
       team: this.#at.team(),
+      now: this.#at.now,
     };
   }
+
+  /** Where everything in a picture stands, worked out once for as long as what it turns on is the same. */
+  readonly kept: Sizes["kept"] = (by, work) => {
+    const picture = this.#pictures.get(by) ?? work();
+    this.#pictures.delete(by);
+    this.#pictures.set(by, picture);
+    const [oldest] = this.#pictures.keys();
+    if (this.#pictures.size > PICTURES_MOST && oldest !== undefined) this.#pictures.delete(oldest);
+    return picture;
+  };
 
   draw(view: ScreenView<Record<string, unknown>, object>): Content {
     this.#drawing += 1;
@@ -154,7 +173,11 @@ export class Instance {
     asked.ask = ask;
     asked.drawn = this.#drawing;
     // Made of the answer at each drawing, since what the screen makes of it may turn on its memory.
-    return asked.came === null ? WAITING : readingOf(ask, asked.came, this.#at.offers() ?? new Map());
+    return asked.came === null
+      ? WAITING
+      : readingOf(ask, asked.came, this.#at.offers() ?? new Map(), (one) =>
+          this.#reading(`${EACH}${name} ${sameAs(held(one))}`, one),
+        );
   }
 
   async #ask(asked: Asked): Promise<void> {
@@ -177,7 +200,9 @@ export class Instance {
       if (which === "live" && !asked.ask.live) continue;
       if (which === "unanswered" && !asked.owed) continue;
       // What an object's acts need is asked as they are drawn: those no longer drawn are let go.
-      if (name.startsWith(NEEDS) && asked.drawn !== this.#drawing) this.#asked.delete(name);
+      // What a screen asks is read just before it is drawn, and so counts as of the drawing before.
+      const last = name.startsWith(NEEDS) ? this.#drawing : name.startsWith(EACH) ? this.#drawing - 1 : asked.drawn;
+      if (asked.drawn < last) this.#asked.delete(name);
       else void this.#ask(asked);
     }
   }

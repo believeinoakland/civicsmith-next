@@ -24,13 +24,13 @@ type Met = Codes<
 >;
 
 export const credentials = vocabulary<Met>()({
-  ordinary: "As usual",
-  raised: "More attempts than usual",
-  high: "Far more attempts than usual",
+  ordinary: "Ordinary",
+  raised: "Raised",
+  high: "High",
   signin: "Refused sign-ins and recoveries",
   credential: "Refused keys, links and invitations",
   rate: "Turned away for trying too often",
-  handover: "Refused sign-ins from a member's own browser",
+  handover: "Refused copies from a member's own browser",
   through: "Let in soon after a pause",
   total: "In all",
   own: "Your own computer",

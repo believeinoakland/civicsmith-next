@@ -1,0 +1,206 @@
+// What these screens share: their addresses, what a document is called and why it has its grade, places in a document,
+// and the pages of a list.
+
+import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
+import type { UnitShown } from "@civicsmith/intake-acquisition";
+import type { GradeNote, HeldDocument, HeldFrom } from "@civicsmith/intake-capture";
+import {
+  called,
+  grade,
+  identifier,
+  layout,
+  link,
+  list,
+  type Phrase,
+  paragraph,
+  press,
+  said,
+  screenAddress,
+  thing,
+  together,
+  undetermined,
+  type View,
+} from "@civicsmith/ui-shell";
+
+/** The address parts of each screen. */
+export const AT = {
+  document: ["app", "document", ":subject", ":within"],
+  contradiction: ["app", "contradiction", ":subject", ":within"],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+/** The addresses of `ui/intake`'s screens that a document leads to (its contract states them). */
+export const INTAKE = {
+  file: ["app", "file", ":subject", ":within"],
+  archive: ["app", "archive", ":subject"],
+  held: ["app", "held", ":subject"],
+  watched: ["app", "watched"],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+/** The way to another file held with a document, by its digest: a part of a page, or a redacted copy not yet approved.
+ *  Its page shows it as far as it may be seen. */
+export const fileWith = (document: string, digest: string, words: Phrase): View =>
+  link(screenAddress(INTAKE.file, { subject: document, within: digest }), said(words));
+
+/** Whether an id that an address carries is a project's (`PROJ` of `kernel/authority`). */
+export const isProject = (id: string): boolean => id.startsWith("PROJ-");
+
+/** An instant or a name that stands inside what another package answers as plain data (`AsData`), whose type then says
+ *  every part of a text and no longer that it is one. */
+export const asText = (given: { readonly charAt: unknown }): string => given as unknown as string;
+
+export const space = called(" ");
+/** Several said one after another, a separator between each two. */
+export const joined = (all: readonly View[], by = ", "): View =>
+  together(...all.flatMap((one, at) => (at === 0 ? [one] : [called(by), one])));
+/** Sentences one after another. */
+export const sentences = (...all: readonly (View | null)[]): View =>
+  joined(
+    all.filter((one) => one !== null),
+    " ",
+  );
+/** Small facts of one line, as a row's `beneath` sets them apart. */
+export const line = (...all: readonly (View | null)[]): View =>
+  joined(
+    all.filter((one) => one !== null),
+    " · ",
+  );
+
+/** The value of a choice among things that have no id of their own, made of what tells each from the others. A place in
+ *  the list would name another thing once the list is read again, and the choice would pass to it unseen. */
+// canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
+export const valueOf = (...made: readonly unknown[]): string => JSON.stringify(made);
+/** Each of several once, by its value. */
+export const onceEach = <T>(all: readonly T[], value: (one: T) => string): readonly T[] => [
+  ...new Map(all.map((one) => [value(one), one])).values(),
+];
+
+// ---- pages of a list ----
+
+/** The positions a member has turned to in a list, the last being the page before them; none for its first page. */
+export type Turned = readonly string[];
+export const pageAt = (turned: Turned): string | null => turned.at(-1) ?? null;
+/** The ways to the next page of a list and back, where there is one. `name` tells the list from another here. */
+export function turning(name: string, turned: Turned, next: string | null, turn: (to: Turned) => void): View | null {
+  if (next === null && turned.length === 0) return null;
+  const way = (label: Phrase, icon: "back" | "next", to: Turned): View =>
+    press({ key: name, label, means: "screen.intake.page-means", icon, tone: "quiet", does: () => turn(to) });
+  return layout(
+    "acts",
+    turned.length === 0 ? null : way("screen.intake.page-back", "back", turned.slice(0, -1)),
+    next === null ? null : way("screen.intake.page-next", "next", [...turned, next]),
+  );
+}
+
+// ---- a document ----
+
+type Naming = Pick<HeldDocument, "name" | "address" | "uncaptured">;
+/** What a document is called, as text: the name it came with, else its address, else how a source not captured is
+ *  described; empty where it has none of these. */
+export const namedAs = ({ name, address, uncaptured }: Naming): string => name?.trim() || address || uncaptured || "";
+/** A document by its name, which leads to its page. */
+export const documentNamed = (held: HeldDocument): View => {
+  const name = namedAs(held);
+  const shown = name === "" ? said("screen.intake.no-name") : called(name);
+  return thing({
+    kind: "document",
+    id: held.document,
+    name: shown,
+    card: [shown, ...(held.address === null ? [] : [identifier(held.address)]), said("screen.intake.document-card")],
+  });
+};
+/** A document of which only the id is known here. */
+export const documentAt = (document: string, words: Phrase = "screen.intake.open-it"): View =>
+  thing({ kind: "document", id: document, name: said(words), card: [said("screen.intake.document-card")] });
+
+const KIBIBYTE = 1_024;
+/** What states something, by its id: a document, a question or a project by the way to it, anything else by its id. */
+export function statedBy(id: string, words: Phrase = "screen.document.a-document"): View {
+  if (id.startsWith("INFO-")) return documentAt(id, words);
+  if (id.startsWith("INQ-"))
+    return thing({
+      kind: "question",
+      id,
+      name: said("screen.document.a-question"),
+      card: [said("screen.document.question-card")],
+    });
+  return isProject(id) ? projectNamed(id) : identifier(id);
+}
+/** A project, of which no op tells the name. */
+export const projectNamed = (id: string): View =>
+  thing({ kind: "project", id, name: said("screen.held.a-project"), card: [said("screen.add.project-card")] });
+
+/** A size as people read one. */
+export function sizeOf(bytes: number): View {
+  if (bytes < KIBIBYTE) return said({ key: "screen.intake.size-small", values: { size: bytes } });
+  const [size, key] =
+    bytes < KIBIBYTE ** 2
+      ? ([bytes / KIBIBYTE, "screen.intake.size-kb"] as const)
+      : bytes < KIBIBYTE ** 3
+        ? ([bytes / KIBIBYTE ** 2, "screen.intake.size-mb"] as const)
+        : ([bytes / KIBIBYTE ** 3, "screen.intake.size-gb"] as const);
+  return said({ key, values: { size: size < 10 ? Math.round(size * 10) / 10 : Math.round(size) } });
+}
+
+/** Why a capture has its grade, a sentence for each thing it rests on. */
+// canon:a91wgz — Document
+export const whyGrade = (note: GradeNote): readonly View[] => [
+  together(said("screen.intake.grade-is"), space, said(codeWord("capture", note.rests)), called(".")),
+  ...(note.by === null ? [] : [said({ key: "screen.intake.grade-by", values: { member: note.by } })]),
+  ...(note.unprotected ? [said("screen.intake.grade-unprotected")] : []),
+  ...(note.lowered ? [said("screen.intake.grade-lowered")] : []),
+  said(note.coAttested ? "screen.intake.attested" : "screen.intake.not-attested"),
+  ...(note.owed.length === 0
+    ? []
+    : [
+        together(
+          said("screen.intake.grade-owed"),
+          space,
+          joined(note.owed.map((one) => said(codeWord("capture", one)))),
+          called("."),
+        ),
+      ]),
+  said(codeWord("capture", note.gap)),
+];
+/** A capture's grade, and why it is that one. */
+export const gradeOf = (note: GradeNote): View =>
+  grade({ scale: "capture", letter: note.letter, because: whyGrade(note).map((one) => paragraph(one)) });
+
+/** Why a document or a file is out of use now. */
+export const heldWhy = (why: HeldFrom): View => {
+  const word =
+    foreignCodeWord("@civicsmith/intake-file-safety" as never, why) ??
+    foreignCodeWord("@civicsmith/kernel-record" as never, why);
+  return word === null ? undetermined(said("screen.document.held-unworded")) : said(word);
+};
+
+/** What a redacted copy leaves out that nobody marked, said wherever the copy is, or its reader would think it whole. */
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+export const alsoLeftOut = (leftOut: NonNullable<HeldDocument["redacted"]>["leftOut"]): View | null =>
+  leftOut.length === 0
+    ? null
+    : together(
+        layout("small", said("screen.document.copy-left-out")),
+        list(leftOut.map((one) => said(codeWord("redaction", one)))),
+      );
+
+/** The kinds of unit that need no word of what they are: the running text itself. */
+export const RUNNING: ReadonlySet<UnitShown["kind"]> = new Set([
+  "body",
+  "heading",
+  "table-row",
+  "table-cell",
+  "sheet-rows",
+]);
+
+// ---- a place in a document ----
+
+/** A place as the ops answer one: its kind, how a person reads it, and its page where it has one, counted from zero. */
+export type Placed = { readonly kind: string; readonly ref: string; readonly page?: number };
+/** The page a place stands on, from zero, or `null` where its document has none. */
+export const pageOf = (place: Placed): number | null => place.page ?? null;
+/** A place as it is said: a page by its number, any other as its reader names it. */
+export const placeOf = (place: Placed): View => {
+  const page = pageOf(place);
+  if (place.kind === "document") return said("screen.document.whole");
+  return page === null ? called(place.ref) : said({ key: "screen.document.page", values: { page: page + 1 } });
+};

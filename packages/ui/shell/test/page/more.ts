@@ -1,7 +1,7 @@
 // More screens for these tests: one for each thing a screen can do that the first few don't, and none that a team has.
 
 import type { roster } from "@civicsmith/kernel-authority";
-import type { signIn } from "@civicsmith/kernel-credentials";
+import type { signIn, signOut } from "@civicsmith/kernel-credentials";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import {
   type AnyScreen,
@@ -9,19 +9,28 @@ import {
   called,
   dataAt,
   defineScreen,
+  each,
   field,
   fold,
   form,
   forWidth,
+  graph,
   heading,
+  lanes,
   look,
   type OpRef,
   opRef,
+  pageText,
   paragraph,
   part,
+  rows as pickable,
+  press,
+  type Reading,
   row,
   said,
+  searchBox,
   state,
+  tabs as tabbed,
   table,
   taken,
   thing,
@@ -39,6 +48,7 @@ const rows = ref<Nothing, readonly { readonly id: string; readonly name: string;
 );
 const plain = ref<{ readonly id: string }, Made, "authored">("undoable");
 const reasoned = ref<{ readonly words: string; readonly reason: string }, Made, "authored">("create_project");
+const giving = ref<{ readonly name: string }, Made, "authored">("create_entity");
 const eachRow = ref<{ readonly row: string; readonly reason: string }, Made, "authored">("set_aside_documents");
 const ending = ref<{ readonly id: string }, Made, "authored">("sign_out_everywhere");
 const begin = ref<Nothing, { readonly upload: string }, "authored">("begin_upload");
@@ -103,7 +113,23 @@ const pressing = defineScreen<{ readonly numbers: readonly number[] }, { readonl
         },
       }),
       part(1, "screen.shell.path", "screen.shell.met", "needed", called("Inside the part")),
-      fold("closed", "screen.shell.path", called("Inside the fold")),
+      fold("closed", "screen.shell.path", [
+        called("Inside the fold"),
+        graph({
+          trail: ["middle"],
+          choose: () => {},
+          things: ["middle", "a", "b", "c", "d", "e"].map((key) => ({ key, name: key, is: "person", card: [] })),
+          steps: ["a", "b", "c", "d", "e"].map((to) => ({
+            key: to,
+            from: "middle",
+            to,
+            kind: "part",
+            word: called("voted for"),
+            grade: "B",
+            card: [],
+          })),
+        }),
+      ]),
       ...Array.from({ length: 60 }, (_, at) => paragraph(called(`Line ${at}`))),
       act(plain, { key: "last", label: "screen.shell.pick", args: () => ({ id: "last" }) }),
     ),
@@ -253,9 +279,159 @@ const handed = defineScreen<Nothing, Nothing>({
     ),
 });
 
+type Kept = {
+  readonly tab: string;
+  readonly trail: readonly [string, ...string[]];
+  readonly sought: string;
+  readonly left: boolean;
+  readonly saved: number;
+};
+/** What a press that takes time waits for, let go by a test. */
+let letGo: () => void = () => {};
+const kit = defineScreen<Nothing, Kept>({
+  ...usual,
+  id: "kit",
+  at: ["app", "kit"],
+  memory: { tab: "one", trail: ["a"], sought: "", left: false, saved: 0 },
+  draw: ({ memory, remember }) =>
+    together(
+      heading("screen.shell.path", "screen.shell.path"),
+      searchBox(
+        { name: "sought", label: "screen.shell.search" },
+        press({
+          label: "screen.shell.search",
+          means: "screen.shell.search-holds",
+          tone: "primary",
+          does: ({ typed }) => remember({ sought: typed("sought") + typed("secret") }),
+        }),
+      ),
+      field({
+        name: "secret",
+        label: "screen.shell.password",
+        takes: "password",
+        paused: () => remember({ sought: "a password" }),
+      }),
+      paragraph(called(`Sought ${memory.sought}, saved ${memory.saved}`)),
+      press({
+        label: "screen.shell.save-file",
+        means: "screen.shell.sorts",
+        does: async () => {
+          await new Promise<void>((resolve) => {
+            letGo = resolve;
+          });
+          remember({ saved: memory.saved + 1 });
+        },
+      }),
+      press({
+        label: "screen.shell.close",
+        means: "screen.shell.sorts",
+        does: () => (memory.left ? letGo() : remember({ left: true })),
+      }),
+      pickable({
+        name: "list",
+        rows: [
+          ...(memory.left ? [] : [{ key: "x", pick: called("X"), words: called("Row X") }]),
+          { key: "y", pick: called("Y"), words: called("Row Y") },
+          { key: "z", words: called("Row Z") },
+        ],
+        hold: { acts: () => act(eachRow, { args: ({ picked, reason }) => ({ row: picked("list").join(), reason }) }) },
+      }),
+      tabbed({
+        name: "views",
+        label: "screen.shell.places",
+        tabs: [
+          { value: "one", words: "screen.shell.place-find" },
+          { value: "two", words: "screen.shell.place-add" },
+        ],
+        stands: memory.tab,
+        choose: (tab) => remember({ tab }),
+        body: called(`View ${memory.tab}`),
+      }),
+      lanes({
+        theirs: "screen.shell.place-people",
+        ours: "screen.shell.team-unnamed",
+        events: [
+          { key: "1", what: called("They met") },
+          { key: "2", what: called("We asked"), ours: true },
+        ],
+      }),
+      graph({
+        trail: memory.trail,
+        choose: (trail) => remember({ trail }),
+        things: (["a", "b", "c", "far"] as const).map((key) => ({ key, name: `Thing ${key}`, is: "person", card: [] })),
+        steps: [
+          ["a", "b"],
+          ["b", "c"],
+          ["c", "far"],
+        ].map(([from = "", to = ""]) => ({
+          key: from + to,
+          from,
+          to,
+          kind: "part",
+          word: called("voted for"),
+          grade: "B",
+          card: [],
+        })),
+      }),
+    ),
+});
+
+const named = ref<{ readonly id: number }, Made, "look">("named");
+/** Each thing an answer names, asked for by itself; and a passage of text that is chosen. */
+const reading = defineScreen<
+  { readonly things: { readonly given: readonly number[]; readonly each: readonly Reading<Made>[] } },
+  { readonly chosen: string | null; readonly words: string | null }
+>({
+  ...usual,
+  id: "reading",
+  at: ["app", "reading"],
+  memory: { chosen: null, words: null },
+  asks: () => ({ things: each(look(numbers, {}), (all) => all.map((id) => look(named, { id }))) }),
+  draw: ({ readings, memory, remember }) =>
+    together(
+      heading("screen.shell.path", "screen.shell.path"),
+      state(readings.things, ({ given, each: names }) =>
+        paragraph(called(given.map((id, at) => `${id} ${nameIn(names[at])}`).join())),
+      ),
+      pageText({
+        passages: [
+          { key: "a", text: "The first passage." },
+          { key: "b", text: "The second passage." },
+        ],
+        choosing: {
+          chosen: memory.chosen,
+          choose: (chosen, words) => remember({ chosen, words }),
+          beneath: called(`Chosen ${memory.chosen}: ${memory.words}`),
+        },
+      }),
+    ),
+});
+/** Signing out from a screen of its own, boxes the record has as ticked already, and a line for an administrator. */
+const leaving = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "leaving",
+  at: ["app", "leaving"],
+  draw: ({ me }) =>
+    together(
+      me?.administrator === true ? paragraph(called("The team's")) : null,
+      heading("screen.shell.path", "screen.shell.path"),
+      field({
+        name: "kinds",
+        label: "screen.shell.menu",
+        takes: { any: ["one", "two", "three"].map((value) => ({ value, words: called(value) })) },
+        held: ["one", "two"],
+      }),
+      act(giving, { args: ({ ticked }) => ({ name: ticked("kinds").join(" ") }) }),
+      act(opRef<typeof signOut>("sign_out"), { args: () => ({}), ends: true }),
+    ),
+});
+const nameIn = (one: Reading<Made> | undefined): string => (one?.is === "read" ? one.value.name : String(one?.is));
+
 export const MORE: readonly AnyScreen[] = [
+  kit,
   handed,
   pressing,
+  reading,
   heavy,
   alike,
   writing,
@@ -266,4 +442,5 @@ export const MORE: readonly AnyScreen[] = [
   about,
   published,
   setup,
+  leaving,
 ];

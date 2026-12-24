@@ -13,7 +13,11 @@
   "dependencies": {
     "@civicsmith/kernel-instance": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
+    "@civicsmith/ui-document": "workspace:*",
     "@civicsmith/ui-entry": "workspace:*",
+    "@civicsmith/ui-find": "workspace:*",
+    "@civicsmith/ui-intake": "workspace:*",
+    "@civicsmith/ui-settings": "workspace:*",
     "@civicsmith/ui-shell": "workspace:*"
   },
   "devDependencies": {

@@ -97,6 +97,7 @@ export type ActDesk = {
   readonly settled: (op: string) => void;
   readonly sessionOver: () => void;
   readonly signedIn: (device: SignsIn, opens: string | null) => void;
+  readonly signedOut: () => void;
   readonly pressed: (op: string, answered: boolean) => void;
   readonly sound: (kind: "press" | "refused") => void;
   readonly later: (run: () => void, after: number) => void;
@@ -714,6 +715,7 @@ export class Acts {
       const signs = options.signs as SignsIn | ((args: unknown) => SignsIn);
       return this.#desk.signedIn(typeof signs === "string" ? signs : signs(args), options.opens ?? null);
     }
+    if (options.ends === true) return this.#desk.signedOut();
     (options.then as ((answer: unknown) => void) | undefined)?.(came.value);
     this.#desk.settled(op.name);
   }

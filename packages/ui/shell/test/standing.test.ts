@@ -615,7 +615,37 @@ test("after a month the home asks once whether to go on explaining as it does", 
   await tab.run("document.querySelectorAll('main > .cs-reason button')[1].click()");
   await tab.until(`!(${shows(word("screen.shell.pace-ask"))})`);
   await tab.go(`${here.address}/app`);
-  await tab.until(shows(word("screen.shell.pace-longer"), ".cs-mast"));
+  await tab.until(shows(word("screen.shell.pace-now-longer"), ".cs-mast"));
   assert.equal(await tab.run(shows(word("screen.shell.pace-ask"))), false);
+  await done(tab);
+});
+
+test("what an answer names is asked for each by itself, and one that is refused leaves the others as they are", async () => {
+  here.answers.set("numbers", () => yes([1, 2]));
+  here.answers.set("named", ({ args }) => ((args as { id: number }).id === 1 ? yes({ name: "Ana" }) : no("hidden")));
+  const tab = await opened("/app/reading");
+  await tab.until(shows("1 Ana,2 refused"));
+  assert.equal(sent("named").length, 2);
+  await done(tab);
+});
+
+// canon:zngj89 — Anything explained on hover is also reachable by keyboard and by touch
+test("a passage is chosen by a click, by the words selected in it and by the keyboard, and let go of again", async () => {
+  here.answers.set("numbers", () => yes([]));
+  const tab = await opened("/app/reading");
+  const second = "document.querySelectorAll('.mk-pagetext > p')[1]";
+  await tab.until(shows("The second passage."));
+  await tab.run(`${second}.click()`);
+  await tab.until(shows("Chosen b: null"));
+  await tab.run(
+    `getSelection().setBaseAndExtent(${second}.firstChild.firstChild, 4, ${second}.firstChild.firstChild, 10)`,
+  );
+  await tab.run(`${second}.click()`);
+  await tab.until(shows("Chosen b: second"));
+  await tab.run("getSelection().removeAllRanges()");
+  await tab.run(`${second}.click()`);
+  await tab.until(`!(${shows("Chosen b")})`);
+  await tab.run(`${second}.dispatchEvent(new KeyboardEvent('keydown', { key: 'Enter', bubbles: true }))`);
+  await tab.until(shows("Chosen b: null"));
   await done(tab);
 });
