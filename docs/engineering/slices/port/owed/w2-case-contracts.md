@@ -1,6 +1,6 @@
 # w2-case-contracts: the contracts of the three pieces of slice/case-document, on paper
 
-The papers are `docs/engineering/slices/splits/contracts/slice-case-facts.ts`, `slice-case-document.ts` and `slice-case-judging.ts`. As a contract, bound to its code: 74,968, 74,837 and 61,496 bytes. The first two stand 32 and 163 bytes under the 75,000 that one checker reads, so whatever is added to either while its code moves asks for a second checker. No contract on `main` changes here.
+The papers are `docs/engineering/slices/splits/contracts/slice-case-facts.ts`, `slice-case-document.ts` and `slice-case-judging.ts`. As a contract, bound to its code: 74,968, 74,837 and 61,534 bytes. The first two stand 32 and 163 bytes under the 75,000 that one checker reads, so whatever is added to either while its code moves asks for a second checker. No contract on `main` changes here.
 
 ## Owed by others
 

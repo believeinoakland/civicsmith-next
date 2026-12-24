@@ -4,8 +4,8 @@
 // evidence: its paths, its manifest and its parts' digests. Pure: no storage, no clock, no network. Whoever prepares a case
 // and a stranger's checker judge it by the same code.
 //
-// The case document, its fixed words and its limits are `slice/case-document`'s; what a finding rests on, documents and
-// calculations included, is stated in the types of `slice/case-facts`.
+// The case document, its fixed words, its limits and what its cites hold (`caseEvidence`) are `slice/case-document`'s;
+// what a finding rests on, documents and calculations included, is stated in the types of `slice/case-facts`.
 //
 // The checks and the case file are versioned by two constants of `slice/case-document`, which change with them: a check
 // added, removed or changed here is a new `CHECKS_VERSION`, and a changed path, or a change to what the manifest or a
