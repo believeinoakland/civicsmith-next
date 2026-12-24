@@ -11,6 +11,7 @@ import {
   field,
   form,
   type Given,
+  identifier,
   layout,
   list,
   type Missing,
@@ -32,6 +33,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import {
+  type BiasMemory,
   type BiasView,
   type Cited,
   type Draft,
@@ -39,6 +41,8 @@ import {
   type Edit,
   KIND_WORDS,
   kindSaid,
+  NO_PLACE,
+  placeOf,
   type Writing,
   worded,
 } from "./bias-seen.ts";
@@ -49,12 +53,11 @@ import { asked, line, orNull, space } from "./parts.ts";
 const [TITLE, TEXT, WHY, SECTION] = [200, 1_000, 2_000, 10_000];
 const UNDRAFTED = { title: null, opening: null, doesNotEnforce: null };
 
-/** What tells the fields of one set or statement from those of any other written here, so that they begin blank. */
-const turn = (): string => Math.random().toString(36).slice(2);
-
-/** A new set, for the team or a project. */
-export const begun = (project: string | null, over: Partial<Writing> = {}): Writing => ({
-  turn: turn(),
+/** A set to be written, for the team or a project: the first, second and so on of this visit (`nth`), which tells its
+ *  fields from those of any other. */
+export const begun = (nth: number, project: string | null, over: Partial<Writing> = {}): Writing => ({
+  turn: String(nth),
+  opened: 0,
   set: null,
   from: null,
   standsAt: null,
@@ -71,24 +74,32 @@ export const begun = (project: string | null, over: Partial<Writing> = {}): Writ
   checked: null,
   ...over,
 });
-/** The next version of a set, which begins as the one read. */
-export const revising = ({ set, project, shown, content }: BiasSet, named: (id: string) => string | null): Writing =>
-  begun(project, {
-    set,
-    from: shown.revision,
-    standsAt: shown.standsAt,
-    title: content.title,
-    opening: content.opening ?? "",
-    doesNotEnforce: content.doesNotEnforce ?? "",
-    source: content.source,
-    drafted: content.drafted,
-    statements: content.statements.map((one) => ({
-      ...one,
-      subjectName: named(one.subject),
-      citations: one.citations.map((passage) => ({ passage, says: null })),
-      from: null,
-    })),
-  });
+/** What the screen remembers as it opens a set to be written. */
+export const beginning = (
+  { memory }: Pick<BiasView, "memory">,
+  project: string | null,
+  over: Partial<Writing> = {},
+): Pick<BiasMemory, "writing" | "begun"> => ({
+  writing: begun(memory.begun, project, over),
+  begun: memory.begun + 1,
+});
+/** What the next version of a set begins as: the one read. */
+export const revising = ({ set, shown, content }: BiasSet, named: (id: string) => string | null): Partial<Writing> => ({
+  set,
+  from: shown.revision,
+  standsAt: shown.standsAt,
+  title: content.title,
+  opening: content.opening ?? "",
+  doesNotEnforce: content.doesNotEnforce ?? "",
+  source: content.source,
+  drafted: content.drafted,
+  statements: content.statements.map((one) => ({
+    ...one,
+    subjectName: named(one.subject),
+    citations: one.citations.map((passage) => ({ passage, says: null })),
+    from: null,
+  })),
+});
 
 const EMPTY_STATEMENT: Draft = {
   id: null,
@@ -105,12 +116,15 @@ const EMPTY_STATEMENT: Draft = {
   drafted: { text: null, justification: null },
   from: null,
 };
-const editing = (statements: readonly Draft[], at: number): Edit => {
+/** A statement opened to be written, or a new one after the last: what it holds already stands chosen. */
+export const editing = ({ statements, turn, opened }: Writing, at: number): Edit => {
   const one = statements[at];
   return {
     at,
-    turn: turn(),
+    turn: `${turn}-${opened}`,
     kind: one?.kind ?? null,
+    effect: one?.effect ?? null,
+    over: one === undefined ? null : one.overrides === null ? NO_PLACE : placeOf(one.overrides),
     subject: one?.subject == null ? null : { id: one.subject, name: one.subjectName ?? "" },
     looked: null,
     passagesFor: null,
@@ -418,44 +432,58 @@ function citing({ readings }: BiasView, edit: Edit, change: (some: Partial<Edit>
   );
 }
 
-/** The team's statement a project's sets aside or replaces, chosen among those in force. */
+/** The team's statement a project's sets aside or replaces, chosen among those in force; one it replaces already that is
+ *  no longer among them stands there too. */
 // canon:yekv4e — A project may add statements and override the team's, naming what it overrides
-const overriding = ({ readings: { teamLens } }: BiasView, edit: Edit, was: Statement["overrides"]): View | null =>
-  teamLens === undefined
-    ? null
-    : state(asked(teamLens), ({ lens }) =>
-        lens.inForce !== true || lens.statements.length === 0
-          ? null
-          : field({
-              name: `overrides-${edit.turn}`,
-              label: "screen.bias.overrides",
-              help: "screen.bias.overrides-help",
-              takes: {
-                one: [
-                  { value: "none", words: said("screen.bias.overrides-none") },
-                  ...lens.statements.map((one) => ({ value: `${one.set}/${one.id}`, words: written(one.text) })),
-                ],
-              },
-              choices: "plain",
-              ...(was !== null && { starts: `${was.set}/${was.statement}` }),
-            }),
-      );
+const overriding = (
+  { readings: { teamLens } }: BiasView,
+  { turn, over }: Edit,
+  change: (some: Partial<Edit>) => void,
+): View =>
+  state(asked(teamLens), ({ lens }) => {
+    const inForce =
+      lens.inForce === true
+        ? lens.statements.map((one) => ({
+            value: placeOf({ set: one.set, statement: one.id }),
+            words: written(one.text),
+          }))
+        : [];
+    const gone = over !== null && over !== NO_PLACE && !inForce.some(({ value }) => value === over);
+    return inForce.length === 0 && !gone
+      ? null
+      : field({
+          name: `overrides-${turn}`,
+          label: "screen.bias.overrides",
+          help: "screen.bias.overrides-help",
+          takes: {
+            one: [
+              { value: NO_PLACE, words: said("screen.bias.overrides-none") },
+              ...inForce,
+              ...(gone
+                ? [
+                    {
+                      value: over,
+                      words: together(said("screen.bias.statement-elsewhere"), space, identifier(over)),
+                    },
+                  ]
+                : []),
+            ],
+          },
+          choices: "plain",
+          atOnce: { stands: over ?? "", choose: (value) => change({ over: value }) },
+        });
+  });
 
 /** What was filled in of one statement, or what it still lacks. */
-function drafted(edit: Edit, was: Draft, { typed, chosen, ticked }: Given): Draft | Phrase {
+export function drafted(edit: Edit, was: Draft, { typed, ticked }: Pick<Given, "typed" | "ticked">): Draft | Phrase {
   const at = edit.turn;
   if (edit.kind === null) return "screen.bias.kind-needed";
-  const effect = edit.kind === "inference" ? (EFFECTS.find((one) => one === chosen(`effect-${at}`)) ?? null) : null;
+  const effect = edit.kind === "inference" ? edit.effect : null;
   if (edit.kind === "inference" && effect === null) return "screen.bias.effect-needed";
   if (edit.subject === null) return "screen.bias.subject-needed";
-  const over = chosen(`overrides-${at}`);
-  const [set, statement] = over === null || over === "none" ? [] : over.split("/");
+  const [set, statement] = edit.over === null || edit.over === NO_PLACE ? [] : edit.over.split("/");
   const overrides =
-    over === null
-      ? was.overrides
-      : set === undefined || statement === undefined
-        ? null
-        : ({ set, statement } as NonNullable<Statement["overrides"]>);
+    set === undefined || statement === undefined ? null : ({ set, statement } as NonNullable<Statement["overrides"]>);
   const text = orNull(typed(`text-${at}`));
   if (text === null && overrides === null) return "screen.bias.text-needed";
   const justification = typed(`why-${at}`).trim();
@@ -479,16 +507,19 @@ const statementForm = (view: BiasView, writing: Writing, edit: Edit): View => {
   const change = (some: Partial<Edit>): void => remember({ writing: { ...writing, edit: { ...edit, ...some } } });
   const was = writing.statements[edit.at] ?? EMPTY_STATEMENT;
   const at = edit.turn;
+  // What taking a proposal up has no place for is not asked, so that nothing written is dropped.
+  const whole = writing.proposal === null;
+  const kinds = whole ? KINDS : KINDS.filter((one) => one !== "pattern");
   return layout(
     "box",
     form(
       field({
         name: `kind-${at}`,
         label: "screen.bias.kind",
-        takes: { one: KINDS.map((value) => ({ value, words: said(KIND_WORDS[value]), means: KIND_MEANS[value] })) },
+        takes: { one: kinds.map((value) => ({ value, words: said(KIND_WORDS[value]), means: KIND_MEANS[value] })) },
         atOnce: {
           stands: edit.kind ?? "",
-          choose: (value) => change({ kind: KINDS.find((one) => one === value) ?? null }),
+          choose: (value) => change({ kind: kinds.find((one) => one === value) ?? null }),
         },
       }),
       edit.kind !== "inference"
@@ -498,7 +529,10 @@ const statementForm = (view: BiasView, writing: Writing, edit: Edit): View => {
             label: "screen.bias.effect",
             takes: { one: EFFECTS.map((value) => ({ value, words: said(codeWord("bias", value)) })) },
             choices: "plain",
-            ...(was.effect !== null && { starts: was.effect }),
+            atOnce: {
+              stands: edit.effect ?? "",
+              choose: (value) => change({ effect: EFFECTS.find((one) => one === value) ?? null }),
+            },
           }),
       about(view, edit, change),
       field({
@@ -519,17 +553,19 @@ const statementForm = (view: BiasView, writing: Writing, edit: Edit): View => {
         ownWords: true,
         ...(was.justification !== "" && { starts: was.justification }),
       }),
-      citing(view, edit, change),
-      writing.project === null
-        ? field({
-            name: `locked-${at}`,
-            label: "screen.bias.lock",
-            help: "screen.bias.lock-help",
-            takes: { any: [{ value: "yes", words: said("screen.bias.lock-yes") }] },
-            choices: "plain",
-            ...(was.locked && { held: ["yes"] }),
-          })
-        : overriding(view, edit, was.overrides),
+      whole ? citing(view, edit, change) : null,
+      !whole
+        ? null
+        : writing.project === null
+          ? field({
+              name: `locked-${at}`,
+              label: "screen.bias.lock",
+              help: "screen.bias.lock-help",
+              takes: { any: [{ value: "yes", words: said("screen.bias.lock-yes") }] },
+              choices: "plain",
+              ...(was.locked && { held: ["yes"] }),
+            })
+          : overriding(view, edit, change),
       edit.missing === null ? null : checked(false, said(edit.missing)),
       layout(
         "acts",
@@ -559,7 +595,8 @@ const statementForm = (view: BiasView, writing: Writing, edit: Edit): View => {
 const statementsOf = (view: BiasView, writing: Writing): View => {
   const { remember } = view;
   const { statements, edit } = writing;
-  const open = (at: number): void => remember({ writing: { ...writing, edit: editing(statements, at) } });
+  const open = (at: number): void =>
+    remember({ writing: { ...writing, edit: editing(writing, at), opened: writing.opened + 1 } });
   return section(
     "screen.bias.statements",
     together(
@@ -638,7 +675,7 @@ const statementsOf = (view: BiasView, writing: Writing): View => {
 
 // ---- the whole ----
 
-/** Beginning the opening with what the team says of itself, where it says anything. */
+/** Beginning the opening with what the team says of itself, where it says anything; what was written there follows it. */
 const ownAccount = ({ readings, remember }: BiasView, writing: Writing): View | null => {
   const own = asked(readings.ownAccount);
   const account = own.is === "read" ? own.value.description : null;
@@ -649,16 +686,19 @@ const ownAccount = ({ readings, remember }: BiasView, writing: Writing): View | 
         label: "screen.bias.opening-own",
         means: "screen.bias.opening-own-means",
         tone: "quiet",
-        does: ({ typed }) =>
+        does: ({ typed }) => {
+          const before = typed(`opening-${writing.turn}`).trim();
           remember({
             writing: {
               ...writing,
-              turn: turn(),
+              // The fields begin again, with what stands here.
+              turn: `${writing.turn}x`,
               title: typed(`title-${writing.turn}`),
               doesNotEnforce: typed(`limits-${writing.turn}`),
-              opening: text,
+              opening: before.includes(text) ? before : [text, before].filter(Boolean).join("\n\n"),
             },
-          }),
+          });
+        },
       });
 };
 
@@ -666,6 +706,7 @@ export const writing = (view: BiasView, at: Writing): View =>
   together(
     subsection(at.set === null ? "screen.bias.write" : "screen.bias.revise"),
     paragraph(said("screen.bias.write-says")),
+    at.proposal === null ? null : layout("note", said("screen.bias.take-up-says")),
     at.bars.length === 0
       ? null
       : layout("note", said("screen.bias.bars-says"), list(at.bars.map((bar) => written(bar)))),
@@ -687,16 +728,20 @@ export const writing = (view: BiasView, at: Writing): View =>
       ownWords: true,
       ...(at.doesNotEnforce !== "" && { starts: at.doesNotEnforce }),
     }),
-    field({
-      name: `opening-${at.turn}`,
-      label: "screen.bias.opening",
-      help: "screen.bias.opening-help",
-      takes: "lines",
-      most: SECTION,
-      ownWords: true,
-      ...(at.opening !== "" && { starts: at.opening }),
-    }),
-    ownAccount(view, at),
+    at.proposal !== null
+      ? null
+      : together(
+          field({
+            name: `opening-${at.turn}`,
+            label: "screen.bias.opening",
+            help: "screen.bias.opening-help",
+            takes: "lines",
+            most: SECTION,
+            ownWords: true,
+            ...(at.opening !== "" && { starts: at.opening }),
+          }),
+          ownAccount(view, at),
+        ),
     found(at),
     layout(
       "acts",

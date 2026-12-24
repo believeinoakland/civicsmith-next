@@ -2,7 +2,7 @@
 // how a statement and its subject are said.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { BiasSet, Statement, StatementKind } from "@civicsmith/slice-bias";
+import type { BiasSet, Statement, StatementKind, StatementRef } from "@civicsmith/slice-bias";
 import {
   type Ask,
   called,
@@ -23,6 +23,8 @@ import { asked, type Turned } from "./parts.ts";
 
 /** How many of a list are asked for at once. */
 export const PAGE = 50;
+/** The most of a list that an op of bias gives at once: for what must be had whole, as far as it can. */
+export const MOST = 500;
 export const VIEWS = ["lens", "sets", "policy", "earlier"] as const;
 
 type Labels = Answer<"labelsOf">;
@@ -62,12 +64,18 @@ export type Draft = Omit<Statement, "id" | "subject" | "citations"> & {
   readonly citations: readonly Cited[];
   readonly from: number | null;
 };
+export const NO_PLACE = "none";
+/** A statement of another set, as one value to choose. */
+export const placeOf = ({ set, statement }: StatementRef): string => `${set}/${statement}`;
 /** The one statement open to be written: its place among the others, or after them; what was chosen of it so far; what
  *  was last looked for; and what is still missing, once it was pressed. */
 export type Edit = {
   readonly at: number;
   readonly turn: string;
   readonly kind: StatementKind | null;
+  readonly effect: Statement["effect"];
+  /** The team's statement it takes the place of (`placeOf`), or `NO_PLACE`; `null` until that is said. */
+  readonly over: string | null;
   readonly subject: { readonly id: string; readonly name: string } | null;
   readonly looked: string | null;
   readonly passagesFor: string | null;
@@ -75,9 +83,10 @@ export type Edit = {
   readonly missing: Phrase | null;
 };
 /** A set being written: the one revised and the revision it starts from, or `null` for a new one; the proposal it takes
- *  up; its content; and what the last check found wrong with it. `turn` tells its fields from those of the one before. */
+ *  up; its content; and what the last check found wrong with it. `turn` tells its fields from those of the one before, and `opened`, how many of its statements were opened, theirs. */
 export type Writing = {
   readonly turn: string;
+  readonly opened: number;
   readonly set: string | null;
   readonly from: number | null;
   readonly standsAt: BiasSet["shown"]["standsAt"] | null;
@@ -109,6 +118,8 @@ export type BiasMemory = {
   readonly teamSetsTurned: Turned;
   readonly historyTurned: Turned;
   readonly writing: Writing | null;
+  /** How many sets were begun on this visit. */
+  readonly begun: number;
   readonly policy: Policy | null;
   /** What was missing of the policy when it was last to be read. */
   readonly policyMissing: Phrase | null;

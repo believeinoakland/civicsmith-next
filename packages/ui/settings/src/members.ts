@@ -406,8 +406,15 @@ const administrators = (view: Members, count: number): View => {
 
 // ---- the screen ----
 
+/** Whether the member administers, by what is read again after every act, since one can step down here. One who came to
+ *  administer after the page was opened is still drawn as before, and told to open it again: the shell knows who is here
+ *  from then, and offers and asks nothing more until it is. */
 const administers = ({ me, readings }: Members): boolean =>
-  readings.own.is === "read" ? readings.own.value.administrator : me?.administrator === true;
+  me?.administrator === true && (readings.own.is !== "read" || readings.own.value.administrator);
+const administersSince = ({ me, readings }: Members): View | null =>
+  me?.administrator !== true && readings.own.is === "read" && readings.own.value.administrator
+    ? layout("note", said("screen.members.administers-since"))
+    : null;
 const counted = (all: readonly RosterEntry[]): number =>
   all.filter(({ active, administrator }) => active && administrator).length;
 
@@ -461,9 +468,10 @@ const seen = (one: MemberFacts): View =>
     ...(one.cover === null ? [] : [["screen.members.cover", called(one.cover)] as const]),
   ]);
 
-const lookUp = ({ go }: Members): View =>
+const lookUp = (view: Members): View =>
   together(
     heading("screen.members.purpose-member", "screen.members.title", said("screen.members.says-member")),
+    administersSince(view),
     searchBox(
       { name: "handle", label: "screen.members.handle" },
       press({
@@ -473,7 +481,7 @@ const lookUp = ({ go }: Members): View =>
         tone: "primary",
         does: ({ typed }) => {
           const handle = typed("handle").trim();
-          if (handle !== "") go(screenAddress(AT.members, { subject: handle }));
+          if (handle !== "") view.go(screenAddress(AT.members, { subject: handle }));
         },
       }),
     ),
@@ -532,6 +540,7 @@ export const members: Screen<Reads, Memory> = {
     return together(
       layout("top", link(screenAddress(AT.members), withIcon("back", said("screen.members.all")))),
       heading("screen.members.one-purpose", { thing: called(subject), card: [called(subject)] }),
+      administersSince(view),
       administers(view)
         ? state(read(view, "roster"), ({ given }) => {
             const one = given.find(({ member }) => member === subject);

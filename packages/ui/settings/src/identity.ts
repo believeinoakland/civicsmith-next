@@ -192,7 +192,7 @@ function publicly(page: Reading<Reads["page"]>, held: TeamDescription | null): V
         says === null
           ? account === null
             ? layout("note", said("screen.identity.public-how"))
-            : layout("note", said("screen.identity.public-still"))
+            : layout("note", said(held === null ? "screen.identity.public-alone" : "screen.identity.public-still"))
           : isSame(says, account)
             ? null
             : layout("note", said("screen.identity.public-differs")),

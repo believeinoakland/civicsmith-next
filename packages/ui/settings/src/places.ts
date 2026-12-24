@@ -8,6 +8,7 @@ import {
   called,
   each,
   empty,
+  facts,
   field,
   fold,
   form,
@@ -16,6 +17,7 @@ import {
   link,
   look,
   moment,
+  type Phrase,
   press,
   quiet,
   type Reading,
@@ -33,6 +35,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { languageName } from "./languages.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, done, line, memberNamed, pageAt, space, type Turned, turning } from "./parts.ts";
 
@@ -165,9 +168,47 @@ const following = ({ readings }: Places, administers: boolean): View =>
 
 // ---- where else to go ----
 
+type TurnTo = Answer<"placesToTurnTo">["turnTo"][number];
+const CONTACTS = {
+  web: "screen.places.contact-web",
+  email: "screen.places.contact-email",
+  phone: "screen.places.contact-phone",
+  mail: "screen.places.contact-mail",
+  address: "screen.places.contact-address",
+} as const satisfies Record<TurnTo["contacts"][number]["how"], Phrase>;
+const WEEK = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
+/** A day of the week by its name in the member's language. */
+const dayNamed = (day: (typeof WEEK)[number], language: string): string =>
+  // 1 January 2024 was a Monday.
+  new Intl.DateTimeFormat(language, { weekday: "long", timeZone: "UTC" }).format(
+    Date.UTC(2024, 0, 1 + WEEK.indexOf(day)),
+  );
+
+/** How to reach one of them, when it is open, and the languages it works in, as far as its place says. */
+const reaching = ({ contacts, hours, languages }: TurnTo, language: string): View =>
+  facts([
+    ...contacts.map(
+      ({ how, value }) => [CONTACTS[how], /^https?:/.test(value) ? link(value, called(value)) : called(value)] as const,
+    ),
+    ...(hours === null
+      ? []
+      : [
+          [
+            "screen.places.hours",
+            line(
+              ...hours.weekly.map(({ day, open, close }) => called(`${dayNamed(day, language)} ${open}–${close}`)),
+              ...hours.bases.map(({ basis }) => called(basis)),
+            ),
+          ] as const,
+        ]),
+    ...(languages.length === 0
+      ? []
+      : [["screen.places.languages", called(languages.map(languageName).join(", "))] as const]),
+  ]);
+
 /** Whom the places chosen list for what Civicsmith doesn't do. */
 // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
-const elsewhere = ({ places: chosen, turnTo }: Answer<"placesToTurnTo">): View =>
+const elsewhere = ({ places: chosen, turnTo }: Answer<"placesToTurnTo">, language: string): View =>
   turnTo.length === 0
     ? empty(chosen.length === 0 ? "screen.places.none" : "screen.places.elsewhere-none")
     : together(
@@ -177,13 +218,16 @@ const elsewhere = ({ places: chosen, turnTo }: Answer<"placesToTurnTo">): View =
           "screen.places.elsewhere-list",
           layout(
             "sheet",
-            ...turnTo.map(({ kind, name, does, source, bases }) =>
+            ...turnTo.map((one) =>
               row({
-                key: `${kind}-${name}`,
+                key: `${one.kind}-${one.name}`,
                 mark: withIcon("group"),
-                words: [strong(called(name)), called(" · "), said(codeWord("instance", kind))],
-                beneath: line(link(source, said("screen.places.source")), ...bases.map(({ basis }) => called(basis))),
-                says: called(does),
+                words: [strong(called(one.name)), called(" · "), said(codeWord("instance", one.kind))],
+                beneath: line(
+                  link(one.source, said("screen.places.source")),
+                  ...one.bases.map(({ basis }) => called(basis)),
+                ),
+                says: together(called(one.does), reaching(one, language)),
               }),
             ),
           ),
@@ -214,15 +258,15 @@ const holder = ({ given, each: [labels] }: Holding): View => {
   );
 };
 
-const today = (): { readonly day: string; readonly zone: string } => ({
-  day: new Intl.DateTimeFormat("en-CA", { dateStyle: "short" }).format(new Date()),
+const today = (now: number): { readonly day: string; readonly zone: string } => ({
+  day: new Intl.DateTimeFormat("en-CA", { dateStyle: "short" }).format(now),
   zone: new Intl.DateTimeFormat().resolvedOptions().timeZone,
 });
 
 /** An office found; who holds it is asked for one at a time, since each takes reads of its own. */
 // canon:r4ymb1 — An office is an entity distinct from its holder
 const officeRow = (
-  { memory, readings, remember }: Places,
+  { memory, readings, remember, now }: Places,
   { id, label }: Answer<"subjectsNamed">["items"][number],
 ): View => {
   const isAsked = memory.asked?.office === id;
@@ -239,7 +283,7 @@ const officeRow = (
           label: "screen.places.holder",
           means: "screen.places.holder-means",
           tone: "quiet",
-          does: () => remember({ asked: { office: id, ...today() } }),
+          does: () => remember({ asked: { office: id, ...today(now()) } }),
         }),
   });
 };
@@ -340,9 +384,13 @@ export const places: Screen<Reads, Memory> = {
       heading("screen.places.purpose", "screen.places.title", said("screen.places.says")),
       administers ? null : layout("note", said("screen.team.administrators-change")),
       section("screen.places.follows", following(view, administers)),
-      section("screen.places.elsewhere", state(view.readings.turnTo, elsewhere), {
-        means: "screen.places.elsewhere-means",
-      }),
+      section(
+        "screen.places.elsewhere",
+        state(view.readings.turnTo, (answer) => elsewhere(answer, view.liking.language)),
+        {
+          means: "screen.places.elsewhere-means",
+        },
+      ),
       section("screen.places.offices", together(search(view), administers ? entering(view) : null)),
     );
   },

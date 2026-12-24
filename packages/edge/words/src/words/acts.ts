@@ -174,7 +174,7 @@ export const ACTS = {
   reactivate_project: ["Reopen the project", "The project goes on where it stopped."],
   record_hosting_holder: [
     "Record who controls the hosting account",
-    "Members can see who controls the account your team's Civicsmith runs in.",
+    "Your answer is kept in your team's record. No page shows it yet.",
   ],
   remove_participant: [
     "Remove from this project",

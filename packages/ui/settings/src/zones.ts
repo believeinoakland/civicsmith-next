@@ -2,9 +2,7 @@
 
 import { called, type View } from "@civicsmith/ui-shell";
 
-type Zones = readonly { readonly value: string; readonly words: View }[];
-/** Each language's are named once, since that takes long and a screen is drawn often. They are the same for everybody. */
-const NAMED = new Map<string, Zones>();
+export type Zones = readonly { readonly value: string; readonly words: View }[];
 
 /** A zone's name in a language, such as "Pacific Time", or its identifier where the browser has none. */
 export function zoneName(zone: string, language: string): string {
@@ -16,11 +14,15 @@ export function zoneName(zone: string, language: string): string {
   }
 }
 
-/** Every time zone this browser knows. */
-export function zones(language: string): Zones {
-  const named =
-    NAMED.get(language) ??
-    Intl.supportedValuesOf("timeZone").map((zone) => ({ value: zone, words: called(zoneName(zone, language)) }));
-  NAMED.set(language, named);
-  return named;
+/** Returns what names every time zone this browser knows. It names each language's once, since that takes long and a
+ *  screen is drawn often. */
+export function zoneNames(): (language: string) => Zones {
+  const named = new Map<string, Zones>();
+  return (language) => {
+    const zones =
+      named.get(language) ??
+      Intl.supportedValuesOf("timeZone").map((zone) => ({ value: zone, words: called(zoneName(zone, language)) }));
+    named.set(language, zones);
+    return zones;
+  };
 }

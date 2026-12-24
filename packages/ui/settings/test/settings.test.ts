@@ -1,5 +1,6 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
+import { createECDH } from "node:crypto";
 import test from "node:test";
 import * as fileSafety from "@civicsmith/intake-file-safety";
 import * as authority from "@civicsmith/kernel-authority";
@@ -18,7 +19,7 @@ import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } 
 import { KEY_ADVICE, KEY_KINDS } from "@civicsmith/ui-signing";
 import { account } from "../src/account.ts";
 import { bias } from "../src/bias.ts";
-import { begun } from "../src/bias-writing.ts";
+import { begun, drafted, editing } from "../src/bias-writing.ts";
 import { identity } from "../src/identity.ts";
 import { members } from "../src/members.ts";
 import { notes } from "../src/notes.ts";
@@ -74,6 +75,7 @@ function drawn<R, M>(
     choose: () => {},
     device: { own, left: null },
     team: null,
+    now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
   return { keys, acts, says: (key: string) => keys.filter((one) => one === key).length };
@@ -135,6 +137,19 @@ test("the team's settings are listed for an administrator, and for nobody else",
 const KEY = { key: "AAAAkey", kind: "personal", member: "ana", registeredBy: "ana", at: AT, accepted: true, why: null };
 const held = (kind: string) => ({ key: { kind, key: "AAAAkey", text: "{}" }, file: kind === "personal" ? "k" : null });
 
+/** The public half of a device's key, in the wire form a key is registered in. */
+const DEVICE_KEY = (() => {
+  const part = (bytes: string | Buffer) => {
+    const length = Buffer.alloc(4);
+    length.writeUInt32BE(bytes.length);
+    return Buffer.concat([length, Buffer.from(bytes as string)]);
+  };
+  const curve = createECDH("prime256v1");
+  const point = curve.generateKeys();
+  const parts = ["sk-ecdsa-sha2-nistp256@openssh.com", "nistp256", point, "team.example.org"];
+  return Buffer.concat(parts.map(part)).toString("base64");
+})();
+
 // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
 test("a key opened by a passphrase is offered first, and a device's is advised once, whatever keys there are", () => {
   assert.equal(KEY_KINDS[0]?.kind, "personal");
@@ -183,6 +198,15 @@ test("what removing a kept key can end is told by its kind before it is removed,
   assert.ok(personal.says("screen.account.key-remove-personal") && personal.says("screen.account.key-file-says"));
   assert.ok(device.says("screen.account.key-remove-device"));
   assert.equal(device.says("screen.account.key-file-says"), 0);
+});
+
+test("where what a browser keeps can't be read, its removal, a key's file and a registered device's key are offered", () => {
+  const kept = { is: "refused", why: "screen.account.key-remove-unread", there: true };
+  const keys = [{ ...KEY, kind: "device", key: DEVICE_KEY, status: "approved" }];
+  const at = (own: boolean) => drawn(account, { readings: { keys: yes(keys) }, memory: { kept }, own });
+  for (const key of ["remove-act", "from-file", "from-device"])
+    assert.equal(at(true).says(`screen.account.key-${key}`), 1, key);
+  assert.equal(at(false).says("screen.account.key-from-device"), 0);
 });
 
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
@@ -333,6 +357,14 @@ test("one who doesn't administer is offered no act on the members, the team's se
     assert.deepEqual(acts, []);
 });
 
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("one who came to administer after the page was opened is told so, and waits for nothing that is never asked", () => {
+  const at = drawn(members, { readings: { own: yes(ADMINISTRATOR) } });
+  assert.equal(at.says("screen.members.administers-since"), 1);
+  assert.equal(at.says("screen.members.look-up"), 1);
+  assert.equal(at.says("screen.shell.loading"), 0);
+});
+
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 test("nobody is deactivated before what pauses with them, and what they alone can open, is shown", () => {
   const roster = [FOUNDER, inTeam("ana")];
@@ -431,7 +463,10 @@ test("how hard the team is tried, its tools and what is installed are asked and 
     assert.deepEqual(at.acts, []);
   }
   const address = { subject: null, within: null, secret: null };
-  assert.deepEqual(security.asks(address, security.memory, MEMBER as never, null), {});
+  assert.deepEqual(
+    security.asks(address, security.memory, MEMBER as never, null, () => 0),
+    {},
+  );
 });
 
 // canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent
@@ -446,11 +481,11 @@ test("a kind of attempt that is not counted is said to be unknown, and never sho
 // canon:qqk2mf — Every outside tool states its data handling before it is enabled
 // canon:h9bgvs — A vendor that keeps the files it judges malicious is allowed only with that keeping confirmed
 test("a tool is offered to be added with how it handles files, and its keeping of dangerous ones to be confirmed", () => {
-  const offered = (sharing: string) => ({
+  const offered = (sharing: string, generic = false) => ({
     offered: "scanii",
     company: "A maker",
     product: "Scanii",
-    generic: false,
+    generic,
     kinds: ["scan"],
     settings: [],
     credentials: ["api_key"],
@@ -476,6 +511,30 @@ test("a tool is offered to be added with how it handles files, and its keeping o
     [none, keeps].map(({ says }) => says("screen.security.keeping-yes")),
     [0, 1],
   );
+  // Of a generic one, the administrator says it.
+  const stated = (sharing: string | null) =>
+    secured(
+      { catalog: yes({ readOn: "2026-09-01", offered: [offered("not-stated", true)], refused: [], heldBack: [] }) },
+      { adding: true, offered: "scanii", sharing },
+    ).says("screen.security.keeping-yes");
+  assert.deepEqual([null, "none", "maker-research"].map(stated), [0, 0, 1]);
+});
+
+// canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
+test("a scanner that answers and has no list of threats is nowhere shown as working", () => {
+  const at = (versions: object | null) =>
+    secured({
+      scanner: yes({
+        scanner: { answers: true, signatures: { versions, running: null, lastError: null } },
+        waiting: 0,
+        overdue: 0,
+        waitingSince: null,
+        held: [],
+      }),
+    });
+  const working = ({ says }: ReturnType<typeof at>) => [says("screen.security.checked"), says("screen.security.off")];
+  assert.deepEqual(working(at({ published: AT })), [1, 0]);
+  assert.deepEqual(working(at(null)), [0, 1]);
 });
 
 // canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
@@ -571,6 +630,70 @@ test("what a project's statements do to the team's is told in plain sight, a loc
   assert.equal(at({ ...override, outcome: "applied" }).says("screen.bias.locked-stands"), 0);
 });
 
+// canon:er92en — The reader is the backstop
+test("a team statement that a project sets aside is named by its words, which only the team's lens still has", () => {
+  const override = {
+    by: { set: "BIAS-2", statement: "s1" },
+    of: { set: "BIAS-1", statement: "s1" },
+    does: "nullifies",
+    outcome: "applied",
+    justification: "a",
+    teamJustification: "b",
+  };
+  const project = {
+    inForce: true,
+    fingerprint: "f",
+    sets: [],
+    statements: [],
+    disclosures: { overrides: [override], interactions: [], newSubjects: [] },
+    pinsNotInForce: [],
+  };
+  const inTeams = (statements: readonly object[]) =>
+    drawn(bias, {
+      subject: "PROJ-1",
+      readings: { ...lens(project), teamLens: yes({ lens: { inForce: true, statements }, total: 1, next: null }) },
+    }).says("screen.bias.statement-elsewhere");
+  assert.equal(inTeams([{ ...STATEMENT, set: "BIAS-1", level: "team" }]), 0);
+  assert.equal(inTeams([]), 1);
+});
+
+// canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
+// canon:yekv4e — A project may add statements and override the team's, naming what it overrides
+test("a statement opened again and kept as it is stays what it was, its effect and what it replaces among it", () => {
+  const was = {
+    ...STATEMENT,
+    kind: "inference",
+    effect: "blocks",
+    overrides: { set: "BIAS-1", statement: "s2" },
+    subjectName: "An office",
+    from: null,
+  };
+  const edit = editing(begun(0, "PROJ-1", { statements: [was as never] }), 0);
+  assert.deepEqual([edit.effect, edit.over], ["blocks", "BIAS-1/s2"]);
+  const typed = (name: string) => (name.startsWith("text-") ? was.text : was.justification);
+  assert.deepEqual(drafted(edit, was as never, { typed, ticked: () => [] }), was);
+});
+
+// canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
+test("taking a proposal up asks only for what is saved with it, and says what comes with the next version", () => {
+  const at = (proposal: string | null) => {
+    const set = begun(0, null, { proposal, statements: [{ ...STATEMENT, subjectName: null, from: 0 } as never] });
+    return drawn(bias, {
+      readings: { ...lens(NONE_IN_FORCE), ownAccount: yes({ description: { focus: ["Rents"], purpose: null } }) },
+      memory: { view: "sets", writing: { ...set, edit: editing(set, 0) } },
+    });
+  };
+  const dropped = ["opening", "opening-own", "rests-on", "lock", "kind-pattern"];
+  const [taken, own] = [at("PROP-1"), at(null)];
+  for (const key of dropped)
+    assert.deepEqual(
+      [taken, own].map(({ says }) => says(`screen.bias.${key}`)),
+      [0, 1],
+      key,
+    );
+  assert.equal(taken.says("screen.bias.take-up-says"), 1);
+});
+
 // canon:2j6wq5 — Declare a bias set and adopt it
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 test("a contributing member offers a set, and only who decides accepts its words and adopts it", () => {
@@ -606,7 +729,7 @@ test("what is wrong with a set being written is told by its code, beside what re
   };
   const at = drawn(bias, {
     readings: lens(NONE_IN_FORCE),
-    memory: { view: "sets", writing: begun(null, { checked: checked as never }) },
+    memory: { view: "sets", writing: begun(0, null, { checked: checked as never }) },
   });
   for (const key of ["bias.verdict_stated", "bias.subject_shared", "screen.bias.wording-unjudged"])
     assert.equal(at.says(key), 1, key);

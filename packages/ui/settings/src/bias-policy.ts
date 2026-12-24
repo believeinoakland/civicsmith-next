@@ -26,8 +26,8 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { type BiasView, type Draft, kindSaid, mayWrite, type Policy, worded } from "./bias-seen.ts";
-import { begun } from "./bias-writing.ts";
+import { type BiasView, type Draft, kindSaid, mayWrite, type Policy, type Writing, worded } from "./bias-seen.ts";
+import { beginning } from "./bias-writing.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, done, line, memberNamed, orNull, space, turning } from "./parts.ts";
 
@@ -136,6 +136,20 @@ const giving = (view: BiasView): View => {
 
 // ---- what the machine reads of it ----
 
+/** The set being written with the statements and bars of another page of its policy, each once. A new statement open to
+ *  be written stays after them all. */
+const withMore = (writing: Writing, drafts: readonly Draft[], bars: readonly string[]): Writing => {
+  const { statements, edit } = writing;
+  const all = [...statements, ...drafts.filter(({ text }) => !statements.some((one) => one.text === text))];
+  return {
+    ...writing,
+    statements: all,
+    bars: [...new Set([...writing.bars, ...bars])],
+    edit: edit === null || edit.at < statements.length ? edit : { ...edit, at: all.length },
+    checked: null,
+  };
+};
+
 /** The sentences that could become statements, and those left out, each with why. */
 // canon:r3byxf — Reading an outside organization's policy produces a proposal only
 // canon:mj223e — A statement carrying a required-strength or bar field is refused
@@ -145,6 +159,8 @@ const read = (view: BiasView, policy: Policy, { sentences, total }: Answer<"read
   const reads = <K extends PolicySentence["reads"]>(kind: K) =>
     items.filter((one): one is Extract<PolicySentence, { readonly reads: K }> => one.reads === kind);
   const [statements, bars, left] = [reads("statement"), reads("bar"), reads("left_over")];
+  const drafts = statements.map((one) => statementFrom(one, null));
+  const { writing } = memory;
   return together(
     section(
       "screen.bias.proposed",
@@ -168,8 +184,27 @@ const read = (view: BiasView, policy: Policy, { sentences, total }: Answer<"read
         layout("note", said({ key: "screen.bias.proposed-read", values: { read: items.length, total } })),
         statements.length === 0 || !mayWrite(view)
           ? null
-          : memory.writing !== null
-            ? layout("small", said("screen.bias.writing-another"))
+          : writing !== null
+            ? writing.source !== policy.source
+              ? layout("small", said("screen.bias.writing-another"))
+              : layout(
+                  "acts",
+                  press({
+                    label: "screen.bias.add-from",
+                    means: "screen.bias.add-from-means",
+                    tone: "primary",
+                    does: () =>
+                      remember({
+                        view: "sets",
+                        set: null,
+                        writing: withMore(
+                          writing,
+                          drafts,
+                          bars.map(({ text }) => text),
+                        ),
+                      }),
+                  }),
+                )
             : layout(
                 "acts",
                 press({
@@ -180,10 +215,10 @@ const read = (view: BiasView, policy: Policy, { sentences, total }: Answer<"read
                     remember({
                       view: "sets",
                       set: null,
-                      writing: begun(address.subject, {
+                      ...beginning(view, address.subject, {
                         source: policy.source,
                         bars: bars.map(({ text }) => text),
-                        statements: statements.map((one) => statementFrom(one, null)),
+                        statements: drafts,
                       }),
                     }),
                 }),
@@ -216,8 +251,8 @@ const read = (view: BiasView, policy: Policy, { sentences, total }: Answer<"read
 // ---- proposals ----
 
 /** The set a proposal would open, to be given a subject and a reason for each statement. */
-const taking = (id: string, given: StatementsProposed) =>
-  begun(given.project, {
+const taking = (view: BiasView, id: string, given: StatementsProposed) =>
+  beginning(view, given.project, {
     proposal: id,
     title: given.title,
     doesNotEnforce: given.doesNotEnforce ?? "",
@@ -259,7 +294,7 @@ const waiting = (view: BiasView, { items, next }: Answer<"openStatementProposals
                         label: "screen.bias.take",
                         means: "screen.bias.take-means",
                         key: id,
-                        does: () => remember({ view: "sets", set: null, writing: taking(id, proposal) }),
+                        does: () => remember({ view: "sets", set: null, ...taking(view, id, proposal) }),
                       }),
                   act(OPS.setAsideStatements, {
                     tone: "quiet",

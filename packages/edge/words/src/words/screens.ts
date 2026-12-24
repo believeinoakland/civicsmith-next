@@ -487,7 +487,7 @@ export const SCREEN_WORDS = {
   },
   "screen.setup.holder": { en: "Who holds the hosting account" },
   "screen.setup.holder-help": {
-    en: "If you can't be reached, this is how your team gets back in. Members can read it.",
+    en: "If you can't be reached, your team gets back in through whoever this is. Civicsmith keeps your answer but doesn't show it to anybody yet, so tell your team too.",
     protected: true,
   },
   "screen.setup.holder-needed": { en: "Say first who holds the hosting account." },
@@ -3089,9 +3089,13 @@ export const SCREEN_WORDS = {
     en: "Save your key's file somewhere only you can reach. If this browser loses the key, the file is all that is left of it. Nobody can use it without your passphrase.",
     protected: true,
   },
+  "screen.account.key-from-device": { en: "Use a key that a device or a security key holds" },
+  "screen.account.key-from-device-says": {
+    en: "This key is registered as yours, and this browser doesn't keep it. Once it does, you can sign here, with the device that holds the key. Some security keys sign only in the browser where the key was made. If this browser holds a key it can't read, this one takes its place.",
+  },
   "screen.account.key-from-file": { en: "Use a key you made in another browser" },
   "screen.account.key-from-file-says": {
-    en: "Choose the file you saved when you made the key. This browser then keeps the key, sealed by your passphrase. Neither the file nor the passphrase is sent anywhere.",
+    en: "Choose the file you saved when you made the key. This browser then keeps the key, sealed by your passphrase, which you type when you sign. The file isn't sent anywhere. If this browser holds a key it can't read, this one takes its place.",
   },
   "screen.account.key-here": { en: "The key this browser keeps" },
   "screen.account.key-here-unregistered": {
@@ -3185,7 +3189,6 @@ export const SCREEN_WORDS = {
   "screen.account.passphrase-help": {
     en: "At least 12 characters. Several words are easy to remember. It isn't your password, and you type it each time you sign.",
   },
-  "screen.account.passphrase-of-file": { en: "The passphrase of that key" },
   "screen.account.passphrases-differ": { en: "The two passphrases aren't the same. Type them again." },
   "screen.account.password": { en: "Your password" },
   "screen.account.password-change": { en: "Change your password" },
@@ -3219,6 +3222,10 @@ export const SCREEN_WORDS = {
   },
   "screen.bias.about": { en: "about" },
   "screen.bias.accept": { en: "Accept these words" },
+  "screen.bias.add-from": { en: "Add these to the set you are writing" },
+  "screen.bias.add-from-means": {
+    en: "Puts the statements of this page after those the set has already, each once. Nothing is saved yet.",
+  },
   "screen.bias.adopt": { en: "Adopt this set" },
   "screen.bias.adopt-means": {
     en: "Adopting names the version in front of you. Later versions put themselves in force only once their words are accepted. It blocks no work.",
@@ -3313,8 +3320,10 @@ export const SCREEN_WORDS = {
   },
   "screen.bias.made-under": { en: "Made under" },
   "screen.bias.mend-first": { en: "Mend what is listed above first. Nothing was saved." },
-  "screen.bias.new-subject": { en: "Not in the record yet:" },
+  "screen.bias.new-subject": { en: "Who or what this is about isn't in the record yet:" },
+  "screen.bias.new-subject-id": { en: "It is named only by this identifier:" },
   "screen.bias.no-lens": { en: "no lens" },
+  "screen.bias.no-project": { en: "There is no project at this address." },
   "screen.bias.none-project": { en: "No lens is in force for this project." },
   "screen.bias.none-says": {
     en: "A case published now says that none was declared. To declare one, write a set or draft one from another organization's policy.",
@@ -3338,7 +3347,7 @@ export const SCREEN_WORDS = {
   },
   "screen.bias.opening-own": { en: "Begin with what your team says of itself" },
   "screen.bias.opening-own-means": {
-    en: "Puts your team's focus and why it exists in the opening, for you to change.",
+    en: "Puts your team's focus and why it exists at the start of the opening, before what you wrote there, for you to change.",
   },
   "screen.bias.overrides": { en: "Does it take the place of one of the team's statements?" },
   "screen.bias.overrides-help": {
@@ -3368,7 +3377,7 @@ export const SCREEN_WORDS = {
   "screen.bias.proposed": { en: "Proposed statements" },
   "screen.bias.proposed-none": { en: "No sentence here could become a statement." },
   "screen.bias.proposed-read": {
-    en: "{read} of {total} sentences are read here. A pattern is never proposed, since it must cite evidence your team holds.",
+    en: "{read} of {total} sentences are on this page. A pattern is never proposed, since it must cite evidence your team holds.",
   },
   "screen.bias.proposed-says": { en: "Proposed, not yet yours. Choose who it is about and write why." },
   "screen.bias.purpose": { en: "The lens your team reads evidence through, and how it is made." },
@@ -3409,7 +3418,9 @@ export const SCREEN_WORDS = {
   "screen.bias.show-record": { en: "Show its record" },
   "screen.bias.show-standing": { en: "Read the version that stands" },
   "screen.bias.start-from": { en: "Start a set from these" },
-  "screen.bias.start-from-means": { en: "Opens them as a set you are writing. Nothing is saved yet." },
+  "screen.bias.start-from-means": {
+    en: "Opens the statements of this page as a set you are writing. Nothing is saved yet.",
+  },
   "screen.bias.statement-add": { en: "Add this statement" },
   "screen.bias.statement-add-means": { en: "Puts it in the set you are writing. It is saved with the set." },
   "screen.bias.statement-change": { en: "Change it" },
@@ -3417,6 +3428,7 @@ export const SCREEN_WORDS = {
   "screen.bias.statement-count": { en: "statements: {count}" },
   "screen.bias.statement-drop": { en: "Take it out" },
   "screen.bias.statement-drop-means": { en: "The set you are writing no longer has this statement." },
+  "screen.bias.statement-elsewhere": { en: "A statement that isn't in force for the whole team:" },
   "screen.bias.statement-keep": { en: "Keep these changes" },
   "screen.bias.statement-leave": { en: "Leave it as it was" },
   "screen.bias.statement-leave-means": { en: "Closes the statement and changes nothing." },
@@ -3436,6 +3448,9 @@ export const SCREEN_WORDS = {
   "screen.bias.subject-unchosen": { en: "somebody still to be chosen" },
   "screen.bias.take": { en: "Take it up" },
   "screen.bias.take-means": { en: "Opens the proposal, for you to say who each statement is about and why." },
+  "screen.bias.take-up-says": {
+    en: "A proposal is saved with its name, its statements and what it does not enforce. To add an opening, cite passages, lock a statement or replace one of the team's, save it first and then write its next version.",
+  },
   "screen.bias.take-up": { en: "Save it as a draft, in your words" },
   "screen.bias.teams": { en: "the team's" },
   "screen.bias.teams-why": { en: "The team's reason:" },
@@ -3503,6 +3518,10 @@ export const SCREEN_WORDS = {
   "screen.identity.public-how": {
     en: "To say who you are there, choose above that it is for your public page too, and save.",
   },
+  "screen.identity.public-alone": {
+    en: "Nothing is saved above, but your public page still says this.",
+    protected: true,
+  },
   "screen.identity.public-none": { en: "Your public page says nothing about who your team is." },
   "screen.identity.public-page": { en: "On your team's public page" },
   "screen.identity.public-show": { en: "Show this on your public page" },
@@ -3528,6 +3547,9 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.members.administering": { en: "Administering" },
+  "screen.members.administers-since": {
+    en: "You became an administrator after this page was opened. Open the page again to see every member and what you can do now.",
+  },
   "screen.members.administrator": { en: "administrator" },
   "screen.members.administrator-cover-help": {
     en: "Only administrators see it. Each administrator who agrees enters the same name, letter for letter.",
@@ -3749,6 +3771,11 @@ export const SCREEN_WORDS = {
   "screen.notes.words-yours": { en: "These are your note's words. Change them as you like." },
   "screen.notes.written": { en: "Written" },
   "screen.places.an-office": { en: "An office" },
+  "screen.places.contact-address": { en: "Address" },
+  "screen.places.contact-email": { en: "Email" },
+  "screen.places.contact-mail": { en: "By mail" },
+  "screen.places.contact-phone": { en: "Phone" },
+  "screen.places.contact-web": { en: "Website" },
   "screen.places.elsewhere": { en: "Where else to go" },
   "screen.places.elsewhere-list": { en: "See the list" },
   "screen.places.elsewhere-means": {
@@ -3760,6 +3787,8 @@ export const SCREEN_WORDS = {
   },
   "screen.places.follows": { en: "The places whose rules apply" },
   "screen.places.held-by": { en: "Held by" },
+  "screen.places.hours": { en: "Open, in its own time" },
+  "screen.places.languages": { en: "Languages" },
   "screen.places.holder": { en: "Who holds it" },
   "screen.places.holder-means": { en: "Shows who your team's record has as holding this office today." },
   "screen.places.no-holder": { en: "Nobody is recorded as holding it now." },
@@ -3796,7 +3825,7 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.places.wanted-means": {
-    en: "Civicsmith has no rules for it yet, so it offers no deadlines, holidays, offices or records laws there, and never fills them in from elsewhere.",
+    en: "Unless this place is among those you follow above, Civicsmith has no rules for it yet. It then offers no deadlines, holidays, offices or records laws there, and never fills them in from elsewhere.",
   },
   "screen.places.wanted-save": { en: "Save the place" },
   "screen.recovery.held": { en: "You have recovery codes:" },

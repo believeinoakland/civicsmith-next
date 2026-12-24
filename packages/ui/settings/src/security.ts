@@ -90,7 +90,7 @@ const zoneOf = ({ readings }: Security): string => {
   return zone.is === "read" ? (zone.value.zone ?? "UTC") : "UTC";
 };
 const choosing = (view: Security): View => {
-  const { memory, remember } = view;
+  const { memory, remember, now } = view;
   return together(
     field({
       name: "period",
@@ -126,7 +126,7 @@ const choosing = (view: Security): View => {
               does: ({ typed }) => {
                 const [from, to] = [typed("from"), typed("to")];
                 remember({
-                  dates: from === "" || to === "" ? null : daysSet(from, to, zoneOf(view), Date.now()),
+                  dates: from === "" || to === "" ? null : daysSet(from, to, zoneOf(view), now()),
                   day: null,
                 });
               },
@@ -305,9 +305,9 @@ export const security: Screen<SecurityReads, Memory> = {
   title: "screen.security.title",
   place: "settings",
   memory: { period: "day", dates: null, day: null, ...NO_TOOL },
-  asks: (_, memory, me): { readonly [K in keyof SecurityReads]: Ask<SecurityReads[K]> } => {
+  asks: (_, memory, me, _beside, now): { readonly [K in keyof SecurityReads]: Ask<SecurityReads[K]> } => {
     if (me?.administrator !== true) return {};
-    const span = spanOf(memory, Date.now());
+    const span = spanOf(memory, now());
     return {
       zone: look(OPS.teamZone, {}),
       tools: look(OPS.securityTools, {}),

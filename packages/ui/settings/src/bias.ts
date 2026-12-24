@@ -14,6 +14,7 @@ import {
   layout,
   link,
   list,
+  loading,
   look,
   moment,
   type Phrase,
@@ -44,14 +45,16 @@ import {
   type BiasView,
   isProject,
   kindSaid,
+  MOST,
   mayWrite,
   PAGE,
+  placeOf,
   subjectNamed,
   VIEWS,
   worded,
 } from "./bias-seen.ts";
 import { sets } from "./bias-sets.ts";
-import { begun } from "./bias-writing.ts";
+import { beginning } from "./bias-writing.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, asked, line, memberNamed, pageAt, space, turning } from "./parts.ts";
 
@@ -72,10 +75,25 @@ const statementRow = (view: BiasView, one: LensStatement): View =>
     ),
   });
 
-/** A statement named from elsewhere: by its words where they are in the lens, or by the identifiers it has. */
-const statementNamed = ({ statements }: LensInForce, { set, statement }: StatementRef): View => {
-  const held = statements.find((one) => one.set === set && one.id === statement);
-  return held === undefined ? identifier(`${set}/${statement}`) : written(held.text);
+/** The words of a statement in force, `null` where it is in neither lens: the one shown, or the team's, which still has
+ *  what a project's sets aside. */
+const wordsIn = ({ readings }: BiasView, { statements }: LensInForce, { set, statement }: StatementRef) => {
+  const team = asked(readings.teamLens);
+  const teams = team.is === "read" && team.value.lens.inForce === true ? team.value.lens.statements : [];
+  return [...statements, ...teams].find((one) => one.set === set && one.id === statement)?.text ?? null;
+};
+/** A statement named from elsewhere: by its words, or by the identifiers it has, with the way to its set. */
+const statementNamed = (view: BiasView, lens: LensInForce, ref: StatementRef): View => {
+  const words = wordsIn(view, lens, ref);
+  if (words !== null) return written(words);
+  if (view.address.subject !== null && asked(view.readings.teamLens).is === "waiting") return loading;
+  return together(
+    said("screen.bias.statement-elsewhere"),
+    space,
+    identifier(placeOf(ref)),
+    space,
+    openSet(view, ref.set, placeOf(ref)),
+  );
 };
 
 /** What the lens says of itself aloud: what a project's statements do to the team's, and what the record doesn't hold. */
@@ -91,7 +109,7 @@ const disclosed = (view: BiasView, lens: LensInForce): View | null => {
         row({
           key: `override-${by.set}-${by.statement}`,
           mark: withIcon("changed"),
-          words: [strong(said(codeWord("bias", does))), called(": "), statementNamed(lens, of)],
+          words: [strong(said(codeWord("bias", does))), called(": "), statementNamed(view, lens, of)],
           beneath: line(
             together(said("screen.bias.projects-why"), space, written(justification)),
             teamJustification === null
@@ -109,9 +127,9 @@ const disclosed = (view: BiasView, lens: LensInForce): View | null => {
           words: [
             strong(said("screen.bias.same-subject")),
             space,
-            statementNamed(lens, project),
+            statementNamed(view, lens, project),
             called(" · "),
-            statementNamed(lens, team),
+            statementNamed(view, lens, team),
           ],
           beneath: line(
             together(said("screen.bias.projects-why"), space, written(justification)),
@@ -125,8 +143,8 @@ const disclosed = (view: BiasView, lens: LensInForce): View | null => {
         row({
           key: `new-${statement.set}-${statement.statement}`,
           mark: withIcon("undetermined"),
-          words: [strong(said("screen.bias.new-subject")), space, identifier(subject)],
-          beneath: statementNamed(lens, statement),
+          words: [strong(said("screen.bias.new-subject")), space, statementNamed(view, lens, statement)],
+          beneath: together(said("screen.bias.new-subject-id"), space, identifier(subject)),
         }),
       ),
     ),
@@ -165,11 +183,11 @@ const waiting = (view: BiasView, pins: LensInForce["pinsNotInForce"]): View | nu
         ),
       );
 /** The way to a set; not while one is being written, which would be lost by it. */
-const openSet = ({ memory, remember }: BiasView, set: string): View | null =>
+const openSet = ({ memory, remember }: BiasView, set: string, key = set): View | null =>
   memory.writing !== null
     ? null
     : press({
-        key: set,
+        key,
         label: "screen.bias.open",
         means: "screen.bias.open-means",
         tone: "quiet",
@@ -202,7 +220,12 @@ const inForce = (view: BiasView, { lens, next }: Answer<"readLens">): View => {
             press({
               label: "screen.bias.write",
               means: "screen.bias.write-means",
-              does: () => remember({ view: "sets", set: null, writing: memory.writing ?? begun(view.address.subject) }),
+              does: () =>
+                remember({
+                  view: "sets",
+                  set: null,
+                  ...(memory.writing === null && beginning(view, view.address.subject)),
+                }),
             }),
             press({
               label: "screen.bias.draft-from-policy",
@@ -272,6 +295,7 @@ const VIEW_WORDS = {
   earlier: "screen.bias.view-earlier",
 } as const satisfies Record<BiasMemory["view"], Phrase>;
 
+const toTeam: View = link(screenAddress(AT.bias), withIcon("group", said("screen.bias.to-team")));
 /** Whose lens this is, and the way to the team's from a project's. A project's own is reached from the project. */
 const whose = ({ address: { subject }, readings: { project } }: BiasView): View =>
   subject === null
@@ -285,7 +309,7 @@ const whose = ({ address: { subject }, readings: { project } }: BiasView): View 
             thing({ kind: "project", id: subject, name: called(name), card: [called(name)] }),
           ),
         ),
-        layout("links", link(screenAddress(AT.bias), withIcon("group", said("screen.bias.to-team")))),
+        layout("links", toTeam),
       );
 
 const BEGIN: BiasMemory = {
@@ -297,6 +321,7 @@ const BEGIN: BiasMemory = {
   teamSetsTurned: [],
   historyTurned: [],
   writing: null,
+  begun: 0,
   policy: null,
   policyMissing: null,
   policyTurned: [],
@@ -316,15 +341,22 @@ export const bias: Screen<BiasReads, BiasMemory> = {
   memory: BEGIN,
   asks: ({ subject: project }, memory): { readonly [K in keyof BiasReads]: Ask<BiasReads[K]> } => {
     const { view, writing, set } = memory;
-    const page = (after: string | null) => ({ after, limit: PAGE });
+    const page = (after: string | null, limit = PAGE) => ({ after, limit });
     const seesSets = view === "sets" && writing === null;
     return {
-      lens: each(look(OPS.readLens, { project, ...page(pageAt(memory.lensTurned)) }), ({ lens }) =>
+      lens: each(look(OPS.readLens, { project, ...page(pageAt(memory.lensTurned), MOST) }), ({ lens }) =>
         lens.inForce === true && lens.statements.length > 0
           ? [look(OPS.labelsOf, { ids: [...new Set(lens.statements.map(({ subject }) => subject))] })]
           : [],
       ),
-      ...(project !== null && isProject(project) && { project: look(OPS.projectStanding, { project }) }),
+      ...(project !== null &&
+        isProject(project) && {
+          project: look(OPS.projectStanding, { project }),
+          // By it a project's statement names the team's it takes the place of.
+          ...((view === "lens" || writing !== null) && {
+            teamLens: look(OPS.readLens, { project: null, ...page(null, MOST) }),
+          }),
+        }),
       ...(seesSets &&
         set === null && {
           teamSets: look(OPS.biasSets, { project: null, ...page(pageAt(memory.teamSetsTurned)) }),
@@ -344,7 +376,6 @@ export const bias: Screen<BiasReads, BiasMemory> = {
         }),
       ...(view === "sets" &&
         writing !== null && {
-          ...(project !== null && { teamLens: look(OPS.readLens, { project: null, after: null, limit: 500 }) }),
           ...(writing.set === null && { ownAccount: look(OPS.biasOpeningText, {}) }),
           ...(writing.edit?.looked != null && {
             found: look(OPS.subjectsNamed, { words: writing.edit.looked, kinds: null, after: null, limit: PAGE }),
@@ -367,7 +398,7 @@ export const bias: Screen<BiasReads, BiasMemory> = {
       ...(view === "policy" && {
         proposals: look(OPS.openStatementProposals, { request: null, ...page(pageAt(memory.proposalsTurned)) }),
         ...(memory.policy !== null && {
-          sentences: look(OPS.readPolicy, { text: memory.policy.text, ...page(pageAt(memory.policyTurned)) }),
+          sentences: look(OPS.readPolicy, { text: memory.policy.text, ...page(pageAt(memory.policyTurned), MOST) }),
         }),
       }),
       ...(view === "earlier" && {
@@ -382,7 +413,13 @@ export const bias: Screen<BiasReads, BiasMemory> = {
     };
   },
   draw: (view) => {
-    const { memory, readings, remember } = view;
+    const { address, memory, readings, remember } = view;
+    if (address.subject !== null && !isProject(address.subject))
+      return together(
+        heading("screen.bias.purpose", "screen.bias.title"),
+        empty("screen.bias.no-project"),
+        layout("links", toTeam),
+      );
     const shown = {
       lens: () => state(readings.lens, ({ given }) => inForce(view, given)),
       sets: () => sets(view),

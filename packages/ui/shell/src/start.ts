@@ -598,6 +598,7 @@ class Running {
   #instance({ screen, address }: Opened): Instance {
     const at: Surroundings = {
       window: this.#window,
+      now: () => this.#browser.now(),
       program: this.#program,
       offers: () => this.#offers,
       me: () => this.#me,

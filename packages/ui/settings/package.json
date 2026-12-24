@@ -12,7 +12,6 @@
   "dependencies": {
     "@civicsmith/edge-words": "workspace:*",
     "@civicsmith/fleet-file-scanner": "workspace:*",
-    "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",

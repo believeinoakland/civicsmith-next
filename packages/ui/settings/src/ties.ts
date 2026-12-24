@@ -59,6 +59,8 @@ type Memory = {
   readonly chosen: Chosen | null;
   /** How many were added on this visit: the fields of the next begin blank. */
   readonly added: number;
+  /** How many things the record didn't hold were entered: so too the fields of the next. */
+  readonly entered: number;
   readonly turned: Turned;
 };
 type Ties = ScreenView<Reads, Memory>;
@@ -284,7 +286,7 @@ function whom({ memory, remember, readings }: Ties): View {
                   },
                 }),
           ),
-          naming(remember),
+          naming({ memory, remember }),
         ),
   );
 }
@@ -292,16 +294,17 @@ function whom({ memory, remember, readings }: Ties): View {
 /** The kinds of thing a tie is most often to; any other is entered where it is studied. */
 const NAMED_KINDS = ["person", "institution", "body", "movement"] as const;
 /** Entering one the record doesn't hold. Its name is the whole team's to see from then on; the tie is not. */
-const naming = (remember: Ties["remember"]): View =>
-  fold(
+function naming({ memory: { added, entered }, remember }: Pick<Ties, "memory" | "remember">): View {
+  const [named, sort] = [`new-name-${added}-${entered}`, `new-kind-${added}-${entered}`];
+  return fold(
     "name-one",
     "screen.ties.not-listed",
     layout(
       "stack",
       layout("note", said("screen.ties.not-listed-says")),
-      field({ name: "new-name", label: "screen.ties.new-name", takes: "line" }),
+      field({ name: named, label: "screen.ties.new-name", takes: "line" }),
       field({
-        name: "new-kind",
+        name: sort,
         label: "screen.ties.new-kind",
         takes: { one: NAMED_KINDS.map((value) => ({ value, words: said(codeWord("entities", value)) })) },
         choices: "plain",
@@ -309,15 +312,16 @@ const naming = (remember: Ties["remember"]): View =>
       act(OPS.createEntity, {
         label: "screen.ties.enter",
         args: ({ typed, chosen }) => {
-          const [label, kind] = [typed("new-name").trim(), chosen("new-kind")];
+          const [label, kind] = [typed(named).trim(), chosen(sort)];
           if (label === "") return { missing: "screen.ties.new-name-needed" };
           return kind === null ? { missing: "screen.ties.new-kind-needed" } : { kind, label, aliases: [] };
         },
         next: async ({ written: { entity } }, { typed }) =>
-          remember({ chosen: { id: entity, name: typed("new-name").trim() } }),
+          remember({ chosen: { id: entity, name: typed(named).trim() }, entered: entered + 1 }),
       }),
     ),
   );
+}
 
 // canon:0acjgk — Each member declares their own ties; nobody declares another's
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
@@ -474,7 +478,7 @@ export const ties: Screen<Reads, Memory> = {
   frame: "working",
   title: "screen.ties.title",
   place: "settings",
-  memory: { kind: null, words: null, chosen: null, added: 0, turned: [] },
+  memory: { kind: null, words: null, chosen: null, added: 0, entered: 0, turned: [] },
   asks: (_address, { words, turned }) => ({
     ties: each(look(OPS.tiesOf, { member: null }), (all) =>
       all.length === 0

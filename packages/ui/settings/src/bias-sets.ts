@@ -26,7 +26,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type BiasView, decidesFor, kindSaid, labelOf, mayWrite, subjectNamed, worded } from "./bias-seen.ts";
-import { begun, revising, writing } from "./bias-writing.ts";
+import { beginning, revising, writing } from "./bias-writing.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { asked, line, memberNamed, space, turning } from "./parts.ts";
 
@@ -76,7 +76,7 @@ const all = (view: BiasView): View => {
             means: "screen.bias.write-means",
             icon: "add",
             tone: "primary",
-            does: () => remember({ writing: begun(address.subject) }),
+            does: () => remember(beginning(view, address.subject)),
           }),
         )
       : null,
@@ -312,7 +312,14 @@ const oneSet = (view: BiasView, set: BiasSet): View => {
         : press({
             label: "screen.bias.revise",
             means: "screen.bias.revise-means",
-            does: () => remember({ writing: revising(base, (id) => labelOf(readings, id)) }),
+            does: () =>
+              remember(
+                beginning(
+                  view,
+                  base.project,
+                  revising(base, (id) => labelOf(readings, id)),
+                ),
+              ),
           }),
     ),
     set.offered === null

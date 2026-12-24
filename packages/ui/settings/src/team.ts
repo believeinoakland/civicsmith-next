@@ -42,7 +42,7 @@ import {
 import { languageChoices, languageName } from "./languages.ts";
 import { type Answer, OPS } from "./ops.ts";
 import { AT, done, line, memberNamed, pageAt, space, type Turned, turning, waysTo } from "./parts.ts";
-import { zoneName, zones } from "./zones.ts";
+import { type Zones, zoneName, zoneNames } from "./zones.ts";
 
 type Reads = {
   readonly identity: Answer<"identitySettings">;
@@ -61,6 +61,8 @@ type Memory = {
   readonly holder: string | null;
   readonly named: "calendar_start" | "calendar_end" | null;
   readonly turned: Turned;
+  /** What names the time zones to choose from; `null` until the screen has begun. */
+  readonly zones: ((language: string) => Zones) | null;
 };
 type Team = ScreenView<Reads, Memory>;
 
@@ -282,7 +284,7 @@ const zoneSaid = (zone: string, language: string): View => {
 };
 
 // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
-const timeZone = ({ liking }: Team, { zone }: Reads["zone"]): View =>
+const timeZone = ({ liking, memory }: Team, { zone }: Reads["zone"]): View =>
   together(
     paragraph(zone === null ? said("screen.team.zone-none") : zoneSaid(zone, liking.language)),
     field({
@@ -291,7 +293,7 @@ const timeZone = ({ liking }: Team, { zone }: Reads["zone"]): View =>
       help: ["screen.team.zone-help", "screen.setup.zone-other"],
       takes: "line",
       ...(zone !== null && { starts: zone }),
-      suggests: zones(liking.language),
+      suggests: memory.zones?.(liking.language) ?? [],
     }),
     act(OPS.setTeamZone, {
       label: "screen.team.zone-save",
@@ -657,7 +659,11 @@ export const team: Screen<Reads, Memory> = {
   title: "screen.team.title",
   place: "settings",
   landmark: "team",
-  memory: { unasked: null, holder: null, named: null, turned: [] },
+  memory: { unasked: null, holder: null, named: null, turned: [], zones: null },
+  begins: ({ remember }) => {
+    remember({ zones: zoneNames() });
+    return () => {};
+  },
   asks: (_, { turned }, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } => ({
     identity: look(OPS.identitySettings, {}),
     languages: look(OPS.teamLanguages, {}),

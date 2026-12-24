@@ -2,7 +2,6 @@
 // The private half is `ui/signing`'s alone; here is what a member is told of it, and what they press.
 
 import { codeWord, say } from "@civicsmith/edge-words";
-import type { NS_RATIFY } from "@civicsmith/found-signatures";
 import type { KeyEntry, KeyKindOffered } from "@civicsmith/kernel-credentials";
 import type { Actor } from "@civicsmith/kernel-store";
 import {
@@ -32,6 +31,7 @@ import {
 } from "@civicsmith/ui-shell";
 import {
   DEVICE_KEY_NAME,
+  deviceKeyFrom,
   KEY_ADVICE,
   KEY_KINDS,
   type KeyBrowser,
@@ -45,7 +45,6 @@ import {
   readKeyFile,
   removeKey,
   SIGNING_WORDS,
-  signWith,
 } from "@civicsmith/ui-signing";
 import { OPS } from "./ops.ts";
 import { done, line, space } from "./parts.ts";
@@ -193,41 +192,77 @@ function keptKeyShown(view: Keys, member: Actor): View | null {
 const keyFile = (text: string, file: string): View =>
   together(layout("note", said("screen.account.key-file-says")), toKeep({ text: `${text}\n`, file, shown: false }));
 
-/** Keeping a key here that was made in another browser, from its file. The passphrase is tried once before it is kept, so
- *  that a file nobody can open is found out now and not at a signing. */
-function fromFile(view: Keys, member: Actor): View | null {
+/** Keeps a key in this browser. What stands here that can't be read is removed first, since no key is written over. */
+function keepHere(view: Keys, member: Actor, key: MemberKey): void {
   const { kept } = view.memory;
-  if (!view.device.own || kept.is !== "read" || kept.held !== null) return null;
-  return fold(
-    "key-from-file",
-    "screen.account.key-from-file",
-    form(
-      layout("note", said("screen.account.key-from-file-says")),
-      field({ name: "key-file", label: "screen.account.key-file", takes: { file: ".json,application/json" } }),
-      field({
-        name: "key-file-passphrase",
-        label: "screen.account.passphrase-of-file",
-        takes: "password",
-        autocomplete: "off",
-      }),
-      press({
-        label: "screen.account.key-keep",
-        means: "screen.account.key-keep-means",
-        tone: "primary",
-        does: async ({ file, typed }) => {
-          const chosen = file("key-file");
-          if (chosen === null) return view.remember({ told: { words: "screen.account.key-file-needed", good: false } });
-          const read = await readKeyFile(chosen);
-          if (!read.ok) return pressed(view, read, "screen.account.key-kept");
-          const namespace: typeof NS_RATIFY = "bio-ratify";
-          const passphrase = typed("key-file-passphrase");
-          const opens = await signWith(window, read.value, { kind: "personal", passphrase }, namespace, []);
-          pressed(view, opens.ok ? keepKey(window, member, read.value) : opens, "screen.account.key-kept");
-          view.remember({ kept: keptHere(window, member) });
-        },
-      }),
-    ),
-  );
+  const room = kept.is === "refused" && kept.there ? removeKey(window, member) : ({ ok: true } as const);
+  pressed(view, room.ok ? keepKey(window, member, key) : room, "screen.account.key-kept");
+  view.remember({ kept: keptHere(window, member) });
+}
+/** Whether a key may be put here: on the member's own computer, where no key is kept, or none that can be read. */
+const mayKeep = ({ device, memory: { kept } }: Keys): boolean =>
+  device.own && (kept.is === "read" ? kept.held === null : kept.is === "refused" && kept.there);
+
+/** Keeping a personal key here that was made in another browser, from its file. A damaged file is found out now; its
+ *  passphrase is asked for only where something is signed, since no press but an act's is told one. */
+const fromFile = (view: Keys, member: Actor): View | null =>
+  !mayKeep(view)
+    ? null
+    : fold(
+        "key-from-file",
+        "screen.account.key-from-file",
+        form(
+          layout("note", said("screen.account.key-from-file-says")),
+          field({ name: "key-file", label: "screen.account.key-file", takes: { file: ".json,application/json" } }),
+          press({
+            label: "screen.account.key-keep",
+            means: "screen.account.key-keep-means",
+            tone: "primary",
+            does: async ({ file }) => {
+              const chosen = file("key-file");
+              if (chosen === null)
+                return view.remember({ told: { words: "screen.account.key-file-needed", good: false } });
+              const read = await readKeyFile(chosen);
+              if (!read.ok) return pressed(view, read, "screen.account.key-kept");
+              keepHere(view, member, read.value);
+            },
+          }),
+        ),
+      );
+
+/** Keeping a device's key here that is registered and that this browser doesn't keep: its public half is enough. */
+function fromDevice(view: Keys, member: Actor): View | null {
+  const { keys } = view.readings;
+  if (!mayKeep(view) || keys.is !== "read") return null;
+  const theirs = keys.value.flatMap(({ key, status }) => {
+    // The one made on this visit is offered to be kept where it is told of.
+    const held = status === "revoked" || key === view.memory.made?.key.key ? null : deviceKeyFrom(key);
+    return held === null ? [] : [held];
+  });
+  return theirs.length === 0
+    ? null
+    : fold(
+        "key-from-device",
+        "screen.account.key-from-device",
+        together(
+          layout("note", said("screen.account.key-from-device-says")),
+          layout(
+            "sheet",
+            ...theirs.map((held) =>
+              row({
+                key: held.key,
+                mark: withIcon("signed"),
+                words: ending(held.key),
+                end: press({
+                  label: "screen.account.key-keep",
+                  means: "screen.account.key-keep-means",
+                  does: () => keepHere(view, member, held),
+                }),
+              }),
+            ),
+          ),
+        ),
+      );
 }
 
 // ---- making one ----
@@ -255,7 +290,7 @@ const passphraseFields = (): readonly View[] => [
  *  device's own list. */
 // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
 // canon:byydpx — Register a signing key
-const register = ({ memory, remember, liking }: Keys, member: Actor, kind: Kind): View =>
+const register = ({ memory, remember, liking, now }: Keys, member: Actor, kind: Kind): View =>
   act(OPS.registerOwnKey, {
     label: memory.made === null ? "screen.account.key-make" : "screen.account.key-register-again",
     tone: "primary",
@@ -273,7 +308,7 @@ const register = ({ memory, remember, liking }: Keys, member: Actor, kind: Kind)
       const making: Making =
         kind === "personal"
           ? { kind, passphrase: typed("passphrase") }
-          : { kind, named: deviceKeyName(member, liking.language) };
+          : { kind, named: deviceKeyName(member, liking.language, now()) };
       const made = await makeKey(window, making);
       if (!made.ok) return { missing: SIGNING_WORDS[made.code] };
       remember({ made: heldAs(window, made.value) });
@@ -282,11 +317,11 @@ const register = ({ memory, remember, liking }: Keys, member: Actor, kind: Kind)
     then: () => remember({ registered: true, told: null }),
   });
 
-const deviceKeyName = (member: string, language: string): string =>
+const deviceKeyName = (member: string, language: string, now: number): string =>
   say({
     key: DEVICE_KEY_NAME,
     values: {
-      date: new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(new Date()),
+      date: new Intl.DateTimeFormat(language, { dateStyle: "medium", timeStyle: "short" }).format(now),
       member,
     },
   });
@@ -366,10 +401,7 @@ function registered(view: Keys, member: Actor, made: Held): View {
               press({
                 label: "screen.account.key-keep",
                 means: "screen.account.key-keep-means",
-                does: () => {
-                  pressed(view, keepKey(window, member, made.key), "screen.account.key-kept");
-                  view.remember({ kept: keptHere(window, member) });
-                },
+                does: () => keepHere(view, member, made.key),
               }),
             )
           : layout("note", said("screen.account.keep-shared")),
@@ -402,6 +434,7 @@ export function signingKeys(view: Keys): View | null {
       keptKeyShown(view, member),
       made !== null && memory.registered ? registered(view, member, made) : making(view, member),
       fromFile(view, member),
+      fromDevice(view, member),
     ),
     { means: "screen.account.keys-means" },
   );

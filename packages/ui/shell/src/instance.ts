@@ -28,6 +28,7 @@ type Asked = { ask: HeldAsk; same: string; turn: number; drawn: number; came: Ca
 /** What an instance needs of the interface it stands in. */
 export type Surroundings = {
   readonly window: Window & typeof globalThis;
+  readonly now: () => number;
   readonly program: Program;
   readonly offers: () => Offers | null;
   readonly me: () => MemberFacts | null;
@@ -102,6 +103,7 @@ export class Instance {
           onlyReads(ask, at.offers());
           return readingOf(ask, await at.program.ask(ask.request), at.offers() ?? new Map()) as Reading<never>;
         },
+        now: at.now,
       }) ?? (() => {});
   }
 
@@ -118,7 +120,7 @@ export class Instance {
 
   get view(): ScreenView<Record<string, unknown>, object> {
     const me = this.#at.me();
-    const asks = Object.entries(this.screen.asks(this.address, this.#memory, me, this.beside));
+    const asks = Object.entries(this.screen.asks(this.address, this.#memory, me, this.beside, this.#at.now));
     return {
       address: this.address,
       beside: this.beside,
@@ -133,6 +135,7 @@ export class Instance {
       choose: this.#at.choose,
       device: this.#at.device(),
       team: this.#at.team(),
+      now: this.#at.now,
     };
   }
 

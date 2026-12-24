@@ -1169,7 +1169,9 @@ export type DeviceKnown = { readonly own: boolean; readonly left: "signed_out" |
  *  working frame: its name, or its short name where it has none; `null` while neither is known.
  *
  *  A panel of the dock stands beside a screen: `beside` is that screen's id, and `address` what it is about. Of a screen
- *  itself, `beside` is `null`. */
+ *  itself, `beside` is `null`.
+ *
+ *  `now` is the clock, in milliseconds: a screen reads no other. */
 export type ScreenView<R, M> = {
   readonly address: Address;
   readonly beside: string | null;
@@ -1184,6 +1186,7 @@ export type ScreenView<R, M> = {
   readonly choose: (some: Partial<Liking>) => void;
   readonly device: DeviceKnown;
   readonly team: string | null;
+  readonly now: () => number;
 };
 
 /** A screen the frame itself leads to, where there is one: the member's own `account`, from their menu; the `team`'s, from
@@ -1197,13 +1200,14 @@ export type Landmark = "account" | "team" | "more" | "about";
 export type PathStep = { readonly words: View; readonly to: string };
 
 /** What a screen is given to work with the browser beyond being drawn, for the one that hears another window: the
- *  browser's window; the member, `null` where nobody is signed in; what changes its memory and draws it again; and what
- *  asks the program something, once. */
+ *  browser's window; the member, `null` where nobody is signed in; what changes its memory and draws it again; what asks
+ *  the program something, once; and the clock, in milliseconds. */
 export type ScreenDesk<M> = {
   readonly window: Window & typeof globalThis;
   readonly me: MemberFacts | null;
   readonly remember: (some: Partial<M>) => void;
   readonly ask: <T>(ask: Ask<T>) => Promise<Reading<T>>;
+  readonly now: () => number;
 };
 
 /** What a screen is.
@@ -1219,8 +1223,8 @@ export type ScreenDesk<M> = {
  *  - `opens`, the kinds of thing it opens, so that a name of one (`thing`) leads to it.
  *  - `path`, the steps between the place and the screen.
  *  - `band`, what a working screen's band says; the team's own sentence where it is left out.
- *  - `asks`, what it reads, by name, a panel's told which screen it stands beside; `memory`, what it remembers to begin
- *    with.
+ *  - `asks`, what it reads, by name, a panel's told which screen it stands beside, and each the clock; `memory`, what it
+ *    remembers to begin with.
  *  - `begins`, called once as the screen comes before the member, where it needs more of the browser than being drawn; it
  *    returns what ends it, called as the member leaves.
  *  - `draw`, the screen: `heading` once, and all it shows. It only draws: it is called as often as anything changes. */
@@ -1243,6 +1247,7 @@ export type Screen<R, M> = {
     memory: M,
     me: MemberFacts | null,
     beside: string | null,
+    now: () => number,
   ) => { readonly [K in keyof R]: Ask<R[K]> };
   readonly begins?: (desk: ScreenDesk<M>) => () => void;
   readonly draw: (view: ScreenView<R, M>) => View;

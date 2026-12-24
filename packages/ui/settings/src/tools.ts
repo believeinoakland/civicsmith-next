@@ -9,6 +9,7 @@ import {
   called,
   day,
   empty,
+  type FieldOptions,
   facts,
   field,
   fold,
@@ -37,26 +38,28 @@ import { OPS } from "./ops.ts";
 import { asked, done, line, memberNamed, space } from "./parts.ts";
 import type { Security } from "./security.ts";
 
-/** What the screen remembers of adding a tool: whether the catalog is open, which tool of it was chosen, and its region;
- *  and that the scanner was asked for new signatures on this visit. */
+/** What the screen remembers of adding a tool: whether the catalog is open, which tool of it was chosen, its region, and
+ *  how the administrator says that a generic one shares files; and that the scanner was asked for new signatures on this
+ *  visit. */
 export type ToolMemory = {
   readonly adding: boolean;
   readonly offered: string | null;
   readonly region: string | null;
+  readonly sharing: string | null;
   readonly asked: boolean;
 };
-export const NO_TOOL: ToolMemory = { adding: false, offered: null, region: null, asked: false };
+export const NO_TOOL: ToolMemory = { adding: false, offered: null, region: null, sharing: null, asked: false };
 
 // ---- whether files are checked ----
+
+/** Why no file is being checked, `null` where they are. */
+const unchecked = (scanner: ScannerShown["scanner"]) =>
+  !scanner.answers ? scanner.why : scanner.signatures.versions === null ? ("signatures_absent" as const) : null;
 
 /** Whether files are being checked, and how many wait or are held back. */
 // canon:2g5qmf — Weekly re-scans, and a scan that cannot run said plainly
 export const checking = ({ scanner, waiting, overdue, waitingSince, held }: ScannerShown): View => {
-  const why = !scanner.answers
-    ? scanner.why
-    : scanner.signatures.versions === null
-      ? ("signatures_absent" as const)
-      : null;
+  const why = unchecked(scanner);
   return layout(
     "sheet",
     row({
@@ -130,7 +133,7 @@ const handlingOf = (given: ToolOffered["handling"]): View => {
 const builtIn = (scanner: ScannerShown["scanner"]): View =>
   row({
     key: "built-in",
-    mark: withIcon(scanner.answers ? "accepted" : "refused"),
+    mark: withIcon(unchecked(scanner) === null ? "accepted" : "refused"),
     words: [strong(scannerWord("clamav")), called(" · "), said("screen.security.built-in")],
     beneath: scanner.answers
       ? line(
@@ -145,9 +148,10 @@ const builtIn = (scanner: ScannerShown["scanner"]): View =>
           said("screen.security.own-account"),
         )
       : said(codeWord("file-safety", scanner.why)),
-    end: scanner.answers
-      ? tag(codeWord("file-safety", "on"), { as: "good" })
-      : tag("screen.security.off", { as: "attention" }),
+    end:
+      unchecked(scanner) === null
+        ? tag(codeWord("file-safety", "on"), { as: "good" })
+        : tag("screen.security.off", { as: "attention" }),
   });
 
 const isOn = ({ state: stands }: SecurityTool): boolean => stands === "on";
@@ -259,11 +263,11 @@ const settingsOf = ({ offered, settings }: ToolOffered, region: string | null) =
   );
 
 /** What an administrator filled in, as the act takes it; or what is still missing that no refusal would say in time. */
-function adding(tool: ToolOffered, region: string | null, { typed, chosen, ticked }: Given) {
+function adding(tool: ToolOffered, { region, sharing }: ToolMemory, { typed, ticked }: Given) {
   const { offered, credentials, generic, seen } = tool;
   const of = (name: string): string => fieldOf(offered, name);
   if (tool.regions.length > 0 && region === null) return { missing: "screen.security.region-needed" as const };
-  if (keepsDangerous(tool) && !ticked(of("keeping")).includes("yes"))
+  if (keepsDangerous(tool, sharing) && !ticked(of("keeping")).includes("yes"))
     return { missing: "screen.security.keeping-needed" as const };
   const filled = settingsOf(tool, region)
     .filter(({ name, field: at }) => name !== "host" && typed(at).trim() !== "")
@@ -276,7 +280,6 @@ function adding(tool: ToolOffered, region: string | null, { typed, chosen, ticke
             .filter((one) => one !== "")
         : typed(at).trim(),
     ]);
-  const sharing = chosen(of("sharing"));
   const handling = Object.fromEntries(Object.keys(OWN_STATEMENT).map((name) => [name, typed(of(name)).trim()]));
   return {
     offered,
@@ -300,7 +303,8 @@ function adding(tool: ToolOffered, region: string | null, { typed, chosen, ticke
   };
 }
 // canon:h9bgvs — A vendor that keeps the files it judges malicious is allowed only with that keeping confirmed
-const keepsDangerous = ({ handling }: ToolOffered): boolean => handling.sharing.value === "maker-research";
+const keepsDangerous = ({ generic, handling }: ToolOffered, stated: string | null): boolean =>
+  (generic ? stated : handling.sharing.value) === "maker-research";
 const tick = (name: string, words: Phrase, label: Phrase, help?: Phrase): View =>
   field({
     name,
@@ -313,6 +317,7 @@ const tick = (name: string, words: Phrase, label: Phrase, help?: Phrase): View =
 /** Adding the tool chosen: first how it handles what it is sent, then what it needs. */
 // canon:4w69tv — Enabling a tool is an administrator's act after its handling statement is shown, and a tool is used only after a test
 function chosenTool({ memory, remember }: Security, tool: ToolOffered): View {
+  const { sharing } = memory;
   const { offered, handling, sources, license, regions, credentials, generic } = tool;
   const of = (name: string): string => fieldOf(offered, name);
   const maker = "said" in handling.sharing ? handling.sharing.said : null;
@@ -329,7 +334,9 @@ function chosenTool({ memory, remember }: Security, tool: ToolOffered): View {
       line(scannerWord(license), ...sources.map((source) => link(source, said("screen.security.source")))),
     ),
     form(
-      ...(generic ? stating(of, isLog(tool)) : []),
+      ...(generic
+        ? stating(of, isLog(tool) ? null : { stands: sharing ?? "", choose: (one) => remember({ sharing: one }) })
+        : []),
       regions.length === 0
         ? null
         : field({
@@ -384,31 +391,34 @@ function chosenTool({ memory, remember }: Security, tool: ToolOffered): View {
             takes: "number",
             starts: String(BUDGET.usual),
           }),
-      keepsDangerous(tool) ? tick(of("keeping"), "screen.security.keeping-yes", "screen.security.keeping") : null,
+      keepsDangerous(tool, sharing)
+        ? tick(of("keeping"), "screen.security.keeping-yes", "screen.security.keeping")
+        : null,
       layout(
         "acts",
         act(OPS.addSecurityTool, {
           tone: "primary",
           args: (given) => {
-            const made = adding(tool, memory.region, given);
+            const made = adding(tool, memory, given);
             if ("missing" in made || isLog(tool)) return made;
             const { monthlyBudget } = made;
             return Number.isInteger(monthlyBudget) && monthlyBudget >= 1 && monthlyBudget <= BUDGET.most
               ? made
               : { missing: "screen.security.budget-needed" };
           },
-          then: () => remember({ adding: false, offered: null, region: null }),
+          then: () => remember({ adding: false, offered: null, region: null, sharing: null }),
         }),
       ),
     ),
   );
 }
-/** What the administrator says of a server of the team's own, which no maker states. */
-const stating = (of: (name: string) => string, log: boolean): readonly View[] => [
+/** What the administrator says of a server of the team's own, which no maker states. How it shares files is not asked of a
+ *  log tool (`null`); whether its keeping must be confirmed turns on it, so it is held as it is chosen. */
+const stating = (of: (name: string) => string, sharing: FieldOptions["atOnce"] | null): readonly View[] => [
   layout("note", said("screen.security.own-says")),
   ...Object.entries(OWN_STATEMENT).map(([name, label]) => field({ name: of(name), label, takes: "line" })),
   tick(of("own-servers"), "screen.security.own-servers-yes", "screen.security.own-servers"),
-  ...(log
+  ...(sharing == null
     ? []
     : [
         field({
@@ -416,6 +426,7 @@ const stating = (of: (name: string) => string, log: boolean): readonly View[] =>
           label: "screen.security.shares",
           takes: { one: SHARINGS.map((value) => ({ value, words: scannerWord(value) })) },
           choices: "plain" as const,
+          atOnce: sharing,
         }),
       ]),
 ];
@@ -441,7 +452,10 @@ const catalogOf = (view: Security, { offered, refused, heldBack, readOn }: Answe
             })),
           },
           choices: "menu",
-          atOnce: { stands: memory.offered ?? "", choose: (one) => remember({ offered: one, region: null }) },
+          atOnce: {
+            stands: memory.offered ?? "",
+            choose: (one) => remember({ offered: one, region: null, sharing: null }),
+          },
         }),
     chosen === undefined ? null : chosenTool(view, chosen),
     // canon:vzbf9v — A tool that shares samples is refused, and one whose maker does not state its sample sharing is held back

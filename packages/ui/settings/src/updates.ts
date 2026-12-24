@@ -113,11 +113,11 @@ export const updates: Screen<Record<never, never>, Memory> = {
   place: "settings",
   memory: { checked: null, check: null },
   asks: () => ({}),
-  begins: ({ me, ask, remember }) => {
+  begins: ({ me, ask, remember, now }) => {
     if (me?.administrator === true) {
       const check = async (): Promise<void> => {
         const report = await ask(look(OPS.instanceReport, {}));
-        remember({ checked: { report, at: new Date().toISOString() } });
+        remember({ checked: { report, at: new Date(now()).toISOString() } });
       };
       remember({ check });
       void check();
