@@ -101,9 +101,9 @@ export const RELATION_KINDS: readonly RelationKind[] = Object.freeze(["proxy_for
 
 // ---- parsers ----
 
-/** How one argument is typed: text, a list of texts, either of those or `null`, a number, a list of anything, or
- *  anything (an absent `unknown` or nullable argument reads `null`). */
-type FieldType = "text" | "texts" | "text?" | "texts?" | "number" | "list" | "any";
+/** How one argument is typed: text, a list of texts, either of those or `null`, a number, a list of anything, the
+ *  directory's order, or anything (an absent `unknown` or nullable argument reads `null`). */
+type FieldType = "text" | "texts" | "text?" | "texts?" | "number" | "list" | "order" | "any";
 
 function fieldOk(value: unknown, type: FieldType): boolean {
   switch (type) {
@@ -119,6 +119,8 @@ function fieldOk(value: unknown, type: FieldType): boolean {
       return typeof value === "number";
     case "list":
       return Array.isArray(value);
+    case "order":
+      return value === "newest" || value === "name";
     case "any":
       return true;
   }
@@ -245,6 +247,12 @@ export type SubjectsArgs = {
   readonly after: string | null;
   readonly limit: number;
 };
+export type DirectoryArgs = {
+  readonly kinds: readonly string[] | null;
+  readonly order: "newest" | "name";
+  readonly after: string | null;
+  readonly limit: number;
+};
 
 export const parseCreateEntity = parser<CreateEntityArgs>({ kind: "text", label: "text", aliases: "texts" });
 export const parseAlias = parser<AliasArgs>({ entity: "text", alias: "text" });
@@ -283,6 +291,12 @@ export const parseByIdentifier = parser<{ readonly space: string; readonly value
 export const parseDocument = parser<{ readonly document: string }>({ document: "text" });
 export const parsePage = parser<PageArgs>({ entity: "text", after: "text?", limit: "number" });
 export const parseSubjects = parser<SubjectsArgs>({ words: "text", kinds: "texts?", after: "text?", limit: "number" });
+export const parseDirectory = parser<DirectoryArgs>({
+  kinds: "texts?",
+  order: "order",
+  after: "text?",
+  limit: "number",
+});
 export const parseLabels = parser<{ readonly ids: readonly string[] }>({ ids: "texts" });
 
 // ---- the ops ----
@@ -438,6 +452,15 @@ export const subjectsNamed: Op<
   ArgumentsMalformed | KindUnknown | PositionMalformed,
   "look"
 > = lookOp("subjects_named", parseSubjects);
+
+// canon:3j471j — People
+// canon:bhmp07 — People may be searched, sorted and ranked by held facts, and a combined measure never orders people
+export const entityDirectory: Op<
+  DirectoryArgs,
+  Page<Entity>,
+  ArgumentsMalformed | KindUnknown | PositionMalformed,
+  "look"
+> = lookOp("entity_directory", parseDirectory);
 
 export const relationsOf: Op<EntityArgs, readonly DeclaredRelation[], ArgumentsMalformed | EntityUnknown, "look"> =
   lookOp("relations_of", parseEntity);

@@ -105,6 +105,7 @@ export function listedAtOnce(eyes: Eyes, step: Step): Omit<C.StepListed, "waitin
     outcomes: questions.map((question) => outcomeShown(state, step.id, question, laters)),
     foundLater: laters.reduce<Instant | null>((last, { at }) => (last === null || isAfter(at, last) ? at : last), null),
     at: step.at,
+    ended: step.closed?.at ?? null,
   };
 }
 export const listed = async (eyes: Eyes, step: Step): Promise<C.StepListed> => ({

@@ -238,8 +238,8 @@ export const Cases = casesObject({
     assert.equal(await expunge(w, step, [act], { ground: UNLAWFUL }), "accepted");
     const { expunged, next } = C.stepsExpungedUnderHold(w.steps, null, 10);
     assert.deepEqual(
-      expunged.map((one) => [one.step, one.ground, one.by, one.hold]),
-      [[step, "unlawful_to_hold", "bo", "in_place"]],
+      expunged.map((one) => [one.step, one.over, one.ground, one.by, one.hold]),
+      [[step, null, "unlawful_to_hold", "bo", "in_place"]],
     );
     assert.deepEqual(C.stepsExpungedUnderHold(w.steps, next, 10), { expunged: [], next });
     // One made while no hold could be asked about is told of as such.
@@ -250,6 +250,12 @@ export const Cases = casesObject({
       C.stepsExpungedUnderHold(w.steps, next, 10).expunged.map((one) => [one.step, one.hold]),
       [[step, "unknown"]],
     );
+    // Whose hold it was is found by what it was asked of: here the project the step was placed in.
+    w.here.hold = TIPS;
+    const why = (await w.history(placed)).find((one) => one.did === "expunged")?.act ?? "";
+    assert.equal(await expunge(w, placed, [why], { ground: UNLAWFUL }), "accepted");
+    const last = C.stepsExpungedUnderHold(w.steps, next, 10).expunged.at(-1);
+    assert.deepEqual([last?.step, last?.over, last?.hold], [placed, TIPS, "in_place"]);
   },
 
   "each refusal of an expunging has its cause, and nothing goes": async (state, env) => {
