@@ -239,8 +239,9 @@ export const ACQUISITION_READINGS: OwnerReadings = ACQUISITION_READINGSImpl;
  *  again the words that names are found by, and has every document whose first reading has not ended, begun or not,
  *  read from its start, at once or when it comes into use. Where a reading again was under way, the reading held
  *  stands. A member's request, a proposal, and which parts were interpreted never leave a copy, so none of those comes
- *  back; a part is interpreted anew once somebody opens it, which draws no dates, or cites it or asks for it. The text
- *  index makes itself again from `unitsHeld`. */
+ *  back; the names of a stated reading that stands, which does, are resolved again; a part is interpreted anew once
+ *  somebody opens it, which draws no dates, or cites it or asks for it. The text index makes itself again from
+ *  `unitsHeld`. */
 export const acquisitionRebuild: (acquiring: Acquiring) => OwnerRebuild = acquisitionRebuildImpl;
 
 /** Acquisition's handle, given by the composition root to the packages that depend on it. */
@@ -1290,12 +1291,12 @@ export const PART_ASK_ID: IdKind<"PART"> = PART_ASK_IDImpl;
 
 /** How one kind of interpretation of a part stands: it waits its turn; it is done, with how many cells, names, dates or
  *  files it found and of how many names it resolved (`null` for the other kinds), which may be none; or it could not be
- *  done, with why: no text was read at that place (`no_text`), which is never told as none found; for names and an
- *  agenda's files, the reader of the document's kind gave nothing to go by, with the code `contentOf` gives (`why`);
- *  the document no longer has that place since it was read again (`place_gone`); the program ended at every try
- *  (`reader-ended`); or the code of the package that said so. One not done is tried again whenever somebody opens,
- *  cites or asks for the part again. While the document is out of use, or its text was not read, it waits, and until
- *  its first reading has ended all but its cells does. */
+ *  done, with why: no text was read at that place (`no_text`), which is never told as none found; for names, dates and
+ *  an agenda's files, the reader of the document's kind gave nothing to go by, with the code `contentOf` gives (`why`),
+ *  or finds no such thing in documents of that kind (`no_reader`); the document no longer has that place since it was
+ *  read again (`place_gone`); the program ended at every try (`reader-ended`); or the code of the package that said so.
+ *  One not done is tried again whenever somebody opens, cites or asks for the part again. While the document is out of
+ *  use, or its text was not read, it waits, and until its first reading has ended all but its cells does. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 export type InterpretStands =
   | { readonly stands: "waiting" }
@@ -2189,8 +2190,9 @@ export type AddressesDiffer = "addresses_differ";
  *  part (`KindTold`'s `in_part`), the two are compared by their substance alone, so that no entry is told as gone that
  *  was only not read. Two texts that read alike are told as unchanged only where neither has text missing (`textLost`);
  *  else what is missing may differ, and that is said. The words an engine read in a picture beside the text are left
- *  out of both, so that a picture read in one of them alone is no change. Whoever watches the address records what was
- *  observed. Admitted to a member's session, to the assistant and to the scheduler. */
+ *  out of both, so that a picture read in one of them alone is no change; where pictures were read in both and their
+ *  words differ, the two are not told as unchanged. Whoever watches the address records what was observed. Admitted to
+ *  a member's session, to the assistant and to the scheduler. */
 // canon:h3c4k6 — Change between two captures of one address is assessed by one entry point, in layers
 // canon:5etp4n — The failure asymmetry governs every default: when uncertain, be noisy
 // canon:yf46t8 — Two captures are compared by evidentiary digest only when both normalize under the same handler, key and version, with certainty
