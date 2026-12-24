@@ -56,6 +56,7 @@ export const Cases = casesObject({
       ["ann", "mend_source_sign_ins", { from: "x" }],
       ["ann", "source_logins", []],
       ["ann", "withdraw_source_login", { site: null, whose: "own" }],
+      ["ann", "judge_own_browser_address", {}],
       ["ann", "begin_own_browser_fetch", { address: PAGE }],
       ["ann", "begin_own_browser_fetch", { address: PAGE, costsShown: [...costs, "none"] }],
       ["ann", "archive_saving", { on: true }],

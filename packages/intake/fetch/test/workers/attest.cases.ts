@@ -92,6 +92,15 @@ const UPLOAD: Observation = {
   locator: { locator: "in_hand", custody: "handed over at the counter" },
   source: { source: "stated", giver: "the city clerk" },
 };
+/** A file of another team's case that a member gave as files: its address was asked nothing. */
+const GIVEN_CASE: Observation = {
+  route: "imported",
+  locator: { locator: "address", address: PAGE },
+  fetch: null,
+  publisher: "Partner Team",
+  publisherShown: true,
+  edition: sha256("their edition"),
+};
 type Held = { readonly capture: Sha256Hex; readonly document: Id<string>; readonly receipt: Receipt };
 const cut = ({ capture, document }: Held, innerPath = "a.pdf"): Observation => ({
   route: "unpacked",
@@ -861,6 +870,7 @@ export const Cases = casesObject({
         ["a seal", partOf(ann, page), "with_page"],
         ["with a name out", redactedFrom(ann, container), "redacted"],
         ["rows kept", partOfRegister(ann), "register_part"],
+        ["their case", GIVEN_CASE, "received"],
       ] as const satisfies readonly (readonly [string, Observation, NoArchiveSave])[]) {
         const { capture } = w.capture(ann, bytes, observed, "ask");
         const { noArchiveSave, owed } = standing(w, ann, capture);

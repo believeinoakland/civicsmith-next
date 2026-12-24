@@ -1,14 +1,24 @@
 // Building a receipt's chain of hops and its content authority from what the capturing component observed. Pure: the
 // caller passes the instant, the actor and, for an unpacked capture, the chain of its container.
-import { canonicalJson, type Id, type Instant, type JsonValue, parseInstant, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import {
+  canonicalJson,
+  type Id,
+  type Instant,
+  type JsonValue,
+  parseInstant,
+  type Sha256Hex,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, parsePackageName } from "@civicsmith/kernel-store";
 import type {
   AddressVaried,
   ContentAuthority,
+  CopyStated,
+  DirectingActKind,
   Fetch,
   Hop,
   Observation,
+  OwnBrowser,
   Receipt,
   ReceivedSource,
   StatedGiver,
@@ -67,6 +77,11 @@ const hop = (
 // the address actually fetched, not the document's.
 const servedBinding = (address: string): Hop["binding"] => (/^https:\/\//i.test(address) ? "bound" : "stated");
 
+/** Whether an address is one over http, by which anyone between its host and whoever fetches it could change the bytes
+ *  unseen. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+export const isOverHttp = (address: string): boolean => /^\s*http:/i.test(address);
+
 // The host an address names, lower-cased, as the origin a second hop reaches; an address that names none is named
 // whole. A backslash ends the host, as it does where a web address is parsed to be fetched.
 export function hostOf(address: string): string {
@@ -114,6 +129,24 @@ const sourceHeld = (source: StatedGiver | UnnamedSender): ReceivedSource =>
   source.source === "stated"
     ? Object.freeze({ source: "stated", giver: source.giver })
     : Object.freeze({ source: "unnamed_sender", receipt: source.receipt });
+
+// canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
+const copyHeld = ({ copy, takenAt, left }: CopyStated): CopyStated =>
+  Object.freeze({
+    copy,
+    takenAt,
+    left: Object.freeze(left.map(({ what, count }) => Object.freeze({ what, count }))),
+  });
+
+const browserHeld = ({ began, means, signedInAs, unprotected, copy }: OwnBrowser): OwnBrowser =>
+  Object.freeze({
+    source: "own_browser",
+    began,
+    means,
+    signedInAs,
+    unprotected,
+    copy: copy === null ? null : copyHeld(copy),
+  });
 
 /** Builds the receipt's chain, from the team back to the origin, how it was fetched or where it came from, and its
  *  content authority, from the observation, the instant of receipt, the actor whose act the capture is, the system's
@@ -227,12 +260,12 @@ export function buildChain(
     // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
     // canon:japjnn — A capture's route is a chain of hops, and its grade tracks directness
     case "own_browser": {
-      const { began, means, signedInAs } = observed.source;
+      const { began, means } = observed.source;
       const { address } = observed.locator;
       return {
         fetched: false,
         fetch: null,
-        source: Object.freeze({ source: "own_browser", began, means, signedInAs }),
+        source: browserHeld(observed.source),
         hops: [
           hop(caller, capture, observed.locator, began, evidence("own_browser", { means }), "stated"),
           hop(hostOf(address), capture, observed.locator, began, evidence("member_claim"), "stated"),
@@ -350,8 +383,8 @@ export function buildChain(
     // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
     case "imported":
       return {
-        fetched: true,
-        fetch: fetchHeld(observed.fetch),
+        fetched: observed.fetch !== null,
+        fetch: observed.fetch === null ? null : fetchHeld(observed.fetch),
         source: null,
         hops: [
           hop(
@@ -359,7 +392,7 @@ export function buildChain(
             capture,
             observed.locator,
             null,
-            evidence("published_edition", { edition: observed.edition }),
+            evidence(observed.publisherShown ? "published_edition" : "edition_claimed", { edition: observed.edition }),
             "stated",
           ),
         ],
@@ -421,10 +454,10 @@ function carriesLogin(address: string): boolean {
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 const soundAddress = (address: string): boolean => named(address) && !/\p{Cc}/u.test(address) && !carriesLogin(address);
 
-// Whether the call is the member's own act: theirs, through their own signed-in session.
+// Whether the call is a member's own act: theirs, through their own signed-in session.
 // canon:xrdpye — A member's standing question that runs without a member's act only reads
-const ownAct = (ctx: CallContext, member: Actor): boolean =>
-  ctx.class === "interface" && ctx.session !== null && ctx.caller === member;
+const isMembersOwn = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null;
+const ownAct = (ctx: CallContext, member: Actor): boolean => isMembersOwn(ctx) && ctx.caller === member;
 
 // Whether a name could be a member's: not a package's, nor that of a caller that is no member.
 const couldBeMember = (ctx: CallContext, name: Actor): boolean =>
@@ -432,6 +465,9 @@ const couldBeMember = (ctx: CallContext, name: Actor): boolean =>
 
 const soundVariation = ({ from, changed }: AddressVaried): boolean =>
   soundAddress(from) && changed.length > 0 && changed.every(({ was, now }) => named(was) && named(now) && was !== now);
+
+// The kinds of act that never sign in anywhere.
+const UNSIGNED: readonly DirectingActKind[] = ["sweep", "follow", "import", "register"];
 
 // A fetch is some member's always. With no act behind it, it is that member's own call. Signed in anywhere, it is that
 // too, or a run's, which the system records in a call of its own; a sweep, something followed, an import or a
@@ -446,9 +482,16 @@ function soundFetch({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch
   if (directedBy.directed === "none") return ownAct(ctx, onBehalfOf);
   if ("varied" in directedBy && !(directedBy.kind === "run" && soundVariation(directedBy.varied))) return false;
   if (signedInAs === null) return true;
-  if (directedBy.kind === "sweep" || directedBy.kind === "follow" || directedBy.kind === "register") return false;
+  if (UNSIGNED.includes(directedBy.kind)) return false;
   return ownAct(ctx, onBehalfOf) || (directedBy.kind === "run" && ctx.class === "scheduler");
 }
+
+// canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
+export const isCopyStated = ({ copy, takenAt, left }: CopyStated): boolean =>
+  parseInstant(takenAt).ok &&
+  left.every(({ count }) => Number.isSafeInteger(count) && count > 0) &&
+  new Set(left.map(({ what }) => what)).size === left.length &&
+  (copy !== "as_sent" || left.length === 0);
 
 /** Whether the giver stated, or the receipt given for an unnamed sender, is the handle of the member who brought the
  *  material in. */
@@ -466,17 +509,22 @@ export function capturerStatedAsSource(observed: Observation, caller: Actor): bo
 export function observationSound(observed: Observation, ctx: CallContext): boolean {
   const locator = "locator" in observed ? observed.locator : null;
   if (locator !== null && locator.locator === "address" && !soundAddress(locator.address)) return false;
-  const isUnfetchedPart = observed.route === "register_part" && observed.fetch === null;
-  if ("fetch" in observed && !isUnfetchedPart && !soundFetch(observed.fetch, ctx)) return false;
+  if ("fetch" in observed && observed.fetch !== null && !soundFetch(observed.fetch, ctx)) return false;
   switch (observed.route) {
     case "direct":
       return soundAddress(observed.servedBy) && observed.otherOrigins.every(soundAddress);
     case "archive":
       return soundAddress(observed.archive);
-    case "own_browser":
-      return ctx.class === "interface" && ctx.session !== null;
+    case "own_browser": {
+      const { unprotected, copy } = observed.source;
+      return (
+        isMembersOwn(ctx) &&
+        unprotected === isOverHttp(observed.locator.address) &&
+        (copy === null || isCopyStated(copy))
+      );
+    }
     case "imported":
-      return named(observed.publisher);
+      return named(observed.publisher) && (observed.fetch !== null || isMembersOwn(ctx) || ctx.class === "scheduler");
     case "register_part":
       return (
         parseInstant(observed.fileAt).ok &&
@@ -484,7 +532,7 @@ export function observationSound(observed: Observation, ctx: CallContext): boole
         (observed.servedBy === null || soundAddress(observed.servedBy)) &&
         (observed.fetch !== null) === (observed.fromDocument === null) &&
         (observed.inside === null || named(observed.inside)) &&
-        ((ctx.class === "interface" && ctx.session !== null) || ctx.class === "scheduler")
+        (isMembersOwn(ctx) || ctx.class === "scheduler")
       );
     case "unpacked":
       return named(observed.innerPath);

@@ -12,12 +12,20 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { ContentAuthority, CutUnauthored, FetchSeen, Hop, Provenance, ReceiptCut } from "../contract.ts";
+import type {
+  ContentAuthority,
+  CutUnauthored,
+  FetchSeen,
+  Hop,
+  Provenance,
+  ReceiptCut,
+  ReceivedSource,
+} from "../contract.ts";
 import { isCutBack } from "./address.ts";
 import { hostOf } from "./chain.ts";
 import { Kernel, must, runIn } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { text } from "./rows.ts";
+import { browserWhole, text } from "./rows.ts";
 import { DIRECTIONS, RECEIPTS } from "./tables.ts";
 
 const json = (value: unknown): string => canonicalJson(value as JsonValue);
@@ -74,8 +82,12 @@ function shortened(row: Row, address: string, kept: string): Row {
     };
   });
   const authority = JSON.parse(text(row, "authority")) as ContentAuthority;
+  // That a member's browser fetched it over http is said by the longer address alone in a row written before that was
+  // asked, and the shorter one may be of another scheme.
+  const source = row.source === null ? null : (JSON.parse(text(row, "source")) as ReceivedSource);
   return {
     ...held,
+    source: source?.source === "own_browser" ? json(browserWhole(source, hopsOf(row))) : (row.source ?? null),
     hops: json(hops),
     fetch: fetch === null ? null : json({ ...fetch, retrievedFrom: kept }),
     authority: json(

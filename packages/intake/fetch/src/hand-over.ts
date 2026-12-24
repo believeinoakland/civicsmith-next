@@ -1,6 +1,7 @@
 // A fetch a member begins in their own browser: its one-time ticket, and what the hand-over of its bytes states.
 import { type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { CopyStated } from "@civicsmith/kernel-provenance";
 import { type Actor, joinTransaction, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AddressCode,
@@ -10,11 +11,12 @@ import type {
   HandOverAbsent,
   HandOverMeans,
   HandOverTicket,
+  OwnBrowserAddress,
   OwnBrowserCost,
   OwnHost,
   PublicAddress,
 } from "../contract.ts";
-import { heldOwn, hostOf, readPublicAddress } from "./address.ts";
+import { heldOwn, hostOf, isUnprotected, readPublicAddress } from "./address.ts";
 import { keepBrowserOf } from "./browsers.ts";
 import { accept, refuse } from "./outcome.ts";
 import { FetchState, runIn } from "./state.ts";
@@ -29,7 +31,16 @@ export const OWN_BROWSER_COSTS: readonly OwnBrowserCost[] = Object.freeze([
   "record_names_you",
 ]);
 
-type Begun = { readonly ticket: HandOverTicket; readonly address: PublicAddress; readonly until: Instant };
+type Begun = OwnBrowserAddress & { readonly ticket: HandOverTicket; readonly until: Instant };
+
+/** The address as a member's own browser would be sent to it, in the scheme it is given in. */
+// canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+export function judgeOwnBrowser(state: FetchState, given: unknown): Outcome<OwnBrowserAddress, AddressCode | OwnHost> {
+  const address = readPublicAddress(given);
+  if (!address.ok) return address;
+  if (heldOwn(state, hostOf(address.value))) return refuse("own_host");
+  return accept({ address: address.value, unprotected: isUnprotected(address.value) });
+}
 
 // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
 export function beginOwnBrowser(
@@ -38,9 +49,8 @@ export function beginOwnBrowser(
   given: string,
   costsShown: readonly OwnBrowserCost[],
 ): Outcome<Begun, AddressCode | OwnHost | CostsUnshown> {
-  const address = readPublicAddress(given);
-  if (!address.ok) return address;
-  if (heldOwn(state, hostOf(address.value))) return refuse("own_host");
+  const judged = judgeOwnBrowser(state, given);
+  if (!judged.ok) return judged;
   if (!OWN_BROWSER_COSTS.every((cost) => costsShown.includes(cost))) return refuse("costs_unshown");
   const ticket = `hand-over-${state.drawn(24)}`;
   const now = state.now();
@@ -49,13 +59,13 @@ export function beginOwnBrowser(
     runIn(tx, sql`DELETE FROM ${HAND_OVER} WHERE until_ms <= ${now}`);
     runIn(
       tx,
-      sql`INSERT INTO ${HAND_OVER} (ticket, address, member, began, until_ms) VALUES (${sha256(ticket)}, ${address.value}, ${ctx.caller}, ${state.instant()}, ${until})`,
+      sql`INSERT INTO ${HAND_OVER} (ticket, address, member, began, until_ms) VALUES (${sha256(ticket)}, ${judged.value.address}, ${ctx.caller}, ${state.instant()}, ${until})`,
     );
   });
   keepBrowserOf(state, ctx);
   return accept({
+    ...judged.value,
     ticket: ticket as HandOverTicket,
-    address: address.value,
     until: instantAt(until, "millisecond"),
   });
 }
@@ -69,6 +79,7 @@ export function takeHandOver(
   ticket: unknown,
   means: HandOverMeans,
   signedInAs: HandOver["signedInAs"],
+  copy: CopyStated | null = null,
 ): Outcome<HandOver, HandOverAbsent> {
   const state = FetchState.of(fetching);
   if (typeof ticket !== "string" || ctx.class !== "interface" || ctx.session === null)
@@ -78,11 +89,14 @@ export function takeHandOver(
     sql`DELETE FROM ${HAND_OVER} WHERE ticket = ${sha256(ticket)} AND member = ${ctx.caller} AND until_ms > ${state.now()} RETURNING *`,
   );
   if (row === undefined) return refuse("hand_over_absent");
+  const address = String(row.address) as PublicAddress;
   return accept({
-    address: String(row.address) as PublicAddress,
+    address,
     member: String(row.member) as Actor,
     began: String(row.began) as Instant,
     means,
     signedInAs,
+    unprotected: isUnprotected(address),
+    copy,
   });
 }

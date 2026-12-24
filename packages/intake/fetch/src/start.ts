@@ -18,7 +18,7 @@ import { hostName } from "./address.ts";
 import { attestConsumer, requestArchiveSaveRun, requestTimestampRun } from "./attest.ts";
 import { keepBrowserOf } from "./browsers.ts";
 import * as D from "./declare.ts";
-import { beginOwnBrowser } from "./hand-over.ts";
+import { beginOwnBrowser, judgeOwnBrowser } from "./hand-over.ts";
 import { ARCHIVE } from "./memento.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { hostPacesRun, setAppetite, stateAppetite } from "./pace.ts";
@@ -94,6 +94,7 @@ export function startFetch(
     provide(D.mendSourceSignIns, async (ctx, secrets) =>
       ownSession(state, ctx) ? mend(state, ctx, secrets) : refuse("not_a_session"),
     ),
+    provide(D.judgeOwnBrowserAddress, async (_ctx, { address }) => judgeOwnBrowser(state, address)),
     provide(D.beginOwnBrowserFetch, async (ctx, { address, costsShown }) =>
       ownSession(state, ctx) ? beginOwnBrowser(state, ctx, address, costsShown) : refuse("not_a_session"),
     ),

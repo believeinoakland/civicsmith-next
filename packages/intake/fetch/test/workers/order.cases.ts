@@ -73,13 +73,13 @@ export const Cases = casesObject({
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
   "nothing is asked of a source where only a reading is made for a member who is away": async (state) => {
     const w = await begun(state);
-    for (const kind of ["request", "run", "sweep", "follow"] as const) stand(w, kind, "ACT-1", "ann");
+    for (const kind of ["request", "run", "sweep", "follow", "import"] as const) stand(w, kind, "ACT-1", "ann");
     const away = await w.as("away");
     keepBrowser(w.fetching, away);
     await refused(w, "scheduler", under("sweep", "ACT-1"), "browser_unread");
     keepBrowser(w.fetching, await w.as("ann"));
     await refused(w, "away", named(), "fetch_not_callers");
-    for (const kind of ["request", "run", "sweep", "follow"] as const)
+    for (const kind of ["request", "run", "sweep", "follow", "import"] as const)
       await refused(w, "away", under(kind, "ACT-1"), "fetch_not_callers");
     refusedWith(await archiveRows(w.fetching, away, under("sweep", "ACT-1"), at(START)), "fetch_not_callers");
     assert.deepEqual(w.net.sent, []);
@@ -186,6 +186,24 @@ export const Cases = casesObject({
         "unattended_gate_registered",
       );
     },
+
+  // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
+  // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+  "a pause stops the watch on an imported case's docket, and not the bringing in a member asked for": async (state) => {
+    const w = await begun(state);
+    keepBrowser(w.fetching, await w.as("ann"));
+    stand(w, "import", "IMP-watch", "ann");
+    stand(w, "import", "IMP-case", "ann", "https://", { finishes: true });
+    w.here.gate = false;
+    await refused(w, "scheduler", under("import", "IMP-watch"), "unattended_paused");
+    assert.deepEqual((await presented(w, "scheduler", under("import", "IMP-case"))).directedBy, {
+      directed: "act",
+      kind: "import",
+      act: "IMP-case",
+    });
+    w.here.gate = true;
+    assert.equal((await presented(w, "scheduler", under("import", "IMP-watch"))).member, "ann");
+  },
 
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
   "a fetch for a member who has left is refused, whoever calls": async (state) => {

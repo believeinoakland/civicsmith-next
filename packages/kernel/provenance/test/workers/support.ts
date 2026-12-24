@@ -4,10 +4,12 @@
 // its register row and its receipt in one transaction.
 import assert from "node:assert/strict";
 import {
+  canonicalJson,
   declareIdKind,
   type Heading,
   type Id,
   type IdKind,
+  type Instant,
   type ObjectTypeName,
   type Outcome,
   type Sha256Hex,
@@ -44,10 +46,12 @@ import {
 import {
   type Attribution,
   append,
+  askHold,
   bindEveryScope,
   bindPackage,
   type Clock,
   type EveryScopeStores,
+  expunge,
   type HoldCheck,
   openStore,
   type PackageDeclaration,
@@ -56,16 +60,20 @@ import {
   parsePackageName,
   parseStoreName,
   type Row,
+  read,
   registerHoldCheck,
   type Store,
+  sql,
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
 import {
   type EvidenceClass,
   type Fetch,
+  type FetchedInOwnBrowser,
   homesOf,
   type Observation,
+  type OwnBrowser,
   type Part,
   PROVENANCE_PACKAGE,
   type Provenance,
@@ -361,6 +369,21 @@ export const fetchOf = (retrievedFrom: string, facts: Partial<Fetch> = {}): Fetc
   ...facts,
 });
 
+/** What Ann saved from her own browser at the address, which said nothing of the copy, with the facts given in place. */
+export const fromBrowser = (address: string, facts: Partial<OwnBrowser> = {}): FetchedInOwnBrowser => ({
+  route: "own_browser",
+  locator: { locator: "address", address },
+  source: {
+    source: "own_browser",
+    began: "2026-12-21T09:12:00.000Z" as Instant,
+    means: "saved_file",
+    signedInAs: "member",
+    unprotected: address.startsWith("http:"),
+    copy: null,
+    ...facts,
+  },
+});
+
 /** Material a member uploaded, held in hand, as the giver stated handed it over. */
 export const uploaded = (giver = "Dana Ortiz, city clerk"): Observation => ({
   route: "upload",
@@ -453,6 +476,30 @@ export function receive(
 }
 
 export const digest = (text: string): Sha256Hex => sha256(text);
+
+/** Puts the rows of the receipts given back as they stood before a fetch in a member's own browser said whether its
+ *  connection was unprotected and what the browser stated of the copy, which no item of the contract writes any more. */
+export async function recordedBefore(w: World, ...receipts: readonly Receipt[]): Promise<void> {
+  const table = PROVENANCE_PACKAGE.tables.find((one) => one.name === "receipts");
+  if (table === undefined) throw new Error("provenance declares no table receipts");
+  for (const { capture, document } of receipts) {
+    const [row, ...others] = value(
+      read(w.provenanceStore, sql`SELECT * FROM ${table} WHERE capture = ${capture} AND document = ${document}`),
+    );
+    if (row === undefined || others.length > 0) throw new Error("one receipt is held of each capture given");
+    const { write_order: _, ...held } = row;
+    const { unprotected, copy, ...before } = JSON.parse(String(row.source));
+    if (unprotected === undefined || copy === undefined) throw new Error("the receipt is of a member's own browser");
+    value(
+      await askHold(w.provenanceStore, { form: "whole" }, (hold) =>
+        transact(w.provenanceStore, attribution(), (tx) => {
+          value(expunge(tx, table, { seq: row.seq ?? null }, { ground: "confidential" }, actor("ann"), hold));
+          return append(tx, table, { ...held, source: canonicalJson(before) });
+        }),
+      ),
+    );
+  }
+}
 
 /** Simulates a damaged row of one of provenance's tables, as no item of its contract writes it: appended through
  *  provenance's own store handle to the table its declaration names. */

@@ -35,7 +35,7 @@ import {
 
 const PAGE = "https://clerk.example.gov/minutes.pdf";
 const HOST = "clerk.example.gov";
-const KINDS: readonly DirectingActKind[] = ["request", "sweep", "follow", "run"];
+const KINDS: readonly DirectingActKind[] = ["request", "sweep", "follow", "run", "import", "register"];
 const WITHHELD = { directed: "withheld", under: null };
 const UNDER_INTENT = { directed: "withheld", under: "standing_intent" };
 const withheld = (kind: DirectingActKind) => (kind === "sweep" ? UNDER_INTENT : WITHHELD);
@@ -140,7 +140,7 @@ export const Cases = casesObject({
       (kind) =>
         capture(w, digest(`by a ${kind}`), direct(PAGE, HOST, { directedBy: actOf(kind) })).receipt.fetch?.directedBy,
     );
-    assert.deepEqual(shown, [WITHHELD, actOf("sweep"), WITHHELD, WITHHELD]);
+    assert.deepEqual(shown, [WITHHELD, actOf("sweep"), WITHHELD, WITHHELD, WITHHELD, WITHHELD]);
   },
 
   // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
@@ -342,7 +342,8 @@ export const Cases = casesObject({
 
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-  "a fetch signed in is the member's own act or a run's that the system records: no one else's, no sweep's or follow's":
+  // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
+  "a fetch signed in is the member's own act or a run's that the system records: no one else's, and none a sweep, a follow, an import or a register directed":
     async (s) => {
       const w = await world(s);
       const held = capture(w, digest("minutes"));
@@ -355,7 +356,7 @@ export const Cases = casesObject({
             refusedWith(record(ctx, actOf(kind)), "observation_malformed", `${kind}: ${ctx.caller}`);
           }
         }
-        for (const kind of ["sweep", "follow"] as const) {
+        for (const kind of ["sweep", "follow", "import", "register"] as const) {
           refusedWith(record(ann, actOf(kind)), "observation_malformed", kind);
         }
         for (const kind of ["request", "run"] as const) {
