@@ -835,28 +835,28 @@ export async function raiseNotice(db, { package: pkg, subject, kind, detail, pac
   return { raised: targets, source };
 }
 
+// D1 binds 100 values to a statement, and a change of many notices binds two more beside their ids, so the ids go in
+// several statements of one batch.
+const IDS_BOUND = 90;
+const inParts = (ids) => Array.from({ length: Math.ceil(ids.length / IDS_BOUND) }, (_, i) => ids.slice(i * IDS_BOUND, (i + 1) * IDS_BOUND));
+
 // A builder takes its package's open notices, all of them, and gets them with their diffs.
 export async function takeNotices(db, { package: pkg }, who) {
   const open = await notices(db, { package: pkg });
   if (!open.length) return [];
   const at = now(), by = who.by || who.role;
-  await db.prepare(`UPDATE notice SET state = 'taken', taken_by = ?, taken_at = ? WHERE state = 'open' AND id IN (${open.map(() => "?").join(",")})`)
-    .bind(by, at, ...open.map((n) => n.id)).run();
+  await db.batch(inParts(open.map((n) => n.id)).map((part) =>
+    db.prepare(`UPDATE notice SET state = 'taken', taken_by = ?, taken_at = ? WHERE state = 'open' AND id IN (${part.map(() => "?").join(",")})`).bind(by, at, ...part)));
   return open.map((n) => ({ ...n, state: "taken", taken_by: by, taken_at: at }));
 }
 
-// Closes notices, naming the pull request that did the work. D1 binds 100 values to a statement, two of which are the
-// pull request and the time, so many ids go in several statements of one batch, which close all of them or none.
-const IDS_BOUND = 90;
+// Closes notices, naming the pull request that did the work: all of them or none.
 export async function doneNotices(db, { ids, by }) {
   if (!Array.isArray(ids) || !ids.length) throw new CanonError("name the notices to close (ids)");
   if (!by || !String(by).trim()) throw new CanonError("name the pull request that closed them (by)");
-  const pr = String(by).trim(), at = now(), stmts = [];
-  for (let i = 0; i < ids.length; i += IDS_BOUND) {
-    const part = ids.slice(i, i + IDS_BOUND);
-    stmts.push(db.prepare(`UPDATE notice SET state = 'done', pr = ?, done_at = ? WHERE state != 'done' AND id IN (${part.map(() => "?").join(",")})`)
-      .bind(pr, at, ...part));
-  }
+  const pr = String(by).trim(), at = now();
+  const stmts = inParts(ids).map((part) =>
+    db.prepare(`UPDATE notice SET state = 'done', pr = ?, done_at = ? WHERE state != 'done' AND id IN (${part.map(() => "?").join(",")})`).bind(pr, at, ...part));
   const done = (await db.batch(stmts)).reduce((n, r) => n + r.meta.changes, 0);
   if (!done) throw new CanonError(`no open or taken notice among ${ids.join(", ")}`);
   return { done };
@@ -864,17 +864,13 @@ export async function doneNotices(db, { ids, by }) {
 
 // ---------- after a merge (item 184; docs/engineering/NOTICES-DESIGN.md, part 2) ----------
 
-// The package's path, `tier/name`, from its entry's title, to qualify a contract item's name.
-const packagePath = (title, key) => /^`([^`]+)`/.exec(title || "")?.[1] ?? key;
-
 // The notices a merge to main missed, raised by CI once it has synced the merge's citations and uses. The
 // merge is never halted (item 191). `cited`: each entry a package newly cites, with its sites; for each that
 // changed in substance after `departed_at` (when the branch left main), a requirement notice on the citing
-// package, its sources the changes since then. `contract`: each contract item the merge removed or changed;
-// a contract notice on each package that uses it. Only packages with code get them, one open notice per
-// package and subject; a change or merge a notice on the same package and subject already lists is skipped,
-// so a rerun raises nothing new.
-export async function merged(db, { source, departed_at: departed, cited = [], contract = [] }) {
+// package, its sources the changes since then. Only packages with code get them, one open notice per
+// package and subject; a change a notice on the same package and subject already lists is skipped, so a rerun
+// raises nothing new. Contract notices are the command's, which reads who must act (`cli/stated.mjs`).
+export async function merged(db, { source, departed_at: departed, cited = [] }) {
   if (!source || !String(source).trim()) throw new CanonError("name the merge (source)");
   if (!departed || Number.isNaN(Date.parse(departed))) throw new CanonError("give the time the branch left main (departed_at)");
   const since = new Date(departed).toISOString();
@@ -898,20 +894,6 @@ export async function merged(db, { source, departed_at: departed, cited = [], co
     const detail = `Newly cited by ${source}${where ? ` at ${where}` : ""}; the entry changed after the branch left main (${since}).`;
     changes.forEach((id, i) => stmts.push(noticeUpsert(db, { package: c.package, kind: "requirement", subject: c.key, detail: i ? "" : detail }, id, at)));
     out.push({ package: c.package, kind: "requirement", subject: c.key, changes });
-  }
-  for (const x of contract) {
-    const provider = await getEntry(db, x.provider || "");
-    if (!provider || !x.item) continue;
-    const subject = `${packagePath(provider.title, provider.key)}.${x.item}`;
-    const users = await all(db, "SELECT DISTINCT package FROM uses WHERE provider = ? AND (item = ? OR item = '*') AND package != ? ORDER BY package",
-      x.provider, x.item, x.provider);
-    const detail = [`In the contract of ${provider.title}, ${x.change} by ${source}.`,
-      x.before ? `Before:\n${x.before}` : "", x.after ? `After:\n${x.after}` : ""].filter(Boolean).join("\n");
-    for (const { package: pkg } of users) {
-      if (!live.has(pkg) || !(await isPackage(pkg)) || (await listed(pkg, subject)).has(source)) continue;
-      stmts.push(noticeUpsert(db, { package: pkg, kind: "contract", subject, detail, sender: x.provider }, source, at));
-      out.push({ package: pkg, kind: "contract", subject });
-    }
   }
   if (stmts.length) await db.batch(stmts);
   return { raised: out };
