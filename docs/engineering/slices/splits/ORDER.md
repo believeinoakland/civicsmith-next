@@ -42,6 +42,8 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 - **Not counted:** what a blind check sends back; a piece split again (3 jobs or so); the canon's entries for 42 new packages and their keys, which the architecture role folds before a family lands; what the designs ask of `money`, `obligations`, `steps` and `guides`; and the six slices never built that stand under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`.
 - **The likeliest to be compacted,** in this order: `registers` (even after `register-files` is out: 230 KB of source to write), `action` (225 KB, contract about 94), `follow-readings` (275), `understanding` (195), `case-checks` (190). Then the moved ones that must be read and divided: `gathering` (345), `interpretation` (304), `capture` (300). The largest built singly without compaction had 350 KB, with contracts of 33 and 93.
 
+**Canon entries.** The 29 names of wave 1 have theirs since 24 December (item 529); each implements what its old package does until the keys are divided. When a family lands, its old package's own entry is reworded and the keys divided, and with them, where they name it: `ybn987`, `ywmjnp`, `py1ncz`, `xr1qja`, `xcrk91`, `kp42a9`, `prhh8k`, `q74d9r`, `rrmfw0`, `n86pp6`, `fzfabr`, and the `see` links of `s614wy` and `cn8n77`.
+
 ## The held pull requests: a proposal
 
 None of the eleven merges as it stands. The five large ones aren't a compacted builder's, so 528 (3) doesn't throw them away. What it forbids is landing them whole; what 525 forbids is landing them with a fault.
