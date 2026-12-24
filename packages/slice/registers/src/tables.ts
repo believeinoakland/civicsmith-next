@@ -82,6 +82,20 @@ export const PLAN = table(
   ]),
 );
 
+/** Each plan whose count was begun, by the digest of its filter as filters are compared: the log of looks names the plan
+ *  for good, which is itself kept a week, and an address asked for it can hold what the filter says. */
+export const COUNTED = table(
+  "counted",
+  "mutable",
+  ["plan"],
+  null,
+  "exported",
+  created((t) => [
+    sql`CREATE TABLE ${t} (plan TEXT PRIMARY KEY, filter_digest TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_filter ON ${t} (filter_digest)`,
+  ]),
+);
+
 /** The shape of a reading, and of a count. `described` is the register as it was when it began, by which it goes to its
  *  end. `doing` is written last of what each step does. `held_by` is why `intake/fetch` did not ask the source, while a
  *  reading waits for that. */
@@ -378,6 +392,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   KNOWN,
   IMPORT,
   PLAN,
+  COUNTED,
   READING,
   FILE,
   COUNTING,

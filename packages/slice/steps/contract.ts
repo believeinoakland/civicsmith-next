@@ -642,8 +642,9 @@ export type StepLookId = Branded<string, "StepLookId">;
  *  call may see. The earlier look stays as it was. A look a run made for the step is here too (`recordRunLook`), its
  *  note `null`.
  *
- *  Once the log has the look the step keeps no copy of it: it is answered as the log answers it to the call, its words
- *  `null` where they were expunged there, and is left out where the log withholds it. */
+ *  Once the log has the look the step keeps no copy of it: it is answered as the log answers it to the call, and is left
+ *  out where the log withholds it. Its words, or an address, read `null` there once they are gone for good, and, with
+ *  `withheld`, only while the document they were taken from is out of use: such a one is never said to be expunged. */
 // canon:txwjk4 — Data a step looked for and found later is brought to the step and its questions, and the earlier look stays
 // canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
 // canon:e67qcz — Absence is recorded

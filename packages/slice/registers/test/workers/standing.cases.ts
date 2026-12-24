@@ -25,6 +25,7 @@ import {
   actor,
   brought,
   cellsOf,
+  DAY,
   everyRow,
   FILE_AT,
   filed,
@@ -270,6 +271,12 @@ export const Cases = casesObject({
     w.here.listed[0] = listing({ rowsFor });
     serve_(w, filed(THREE[0] as never), '"77"', "https://filings.example.gov/of/7755");
     const numbered = { identifiers: [{ is: "filer", space: "person", value: "7755" } as const] };
+    // A count whose source answers no more is logged with the address it asked, which says the number.
+    const unread = await plan(w, { project: TIPS, filter: numbered, by: "count" });
+    const page = w.pages.get("https://filings.example.gov/of/7755") ?? assert.fail("nothing is served there");
+    w.pages.delete("https://filings.example.gov/of/7755");
+    await w.pass(3 * HOUR);
+    w.pages.set("https://filings.example.gov/of/7755", page);
     const one = await plan(w, { project: TIPS, filter: numbered, by: "count" });
     // What a plan counts is its maker's, and is in nothing that travels.
     const travels = () =>
@@ -306,12 +313,23 @@ export const Cases = casesObject({
       [...state.storage.sql.exec(`SELECT * FROM "${w.table("counting")}" WHERE filter LIKE '%harbor%'`)],
       [],
     );
+    // What was asked stands in the log under the count and the import, and goes with the import, the plan gone by then.
+    const logged = () =>
+      state.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%slice_looks%'")
+        .toArray()
+        .map(({ name }) => JSON.stringify(state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()))
+        .join();
+    await w.pass(WEEK + 2 * DAY);
+    assert.deepEqual([...state.storage.sql.exec(`SELECT * FROM "${w.table("plan")}"`)], []);
+    assert.ok(logged().includes(unread.plan) && logged().includes("7755"));
     await w.done("ann", expungeRegisterWords, {
       of: { import: byNumber.import },
       ground: { ground: "unlawful_to_hold" },
       reason: "It names a source.",
     });
     assert.ok(!travels().includes("7755"));
+    assert.ok(logged().includes(unread.plan) && !logged().includes("7755"));
     assert.deepEqual([...state.storage.sql.exec(`SELECT * FROM "${w.table("counting_file")}"`)], []);
   },
 

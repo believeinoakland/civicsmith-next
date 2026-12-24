@@ -1125,7 +1125,8 @@ export const expungeWords: Op<
  *  again it does nothing. While a hold stands, or it cannot be told, the confidential ground is refused. It tells no
  *  one: `wordsExpungedUnderHold` has no word of it, since the package whose act it is tells of that act. The composition
  *  root gives it to capture for its documents (`registerDocumentForgetter`), where a refusal is thrown; `slice/registers`
- *  calls it as an import is expunged. Internal: it applies no sight and judges no caller. It works only when the
+ *  calls it as an import is expunged, and with it each plan whose count asked by the same filter, a plan being an act
+ *  under `register` that is no bundle, so that the hold is asked of the whole store. Internal: it applies no sight and judges no caller. It works only when the
  *  caller's transaction is open in the corpus scope: passing any other is a defect and throws. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
