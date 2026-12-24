@@ -1,17 +1,22 @@
 // Administrators: the addition every existing administrator endorses, the operator's proposal, the removal a majority
-// of all administrators votes, and stepping down.
-import type { Outcome } from "@civicsmith/kernel-grammar";
+// of all administrators votes, and stepping down; and the ballots on both that are open.
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AdditionStanding,
+  AdministratorBallot,
+  AdministratorBallotsReader,
+  AuthorityRoot,
+  Cover,
   InvitationMade,
   InviteeCandidate,
   MemberCandidate,
   RemovalStanding,
 } from "../contract.ts";
 import * as args from "./args.ts";
-import { type Authority, exec } from "./authority.ts";
+import { Authority, exec } from "./authority.ts";
+import { oldestFirst, tallyOf } from "./ballots.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { INVITATION_DAYS, issueInvitation, recordEvent } from "./members.ts";
@@ -109,9 +114,52 @@ function judgeCandidate(auth: Authority, candidate: Candidate) {
 const openVotes = (auth: Authority, target: string) => {
   const current = new Set<string>(auth.administrators());
   return auth
-    .rows(sql`SELECT voter, reason FROM ${REMOVAL_VOTES} WHERE target = ${target} AND open = 1 ORDER BY at, seq`)
+    .rows(sql`SELECT voter, reason, at FROM ${REMOVAL_VOTES} WHERE target = ${target} AND open = 1 ORDER BY at, seq`)
     .filter((vote) => current.has(String(vote.voter)));
 };
+
+/** How many administrators must vote to remove one, of as many as there are. */
+// canon:6gpj97 — Removing an administrator takes a majority of all administrators
+const removalNeeds = (auth: Authority): number => Math.floor(auth.administrators().length / 2) + 1;
+
+/** Every open ballot on who administers, the oldest first. */
+function openBallots(auth: Authority): readonly AdministratorBallot[] {
+  const administrators = auth.administrators();
+  const proposed = auth
+    .rows(sql`SELECT * FROM ${ADDITIONS} WHERE state = 'open' ORDER BY made_at, addition`)
+    .filter((row) => row.member === null || auth.member(String(row.member))?.active === true)
+    .map(
+      (row): AdministratorBallot => ({
+        kind: "administrator_proposed",
+        candidate: row.member === null ? { cover: row.cover as Cover } : { member: row.member as Actor },
+        by: row.proposed_by as Actor,
+        at: row.made_at as Instant,
+        tally: tallyOf(administrators, endorsersOf(auth, String(row.addition)), administrators.length),
+      }),
+    );
+  const removals = administrators.flatMap((member): readonly AdministratorBallot[] => {
+    const votes = openVotes(auth, member);
+    const [first] = votes;
+    if (first === undefined) return [];
+    const eligible = administrators.filter((admin) => admin !== member);
+    const voters = votes.map((vote) => String(vote.voter));
+    return [
+      {
+        kind: "administrator_removal",
+        member,
+        by: first.voter as Actor,
+        at: first.at as Instant,
+        tally: tallyOf(eligible, voters, removalNeeds(auth)),
+      },
+    ];
+  });
+  return [...proposed, ...removals].sort(oldestFirst);
+}
+
+export function administratorBallotsReader(root: AuthorityRoot): AdministratorBallotsReader {
+  const auth = Authority.of(root);
+  return (ctx) => (auth.administrator(ctx).ok ? openBallots(auth) : []);
+}
 
 /** Ends a member's part in the removal votes once they no longer administer: the votes against them, and theirs. */
 const closeVotes = (tx: Transaction, member: string) =>
@@ -160,16 +208,20 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
       if (!target.administrator) return refuse("not_administrator");
       const voter = admin.value.member.member;
       if (voter === member) return refuse("target_cannot_vote");
-      if (openVotes(auth, member).some((vote) => vote.voter === voter)) return refuse("already_voted");
+      const needed = removalNeeds(auth);
+      const cast = openVotes(auth, member);
+      const hasVoted = cast.some((vote) => vote.voter === voter);
+      // Voting again carries a removal that has its majority already, as when an administrator who had not voted left.
+      if (hasVoted && cast.length < needed) return refuse("already_voted");
       return auth.write(voter, (tx): Outcome<RemovalStanding, never> => {
-        exec(
-          tx,
-          sql`INSERT INTO ${REMOVAL_VOTES} (vote, target, voter, reason, at, open, seq) VALUES (${auth.entry()}, ${member},
+        if (!hasVoted)
+          exec(
+            tx,
+            sql`INSERT INTO ${REMOVAL_VOTES} (vote, target, voter, reason, at, open, seq) VALUES (${auth.entry()}, ${member},
             ${voter}, ${reason}, ${auth.now()}, 1,
             (SELECT coalesce(max(seq), 0) + 1 FROM ${REMOVAL_VOTES}))`,
-        );
+          );
         const votes = openVotes(auth, member);
-        const needed = Math.floor(auth.administrators().length / 2) + 1;
         if (votes.length < needed) return accept({ votes: votes.length, needed, removed: false });
         exec(tx, sql`UPDATE ${MEMBERS} SET administrator = 0 WHERE member = ${member}`);
         closeVotes(tx, member);
@@ -177,6 +229,10 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
         recordEvent(auth, tx, member, "administrator_removed", voter, reasonHeld(votes, reason), deciders);
         return accept({ votes: votes.length, needed, removed: true });
       });
+    }) ??
+    provide(pkg, H.administratorBallots, args.noArgs, (ctx) => {
+      const admin = auth.administrator(ctx);
+      return admin.ok ? accept(openBallots(auth)) : admin;
     }) ??
     // canon:2yqzb2 — Only the last administrator may not step down
     provide(pkg, H.stepDown, args.noArgs, (ctx) => {

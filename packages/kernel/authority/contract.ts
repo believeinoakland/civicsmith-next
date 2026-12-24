@@ -12,6 +12,11 @@
 // be expunged by `expungeWords`, which leaves the act, who did it and when. Beside the words an answer gives `words`: their
 // name while they are held, by which they are expunged; `"expunged"` once they were, and the words then read `null`; and
 // `null` where the entry was written with none.
+//
+// Rule: what waits. A reader of what waits answers for the caller of a call, synchronously, from the record as it stands
+// at every call, and its answer is never kept. Only a member's own signed-in session is answered: any other caller (an
+// assistant, the scheduler's and the operator's classes, a member away) is given an empty list, for nothing waits for
+// them. It is taken with authority's hold, for the package that makes each member's feed.
 
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type {
@@ -48,8 +53,10 @@ import type {
   Randomness,
 } from "@civicsmith/kernel-store";
 import { ACCESS_ITEMS as ACCESS_ITEMSImpl, registerAccessItems as registerAccessItemsImpl } from "./src/access.ts";
+import { administratorBallotsReader as administratorBallotsReaderImpl } from "./src/administrators.ts";
 import { authorityWordsExpungedUnderHold as authorityWordsExpungedUnderHoldImpl } from "./src/expunge.ts";
 import {
+  administratorBallots as administratorBallotsImpl,
   agreeOwner as agreeOwnerImpl,
   answerRequest as answerRequestImpl,
   askToLeave as askToLeaveImpl,
@@ -109,6 +116,12 @@ import {
   withdrawWebsiteKey as withdrawWebsiteKeyImpl,
 } from "./src/handles.ts";
 import { registerStakeWatcher as registerStakeWatcherImpl, stakeReader as stakeReaderImpl } from "./src/marks.ts";
+import { unconfirmedExpertiseReader as unconfirmedExpertiseReaderImpl } from "./src/members.ts";
+import {
+  ownerlessProjectsReader as ownerlessProjectsReaderImpl,
+  ownerRemovalBallotsReader as ownerRemovalBallotsReaderImpl,
+  requestsWaitingReader as requestsWaitingReaderImpl,
+} from "./src/participation.ts";
 import {
   registerConfidentialReader as registerConfidentialReaderImpl,
   registerPauseReader as registerPauseReaderImpl,
@@ -1130,6 +1143,26 @@ export const membersWithExpertise: Op<
   "look"
 > = membersWithExpertiseImpl;
 
+/** An expertise a member declared that no administrator ever confirmed: whose, the label as they wrote it, and when they
+ *  declared it. */
+// canon:87rkyy — Expertise is declared by the member and confirmed by an administrator
+export type ExpertiseUnconfirmed = {
+  readonly member: Actor;
+  readonly label: ExpertiseLabel;
+  readonly at: Instant;
+};
+
+/** Answers an administrator every expertise an active member declared that no administrator ever confirmed, their own
+ *  among them, the longest declared first; and any other member none. One whose confirmation was withdrawn is left out,
+ *  since an administrator has judged it: `memberFacts` gives its history (rule: what waits). */
+// canon:3praea — A member writes the label, an administrator the confirmation
+// canon:cr8wwr — Confirmation of expertise gates nothing
+export type UnconfirmedExpertiseReader = (ctx: CallContext) => readonly ExpertiseUnconfirmed[];
+
+/** Takes authority's hold, and returns the reader of the expertise nobody confirmed. */
+export const unconfirmedExpertiseReader: (root: AuthorityRoot) => UnconfirmedExpertiseReader =
+  unconfirmedExpertiseReaderImpl;
+
 /** The caller is neither the member nor an administrator. */
 export type NotYours = "not_yours";
 
@@ -1268,6 +1301,66 @@ export const stepDown: Op<
   ArgumentsMalformed | NotASession | NotAnAdministrator | LastAdministrator,
   "authored"
 > = stepDownImpl;
+
+/** How an open ballot stands, counted among those who may act on it as they stand now: who has acted and who is awaited,
+ *  each in order of handle; how many must have acted for it to carry; and how many may act at all. Fewer who may act than
+ *  are needed means that it cannot carry as things stand. Where as many have acted as are needed, it has not carried only
+ *  because somebody it waited for no longer takes part: everyone who may act is then awaited, and it carries once any one
+ *  of them does the same act, one who has acted already included. */
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+export type BallotTally = {
+  readonly acted: readonly Actor[];
+  readonly awaited: readonly Actor[];
+  readonly needed: number;
+  readonly eligible: number;
+};
+
+/** A candidate proposed as an administrator, whom not every administrator has endorsed: who proposed them, an
+ *  administrator or the operator, and when. `endorseAdministrator` acts on it. */
+// canon:xr00fe — A later administrator needs the endorsement of every existing one
+export type AdministratorProposed = {
+  readonly kind: "administrator_proposed";
+  readonly candidate: MemberCandidate | InviteeCandidate;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly tally: BallotTally;
+};
+
+/** A vote under way to remove an administrator, who is not among those who may act: whose vote is the first that
+ *  counts, and when it was cast. `voteAdministratorRemoval` acts on it. Of the voters' reasons it says nothing. */
+// canon:6gpj97 — Removing an administrator takes a majority of all administrators
+// canon:x2qz0s — With two administrators, removal is impossible
+export type AdministratorRemoval = {
+  readonly kind: "administrator_removal";
+  readonly member: Actor;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly tally: BallotTally;
+};
+
+/** An open ballot on who administers the team. */
+export type AdministratorBallot = AdministratorProposed | AdministratorRemoval;
+
+/** Takes nothing, and answers every open ballot on who administers the team, the oldest first, to every administrator
+ *  alike, whoever faces a removal included. A member proposed and since deactivated is left out until they are active
+ *  again, since nobody can endorse them meanwhile. Admitted to an administrator's session. */
+// canon:3k91tn — Members
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+export const administratorBallots: Op<
+  Record<never, never>,
+  readonly AdministratorBallot[],
+  NotASession | NotAnAdministrator,
+  "look"
+> = administratorBallotsImpl;
+
+/** Answers an administrator what `administratorBallots` does, and any other member none (rule: what waits). A ballot
+ *  waits for the caller where its tally's `awaited` names them. */
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+export type AdministratorBallotsReader = (ctx: CallContext) => readonly AdministratorBallot[];
+
+/** Takes authority's hold, and returns the reader of the open ballots on who administers the team. */
+export const administratorBallotsReader: (root: AuthorityRoot) => AdministratorBallotsReader =
+  administratorBallotsReaderImpl;
 
 // ---- the website key and the join link ----
 
@@ -1742,6 +1835,31 @@ export const voteOwnerRemoval: Op<
   "authored"
 > = voteOwnerRemovalImpl;
 
+/** A vote under way to remove an owner of a project: the project and its name; the owner, who is among those who may act
+ *  only where the project has exactly two; whose vote is the first that counts, and when it was cast. An owner who is
+ *  deactivated still counts, and is awaited, though they can't vote until they are active again. `voteOwnerRemoval` acts
+ *  on it. Of the voters' reasons it says nothing. */
+// canon:bwh1tx — Removing an owner takes a majority of all owners
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+export type OwnerRemovalBallot = {
+  readonly project: ProjectId;
+  readonly name: ProjectName;
+  readonly member: Actor;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly tally: BallotTally;
+};
+
+/** Answers the open votes to remove an owner, of each project the caller owns, the oldest first, to every owner alike,
+ *  whoever faces one included; and nobody else is told of them, an administrator neither (rule: what waits). A vote
+ *  waits for the caller where its tally's `awaited` names them. */
+// canon:bwh1tx — Removing an owner takes a majority of all owners
+export type OwnerRemovalBallotsReader = (ctx: CallContext) => readonly OwnerRemovalBallot[];
+
+/** Takes authority's hold, and returns the reader of the open votes to remove an owner. */
+export const ownerRemovalBallotsReader: (root: AuthorityRoot) => OwnerRemovalBallotsReader =
+  ownerRemovalBallotsReaderImpl;
+
 /** The caller is the project's last owner, and must transfer ownership first. */
 // canon:vykhy2 — The last owner may not leave
 export type LastOwner = "last_owner";
@@ -1782,6 +1900,26 @@ export const rescueProject: Op<
   | RescueBarred,
   "authored"
 > = rescueProjectImpl;
+
+/** A project none of whose owners is active, its name, and since when: the instant the last of them was deactivated. */
+export type OwnerlessProject = {
+  readonly project: ProjectId;
+  readonly name: ProjectName;
+  readonly since: Instant;
+};
+
+/** Answers the projects none of whose owners is active, in order of id: to a member those they have joined, and to an
+ *  administrator every one, a hidden one included, of which they may know the name and the owners. A member's own hidden
+ *  project is never among them, since nobody may rescue it. A closed project is, and nothing here says that it is closed.
+ *  For an administrator each is one that `rescueProject` may be made on (rule: what waits). */
+// canon:wpe044 — An administrator may add one owner when every owner is inactive
+// canon:vabm8t — The rescue needs every owner inactive, never just one
+// canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
+// canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
+export type OwnerlessProjectsReader = (ctx: CallContext) => readonly OwnerlessProject[];
+
+/** Takes authority's hold, and returns the reader of the projects with no active owner. */
+export const ownerlessProjectsReader: (root: AuthorityRoot) => OwnerlessProjectsReader = ownerlessProjectsReaderImpl;
 
 // ---- projects: requests to join ----
 
@@ -1855,6 +1993,24 @@ export const joinRequests: Op<
   ArgumentsMalformed | NotASession | ProjectAbsent | NotAParticipant,
   "look"
 > = joinRequestsImpl;
+
+/** An open request to join a project, as its owners are told of it: the project and its name, who asks, their comment
+ *  with its `words` (rule: words beside an act), and when they asked. */
+export type RequestWaiting = {
+  readonly project: ProjectId;
+  readonly name: ProjectName;
+} & Pick<JoinRequest, "member" | "comment" | "words" | "at">;
+
+/** Answers the open requests to join each project the caller owns, the oldest first, which `answerRequest` answers. An
+ *  administrator who owns none of them is given none, since they answer none: `joinRequests` shows them a project's. One
+ *  whose requester can't be invited any more, being deactivated or in the project already, is still open and is among
+ *  them (rule: what waits). */
+// canon:ekw4sp — An owner grants or declines a request; administrators answer none
+// canon:qq5bb0 — A grant is refused when the requester is inactive or already a participant
+export type RequestsWaitingReader = (ctx: CallContext) => readonly RequestWaiting[];
+
+/** Takes authority's hold, and returns the reader of the open requests that wait for the caller's answer. */
+export const requestsWaitingReader: (root: AuthorityRoot) => RequestsWaitingReader = requestsWaitingReaderImpl;
 
 // ---- projects: reads ----
 

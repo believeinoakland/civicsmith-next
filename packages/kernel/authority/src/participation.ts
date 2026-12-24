@@ -1,18 +1,28 @@
 // Participation in a project: invitation and joining, asking to leave and removal, ownership and its votes, the rescue,
-// and requests to join.
+// and requests to join; and what of these waits for the caller of a call.
 
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { OwnershipStanding } from "../contract.ts";
+import type {
+  AuthorityRoot,
+  OwnerlessProjectsReader,
+  OwnerRemovalBallot,
+  OwnerRemovalBallotsReader,
+  OwnershipStanding,
+  ProjectId,
+  ProjectName,
+  RequestsWaitingReader,
+} from "../contract.ts";
 import * as args from "./args.ts";
-import { type Authority, exec } from "./authority.ts";
+import { Authority, exec } from "./authority.ts";
+import { oldestFirst, tallyOf } from "./ballots.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { recordHistory, requestOf } from "./projects.ts";
 import { judged, ownersOf, participantRow, participantsOf, projectRow, seenBy, standingOf } from "./seen.ts";
-import { OWNER_VOTES, PARTICIPANTS, PROJECTS, REQUESTS } from "./tables.ts";
+import { MEMBERS, OWNER_VOTES, PARTICIPANTS, PROJECTS, REQUESTS } from "./tables.ts";
 import { reasonHeld } from "./words.ts";
 
 /** The votes on an ownership change cast by the project's owners as they stand: a vote by one whose ownership has
@@ -22,11 +32,26 @@ const votersOf = (auth: Authority, project: string, kind: "add" | "remove", targ
   const owners = new Set<string>(ownersOf(auth, project));
   return auth
     .rows(
-      sql`SELECT voter, reason FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = ${kind} AND target = ${target}
+      sql`SELECT voter, reason, at FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = ${kind} AND target = ${target}
         ORDER BY at, seq`,
     )
     .filter((vote) => owners.has(String(vote.voter)));
 };
+
+/** Who may vote to remove an owner, how many must, and the votes that count: a majority of all owners, the target
+ *  counted and not voting; of exactly two, both. A vote the target cast while they were one of two counts no longer once
+ *  there are more. */
+// canon:bwh1tx — Removing an owner takes a majority of all owners
+function removalBallot(auth: Authority, project: string, target: string) {
+  const owners = ownersOf(auth, project);
+  const pair = owners.length === 2;
+  const eligible = owners.filter((handle) => pair || handle !== target);
+  return {
+    eligible,
+    needed: pair ? 2 : Math.floor(owners.length / 2) + 1,
+    votes: votersOf(auth, project, "remove", target).filter((vote) => eligible.some((handle) => handle === vote.voter)),
+  };
+}
 
 /** Ends a member's part in the project's ownership votes: the votes on them, and those they cast. */
 const clearVotes = (tx: Transaction, project: string, member: string) =>
@@ -69,6 +94,90 @@ function markShared(auth: Authority, tx: Transaction, project: string, member: s
     sql`UPDATE ${PROJECTS} SET shared_at = ${auth.now()}
       WHERE project = ${project} AND shared_at IS NULL AND created_by <> ${member}`,
   );
+}
+
+/** The projects a member owns, by id with their names. */
+const ownedBy = (auth: Authority, member: Actor) =>
+  auth.rows(
+    sql`SELECT p.project AS project, p.name AS name FROM ${PARTICIPANTS} AS o JOIN ${PROJECTS} AS p
+      ON p.project = o.project WHERE o.member = ${member} AND o.owner = 1 ORDER BY p.project`,
+  );
+
+// canon:bwh1tx — Removing an owner takes a majority of all owners
+export function ownerRemovalBallotsReader(root: AuthorityRoot): OwnerRemovalBallotsReader {
+  const auth = Authority.of(root);
+  return (ctx) => {
+    const session = auth.session(ctx);
+    if (!session.ok) return [];
+    return ownedBy(auth, session.value.member.member)
+      .flatMap((row) => {
+        const project = row.project as ProjectId;
+        return ownersOf(auth, project).flatMap((member): readonly OwnerRemovalBallot[] => {
+          const { eligible, needed, votes } = removalBallot(auth, project, member);
+          const [first] = votes;
+          if (first === undefined) return [];
+          const voters = votes.map((vote) => String(vote.voter));
+          return [
+            {
+              project,
+              name: row.name as ProjectName,
+              member,
+              by: first.voter as Actor,
+              at: first.at as Instant,
+              tally: tallyOf(eligible, voters, needed),
+            },
+          ];
+        });
+      })
+      .sort(oldestFirst);
+  };
+}
+
+// The instant of a member's latest deactivation is kept through a reactivation, so it is read only where no owner is
+// active.
+// canon:vabm8t — The rescue needs every owner inactive, never just one
+// canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
+export function ownerlessProjectsReader(root: AuthorityRoot): OwnerlessProjectsReader {
+  const auth = Authority.of(root);
+  return (ctx) => {
+    const session = auth.session(ctx);
+    if (!session.ok) return [];
+    const { member, administrator } = session.value.member;
+    return auth
+      .rows(
+        sql`SELECT p.project AS project, p.name AS name, MAX(m.deactivated_at) AS since FROM ${PROJECTS} AS p
+          JOIN ${PARTICIPANTS} AS o ON o.project = p.project AND o.owner = 1 JOIN ${MEMBERS} AS m ON m.member = o.member
+          GROUP BY p.project, p.name HAVING MAX(m.active) = 0 ORDER BY p.project`,
+      )
+      .map((row) => ({
+        project: row.project as ProjectId,
+        name: row.name as ProjectName,
+        since: row.since as Instant,
+      }))
+      .filter(
+        ({ project }) =>
+          (administrator || participantRow(auth, project, member)?.joined === true) && !ownHidden(auth, project),
+      );
+  };
+}
+
+// canon:ekw4sp — An owner grants or declines a request; administrators answer none
+export function requestsWaitingReader(root: AuthorityRoot): RequestsWaitingReader {
+  const auth = Authority.of(root);
+  return (ctx) => {
+    const session = auth.session(ctx);
+    if (!session.ok) return [];
+    return auth
+      .rows(
+        sql`SELECT r.*, p.name AS name FROM ${REQUESTS} AS r JOIN ${PROJECTS} AS p ON p.project = r.project
+          JOIN ${PARTICIPANTS} AS o ON o.project = r.project AND o.member = ${session.value.member.member}
+          WHERE o.owner = 1 AND r.state = 'open' ORDER BY r.at, r.seq`,
+      )
+      .map((row) => {
+        const { member, comment, words, at } = requestOf(row);
+        return { project: row.project as ProjectId, name: row.name as ProjectName, member, comment, words, at };
+      });
+  };
 }
 
 export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovided | null {
@@ -220,15 +329,18 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         const owners = ownersOf(auth, project);
         if (candidate.owner) return accept({ outstanding: [], needed: owners.length, done: true });
         const voter = standing.value.session.member.member;
-        if (votersOf(auth, project, "add", member).some((vote) => vote.voter === voter))
-          return refuse("already_endorsed");
+        const given = new Set(votersOf(auth, project, "add", member).map((vote) => String(vote.voter)));
+        const hasAgreed = given.has(voter);
+        // Agreeing again carries an addition every owner has agreed to, as when an owner who had not agreed left.
+        if (hasAgreed && owners.some((handle) => !given.has(handle))) return refuse("already_endorsed");
         return auth.write(voter, (tx): Outcome<OwnershipStanding, never> => {
-          exec(
-            tx,
-            sql`INSERT INTO ${OWNER_VOTES} (project, kind, target, voter, reason, at, seq)
+          if (!hasAgreed)
+            exec(
+              tx,
+              sql`INSERT INTO ${OWNER_VOTES} (project, kind, target, voter, reason, at, seq)
               VALUES (${project}, 'add', ${member}, ${voter}, ${reason}, ${auth.now()},
                 (SELECT coalesce(max(seq), 0) + 1 FROM ${OWNER_VOTES}))`,
-          );
+            );
           const votes = votersOf(auth, project, "add", member);
           const agreed = new Set(votes.map((vote) => String(vote.voter)));
           const outstanding = owners.filter((handle) => !agreed.has(handle));
@@ -259,23 +371,22 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         if (!standing.ok) return standing;
         const target = participantRow(auth, project, member);
         if (target === null || !target.owner) return refuse("not_in_project");
-        const owners = ownersOf(auth, project);
         const voter = standing.value.session.member.member;
-        const pair = owners.length === 2;
-        if (voter === member && !pair) return refuse("target_cannot_vote");
-        if (votersOf(auth, project, "remove", member).some((vote) => vote.voter === voter))
-          return refuse("already_voted");
-        const needed = pair ? 2 : Math.floor(owners.length / 2) + 1;
+        const { eligible, needed, votes: cast } = removalBallot(auth, project, member);
+        if (!eligible.includes(voter)) return refuse("target_cannot_vote");
+        const hasVoted = cast.some((vote) => vote.voter === voter);
+        // Voting again carries a removal that has its majority already, as when an owner who had not voted left.
+        if (hasVoted && cast.length < needed) return refuse("already_voted");
         return auth.write(voter, (tx): Outcome<OwnershipStanding, never> => {
-          exec(
-            tx,
-            sql`INSERT INTO ${OWNER_VOTES} (project, kind, target, voter, reason, at, seq)
+          if (!hasVoted)
+            exec(
+              tx,
+              sql`INSERT INTO ${OWNER_VOTES} (project, kind, target, voter, reason, at, seq)
               VALUES (${project}, 'remove', ${member}, ${voter}, ${reason}, ${auth.now()},
                 (SELECT coalesce(max(seq), 0) + 1 FROM ${OWNER_VOTES}))`,
-          );
-          const votes = votersOf(auth, project, "remove", member);
+            );
+          const { votes } = removalBallot(auth, project, member);
           const voted = new Set(votes.map((vote) => String(vote.voter)));
-          const eligible = owners.filter((handle) => pair || handle !== member);
           const outstanding = eligible.filter((handle) => !voted.has(handle));
           if (votes.length < needed) return accept({ outstanding, needed, done: false });
           exec(tx, sql`UPDATE ${PARTICIPANTS} SET owner = 0 WHERE project = ${project} AND member = ${member}`);

@@ -7,10 +7,13 @@ import {
   answerRequest,
   askToLeave,
   deactivateMember,
+  deactivateProject,
   inviteToProject,
   joinProject,
   joinRequests,
   leaveAsOwner,
+  ownerlessProjectsReader,
+  ownerRemovalBallotsReader,
   type ProjectId,
   participants,
   projectHistory,
@@ -18,6 +21,7 @@ import {
   type Remark,
   reactivateMember,
   removeParticipant,
+  requestsWaitingReader,
   requestToJoin,
   rescueProject,
   setProjectSight,
@@ -28,6 +32,20 @@ import { actor, refusedWith, unnamed, world } from "./support.ts";
 
 const remark = (text: string) => text as Remark;
 const NOWHERE = "PROJ-2026-zzzzzzzzzzzzzzzz" as ProjectId;
+
+type World = Awaited<ReturnType<typeof team>>["w"];
+
+/** Makes each member named an owner of a project, by the agreement of every owner it has by then. */
+async function owned(w: World, project: ProjectId, handles: readonly string[]) {
+  for (const handle of handles) {
+    await w.joined(project, "ann", handle);
+    for (const owner of (await w.look("session:ann", participants, { project })).filter((p) => p.owner))
+      await w.done(`session:${owner.member}`, agreeOwner, { project, member: actor(handle), reason: remark("ok") });
+  }
+}
+
+/** The callers for whom nothing waits, whoever they act for. */
+const OTHERS = ["away:ann", "ai:ann", "scheduler", "operator", undefined] as const;
 
 /** A copy with the founder and the members given, and a project `ann` owns with the setting given. */
 async function team(
@@ -326,6 +344,83 @@ export const Cases = casesObject({
     assert.deepEqual(removed.deciders, ["o2", "o3"]);
   },
 
+  // canon:bwh1tx — Removing an owner takes a majority of all owners
+  // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+  "the owners of a project, and nobody else, are told of a vote to remove one, with who has voted and who is awaited":
+    async (state) => {
+      const { w, project } = await team(state, ["bea", "cy", "dee"], "discoverable");
+      await owned(w, project, ["bea"]);
+      await w.joined(project, "ann", "dee");
+      const vote = (by: string, target: string) =>
+        w.act(`session:${by}`, voteOwnerRemoval, { project, member: actor(target), reason: remark("private") });
+      const read = ownerRemovalBallotsReader(w.root);
+      const told = async (by: string) => read(await w.admit(`session:${by}`));
+      await vote("bea", "bea");
+      const ballot = { project, name: "Work", member: "bea", by: "bea", at: new Date(w.clock.now()).toISOString() };
+      const pair = { ...ballot, tally: { acted: ["bea"], awaited: ["ann"], needed: 2, eligible: 2 } };
+      for (const by of ["ann", "bea"]) assert.deepEqual(await told(by), [pair], by);
+      for (const by of ["dee", "fay"]) assert.deepEqual(await told(by), [], by);
+      for (const other of OTHERS) assert.deepEqual(read(await w.admit(other)), [], other);
+
+      // With a third owner the one who faces the vote votes no longer, and what they cast as one of two doesn't count.
+      await owned(w, project, ["cy"]);
+      assert.deepEqual(await told("ann"), []);
+      const first = await vote("ann", "bea");
+      assert.deepEqual(first.ok && first.value.written, { outstanding: ["cy"], needed: 2, done: false });
+      assert.deepEqual(
+        (await told("cy")).map(({ by, tally }) => ({ by, tally })),
+        [{ by: "ann", tally: { acted: ["ann"], awaited: ["cy"], needed: 2, eligible: 2 } }],
+      );
+    },
+
+  // canon:bwh1tx — Removing an owner takes a majority of all owners
+  // canon:pe4434 — A later owner needs the agreement of every existing owner
+  "a change of owners that waited only for an owner who left carries when one who acted acts again": async (state) => {
+    const { w, project } = await team(state, ["o2", "o3", "o4", "new"]);
+    await owned(w, project, ["o2", "o3", "o4"]);
+    await w.joined(project, "ann", "new");
+    const act = (by: string, op: typeof agreeOwner | typeof voteOwnerRemoval, member: string) =>
+      w.act(`session:${by}`, op, { project, member: actor(member), reason: remark(by) });
+    for (const by of ["ann", "o2", "o4"]) assert.ok((await act(by, agreeOwner, "new")).ok);
+    for (const by of ["ann", "o2"]) assert.ok((await act(by, voteOwnerRemoval, "o4")).ok);
+    refusedWith(await act("ann", agreeOwner, "new"), "already_endorsed");
+    refusedWith(await act("ann", voteOwnerRemoval, "o4"), "already_voted");
+    await w.done("session:o3", leaveAsOwner, { project });
+    const [ballot] = ownerRemovalBallotsReader(w.root)(await w.admit("session:ann"));
+    assert.deepEqual(ballot?.tally, { acted: ["ann", "o2"], awaited: ["ann", "o2"], needed: 2, eligible: 2 });
+    const removed = await act("ann", voteOwnerRemoval, "o4");
+    assert.deepEqual(removed.ok && removed.value.written, { outstanding: [], needed: 2, done: true });
+    const added = await act("ann", agreeOwner, "new");
+    assert.deepEqual(added.ok && added.value.written, { outstanding: [], needed: 2, done: true });
+    assert.deepEqual(await membersOf(w, "ann", project), ["ann*", "new*", "o2*", "o4"]);
+  },
+
+  // canon:vabm8t — The rescue needs every owner inactive, never just one
+  // canon:wg6fqw — A member's own hidden project is one nobody but its creator has ever joined, and it is never rescued
+  // canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
+  "a project with no active owner is told to who joined it and to administrators, save a member's own hidden one":
+    async (state) => {
+      const { w, project } = await team(state, ["bea", "cy", "dee"]);
+      await owned(w, project, ["bea"]);
+      await w.joined(project, "ann", "cy");
+      await w.done("session:ann", inviteToProject, { project, member: actor("dee") });
+      await w.project("ann", "Own", null);
+      const read = ownerlessProjectsReader(w.root);
+      const told = async (by: string) => read(await w.admit(`session:${by}`));
+      await w.done("session:bea", deactivateProject, { project, reason: null });
+      await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+      assert.deepEqual(await told("fay"), [], "one owner is still active");
+      w.clock.advance(1000);
+      const since = new Date(w.clock.now()).toISOString();
+      await w.done("session:fay", deactivateMember, { member: actor("bea"), reason: null });
+      for (const by of ["fay", "cy"]) assert.deepEqual(await told(by), [{ project, name: "Work", since }], by);
+      assert.deepEqual(await told("dee"), [], "an invited member takes no part yet");
+      for (const other of ["away:fay", "ai:cy", "scheduler", "operator", undefined])
+        assert.deepEqual(read(await w.admit(other)), [], other);
+      await w.done("session:fay", rescueProject, { project, member: actor("cy"), reason: remark("stranded") });
+      assert.deepEqual(await told("fay"), []);
+    },
+
   // canon:4f53bk — Sight is asked before position
   "a participant asking to join a hidden project is told they already take part": async (state) => {
     const { w, project } = await team(state, ["bea"]);
@@ -466,6 +561,30 @@ export const Cases = casesObject({
       refusedWith(await w.act("session:bea", withdrawRequest, { project }), "request_absent");
       refusedWith(await w.act("session:eve", withdrawRequest, { project }), "project_absent");
     },
+
+  // canon:ekw4sp — An owner grants or declines a request; administrators answer none
+  // canon:tzf9fq — Setting a project hidden lapses every open request
+  "the open requests of the projects a member owns wait for them, and for nobody who can't answer": async (state) => {
+    const { w, project } = await team(state, ["bea", "cy", "dee"], "discoverable");
+    const other = await w.project("ann", "Other", "discoverable");
+    await w.joined(project, "ann", "dee");
+    const read = requestsWaitingReader(w.root);
+    const told = async (by: string) => read(await w.admit(`session:${by}`));
+    const at = new Date(w.clock.now()).toISOString();
+    await w.done("session:bea", requestToJoin, { project: other, comment: remark("I can help") });
+    w.clock.advance(1000);
+    await w.done("session:cy", requestToJoin, { project, comment: null });
+    const [first, second, ...more] = await told("ann");
+    assert.deepEqual(unnamed(first), { project: other, name: "Other", member: "bea", comment: "I can help", at });
+    const [asked] = await w.look("session:ann", joinRequests, { project: other });
+    assert.equal(first?.words, asked?.words, "its comment is expunged by the same name");
+    assert.deepEqual([second?.project, second?.member, second?.words, more], [project, "cy", null, []]);
+    for (const by of ["fay", "bea", "dee"]) assert.deepEqual(await told(by), [], by);
+    for (const caller of OTHERS) assert.deepEqual(read(await w.admit(caller)), [], caller);
+    await w.done("session:ann", answerRequest, { project, member: actor("cy"), answer: "decline", comment: null });
+    await w.done("session:ann", setProjectSight, { project: other, sight: "hidden", reason: null });
+    assert.deepEqual(await told("ann"), []);
+  },
 
   // canon:d4my3b — What an act needs is published as the refusals its own checks find on the object as it stands
   "what each act on a project needs is published for the caller, as its own check finds it": async (state) => {
