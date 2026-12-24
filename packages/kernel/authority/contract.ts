@@ -1357,8 +1357,8 @@ export type MemberSettings = {
   readonly sounds: boolean;
 };
 
-/** Takes nothing, and answers the caller's own settings; nobody reads another member's. Admitted to a member's
- *  session. */
+/** Takes nothing, and answers the caller's own settings. Nobody reads another member's, and no export carries them, so
+ *  in a copy put back from one a member has chosen nothing. Admitted to a member's session. */
 export const ownSettings: Op<Record<never, never>, MemberSettings, NotASession, "look"> = ownSettingsImpl;
 
 /** The language given is not one well-formed language tag of at most 100 characters. */
@@ -1367,8 +1367,9 @@ export type LanguageMalformed = "language_malformed";
 /** Takes one or more of the caller's own settings, and keeps them; one left out stays as it was, so that two devices
  *  that change different ones don't undo each other. `null` for the language takes the choice back. Answers the settings
  *  as they then stand. Any language may be chosen, whether or not a translation is held or the team names it among its
- *  own. The language an invitee chose before joining is kept by this act too, made once they are first signed in.
- *  Nobody sets another member's. Admitted to a member's session. */
+ *  own. A language chosen before joining is kept only once this act is made with it: `enroll` takes no language, so
+ *  until the new member's first session makes the act, nothing but their device holds the choice. Nobody sets another
+ *  member's. Admitted to a member's session. */
 // canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
 export const setOwnSettings: Op<
   Partial<MemberSettings>,

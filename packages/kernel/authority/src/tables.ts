@@ -186,14 +186,15 @@ export const REMOVAL_VOTES = table({
   ]),
 });
 
-/** How each member likes the interface: a row once they have chosen anything, `language` `NULL` while they chose none. */
+/** How each member likes the interface: a row once they have chosen anything, `language` `NULL` while they chose none.
+ *  They are the member's alone to read, so no export carries them. */
 // canon:5eypw9 — Your account
 export const MEMBER_SETTINGS = table({
   name: "member_settings",
   mode: "mutable",
   key: ["member"],
   purge: "exempt",
-  exportClass: "administrators_only",
+  exportClass: "never",
   bundleColumn: null,
   migrations: created((t) => [
     sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, language TEXT, pace TEXT NOT NULL, theme TEXT NOT NULL,
@@ -381,7 +382,6 @@ export const AUTHORITY_READINGS: OwnerReadings = Object.freeze({
     [MEMBERS.name]: SAYS_NOTHING,
     [MEMBER_EVENTS.name]: SAYS_NOTHING,
     [EXPERTISE.name]: SAYS_NOTHING,
-    [MEMBER_SETTINGS.name]: SAYS_NOTHING,
     [ADDITIONS.name]: SAYS_NOTHING,
     [ENDORSEMENTS.name]: SAYS_NOTHING,
     [REMOVAL_VOTES.name]: SAYS_NOTHING,
