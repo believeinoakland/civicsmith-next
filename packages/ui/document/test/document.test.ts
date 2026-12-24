@@ -334,6 +334,20 @@ test("two copies stand beside each other, the earlier first, with the words that
   assert.ok(text.indexOf("screen.document.the-other-copy") < text.lastIndexOf('screen.document.this-copy"'));
 });
 
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+test("an address is watched by the team's setting on public archives, said in words, unless the member chooses either way", () => {
+  const watching = (saving: Reading<never>) =>
+    drawn(document, {
+      readings: { document: holding({}, yes(page())), text: yes(TEXT), watches: yes(page()), saving },
+    });
+  const { keys, text } = watching(yes({ on: true, setBy: null, at: null }));
+  for (const choice of ["team_setting", "ask", "declined"] as const)
+    assert.ok(keys.includes(codeWord("fetch", choice)), choice);
+  assert.ok(keys.includes("screen.add.save-on") && text.includes('"stands":"team_setting"'));
+  assert.ok(watching(yes({ on: false, setBy: null, at: null })).keys.includes("screen.add.save-off"));
+  assert.ok(watching(refused("failed")).keys.includes("screen.add.save-unread"));
+});
+
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
 test("what could not be read of a document is never said to be none", () => {
   const failed = refused("failed");
