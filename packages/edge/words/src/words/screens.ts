@@ -758,9 +758,15 @@ export const SCREEN_WORDS = {
   "screen.shell.copied": { en: "Copied" },
   "screen.shell.copy": { en: "Copy" },
   "screen.shell.could-not-read": { en: "This could not be read." },
+  "screen.shell.dock-close-means": { en: "Closes this panel. The assistant's button at the top opens it again." },
   "screen.shell.dock-side": { en: "Other side" },
+  "screen.shell.dock-side-means": { en: "Moves this panel to the other side of your work." },
   "screen.shell.dock-usual": { en: "Usual width" },
+  "screen.shell.dock-usual-means": { en: "Brings this panel back to its usual width." },
   "screen.shell.dock-wider": { en: "Wider" },
+  "screen.shell.dock-wider-means": {
+    en: "Makes this panel as wide as it goes. Some of your work stays in sight beside it.",
+  },
   "screen.shell.dock-width": { en: "How wide this panel is" },
   "screen.shell.foreseeing": { en: "Checking what would be refused." },
   "screen.shell.grade-here": { en: "This is where it stands." },
@@ -1002,6 +1008,7 @@ export const SCREEN_WORDS = {
   "screen.shell.meter-unlimited-means": { en: "What is used so far. No limit is set." },
   "screen.shell.pace-now-longer": { en: "Explanations: on a pause" },
   "screen.shell.pace-now-promptly": { en: "Explanations: prompt" },
+  "screen.shell.pace-short": { en: "Explanations" },
   "screen.shell.percent": { en: "{percent}%" },
   "screen.shell.show-me-how": { en: "Show me how" },
   "screen.shell.show-me-how-means": {

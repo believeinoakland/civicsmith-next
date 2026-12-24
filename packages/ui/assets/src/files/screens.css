@@ -2102,8 +2102,7 @@ div > .cs-part:last-child {
     grid-template-columns: minmax(0, 1fr);
   }
   :root:root .cs-rail,
-  :root:root .mk-hide-phone,
-  :root:root .mk-mastsearch span {
+  :root:root .mk-hide-phone {
     display: none;
   }
   :root:root .mk-mastsearch {
@@ -2420,9 +2419,22 @@ body {
 .cs-mast a.mk-grp:hover {
   text-decoration: underline;
 }
+.cs-mast .cs-kind {
+  font: 600 var(--t-sm) / 1 var(--f-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cs-dock > header {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 4px;
+}
 .cs-dock > header .cs-btn {
   justify-content: center;
+  gap: 4px;
   min-width: 40px;
+  padding-inline: 4px;
+  font-size: var(--t-xs);
 }
 .cs button.cs-wizmark,
 .cs .mk-trailbtn {
@@ -2503,6 +2515,20 @@ body {
   :root:root .cs-mast .mk-grp {
     flex: 1 1 0;
     overflow-wrap: break-word;
+  }
+  /* What the head holds has its word under its icon, as the tabs do. */
+  :root:root .cs-mast {
+    column-gap: 6px;
+  }
+  :root:root .cs-mast > .mk-mastsearch,
+  :root:root .cs-mast > .cs-btn {
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    font: 600 var(--t-xs) / 1.2 var(--f-sans);
+    white-space: nowrap;
   }
   /* A name that is long, or has a long word, has the first line to itself, and what else the head holds the next. */
   :root:root .cs-mast[data-long] {

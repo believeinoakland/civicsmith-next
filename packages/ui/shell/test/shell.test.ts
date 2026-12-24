@@ -17,6 +17,7 @@ import {
   onThing,
   opened,
   pause,
+  phone,
   pointer,
   press,
   q,
@@ -98,6 +99,7 @@ test("the rail is as wide as the member draws it, by pointer or by key, and beco
 
 // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
 // canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
+// canon:p3tjv1 — One icon set, drawn for Civicsmith, each icon with one meaning and always beside its word
 test("the assistant is absent where no account serves the member, and docks beside the work where one does", async () => {
   const label = word("screen.shell.assistant");
   const absent = await opened("/app");
@@ -120,7 +122,7 @@ test("the assistant is absent where no account serves the member, and docks besi
   );
   assert.ok(work < dock);
   const act = (key: string): string =>
-    `[...document.querySelectorAll(".cs-dock header button")].find((one) => one.getAttribute("aria-label") === ${JSON.stringify(word(key))}).click()`;
+    `[...document.querySelectorAll(".cs-dock header button")].find((one) => one.innerText === ${JSON.stringify(word(key))}).click()`;
   await tab.run(act("screen.shell.dock-side"));
   await tab.until(
     "document.querySelector('.cs-dock').getBoundingClientRect().left < document.querySelector('.cs-main').getBoundingClientRect().left",
@@ -218,6 +220,30 @@ test("tabs and a graph are worked by the keyboard, and keep it", async () => {
   await tab.run("document.querySelector('.mk-trailbtn').click()");
   await tab.until(`${thing("far")} === undefined`);
   assert.equal(await tab.run("document.querySelectorAll('.mk-trailbtn').length"), 1);
+  await done(tab);
+});
+
+test("a graph in a closed fold opens at its center, and then stays where the member brings it", async () => {
+  const tab = await browser.tab();
+  await phone(tab);
+  await tab.go(`${here.address}/app`);
+  await tab.until(q("[data-screen=home]"));
+  // A browser may give what a closed fold holds no size at all, which this one does only when told to.
+  await tab.run(
+    "(() => { const sheet = new CSSStyleSheet(); sheet.replaceSync('details:not([open]) > :not(summary) { display: none }'); document.adoptedStyleSheets = [sheet]; })()",
+  );
+  await tab.run("interfaceHere.go('/app/pressing')");
+  const wide = q("main .gwrap");
+  await tab.until(wide);
+  await tab.run(`${wide}.closest("details").querySelector("summary").click()`);
+  const off = `(() => { const [at, center] = [${wide}, ${q("main .node.center > circle")}].map((one) => one.getBoundingClientRect()); return Math.abs(at.left + at.width / 2 - center.left - center.width / 2); })()`;
+  await tab.until(`${wide}.scrollLeft > 0 && ${off} < 2`);
+  await tab.run(`${wide}.scrollLeft = 0; ${wide}.closest("details").open = false`);
+  await tab.until(`${wide}.clientWidth === 0`);
+  await tab.run(`${wide}.closest("details").open = true`);
+  // How a fold stands is told a moment after it opens.
+  await pause(100);
+  assert.ok((await tab.run<number>(off)) > 2);
   await done(tab);
 });
 

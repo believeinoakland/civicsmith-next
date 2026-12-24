@@ -191,12 +191,11 @@ const logoOf = (team: TeamShown | null): readonly Content[] =>
 
 /** Whether a name is too long to stand beside a phone's controls in a line or two: as a whole, or by one of its words. */
 const isLong = (name: string): boolean =>
-  [...name].length > 28 || name.split(/\s+/).some((word) => [...word].length > 12);
+  [...name].length > 20 || name.split(/\s+/).some((word) => [...word].length > 9);
 
 function masthead(at: FrameState): Content {
   const { does, look, phone } = at;
   const handle = at.me?.member ?? "";
-  const wide = (word: Phrase): readonly Content[] => (phone ? [] : [sayIt(word)]);
   const pace: Phrase = look.pace === "longer" ? "screen.shell.pace-now-longer" : "screen.shell.pace-now-promptly";
   const find = at.placeAddress("find");
   const queue = at.placeAddress("queue");
@@ -234,7 +233,7 @@ function masthead(at: FrameState): Content {
     element(
       "button",
       { type: "button", class: "cs-btn mk-lvlbtn", "data-tone": "quiet", "aria-label": { words: [sayIt(pace)] } },
-      [icon("question"), ...wide(pace)],
+      [icon("question"), sayIt(phone ? "screen.shell.pace-short" : pace)],
       {
         key: "pace",
         tip: guidance(sayIt("screen.shell.pace-holds")),
@@ -254,7 +253,7 @@ function masthead(at: FrameState): Content {
               "aria-expanded": at.assistant.open ? "true" : "false",
               "aria-label": { words: [sayIt("screen.shell.assistant")] },
             },
-            [icon("machine"), ...wide("screen.shell.assistant-short")],
+            [icon("machine"), sayIt("screen.shell.assistant-short")],
             {
               key: "assistant",
               tip: guidance(sayIt("screen.shell.assistant-holds")),
@@ -269,11 +268,7 @@ function masthead(at: FrameState): Content {
           element(
             "a",
             { class: "cs-kind mk-hide-phone", "data-kind": "todo", href: queue },
-            [
-              icon("queue"),
-              { is: "figure", value: at.openItems },
-              element("span", { class: "sr" }, [sayIt("screen.shell.open-items")]),
-            ],
+            [icon("queue"), sayIt("screen.shell.place-queue"), text(" "), { is: "figure", value: at.openItems }],
             {
               key: "count",
               tip: mark(sayIt("screen.shell.open-items")),
@@ -401,9 +396,8 @@ function dock(at: FrameState, panel: Panelled, most: number): Content {
   const guide = panel.which === "guide";
   const name: Phrase = guide ? "screen.shell.guide" : "screen.shell.assistant";
   const wider = at.look.dock > DOCK.usual;
-  /** A button of the panel's head is its icon alone, named on hover and focus. */
-  const headed = (drawn: IconName, says: Phrase, click: () => void): Content =>
-    button({ "aria-label": { words: [sayIt(says)] } }, [icon(drawn)], click, mark(sayIt(says)));
+  const headed = (drawn: IconName, says: Phrase, means: Phrase, click: () => void): Content =>
+    button({}, [icon(drawn), sayIt(says)], click, guidance(sayIt(means)));
   return element(
     "aside",
     { class: "cs-dock", "aria-label": { words: [sayIt(name)] }, "data-panel": panel.which },
@@ -417,12 +411,16 @@ function dock(at: FrameState, panel: Panelled, most: number): Content {
         ...(at.phone
           ? []
           : [
-              headed("expand", wider ? "screen.shell.dock-usual" : "screen.shell.dock-wider", () =>
-                at.does.dock(wider ? DOCK.usual : most),
-              ),
-              headed("dock", "screen.shell.dock-side", at.does.dockSide),
+              wider
+                ? headed("expand", "screen.shell.dock-usual", "screen.shell.dock-usual-means", () =>
+                    at.does.dock(DOCK.usual),
+                  )
+                : headed("expand", "screen.shell.dock-wider", "screen.shell.dock-wider-means", () =>
+                    at.does.dock(most),
+                  ),
+              headed("dock", "screen.shell.dock-side", "screen.shell.dock-side-means", at.does.dockSide),
             ]),
-        ...(guide ? [] : [headed("close", "screen.shell.close", at.does.assistant)]),
+        ...(guide ? [] : [headed("close", "screen.shell.close", "screen.shell.dock-close-means", at.does.assistant)]),
       ]),
       element("div", { class: "body" }, [panel.body], { key: "body" }),
       ...(panel.foot === null ? [] : [element("footer", {}, [panel.foot], { key: "foot" })]),

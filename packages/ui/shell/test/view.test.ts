@@ -119,15 +119,22 @@ test("a graph's center, and what was its center, are among its things", () => {
   assert.throws(() => drawn("gone", "here"));
 });
 
-test("however many things a graph joins, none is drawn on another", () => {
+test("however much a graph joins, no thing, line, word or grade is drawn on another, but for a line across a line", () => {
   const near = Array.from({ length: 6 }, (_, at) => `near ${at}`);
   const far = near.flatMap((one, at) => Array.from({ length: at === 1 ? 12 : 3 }, (_, nth) => `${one} far ${nth}`));
   const joins = (from: string, to: string) =>
-    ({ key: to, from, to, kind: "part", word: called("voted for"), grade: "B", card: [] }) as const;
+    ({ key: `${from} to ${to}`, from, to, kind: "part", word: called("voted for"), grade: "B", card: [] }) as const;
   const drawn = graph({
     trail: ["center"],
     things: ["center", ...near, ...far].map((key) => ({ key, name: key, is: "document", card: [] })),
-    steps: [...near.map((one) => joins("center", one)), ...far.map((one) => joins(one.slice(0, 6), one))],
+    steps: [
+      ...near.map((one) => joins("center", one)),
+      ...far.map((one) => joins(one.slice(0, 6), one)),
+      // Straight through the center, past those beside it, and one more between two that are joined already.
+      ...[0, 1, 2].map((at) => joins(`near ${at}`, `near ${at + 3}`)),
+      joins("near 0 far 0", "near 3 far 1"),
+      joins("near 2", "center"),
+    ],
     choose: () => {},
   });
   const stand = [...JSON.stringify(drawn).matchAll(/"node[^"]*","transform":"translate\((\S+) (\S+)\)"/g)].map(
@@ -137,6 +144,47 @@ test("however many things a graph joins, none is drawn on another", () => {
   // Each shape is 44 pixels wide and tall, with two lines of words under it.
   for (const [at, [x, y]] of stand.entries())
     for (const [u, v] of stand.slice(at + 1)) assert.ok(Math.abs(x - u) > 90 || Math.abs(y - v) > 70);
+
+  type Box = readonly [left: number, top: number, right: number, bottom: number];
+  const steps = JSON.stringify(drawn).split('"class":"edge"').slice(1);
+  assert.equal(steps.length, near.length + far.length + 5);
+  const numbers = (found: RegExpMatchArray | null): number[] => {
+    assert.ok(found);
+    return found.slice(1).map(Number);
+  };
+  const lines = steps.map((step) => {
+    const [ax = 0, ay = 0, bx = 0, by = 0, cx = 0, cy = 0] = numbers(
+      step.match(/"d":"M([-\d.]+) ([-\d.]+) Q([-\d.]+) ([-\d.]+) ([-\d.]+) ([-\d.]+)"/),
+    );
+    return Array.from({ length: 101 }, (_, nth): readonly [number, number] => {
+      const part = nth / 100;
+      const [a, b, c] = [(1 - part) ** 2, 2 * part * (1 - part), part ** 2];
+      return [a * ax + b * bx + c * cx, a * ay + b * by + c * cy];
+    });
+  });
+  // "voted for" is about 50 pixels wide, and stands on its line of letters; a grade is 18 by 16.
+  const words = steps.map((step): Box => {
+    const [x = 0, y = 0] = numbers(step.match(/"class":"w","x":"([-\d.]+)","y":"([-\d.]+)"/));
+    return [x - 25, y - 11, x + 25, y + 4];
+  });
+  const grades = steps.map((step): Box => {
+    const [x = 0, y = 0] = numbers(step.match(/"class":"gchip","transform":"translate\(([-\d.]+) ([-\d.]+)\)"/));
+    return [x - 9, y - 8, x + 9, y + 8];
+  });
+  const things = stand.flatMap(([x, y]): Box[] => [
+    [x - 22, y - 18, x + 22, y + 18],
+    [x - 45, y + 28, x + 45, y + 55],
+  ]);
+  const through = (line: readonly (readonly [number, number])[], [left, top, right, bottom]: Box): boolean =>
+    line.some(([x, y]) => x > left && x < right && y > top && y < bottom);
+  for (const [at, line] of lines.entries()) {
+    for (const box of [...things, ...words]) assert.equal(through(line, box), false);
+    for (const [of, box] of grades.entries()) assert.ok(of === at || !through(line, box));
+  }
+  const small = [...words, ...grades];
+  for (const [at, [left, top, right, bottom]] of small.entries())
+    for (const other of [...things, ...small.slice(at + 1)])
+      assert.ok(left >= other[2] || right <= other[0] || top >= other[3] || bottom <= other[1]);
 });
 
 // canon:4y3mhy — Machine work has a dotted edge and another team's work a double rule, and the words always say it too
