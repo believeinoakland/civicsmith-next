@@ -31,7 +31,7 @@
 - `intake/acquisition`: every street is left out of what an agenda, minutes or a report names, until Bob answers `qp33h3kqn` and `qqbx640ak` (`vkn739`): members search the document's text for a place.
 - `intake/acquisition`: after a copy put back in the midst of pages read again, what the kind's reader named is still from before those pages, which `contentOf` and `kindsTold` say.
 - `intake/acquisition`: a whole reading that can't read a page the one held has words of changes nothing, so a document whose page a newer reader can never read is not read anew by it at all, and stays listed as `readers_newer`.
-- `intake/acquisition`: a copy put back after a model was cut off holds nothing of that request, so `readingsOf` tells no attempt with `reader-ended` there; the page itself is told as it stands.
+- `intake/acquisition`: a copy put back after a model was cut off holds nothing of that request, so `readingsOf` tells no attempt with `reader-ended` there; the page itself is told as it stands, and the contract of `transcribePages` says so.
 
 ## For the canon
 

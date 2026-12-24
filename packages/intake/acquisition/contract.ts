@@ -1844,9 +1844,10 @@ export const transcriptionCost: Op<
  *  a saved state that no longer reads before all of it landed, is not asked again by itself, since it may have been
  *  paid for. The request then ends: pages whose text was kept stand, and each other stays unread for the reason it had
  *  (`unreadOf`), but one of whose words only some were kept, which is `reader-ended`. `again` is `null`, `readingsOf`
- *  tells the attempt with who asked and `reader-ended`, and the member who asked is told that it stopped short. A
- *  member may ask again, for a cost shown anew. No answer here names the project; the reason is told to whoever sees
- *  the document. Admitted to a session of a member who holds contribute, at the reasoned rung. */
+ *  tells the attempt with who asked and `reader-ended`, and the member who asked is told that it stopped short; but a
+ *  copy put back after the cut holds nothing of the request, so `readingsOf` tells no attempt there, and the pages are
+ *  told as they stand. A member may ask again, for a cost shown anew. No answer here names the project; the reason is
+ *  told to whoever sees the document. Admitted to a session of a member who holds contribute, at the reasoned rung. */
 // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
 // canon:bfr9fv — A conversion step or an AI transcription step carries a letter only with a calibration behind it
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
