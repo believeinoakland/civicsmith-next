@@ -28,8 +28,8 @@ const table = (
  *  class; what it buys (as JSON); its source (as JSON) with the document whose sight it follows, or the table and
  *  binding whose sight it follows, and the row's key for a fact from a table; how it was read; the inquiry it was
  *  recorded while asking; who recorded it and when; whether the machine wrote it; and the positions of its recording
- *  and of its withdrawal in the feed (`feed.ts`), where the facts held before there was one stand in the order of what
- *  was done, before any position the clock gives. */
+ *  and of its withdrawal in the feed (`feed.ts`), `null` for what was done before there was one, which the feed places as
+ *  it is read. */
 // canon:m6baa1 — Money fact
 // canon:1cztmj — The team's money is never marked as the team's, and there is no separate ledger of it
 export const FACT = table(
@@ -52,8 +52,6 @@ export const FACT = table(
     (t) => [
       sql`ALTER TABLE ${t} ADD COLUMN position INTEGER`,
       sql`ALTER TABLE ${t} ADD COLUMN withdrawn_position INTEGER`,
-      sql`UPDATE ${t} SET position = done.n FROM (SELECT fact, w, row_number() OVER (ORDER BY made_at, w, fact) AS n FROM (SELECT id AS fact, 0 AS w, made_at FROM ${t} UNION ALL SELECT fact, 1, made_at FROM ${WITHDRAWAL})) AS done WHERE done.fact = ${t}.id AND done.w = 0`,
-      sql`UPDATE ${t} SET withdrawn_position = done.n FROM (SELECT fact, w, row_number() OVER (ORDER BY made_at, w, fact) AS n FROM (SELECT id AS fact, 0 AS w, made_at FROM ${t} UNION ALL SELECT fact, 1, made_at FROM ${WITHDRAWAL})) AS done WHERE done.fact = ${t}.id AND done.w = 1`,
       sql`CREATE INDEX ${t}_by_position ON ${t} (position)`,
       sql`CREATE INDEX ${t}_by_withdrawn_position ON ${t} (withdrawn_position)`,
     ],
@@ -214,6 +212,17 @@ export const DETECTORS_DUE = table(
   created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), since TEXT NOT NULL)`]),
 );
 
+/** What the detectors' last run read the fiscal years by: one row once they have run, `years` the digest of it, or `null`
+ *  where no fact's period was held undetermined, so that no year bears on the results. It never leaves the team, so a
+ *  copy put back runs its detectors again. */
+export const DETECTORS_READ = table(
+  "detectors_read",
+  "never",
+  "mutable",
+  [],
+  created((t) => [sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), years TEXT)`]),
+);
+
 /** Every proposal received from the work route, held apart under its own id until a member takes it up or sets it
  *  aside: the request it answers (`null` for none), the proposal (as JSON), who proposed it, whether as machine work,
  *  and when, and how it was taken up, by whom, when and what it made, or who set it aside, when and why. */
@@ -232,11 +241,10 @@ export const PROPOSAL = table(
   ),
 );
 
-/** The withdrawals come first, since a step of the facts' table reads them. */
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
-  WITHDRAWAL,
   FACT,
   CONCERN,
+  WITHDRAWAL,
   ATTESTATION,
   MONEY_SET,
   SET_ACT,
@@ -247,5 +255,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DETECTOR_GATE,
   DETECTOR_RESULT,
   DETECTORS_DUE,
+  DETECTORS_READ,
   PROPOSAL,
 ]);

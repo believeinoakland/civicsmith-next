@@ -135,19 +135,21 @@ export function hypothesisFence(
   return cited === undefined ? null : refuse("hypothesis_cited", { items: [cited as Id<string>] });
 }
 
-/** A figure as printed: one `found/calc` reads, carrying a currency and no other unit, kept with its text. */
+/** A figure as printed: one `found/calc` reads, carrying a currency and no other unit, kept with its text. Where the
+ *  text states no currency it is read in the one given, if any, and the text kept is still what was printed. */
 // canon:qfmd7w — An amount is an exact decimal with a currency; no floating-point arithmetic on money
 // canon:zmnmcn — Every amount keeps the figure as the source printed it
 // canon:vhcgef — Every amount has an explicit sign
 // canon:y0t5qf — Every amount states its precision: exact, rounded, approximate or a range
 export function readFigure(value: unknown, currency: string | null = null): Figure | null {
   if (typeof value !== "string" || value.trim().length === 0 || value.length > NAME_MAX) return null;
-  const parsed = parseFigure(value);
-  if (!parsed.ok) return null;
+  const printed = parseFigure(value);
+  if (!printed.ok) return null;
+  const parsed =
+    printed.currency === undefined && currency !== null ? parseFigure(`${currency} ${value.trim()}`) : printed;
+  if (!parsed.ok || parsed.currency === undefined || parsed.unit !== undefined) return null;
   const { ok: _ok, ...figure } = parsed;
-  const withCurrency = figure.currency === undefined && currency !== null ? { ...figure, currency } : figure;
-  if (withCurrency.currency === undefined || withCurrency.unit !== undefined) return null;
-  return { ...withCurrency, asRead: value } as Figure;
+  return { ...figure, asRead: value } as Figure;
 }
 
 /** One side from outside: `{ stated: false }`, or what the source states of it, at least one thing named. */
@@ -335,9 +337,10 @@ function readAmount(
     readonly balanceClass: string | null;
     readonly method: string;
   },
+  currency: string | null = null,
 ): Judging<Amount, AmountCode> {
   const { kind, phase, stage, basis, debtPart, balanceClass, method } = args;
-  const figure = readFigure(args.figure);
+  const figure = readFigure(args.figure, currency);
   if (figure === null) return refuse("figure_malformed");
   if (!oneOf(MONEY_KINDS, kind) || !oneOf(PHASES, phase) || !oneOf(BASES, basis)) return refuse("vocabulary_unknown");
   if (!oneOf(METHODS, method)) return refuse("vocabulary_unknown");
@@ -377,7 +380,8 @@ export async function judgeProposed(
   });
 }
 
-/** Judges a fact as given from outside, in the order its refusals are listed, and answers it ready to hold. */
+/** Judges a fact as given from outside, in the order its refusals are listed, and answers it ready to hold. A
+ *  figure that states no currency is read in the one given beside it, as a table's row may state it in a column. */
 // canon:bg0ks5 — A fund's balance uses the classes of its fund type's family
 export async function judgeFact(
   state: MoneyState,
@@ -400,10 +404,11 @@ export async function judgeFact(
     readonly method: string;
     readonly inquiry: unknown;
   },
+  currency: string | null = null,
 ): Promise<Outcome<Judged, JudgeCode, OffendingItems>> {
   const fence = hypothesisFence(state, Object.values(args));
   if (fence !== null) return fence;
-  const amount = readAmount(state, ctx, args);
+  const amount = readAmount(state, ctx, args, currency);
   if (refused(amount)) return amount;
   const { kind, balanceClass } = amount;
   const payer = readParty(state, ctx, args.payer);

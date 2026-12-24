@@ -626,8 +626,9 @@ export type PopulationAsked = {
 // canon:7078en — A detector is data-defined and carries its denominator and its cited derivation
 export type ConditionAsked = AsJson<Recipe>;
 
-/** A detector's parameter as an op is given it, unchecked: its name, by which the condition reads it (lower-case words
- *  joined by underscores, at most 64 characters, given once), its value as a figure, and what it cites. */
+/** A detector's parameter as an op is given it, unchecked: its name, by which the condition reads it (a lower-case letter,
+ *  then lower-case letters, digits and underscores, at most 64 characters, given once, and neither `facts` nor
+ *  `population`, which name the tables), its value as a figure, and what it cites. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 export type ParameterAsked = { readonly name: string; readonly value: string; readonly cites: CitesAsked };
 
@@ -1321,9 +1322,9 @@ export const fundTypeOf: Op<
 /** What every check and detector answers through: "Noticed", the machine's, as a hypothesis, with its derivation and
  *  denominator, and the facts it read; never a fact, a finding about a person, or a verdict. `version` is the version
  *  of the detector whose run raised it, so that what was decided on one version's result is not taken for another's.
- *  `found` is when a run first raised it over the facts it names, however often it was raised since; a result over
- *  other facts is another result, with its own instant. Both are `null` for an amount check, which has no versions and
- *  is worked out at each read. */
+ *  `found` is when a run first raised it as it stands, and stays while each run since raises the same: a result over
+ *  other facts, one that answers otherwise over the same facts, and one that comes back after a run that did not raise
+ *  it are each found anew. Both are `null` for an amount check, which has no versions and is worked out at each read. */
 // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
 // canon:183v1s — Committed against paid states what was found and at what level, and concludes nothing
 // canon:yfa4h2 — Nothing a check produces is a fact, a finding about a person or a score standing for a judgment
@@ -1621,15 +1622,9 @@ export const acceptMoneyProposal: Op<
   | VocabularyUnknown
   | StageMismatch
   | PeriodMalformed
-  | BalanceClassRefused
-  | SourceNotOne
   | CitationRefused
   | FactUnknown
   | EntityUnknown
-  | EventUnknown
-  | LineUnknown
-  | LinesUnreadable
-  | ConcernsObligation
   | HypothesisCited
   | HypothesesUnreadable
   | SetUnknown

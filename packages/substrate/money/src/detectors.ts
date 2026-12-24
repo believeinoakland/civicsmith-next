@@ -57,6 +57,7 @@ import {
   DETECTOR_SWITCH,
   DETECTOR_VERSION,
   DETECTORS_DUE,
+  DETECTORS_READ,
   FACT,
   MONEY_SET,
 } from "./tables.ts";
@@ -530,12 +531,37 @@ function evaluateSubject(
   );
 }
 
+/** Whether a fact is held with its period undetermined, so that the fiscal years read now bear on the results. */
+const yearsBear = (state: MoneyState): boolean =>
+  state
+    .rows(
+      sql`SELECT period FROM ${FACT} WHERE fiscal_label IS NOT NULL AND period_start IS NULL AND period_end IS NULL`,
+    )
+    .some(rowUndetermined);
+
+/** What a fiscal label is placed by now, as a digest: the team's own statement, the profiles' years and the zone. */
+// canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
+const yearsRead = (state: MoneyState): string => {
+  const years = (state.jurisdiction().view.fiscal_year ?? null) as JsonValue;
+  return sha256(canonicalJson({ team: state.fiscalYear(), years, zone: state.zone() }));
+};
+
+/** Whether the detectors must run: a fact, a set act, a detector or a switch changed since their last run; or a fiscal
+ *  year that bears on it is stated otherwise now; or detectors are held and have never run in this copy. */
+function mustRun(state: MoneyState): boolean {
+  if (state.rows(sql`SELECT 1 AS due FROM ${DETECTORS_DUE}`).length > 0) return true;
+  const [last] = state.rows(sql`SELECT years FROM ${DETECTORS_READ}`);
+  if (last === undefined) return state.rows(sql`SELECT 1 AS held FROM ${DETECTOR_VERSION} LIMIT 1`).length > 0;
+  return last.years !== null && last.years !== yearsRead(state);
+}
+
 /** Runs every detector's current version over the facts held and holds each result once, from when it was first raised;
- *  one held undetermined that is settled now, or the other way round, is held anew. A result its subject no longer
- *  raises, or of a version no longer current, is removed. Stops at its budget, leaving the run due. */
+ *  one that answers otherwise now over the same facts is held anew. A result its subject no longer raises, or of a
+ *  version no longer current, is removed. Stops at its budget, leaving the run due. */
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent
 export function runDetectors(state: MoneyState, ctx: CallContext, began: number): boolean {
   const kept = new Set<string>();
+  const years = yearsBear(state) ? yearsRead(state) : null;
   for (const version of currentVersions(state)) {
     if (state.nowMs() - began > BUDGET_MS) return false;
     const population = json<Population>(version.population);
@@ -548,7 +574,7 @@ export function runDetectors(state: MoneyState, ctx: CallContext, began: number)
         transact(state.store, { producedBy: PRODUCED_BY, actor: ctx.caller }, (tx) => {
           runIn(
             tx,
-            sql`INSERT INTO ${DETECTOR_RESULT} (result_key, detector, version, subject, noticed, undetermined, made_at) VALUES (${result.key}, ${text(version.detector)}, ${Number(version.version)}, ${subject}, ${canonicalJson(result.noticed as unknown as JsonValue)}, ${result.undetermined}, ${state.now()}) ON CONFLICT (result_key) DO UPDATE SET noticed = excluded.noticed, undetermined = excluded.undetermined, made_at = excluded.made_at WHERE undetermined IS NOT excluded.undetermined`,
+            sql`INSERT INTO ${DETECTOR_RESULT} (result_key, detector, version, subject, noticed, undetermined, made_at) VALUES (${result.key}, ${text(version.detector)}, ${Number(version.version)}, ${subject}, ${canonicalJson(result.noticed as unknown as JsonValue)}, ${result.undetermined}, ${state.now()}) ON CONFLICT (result_key) DO UPDATE SET noticed = excluded.noticed, undetermined = excluded.undetermined, made_at = excluded.made_at WHERE noticed IS NOT excluded.noticed`,
           );
           return accept(true);
         }),
@@ -562,6 +588,10 @@ export function runDetectors(state: MoneyState, ctx: CallContext, began: number)
         if (!kept.has(text(row.result_key)))
           runIn(tx, sql`DELETE FROM ${DETECTOR_RESULT} WHERE result_key = ${text(row.result_key)}`);
       runIn(tx, sql`DELETE FROM ${DETECTORS_DUE}`);
+      runIn(
+        tx,
+        sql`INSERT INTO ${DETECTORS_READ} (one, years) VALUES (1, ${years}) ON CONFLICT (one) DO UPDATE SET years = excluded.years`,
+      );
       return accept(true);
     }),
     "the detectors' run",
@@ -569,9 +599,9 @@ export function runDetectors(state: MoneyState, ctx: CallContext, began: number)
   return true;
 }
 
-/** The consumer `money-detectors`: due while anything it reads changed since its last run. */
+/** The consumer `money-detectors`: due while the detectors must run (`mustRun`). */
 export function detectorsConsumer(state: MoneyState): ConsumerSpec {
-  const due = (now: Instant) => (state.rows(sql`SELECT 1 AS due FROM ${DETECTORS_DUE}`).length > 0 ? now : null);
+  const due = (now: Instant) => (mustRun(state) ? now : null);
   return {
     name: "money-detectors",
     phase: must(parsePhase(PHASE), "the detectors' phase"),
@@ -617,7 +647,7 @@ export async function detectorResultsRun(
       }),
     );
   const noticed = passing.filter((row) => row.undetermined === null);
-  // A position is a result's own key, the digest of what the result says, never its number, which would tell how many
+  // A position is a result's own key, a digest, never its number, which would tell how many
   // were withheld before it.
   // canon:m3nb22 — A count is a disclosure
   // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see

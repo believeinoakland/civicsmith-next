@@ -20,9 +20,9 @@ The money dimension. Money facts (`recordFact`, `withdrawFact`, `attestFigure`; 
 
 What an op is given in a shape of its own is typed `…Asked` (`PeriodAsked`, `PartyAsked`, `SourceAsked` …), unchecked: a parser passes it on, and the op judges it. A type and its reader (`src/judge.ts`, `src/period.ts`, `src/shapes.ts`, `src/citations.ts`) take the same shape, and change together.
 
-**The feed** (`src/feed.ts`): every fact enters by `holdFact`, which gives it its position, and a withdrawal writes its own, both on the fact's row, so that they travel in an export. A position is the clock's, or one past the last where that is no less.
+**The feed** (`src/feed.ts`): every fact enters by `holdFact`, which gives it its position, and a withdrawal writes its own, both on the fact's row, so that they travel in an export. A position is the clock's, or one past the last where that is no less. What was done before there was a feed holds none, and is numbered as it is read.
 
-A detector's result keeps its version and when it was found in columns, never in its JSON. A run holds it anew only where it was undetermined and is settled, or the other way round.
+A detector's result keeps its version and when it was found in columns, never in its JSON. A run holds it anew only where it answers otherwise over the same facts. The detectors run after an act of money's own (`markDetectorsDue`), and, where a fact's period is held undetermined, once the fiscal years read differ from those their last run read (`detectors_read`).
 
 Every act that takes a passage asks the record for it (`src/citations.ts`, over `readPassage`): one not seen, in a document not in use, outside its document, or while no reader of passages is registered is refused (`CitationRefused`); one the record cannot place is admitted and marked where it is held (`HeldPassage`, `within`). The act asks again as it writes whether what it cites is in use (`documentsInUse`), since that may change while it waits. What rests on a held fact, or on a table whose binding names its passage (`AdoptedBinding.passage`), asks that the document is in use. Where the binding names none, the fact's source says that its document's use is undetermined. Reads of what is held ask only the sight.
 
@@ -30,7 +30,7 @@ To a search money answers its standing facts, of type `MONEY_FACT_TYPE`, by `MON
 
 **Limiting a document afterward** (`src/resting.ts`): `factsResting` tells `intake/capture` what of money's rests on it outside the projects it is to be limited to, and `factsOutside` how one fact would stand: it goes with its source, and stands `loses` where the fact it adjusts, or an event it concerns, goes. A table's document is asked of the binding resolver once a look. Where the binding names none, `null` is answered only where something turns on it: two rows of one table under one binding stand alike. What governs for the whole team by a passage (a fund's type, a check's parameter, a detector's current version) is told too, by the id its contract comment names; one that a later act replaced is not.
 
-Export classes: every table is exported, save `detector_result`, whose unmeasured results no member is shown, to administrators only. `MONEY_READINGS` (`src/readings.ts`) states what the rows name: each detector's versions, as its history. A table added is stated there. `factsListed` lists every standing fact by id, for an export's rendering.
+Export classes: every table is exported, save `detector_result`, whose unmeasured results no member is shown, to administrators only, and `detectors_read`, which never leaves, so that a copy put back runs its detectors again. `MONEY_READINGS` (`src/readings.ts`) states what the rows name: each detector's versions, as its history. A table added is stated there. `factsListed` lists every standing fact by id, for an export's rendering.
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.
 

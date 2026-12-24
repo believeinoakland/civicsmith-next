@@ -863,7 +863,8 @@ export const Cases = casesObject({
       const [first] = await wrote(w, writeFactsFromTable, { table, binding: hex("b"), rows: [row("2")] });
       const written = first !== undefined && "written" in first ? first.written : "";
       const read = await looked(w, readFact, { fact: written });
-      assert.deepEqual([valueOf(read.fact.figure), read.fact.figure.currency], ["2100000", "USD"]);
+      const { figure } = read.fact;
+      assert.deepEqual([valueOf(figure), figure.currency, figure.asRead], ["2100000", "USD", "2.1M"]);
       assert.deepEqual(await wrote(w, writeFactsFromTable, { table, binding: hex("c"), rows: [row("2")] }), [
         { row: "2", alreadyWritten: written },
       ]);
