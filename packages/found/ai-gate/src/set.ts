@@ -13,7 +13,9 @@ import type {
 import { Draws } from "./draws.ts";
 import { FORMS, makeItem } from "./forms.ts";
 
-export const GATE_VERSION = "4";
+// Its second half is the version of the words an AI is told, as `fleet/agent` works it out from them, whose test holds
+// the two alike: so no word changes unless this does. The first half is raised for a change of the items or the scoring.
+export const GATE_VERSION = "4.1-048451fdabba303b";
 export const FULL_SET = 10;
 
 /** The earlier versions whose sets this one still draws item for item, from the same secret, and scores: a version

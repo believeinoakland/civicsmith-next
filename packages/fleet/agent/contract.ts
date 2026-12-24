@@ -525,7 +525,9 @@ export const agent: (binding: AgentBinding | null | undefined) => Agent = agentI
  *  fixed name to be listed here: `accounts` is the setting that lists them, a JSON object that has under each binding's
  *  name an object with `by`, which is `federated` or `reference`, and, where the provider's address is the account's
  *  own, `address`, an `https` one. No binding it does not list is ever called for an account. `version` is the build.
- *  `invocationLogs` is off. `compatibilityDate` and `compatibilityFlags` are the platform's behavior it runs under. */
+ *  `invocationLogs` is off. `cpuMs` is the CPU limit of one invocation, `null` for the platform's own; `schedules` are
+ *  cron lines, of which it has none; and `compatibilityDate` and `compatibilityFlags`, the platform's behavior it runs
+ *  under. */
 export type AgentConfiguration = {
   readonly stretches: "STRETCHES";
   readonly stretchClass: "Stretch";
@@ -537,6 +539,8 @@ export type AgentConfiguration = {
   readonly accounts: "ACCOUNTS";
   readonly version: "VERSION";
   readonly invocationLogs: false;
+  readonly cpuMs: number | null;
+  readonly schedules: readonly string[];
   readonly compatibilityDate: string;
   readonly compatibilityFlags: readonly string[];
 };

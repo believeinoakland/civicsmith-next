@@ -100,7 +100,8 @@ export const PART_NEEDS: { readonly [P in AiPart]: { readonly [A in Ability]?: "
 // ---- the items ----
 
 /** The version of the items, of the words members' runs use and of the scoring together: it changes whenever a set would
- *  be drawn, an AI told, or a reply scored, otherwise. Results of two versions are never joined or compared. */
+ *  be drawn, an AI told, or a reply scored, otherwise. It ends with the version of those words, `INSTRUCTIONS_VERSION` of
+ *  `fleet/agent`. Results of two versions are never joined or compared. */
 export const GATE_VERSION: string = GATE_VERSIONImpl;
 
 /** The versions whose sets this version scores: its own, and each earlier one it says it still scores, whose sets it

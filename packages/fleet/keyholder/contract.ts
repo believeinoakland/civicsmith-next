@@ -660,7 +660,8 @@ export type KeyStoreAt = { readonly account: string; readonly gateway: string; r
  *
  *  `invocationLogs` is off, since the platform's own log of requests would keep the addresses browsers return to.
  *  `compatibilityFlags` are set, so that a name in the team's own zone is called as anyone would call it, and not at the
- *  server behind it.
+ *  server behind it. `cpuMs` is the CPU limit of one invocation, `null` for the platform's own; `schedules` are cron
+ *  lines, of which it has none.
  *
  *  `keyStoreToken` is a token of the account's own (not a person's) with two permissions, the least Cloudflare has for
  *  this: `Individual AI Gateway Write` for the one gateway `keyStore` names, and `Secrets Store Write`, which cannot be
@@ -704,6 +705,8 @@ export type WorkerConfiguration = {
   readonly keyStoreToken: "KEY_STORE_TOKEN";
   readonly version: "VERSION";
   readonly invocationLogs: false;
+  readonly cpuMs: number | null;
+  readonly schedules: readonly string[];
   readonly compatibilityDate: string;
   readonly compatibilityFlags: readonly string[];
 };

@@ -235,6 +235,12 @@ export class Page {
   outcome: Promise<Answered | Failed>;
   /** The same, once it has come to it. */
   landed: Answered | Failed | null = null;
+  /** In a sign-in, the entry of the engine's history that was shown when the page was led on, until it comes to a page:
+   *  the engine enters one that failed there only some time after it tells of it, and one it was never led to not at
+   *  all. */
+  #stoodAt: Promise<Fields | null> | null = null;
+  /** The entry of a page gone back to that had never been left, until the page is led on again. */
+  #returnedTo: unknown = null;
   /** Told of each load as it ends. */
   ended: (load: Loading) => void = () => {};
 
@@ -252,6 +258,7 @@ export class Page {
     return new Promise((resolve) => {
       this.#settle = (outcome) => {
         this.landed = outcome;
+        if (typeof outcome !== "string") this.#stoodAt = null;
         resolve(outcome);
       };
     });
@@ -343,6 +350,7 @@ export class Page {
   go(address: string, by: "asked" | "member"): void {
     this.#isAsked = by === "asked";
     this.#membersUntil = by === "asked" ? 0 : Number.POSITIVE_INFINITY;
+    this.#leaves();
     this.outcome = this.#fresh();
     if (!this.mayAsk(address)) return this.#settle("not-https");
     this.send("Page.navigate", { url: address }, this.session, 600_000)
@@ -350,6 +358,48 @@ export class Page {
         if (textIn(went, "errorText") !== null && this.landed === null) this.#settle(this.#failure(address));
       })
       .catch(() => this.#settle("unreachable"));
+  }
+
+  /** Notes the page shown as this one is led on. The engine answers in order, so before it is led anywhere. */
+  #leaves(): void {
+    if (this.rules.told === undefined) return;
+    this.#returnedTo = null;
+    this.#stoodAt ??= this.#history().then(
+      ({ entries, at }) => entries[at] ?? null,
+      () => null,
+    );
+  }
+
+  async #history(): Promise<{ readonly entries: readonly Fields[]; readonly at: number }> {
+    const history = await this.send("Page.getNavigationHistory");
+    return { entries: listIn(history, "entries"), at: Number(history.currentIndex) };
+  }
+
+  /** Notes that a page is shown which nothing was asked for anew. */
+  #showsAgain(address: string, session: string): void {
+    this.#settle({ address, status: 200, headers: [], request: "", session, led: true, newer: false, over: null });
+  }
+
+  /** Goes back to the page before, or, from what could not be opened, to the page it was to be opened from; and says
+   *  whether there is one. */
+  async back(): Promise<boolean> {
+    const stood = typeof this.landed === "string" ? await this.#stoodAt : null;
+    const { entries, at } = await this.#history();
+    const place = stood === null ? at - 1 : entries.findIndex(({ id }) => id === stood.id);
+    const entry = entries[place] ?? stood;
+    const address = entry === null ? "" : (textIn(entry, "url") ?? "");
+    if (entry === null || address === "" || address === "about:blank") return false;
+    // Where that can't be opened again either, the next is the one before it.
+    if (stood !== null) this.#stoodAt = Promise.resolve(entries[place - 1] ?? null);
+    // What failed may have taken its place.
+    if (place < 0) this.go(address, "member");
+    else {
+      if (place === at) this.#returnedTo = entry.id;
+      await this.send("Page.navigateToHistoryEntry", { entryId: entry.id });
+      // The engine gives up what was to come, and tells nothing of a page that it never left.
+      if (place === at && typeof this.landed === "string") this.#showsAgain(address, this.session);
+    }
+    return true;
   }
 
   // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
@@ -509,22 +559,11 @@ export class Page {
         const frame = fieldsOf(params.frame);
         const [address, isShown] = [textIn(frame, "url") ?? "", textIn(frame, "unreachableUrl") === null];
         // A page gone back to may be shown as it was left, with no request of its own.
-        if (
-          textIn(frame, "id") === this.frame &&
-          isShown &&
-          typeof this.landed === "string" &&
-          /^https:/i.test(address)
-        )
-          this.#settle({
-            address,
-            status: 200,
-            headers: [],
-            request: "",
-            session,
-            led: true,
-            newer: false,
-            over: null,
-          });
+        if (textIn(frame, "id") !== this.frame) return;
+        if (isShown && typeof this.landed === "string" && /^https:/i.test(address)) this.#showsAgain(address, session);
+        // What failed was too far on to be given up, and stands in the way of the page gone back to.
+        if (!isShown && this.#returnedTo !== null)
+          void this.send("Page.navigateToHistoryEntry", { entryId: this.#returnedTo }).catch(() => {});
         return;
       }
       case "Page.loadEventFired":
@@ -675,6 +714,7 @@ export class Page {
     const network = textIn(params, "networkId");
     const first = main && this.#moves++ === 0;
     const redirected = textIn(params, "redirectedRequestId") !== null;
+    if (main && !redirected) this.#leaves();
     if (main) this.#arriving(redirected);
     const by = redirected ? "redirect" : main ? this.#whose() : "page";
     const ruled = await this.#ruling(params, address, main, by);

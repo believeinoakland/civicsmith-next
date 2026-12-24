@@ -766,7 +766,8 @@ export const browserLimits: BrowserLimits = browserLimitsImpl;
  *  write out, which the platform keeps unless each is told otherwise, and where an engine writes the addresses it opens
  *  and what pages say; the image also throws its engine's output away. This program's own log is the Worker's.
  *
- *  `compatibilityDate` and `compatibilityFlags` are the platform's behavior it runs under. */
+ *  `cpuMs` is the CPU limit of one invocation, `null` for the platform's own; `schedules` are cron lines, of which it
+ *  has none; and `compatibilityDate` and `compatibilityFlags`, the platform's behavior it runs under. */
 // canon:p762cz — Logs carry codes, keys, ids and measured numbers only
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
 export type BrowserConfiguration = {
@@ -780,6 +781,8 @@ export type BrowserConfiguration = {
   readonly version: "VERSION";
   readonly invocationLogs: false;
   readonly containerLogs: false;
+  readonly cpuMs: number | null;
+  readonly schedules: readonly string[];
   readonly compatibilityDate: string;
   readonly compatibilityFlags: readonly string[];
 };

@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
+import { Cdp } from "../container/cdp.mts";
 import {
   browserLimits,
   browserNotices,
@@ -450,6 +451,30 @@ test("what this browser can't give, and what it doesn't open, is said, and the s
   });
   member.act({ act: "back" });
   await member.page(({ address }) => address === `${AT}/login`);
+  member.act({ act: "leave" });
+  await member.over();
+});
+
+test("going back from what was not opened leads to the page it was opened from, though the engine has not come to it yet", async (t) => {
+  net.sites.set(SITE, (_, response) =>
+    page(response, `<title>Ways</title><a href="https://stopped.records.test/">On</a>`),
+  );
+  // The engine is kept from entering in its history what was stopped, as it is for a moment each time.
+  let letOn = (): void => {};
+  const held = new Promise<void>((resolve) => (letOn = resolve));
+  const send = Cdp.prototype.send;
+  t.mock.method(Cdp.prototype, "send", async function (this: Cdp, ...asked: Parameters<typeof send>) {
+    if (asked[0] === "Fetch.failRequest") await held;
+    return send.apply(this, asked);
+  });
+  const { member } = await begun(browser, {
+    oversight: overseen(({ address }) => (address.includes("stopped") ? { go: false } : undefined)),
+  });
+  member.act({ act: "press", field: fieldOf(await member.page(), "button", "On") });
+  assert.deepEqual(await member.see(({ shows }) => shows === "not-opened"), { shows: "not-opened", why: "stopped" });
+  member.act({ act: "back" });
+  await member.page(({ title }) => title === "Ways");
+  letOn();
   member.act({ act: "leave" });
   await member.over();
 });

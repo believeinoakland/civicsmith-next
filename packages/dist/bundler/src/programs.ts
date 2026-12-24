@@ -64,12 +64,12 @@ export type Stated = {
   readonly gateways: readonly GatewaySettings[];
 };
 
-/** What a member's own contract states of how it runs. One that names no limit or schedule has none of its own. */
+/** What a member's own contract states of how it runs. */
 type OwnSettings = {
   readonly compatibilityDate: string;
   readonly compatibilityFlags: readonly string[];
-  readonly cpuMs?: number | null;
-  readonly schedules?: readonly string[];
+  readonly cpuMs: number | null;
+  readonly schedules: readonly string[];
 };
 
 /** A member as its contract states it: reached by the main program alone, with no gateway of its own. */
@@ -79,9 +79,9 @@ const member = (own: OwnSettings): Omit<Stated, "bindings"> => ({
   entry: "src/worker.ts",
   compatibilityDate: own.compatibilityDate,
   compatibilityFlags: own.compatibilityFlags,
-  cpuMilliseconds: own.cpuMs ?? null,
+  cpuMilliseconds: own.cpuMs,
   subrequests: null,
-  schedules: own.schedules ?? [],
+  schedules: own.schedules,
   hasAddress: false,
   containers: [],
   gateways: [],

@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { AI_PARTS } from "@civicsmith/found-ai-gate";
+import { AI_PARTS, GATE_VERSION } from "@civicsmith/found-ai-gate";
 import { ADAPTERS, INSTRUCTIONS_VERSION, instructionsFor, RULES, type StepName } from "../contract.ts";
 import { SAID } from "../src/instructions.ts";
 import { TOLD } from "../src/version.ts";
@@ -54,9 +54,9 @@ test("what holds everywhere is told in every step: whose helper it is, and that 
 
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
 test("the version is of these words: a word changed without a thought for it is seen here", () => {
-  // An AI is tested with these words. Write the new version here only once the change of words is meant, and raise
-  // `GATE_VERSION` of `found/ai-gate` with it, so that no result made with other words joins those made with these.
-  assert.equal(INSTRUCTIONS_VERSION, "1-048451fdabba303b");
+  // An AI is tested with these words. Once a change of them is meant, `GATE_VERSION` of `found/ai-gate` is given their new
+  // version, which stands nowhere else: so no result made with other words joins those made with these.
+  assert.equal(GATE_VERSION.slice(GATE_VERSION.indexOf(".") + 1), INSTRUCTIONS_VERSION);
 });
 
 test("the version is of every word that is told, and of the form each adapter tells a tool in", () => {

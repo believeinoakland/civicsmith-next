@@ -280,12 +280,14 @@ export const sheetWorkerClient: (binding: SheetWorkerBinding) => SheetWorkerClie
 
 /** What an installation of the worker sets: the name of its one binding, to the file store, which it only
  *  reads; the names of its two settings, its version and the switch, with the one value that turns recomputing on;
- *  the CPU limit its workbook limits rest on; and the date and flags of the platform's behavior it runs under. */
+ *  the CPU limit its workbook limits rest on; its cron lines, of which it has none; and the date and flags of the
+ *  platform's behavior it runs under. */
 export type WorkerConfiguration = {
   readonly captures: string;
   readonly version: string;
   readonly enabled: { readonly setting: string; readonly on: string };
   readonly cpuMs: number;
+  readonly schedules: readonly string[];
   readonly compatibilityDate: string;
   readonly compatibilityFlags: readonly string[];
 };
