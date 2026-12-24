@@ -38,7 +38,7 @@ export const isOwedWhole = (record: PageRecord): boolean =>
   record.unread === "file-unavailable" && !isMachine(record.producers) && !isPictureByMarks(record);
 
 /** Whether text of a page's own stands, so that a picture on it is one beside text. */
-const hasOwnText = (record: PageRecord): boolean =>
+export const hasOwnText = (record: PageRecord): boolean =>
   record.unread === null || (isOwedWhole(record) && record.glyphs > 0);
 
 export const isMachine = (producers: readonly PageProducer[]): boolean =>
@@ -568,7 +568,7 @@ export function leftUnread(tx: Transaction, reading: string, rest: boolean): Lef
       if (unit === null) membersUnread++;
     } else unreadOn.set(Number(page), (unreadOn.get(Number(page)) ?? 0) + (unit === null ? 1 : 0));
   }
-  let [owed, owedPdf, lost, unreadPictures, untold] = [0, 0, 0, 0, 0];
+  let [owed, owedPdf, owedWhole, lost, unreadPictures, untold] = [0, 0, 0, 0, 0, 0];
   let overLimit = false;
   for (const { record: held } of runIn(tx, sql`SELECT record FROM ${PAGE} WHERE reading = ${reading}`)) {
     const record = json<PageRecord>(held);
@@ -578,6 +578,7 @@ export function leftUnread(tx: Transaction, reading: string, rest: boolean): Lef
     } else if (record.unread !== null) {
       if (unreadStands[record.unread] === "owed") owed++;
       else lost++;
+      if (isOwedWhole(record)) owedWhole++;
     }
     if (hasOwnText(record)) {
       unreadPictures += unreadOn.get(record.page) ?? record.unreadPictures;
@@ -601,7 +602,16 @@ export function leftUnread(tx: Transaction, reading: string, rest: boolean): Lef
   const other = owed + lost + (rest ? 1 : 0);
   const shown = unreadPictures + untold;
   const complete = other + shown > 0 ? "partial" : held === undefined ? "none" : "whole";
-  return { complete, pictures: shown, onlyPictures: shown > 0 && other === 0, overLimit, owed, owedPdf, rest };
+  return {
+    complete,
+    pictures: shown,
+    onlyPictures: shown > 0 && other === 0,
+    overLimit,
+    owed,
+    owedPdf,
+    owedWhole,
+    rest,
+  };
 }
 
 export const isUnlisted = ({ marks }: PageRecord): boolean =>

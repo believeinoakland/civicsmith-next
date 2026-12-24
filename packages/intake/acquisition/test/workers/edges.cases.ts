@@ -127,7 +127,7 @@ export const Cases = casesObject({
   "a file the store did not give a worker leaves its pages owed, the text of their own standing, and read once it does":
     async (state, env) => {
       const ocr = fakeOcr();
-      ocr.say("page 3", { code: "file-unreadable" });
+      ocr.say("page 3", { code: "reading-failed", stage: "capture", error: "Error", detail: "" });
       let given = false;
       const pdfWorker = {
         readText: async ({ from }: { readonly from: number }) =>
@@ -154,13 +154,22 @@ export const Cases = casesObject({
       );
       for (let n = 0; n < 3; n += 1) await w.pass(HOUR);
       const unread = async () =>
-        (await w.done("ann", unreadOf, { document, ...page })).items.map(
-          (one) => one.of === "page" && [one.page, one.why, one.refusal, one.owed],
+        (await w.done("ann", unreadOf, { document, ...page })).items.map((one) =>
+          one.of === "page"
+            ? [one.page, one.why, one.refusal, one.owed]
+            : one.of === "page_in_part" && [one.page, one.unreadPictures],
         );
-      assert.deepEqual(
-        await unread(),
-        [0, 1, 2, 3].map((at) => [at, "file-unavailable", "file-unreadable", true]),
-      );
+      assert.deepEqual(await unread(), [
+        [0, "file-unavailable", "file-unreadable", true],
+        // The picture beside the text that stands is told, too.
+        [0, 1],
+        [1, "file-unavailable", "file-unreadable", true],
+        [2, "file-unavailable", "file-unreadable", true],
+        [3, "file-unavailable", "reading-failed", true],
+      ]);
+      // Such pages can be read with no OCR worker, too.
+      const without = await world(state, env, { pdf: pdfWorker });
+      assert.deepEqual((await without.shown(document)).better, ["pages_now_readable"]);
       const stands = await w.stands(document);
       assert.deepEqual(stands.text === "read" && [stands.complete, stands.picturesUnread, stands.onlyPictures], [
         "partial",
@@ -181,6 +190,16 @@ export const Cases = casesObject({
         (await w.done("ann", pagesOf, { document, ...page })).items.map(({ unread: why }) => why),
         [null, null, null, null],
       );
+      // Read whole once more while the store withholds the file, it loses nothing it held.
+      const text = async () =>
+        (await w.done("ann", pagesOf, { document, ...page })).items.map(({ textSha256 }) => textSha256);
+      const held = await text();
+      given = false;
+      const again = await w.done("ann", rereadCost, ask({ again: "whole" }));
+      await w.done("ann", readAgain, { ...ask({ again: "whole" }), seen: again.seen, reason: "once more" });
+      for (let n = 0; n < 4; n += 1) await w.pass(HOUR);
+      assert.equal((await w.shown(document)).again, null);
+      assert.deepEqual(await text(), held);
     },
 
   // canon:arfq6z — What each level's looks record

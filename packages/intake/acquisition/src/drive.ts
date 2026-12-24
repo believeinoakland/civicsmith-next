@@ -242,7 +242,8 @@ export function ocrRefused(answer: PageRefusal | OcrUnanswered): OcrWorkerRefuse
     case "worker-unreachable":
       return failed(answer.code, true, answer.status !== null);
     case "reading-failed":
-      return failed(answer.code, true);
+      // It failed in its read of the file store, or in its own work.
+      return answer.stage === "capture" ? notGiven(answer.code, true) : failed(answer.code, true);
     default:
       return PASSING.has(answer.code) || NOT_GIVEN.has(answer.code)
         ? workerFailed(answer.code)
