@@ -8,6 +8,7 @@ import {
   type OcrLine,
   type PageProducer,
   type PageRecord,
+  picturePages,
   type ReadingPiece,
   unreadStands,
 } from "@civicsmith/found-reading";
@@ -25,6 +26,20 @@ import { BATCH_UNITS, bit, json, jsonOrNull, written, writtenOrNull } from "./va
 const PAGE_STEP = 1024;
 /** Where a picture stands that the file ties to no one place: after everything else. */
 const NOWHERE = 2 ** 40;
+
+/** Whether a page is a picture by its marks, with a page number at most: only how much text it has counts, which its
+ *  record says, and not which. */
+const isPictureByMarks = ({ page, glyphs, marks }: PageRecord): boolean =>
+  picturePages([{ page, text: "x".repeat(glyphs), undetermined: marks }]).length === 1;
+
+/** Whether a page is owed a reading of the whole document, and not of its picture alone: the file was not given for it,
+ *  or for the rest of its own text. */
+export const isOwedWhole = (record: PageRecord): boolean =>
+  record.unread === "file-unavailable" && !isMachine(record.producers) && !isPictureByMarks(record);
+
+/** Whether text of a page's own stands, so that a picture on it is one beside text. */
+export const hasOwnText = (record: PageRecord): boolean =>
+  record.unread === null || (isOwedWhole(record) && record.glyphs > 0);
 
 export const isMachine = (producers: readonly PageProducer[]): boolean =>
   producers.some(({ tier }) => tier === 3 || tier === 4);
@@ -514,6 +529,9 @@ function lossesIn(notes: readonly Note[]): readonly Unread[] {
     .map((note) => ({
       code: "part-unreadable",
       textLost: true,
+      // It may be of any page, those whose text is given too.
+      apart: false,
+      misses: ["images", "links", "active"],
       part: null,
       at: null,
       detail: OVER.has(note.code) ? "over-limit" : null,
@@ -550,7 +568,7 @@ export function leftUnread(tx: Transaction, reading: string, rest: boolean): Lef
       if (unit === null) membersUnread++;
     } else unreadOn.set(Number(page), (unreadOn.get(Number(page)) ?? 0) + (unit === null ? 1 : 0));
   }
-  let [owed, owedPdf, lost, unreadPictures, untold] = [0, 0, 0, 0, 0];
+  let [owed, owedPdf, owedWhole, lost, unreadPictures, untold] = [0, 0, 0, 0, 0, 0];
   let overLimit = false;
   for (const { record: held } of runIn(tx, sql`SELECT record FROM ${PAGE} WHERE reading = ${reading}`)) {
     const record = json<PageRecord>(held);
@@ -560,12 +578,13 @@ export function leftUnread(tx: Transaction, reading: string, rest: boolean): Lef
     } else if (record.unread !== null) {
       if (unreadStands[record.unread] === "owed") owed++;
       else lost++;
+      if (isOwedWhole(record)) owedWhole++;
     }
-    if (record.unread === null) {
+    if (hasOwnText(record)) {
       unreadPictures += unreadOn.get(record.page) ?? record.unreadPictures;
       if (isUnlisted(record)) untold++;
-      if (record.partlyLegible || isUndecodedPage(record)) lost++;
     }
+    if (record.unread === null && (record.partlyLegible || isUndecodedPage(record))) lost++;
     overLimit ||=
       record.unread === "page-over-bound" || record.marks.some(({ reason }) => reason === "page-over-bound");
   }
@@ -583,7 +602,16 @@ export function leftUnread(tx: Transaction, reading: string, rest: boolean): Lef
   const other = owed + lost + (rest ? 1 : 0);
   const shown = unreadPictures + untold;
   const complete = other + shown > 0 ? "partial" : held === undefined ? "none" : "whole";
-  return { complete, pictures: shown, onlyPictures: shown > 0 && other === 0, overLimit, owed, owedPdf, rest };
+  return {
+    complete,
+    pictures: shown,
+    onlyPictures: shown > 0 && other === 0,
+    overLimit,
+    owed,
+    owedPdf,
+    owedWhole,
+    rest,
+  };
 }
 
 export const isUnlisted = ({ marks }: PageRecord): boolean =>

@@ -72,6 +72,7 @@ import {
   linkUse as linkUseImpl,
   MODALITIES as MODALITIESImpl,
   matchOccurrence as matchOccurrenceImpl,
+  namesOfObligations as namesOfObligationsImpl,
   OBLIGATION_ID as OBLIGATION_IDImpl,
   OBLIGATIONS_PACKAGE as OBLIGATIONS_PACKAGEImpl,
   OBLIGATIONS_WORK_KINDS as OBLIGATIONS_WORK_KINDSImpl,
@@ -106,6 +107,7 @@ import {
   registerOccurrenceEvidence as registerOccurrenceEvidenceImpl,
   registerProceedingReader as registerProceedingReaderImpl,
   registerTriggerSource as registerTriggerSourceImpl,
+  startedBy as startedByImpl,
   stateKnownOn as stateKnownOnImpl,
 } from "./src/handle.ts";
 import { OBLIGATIONS_READINGS as OBLIGATIONS_READINGSImpl } from "./src/readings.ts";
@@ -270,10 +272,10 @@ export const registerOccurrenceEvidence: (
 ) => Outcome<true, SlotClosed | SourceNameTaken> = registerOccurrenceEvidenceImpl;
 
 /** What a trigger source is asked: the obligation; the inclusive local days of the window derived over; and, where a
- *  recorded change of an occurrence's state is judged, the reference of the one item that change was recorded from
- *  (`null` otherwise). Asked for one item, the source answers that item whatever its date is now, or none where the
- *  call may not see it, and the window, which is then every day, narrows nothing: an item's date may have moved since
- *  the change was recorded. */
+ *  recorded change of an occurrence's state is judged or the occurrences of one item are read (`startedBy`), that
+ *  item's reference (`null` otherwise). Asked for one item, the source answers that item whatever its date is now, or
+ *  none where it holds no such item or the call may not see it, and the window, which is then every day, narrows
+ *  nothing: an item's date may have moved since a change was recorded from it. */
 // canon:ar2gpe — A recorded change is never rewritten by a later capture, correction or rule change
 export type TriggerAsk = {
   readonly obligation: ObligationId;
@@ -786,6 +788,30 @@ export const obligationOf: (
   at: string,
 ) => Outcome<Obligation, ArgumentsMalformed | DateMalformed | ObligationUnknown> = obligationOfImpl;
 
+/** What a short name of an obligation is made of, by its current version: its modality, who owes it (or holds the
+ *  power), what is owed in the version's own words (`Performance.act`), its source's kind, and whether it was
+ *  withdrawn. It is data and never a sentence: the words of a name are the interface's, and the obligor's name is
+ *  `substrate/entities`'. */
+export type ObligationName = {
+  readonly modality: Modality;
+  readonly obligor: EntityId;
+  readonly act: string;
+  readonly source: SourceKind;
+  readonly withdrawn: boolean;
+};
+
+/** Takes up to 500 ids of any kind, more being malformed, and answers for each, in the order given and as often as it
+ *  is given, what a short name of the obligation is made of; or `null` for an id that names no obligation the call may
+ *  see, one hidden and one that is none told alike. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export const namesOfObligations: Op<
+  { readonly ids: readonly string[] },
+  readonly { readonly id: string; readonly name: ObligationName | null }[],
+  ArgumentsMalformed,
+  "look"
+> = namesOfObligationsImpl;
+
 /** Takes the handle, and answers the names `kernel/dimension` gave obligations' kinds. */
 export const obligationKinds: (obligations: Obligations) => {
   readonly owes: RelationshipKindName;
@@ -1016,6 +1042,48 @@ export const occurrenceAt: (
     { readonly unread?: readonly SourceUnread[] }
   >
 > = occurrenceAtImpl;
+
+/** The occurrences one item of a trigger source started, one for each obligation it set running, in the order of the
+ *  obligations' ids: the obligation, the version read, and the occurrence; and what could not be read while they were
+ *  derived. With anything unread, an item that starts nothing here isn't said to start nothing. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type StartedOccurrences = {
+  readonly asOf: Instant;
+  readonly started: readonly {
+    readonly obligation: ObligationId;
+    readonly version: number;
+    readonly occurrence: Occurrence;
+  }[];
+  readonly unread: readonly SourceUnread[];
+};
+
+/** Takes the handle, the call's context, the name a trigger source is registered under, the source's own id of one item
+ *  (`TriggerItem.ref`) and the instant it is read as of, and answers, for each obligation the call may see whose current
+ *  version that source sets running, the occurrence the item started, derived as `occurrenceAt` derives it, so that both
+ *  say the same of one occurrence; or refuses. Internal: read by `slice/action`, which asks which adopted duty tells of a
+ *  date.
+ *
+ *  The source is asked for the item as `TriggerAsk.ref` has it, whatever the item's date is now, once for each of those
+ *  obligations. An item it doesn't answer to this call starts nothing, whether the source holds none or the call may not
+ *  see it. A source not registered, or one that refuses, is in `unread`, never read as an item that started nothing. One
+ *  registered that sets no obligation running that the call may see isn't asked.
+ *
+ *  An obligation withdrawn is left out where the item's date is after its withdrawal, and answered otherwise, as
+ *  `occurrenceAt` does; so what tells whether it stands is the obligation's own read (`obligationOf`). One whose
+ *  current version has another trigger is left out, though an earlier version had this one. One the call may not see is
+ *  neither answered, counted nor told of, in `unread` either. */
+// canon:4ahvgz — Every read of occurrences names the date it is read as of
+// canon:0f52ww — Occurrences are derived on read, from the obligation's trigger, its source in force and the events that meet it
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const startedBy: (
+  obligations: Obligations,
+  ctx: CallContext,
+  source: string,
+  item: Id<string>,
+  asOf: string,
+) => Promise<Outcome<StartedOccurrences, DateMalformed>> = startedByImpl;
+
 /** The exception named is not one the obligation's current version holds. */
 export type ExceptionUnknown = "exception_unknown";
 /** Money facts are matched to an occurrence of an obligation whose performance cites none. */
