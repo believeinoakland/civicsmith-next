@@ -5,6 +5,7 @@ import { aiIn, MINE, TIPS, type Who, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import {
   askForResponses,
+  expungeFromDocket,
   type FilingStated,
   filings,
   openSuggestedResponses,
@@ -89,6 +90,11 @@ export const Cases = casesObject({
     // A page is filled past what isn't told of, and a position on it says nothing.
     assert.deepEqual(await ids("dee", undefined, 1), [[seen, false]]);
     assert.deepEqual(await ids("dee", hidden), [[seen, false]]);
+    // Read on from one that was expunged since, the rest is told and nothing twice.
+    const ground = { ground: "unlawful_to_hold" } as const;
+    const places = [{ at: "suggestion", suggestion: limited }] as const;
+    await w.done("ann", expungeFromDocket, { places, ground, reason: "It may not be held." });
+    assert.deepEqual(await ids("ann", limited), [[seen, false]]);
     // Making the project discoverable is no act on what was suggested in it.
     const mine = w.here.projects.get(MINE) ?? assert.fail("it is there");
     mine.hidden = false;

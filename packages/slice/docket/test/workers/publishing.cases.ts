@@ -21,7 +21,7 @@ import {
   type ToPublish,
   weigh,
 } from "../../contract.ts";
-import { aCase, docketOf, NEIGHBOR, on, orders, outcome, response, STATED, world } from "./world.ts";
+import { aCase, docketOf, NEIGHBOR, on, orders, outcome, redacted, response, STATED, world } from "./world.ts";
 
 /** A small picture, whose file names who took it. */
 const PHOTO = Uint8Array.from(
@@ -254,4 +254,22 @@ export const Cases = casesObject({
       const by = { case: one.case, entry: 1 };
       assert.deepEqual(await why(w, its() as ToPublish), [{ unlawful: { by, cause } }]);
     },
+  // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+  "once the original of a copy is gone, an owner is told that it can't be told how the copy's file was fetched": async (
+    s,
+    env,
+  ) => {
+    const w = world(s, env);
+    const { case: of } = await aCase(w);
+    const { document } = await bring(w, "The vote was held at a home.");
+    await gives(w, document, "no_one");
+    const copy = await redacted(w, document, "The vote was held.");
+    const whole = { filing: await files(w, outcome(of, { printed: { is: "covered" } }), copy), as: "whole" } as const;
+    await w.settle();
+    assert.equal((await may(w, whole)).file?.signedIn, false);
+    const ground = { ground: "unlawful_to_hold" };
+    await w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." } as never);
+    await w.settle();
+    assert.equal((await may(w, whole)).file?.signedIn, true);
+  },
 });

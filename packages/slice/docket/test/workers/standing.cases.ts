@@ -5,10 +5,19 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { STRANGER } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
-import { docketDoor, grantEnded, standingOf, subjectsOf, suggestResponse } from "../../contract.ts";
+import {
+  docketDoor,
+  fileToDocket,
+  grantEnded,
+  readFiling,
+  restateFiling,
+  standingOf,
+  subjectsOf,
+  suggestResponse,
+} from "../../contract.ts";
 import { State } from "../../src/state.ts";
 import { accept } from "../../src/values.ts";
-import { aCase, docketOf, orders, world } from "./world.ts";
+import { aCase, docketOf, on, orders, response, world } from "./world.ts";
 
 export const Cases = casesObject({
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
@@ -60,11 +69,22 @@ export const Cases = casesObject({
     assert.equal(await w.refused("dee", suggestResponse, suggests(2)), "no_standing");
     assert.equal(await w.refused("dee", standingOf, { case: one.case, after: "1", limit: 1 }), "position_malformed");
 
+    // What a holder's response states can be corrected still, though an order withholds what gave them standing.
+    const from = { who: "holder", name: "The Crew", grant: 2 };
+    const sent = { states: response(one.case, { from }), rests: on(document) };
+    const { filing } = await w.done("dee", fileToDocket, sent);
+
     // An order that withholds the entry which ended it brings it back to nobody.
     const docket = docketOf(w);
     State.of(docket).transact(null, (tx) => accept(grantEnded(docket, tx, one.case, { grant: 1, by: 3 })));
-    await orders(w, one, "An entry is sealed.", { effect: "seal", parts: [{ part: "entry", entry: 3 }] });
+    await orders(w, one, "An entry is sealed.", {
+      effect: "seal",
+      parts: [2, 3].map((entry) => ({ part: "entry", entry })),
+    } as never);
     assert.equal((await page(null)).items[0]?.ended?.by, 3);
+    const { seen } = await w.done("dee", readFiling, { filing });
+    const agreed = response(one.case, { from, homeDetails: "own_agreed" });
+    await w.done("dee", restateFiling, { filing, seen, states: agreed, why: "They said it may be.", copy: null });
     assert.equal(await w.refused("dee", subjectsOf, { case: one.case, edition: 2 }), "edition_unknown");
   },
 
@@ -80,8 +100,15 @@ export const Cases = casesObject({
     assert.deepEqual(await named(1), [all, all]);
     const at = (path: string) => ({ part: "field" as const, edition: 1, at: path });
     const parts = [at("chain[0].againstOffice.office"), at("people[0].name")] as const;
+    const { document } = await bring(w, "I disagree.");
+    const states = response(one.case, { from: { who: "subject", name: "Lee Park" } });
+    const { filing } = await w.done("dee", fileToDocket, { states, rests: on(document) });
     await orders(w, one, "Two names are withheld.", { effect: "redact", parts });
     assert.deepEqual(await named(1), [["Kim Sol"], ["Kim Sol"]]);
+    // Whom a response was filed as from isn't judged anew by what is left to see.
+    const { seen } = await w.done("dee", readFiling, { filing });
+    const mailed = { ...states, origin: "By mail" };
+    await w.done("dee", restateFiling, { filing, seen, states: mailed, why: "It came by mail.", copy: null });
 
     const next = await published(w, { ...one.about, people: ["Ada Voss"] }, { of: one.case });
     assert.deepEqual(await named(2), [["Ada Voss"], ["Ada Voss"]]);

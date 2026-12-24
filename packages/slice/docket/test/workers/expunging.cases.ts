@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-capture";
 import { expungeItem } from "@civicsmith/intake-sources";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, MINE, STRANGER, TIPS, value, type World } from "@civicsmith/world";
+import { aiIn, DAY, MINE, MINUTE, STRANGER, TIPS, value, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import {
   DOCKET_PACKAGE,
@@ -22,7 +22,7 @@ import {
   suggestResponse,
   takeUpResponse,
 } from "../../contract.ts";
-import { aCase, response as anyResponse, docketOf, moves, on, STATED as stated, world } from "./world.ts";
+import { aCase, response as anyResponse, docketOf, moves, NEIGHBOR, on, STATED as stated, world } from "./world.ts";
 
 const response = (of: string, over: object = {}) => anyResponse(of, { reason: "SECRET one", ...over });
 
@@ -89,6 +89,10 @@ export const Cases = casesObject({
     const because = { filing, seen, reason: "Nothing is left." };
     assert.equal(await w.refused("ann", declineFiling, { ...because, because: "redacted" }), "must_be_listed");
     assert.equal((await w.done("ann", declineFiling, { ...because, because: "expunged" })).stands.is, "declined");
+    // Whose it was is told no more, so another's response on the same letter is no longer taken for it.
+    const { document } = await read();
+    const theirs = { states: anyResponse(of, NEIGHBOR), rests: on(document ?? assert.fail("it is held")) };
+    assert.notEqual((await w.done("bo", fileToDocket, theirs)).filing, filing);
   },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
@@ -163,6 +167,23 @@ export const Cases = casesObject({
     await w.done("ann", setClaimAside, { item, because: "no_response", reason: "SECRET three" });
     const claim = await w.done("bo", expungeFromDocket, asked([{ at: "claim", item }]));
     assert.deepEqual(claim.stillInInbox, [item]);
+    assert.deepEqual(w.keeps(DOCKET_PACKAGE, "SECRET"), []);
+
+    // What a hold stops is tried again a day later, whatever else goes meanwhile.
+    const goes = async (text: string, isHeld: boolean) => {
+      const { document } = await bring(w, text);
+      await suggests(text, "bo");
+      const removal = { document, ground: { ground: "confidential" }, reason: "It was told in confidence." };
+      await w.done("ann", expungeDocument, removal as never);
+      if (isHeld) w.here.hold = document;
+      await w.settle();
+    };
+    await goes("three", true);
+    assert.notDeepEqual(w.keeps(DOCKET_PACKAGE, "SECRET"), []);
+    w.here.hold = false;
+    await w.pass(DAY / 2);
+    await goes("four", false);
+    await w.pass(DAY / 2 + MINUTE);
     assert.deepEqual(w.keeps(DOCKET_PACKAGE, "SECRET"), []);
 
     // What was suggested of a document goes with it, by itself.

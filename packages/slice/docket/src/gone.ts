@@ -12,19 +12,19 @@ import { accept } from "./values.ts";
 
 const BATCH = 20;
 const DAY = 86_400_000;
-/** How far the feed was read, and what a litigation hold stopped, which is kept apart and tried again each day, so that
- *  it holds back no other. */
+/** How far the feed was read, and what a litigation hold stopped, which is kept apart, each to be tried again a day after
+ *  it last was, the longest waiting first, so that it holds back no other. */
 const TAKEN = "suggestions gone";
 const HELD_BACK = "suggestions held back";
 type Gone = Pick<ReturnType<typeof documentsGone>["gone"][number], "document" | "ground" | "by">;
-type HeldBack = { readonly again: Instant; readonly gone: readonly Gone[] };
+type HeldBack = Gone & { readonly again: Instant };
 
 const goneAfter = (state: State, limit: number) => {
   const after = state.kept(TAKEN);
   return documentsGone(state.given.capturing, after === null ? null : (Number(after) as CaptureFeedPosition), limit)
     .gone;
 };
-const heldBack = (state: State): HeldBack | null => JSON.parse(state.kept(HELD_BACK) ?? "null");
+const heldBack = (state: State): readonly HeldBack[] => JSON.parse(state.kept(HELD_BACK) ?? "[]");
 
 /** Takes what was suggested of one document; `done` marks it so in the same commit. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -44,10 +44,11 @@ const takeSuggested = (state: State, { document, ground, by }: Gone, done: (tx: 
         else if (code === "hold_in_place" || code === "hold_unknown") isStopped = true;
         else throw new TypeError(`docket: an expunging was refused (${code})`);
       }
-      const others = (heldBack(state)?.gone ?? []).filter((one) => one.document !== document);
-      const gone = isStopped ? [...others, { document, ground, by }] : others;
+      const held = heldBack(state);
+      const others = held.filter((one) => one.document !== document);
       const again = instantAt(Date.parse(state.instant()) + DAY, "millisecond");
-      keep(tx, HELD_BACK, JSON.stringify(gone.length === 0 ? null : { again, gone }));
+      if (isStopped || others.length < held.length)
+        keep(tx, HELD_BACK, JSON.stringify(isStopped ? [...others, { document, ground, by, again }] : others));
       done(tx);
       return accept(true);
     }),
@@ -55,7 +56,7 @@ const takeSuggested = (state: State, { document, ground, by }: Gone, done: (tx: 
 
 export const expungedConsumer = (state: State): ConsumerSpec => {
   const waits = () => goneAfter(state, 1).length > 0;
-  const again = () => heldBack(state)?.again ?? null;
+  const again = () => heldBack(state)[0]?.again ?? null;
   return {
     name: "docket-expunged",
     phase: PHASE,
@@ -63,12 +64,12 @@ export const expungedConsumer = (state: State): ConsumerSpec => {
     due: () => (waits() ? "every_firing" : again()),
     holdsItself: false,
     async run() {
-      const held = heldBack(state);
-      if (held !== null && held.again <= state.instant())
-        for (const one of held.gone) await takeSuggested(state, one, () => {});
+      const now = state.instant();
+      const again = heldBack(state).filter((one) => one.again <= now);
+      for (const one of again.slice(0, BATCH)) await takeSuggested(state, one, () => {});
       const gone = goneAfter(state, BATCH);
       for (const one of gone) await takeSuggested(state, one, (tx) => keep(tx, TAKEN, one.position));
-      return { endedRows: gone.length > 0 };
+      return { endedRows: gone.length + again.length > 0 };
     },
   };
 };

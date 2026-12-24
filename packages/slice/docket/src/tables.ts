@@ -97,6 +97,13 @@ export const SUGGESTED = table(
   ],
   { ...ofDocument, exportClass: "never" },
 );
+/** That something was suggested, in the order it was, which stays once what it said is expunged. */
+export const SUGGESTED_PLACE = table(
+  "suggested_place",
+  ["proposal"],
+  (t) => [sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY)`],
+  { exportClass: "never" },
+);
 /** What a member decided: how it was taken up, or `set_aside`; and the filing it became. */
 export const DECIDED = table("decided", ["proposal"], (t) => [
   sql`CREATE TABLE ${t} (proposal TEXT PRIMARY KEY, uptake TEXT NOT NULL, filing TEXT, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
@@ -161,6 +168,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CLAIM,
   CLAIM_REASON,
   SUGGESTED,
+  SUGGESTED_PLACE,
   DECIDED,
   DECIDED_WORDS,
   UNDER_WAY,

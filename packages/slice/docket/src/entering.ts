@@ -133,7 +133,7 @@ async function fileSent(
         ? refuse("submission_unknown")
         : accept({ filed: last.filing, left: null });
     const isSetAside = state.rows(sql`SELECT 1 FROM ${CLAIM} WHERE item = ${sent.item}`).length > 0;
-    if (isSetAside || (last === undefined && !sent.waits)) return refuse("submission_standing");
+    if (isSetAside) return refuse("submission_standing");
     if (states.case !== sent.case || states.edition !== sent.edition) return refuse("submission_other");
     const isTheirs = states.kind === "response" && states.from.who !== "other";
     const project = caseOf(state, sent.case)?.project;
@@ -169,7 +169,8 @@ async function fileSent(
     if (on === null) throw new TypeError(`docket: ${sent.item} has no document to be filed on`);
     return fileHere(state, tx, ctx, states, { ...on, item: sent.item });
   });
-  // The same thing sent twice: nobody could discard the second any more. One that claims standing waits for an owner.
+  // The same thing sent twice: its document is made, so nobody could discard the second any more. It is filed all the same
+  // once it is stated otherwise. One that claims standing waits for an owner.
   if (done.ok || (done.code === "filed_already" && !claims)) itemRecorded(hold, ctx, sent.item);
   return done;
 }

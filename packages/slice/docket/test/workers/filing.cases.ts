@@ -103,7 +103,9 @@ export const Cases = casesObject({
     const unclaimed = await sends(w, of, { as: "other" });
     assert.equal(await w.refused("bo", fileToDocket, files(unclaimed)), "filed_already");
     assert.equal(await statusOf(w, unclaimed), "handled");
-    assert.equal(await w.refused("bo", fileToDocket, files(unclaimed)), "submission_standing");
+    // It is still filed once it is stated as from whoever it is from.
+    const theirs = await w.done("bo", fileToDocket, files(unclaimed, NEIGHBOR));
+    assert.equal(filingHeld(State.of(docketOf(w)), theirs.filing)?.item, unclaimed);
 
     const closed = await bring(w, "For the project alone.");
     await limit(w, closed.document, [TIPS]);

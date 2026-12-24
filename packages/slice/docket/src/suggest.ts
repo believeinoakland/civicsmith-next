@@ -23,7 +23,7 @@ import { filedAlready, filedAs, fileIn, partyRefused, statedJudged } from "./fil
 import { DOCKET_PAGE_MAX } from "./limits.ts";
 import { caseOf, standingGiven, subjectsNamed } from "./record.ts";
 import { actRefused, addTo, maybe, orderAfter, positionAt, type Run, type State } from "./state.ts";
-import { DECIDED, DECIDED_WORDS, SUGGESTED } from "./tables.ts";
+import { DECIDED, DECIDED_WORDS, SUGGESTED, SUGGESTED_PLACE } from "./tables.ts";
 import { accept, digestOf, limitOf, must, plain, refuse } from "./values.ts";
 
 type Suggestion = C.ResponseSuggestion;
@@ -84,6 +84,7 @@ export const suggestResponseRun: Run<typeof C.suggestResponse> = async (state, c
       document,
       at: state.instant(),
     });
+    addTo(tx, SUGGESTED_PLACE, { proposal });
     return accept({ proposal });
   });
 const isHidden = (state: State, project: Id<string> | null): boolean =>
@@ -142,9 +143,12 @@ export const openSuggestedResponsesRun: Run<typeof C.openSuggestedResponses> = a
   { request, after, limit },
 ) => {
   const BATCH = 50;
-  const [last] = state.rows(sql`SELECT write_order FROM ${SUGGESTED} WHERE proposal = ${after}`);
+  // The last one held of those suggested no later than `after`, which may be expunged since.
+  const [last] = state.rows(
+    sql`SELECT MAX(write_order) AS place FROM ${SUGGESTED} WHERE proposal IN (SELECT proposal FROM ${SUGGESTED_PLACE} WHERE write_order <= (SELECT write_order FROM ${SUGGESTED_PLACE} WHERE proposal = ${after}))`,
+  );
   const items: OpenProposal<Suggestion>[] = [];
-  for (let from = Number(last?.write_order ?? 0); ; ) {
+  for (let from = Number(last?.place ?? 0); ; ) {
     const asked: Statement = sql`SELECT * FROM ${SUGGESTED} WHERE write_order > ${from} AND (${request} IS NULL OR request = ${request}) AND proposal NOT IN (SELECT proposal FROM ${DECIDED}) ORDER BY write_order LIMIT ${BATCH}`;
     const rows = state.rows(asked);
     for (const { proposal: id, request: answers, sent, by, machine, at } of openOf(state, ctx, rows)) {

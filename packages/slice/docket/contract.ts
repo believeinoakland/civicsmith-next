@@ -20,8 +20,8 @@
 // Rule: how a response came. Of each response is kept the one arrival by which its document came to the team, chosen as
 // it is filed and never after: an item's own, for what was sent to the docket; else, of the arrivals in which a person
 // gave the document, the only one there is, or the only one that reached the team on the day the response came or since
-// and that no other filing on that edition, but one taken back, came by. Where neither leaves one, or there may be
-// others behind those the member is told of, it isn't guessed: the filing is refused (`ArrivalUnclear`), and the member
+// and that no other filing of the same document on that edition, but one taken back, came by. Where neither leaves one,
+// or there may be others behind those the member is told of, it isn't guessed: the filing is refused (`ArrivalUnclear`), and the member
 // says which, or that they can't tell. Where they are told of none and there may be some, that is kept as not told, with
 // nothing to ask. One whose document no person gave, as when it was fetched, has none. Whether its sender
 // withdrew a response goes by that arrival and no other, by the day the filing says it came: neither another person's
@@ -582,8 +582,9 @@ export type DocumentMissing = "document_missing";
 export type NothingReplaced = "nothing_replaced";
 /** The same document is filed on that edition already, as the same kind and from the same, by a filing nobody has taken
  *  back, on the record or in public, a redacted copy having taken its place there or not; the detail names it. One
- *  closed as withdrawn by its sender stands in the way of none, nor does one that waits to be closed so
- *  (`sender_withdrew`) in the way of the same sent again: of what came by an arrival that its giver hasn't withdrawn
+ *  closed as withdrawn by its sender stands in the way of none; nor does one that no longer says who it was from, its
+ *  statement being expunged; nor one the call may not see (rule: who sees a filing); nor does one that waits to be
+ *  closed so (`sender_withdrew`) in the way of the same sent again: of what came by an arrival that its giver hasn't withdrawn
  *  (rule: how a response came). */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type FiledAlready = "filed_already";
@@ -654,7 +655,9 @@ export type Filed = { readonly filing: FilingId; readonly stands: FilingStands }
  *  second document. An item already filed is answered as it was; one whose filing was taken back is filed again from
  *  its document, and keeps the arrival it came by. What is stated is of the case and the edition the item was sent
  *  about. One whose sender claims standing is filed by any member as a response from the subject or a holder; as anything
- *  else by an owner alone, the reason saying why the claim is not taken. Of a response is kept by which arrival it came
+ *  else by an owner alone, the reason saying why the claim is not taken. One whose sender claims none, and that is refused
+ *  as `FiledAlready`, is marked as recorded too, since its document is made by then and nobody could discard it: stated
+ *  otherwise, as from somebody else, it is still filed by this op. Of a response is kept by which arrival it came
  *  (rule: how a response came). Admitted to any member who holds contribute, whether or not they have
  *  joined the case's project. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
@@ -914,7 +917,8 @@ export type FilingSettled = "filing_settled";
  *  reason and note among it, and why it was changed are told to whoever may see the copy; a reason or a note given
  *  before is told only to a call that may see the document it was given on, or could, where that is no longer held.
  *  Words stated in place of a machine's draft keep its mark, as edited where they differ, unless they bring another
- *  draft's. One whose statement was expunged is stated anew so. The case, the kind, the
+ *  draft's. Whom it is from already is not judged again for being named in that edition, or for having the grant, which an
+ *  order may withhold by now. One whose statement was expunged is stated anew so. The case, the kind, the
  *  document but for such a copy and, for one that was sent, the edition cannot change: one filed wrongly is taken back and filed again.
  *  What the docket owes is restated as what it does not by an owner of the case's project alone. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
@@ -1192,7 +1196,8 @@ export type NotPublished =
  *  - `captured`: that copy exactly as the entry states it, its fingerprint sealed where another file goes in its place;
  *    `null` where `brings` is;
  *  - `file`: the file the entry carries, by its digest and size; whether it was fetched signed in, or that can't be told,
- *    so that it may hold a key to that session; and whether someone supplied it. `null` where none is carried, as for a
+ *    so that it may hold a key to that session; and whether someone supplied it, or that can't be told, as where what it
+ *    was made from is no longer held. `null` where none is carried, as for a
  *    reaction. The file is of `brings` and of no other;
  *  - `senderUntold`: that it is a response, or its receipt, of which it can't be told whether its sender withdrew it
  *    (rule: how a response came).

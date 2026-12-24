@@ -145,9 +145,14 @@ export function namedIn(state: State, ref: EditionRef, name: string): boolean {
 
 // ---- how a file came ----
 
-/** How a file came at first, through what it was taken or made from. */
-export function cameBy(state: State, document: Id<string>): { readonly signedIn: boolean; readonly supplied: boolean } {
-  const all = arrivalsOf(state.given.capturing, document).map(({ came, from, signedIn }) => {
+type CameBy = { readonly signedIn: boolean; readonly supplied: boolean };
+/** How a file came at first, through what it was taken or made from: each is true too where that can't be told. */
+// canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+export const cameBy = (state: State, document: Id<string>): CameBy =>
+  howCame(state, document) ?? { signedIn: true, supplied: true };
+/** `null` for a document that is no longer held, whose arrivals went with it. */
+function howCame(state: State, document: Id<string>): CameBy | null {
+  const all = arrivalsOf(state.given.capturing, document).map(({ came, from, signedIn }): CameBy => {
     const maySigned = signedIn !== false;
     switch (came) {
       case "given":
@@ -158,10 +163,11 @@ export function cameBy(state: State, document: Id<string>): { readonly signedIn:
       case "with_page":
       case "unpacked":
       case "redacted":
-        return from === null ? { signedIn: maySigned, supplied: true } : cameBy(state, from);
+        return (from === null ? null : howCame(state, from)) ?? { signedIn: maySigned, supplied: true };
       default:
         return { signedIn: maySigned, supplied: came === "own_browser" || came === "imported" };
     }
   });
+  if (all.length === 0) return null;
   return { signedIn: all.some((one) => one.signedIn), supplied: all.some((one) => one.supplied) };
 }

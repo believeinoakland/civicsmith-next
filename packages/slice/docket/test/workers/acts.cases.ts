@@ -1,18 +1,11 @@
 // A filing as members see it, and what they do on it: who may end what the docket owes, what a redacted copy may stand
 // for, and what is told of what was said before one did.
 import assert from "node:assert/strict";
-import {
-  approveRedaction,
-  beginUpload,
-  expungeDocument,
-  limitToProjects,
-  putUploadPart,
-  redactDocument,
-} from "@civicsmith/intake-capture";
-import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { expungeDocument, limitToProjects, openToTeam } from "@civicsmith/intake-capture";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bytesOf, TIPS, type World } from "@civicsmith/world";
+import { TIPS } from "@civicsmith/world";
 import { placed } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import {
@@ -32,31 +25,10 @@ import { fileIn } from "../../src/filing.ts";
 import { State } from "../../src/state.ts";
 import { ACT, FILING, MOVED, NOTE, REASON, SESSION, STATED } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
-import { aCase, docketOf, moves, NEIGHBOR, on, outcome, response, STATED as stated, world } from "./world.ts";
+import { aCase, docketOf, moves, NEIGHBOR, on, outcome, redacted, response, world } from "./world.ts";
 
 const all = { case: null, stands: null, after: null, limit: 50 } as const;
 const PLACING = "DPLC-2026-aaaaaaaaaaaaaaaa" as never;
-
-/** A redacted copy of a document that the project may hold alone, approved for the whole team. */
-const redacted = async (w: World, document: Id<string>, text: string, removes = "home_address") => {
-  const bytes = bytesOf(text);
-  const file = { sha256: sha256(bytes), bytes: bytes.length, name: "copy.txt", mediaType: null, limitedTo: null };
-  const arrival = { came: "given", from: "me", where: null };
-  const purpose = { question: null, project: null };
-  const { upload } = await w.done("ann", beginUpload, { ...file, ...stated, arrival, purpose } as never);
-  await w.done("ann", putUploadPart, { upload, index: 0, bytes });
-  const removals = [{ place: { at: "page", page: 0 }, class: removes, reason: "A home." }];
-  const copy = { made: "by_member", upload };
-  const { redaction } = await w.done("ann", redactDocument, { document, removals, copy } as never);
-  await w.settle();
-  const { approved } = await w.done("ann", approveRedaction, {
-    redaction,
-    copyTo: "team",
-    reason: "It is covered.",
-  });
-  await w.settle();
-  return approved?.document ?? assert.fail("it was approved");
-};
 
 export const Cases = casesObject({
   // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
@@ -205,6 +177,18 @@ export const Cases = casesObject({
     const theirs = await restates(letter.document, response(of), ofLetter);
     assert.equal(await w.refused("ann", restateFiling, theirs), "copy_not_fitting");
 
+    // The copy stays the project's and the document is opened: who doesn't see the filing isn't told that there is one.
+    const alone = await bring(w, "The vote was held at a home.");
+    await limit(w, alone.document, [TIPS]);
+    const itsCopy = await redacted(w, alone.document, "The vote was held.", "home_address", "as_original");
+    const closed = await restates(alone.document, toCover, itsCopy, { printed: { is: "covered" } });
+    await w.done("bo", restateFiling, closed);
+    await w.done("ann", openToTeam, { documents: [alone.document], reason: "It is no secret now." });
+    assert.equal(await w.refused("dee", readFiling, { filing: closed.filing }), "filing_unknown");
+    const again = { states: toCover, rests: on(alone.document) };
+    assert.equal(await w.refused("bo", fileToDocket, again), "filed_already");
+    await w.done("dee", fileToDocket, again);
+
     // Nor is it filed on one from the start; but a statement fetched signed in may leave out a key to that session.
     const { inPlaceOf, ...said } = response(of);
     const statement = { ...said, kind: "statement" } as unknown as FilingStated;
@@ -296,7 +280,7 @@ export const Cases = casesObject({
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   "a link to a filing the caller may not see is neither told nor lost": async (s, env) => {
     const w = world(s, env);
-    const { case: of } = await aCase(w);
+    const { case: of } = await aCase(w, { people: ["Ada Voss"] });
     // The receipted one was taken back since, and its document limited.
     const state = State.of(docketOf(w));
     const ann = await w.as("ann");
@@ -326,6 +310,11 @@ export const Cases = casesObject({
       await w.done(who, restateFiling, { filing, seen, states, why: "It was a letter.", copy: null });
       assert.equal(await linkOf("ann"), received);
     }
+    // Corrected in whom it is from, it is judged as the caller states it, so that nothing tells of the link.
+    const { seen } = await w.done("dee", readFiling, { filing });
+    const states = response(of, { from: { who: "subject", name: "Ada Voss" } });
+    await w.done("dee", restateFiling, { filing, seen, states, why: "She sent it.", copy: null });
+    assert.equal(await linkOf("ann"), received);
   },
 
   // canon:3r4djs — How responses are found and placed after publication

@@ -60,7 +60,9 @@ function copyRefused(
   const isIts = from !== null && (from === one.document || (from === one.filedOn && sawOf(state, ctx, from)));
   return isIts ? null : "copy_not_fitting";
 }
-/** The statement with the filing in place of which its own stands, where the caller was not told that it names one. */
+/** What was judged as the caller stated it, with the filing in place of which its own stands, where they were not told
+ *  that it names one: so nothing they are answered tells of that. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 function linkKept(state: State, ctx: CallContext, states: States, { states: before }: Seen): States {
   if (states.kind !== "response" || states.inPlaceOf !== null || before?.kind !== "response") return states;
   const { inPlaceOf } = before;
@@ -103,13 +105,13 @@ export const restateFilingRun: Run<typeof C.restateFiling> = async (state, ctx, 
     const staysOwed = isOwedKind(states.kind, "from" in states ? states.from.who : null);
     if (owes(state, one) && !staysOwed && !owns(state, ctx.caller, one.project)) return refuse("owner_decides");
     const on = { document: asked.copy === null ? one.document : (asked.copy as Id<string>), own: one };
-    const judged = statedJudged(state, ctx, linkKept(state, ctx, states, one), on);
+    const judged = statedJudged(state, ctx, states, on);
     if (!judged.ok) return judged;
     const reason = state.words(asked.why, "reason");
     if (reason === null) return refuse("text_malformed");
     const already = filedAlready(state, ctx, judged.value.states, on, one.came);
     if (already !== null) return refuse("filed_already", { items: [already] });
-    const kept = markKept(judged.value.states, one.states);
+    const kept = markKept(linkKept(state, ctx, judged.value.states, one), one.states);
     const { document } = on;
     actOn(state, tx, one, callerOf(ctx), { did: "restated", states: kept, document, reason });
     return accept(filedAs(state, one.filing));

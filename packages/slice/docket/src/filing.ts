@@ -237,18 +237,27 @@ type StatedOn = { readonly document: Id<string> | null; readonly own: Held | nul
 
 const NEEDS_DOCUMENT: readonly C.FilingKind[] = ["response", "statement", "reaction", "court_order"];
 
+type PartyOf = { readonly edition: number; readonly from: EntryFrom };
 /** Whom something is from, judged against what the case and its docket say, by the day it came. Of a suggestion that is
- *  `null`: whether the standing had ended by then is judged as a member takes it up. */
+ *  `null`: whether the standing had ended by then is judged as a member takes it up. `stated` is what the filing states
+ *  already: a name that the edition had then, or a grant that the docket had, isn't asked for again, since an order may
+ *  withhold it by now. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export function partyRefused(
   state: State,
   ref: { readonly case: Id<"CASE">; readonly edition: number },
   from: EntryFrom,
   day: string | null,
+  stated: PartyOf | null = null,
 ): C.NotNamedInCase | C.NoStanding | null {
-  if (from.who === "subject") return namedIn(state, ref, from.name) ? null : "not_named_in_case";
   if (from.who === "other") return null;
+  const isStated = stated !== null && digestOf(stated.from) === digestOf({ ...from, name: from.name.trim() });
+  if (from.who === "subject") {
+    if (isStated && stated.edition === ref.edition) return null;
+    return namedIn(state, ref, from.name) ? null : "not_named_in_case";
+  }
   const grant = standingGiven(state, ref.case).find((one) => one.grant === from.grant);
+  if (grant === undefined && isStated) return null;
   if (grant === undefined || plain(grant.holder) !== plain(from.name)) return "no_standing";
   return grant.ended !== null && day !== null && grant.ended.day < day ? "no_standing" : null;
 }
@@ -291,7 +300,8 @@ export function statedJudged(
   const today = state.given.today();
   const isDay = (day: string, first = ""): boolean => isCalendarDate(day) && day <= today && day >= first;
   if ("from" in states) {
-    const refused = partyRefused(state, states, states.from, states.received);
+    const stated = own !== null && own.states !== null && "from" in own.states ? own.states : null;
+    const refused = partyRefused(state, states, states.from, states.received, stated);
     if (refused !== null) return refuse(refused);
     if (isOwedKind(states.kind, states.from.who) && states.where.on === "record_only") return refuse("must_be_listed");
     if (states.kind === "response" && states.inPlaceOf !== null && !isLinked(own, states)) {
@@ -353,7 +363,8 @@ const filingsOn = (state: State, of: string, document: string): readonly Held[] 
     sql`SELECT * FROM ${FILING} WHERE case_id = ${of} AND filing IN (SELECT filing FROM ${ACT} WHERE document = ${document}) ORDER BY write_order`,
   );
 
-/** The arrivals by which other filings on an edition came, but for those taken back. */
+/** The arrivals by which other filings of a document on an edition came, but for those taken back. One by which another
+ *  document came, cut from the same archive, may have brought this one too. */
 export const arrivalsTaken = (
   state: State,
   { case: of, edition }: Pick<States, "case" | "edition">,
@@ -365,8 +376,10 @@ export const arrivalsTaken = (
 
 /** The filing that has the same document on that edition already, or had it before a redacted copy took its place, as the
  *  same kind and from the same, and that nobody took back; `null` for none. One its sender withdrew stands in the way of
- *  none that came by another arrival, of which that can't be said, nor of any once it is closed so. `came` is `not_asked`
- *  of a suggestion. Whoever may see the document may be told of it. */
+ *  none that came by another arrival, of which that can't be said, nor of any once it is closed so; nor does one that no
+ *  longer says who it was from, its words being expunged. `came` is `not_asked` of a suggestion. One the call may not see
+ *  isn't there for it, though the call may see the document: the filing may rest on a copy of it since. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 export function filedAlready(
   state: State,
   ctx: CallContext,
@@ -387,7 +400,9 @@ export function filedAlready(
       one.ended?.did !== "taken_back" &&
       !(one.ended?.did === "declined" && one.ended.what.because === "withdrawn") &&
       isFrom(one, states) &&
-      !(isAnew && !isSettled(standsOf(state, one)) && isWithdrawn(state, ctx, one)),
+      !(one.states === null && one.kept.who !== null) &&
+      !(isAnew && !isSettled(standsOf(state, one)) && isWithdrawn(state, ctx, one)) &&
+      seenOf(state, ctx, [one]).length > 0,
   );
   return same?.filing ?? null;
 }
