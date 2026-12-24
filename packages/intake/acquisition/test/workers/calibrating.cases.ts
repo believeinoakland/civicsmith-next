@@ -118,6 +118,10 @@ export const Cases = casesObject({
       (await w.done("ann", calibrations, { engine: null, after: null, limit: 1 })).engines[0]?.signals,
       [],
     );
+    // No measurement is of another version than its own.
+    await w.pass(DAY);
+    const next = await w.done("ann", measureEngine, { engine: "eye", version: "2", probe: "ten agendas" });
+    assert.deepEqual([next?.owedSince, next?.nextDue], [due(0), due(0)]);
     assert.equal(await w.done("ann", measureEngine, { engine: "eye", version: "1", probe: null }), null);
     assert.equal(nextOwed(own), null);
   },
@@ -155,6 +159,11 @@ export const Cases = casesObject({
         .map(({ instances, detail }) => [instances.map(({ id }) => id).sort(), detail.values]);
     const values = { was: "A", now: "C" };
     assert.deepEqual(await told("bo"), [[[open, fenced].sort(), values]]);
+    assert.deepEqual(await told("cy"), [[[open], values]]);
+    // Measured by another probe, it is neither better again nor worse than that.
+    await w.pass(1_000);
+    await w.done("ann", recordCalibration, measured(w, { probe: "ten ledgers" }));
+    assert.deepEqual((await w.done("cy", restingOnWorse, asked)).items[0]?.now.calibration, now.calibration);
     assert.deepEqual(await told("cy"), [[[open], values]]);
     State.of(w.acquiring).transact(null, (tx) => accept(restOn(State.of(w.acquiring), tx, open, null)));
     assert.deepEqual(await told("cy"), []);

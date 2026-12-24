@@ -11,7 +11,12 @@
 - `slice/assistant`: `registerTranscriber`; whoever keeps objectives: `registerWorkOrder`. Nothing fills either yet.
 - `slice/inquiry`: after a copy is put back, hand its citations over again (`interpretCited`), or dates still owed then are never drawn.
 - `found/reading`: a letter for a transcribed page whose model is calibrated; pages the PDF worker failed on read as settled though a later try may read them.
+- `found/runtime-limits`: a figure for the OCR confidence floor, once the canon has one; every call here passes none, so a line the engine is least sure of is text, searched and cited.
 - `found/readers-civic`: "Bo Birch, Harbour Master" is read as "Bo Birch," with the comma, and goes to entities so.
+
+## For the canon
+
+- `r90enf`, `vvz646`: text below the OCR floor is discarded and never indexed, and no entry says what the floor is, nor that there is none until it is measured. A figure is needed, or those words.
 
 ## Must act
 
@@ -22,5 +27,9 @@
 - `intake/acquisition` `UnitShown`, `UnitIndexed`, `PassagePart` -> `slice/find`, `slice/content`: where `hidden: false` is told to a member, don't say that the words show; the shape is the same.
 - `intake/acquisition` `compareCaptures` -> `slice/following`, `slice/operations`: versions that read alike, but where text is missing or a picture's words differ, are no longer told as unchanged but as `undetermined`; take that as not settled, never as a confirmation, and see that it doesn't flag what cites the document at every look.
 - `intake/acquisition` `interpretCited`, `acquisitionRebuild` -> `slice/inquiry`: hand your citations over again after a copy is put back.
-- `intake/acquisition` `startAcquisition`, `BesideItem`, `besideText` -> none: how a PDF over 24 MiB is read, and that of a file attached to one its name alone is told; every shape is the same.
+- `intake/acquisition` `passageText`, `passageParts` -> `slice/content`, `slice/find`, `slice/contradiction`: where a place gives no text, ask `unreadOf` before saying that it holds none; it may be a page nobody read.
+- `intake/acquisition` `startAcquisition`, `BesideItem`, `besideText`, `TextRepair` -> none: how a PDF over 24 MiB is read, an encrypted one too, and that of a file attached to one its name alone is told; every shape is the same.
+- `intake/acquisition` `InterpretStands` -> none: `text_given_in_part` is new, and has its words in `edge/words`.
+- `intake/acquisition` `cellsIn`, `ASSISTANT_READS`, `RestsOnWorse`, `CalibratedEngine` -> none: words alone.
+- `found/formats-pdf` `pageSource` -> none: it also answers who made the text layer, and how many pages an encrypted file has.
 - `intake/acquisition` * -> none: no other package need change for the rest.

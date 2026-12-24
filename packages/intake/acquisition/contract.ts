@@ -304,7 +304,8 @@ export type RegistrationRefused = "registration_refused";
  *  (`boundOf("pdf", "bytes")` of `found/runtime-limits`) is never held whole: it is read, by this program as any other,
  *  from a copy without the data of its pictures and attached files, whose places and names are told all the same. One
  *  still larger than that without them, or whose opening ended the program at every try, is read a page at a time; its
- *  links are then not looked for (`besideText`), and its title may not be told. A step whose failure may pass is tried
+ *  links are then not looked for (`besideText`), and its title may not be told. The pages of an encrypted one are the PDF
+ *  worker's, at any size, where the file says how many it has. A step whose failure may pass is tried
  *  at most `STEP_TRIES` times within an hour, each wait longer than the last, and is then stated; a program the
  *  platform ended counts as a try. A model asked for a transcription is not asked again after such an end
  *  (`transcribePages`). A worker that does not answer is waited for once, not page by page. What a finished reading
@@ -366,7 +367,8 @@ export const startAcquisition: (
 /** Why a document's text could be read better than it was: it owes pages this copy can now read; it shows pictures
  *  beside its text that nobody read, and asking may read one of them (`PictureShown`'s `owed` and `askable`), so that
  *  a photograph an engine found no text in keeps no document here; it was read by an earlier version of its readers,
- *  or refused for want of a reader this copy now has; or it rests on a calibration since found worse. The log's reader
+ *  or refused for want of a reader this copy now has, the PDF worker for an encrypted file among them; or it rests on a
+ *  calibration since found worse. The log's reader
  *  of repairs answers these at the content level. */
 // canon:wcnrqy — The frontier is the list of the next repairs
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
@@ -977,7 +979,7 @@ export type ReadKind = UnitKind | "picture-words";
  *  never that all its words show: `unreadOf` tells of hidden words among others and of a deck whose order was not read,
  *  and of a web page nobody looks; a heading's level; the table cell it stands in; where in the body a unit outside it
  *  hangs; the row numbers of a sheet's lines; who produced it, this program where it read text as text; and whether a
- *  machine read it from a picture.
+ *  machine read it from a picture, as it did too where the file says that an OCR program made its text layer.
  *
  *  A picture beside a page's text is a unit of its own and never part of the page's: its place is the picture's, cited
  *  as text, and stands after the page or the paragraph that shows it (`anchor`). */
@@ -1009,7 +1011,7 @@ export type UnitShown = {
 /** The most of a document one answer to the assistant holds, whatever it asks: of `readText`, the units of `pages`
  *  pages of a document with pages, and `units` of any other; of `cellsIn`, `cells`; of every other read here that is of
  *  one document and paged, `items`; and of any of them no more than `characters` of what the document says, one item at
- *  least. An answer that ends early says where to read on, but for the facts of a document whole (`contentOf`). */
+ *  least, which of `cellsIn` is a row. An answer that ends early says where to read on, but for the facts of a document whole (`contentOf`). */
 // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
 export const ASSISTANT_READS: {
   readonly pages: 5;
@@ -1305,8 +1307,9 @@ export const PART_ASK_ID: IdKind<"PART"> = PART_ASK_IDImpl;
  *  done, with why: no text was read at that place (`no_text`), which is never told as none found; for names, dates and
  *  an agenda's files, the reader of the document's kind gave nothing to go by, with the code `contentOf` gives (`why`),
  *  or none looks for such a thing in documents of that kind (`no_reader`); an agenda's links cannot be placed in its
- *  text (`links-unread`); the document no longer has that place since it was read again (`place_gone`); the program
- *  ended at every try (`reader-ended`); or the code of the package that said so. One not done is tried again whenever
+ *  text (`links-unread`); the reader of the document's kind was given only part of the text, and not all of this part
+ *  (`text_given_in_part`), what it found being given all the same; the document no longer has that place since it was
+ *  read again (`place_gone`); the program ended at every try (`reader-ended`); or the code of the package that said so. One not done is tried again whenever
  *  somebody opens, cites or asks for the part again. While the document is out of use, or its text was not read, it
  *  waits, and until its first reading has ended all but its cells does. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
@@ -1316,7 +1319,13 @@ export type InterpretStands =
   | { readonly stands: "done"; readonly found: number; readonly resolved: number | null }
   | {
       readonly stands: "not_done";
-      readonly why: ContentUnread | "links-unread" | "place_gone" | "reader-ended" | ForeignCode;
+      readonly why:
+        | ContentUnread
+        | "links-unread"
+        | Extract<TextLookBound, "text_given_in_part">
+        | "place_gone"
+        | "reader-ended"
+        | ForeignCode;
     };
 
 /** One reason a part was interpreted: a member's request, with who, when, the question and project it was for, and,
@@ -1507,7 +1516,8 @@ export type CellShown = {
 
 /** Takes a document, an interpreted part of it that is a range or a table, and the row to begin at (or `null`), and
  *  answers its cells row by row, empty ones left out, with the row to read on from, `null` after the last. One answer
- *  to a member holds at most `limit.reading.answer_cells` of `found/runtime-limits`. The cells are read from the
+ *  to a member holds at most `limit.reading.answer_cells` of `found/runtime-limits`. A row is never divided: one that
+ *  holds more than an answer does is given whole and alone, and a narrower range of it is asked for as a part. The cells are read from the
  *  captured file each time and never stored, and no row is taken for a header. Admitted to a member's session and to
  *  the assistant. */
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
@@ -2283,7 +2293,9 @@ export type PassageText = {
  *  it places none, the whole page's text, which `parts` says by its place. The words an engine read in a picture
  *  beside the text are given at the picture's own place, cited as text, and at no other: not at a page or a rectangle
  *  of one, a slide, a paragraph or a cell that shows it, nor at the whole document. So reading a picture changes the
- *  words, the cap and `machineRead` of no place but its own. */
+ *  words, the cap and `machineRead` of no place but its own. Where nothing stands there, `parts` is empty, and that says
+ *  not whether the place holds no text or was not read: `unreadOf` says that, and whoever shows or keeps the passage
+ *  tells the two apart by it. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
 // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
@@ -2303,7 +2315,8 @@ export const passageText: (
 /** One piece of the text at a place, as `PassageText` gives it, and whether the file hides it, as `UnitShown` says. */
 export type PassagePart = PassageText["parts"][number] & { readonly hidden: boolean };
 /** Takes what `passageText` takes, and returns the pieces of the text there, however long it is, read one after another
- *  as they are walked; or refuses. A picture whose words were not read has none, and is not refused. They are walked at
+ *  as they are walked; or refuses. A picture whose words were not read has none, and is not refused; nor is any other
+ *  place where nothing was read, which `unreadOf` tells from one that holds no text. They are walked at
  *  once, with no waiting between them, since a reading may be replaced meanwhile. It is for the package that keeps the
  *  words of a passage with it, and compares them with another document's. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
@@ -2553,7 +2566,8 @@ export type Calibration = {
 export const PROBE_CADENCE_DAYS: 30 = PROBE_CADENCE_DAYSImpl;
 
 /** An engine whose measuring the team turned on: its version; the probe; since when it is owed, `null` while it is
- *  not: at once for one never measured, else `PROBE_CADENCE_DAYS` after the last or earlier by a signal; and the
+ *  not: at once for one with no live calibration of that version, else `PROBE_CADENCE_DAYS` after the last or earlier by
+ *  a signal; and the
  *  signals not yet answered. */
 // canon:cpp0gx — An engine never probed is due at once; otherwise a probe is due within a fixed interval of the last
 // canon:80avd5 — A signal that an engine may have changed can bring the next probe forward, and nothing else
@@ -2679,7 +2693,8 @@ export const signalEngine: Op<
 > = signalEngineImpl;
 
 /** A document whose text rests on a calibration a worse one took the place of: the document, both calibrations, and
- *  the letter each gave. Its own chain and cap stand as they were. */
+ *  the letter each gave. The worse one is the last after it that can be compared with it (`Drift`), so that a later one
+ *  by another probe ends nothing. Its own chain and cap stand as they were. */
 // canon:hpv385 — A newer calibration that is worse raises an obligation over the transcriptions that relied on the earlier, and changes none of them
 export type RestsOnWorse = {
   readonly document: InformationId;

@@ -5,7 +5,7 @@ import type { KINDS_OPS } from "../ops-kinds.ts";
 import { comparedNow } from "./comparing.ts";
 import { contentShown } from "./telling.ts";
 
-export { judgeProfile, profileRefused } from "./judging.ts";
+export { judgeProfile, profileRefused, WITHOUT_PDF_WORKER } from "./judging.ts";
 export { type KindRead, kindEnded, readersNewer, readKind } from "./reading.ts";
 export { contentRead, kindsTold } from "./telling.ts";
 

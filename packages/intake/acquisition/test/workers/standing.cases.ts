@@ -175,7 +175,7 @@ export const Cases = casesObject({
     const items = await w.items("bo", ACQUISITION_PACKAGE);
     assert.deepEqual(
       items.map((one) => [one.summary.code, one.detail.code]),
-      [["read_whole", "asked"]],
+      [["read_whole", "stopped_short"]],
     );
     assert.equal((await w.items("ann", ACQUISITION_PACKAGE)).length, 0, "nobody else is told");
     await limit(w, document, [DUES]);

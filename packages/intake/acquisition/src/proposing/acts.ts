@@ -215,7 +215,7 @@ export const proposingHandlers: Handlers<typeof PROPOSING_OPS> = {
       withdraw(state, tx, row, reason);
       const now = statedRow(state, row.stated) ?? row;
       // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-      return accept(textInUse(state, ctx, row.document).ok ? statedShown(state, now) : statedWithheld(now));
+      return accept(documentInUse(state, ctx, row.document).ok ? statedShown(state, now) : statedWithheld(now));
     });
   },
 
@@ -224,12 +224,11 @@ export const proposingHandlers: Handlers<typeof PROPOSING_OPS> = {
     // A source never captured has nothing to state readings of, and says so by none.
     if (!one.ok && one.code !== "nothing_captured") return one as never;
     const id = one.ok ? one.value.document : document;
-    const hasText = one.ok && textInUse(state, ctx, id).ok;
     return pageOf<StatedRow, C.StatedReading>(
       state,
       ctx,
       { list: ["stated_readings", id], after, limit, says: ({ holds }) => asJson(holds), atOnce: 8 },
-      (from, most) => (hasText ? statedBefore(state, id, Number(from?.[0] ?? Number.MAX_SAFE_INTEGER), most) : []),
+      (from, most) => (one.ok ? statedBefore(state, id, Number(from?.[0] ?? Number.MAX_SAFE_INTEGER), most) : []),
       (row) => ({ order: [row.n], item: statedShown(state, row) }),
     );
   },

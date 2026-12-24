@@ -91,7 +91,7 @@ async function firstSource(
   const { text, undetermined } = flattenText(classify?.text ?? null);
   return {
     ...{ document, format, origin, pages: [], file, undetermined },
-    own: { text, units: [], from: [], to: [], isCut: false },
+    own: { text, units: [], from: [], to: [], isCut: false, through: null },
     markup: markupIn(format, file, origin.charset),
   };
 }
@@ -238,6 +238,8 @@ export function profileRefused(state: State, why: StatedWhy, first: FirstFacts |
   };
 }
 
+/** What a document refused whole in a copy with no PDF worker was judged with. */
+export const WITHOUT_PDF_WORKER: MadeBy = { pdf_worker: "none" };
 /** Whether what a judgment and a reading were made with is older than what this copy has. A kind that this copy no longer
  *  knows is not. */
 export function isOlder({ madeBy }: ContentRow): boolean {

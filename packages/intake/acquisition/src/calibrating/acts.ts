@@ -40,11 +40,11 @@ const isEmpty = (value: JsonValue): boolean => {
 };
 const isLetter = (value: string | null): value is CapLetter | null => value === null || /^[ABC]$/.test(value);
 
-/** Has an engine's measuring on at this version and by this probe. Where it was on already it stays on from then. */
+/** Has an engine's measuring on at this version and by this probe. Where it was on at this version it stays on from then. */
 function turnOn(state: State, tx: Transaction, engine: string, version: string, probe: string): void {
   runIn(
     tx,
-    sql`INSERT INTO ${ENGINE} (engine, version, probe, turned_on, owed_since) VALUES (${engine}, ${version}, ${probe}, ${state.instant()}, NULL) ON CONFLICT (engine) DO UPDATE SET version = excluded.version, probe = excluded.probe`,
+    sql`INSERT INTO ${ENGINE} (engine, version, probe, turned_on, owed_since) VALUES (${engine}, ${version}, ${probe}, ${state.instant()}, NULL) ON CONFLICT (engine) DO UPDATE SET turned_on = CASE WHEN version = excluded.version THEN turned_on ELSE excluded.turned_on END, owed_since = CASE WHEN version = excluded.version THEN owed_since END, version = excluded.version, probe = excluded.probe`,
   );
 }
 
@@ -171,7 +171,7 @@ export const calibratingHandlers: Handlers<typeof CALIBRATING_OPS> = {
         }
         return rows;
       },
-      ({ one: { n, ...worse }, document }) => ({
+      ({ one: { n, by: _, ...worse }, document }) => ({
         order: [n, document],
         item: textInUse(state, ctx, document).ok ? { document, ...worse } : null,
       }),

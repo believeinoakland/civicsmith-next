@@ -5,6 +5,7 @@ import { type OwnerRebuild, sql, type Transaction } from "@civicsmith/kernel-sto
 import type * as C from "../../contract.ts";
 import { restOn } from "../calibrating/index.ts";
 import { chainOf, type DocumentRow, documentRow, takeUp } from "../documents.ts";
+import { putEnded } from "../endings.ts";
 import { isLanding } from "../landing.ts";
 import { contentRow, findable, namesAfter, newestOf, runsHeld } from "../names.ts";
 import { PACKAGE_NAME } from "../package.ts";
@@ -99,7 +100,8 @@ const bodiesOf = (state: State, document: string): readonly number[] =>
     )
     .map(({ body }) => Number(body));
 /** Has a first reading that had not ended done from its start, and what a reading left that never took its place
- *  cleared. The reading that stands is not read again. */
+ *  cleared. The reading that stands is not read again: where it is one of pages read into the body that stands, cut off
+ *  before its end, it ended with the copy, and the feed says so. */
 function documentAgain(state: State, tx: Transaction, row: DocumentRow): void {
   const { document, reading, body, capture } = row;
   const hasEnded = row.state === "read" || row.state === "not_read";
@@ -118,6 +120,14 @@ function documentAgain(state: State, tx: Transaction, row: DocumentRow): void {
       if (run !== stands) owe(state, tx, { document, kind: "clearing", about: `names:${other}:${run}` });
   }
   if (ladder !== null) return;
+  const isTold = state.row(sql`SELECT 1 FROM ${ENDED} WHERE document = ${document} AND reading = ${reading} LIMIT 1`);
+  if (row.state === "read" && reading !== null && isTold === null) {
+    const last = state.row(
+      sql`SELECT reading FROM ${ENDED} WHERE document = ${document} ORDER BY position DESC LIMIT 1`,
+    );
+    const before = textIn(last?.reading) as C.ReadingId | null;
+    putEnded(state, tx, { document, reading, before, at: state.instant() });
+  }
   for (const one of state.rows(sql`SELECT reading FROM ${READING} WHERE document = ${document} AND stands = 'landing'`))
     dropLong(tx, LONG, document, `reading:${one.reading}`);
   runIn(tx, sql`DELETE FROM ${READING} WHERE document = ${document} AND stands = 'landing'`);

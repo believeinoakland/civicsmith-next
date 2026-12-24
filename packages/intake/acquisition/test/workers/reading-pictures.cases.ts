@@ -5,7 +5,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type * as C from "../../contract.ts";
-import { registerTranscriber } from "../../contract.ts";
+import { ACQUISITION_PACKAGE, registerTranscriber } from "../../contract.ts";
 import { type PageRow, putPage, putUnread, unreadAfter } from "../../src/body.ts";
 import { documentRow } from "../../src/documents.ts";
 import { type PictureRow, pictureAt, pictureName, pictureTriesBefore, putPicture } from "../../src/pictures.ts";
@@ -194,6 +194,24 @@ export const Cases = casesObject({
       assert.deepEqual([unread?.why, unread?.refusal, unread?.owed], ["worker-failed", "worker-unreachable", true]);
     }
     assert.equal(requestOf(state, document), null);
+  },
+
+  // canon:arfq6z — What each level's looks record
+  "a request of which a picture was tried in vain as often as it may be is told as stopped short": async (it, env) => {
+    const w = world(it, env, {
+      ocr: (one) =>
+        one.picture !== undefined && "rect" in one.picture && one.picture.rect[0] === FIGURE[0]
+          ? words("Parks 40%")(one)
+          : ({ ok: false, code: "reading-failed" } as never),
+    });
+    const { document, state } = await report(w);
+    await ask(w, state, document, [FIGURE, OTHER]);
+    await w.pass(60 * 60_000);
+    const items = await w.items("ann", ACQUISITION_PACKAGE);
+    assert.deepEqual(
+      items.map(({ summary, detail }) => [summary.code, detail.code]),
+      [["pictures_unread", "stopped_short"]],
+    );
   },
 
   "what a worker read of a document whose work went meanwhile lands nowhere": async (it, env) => {

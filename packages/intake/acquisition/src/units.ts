@@ -3,7 +3,7 @@
 import { type ListNumber, unitKinds } from "@civicsmith/found-formats";
 import type { DocTableExtent, Extent } from "@civicsmith/found-passages";
 import type { PageProducer } from "@civicsmith/found-reading";
-import { machineReadKinds } from "@civicsmith/found-text-chain";
+import { type Chain, machineReadKinds, stepCovers } from "@civicsmith/found-text-chain";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -54,8 +54,8 @@ export type UnitRow = {
   readonly producers: readonly AsData<PageProducer>[];
   readonly machineRead: boolean;
 };
-/** Whose words it has and whether a machine read them, `landUnits` tells from its kind and its producers. */
-export type NewUnit = Omit<UnitRow, "unit" | "says" | "machineRead">;
+/** Whose words it has `landUnits` tells from its kind. */
+export type NewUnit = Omit<UnitRow, "unit" | "says">;
 
 /** Whose words a kind of unit is. A picture's are the document's. */
 export const saysOf = (kind: C.ReadKind): "document" | "envelope" =>
@@ -64,6 +64,13 @@ export const saysOf = (kind: C.ReadKind): "document" | "envelope" =>
  *  worker reads text as text. */
 export const readByMachine = (producers: readonly Pick<PageProducer, "program">[]): boolean =>
   producers.length === 0 || producers.some(({ program }) => program === "ocr-worker" || program === "transcriber");
+/** Whether a step of a document's chain is a machine's that read or rewrote its text, at a page (`null`: anywhere), as where
+ *  a PDF's own layer was made by an OCR program, which no page's producers tell. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const machineStepAt = (chain: Chain | null, page: number | null): boolean =>
+  (chain ?? []).some(
+    (one) => machineReadKinds.includes(one.step) && (page === null || stepCovers(one, page) !== false),
+  );
 /** The page a place is on, `null` for one on none. */
 export const pageOf = (place: Extent): number | null =>
   place.kind === "pdf-page" || (place.kind === "image" && place.page !== undefined) ? (place.page ?? null) : null;
@@ -144,12 +151,7 @@ export function landUnits(
   );
   if (row === undefined) throw new TypeError("acquisition: units were to land of a document not taken up");
   const landed = units.map(
-    (one, i): UnitRow => ({
-      ...one,
-      unit: (Number(row.first) + i) as C.UnitNumber,
-      says: saysOf(one.kind),
-      machineRead: readByMachine(one.producers),
-    }),
+    (one, i): UnitRow => ({ ...one, unit: (Number(row.first) + i) as C.UnitNumber, says: saysOf(one.kind) }),
   );
   for (const one of landed) {
     const isLong = one.text.length > UNIT_CHARACTERS;
@@ -298,11 +300,9 @@ export const unitsHeldIn = (state: State, { document, body }: BodyOf): number =>
 export const hasMachineRead = (state: State, { document, body }: BodyOf): boolean =>
   state.row(sql`SELECT 1 FROM ${UNIT} WHERE document = ${document} AND body = ${body} AND machine_read = 1 LIMIT 1`) !==
   null;
-/** Whether a machine read or rewrote any of a document's text as it stands: a unit of it, or, as where a PDF's own layer
- *  was made by one, a step of its chain. */
+/** Whether a machine read or rewrote any of a document's text as it stands: a unit of it, or a step of its chain. */
 export const readingByMachine = (state: State, held: HeldText): boolean =>
-  hasMachineRead(state, held) ||
-  (chainOf(state, held.document, held.reading) ?? []).some(({ step }) => machineReadKinds.includes(step));
+  hasMachineRead(state, held) || machineStepAt(chainOf(state, held.document, held.reading), null);
 /** Where the element that holds a place stands in the document, for what hangs on it; the end, where none does. */
 export function seqOf(state: State, of: BodyOf, place: Extent | null): number {
   if (place === null) return Number.MAX_SAFE_INTEGER;

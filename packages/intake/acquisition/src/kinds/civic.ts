@@ -5,7 +5,7 @@ import type { Jurisdiction } from "@civicsmith/found-readers-civic";
 import * as civic from "@civicsmith/found-readers-civic";
 import { change, type Detection, isMeaningful, type Signal, type Watching } from "@civicsmith/found-recognisers";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
-import { pageOf } from "../units.ts";
+import { pageOf, readByMachine } from "../units.ts";
 import { type Facts, factsOf, failed, type Judged, type Kind, kindOf, type Thing } from "./kind.ts";
 import { type OwnText, type Source, undecodedOn, unitAt } from "./source.ts";
 
@@ -146,9 +146,17 @@ const register = (kind: civic.RegisterKind, source: Source, jurisdiction: Jurisd
 
 // ---- financial documents ----
 
+/** Which units are of pages that an engine or a model was given the picture of. A layer that an OCR program made is the
+ *  file's own to a reader of it, whatever is told of who read it. */
+function pictured({ own, pages }: Source): readonly boolean[] {
+  const read = new Set(pages.filter(({ producers }) => readByMachine(producers)).map(({ page }) => page));
+  return own.units.map(({ place }) => read.has(pageOf(place) ?? -1));
+}
 /** A document's own words but for those a machine read of a picture, which would else be told as the file's own. */
-function ownLayer({ own }: Source): OwnText {
-  if (!own.units.some(({ machineRead }) => machineRead)) return own;
+function ownLayer(source: Source): OwnText {
+  const { own } = source;
+  const isPictured = pictured(source);
+  if (!isPictured.includes(true)) return own;
   const parts: string[] = [];
   const units: OwnText["units"][number][] = [];
   const from: number[] = [];
@@ -156,7 +164,7 @@ function ownLayer({ own }: Source): OwnText {
   let length = 0;
   for (const [i, unit] of own.units.entries()) {
     // Pages read by a machine stay as units with no text, so that every number still names its unit.
-    const text = unit.machineRead ? "" : own.text.slice(own.from[i], own.to[i]);
+    const text = isPictured[i] === true ? "" : own.text.slice(own.from[i], own.to[i]);
     const between = own.text.slice(own.to[i - 1] ?? 0, own.from[i]);
     parts.push(between, text);
     from.push(length + between.length);
@@ -164,15 +172,16 @@ function ownLayer({ own }: Source): OwnText {
     to.push(length);
     units.push(unit);
   }
-  return { text: parts.join(""), units, from, to, isCut: own.isCut };
+  return { ...own, text: parts.join(""), units, from, to };
 }
 function financialDocument(kind: civic.FinancialKind, source: Source): civic.FinancialDocument {
   const own = ownLayer(source);
   const { pages, origin } = source;
   const pageUnits = new Map<number, number[]>();
-  for (const [i, { place, machineRead }] of source.own.units.entries()) {
+  const isPictured = pictured(source);
+  for (const [i, { place }] of source.own.units.entries()) {
     const page = pageOf(place);
-    if (machineRead && page !== null) pageUnits.set(page, [...(pageUnits.get(page) ?? []), i]);
+    if (isPictured[i] === true && page !== null) pageUnits.set(page, [...(pageUnits.get(page) ?? []), i]);
   }
   // The lines an engine read of a page are given to the one reader that takes them, and named as the engine's.
   const ocr = [...pageUnits].map(([page, units]) => {

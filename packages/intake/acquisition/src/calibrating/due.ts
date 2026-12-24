@@ -33,7 +33,7 @@ export function dueOf(state: State, engine: string): Instant | null {
   if (row === null) return null;
   const turnedOn = String(row.turned_on) as Instant;
   const live = liveOf(state, engine);
-  if (live === null) return turnedOn;
+  if (live === null || live.version !== String(row.version)) return turnedOn;
   const byCadence = later(instantAt(Date.parse(live.at) + PROBE_CADENCE_DAYS * DAY, "millisecond"), turnedOn);
   const bySignals = signalsOpen(state, engine).map(({ at, probeBy }) => later(inMilliseconds(probeBy), at));
   return [byCadence, ...bySignals].reduce((least, one) => (compareInstants(one, least) < 0 ? one : least));

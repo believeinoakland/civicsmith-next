@@ -19,6 +19,8 @@ export type RequestRow = {
   readonly detail: {
     readonly engine?: { readonly engine: string; readonly version: string };
     readonly down?: OcrWorkerRefused | StepFailed;
+    /** A picture of it was tried as often as a step may be. */
+    readonly isSpent?: boolean;
     readonly project?: Id<string> | null;
     readonly account?: string;
   };

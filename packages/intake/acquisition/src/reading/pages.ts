@@ -11,7 +11,7 @@ import type { Extent, Rect } from "@civicsmith/found-passages";
 import { type PageRecord, unreadStands } from "@civicsmith/found-reading";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type * as C from "../../contract.ts";
-import { partItem, type UnreadRow } from "../body.ts";
+import { lostAnywhere, partItem, type UnreadRow } from "../body.ts";
 import { type PictureRow, pictureName } from "../pictures.ts";
 import { asJson } from "../state.ts";
 
@@ -75,16 +75,8 @@ export const restUnread = (code: string): NewUnread => ({
   item: { of: "rest", code: code as ForeignCode },
   overLimit: OVER_A_LIMIT.has(code),
 });
-/** The notes of a PDF's reader that say text may be lost, which no page's account does. */
-const LOSES_TEXT: ReadonlySet<Note["code"]> = new Set([
-  "structure-reconstructed",
-  "pages-missing",
-  "objstm-undecodable",
-  "over-bound",
-  "stream-over-bound",
-] as const);
 export const losesText = (notes: readonly Note[]): readonly string[] =>
-  notes.map(({ code }) => code).filter((code) => LOSES_TEXT.has(code));
+  notes.map(({ code }) => code).filter(lostAnywhere);
 
 // ---- pictures ----
 

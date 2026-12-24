@@ -159,6 +159,7 @@ export const acquisition = vocabulary<Met, Record<never, never>, typeof ELSEWHER
     agenda_files: "Files of an agenda",
     done: "Done",
     not_done: "Not done",
+    text_given_in_part: "because the document is too long, and only part of it was read for this",
     place_gone: "because the place is no longer in the document",
     asked: "A member asked for it.",
     cited: "A member cited it.",

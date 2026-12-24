@@ -22,9 +22,17 @@ import {
 } from "../names.ts";
 import { type Held, owe } from "../queue.ts";
 import type { State } from "../state.ts";
-import type { BodyOf } from "../units.ts";
+import type { BodyOf, UnitOrder } from "../units.ts";
 import { accept, BATCH_BYTES, BATCH_UNITS, bytesIn, KIND_CHARACTERS, must, refuse, STEP_TRIES } from "../values.ts";
-import { isOlder, type JudgedKind, judge, jurisdictionOf, profileRefused, sourceOf } from "./judging.ts";
+import {
+  isOlder,
+  type JudgedKind,
+  judge,
+  jurisdictionOf,
+  profileRefused,
+  sourceOf,
+  WITHOUT_PDF_WORKER,
+} from "./judging.ts";
 import { cleaner, type Facts, type Found, type Kind, type Read, type Thing } from "./kind.ts";
 import { digestsOf, hasMachineText, type Source } from "./source.ts";
 
@@ -55,6 +63,10 @@ export async function readBy(state: State, kind: Kind, source: Source): Promise<
 /** Whether a reader was given the first part alone of what it takes. */
 export const wasCut = (kind: Kind | null, source: Source): boolean =>
   source.own.isCut || (kind?.takes === "markup" && source.file?.isCut === true);
+
+/** How far a reader that was cut was given the text, which nothing says where its file was cut. */
+const throughOf = ({ file, own }: Source): UnitOrder | "unknown" =>
+  file?.isCut === true ? "unknown" : (own.through ?? "unknown");
 
 /** Why nothing was read of a document whose kind nobody told. */
 function whyUnread(state: State, { profile, broke }: JudgedKind): C.ContentUnread {
@@ -109,6 +121,7 @@ export async function readKind(
   const content = {
     ...{ type: kind?.type.key ?? null, why, ofPart: others || isCut },
     factsMachineRead: found !== null && hasMachineText(source.own),
+    ...(isCut ? { through: throughOf(source) } : {}),
   };
   const row: ContentRow = { profile: judged.profile, content, run, madeBy };
   const names = found?.names ?? [];
@@ -305,6 +318,8 @@ export function readersNewer(state: State, document: string): boolean {
   if (row === null || held === null) return false;
   if (row.state !== "not_read") return isOlder(held);
   const why = row.reading === null ? null : (readingRow(state, row.reading)?.why ?? null);
+  if (why?.why === "encrypted")
+    return state.given.pdf !== null && held.madeBy?.pdf_worker === WITHOUT_PDF_WORKER.pdf_worker;
   if (why?.why !== "no-reader") return false;
   return formatRows.some(({ format, readBy }) => String(format) === String(why.format) && readBy !== null);
 }

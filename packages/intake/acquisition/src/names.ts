@@ -20,7 +20,7 @@ import {
   textIn,
 } from "./state.ts";
 import { CONTENT, DOCUMENT, FOUND_BY, FOUND_WORD, LONG, NAME } from "./tables.ts";
-import type { BodyOf } from "./units.ts";
+import type { BodyOf, UnitOrder } from "./units.ts";
 import { foldedWords } from "./values.ts";
 
 // ---- what it is, and what its kind's reader found ----
@@ -35,6 +35,9 @@ export type ContentRow = {
     readonly why: C.ContentUnread | null;
     readonly ofPart: boolean;
     readonly factsMachineRead: boolean;
+    /** Where its reader was given the first part of the text alone: the last unit it was given, or that this can't be
+     *  told. Absent where it was given all there is. */
+    readonly through?: UnitOrder | "unknown";
   } | null;
   readonly run: number;
   readonly madeBy: Readonly<Record<string, string>> | null;
@@ -195,16 +198,16 @@ export function isNamed(state: State, of: BodyOf, words: string): boolean {
     ) !== null
   );
 }
-/** A name as it is given to entities, once for each place it stands at, or of the document whole where none is known. A
- *  stated name's text is its quote, any other's its label or key. What was given is given back exactly so, to be marked
+/** A name as it is given to entities, once for each place it stands at, or of the document whole where none is known. Its
+ *  text is its label or key, and never the quote a member gave, in which a person's telephone number or street may stand. What was given is given back exactly so, to be marked
  *  or asked about, the places' own `ref` with it. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export function referencesOf(
   document: Id<string>,
   { key, label, places }: Pick<C.Named, "key" | "label" | "places">,
-  quote: string | null = null,
 ): readonly Reference[] {
-  const text = quote ?? label ?? key;
-  if (text === null || (key === null && label === null)) return [];
+  const text = label ?? key;
+  if (text === null) return [];
   const at = places.length === 0 ? [WHOLE] : places;
   return at.map((extent) => ({ passage: { document, extent } as Reference["passage"], text, key, name: label }));
 }

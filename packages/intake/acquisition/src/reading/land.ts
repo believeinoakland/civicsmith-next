@@ -2,7 +2,15 @@
 // that comes after it in the last.
 
 import type { Unit } from "@civicsmith/found-formats";
-import { answerStep, type PageProducer, type PageRecord, type ReadingPiece } from "@civicsmith/found-reading";
+import {
+  answerStep,
+  compareProvenance,
+  type PageProducer,
+  type PageRecord,
+  type ReadingPiece,
+  type ReadingProvenance,
+  type Tier,
+} from "@civicsmith/found-reading";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import {
@@ -18,13 +26,30 @@ import {
   putPage,
   putUnread,
 } from "../body.ts";
-import { chainOf, changeReading, documentRow, putChain, readingRow } from "../documents.ts";
+import {
+  chainOf,
+  changeReading,
+  documentRow,
+  putChain,
+  putReadingLong,
+  readingLong,
+  readingRow,
+} from "../documents.ts";
 import { judgeProfile } from "../kinds/index.ts";
 import { putContent } from "../names.ts";
 import { type PictureRow, pictureNamed, putPicture } from "../pictures.ts";
 import { itemDone, requestItems } from "../requests.ts";
 import { asJson, type State } from "../state.ts";
-import { type BodyOf, landUnits, type NewUnit, readByMachine, seqOf, standsNow, unitsInRegion } from "../units.ts";
+import {
+  type BodyOf,
+  landUnits,
+  machineStepAt,
+  type NewUnit,
+  readByMachine,
+  seqOf,
+  standsNow,
+  unitsInRegion,
+} from "../units.ts";
 import { BATCH_BYTES, BATCH_UNITS, bytesIn } from "../values.ts";
 import { isWorkbook } from "./hidden.ts";
 import { besideOf, itemsOf, losesText, partUnread, picturesBeside, restUnread } from "./pages.ts";
@@ -37,7 +62,7 @@ type Lands = { readonly rows: number; readonly bytes: number; readonly page?: La
   | { readonly unit: NewUnit }
   | { readonly put: (tx: Transaction) => void }
 );
-type LandsPage = { readonly page: number; readonly hasNewText: boolean };
+type LandsPage = { readonly page: number; readonly hasNewText: boolean; readonly producers: PageRecord["producers"] };
 
 /** Lands the piece the reading is at, and answers whether the turn may go on. What of it landed before a stop is not
  *  landed again: it is laid out the same way each time, and the row says how many batches have. */
@@ -157,7 +182,7 @@ function laidOut(run: Run, piece: ReadingPiece): readonly Lands[] {
   const main: PageProducer = { tier, program: "main", build: state.given.build, engine: null, version: null };
   const pages = pagesIn(run, piece);
   const onPages = new Set(pages.flatMap(({ units }) => units));
-  const rest = piece.units.filter((unit) => !onPages.has(unit)).map((unit) => unitOf(piece, unit, [main]));
+  const rest = piece.units.filter((unit) => !onPages.has(unit)).map((unit) => unitOf(piece, unit, null, [main]));
   const lands: Lands[] = [];
   for (const one of pages) lands.push(...pageLands(run, of, piece, one));
   lands.push(...rest.map((unit) => ({ unit, rows: 1, bytes: bytesIn(unit.text) })));
@@ -200,9 +225,10 @@ const NAMED = { tables: "table", images: "image", links: "link", active: "active
 
 /** A piece's number and a unit's place in it keep the runs of one element, and what lands after, apart. */
 const PLACES = 100_000;
-const unitOf = (piece: ReadingPiece, unit: Unit, producers: readonly PageProducer[]): NewUnit => {
+const unitOf = (piece: ReadingPiece, unit: Unit, page: number | null, producers: readonly PageProducer[]): NewUnit => {
   const { seq, ...own } = unit;
-  return { ...own, order: [seq, 0, piece.n * PLACES + piece.units.indexOf(unit)], producers };
+  const machineRead = readByMachine(producers) || machineStepAt(piece.chain, page);
+  return { ...own, order: [seq, 0, piece.n * PLACES + piece.units.indexOf(unit)], producers, machineRead };
 };
 
 /** A page a piece speaks for: `kept` from the reading held, with its units copied, or read now. */
@@ -240,11 +266,11 @@ function pageLands(run: Run, of: BodyOf, piece: ReadingPiece, one: PageIn): read
   const isCopied = kept !== null && heldBody !== undefined;
   const from: BodyOf = { ...of, body: heldBody ?? of.body };
   const units: readonly NewUnit[] = isCopied
-    ? [...unitsInRegion(state, from, `page:${page}`)].map(({ unit: _, says: __, machineRead: ___, ...unit }, i) => ({
+    ? [...unitsInRegion(state, from, `page:${page}`)].map(({ unit: _, says: __, ...unit }, i) => ({
         ...unit,
         order: [page, 0, piece.n * PLACES + i] as const,
       }))
-    : one.units.map((unit) => unitOf(piece, unit, record.producers));
+    : one.units.map((unit) => unitOf(piece, unit, page, record.producers));
   const lines = isCopied ? linesOfPage(state, from, page) : piece.lines.filter(({ source }) => source.page === page);
   const before = pageRow(state, of, page);
   const checked = ladder.carried.digestChecked.find(([asked]) => asked === page)?.[1] ?? null;
@@ -273,7 +299,7 @@ function pageLands(run: Run, of: BodyOf, piece: ReadingPiece, one: PageIn): read
     putUnread(tx, of, itemsOf(record, stands.filter((picture) => picture?.words != null).length));
   };
   return [
-    { rows: 1, bytes: sizeOf(record) + sizeOf(lines), page: { page, hasNewText }, put },
+    { rows: 1, bytes: sizeOf(record) + sizeOf(lines), page: { page, hasNewText, producers: record.producers }, put },
     ...units.map((unit) => ({ unit, rows: 1, bytes: bytesIn(unit.text) })),
     ...some(pictures, (tx, these: readonly PictureRow[]) => {
       // One that stands already keeps what was read of it and asked.
@@ -293,13 +319,14 @@ export const standingNow = (
   return reading === null ? null : { reading, chain: chainOf(state, document, reading) };
 };
 function putBatch(
-  { state, ladder, row }: Run,
+  run: Run,
   tx: Transaction,
   piece: ReadingPiece,
   batch: readonly Lands[],
   isFirst: boolean,
   isLast: boolean,
 ): void {
+  const { state, ladder, row } = run;
   const { document } = row;
   const { input, body, reading } = ladder;
   const of: BodyOf = { document, body };
@@ -316,7 +343,8 @@ function putBatch(
   );
   if (input.lands === "first" && isFirst && ladder.landed < 0)
     standsNow(state, tx, document, { state: "reading", reading, body });
-  if (before !== null && before.reading !== reading) {
+  const isTaking = before !== null && before.reading !== reading;
+  if (isTaking) {
     const words = readingRow(state, before.reading)?.words;
     if (words !== undefined) changeReading(state, tx, reading, { words });
     standsNow(state, tx, document, { state: "read", reading, body });
@@ -331,6 +359,7 @@ function putBatch(
     changeReading(state, tx, reading, { counts: piece.counters, words: { read, total: null } });
   }
   if (!isPages) return;
+  if (under === reading) saysSoFar(run, tx, pages, isTaking ? before.reading : null);
   judgeComplete(state, tx, document);
   const spoken = new Set([...pages.map(({ page }) => page), ...(isLast ? piece.kept : [])]);
   for (const { at, page, gave: done } of requestItems(state, document))
@@ -344,6 +373,32 @@ function putBatch(
     pages: gave,
     pictures: [],
   });
+}
+/** Of pages read into the body that stands, the reading is the document's from the first of them on, and neither its request
+ *  nor its state leaves a copy: so all that is known of it by then stands on it at each landing, as though it ended there.
+ *  Its end writes the same anew, with its provenance. `before`: the reading whose place it takes in this landing. */
+// canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
+function saysSoFar(
+  { state, ladder, row, request }: Run,
+  tx: Transaction,
+  pages: readonly LandsPage[],
+  before: C.ReadingId | null,
+): void {
+  const { document } = row;
+  const { reading } = ladder;
+  const held = readingLong(state, document, before ?? reading, "producers") ?? [];
+  const producers = new Map([...held, ...pages.flatMap((one) => one.producers)].map((one) => [asJson(one), one]));
+  putReadingLong(state, tx, document, reading, "producers", [...producers.values()]);
+  const tiers = [
+    readingRow(state, before ?? reading)?.tier,
+    ...pages.flatMap((one) => one.producers.map((by) => by.tier)),
+  ];
+  const tier = Math.max(...tiers.map((one) => one ?? 0));
+  const asked = request?.asked ?? null;
+  changeReading(state, tx, reading, { ended: state.instant(), tier: tier === 0 ? null : (tier as Tier), asked });
+  if (before === null) return;
+  const earlier = readingLong(state, document, before, "provenance") as ReadingProvenance | null;
+  putReadingLong(state, tx, document, reading, "compared", compareProvenance(earlier, null));
 }
 /** Runs of units land together, and all else in its place among them. */
 function landAll(

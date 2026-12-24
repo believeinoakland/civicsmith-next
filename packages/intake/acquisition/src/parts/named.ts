@@ -16,7 +16,18 @@ import type { State } from "../state.ts";
 import { ACQUISITION_PAGE_MAX, must } from "../values.ts";
 import { digestOfReference, givenRow, givesOnly, giving, setGiven, thingOfReference } from "./given.ts";
 import { giverOf } from "./held.ts";
-import { isReadAt, type Job, land, notDone, settle, type Turn, type Went } from "./job.ts";
+import {
+  GIVEN_IN_PART,
+  givenPast,
+  isGivenWhole,
+  isReadAt,
+  type Job,
+  land,
+  notDone,
+  settle,
+  type Turn,
+  type Went,
+} from "./job.ts";
 import { send } from "./sending.ts";
 
 /** What tells which of the places a thing was read at lie in a part. A thing read at a place wider than the part, as on a
@@ -89,14 +100,15 @@ export async function giveNames(job: Job): Promise<Went> {
   const sent = await resolveAll(job, giver, names.flat(), (tx, code) => settle(job, tx, "names", notDone(code)));
   if (sent !== "done") return sent === "stop" ? "stop" : "on";
   return land(job, null, (tx) => {
-    givesOnly(state, tx, part, "names", giver, things.flat());
+    const isWhole = isGivenWhole(job, part.place);
+    givesOnly(state, tx, part, "names", giver, [...things.flat(), ...givenPast(job, "names", giver)]);
     const rows = things.map((each) => each.map(({ digest }) => givenRow(state, text.document, "names", digest)));
     const refused = rows.flat().find((one) => one?.state === "refused")?.answered ?? null;
     const resolved = rows.filter((each) => each.some((one) => one?.resolved === true)).length;
-    settle(job, tx, "names", refused === null ? { stands: "done", found: names.length, resolved } : notDone(refused));
+    const why = refused ?? (isWhole ? null : GIVEN_IN_PART);
+    settle(job, tx, "names", why === null ? { stands: "done", found: names.length, resolved } : notDone(why));
   });
 }
-
 /** Gives references that were not given yet, or were told as given no longer. */
 function resolveAll(
   turn: Turn,
@@ -173,7 +185,7 @@ export async function giveStated(turn: Turn): Promise<void> {
   const references = (stated?.names ?? []).flatMap((name) => {
     const place = placeIn(state, text, name.place);
     if (!place.ok || name.still === false) return [];
-    return referencesOf(held.document, { ...name, places: [place.value as C.Named["places"][number]] }, name.quote);
+    return referencesOf(held.document, { ...name, places: [place.value as C.Named["places"][number]] });
   });
   const giver = `stated:${held.about}`;
   const sent = await resolveAll(turn, giver, references, (tx) => finish(state, tx, held));

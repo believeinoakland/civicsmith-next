@@ -6,16 +6,19 @@
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 import {
+  classifyProducer,
   type Marker,
   openPdfRange,
   type PageBoxes,
   type PageSourceWhy,
   type PdfImage,
   type PdfRangeReading,
+  type Producer,
   pageSource,
 } from "@civicsmith/found-formats-pdf";
 import type { Rect } from "@civicsmith/found-passages";
 import type { PagesStep, ReadingAnswer, StepFailed } from "@civicsmith/found-reading";
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import { aboutOf } from "../body.ts";
 import { pdfHeld } from "../parts/file.ts";
 import { beginTry, ENDED_BY_PLATFORM, failTry, passTry } from "../queue.ts";
@@ -108,11 +111,11 @@ function spent(run: Run, code: string): { readonly down: StepFailed } {
 
 // ---- a page at a time ----
 
-/** Why a page can't be cut, by a code that has words: over its bound, locked, or damaged, whatever in the file is. */
+/** Why a page can't be cut, by a code that has words: over its bound, or damaged, whatever in the file is. */
 const codeOf = (why: PageSourceWhy): string => {
   if (why === "no-source") throw new TypeError("acquisition: a PDF to be read has no file");
   if (why === "range-unreadable") return "source-unreadable";
-  return why === "page-over-bound" || why === "encrypted" ? why : "pdf-unreadable";
+  return why === "page-over-bound" ? why : "pdf-unreadable";
 };
 /** Each step is answered by its first page alone, as a range that ended early. */
 const inPages = (run: Run): Pdf => ({
@@ -121,6 +124,7 @@ const inPages = (run: Run): Pdf => ({
     const { state, row, file, ladder } = run;
     const readRange = async (offset: number, length: number) => (await file.read(offset, length)) as Uint8Array;
     const cut = await pageSource({ size: file.size, readRange }, page, { withoutPictures: true });
+    if (!cut.ok && cut.why === "encrypted") return { ok: true, range: locked(page, cut.pages) };
     if (!cut.ok) return failed(codeOf(cut.why));
     // Pages were read before by an index that counts them otherwise, so that this one might be another's.
     const { pages } = aboutOf(state, { document: row.document, body: ladder.body });
@@ -131,11 +135,37 @@ const inPages = (run: Run): Pdf => ({
     }
     const opened = await openPdfRange(cut.bytes, { yieldNow });
     const range = opened.ok ? await opened.range({ from: 0, count: 1, maxBytes }) : opened;
-    return range.ok ? { ok: true, range: placed(range, page, cut.pages) } : failed(range.code);
+    return range.ok ? { ok: true, range: placed(range, page, cut.pages, cut.producer) } : failed(range.code);
   },
 });
-/** A page's own file read as that page of the document. Its links are left out: they lead to pages of the cut file. */
-function placed(range: PdfRangeReading, page: number, pages: number): PdfRangeReading {
+/** The most pages a document has. */
+const PAGES_MOST = readBounds.document.pages.standard;
+/** What the reader answers of an encrypted file, whose pages are the PDF worker's to read, for one that can't be opened
+ *  here: none of its pages, and how many it has. Of none, as where that is encrypted too, it is refused as locked. */
+const locked = (from: number, counted: number | null): PdfRangeReading => ({
+  ok: true,
+  pages: counted !== null && counted <= PAGES_MOST ? counted : 0,
+  from,
+  count: 0,
+  text: {
+    pages: [],
+    undetermined: [{ page: null, reason: "encrypted", font: null, codes: "", count: 0 }],
+    counts: { chars: 0, undetermined: 1 },
+  },
+  notes: [{ code: "encrypted" }],
+  metadata: null,
+  pageBoxes: null,
+  links: [],
+  images: null,
+  imagesWhy: { code: "encrypted" },
+  producer: classifyProducer({ unreadable: "encrypted" }),
+  textGlyphs: 0,
+  wordsTotal: 0,
+  final: true,
+});
+/** A page's own file read as that page of the document, whose text layer's maker the page's file doesn't say. Its links are
+ *  left out: they lead to pages of the cut file. */
+function placed(range: PdfRangeReading, page: number, pages: number, producer: Producer): PdfRangeReading {
   const marker = (one: Marker): Marker => (one.page === null ? one : { ...one, page });
   const image = (one: PdfImage): PdfImage => ({ ...one, page });
   const { text, images, imagesWhy, imagesListed, pageBoxes } = range;
@@ -150,6 +180,7 @@ function placed(range: PdfRangeReading, page: number, pages: number): PdfRangeRe
       undetermined: text.undetermined.map(marker),
     },
     links: [],
+    producer,
     images: images && images.map(image),
     ...(imagesWhy === undefined ? {} : { imagesWhy: "page" in imagesWhy ? { ...imagesWhy, page } : imagesWhy }),
     ...(imagesListed === undefined ? {} : { imagesListed: imagesListed.map(image) }),

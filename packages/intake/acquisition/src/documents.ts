@@ -106,7 +106,8 @@ export function newBody(tx: Transaction, document: string): number {
  *  names, a first one that still goes on among them; `past`; or `failed`, an attempt that ended in nothing, as one
  *  refused whole. The row of the document decides, and `standsNow` has this follow. How whole it was is `completeOf`'s
  *  to say. `asked` is written as it ends, never before: until then
- *  who asked is on the request, which doesn't travel. */
+ *  who asked is on the request, which doesn't travel; and of pages read into the body that stands
+ *  at each landing, with `ended`, since the reading is the document's from the first of them on. */
 export type ReadingRow = {
   readonly n: number;
   readonly reading: C.ReadingId;

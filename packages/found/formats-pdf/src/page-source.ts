@@ -3,16 +3,26 @@
 // references, renumbered. Nothing is scanned (a scan reads the file), so anything the chain does not name, or names
 // wrongly, is a fallback with the reason and the caller reads the whole file.
 
-import type { PageSourceOptions, PageSourceWhy, PdfDictMap, PdfRangeSource, PdfRef, PdfStream } from "../contract.ts";
-import { getBound, REF_HOPS_MAX, XREF_CHAIN_MAX } from "./bounds.ts";
+import type {
+  PageSourceOptions,
+  PageSourceWhy,
+  PdfDictMap,
+  PdfRangeSource,
+  PdfRef,
+  PdfStream,
+  Producer,
+} from "../contract.ts";
+import { getBound, INFO_STRING_MAX, REF_HOPS_MAX, XREF_CHAIN_MAX } from "./bounds.ts";
 import { binaryString, bytesOfBinary } from "./bytes.ts";
 import { pdfVersion } from "./document.ts";
 import { isFlate, undoAscii, unpredict } from "./filters.ts";
 import { inflateSync } from "./inflate.ts";
+import { classifyProducer } from "./producer.ts";
 import {
   isArr,
   isPictureOrAttachment,
   isRef,
+  isStr,
   isStream,
   type MutableDict,
   mapOf,
@@ -456,28 +466,70 @@ function refsIn(v: Obj | undefined, into: number[]): number[] {
   return into;
 }
 
-async function pageOf(
-  source: PdfRangeSource,
-  pageIndex: number,
-  { withoutPictures = false }: PageSourceOptions,
-  tellPages: (pages: number) => void,
-): Promise<{ ok: true; pages: number; bytes: Uint8Array }> {
-  const x = new RangeXref(source);
-  const ver = pdfVersion(await x.read(0, Math.min(1024, source.size)));
-  need(ver, "not-a-pdf");
-  need((await x.trailerValue("Encrypt")) === undefined, "encrypted");
+/** The root of the document's page tree, and the pages it counts. */
+async function pageTreeOf(x: RangeXref): Promise<{ readonly top: PdfDictMap; readonly total: number }> {
   const root = mapOf(await x.deref(await x.trailerValue("Root")));
   need(root, "no-catalog");
   const top = await x.deref(root.Pages);
   need(top !== null && typeof top === "object" && top.t === "dict", "no-page-tree");
   const total = await x.num(top.map.Count);
   need(total !== null && Number.isInteger(total) && total >= 0, "no-page-count");
+  return { top: top.map, total };
+}
+
+/** Who made the document's text layer, as `readProducer` classifies it of an opened document: by the newest `/Info` that
+ *  resolves. An `/Info` that can't be read costs no page; only a source that gives nothing does. */
+async function producerOf(x: RangeXref): Promise<Producer> {
+  const unread = () => classifyProducer({ unreadable: "info-unreadable" });
+  try {
+    let isLost = false;
+    for (const { trailer } of await x.sections()) {
+      if (trailer.Info === undefined || trailer.Info === null) continue;
+      const value = await x.deref(trailer.Info);
+      const info = isRef(trailer.Info) ? mapOf(value) : null;
+      if (info === null) {
+        isLost ||= value !== null;
+        continue;
+      }
+      const [producer, creator] = [await x.deref(info.Producer), await x.deref(info.Creator)];
+      if ([producer, creator].some((one) => isStr(one) && one.raw.length > INFO_STRING_MAX)) return unread();
+      return classifyProducer({
+        producer: isStr(producer) ? producer.v : null,
+        creator: isStr(creator) ? creator.v : null,
+      });
+    }
+    return isLost ? unread() : classifyProducer({});
+  } catch (e) {
+    if (e instanceof PageFallback && e.why === "range-unreadable") throw e;
+    return unread();
+  }
+}
+
+async function pageOf(
+  source: PdfRangeSource,
+  pageIndex: number,
+  { withoutPictures = false }: PageSourceOptions,
+  tellPages: (pages: number) => void,
+): Promise<{ ok: true; pages: number; bytes: Uint8Array; producer: Producer }> {
+  const x = new RangeXref(source);
+  const ver = pdfVersion(await x.read(0, Math.min(1024, source.size)));
+  need(ver, "not-a-pdf");
+  if ((await x.trailerValue("Encrypt")) !== undefined) {
+    // Only strings and streams are encrypted, so the count can be read but where an object stream holds it.
+    const count = await pageTreeOf(x).then(
+      ({ total }) => total,
+      () => null,
+    );
+    if (count !== null) tellPages(count);
+    throw new PageFallback("encrypted");
+  }
+  const { top, total } = await pageTreeOf(x);
   tellPages(total);
   need(pageIndex < total, "page-out-of-range");
 
   // The walk: a subtree whose `/Count` lies wholly before the page is skipped unread.
   const inherited: MutableDict = newDict();
-  let node: PdfDictMap = top.map;
+  let node: PdfDictMap = top;
   let rest = pageIndex;
   let page: PdfDictMap | null = null;
   const onPath = new Set<number>();
@@ -606,7 +658,7 @@ async function pageOf(
     if (body instanceof Uint8Array) bytes.set(body, at);
     else await x.rawInto(bytes, at, body.st, body.len);
   }
-  return { ok: true, pages: total, bytes };
+  return { ok: true, pages: total, bytes, producer: await producerOf(x) };
 }
 
 export async function pageSource(
@@ -614,7 +666,7 @@ export async function pageSource(
   pageIndex: number,
   options: PageSourceOptions = {},
 ): Promise<
-  | { readonly ok: true; readonly pages: number; readonly bytes: Uint8Array }
+  | { readonly ok: true; readonly pages: number; readonly bytes: Uint8Array; readonly producer: Producer }
   | { readonly ok: false; readonly fallback: true; readonly why: PageSourceWhy; readonly pages: number | null }
 > {
   let pages: number | null = null;

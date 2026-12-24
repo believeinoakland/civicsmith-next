@@ -45,7 +45,7 @@ import { type Ending, textEnded } from "../standing/index.ts";
 import { type HeldText, type InUse, textHeld } from "../standing.ts";
 import type { State } from "../state.ts";
 import { dropUnits, landUnits } from "../units.ts";
-import { ACQUISITION_PAGE_MAX, accept, BATCH_UNITS, refuse } from "../values.ts";
+import { ACQUISITION_PAGE_MAX, accept, BATCH_UNITS, refuse, STEP_TRIES } from "../values.ts";
 import type { RereadJudged } from "./judged.ts";
 import { askOcr, type OcrGave } from "./ocr.ts";
 
@@ -151,7 +151,8 @@ export const picturesWorker: Worker = {
     const step = `picture ${next.item.at}`;
     const go = beginTry(state, held, step);
     if (!go.go) {
-      if (go.why === "spent") land(state, ctx, held, next, step, { answer: failure(go.code), ...NOT_ASKED });
+      if (go.why === "spent")
+        land(state, ctx, held, next, step, { answer: failure(go.code), ...NOT_ASKED }, null, true);
       return;
     }
     const began = state.now();
@@ -173,12 +174,17 @@ export const picturesWorker: Worker = {
     state.transact(null, (tx) => {
       const now = mayGoOn(state, tx, ctx, held);
       if (now === null) return accept(false);
-      for (const item of now.waiting) settle(state, tx, now, item, failure(code), false);
-      endRequest(state, tx, ctx, held, now);
+      const spent = withDetail(now, { isSpent: true });
+      for (const item of now.waiting) settle(state, tx, spent, item, failure(code), false);
+      endRequest(state, tx, ctx, held, spent);
       return accept(true);
     });
   },
 };
+const withDetail = (now: Request, more: RequestRow["detail"]): Request => ({
+  ...now,
+  request: { ...now.request, detail: { ...now.request.detail, ...more } },
+});
 const NOT_ASKED = { digestChecked: null, isDown: false } as const;
 const failure = (code: string): OcrGave["answer"] => ({
   ok: false,
@@ -221,14 +227,20 @@ function land(
   step: string,
   { answer, digestChecked, isDown }: OcrGave,
   took: number | null = null,
+  wasSpent = false,
 ): void {
   state.transact(null, (tx) => {
-    const now = mayGoOn(state, tx, ctx, held, step);
-    if (now === null) return accept(false);
+    const found = mayGoOn(state, tx, ctx, held, step);
+    if (found === null) return accept(false);
     const isFailed = !answer.ok && "again" in answer;
     if (isFailed && answer.again && failTry(state, tx, held, step, answer.code) === "again") return accept(false);
     const given = isFailed ? { ...answer, again: false } : answer;
-    if (isDown && !given.ok) putRequestDetail(tx, held.document, { ...now.request.detail, down: given });
+    const isSpent = wasSpent || (isFailed && answer.again);
+    const now = withDetail(found, {
+      ...(isDown && !given.ok ? { down: given } : {}),
+      ...(isSpent ? { isSpent } : {}),
+    });
+    if (isDown || isSpent) putRequestDetail(tx, held.document, now.request.detail);
     if (!isFailed && took !== null) putSpeed(tx, "picture", 1, took);
     settle(state, tx, now, item, given, digestChecked === true);
     passTry(tx, held, step);
@@ -282,6 +294,7 @@ function settle(
       anchor: one.anchor,
       lineRows: null,
       producers: [producer],
+      machineRead: true,
     },
   ]);
   if (unit === undefined) throw new TypeError("acquisition: a picture's words landed as no unit");
@@ -351,7 +364,7 @@ function endRequest(state: State, tx: Transaction, ctx: CallContext, held: Held,
     counts: null,
     picturesRead,
     why,
-    bound: null,
+    bound: request.detail.isSpent === true ? { bound: "step_tries", limit: STEP_TRIES } : null,
   });
 }
 function failedBy(state: State, text: HeldText, items: readonly RequestItem[]): Ending["why"] {

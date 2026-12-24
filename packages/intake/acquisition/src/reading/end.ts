@@ -33,7 +33,7 @@ import {
   readingLong,
   readingRow,
 } from "../documents.ts";
-import { type KindRead, kindEnded, profileRefused, readKind } from "../kinds/index.ts";
+import { type KindRead, kindEnded, profileRefused, readKind, WITHOUT_PDF_WORKER } from "../kinds/index.ts";
 import { OF_NO_BODY, putContent } from "../names.ts";
 import { type PictureRow, pictureName, pictureNamed, picturesAfter, putPicture } from "../pictures.ts";
 import { putFacts } from "../places.ts";
@@ -185,7 +185,7 @@ function carry({ state, ladder }: Ends, tx: Transaction, from: BodyOf, to: BodyO
   }
   const read = unitHeld(state, from, unit);
   if (read === null) throw new TypeError("acquisition: a picture read has no words");
-  const { unit: _, says: __, machineRead: ___, ...own } = read;
+  const { unit: _, says: __, ...own } = read;
   const carried: NewUnit = { ...own, order: [now.order[0], 1, now.order[1]], anchor: now.anchor };
   const [landed] = landUnits(state, tx, { ...to, reading: ladder.reading }, [carried]);
   if (landed === undefined) throw new TypeError("acquisition: a picture's words landed as no unit");
@@ -296,8 +296,10 @@ function complete(run: Ends, tx: Transaction, of: BodyOf, done: Finish, kind: Ki
 /** What the end tells of the document whole takes the place of what its first window did. */
 function aboutAtEnd({ state, ladder }: Ends, tx: Transaction, of: BodyOf, { totals, facts, cut }: Finish): void {
   const about = aboutOf(state, of);
-  // Of a PDF no list says that it was read whole, but each range did.
-  const listed = (["image", "link"] as const).filter((kind) => !ladder.carried.missed.includes(kind));
+  // Of a PDF no list says that it was read whole, but each range did; and a page that no range gave was not looked at.
+  const { looked, missed } = ladder.carried;
+  const isWhole = looked === facts?.pages;
+  const listed = (["image", "link"] as const).filter((kind) => isWhole && !missed.includes(kind));
   putAbout(state, tx, of, {
     pages: facts?.pages ?? about.pages,
     encoding: totals?.encoding ?? about.encoding,
@@ -343,7 +345,8 @@ function endWithout(run: Ends, why: StatedWhy, done: Finish): void {
       const { detection } = carried;
       const first = detection && { detection, title: null, head: null, pageCount: null, notes: [] };
       const profile = profileRefused(state, why, first);
-      putContent(tx, { document, body: OF_NO_BODY }, { profile, content: null, run: 0, madeBy: null });
+      const madeBy = state.given.pdf === null ? WITHOUT_PDF_WORKER : null;
+      putContent(tx, { document, body: OF_NO_BODY }, { profile, content: null, run: 0, madeBy });
     }
     clearOld(run, tx, documentRow(state, document)?.body ?? null);
     finish(state, tx, held);

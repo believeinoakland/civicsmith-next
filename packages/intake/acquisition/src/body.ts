@@ -1,6 +1,7 @@
 // What a body holds beside its units: its pages, what was not read, the lines an engine read, what the file holds beside
 // its text, and what is known of the document as a whole.
 import type { Dialect, DocumentProperties, DocumentTotals, TextEncodingRead, Unread } from "@civicsmith/found-formats";
+import type { Note } from "@civicsmith/found-formats-pdf";
 import type { OcrLine, PageRecord } from "@civicsmith/found-reading";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
@@ -146,6 +147,16 @@ const LOSES_NO_TEXT: ReadonlySet<Unread["code"] | "hidden-words-untold"> = new S
 export const textLost = (code: Unread["code"]): boolean => !LOSES_NO_TEXT.has(code);
 /** A part its reader could not read, as an item. */
 export const partItem = (one: Unread): C.UnreadItem => ({ of: "part", ...one, textLost: textLost(one.code) });
+
+/** The notes of a PDF's reader that say text may be lost, no page's account saying where. */
+const LOSES_TEXT: ReadonlySet<string> = new Set<Note["code"]>([
+  "structure-reconstructed",
+  "pages-missing",
+  "objstm-undecodable",
+  "over-bound",
+  "stream-over-bound",
+]);
+export const lostAnywhere = (code: string): boolean => LOSES_TEXT.has(code);
 
 /** An item of what was not read, with where it stands in the document (`seqOf`), and whether what is missing is over a
  *  limit of its reader's, which the item itself does not say. */

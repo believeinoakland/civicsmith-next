@@ -10,7 +10,7 @@ import { type Id, type Instant, type Sha256Hex, startSha256 } from "@civicsmith/
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { aboutOf, pagesAfter } from "../body.ts";
 import type { State } from "../state.ts";
-import { type BodyOf, type UnitRow, unitsWalked } from "../units.ts";
+import { type BodyOf, type UnitOrder, type UnitRow, unitsWalked } from "../units.ts";
 import { KIND_CHARACTERS } from "../values.ts";
 
 // ---- how it came ----
@@ -68,6 +68,8 @@ export type OwnText = {
   readonly to: readonly number[];
   /** It is more than a reader takes, and ends early, at a unit's end. */
   readonly isCut: boolean;
+  /** Where its last unit stands, `null` for one of none. */
+  readonly through: UnitOrder | null;
 };
 export const isOwn = (one: UnitRow): boolean => one.says === "document" && one.order[1] === 0;
 /** The units given, as one text of at most `KIND_CHARACTERS`. */
@@ -79,6 +81,7 @@ export function ownText(units: Iterable<UnitRow>): OwnText {
   let length = 0;
   let last: number | null = null;
   let isCut = false;
+  let through: UnitOrder | null = null;
   for (const one of units) {
     if (!isOwn(one)) continue;
     const [seq] = one.order;
@@ -93,8 +96,9 @@ export function ownText(units: Iterable<UnitRow>): OwnText {
     to.push(length);
     kept.push({ place: one.place, machineRead: one.machineRead, kind: one.kind });
     last = seq;
+    through = one.order;
   }
-  return { text: parts.join(""), units: kept, from, to, isCut };
+  return { text: parts.join(""), units: kept, from, to, isCut, through };
 }
 /** The unit an offset of the text falls in, `null` for one between two or past the end. */
 export function unitAt({ from, to }: Pick<OwnText, "from" | "to">, offset: number): number | null {

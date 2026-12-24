@@ -223,6 +223,7 @@ function keepRange(run: Run, { range }: PagesAnswer, as: Pdf["as"]): void {
     links: [...carried.links, ...links],
     painted: [...carried.painted, ...painted],
     inline: [...carried.inline, ...inline],
+    looked: carried.looked + range.count,
     missed: [...missed],
     ...(as === "pages" ? { boxes: boxesWith(carried.boxes, range.from, range.pageBoxes) } : {}),
   });

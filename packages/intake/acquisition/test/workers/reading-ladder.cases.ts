@@ -7,6 +7,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import type * as C from "../../contract.ts";
 import {
+  ACQUISITION_PACKAGE,
   besideText,
   citedFacts,
   contentOf,
@@ -60,6 +61,17 @@ const reads =
       measuredBy: "a bench",
     }) as never;
 const AGENDA = "The Board met on Monday and approved the whole budget for the coming year.";
+/** Has a step's tries be spent as the platform leaves them, which gives a program it ends no chance to say so. */
+const ended =
+  (w: Own, document: string, steps: readonly string[]) =>
+  (tx: Transaction): void => {
+    const began = stateOf(w).instant();
+    for (const step of steps)
+      runIn(
+        tx,
+        sql`INSERT INTO ${TRY} (work, step, document, tries, began) SELECT work, ${step}, document, 3, ${began} FROM ${WORK} WHERE document = ${document}`,
+      );
+  };
 /** A page of text, a scan, and a scan that shows its page number as text. */
 const MIXED = pdf([{ lines: [AGENDA] }, { scan: true }, { scan: true, lines: ["3"] }]);
 
@@ -268,14 +280,7 @@ export const Cases = casesObject({
     };
     assert.equal(await links(), true);
     const before = textIn(w, document).reading;
-    // As the platform leaves it, which gives a program it ends no chance to say so.
-    await ask(w, document, "whole", [], (tx) => {
-      const began = stateOf(w).instant();
-      runIn(
-        tx,
-        sql`INSERT INTO ${TRY} (work, step, document, tries, began) SELECT work, 'open', document, 3, ${began} FROM ${WORK} WHERE document = ${document}`,
-      );
-    });
+    await ask(w, document, "whole", [], ended(w, document, ["open"]));
     assert.notEqual(textIn(w, document).reading, before);
     assert.deepEqual(await textsOf(w, document), [AGENDA, "Scanned 1", "3\nScanned 2"]);
     const { state, reading } = await shown(w, document);
@@ -287,6 +292,71 @@ export const Cases = casesObject({
     );
     assert.equal(await links(), false);
   },
+
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  "text that the file says an OCR program made is told as a machine's on every page of it, however it is opened":
+    async (it, env) => {
+      const w = world(it, env);
+      const file = pdf([{ lines: [AGENDA], scan: true }, { scan: true }], { made: "ABBYY FineReader 11" });
+      const document = await came(w, file, PDF);
+      const told = async () => {
+        const { items } = await w.done("ann", readText, { document, from: null, limit: 10 });
+        const { reading } = await shown(w, document);
+        return [
+          items.map(({ machineRead }) => machineRead),
+          reading?.machineRead,
+          reading?.chain?.map(({ step }) => step),
+        ];
+      };
+      const machines = [[true], true, ["layer", "ocr"]];
+      assert.deepEqual(await told(), machines);
+      assert.deepEqual(
+        w.told.taken.map(({ unit }) => unit.machineRead),
+        [true],
+      );
+      await ask(w, document, "whole", [], ended(w, document, ["open"]));
+      assert.deepEqual(await told(), machines);
+    },
+
+  // canon:2j973e — A container's extents have three states, and are never zero
+  "where one page of a PDF was never opened, neither its links nor its pictures are told as looked for": async (
+    it,
+    env,
+  ) => {
+    const w = world(it, env);
+    const document = await came(w, pdf([{ lines: [AGENDA] }, { lines: ["Two"], figure: true }]), PDF);
+    const looked = async () => {
+      const kinds: boolean[] = [];
+      for (const what of ["link", "image"] as const)
+        kinds.push((await w.done("ann", besideText, { document, what, after: null, limit: 10 })).lookedFor);
+      return kinds;
+    };
+    assert.deepEqual(await looked(), [true, true]);
+    const halved = [100, 50, 25, 12, 6, 3].map((count) => `pages 0 ${count}`);
+    await ask(w, document, "whole", [], ended(w, document, [...halved, "pages 1 1"]));
+    assert.deepEqual(
+      (await missing(w, document)).map((one) => one.of === "page" && [one.page, one.why]),
+      [[1, "reader-ended"]],
+    );
+    assert.deepEqual(await looked(), [false, false]);
+  },
+
+  // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+  "an encrypted PDF refused where there is no PDF worker is listed for one, and read by it however it is opened":
+    async (it, env) => {
+      const w = world(it, env);
+      const document = await came(w, pdf([{ lines: [AGENDA] }, { lines: ["Two"] }], { locked: true }), PDF);
+      const { state, better } = await shown(w, document);
+      assert.deepEqual([state, better], [{ text: "not_read", why: { why: "encrypted" } }, []]);
+      const pages = [AGENDA, "Two"].map((text, page) => ({ page, text, unread: null, undetermined: 0 }));
+      const readTheir = async () => ({ ok: true, build: "pdf-1", pageCount: 2, from: 0, pages, cutShort: false });
+      const { given } = stateOf(w);
+      Object.assign(stateOf(w), { given: { ...given, pdf: { readText: readTheir } } });
+      assert.deepEqual((await shown(w, document)).better, ["readers_newer"]);
+      await ask(w, document, "whole", [], ended(w, document, ["open"]));
+      assert.deepEqual(await textsOf(w, document), [AGENDA, "Two"]);
+      assert.deepEqual((await shown(w, document)).better, []);
+    },
 
   "scans are read one after another into their places, and what landed before a stop isn't asked for again": async (
     it,
@@ -612,6 +682,10 @@ export const Cases = casesObject({
     assert.equal(requestOf(stateOf(w), document), null);
     const [attempt] = await past(w, document);
     assert.deepEqual([attempt?.why, attempt?.asked?.by], [{ why: "reader-ended" }, "ann"]);
+    assert.deepEqual(
+      (await w.items("ann", ACQUISITION_PACKAGE)).map(({ detail }) => detail.code),
+      ["stopped_short"],
+    );
     assert.deepEqual(
       (await missing(w, document)).map((one) => one.of === "page" && [one.page, one.why]),
       [[2, "no-ocr-worker"]],

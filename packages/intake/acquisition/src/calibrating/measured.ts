@@ -78,8 +78,11 @@ export const restOn = (_state: State, tx: Transaction, document: string, chain: 
     runIn(tx, sql`INSERT INTO ${RESTS_ON} (document, calibration) VALUES (${document}, ${calibration})`);
 };
 
-/** An earlier calibration, by its number, that the engine's live one measures worse than. */
-export type Worse = { readonly n: number } & Omit<C.RestsOnWorse, "document">;
+/** An earlier calibration, by its number, and the worse one that took its place (`worseOf`). */
+export type Worse = { readonly n: number; readonly by: Pick<CalibrationRow, "n" | "recorded"> } & Omit<
+  C.RestsOnWorse,
+  "document"
+>;
 type Superseded = Measured & { readonly n: number; readonly engine: string; readonly calibration: C.CalibrationId };
 const supersededIn = (row: Row): Superseded => ({
   n: Number(row.n),
@@ -89,17 +92,20 @@ const supersededIn = (row: Row): Superseded => ({
   probe: String(row.probe),
   figures: String(row.figures) as C.Calibration["figures"],
 });
-/** Each against the engine's live one as it is now, and not against the next after it. */
+/** Each against the last after it that it can be compared with, and not the next: a later one by another probe says
+ *  neither that the engine is better again nor that it is worse. */
 function worseOf(state: State, superseded: readonly Superseded[]): readonly Worse[] {
-  const live = new Map<string, CalibrationRow | null>();
   return superseded.flatMap((was) => {
     const { engine } = was;
-    const now = live.get(engine) ?? liveOf(state, engine);
-    live.set(engine, now);
+    const row = state.row(
+      sql`SELECT * FROM ${CALIBRATION} WHERE engine = ${engine} AND n > ${was.n} AND probe = ${was.probe} AND figures = ${was.figures} ORDER BY n DESC LIMIT 1`,
+    );
+    const now = row === null ? null : calibrationIn(row);
     if (now === null || driftOf(was, now) !== "worse") return [];
     return [
       {
         n: was.n,
+        by: { n: now.n, recorded: now.recorded },
         engine,
         was: { calibration: was.calibration, letter: was.letter },
         now: { calibration: now.calibration, letter: now.letter },
@@ -126,7 +132,7 @@ export const worseUnder = (state: State, document: string): readonly Omit<C.Rest
         sql`SELECT c.n, c.engine, c.calibration, c.letter, c.probe, c.figures FROM ${RESTS_ON} r JOIN ${CALIBRATION} c ON c.calibration = r.calibration WHERE r.document = ${document} AND c.superseded_by IS NOT NULL ORDER BY c.n`,
       )
       .map(supersededIn),
-  ).map(({ n: _, ...worse }) => worse);
+  ).map(({ n: _, by: __, ...worse }) => worse);
 
 const RESTING_AT_ONCE = 200;
 /** The documents that rest on a calibration, by id, after the one given. It applies no sight. */

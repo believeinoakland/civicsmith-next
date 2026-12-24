@@ -15,6 +15,7 @@ import { documentFacts, documentsAt } from "@civicsmith/intake-capture";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { recordFileMemberships } from "@civicsmith/substrate-ties";
+import { lostAnywhere, tellsOf, unreadAfter } from "../body.ts";
 import { contentRow, namesAfter } from "../names.ts";
 import { textAt, WHOLE } from "../places.ts";
 import { passTry } from "../queue.ts";
@@ -24,8 +25,21 @@ import type { UnitRow } from "../units.ts";
 import { ACQUISITION_PAGE_MAX, accept, refuse } from "../values.ts";
 import { formatOf, ownFile, PASSES, pdfHeld, whyRefused } from "./file.ts";
 import { digestOfFile, givenRow, givesOnly, neverGiven, setGiven, type Thing } from "./given.ts";
-import { giverOf } from "./held.ts";
-import { failed, isReadAt, type Job, land, notDone, settle, tryStep, type Went } from "./job.ts";
+import { compareOrders, giverOf } from "./held.ts";
+import {
+  failed,
+  GIVEN_IN_PART,
+  givenPast,
+  isGivenWhole,
+  isReadAt,
+  type Job,
+  land,
+  notDone,
+  settle,
+  throughOf,
+  tryStep,
+  type Went,
+} from "./job.ts";
 import { send } from "./sending.ts";
 
 /** A link as the file has it: its address as written, where it stands, and the words it is under where its place says
@@ -110,7 +124,7 @@ const UNIT = 2 ** 24;
 type Items = readonly { readonly place: Extent; readonly holds: Stretch }[];
 /** A unit's text, with the same without its spaces, by which words are looked for: a line's end that falls among them, or
  *  a space that one reader of a page puts between two runs and another doesn't, tells no two texts apart. */
-type Text = readonly (Pick<UnitRow, "place" | "text"> & { readonly close: string })[];
+type Text = readonly (Pick<UnitRow, "place" | "text" | "order"> & { readonly close: string })[];
 const closed = (text: string): string => text.replace(/\s+/gu, "");
 /** Where in a text the character stands that is the nth of those that are no space. */
 function placeOf(text: string, nth: number): number {
@@ -133,9 +147,38 @@ function onceIn(text: Text, unit: number, said: string): Stretch | null {
 const unitsOf = (text: Text, place: Extent): readonly number[] =>
   text.flatMap((one, i) => (covers(place, one.place) || covers(one.place, place) ? [i] : []));
 
+/** The stretches in which an item may stand that nobody read: where text is missing, a page read in part being one, and
+ *  all that the reader of its kind was not given. What a damaged PDF lost may stand anywhere; a part of no place in the
+ *  text is of none of it, as a chart. */
+function unreadIn(job: Job, text: Text): readonly Stretch[] {
+  const { state, text: of } = job;
+  const anywhere = { from: 0, to: Number.POSITIVE_INFINITY };
+  if (contentRow(state, of)?.content?.ofPart !== true) return [];
+  const through = throughOf(job);
+  if (through === "unknown") return [anywhere];
+  const past = through === null ? -1 : text.findIndex((unit) => compareOrders(unit.order, through) > 0);
+  const gaps: Stretch[] = past < 0 ? [] : [{ from: past * UNIT, to: Number.POSITIVE_INFINITY }];
+  for (let after: readonly [number, number] | null = null; ; ) {
+    const rows = unreadAfter(state, of, after, ACQUISITION_PAGE_MAX);
+    for (const { seq, item } of rows) {
+      if (!tellsOf(item).others) continue;
+      const isEnd = item.of === "rest";
+      if (isEnd && lostAnywhere(item.code)) return [anywhere];
+      if (!isEnd && seq === Number.MAX_SAFE_INTEGER) continue;
+      const first = text.findIndex((unit) => unit.order[0] >= seq);
+      const next = text.findIndex((unit) => unit.order[0] > seq);
+      const from = (first < 0 ? text.length : first) * UNIT;
+      gaps.push({ from, to: isEnd ? Number.POSITIVE_INFINITY : (next < 0 ? text.length : next) * UNIT });
+    }
+    const last = rows.at(-1);
+    if (last === undefined || rows.length < ACQUISITION_PAGE_MAX) return gaps;
+    after = [last.seq, last.n];
+  }
+}
 /** The agenda's items, each with the stretch of the text that is its own and no other's. An item is read at the line that
  *  carries its number, and its subject stands before that; so it begins at its subject, and goes on to the next one's.
- *  Where the subject of the next isn't found, what stands between the two may be of either, and is neither's. */
+ *  Where the subject of the next isn't found, what stands between the two may be of either, and is neither's; nor does a
+ *  stretch go on over text that nobody read, which may hold another item. */
 function itemsOf(job: Job, text: Text): Items {
   const { state, text: of } = job;
   const run = contentRow(state, of)?.run ?? 0;
@@ -159,6 +202,7 @@ function itemsOf(job: Job, text: Text): Items {
     after = last.at;
   }
   read.sort((a, b) => a.key.from - b.key.from);
+  const gaps = unreadIn(job, text);
   return read.map(({ place, key, subject, label }, i) => {
     const previous = read[i - 1]?.key.to ?? 0;
     const since = [subject, label].find((at) => at !== null && at >= previous) ?? key.from;
@@ -166,7 +210,12 @@ function itemsOf(job: Job, text: Text): Items {
     // Only a subject opens an item: other words of it found before its number may stand after some that are its own too.
     const isNextKnown = next !== undefined && next.subject !== null && next.subject >= key.to;
     const to = next === undefined ? Number.POSITIVE_INFINITY : isNextKnown ? (next.subject ?? key.to) : key.to;
-    return { place, holds: { from: since, to } };
+    const holds = { from: since, to };
+    for (const gap of gaps) {
+      if (gap.to >= key.to && gap.from < holds.to) holds.to = Math.max(key.to, gap.from);
+      if (gap.from <= key.from && gap.to > holds.from) holds.from = Math.min(key.from, gap.to);
+    }
+    return { place, holds };
   });
 }
 /** Where words last stand before a line's end, or, on a page, before the number itself; of a paragraph, its beginning. */
@@ -211,7 +260,7 @@ async function filesIn(job: Job): Promise<Outcome<Files, string>> {
   if (links.length === 0) return accept({ found, things: [], isPart: read.value.isPart });
   const words: Text = [...textAt(state, text, WHOLE)]
     .filter(({ unit }) => unit.says === "document")
-    .map(({ unit }) => ({ place: unit.place, text: unit.text, close: closed(unit.text) }));
+    .map(({ unit }) => ({ place: unit.place, text: unit.text, order: unit.order, close: closed(unit.text) }));
   const items = itemsOf(job, words);
   const things = new Map<string, Thing>();
   for (const { link, address } of linked) {
@@ -302,11 +351,11 @@ export async function giveFiles(job: Job): Promise<Went> {
   return land(job, null, (tx) => {
     const { found, things, isPart } = files;
     const kept = things.filter(({ digest }) => givenRow(state, text.document, "agenda_files", digest) !== null);
-    givesOnly(state, tx, part, "agenda_files", giver, kept);
+    givesOnly(state, tx, part, "agenda_files", giver, [...kept, ...givenPast(job, "agenda_files", giver)]);
     const refused = kept
       .map(({ digest }) => givenRow(state, text.document, "agenda_files", digest))
       .find((one) => one?.state === "refused");
-    const code = refused?.answered ?? (isPart ? UNREAD : null);
+    const code = refused?.answered ?? (isPart ? UNREAD : isGivenWhole(job, part.place) ? null : GIVEN_IN_PART);
     settle(job, tx, "agenda_files", code === null ? { stands: "done", found, resolved: null } : notDone(code));
   });
 }

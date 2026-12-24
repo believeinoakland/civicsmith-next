@@ -14,7 +14,6 @@ import {
   type TrailNote,
   worstSignificance,
 } from "@civicsmith/found-recognisers";
-import { machineReadKinds } from "@civicsmith/found-text-chain";
 import {
   type DocumentNotInUse,
   type DocumentUnknown,
@@ -28,7 +27,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { FilesUnavailable } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import { contactsIn } from "../contacts.ts";
-import { chainOf, documentRow, readingLong } from "../documents.ts";
+import { documentRow, readingLong } from "../documents.ts";
 import { type ContentRow, contentStanding } from "../names.ts";
 import { documentInUse, type HeldText, phaseOf, textHeld } from "../standing.ts";
 import type { State } from "../state.ts";
@@ -290,7 +289,7 @@ async function wordsAssessed(
 ): Promise<Said | "unreachable" | null> {
   const [was, now] = [before, after].map((one) => digestsOf(state, one.text, formatOf(one)));
   if (was === undefined || now === undefined) return null;
-  const machineRead = was.machineRead || now.machineRead || [before, after].some((one) => isMachineLayer(state, one));
+  const machineRead = was.machineRead || now.machineRead;
   if (was.own?.digest !== now.own?.digest || was.own?.of !== now.own?.of) {
     // No reader of a kind is given what an engine read in the pictures of both, so a difference there is told by none.
     const isUntold = was.pictures !== null && now.pictures !== null && was.pictures !== now.pictures;
@@ -309,10 +308,6 @@ async function wordsAssessed(
     trail: [...trail, step("noteworthy", "only_machinery")],
   };
 }
-/** Whether a document's own layer of text was made by a machine, as a scan's that came with one. */
-const isMachineLayer = (state: State, { text }: ReadSide): boolean =>
-  (chainOf(state, text.document, text.reading) ?? []).some((one) => machineReadKinds.includes(one.step));
-
 /** Two documents whose substance differs: what of it changed, by the reader of their kind, or that it differs and no
  *  more. A kind is asked only where both are of it and both were read by its reader whole: else what was only not read
  *  would be told as gone. `isLacking`: either may hold a change that the reader of their kind isn't given. */

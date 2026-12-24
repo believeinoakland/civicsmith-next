@@ -5,12 +5,15 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import { mayLand, standDown } from "../landing.ts";
+import { type ContentRow, contentRow } from "../names.ts";
 import { unitsAt } from "../places.ts";
 import { beginTry, failTry, goOn, type Held, passTry, takeBackTry } from "../queue.ts";
 import { type HeldText, textHeld } from "../standing.ts";
 import type { State } from "../state.ts";
+import type { UnitRow } from "../units.ts";
 import { accept } from "../values.ts";
-import { datesOwed, kindsHeld, type PartRow, setDated, setKind } from "./held.ts";
+import { type GivenKind, givenBy, givenRow, type Thing } from "./given.ts";
+import { compareOrders, datesOwed, kindsHeld, type PartRow, setDated, setKind } from "./held.ts";
 
 /** What a turn holds: the row it has claimed, the text as it stood when it began, and when it is to stop. */
 export type Turn = {
@@ -80,6 +83,38 @@ export function settle(job: Job, tx: Transaction, kind: C.InterpretKind, to: C.I
   if (now === "waiting") setKind(tx, part, kind, to, text.reading);
 }
 export const notDone = (why: string): C.InterpretStands => ({ stands: "not_done", why: why as Why });
+type Through = NonNullable<NonNullable<ContentRow["content"]>["through"]>;
+/** How far the reader of the document's kind was given its text, `null` where it was given all. */
+export const throughOf = ({ state, text }: Pick<Turn, "state" | "text">): Through | null =>
+  contentRow(state, text)?.content?.through ?? null;
+/** Whether a unit stands past there, or, where nothing tells how far that is, may. */
+const mayBePast = (through: Through, { order }: Pick<UnitRow, "order">): boolean =>
+  through === "unknown" || compareOrders(order, through) > 0;
+/** Whether the reader of the document's kind was given all the text at a place. */
+export function isGivenWhole(turn: Turn, place: Extent): boolean {
+  const through = throughOf(turn);
+  if (through === null) return true;
+  for (const unit of unitsAt(turn.state, turn.text, place)) if (mayBePast(through, unit)) return false;
+  return true;
+}
+/** What a part gave from an earlier reading, at places that the reader of its kind was not given this time or may not have
+ *  been: that says nothing of whether the document still has it there. */
+export function givenPast(job: Job, kind: GivenKind, giver: string): readonly Thing[] {
+  const { state, text } = job;
+  const through = throughOf(job);
+  if (through === null) return [];
+  return givenBy(state, text.document, kind, giver).flatMap((digest) => {
+    const row = givenRow(state, text.document, kind, digest);
+    if (row === null) return [];
+    const { passage, basis } = row.value as { readonly [of in "passage" | "basis"]?: { readonly extent: unknown } };
+    const [unit] = unitsAt(state, text, (passage ?? basis)?.extent as Extent);
+    return unit === undefined || !mayBePast(through, unit) ? [] : [row];
+  });
+}
+/** Why a kind is not done of a part that its document's reader was given in part, or not at all, whatever was found of it:
+ *  the bound of that reader's look. */
+// canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+export const GIVEN_IN_PART: C.TextLookBound = "text_given_in_part";
 /** Whether any text was read at a place. */
 export const isReadAt = (turn: Turn, place: Extent): boolean =>
   unitsAt(turn.state, turn.text, place).next().done !== true;

@@ -23,8 +23,10 @@ import {
   proposedParts,
   registerPurposeWords,
   registerRegisterFiles,
+  statedReadings,
   stateReading,
 } from "../../contract.ts";
+import { putUnread } from "../../src/body.ts";
 import { landNames, putContent, putFactsFound } from "../../src/names.ts";
 import { partsOf } from "../../src/parts/held.ts";
 import { isResolved, partsAfterReading } from "../../src/parts/index.ts";
@@ -66,6 +68,10 @@ function read(
     readonly type?: string;
     readonly names?: readonly C.Named[];
     readonly facts?: Record<string, JsonValue>;
+    /** The last line the reader was given, where it was not given all of them. */
+    readonly through?: number;
+    /** A line that nobody read, before the one that has its number. */
+    readonly unread?: number;
   } = {},
   format = "text",
 ): void {
@@ -89,12 +95,20 @@ function read(
       const profile = { format: { format, unread: null }, kind: { type, also: [], watching: "membership", why: null } };
       putContent(tx, text, {
         profile: profile as never,
-        content: { type, why: null, ofPart: false, factsMachineRead: false },
+        content: {
+          ...{ type, why: null, ofPart: found.through !== undefined || found.unread !== undefined },
+          ...{ factsMachineRead: false },
+          ...(found.through === undefined ? {} : { through: [found.through, 0, 0] as const }),
+        },
         run: 1,
         madeBy: null,
       });
       landNames(state, tx, { ...text, run: 1 }, 0, found.names ?? []);
       putFactsFound(state, tx, text, 1, found.facts ?? {});
+      if (found.unread !== undefined) {
+        const item = { of: "part", code: "part-unreadable", part: null, at: null, detail: null, count: null } as const;
+        putUnread(tx, text, [{ seq: found.unread, item: { ...item, textLost: true }, overLimit: false }]);
+      }
       partsAfterReading(state, tx, document, null);
       return accept(true);
     }),
@@ -426,13 +440,21 @@ export const Cases = casesObject({
     const trust = await entity(w, "body", "Harbor Trust");
     const document = await came(w, "Harbor Trust spoke.\n", "text/plain");
     read(w, document, ["Harbor Trust spoke."]);
-    const one = { kind: "body", key: null, label: "Harbor Trust", place: para(0), quote: "Harbor Trust", facts: {} };
+    const one = {
+      ...{ kind: "body", key: null, label: "Harbor Trust", place: para(0), facts: {} },
+      quote: "Harbor Trust spoke",
+    };
     await w.done("ann", stateReading, {
       document,
       names: [one],
       justification: "Read.",
     } as never);
     await w.settle();
+    // What else the words quoted say, as whose number it is, is not given with the name.
+    assert.deepEqual(
+      givenOf(w, document, "names").map(({ value: given }) => given.text),
+      ["Harbor Trust"],
+    );
     const resolved = async () =>
       (await w.done("ann", resolutionsFor, { document })).map((each) => ("entity" in each ? each.entity : null));
     const isKnown = async () =>
@@ -484,6 +506,13 @@ export const Cases = casesObject({
     assert.deepEqual((await w.done("ann", datedFactsFor, { document })).map(isStale), [true]);
     const [part] = await partsIn(w, document);
     assert.deepEqual([standsOf(part, "names"), part?.for.length], [{ stands: "waiting" }, 1]);
+    const { items } = await w.done("bo", statedReadings, { document, after: null, limit: 10 });
+    assert.deepEqual(
+      items.map(({ holds }) => holds.of === "names" && holds.names.map(({ label, still }) => [label, still])),
+      [[["Pier Trust", null]]],
+    );
+    const naming = { names: { label: "Pier Trust" }, after: null, limit: 10 };
+    assert.equal((await w.done("bo", documentsNaming, naming)).items.length, 1);
   },
 
   "an agenda's files are tied to the items they stand under, one that comes later too": async (state, env) => {
@@ -524,6 +553,52 @@ export const Cases = casesObject({
     );
     // How many are held is told to nobody.
     assert.deepEqual(standsOf((await partsIn(w, agenda, "bo"))[0], "agenda_files"), files);
+  },
+
+  // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+  "text that the reader of its kind never had is told as such, and ties no file to an item and no name to none": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const address = (name: string) => `https://port.example/${name}.pdf`;
+    const link = (name: string) => ({ text: "View Report", to: address(name) });
+    const lines = ["Subject: Lease", "26-0001", link("lease"), link("lost"), "Harbor Trust spoke.", link("past")];
+    const agenda = await came(w, docxOf(lines), DOCX);
+    const texts = lines.map((line) => (typeof line === "string" ? line : line.text));
+    const lease = named("legislation", "26-0001", "Lease", 1, { subject: "Lease" });
+    const trust = named("legislation", "26-0002", "Harbor Trust", 4, { subject: "Harbor Trust" });
+    for (const name of ["lease", "lost", "past"]) {
+      const arrival = { came: "given", from: "a clerk", where: { address: address(name) } } as const;
+      await came(w, `The ${name}.\n`, "text/plain", { arrival });
+    }
+    read(w, agenda, texts, { type: "meeting_agenda", names: [lease, trust] }, "docx");
+    await w.done("ann", openPart, { document: agenda, part: para(4) });
+    await w.done("ann", openPart, { document: agenda, part: WHOLE });
+    await w.settle();
+    const tied = () => givenOf(w, agenda, "agenda_files").filter((one) => one.state === "given").length;
+    assert.equal(tied(), 3);
+    const stale = async () =>
+      (await w.done("ann", resolutionsFor, { document: agenda }))
+        .map((each) => [each.reference.name, isStale(each)])
+        .sort();
+    read(w, agenda, texts, { type: "meeting_agenda", names: [lease], through: 3, unread: 3 }, "docx");
+    await w.settle();
+    // What stands past what the reader had is still given, and a link among words nobody read is not.
+    assert.equal(tied(), 2);
+    const why = { stands: "not_done", why: "text_given_in_part" };
+    for (const part of await partsIn(w, agenda)) assert.deepEqual(standsOf(part, "names"), why);
+    assert.deepEqual(await stale(), [
+      ["Harbor Trust", false],
+      ["Lease", false],
+    ]);
+    read(w, agenda, texts, { type: "meeting_agenda", names: [lease] }, "docx");
+    await w.settle();
+    assert.equal(tied(), 3);
+    assert.deepEqual(await stale(), [
+      ["Harbor Trust", true],
+      ["Lease", false],
+    ]);
   },
 
   "on a page of several items a link is given to the one whose words it stands among, or to none": async (

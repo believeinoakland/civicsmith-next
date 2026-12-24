@@ -11,7 +11,18 @@ import { textAt } from "../places.ts";
 import { accept, refuse } from "../values.ts";
 import { digestOfDate, givenRow, givesOnly, setGiven, type Thing } from "./given.ts";
 import { datesOwed, giverOf, kindsHeld, reasonsOf, setDated, setKind } from "./held.ts";
-import { isReadAt, type Job, land, leave, notDone, settle, type Went } from "./job.ts";
+import {
+  GIVEN_IN_PART,
+  givenPast,
+  isGivenWhole,
+  isReadAt,
+  type Job,
+  land,
+  leave,
+  notDone,
+  settle,
+  type Went,
+} from "./job.ts";
 import { send } from "./sending.ts";
 
 /** The facts that are a document's own dates, by the kind of document, with what each is the date of. A date whose kind no
@@ -118,7 +129,7 @@ export async function giveDates(job: Job): Promise<Went> {
     if (sent === "done" && land(job, null, (tx) => setDated(tx, reason, "given")) === "stop") return "stop";
   }
   return land(job, null, (tx) => {
-    givesOnly(state, tx, part, "dates", giver, things);
+    givesOnly(state, tx, part, "dates", giver, [...things, ...givenPast(job, "dates", giver)]);
     const isWaiting = kindsHeld(state, part).some(
       ({ kind, state: now }) => kind === "dates" && now.stands === "waiting",
     );
@@ -127,8 +138,9 @@ export async function giveDates(job: Job): Promise<Went> {
     const refused = things
       .map(({ digest }) => givenRow(state, document, "dates", digest))
       .find((one) => one?.state === "refused");
+    const isLacking = things.length === 0 && !isGivenWhole(job, part.place);
     const isNobodys = reasonsOf(state, part).every(({ dated }) => dated === "refused");
-    const why = refused?.answered ?? (isNobodys ? "document_not_requested" : null);
+    const why = refused?.answered ?? (isNobodys ? "document_not_requested" : isLacking ? GIVEN_IN_PART : null);
     const done = { stands: "done", found: things.length, resolved: null } as const;
     setKind(tx, part, "dates", why === null ? done : notDone(why), text.reading);
   });

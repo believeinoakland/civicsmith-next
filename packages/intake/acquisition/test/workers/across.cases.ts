@@ -39,6 +39,7 @@ import {
   proposedParts,
   proposeReading,
   readAgain,
+  readingsAfter,
   readingsOf,
   readText,
   recordCalibration,
@@ -421,13 +422,42 @@ export const Cases = casesObject({
     w.fleet.ocr = ({ page, ...more }) => (page === 1 ? reads("Read")({ page, ...more }) : UNREACHABLE);
     const half = await came(w, pdf([{ lines: ["Half read."] }, { scan: true }, { scan: true }]), PDF);
     assert.equal((await shown(w, half)).state.text, "reading");
+    // Pages read again, the first of which landed under the new reading.
+    w.fleet.ocr = reads("Scanned");
+    const part = await came(w, pdf([{ lines: ["Part read."] }, { scan: true }, { scan: true }]), PDF);
+    w.fleet.ocr = ({ page, ...more }) => (page === 1 ? reads("Better")({ page, ...more }) : UNREACHABLE);
+    const both = { again: "pages", pages: [1, 2] } as const;
+    assert.equal(await again(w, part, both, (await cost(w, part, both)).seen), "accepted");
+    assert.equal((await shown(w, part)).again?.progress.read, 1);
     const { sql } = it.storage;
-    const never = ["work", "try", "kept", "found_by", "found_word", "ladder", "ladder_part", "rests_on", "speed"];
+    const never = [
+      "request",
+      "request_item",
+      "work",
+      "try",
+      "kept",
+      "found_by",
+      "found_word",
+      "ladder",
+      "ladder_part",
+      "rests_on",
+      "speed",
+    ];
     for (const table of never) sql.exec(`DELETE FROM "${tableOf(it, table)}"`);
     assert.deepEqual(await resting(), []);
     const rebuild = acquisitionRebuild(w.acquiring);
     for (let after = rebuild.rebuild(null); after !== null; ) after = rebuild.rebuild(after);
     assert.deepEqual(await resting(), [rests]);
+    const { items: readings } = await w.done("ann", readingsOf, { document: part, ...first });
+    assert.deepEqual(
+      readings.map((one) => [one.current, one.asked?.by ?? null, one.producers.map(({ program }) => program).sort()]),
+      [
+        [true, "bo", ["main", "ocr-worker"]],
+        [false, null, ["main", "ocr-worker"]],
+      ],
+    );
+    assert.deepEqual([(await shown(w, part)).reading?.tier, (await shown(w, part)).again], [3, null]);
+    assert.equal(readingsAfter(w.acquiring, null, 50).readings.at(-1)?.reading, readings[0]?.reading);
     const state = State.of(w.acquiring);
     assert.deepEqual([isOwed(state, half, "first"), isOwed(state, rests, "first")], [true, false]);
     const busy = await cost(w, half, { again: "whole" });

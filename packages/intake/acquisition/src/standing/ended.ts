@@ -133,7 +133,9 @@ function tell(state: State, tx: Transaction, row: DocumentRow, ending: Ending): 
   const at = state.instant();
   const told = (member: Actor, detail: C.ReadingItemCode) =>
     putTold(state, tx, { member, document, at, summary: summaryOf(row), detail });
-  if (asked !== null) return told(asked.by, "asked");
+  // One that gave nothing stopped, however whole the text beside it is; one that a bound cut off, where text is missing.
+  const isCut = ending.why !== null || (ending.bound !== null && row.complete === "partial");
+  if (asked !== null) return told(asked.by, isCut ? "stopped_short" : "asked");
   if (what !== "first") return;
   const isShort = stoppedShort(state, row, ending);
   if (!isShort && state.now() - Date.parse(began) <= TOOK_LONG) return;

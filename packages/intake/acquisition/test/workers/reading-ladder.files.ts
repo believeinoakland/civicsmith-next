@@ -150,10 +150,20 @@ export type Page = {
   readonly coded?: boolean;
 };
 /** A PDF of these pages. `attached` names a file attached to it, and `padded` is how many bytes its one picture's data
- *  takes besides what it shows. */
+ *  takes besides what it shows. `made` is what the file says it was made with; `locked`, that it is encrypted. */
 export function pdf(
   pages: readonly Page[],
-  { attached = null, padded = 0 }: { readonly attached?: string | null; readonly padded?: number } = {},
+  {
+    attached = null,
+    padded = 0,
+    made = null,
+    locked = false,
+  }: {
+    readonly attached?: string | null;
+    readonly padded?: number;
+    readonly made?: string | null;
+    readonly locked?: boolean;
+  } = {},
 ): Uint8Array {
   const objects: string[] = [];
   const add = (body: string): number => objects.push(body);
@@ -196,6 +206,8 @@ export function pdf(
     return ` /Names << /EmbeddedFiles << /Names [(${attached}) ${named} 0 R] >> >>`;
   };
   objects[catalog - 1] = `<< /Type /Catalog /Pages 2 0 R${attached === null ? "" : files()} >>`;
+  const info = made === null ? "" : ` /Info ${add(`<< /Producer (${made}) >>`)} 0 R`;
+  const lock = locked ? " /Encrypt << /Filter /Standard /V 1 /R 2 /O (x) /U (y) /P -4 >>" : "";
   let file = "%PDF-1.7\n";
   const offsets = objects.map((body, i) => {
     const at = file.length;
@@ -203,6 +215,6 @@ export function pdf(
     return at;
   });
   const index = file.length;
-  file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((at) => `${String(at).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R >>\nstartxref\n${index}\n%%EOF\n`;
+  file += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n${offsets.map((at) => `${String(at).padStart(10, "0")} 00000 n \n`).join("")}trailer\n<< /Size ${objects.length + 1} /Root ${catalog} 0 R${info}${lock} >>\nstartxref\n${index}\n%%EOF\n`;
   return utf8(file);
 }

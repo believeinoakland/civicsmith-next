@@ -14,8 +14,7 @@ export { engineItems } from "./items.ts";
 /** `liveFor`: the live calibration of an engine at a version. `restOn`: keeps which calibrations a document's current chain
  *  rests on, in place of those before, in the commit that changes the chain, and as a copy is put back. */
 export { liveFor, restOn } from "./measured.ts";
-/** Whether a document's chain rests on a calibration that measures better than the engine's live one, of whatever
- *  version that is. */
+/** Whether a document's chain rests on a calibration that a worse one took the place of, of whatever version that is. */
 export const restsOnWorse = (state: State, document: string): boolean => worseUnder(state, document).length > 0;
 
 // ---- the contract's own ----

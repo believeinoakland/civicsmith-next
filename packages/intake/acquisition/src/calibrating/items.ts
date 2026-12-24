@@ -9,7 +9,7 @@ import { ENGINE_WORSE } from "../items.ts";
 import { readAgain } from "../ops-showing.ts";
 import type { State } from "../state.ts";
 import { accept } from "../values.ts";
-import { liveOf, restingSeen, type Worse, worseHeld } from "./measured.ts";
+import { restingSeen, type Worse, worseHeld } from "./measured.ts";
 
 const TITLES_AT_ONCE = 200;
 function subjectsOf(state: State, ctx: CallContext, documents: readonly InformationId[]): readonly ItemSubject[] {
@@ -33,31 +33,34 @@ function itemOf(
   engine: string,
   worse: readonly Worse[],
 ): Item<C.CalibrationItemCode> | null {
-  const live = liveOf(state, engine);
-  if (live === null) return null;
   const documents = new Set<InformationId>();
   const letters: CapLetter[] = [];
-  for (const { was } of worse) {
+  let last: Worse | null = null;
+  for (const one of worse) {
+    const { was, by } = one;
     const seen = [...restingSeen(state, ctx, was.calibration)];
     for (const document of seen) documents.add(document);
-    if (seen.length > 0 && was.letter !== null) letters.push(was.letter);
+    if (seen.length === 0) continue;
+    if (was.letter !== null) letters.push(was.letter);
+    if (last === null || by.n > last.by.n) last = one;
   }
   const instances = subjectsOf(state, ctx, [...documents]);
-  if (instances.length === 0) return null;
+  if (instances.length === 0 || last === null) return null;
+  const { by, now } = last;
   return {
     kind: ENGINE_WORSE,
     // The measurement and not the engine: what a member resolved stays resolved, and a later, worse one is another item.
-    key: live.calibration,
+    key: now.calibration,
     subject: { kind: "engine", id: engine, title: engine },
     instances,
     case: "installation",
     summary: { code: "engine_measures_worse", values: {} },
-    // Of several earlier letters the best is told, which the live one is furthest below.
-    detail: { code: "by_measurement", values: { was: said(letters.sort()[0] ?? null), now: said(live.letter) } },
-    basis: { rests: [{ kind: "calibration", id: live.calibration }], derivation: null },
+    // Of several earlier letters the best is told, which the later one is furthest below.
+    detail: { code: "by_measurement", values: { was: said(letters.sort()[0] ?? null), now: said(now.letter) } },
+    basis: { rests: [{ kind: "calibration", id: now.calibration }], derivation: null },
     door: null,
     options: [{ op: readAgain as never, on: null }],
-    raised: { at: live.recorded },
+    raised: { at: by.recorded },
     deadline: null,
     addressed: "nobody_yet",
   };

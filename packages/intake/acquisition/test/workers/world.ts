@@ -40,7 +40,7 @@ import { putContent } from "../../src/names.ts";
 import { putFacts } from "../../src/places.ts";
 import { disown } from "../../src/queue.ts";
 import { State } from "../../src/state.ts";
-import { landUnits, type NewUnit, standsNow } from "../../src/units.ts";
+import { landUnits, type NewUnit, readByMachine, standsNow } from "../../src/units.ts";
 import { accept } from "../../src/values.ts";
 
 // ---- what stands in ----
@@ -203,6 +203,7 @@ export const paragraph = (para: number, text: string, more: Partial<NewUnit> = {
   lineRows: null,
   producers: [{ tier: null, program: "main", build: "build-1", engine: null, version: null }],
   ...more,
+  machineRead: more.machineRead ?? (more.producers !== undefined && readByMachine(more.producers)),
 });
 /** What a text landed by hand is held to be: a plain text of no kind that was recognized. */
 const PROFILE = {
