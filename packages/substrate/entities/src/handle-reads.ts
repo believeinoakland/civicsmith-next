@@ -25,7 +25,7 @@ import { entitiesByFolds, entitiesOf, entityIdOf, heldEntity } from "./registry.
 import { reachOf } from "./relations.ts";
 import { referenceKey } from "./shapes.ts";
 import { EntitiesState, text } from "./state.ts";
-import { CHANGE, ENTITY } from "./tables.ts";
+import { CHANGE, ENTITY, IDENTIFIER, RESOLUTION } from "./tables.ts";
 
 /** The most entities one page of the listing holds. */
 const LISTED_MAX = 1000;
@@ -43,6 +43,20 @@ export function entityOf(
   if (typeof id !== "string") return refuse("arguments_malformed");
   const [entity] = entityIdOf(id) === null ? [] : entitiesOf(state, ctx, [id]);
   return entity === undefined ? refuse("entity_unknown") : accept(entity);
+}
+
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export function entitySeen(entities: Entities, ctx: CallContext, id: unknown): boolean {
+  const state = EntitiesState.of(entities);
+  const entity = heldEntity(state, id);
+  return (
+    entity !== null &&
+    state
+      .rows(
+        sql`SELECT document FROM ${RESOLUTION} WHERE entity = ${entity} UNION SELECT json_extract(basis, '$.document') FROM ${IDENTIFIER} WHERE entity = ${entity} AND withdrawn_at IS NULL AND basis IS NOT NULL`,
+      )
+      .every(({ document }) => state.sees(ctx, text(document) as DocumentId))
+  );
 }
 
 /** The most texts one read of names takes. */

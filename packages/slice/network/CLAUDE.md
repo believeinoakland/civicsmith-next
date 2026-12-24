@@ -25,7 +25,7 @@ Steps and drafts are rows of their packages and make no change of the record, so
 
 No line of a seal is answered before it is opened. `openingsAfter` is the feed of what was opened, which is public and never changes; `weeksToOpen` tells a member of the project, before signing, which weeks a case would open and up to when that is known. One op, `sealsBehind`, tells administrators that a week has gone 14 days without its timestamp, and never which week.
 
-What its rows name, for an export, is `NETWORK_READINGS`. Once a copy is put back its consumer reads the feeds from their start (`NETWORK_REBUILD`).
+What its rows name, for an export, is `NETWORK_READINGS`. Once a copy is put back its consumer reads the feeds from their start (`NETWORK_REBUILD`); those of steps and drafts come back empty, so what was done on them is gathered as an export begins (`gatherWorked`), and travels.
 
 ## Dependencies
 

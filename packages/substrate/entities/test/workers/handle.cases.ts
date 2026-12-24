@@ -17,6 +17,7 @@ import {
   entitiesNamed,
   entityKinds,
   entityOf,
+  entitySeen,
   markReferencesStale,
   mentionAt,
   mentionsOf,
@@ -25,21 +26,9 @@ import {
   startEntities,
   strongestByDocument,
   testify,
+  addIdentifier,
 } from "../../contract.ts";
-import {
-  act,
-  entity,
-  HARBOR,
-  id,
-  jurisdiction,
-  pkg,
-  ref,
-  refusedWith,
-  testClock,
-  value,
-  whole,
-  world,
-} from "./support.ts";
+import { act, entity, HARBOR, id, jurisdiction, pkg, ref, refusedWith, testClock, value, whole, world, onPage, type World } from "./support.ts";
 
 const D1 = "DOC-2026-0001";
 const D2 = "DOC-2026-0002";
@@ -304,6 +293,26 @@ export const Cases = casesObject({
     );
     refusedWith(entityOf(w.entities, w.ctx.ann, 3), "arguments_malformed");
     refusedWith(entityOf(w.entities, w.ctx.ann, "ENT-2026-0404"), "entity_unknown");
+  },
+
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  "an entity is seen where every document behind it is, and one on a member's word alone by all": async (s) => {
+    const w = await world(s);
+    const [named, numbered, told] = [
+      await entity(w, "person", "Pat Lee"),
+      await entity(w, "body", "Council"),
+      await entity(w, "body", "Harbor Board"),
+    ];
+    for (const document of [D1, D2])
+      value(await act(w, resolve, { document, references: [ref(document, "Pat Lee")] }));
+    const identifier = { entity: numbered, space: "vendor", value: "V-000012", valid: null, basis: onPage(D2, 1) };
+    value(await act(w, addIdentifier, identifier));
+    const seen = (ctx: World["ctx"]["ann"]) =>
+      [named, numbered, told, "ENT-2026-0404"].map((one) => entitySeen(w.entities, ctx, one));
+    assert.deepEqual(seen(w.ctx.bo), [true, true, true, false]);
+    w.hidden.add(D2);
+    assert.deepEqual(seen(w.ctx.bo), [false, false, true, false]);
+    assert.deepEqual(seen(w.ctx.ann), [true, true, true, false]);
   },
 
   // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it

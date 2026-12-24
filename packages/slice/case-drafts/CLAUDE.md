@@ -39,7 +39,7 @@ Ten rules a change must keep.
 9. What a reader outside is told is the same whether or not others read, comment or acknowledge: the date of the copy moves, and nothing says why.
 10. Whatever writes over a part, or takes the draft off its case, calls `keep` first. Whether a hold stands is asked as the act writes, so nobody need say that one was placed; and where it can't be told, the version is kept.
 
-Export classes: drafts, kept versions, grants, comments, readings and the days each draft was worked on are exported; digests of secrets, undecided proposals and drawn evidence never. No table is made from others, so there is no `OwnerRebuild`: in a copy put back every link is dead and every copy is drawn again.
+Export classes: drafts, kept versions, grants, comments and readings are exported; digests of secrets, undecided proposals and drawn evidence never. No table is made from others, so there is no `OwnerRebuild`: in a copy put back every link is dead and every copy is drawn again.
 
 ## The code
 

@@ -82,6 +82,7 @@ import { namesOf as namesOfImpl } from "./src/said.ts";
 import { startExport as startExportImpl } from "./src/start.ts";
 import {
   readingsUnready as readingsUnreadyImpl,
+  registerBeforeExport as registerBeforeExportImpl,
   registerLeftOut as registerLeftOutImpl,
   registerOwnerReadings as registerOwnerReadingsImpl,
 } from "./src/state.ts";
@@ -184,6 +185,13 @@ export const registerLeftOut: (
   exporting: Exporting,
   leavesOut: OwnerLeavesOut,
 ) => Outcome<true, LeftOutRegistered | SlotClosed> = registerLeftOutImpl;
+
+/** Takes the handle and work of a package that keeps, in rows that travel, what it otherwise reads of rows that do not,
+ *  and registers it: it is run each time an export begins, before any page is taken. Where it throws, no export begins.
+ *  The composition root registers one for every package whose contract offers one. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const registerBeforeExport: (exporting: Exporting, work: () => void) => Outcome<true, SlotClosed> =
+  registerBeforeExportImpl;
 
 /** Why a table's reading is not ready: its rows travel and no reading states it; or a reading is stated under that
  *  name, or something left out is settled by it (`OwnerLeavesOut`), and the owner declares no table of that name whose

@@ -469,7 +469,8 @@ export type EntityReader = (ctx: CallContext, entity: Id<string>) => boolean;
 /** The reader of entities is already registered. */
 export type EntityReaderRegistered = "entity_reader_registered";
 
-/** Takes the handle and who may see an entity, as the registry of entities answers it, and registers it; there is one.
+/** Takes the handle and who may see an entity, by the documents behind it, as `entitySeen` of `substrate/entities` answers
+ *  it, and registers it; there is one.
  *  Called by the composition root, at startup, once that registry has started, which is after the log has. It is asked
  *  of an entity a look names as its subject, and of what a look found by an id that names nothing else the call may
  *  see; never of a document. While none is registered, and wherever it answers anything but `true` or throws, a look

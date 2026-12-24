@@ -54,6 +54,7 @@ import {
   entitiesNamed as entitiesNamedImpl,
   entityKinds as entityKindsImpl,
   entityOf as entityOfImpl,
+  entitySeen as entitySeenImpl,
   mentionAt as mentionAtImpl,
   mentionsOf as mentionsOfImpl,
   reachedFrom as reachedFromImpl,
@@ -667,6 +668,15 @@ export const entityOf: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<Entity, ArgumentsMalformed | EntityUnknown> = entityOfImpl;
+
+/** Takes the handle, the call's context and an id from outside, and answers whether the registry holds the entity and
+ *  the call may see every document behind what is held of it: each that names it, by a reference resolved to it by
+ *  whatever method, and each a standing scheme identifier was read from. It is for a row that would tell that somebody
+ *  looked into the entity, which is withheld where this is `false`. The registry itself is everybody's, so every other read
+ *  here still answers the entity. One held on a member's word alone, with no document behind it, has none to be fenced
+ *  by and is seen by every call: the registry keeps no document or project that an entity was registered from. */
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export const entitySeen: (entities: Entities, ctx: CallContext, id: unknown) => boolean = entitySeenImpl;
 
 /** Takes the handle, the call's context and up to 1,000 texts, and answers every entity one of whose standing aliases
  *  folds as one of them, each once, in id order, as `entitiesByAlias` finds them for one; within the act that asks.

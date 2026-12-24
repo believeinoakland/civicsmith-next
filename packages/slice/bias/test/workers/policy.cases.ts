@@ -225,7 +225,14 @@ export const Cases = casesObject({
     assert.deepEqual(read.content.source, SOURCE);
     const history = value(await act(w, biasSetHistory, { set: made.set, after: null, limit: 5 })).items;
     const taken = history.find((one) => one.entry === "taken_up");
-    assert.deepEqual(taken, { entry: "taken_up", proposal: id, uptake: "edited", by: "ann", at: taken?.at, reason: WHY });
+    assert.deepEqual(taken, {
+      entry: "taken_up",
+      proposal: id,
+      uptake: "edited",
+      by: "ann",
+      at: taken?.at,
+      reason: WHY,
+    });
     // It offers and adopts nothing.
     assert.equal(lensFor(w.bias, w.ctx.ann, null).inForce, false);
     assert.deepEqual((await open(w)).items, []);

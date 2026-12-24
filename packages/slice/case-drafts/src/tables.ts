@@ -53,10 +53,9 @@ export const KEPT_WORDS = table("kept_words", ["owner", "piece"], "exported", (t
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, owner TEXT NOT NULL, piece INTEGER NOT NULL, words TEXT NOT NULL, PRIMARY KEY (project, owner, piece))`,
 ]);
 
-/** That a member worked on a draft: the last time in each day of UTC, by which whoever counts the weeks of work reads it,
- *  in a copy put back too. */
+/** That a member worked on a draft: the last time in each day of UTC, by which whoever counts the weeks of work reads it. */
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
-export const WORKED = table("worked", ["position"], "exported", (t) => [
+export const WORKED = table("worked", ["position"], "never", (t) => [
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, position INTEGER NOT NULL, draft TEXT NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, position), UNIQUE (project, draft, day))`,
 ]);
 

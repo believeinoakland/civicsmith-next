@@ -17,7 +17,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { type Case, casesObject } from "@civicsmith/workers-test/cases";
-import { armWeeklySeal, NETWORK_PACKAGE, sealHealth, startNetwork } from "../../contract.ts";
+import { armWeeklySeal, gatherWorked, NETWORK_PACKAGE, sealHealth, startNetwork } from "../../contract.ts";
 import { GATHERED, LINES, PRODUCED_BY, ROW_LINES, SYSTEM } from "../../src/tables.ts";
 import {
   type Answering,
@@ -26,6 +26,7 @@ import {
   create,
   DAY,
   DREDGING,
+  dropDerived,
   HIDDEN,
   HOUR,
   health,
@@ -131,6 +132,46 @@ export const Cases = casesObject({
       value(await purge(w.store, value(parseStoreName(w.storeName)), { form: "bundle", bundle: LEASE }));
       assert.deepEqual(lines(), [draft]);
     },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "work on rows gathered as an export begins is sealed with its week in the copy, once, and here too": async (
+    state,
+    env,
+  ) => {
+    let w = await world(state, env);
+    const [before, after] = [id("STEP-1"), id("STEP-2")];
+    const step = (position: number, row: typeof before) =>
+      w.now.steps.push({
+        position,
+        row,
+        project: LEASE,
+        at: new Date(w.now.at).toISOString() as Instant,
+        byMember: true,
+      });
+    const lines = () =>
+      value(read(w.given.store, sql`SELECT week, record FROM ${ROW_LINES} ORDER BY record`)).map((one) => [
+        one.week,
+        one.record,
+      ]);
+    step(1, before);
+    gatherWorked(w.network);
+    await armWeeklySeal(w.network);
+    await run(w);
+    assert.deepEqual(lines(), [], "the week is not over");
+    // The copy put back: its feeds of rows come back empty.
+    dropDerived(w);
+    w.now.steps.length = 0;
+    w = await world(state, env, w);
+    assert.equal(await armWeeklySeal(w.network), new Date(MONDAY + WEEK).toISOString());
+    step(2, after);
+    await mondayAfter(w, 1);
+    await run(w);
+    assert.deepEqual(lines(), [
+      [W50, before],
+      [W50, after],
+    ]);
+    assert.equal(await armWeeklySeal(w.network), null);
+  },
 
   "a comment, a change of state and a kept branch count, and cite nothing": async (state, env) => {
     const w = await world(state, env);

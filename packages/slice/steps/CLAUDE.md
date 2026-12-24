@@ -39,7 +39,7 @@ A step is one row of `STEP`, as it stands now; everything that was done to it is
 - **Every text a member wrote is in `WORDS`,** under the id of the act that wrote it (`MESSAGE_WORDS` and `PROPOSAL_WORDS` for what never leaves). No other table and no log holds one, so expunging is one `expunge` for each row. A new text goes there too.
 - **`Eyes` is a call's sight,** one for each call, and one more after each write. Every read goes through it. It asks no project but by `named`, which answers a hidden one to nobody.
 - **Nothing is awaited between reading a step and writing it.** What must be asked of another package's op (a capture, a piece, a lead) is asked first, and the step is read again in the act's transaction (`act`).
-- **A row's `bundle` is what a purge clears it by:** the project a step was placed in, else the question an act is about. The project a step or a wait was only taken in stands in tables of its own (`TAKEN_IN`, `WAIT_IN`), which never leave, and whatever else a row names beside its bundle in others (`CHANGED_ON`, for administrators alone; `PROPOSAL_ON`, which never leaves): no other column names a project or a question. What stood on several things, one of them purged, is removed by `steps-orphans`.
+- **A row's `bundle` is what a purge clears it by:** the project a step was placed in, else the question an act is about. The project a step or a wait was only taken in stands in tables of its own (`TAKEN_IN`, `WAIT_IN`), which never leave, and so does whatever else a row names beside its bundle (`CHANGED_ON`, `PROPOSAL_ON`): no other column names a project or a question. What stood on several things, one of them purged, is removed by `steps-orphans`.
 - **An expunging keeps the acts it took words from** (`said.went`), and is told only to who may see every one. An owner's message is in no history, nor is its expunging.
 - **A look waits in `LOOK.given` for the log,** shown meanwhile only to who may see all it names, as the log would. `handing` is written before it is offered, so that an expunging after a stop asks the log first, and the look is never in both. Once the log has it, what it said is dropped here.
 - **A look may have several later finds** (`FOUND`), since not everybody may see the first; `Eyes.later` gives each reader the first they may see, and nothing else tells of one.
@@ -48,7 +48,7 @@ A step is one row of `STEP`, as it stands now; everything that was done to it is
 - **A page's position is the order of the last thing it answered,** sealed under this copy's own secret (`positions.ts`), so it is good once that thing is gone.
 - **A consumer's run is bounded by its number of pieces,** since the platform's clock stands still while nothing is awaited.
 
-Export classes: steps, their questions, outcomes, finds, waits, costs and history are exported; what was done on steps and in which project (`CHANGED`, `CHANGED_ON`), for administrators alone, since `slice/network` seals the present week from it once a copy is put back; the project a step on questions was taken in, reminders, what a member follows, owners' messages and open proposals, never. No table is made from another, so there is no rebuild.
+Export classes: steps, their questions, outcomes, finds, waits, costs and history are exported; the project a step on questions was taken in, reminders, what a member follows, owners' messages and open proposals, never. No table is made from another, so there is no rebuild.
 
 ## Dependencies
 

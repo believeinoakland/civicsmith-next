@@ -18,6 +18,7 @@ test("no digest of a secret, no proposal still undecided and no evidence drawn l
     "proposal",
     "proposal_words",
     "secret",
+    "worked",
   ]);
   assert.deepEqual(Object.keys(contract.CASE_DRAFTS_READINGS.tables).sort(), named(false).sort());
   // Each row is its project's, which a purge clears and a litigation hold is asked of.

@@ -32,6 +32,7 @@ export function beginExportRun(
   ReasonMalformed | ReadingsUnready
 > {
   if (reason.trim() === "" || reason.length > REASON_MAX) return refuse("reason_malformed");
+  for (const work of state.before) work();
   return state.write(ctx, (tx, query) => {
     if (unreadyIn(state).length > 0) return refuse("readings_unready");
     sweep(state, query);

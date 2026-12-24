@@ -10,15 +10,14 @@ const named = (exportClass: string) =>
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:ccqk4y — A step is seen wherever it is taken, and one in a hidden project names no project
-test("no row that tells of a hidden project leaves but for administrators, none that is one member's own does, and every table that travels has a reading", () => {
+test("no row that tells of a hidden project, or that is one member's own, leaves, and every table that travels has a reading", () => {
   const never = named("never");
   for (const table of [
-    ...["taken_in", "wait_in", "doing", "telling", "message", "message_words"],
+    ...["taken_in", "wait_in", "changed", "doing", "telling", "message", "message_words"],
     ...["reminder", "follow", "proposal", "proposal_words", "proposal_on"],
-    "secret",
+    ...["changed_on", "secret"],
   ])
     assert.ok(never.includes(table), table);
-  assert.deepEqual(named("administrators_only"), ["changed", "changed_on"]);
   const travels = tables.filter(({ exportClass }) => exportClass !== "never").map(({ name }) => String(name));
   assert.deepEqual(Object.keys(contract.STEPS_READINGS.tables).sort(), travels.sort());
   for (const table of ["step", "reference", "outcome", "look", "product", "wait", "cost", "act", "words"])

@@ -24,6 +24,7 @@ import type {
 import type { EditionRef, Publication } from "@civicsmith/slice-publication";
 import type { SealedWork, SealWeek } from "@civicsmith/slice-seal-format";
 import { armWeeklySeal as armWeeklySealImpl } from "./src/consumer.ts";
+import { gatherWorked as gatherWorkedImpl } from "./src/gather.ts";
 import {
   SEAL_LATE_DAYS as SEAL_LATE_DAYSImpl,
   sealHealth as sealHealthImpl,
@@ -60,8 +61,7 @@ export type RowWorked = {
 };
 
 /** Answers what was done after a position (`null` for the start), at most the limit, in the order it was done, by
- *  positions and instants that only increase. It applies no sight, and what it answers is shown to nobody. The rows it
- *  answers from travel in an export, for a copy put back seals the weeks not sealed yet from what it tells then. */
+ *  positions and instants that only increase. It applies no sight, and what it answers is shown to nobody. */
 export type RowsWorked = (after: number | null, limit: number) => readonly RowWorked[];
 
 /** What network is given at startup: its own handles, that on ops among them; a projector of its own, opened on every
@@ -108,9 +108,11 @@ export const NETWORK_PACKAGE: PackageDeclaration<HeadScope> = NETWORK_PACKAGEImp
 export const NETWORK_READINGS: OwnerReadings = NETWORK_READINGSImpl;
 
 /** What network does over its own tables once a team's copy is put back: nothing by itself. Where it stands in each feed,
- *  what it gathered of a week not yet sealed and which editions a week may still be opened for come back empty, and its
- *  consumer reads the feeds again from their start, those of `NetworkStart.worked` among them; a week sealed or opened
- *  before is neither sealed nor opened again.
+ *  what it gathered of the record's changes in a week not yet sealed and which editions a week may still be opened for
+ *  come back empty, and its consumer reads the feeds again from their start; a week sealed or opened before is neither
+ *  sealed nor opened again. What was gathered of the work on steps and drafts (`NetworkStart.worked`) travels, for
+ *  administrators alone, since their packages' feeds do not: a copy seals it with its week. Work on them after
+ *  `gatherWorked` was last called for the export is not in the copy, and is in no seal of the copy's.
  *  Which records were purged before is not told by a copy, so a record purged in the week the copy was taken may still
  *  have a line in that week where a version written in it cites the record. The composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -178,6 +180,12 @@ export const startNetwork: (
 // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
 // canon:8v5qqb — The watchdog, and healing the alarm on a request
 export const armWeeklySeal: (network: Network) => Promise<Instant | null> = armWeeklySealImpl;
+
+/** Takes the handle and gathers what members did on steps and drafts up to now, in the weeks not sealed yet, so that an
+ *  export carries it: the project and the row for each week, as a sealed week does, and nothing else. It seals nothing.
+ *  The composition root has it called as each export begins (`registerBeforeExport` of `slice/export`). */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export const gatherWorked: (network: Network) => void = gatherWorkedImpl;
 
 // ---- operating the copy ----
 

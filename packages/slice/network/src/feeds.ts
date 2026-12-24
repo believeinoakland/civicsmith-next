@@ -6,7 +6,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type SealWeek, weekOf } from "@civicsmith/slice-seal-format";
 import type { RowsWorked } from "../contract.ts";
 import { change, type Kernel, lastEnded, text, textOrNull } from "./kernel.ts";
-import { POSITIONS } from "./tables.ts";
+import { POSITIONS, ROWS_GATHERED } from "./tables.ts";
 
 /** A feed of the record's changes: the name its position is kept by, and where a projector reads it. */
 export type ChangeFeed = { readonly name: string; readonly place: ProjectorPlace; readonly project: Id<string> | null };
@@ -103,9 +103,28 @@ export function firstUngathered(kernel: Kernel, feed: Feed, after: SealWeek | nu
   }
 }
 
-/** The oldest ended week with a change not gathered yet, whoever made it, or `null`; of the weeks after one given, where
- *  one is. A copy made from an export reads its feeds again, so the first change of a feed may be of a closed week. */
+/** The oldest ended week with a change not gathered yet, whoever made it, or with work on rows that an export had
+ *  gathered, or `null`; by the feeds, of the weeks after one given, where one is. A copy made from an export reads its
+ *  feeds again, so the first change of a feed may be of a closed week. */
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
+export const oldestUnsealed = (
+  kernel: Kernel,
+  feeds: readonly Feed[],
+  after: SealWeek | null = null,
+): SealWeek | null => {
+  const [gathered, unread] = [rowsGathered(kernel), oldestUngathered(kernel, feeds, after)];
+  return gathered !== null && gathered <= lastEnded(kernel) && (unread === null || gathered < unread)
+    ? gathered
+    : unread;
+};
+
+/** The first week not closed that has work on rows gathered, or `null`: their feeds tell of it no more. */
+export function rowsGathered(kernel: Kernel): SealWeek | null {
+  const row = kernel.one(sql`SELECT min(week) AS week FROM ${ROWS_GATHERED} WHERE week > ${kernel.closed() ?? ""}`);
+  return row === null ? null : (textOrNull(row, "week") as SealWeek | null);
+}
+
+/** The oldest ended week with a change not gathered yet, by the feeds alone. */
 export function oldestUngathered(
   kernel: Kernel,
   feeds: readonly Feed[],

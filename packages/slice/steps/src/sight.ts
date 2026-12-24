@@ -7,7 +7,7 @@ import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { type Look, type LookId, readLead, readLook } from "@civicsmith/slice-looks";
-import { entityOf } from "@civicsmith/substrate-entities";
+import { entitySeen } from "@civicsmith/substrate-entities";
 import type { Product } from "../contract.ts";
 import { type StepsState, seesProject } from "./state.ts";
 import { type Step, servedBy, stepHeld } from "./step.ts";
@@ -34,10 +34,10 @@ export class Eyes {
     return remembered(this.#things, id, () => heldAndVisible(this.state.given.record, this.ctx, id as Id<string>).ok);
   }
 
-  /** Whether an id names an entity the call may see. Asked only of what a look names as one, or found by its id alone:
+  /** Whether an id names an entity the call may see every document behind, as the log judges it too. Asked only of what a look names as one, or found by its id alone:
    *  never of a document or a question. */
   entity(id: string): boolean {
-    return remembered(this.#entities, id, () => entityOf(this.state.given.entities, this.ctx, id).ok);
+    return remembered(this.#entities, id, () => entitySeen(this.state.given.entities, this.ctx, id));
   }
 
   /** Whether an id names anything a look may have found by it that the call may see: an entity too. */

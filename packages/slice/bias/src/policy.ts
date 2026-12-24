@@ -344,10 +344,7 @@ export async function acceptRun(
   state: BiasState,
   ctx: CallContext,
   args: Acceptance<StatementsTaken> & { readonly reason: string },
-): Answer<
-  SetWritten,
-  Decided | StatementsUnwritten | ReasonMissing | ReasonOver | SetRefused | ForeignCode
-> {
+): Answer<SetWritten, Decided | StatementsUnwritten | ReasonMissing | ReasonOver | SetRefused | ForeignCode> {
   if (!isMember(ctx)) return refuse("not_a_member");
   const { proposal: id } = args;
   return state.transact(ctx, (tx) => {

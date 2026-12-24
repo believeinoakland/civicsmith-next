@@ -114,7 +114,7 @@ import {
   startAnalysis,
 } from "@civicsmith/substrate-analysis";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
-import { ENTITIES_PACKAGE, entityOf, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
+import { ENTITIES_PACKAGE, entitySeen, registerPassageJudge, startEntities } from "@civicsmith/substrate-entities";
 import {
   MONEY_PACKAGE,
   MONEY_WORK_KINDS,
@@ -448,7 +448,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       clock,
     ),
   );
-  value(registerEntityReader(looks, (ctx, entity) => entityOf(entities, ctx, entity).ok));
+  value(registerEntityReader(looks, (ctx, entity) => entitySeen(entities, ctx, entity)));
   value(
     registerPassageJudge(
       entities,

@@ -182,7 +182,13 @@ import {
   RESPONSE_WORK,
   startDocket,
 } from "@civicsmith/slice-docket";
-import { EXPORT_PACKAGE, registerLeftOut, registerOwnerReadings, startExport } from "@civicsmith/slice-export";
+import {
+  EXPORT_PACKAGE,
+  registerBeforeExport,
+  registerLeftOut,
+  registerOwnerReadings,
+  startExport,
+} from "@civicsmith/slice-export";
 import { FIND_PACKAGE, registerMarks, registerTeamText, startFind, type TeamText } from "@civicsmith/slice-find";
 import {
   FOLLOW_BUNDLE,
@@ -220,7 +226,7 @@ import {
   VERSION_WORK,
 } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, leadsLeftOut, registerEntityReader, startLooks } from "@civicsmith/slice-looks";
-import { NETWORK_PACKAGE, type RowsWorked, startNetwork } from "@civicsmith/slice-network";
+import { gatherWorked, NETWORK_PACKAGE, type RowsWorked, startNetwork } from "@civicsmith/slice-network";
 import {
   actsResting,
   OPERATIONS_BUNDLES,
@@ -306,6 +312,7 @@ import {
   ENTITIES_PACKAGE,
   entitiesResting,
   entityOf,
+  entitySeen,
   registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
@@ -588,7 +595,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       clock,
     ),
   );
-  kept(registerEntityReader(looks, (ctx, entity) => entityOf(entities, ctx, entity).ok));
+  kept(registerEntityReader(looks, (ctx, entity) => entitySeen(entities, ctx, entity)));
   kept(
     registerPassageJudge(
       entities,
@@ -1230,6 +1237,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerLeftOut(exporting, leadsLeftOut(looks)));
+  kept(registerBeforeExport(exporting, () => gatherWorked(network)));
   for (const readings of READINGS) {
     kept(registerOwnerReadings(exporting, readings));
     kept(registerRestoredReadings(restoring, readings));

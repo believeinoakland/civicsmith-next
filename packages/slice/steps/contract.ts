@@ -175,10 +175,8 @@ import { startSteps as startStepsImpl } from "./src/start.ts";
  *  that was taken in it stays, and then names no project. A purge of a question clears what names it on each step: its
  *  reference, its outcome and the acts about it. A step on questions left with none is seen by nobody from then on, and
  *  `steps-orphans` removes the rest of it. Steps, their questions, outcomes, finds, waits, costs and acts are exported,
- *  a project's own marked with it. What `stepsChangedAfter` tells is exported for administrators alone, since it names
- *  the project a step was taken in, hidden or not, as the weeks sealed from it do. The project as a step's own reads
- *  name it, reminders, what each member follows, owners' messages about a cost and proposals not yet taken up never are
- *  exported. */
+ *  a project's own marked with it. The project a step on questions was taken in, reminders, what each member follows,
+ *  owners' messages about a cost and proposals not yet taken up never are. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team
 export const STEPS_PACKAGE: PackageDeclaration<MeaningScope> = STEPS_PACKAGEImpl;
@@ -1364,7 +1362,7 @@ export type StepChanged = {
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was done since, in
  *  order. It is for `slice/projects`, whose milestones wait for steps, and for whoever counts the weeks in which a
  *  project's members worked. Internal: it applies no sight, and names hidden projects; a project or a question purged
- *  since is named no more. A copy put back tells it from its start, as the copy it was made from did. */
+ *  since is named no more. */
 // canon:a796a9 — A step is done when it has ended, and a member may take a stuck item off a milestone, on the record
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal

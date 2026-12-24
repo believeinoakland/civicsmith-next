@@ -137,9 +137,7 @@ export const Cases = casesObject({
     assert.equal((await w.looked(step))[0]?.later?.state, "present");
     assert.equal((await w.history(step)).filter((one) => one.did === "found_later").length, 1);
     await w.done("ann", C.endStep, { step, note: null });
-    // What was done before is told still, with its project, as the week it was done in may not be sealed yet.
-    const { changes } = C.stepsChangedAfter(w.steps, null, 50);
-    assert.deepEqual([changes[0]?.did, changes.at(-1)?.did], ["planned", "ended"]);
+    assert.equal(C.stepsChangedAfter(w.steps, null, 10).changes[0]?.did, "ended");
   },
 
   "starting is refused with the package that would not register it, and its code": async (state, env) => {
