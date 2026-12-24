@@ -26,7 +26,6 @@ export const meta = {
 //     parts: [text, text] for a large package not yet written: the sections of contract.ts each writer takes, one after
 //       another on the one branch;
 //     anew: true where the package has been built before and its contract stands (BUILDERS.md, rule 9);
-//     research: [question, ...], in BUILDERS.md's form, each answered by a worker before the writer starts;
 //     check: 'none' for a tool, a small fix or notices: one worker builds and lands;
 //     from: how a unit goes on that ended waiting (README.md, "Waiting"): 'build' (with part, its number, where the writing is divided), 'check', 'land',
 //       or 'mend' with pr, its number } }
@@ -88,16 +87,10 @@ ${p.parts.map((t, i) => `${i + 1}. ${t}`).join('\n')}
 Read contract.ts whole, but of the canon entries, the items of other packages, the old code and the tests only what your part needs, and implement and bind your part alone: an item of a later part stays declared. This holds over the steps below. The first writer takes the open notices and lays out the storage for every part; the last does what the package needs as a whole, its start in app/plane among it. Stay under about 500K tokens of context: if your part proves too large, stop at a section line, commit, push ${p.branch}, and say in left.md where you stopped; return "WAITS: " with that.
 `
 
-const ask = (p, question) => `${common(p)}
-Your task: answer one question for the writer of ${p.name}, as docs/engineering/substrate/workflows/BUILDERS.md says under "A question for \`research\`". Edit no file. Return the answer, about a page.
-${question}`
-
 // `ending`: what the builder does last, by whether another worker lands the unit. `n`: its part, where the writing is divided.
 const port = (p, ending, n) => `${common(p)}
 Your task: ${p.task || `write ${p.name}'s implementation to its contract, as docs/engineering/substrate/workflows/BUILDERS.md and the building and porting skills say.`}
 ${p.anew ? `The package is written anew and its contract stands: never open its earlier code, which is still on main or on a branch. Where the contract has a gap or seems wrong, leave that point and report it, whatever step 5 says.
-` : ''}${p.answers ? `Research workers answered these for you:
-${p.answers}
 ` : ''}${n ? share(p, n) : ''}${p.from === 'build' ? `Another worker began this and had to wait: read ${args.scratch}/${p.short}/left.md first, merge origin/main in once, and do what is left.
 ` : n > 1 ? `Read ${args.scratch}/${p.short}/left.md first, which the writer before you left.
 ` : ''}1. Read the package's CLAUDE.md and contract.ts, every canon entry they cite (those cited inline in contract.ts too; one canon show for all), the four standards groups, ${p.read}. Of what is owed, read only your rows, never OWED.md whole: \`grep -hwE '${owed(p)}|Every (unit|package)' docs/engineering/slices/port/OWED.md docs/engineering/slices/port/owed/*.md\`. Look up the items it uses of its dependencies' contracts, and read its open notices (\`canon notices\` lists packages; \`canon notices <package-key>\` gives each with its before and after): take them in this change.
@@ -237,11 +230,6 @@ const one = async (unit) => {
 const steps = async (p) => {
   if (p.from === 'mend') return { name: p.name, landed: (await mend(p)) || 'failed' }
   if (p.from === 'land') return { name: p.name, landed: (await land(p, `read ${args.scratch}/${p.short}/left.md, which the worker before you left.`)) || 'failed' }
-  if (p.research && !p.from) {
-    const said = await parallel(p.research.map((q, i) => () => work(p, ask(p, q), { label: `research ${p.short} ${i + 1}`, phase: 'Port' })))
-    if (said.includes(null)) return { name: p.name, failed: 'research' }
-    p = { ...p, answers: p.research.map((q, i) => `${q}\n\nAnswer: ${said[i]}`).join('\n\n') }
-  }
   if (p.check === 'none') {
     const landed = await work(p, port(p, `Write no report. Then you land it yourself.
 ${landing(p)}`), { label: `build and land ${p.short}`, phase: 'Port' }, autoMerge(p))
@@ -261,7 +249,6 @@ ${landing(p)}`), { label: `build and land ${p.short}`, phase: 'Port' }, autoMerg
 }
 
 if (!args.run) throw new Error('write the script with mk.py, which stamps the run')
-if (args.chains.some((chain) => chain.slice(1).some((unit) => unit.research))) throw new Error('research goes with the first unit of a chain: the others have no worktree yet')
 for (const { short, check, halves, parts, part, from } of args.chains.flat()) {
   if (!['blind', 'halves', 'none'].includes(check)) throw new Error(`${short}: say check: 'blind', 'halves' or 'none'`)
   if (check === 'halves' && !(halves?.length >= 2)) throw new Error(`${short}: say its halves or parts`)
