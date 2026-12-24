@@ -637,7 +637,8 @@ export type Unit = {
   /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape, a
    * hidden sheet or section, or a word-processing document's paragraph, note or box whose every word is formatted as
    * hidden; and with any of these, or with a tracked deletion, the picture, the box or the chart that stands in it. Its
-   * text is read all the same. */
+   * text is read all the same. In a document stated as
+   * `hidden-words-untold`, `false` does not say that it shows. */
   readonly hidden: boolean;
   /** A heading's level from 1, `null` where the file gives none and for every other kind. */
   readonly level: number | null;
@@ -669,7 +670,7 @@ export const countWords: (text: string) => number = countWordsImpl;
 
 // ---- what a reader could not read ----
 
-/** Why something in a document that was read is not in its units, or is there in part. */
+/** Why something in a document that was read is not in its units, or is there in part, or what of them cannot be told. */
 export type UnreadCode =
   | PartCode
   /** A part's text was decoded with more than 1 character in 200 replaced; `count` is how many. */
@@ -689,6 +690,10 @@ export type UnreadCode =
   /** A word-processing document's paragraph, note or box, at `at`, with words formatted as hidden among others that show:
    * all of them are in its text, and no reader of the document sees the hidden ones. */
   | "hidden-words-kept"
+  /** Whether any words are formatted as hidden cannot be told: a document of the first Word for the Macintosh. All the
+   * words read are in its text, none is said to be hidden, and any may be. Stated once, of the whole document. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  | "hidden-words-untold"
   /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, one longer than `limit.reading.page_tag`,
    * read by its first characters to that limit, so that a role, class or id after them did not tell whether it is
    * furniture. `count` is how many. */
@@ -723,7 +728,7 @@ export type UnreadCode =
   /** Cells whose text is undetermined; `count` is how many, and `detail` why the first is. */
   | "cells-undetermined";
 
-/** One thing not read, stated and never left out silently: why, the container part it is in and the place it is at,
+/** One thing not read, or not told, stated and never left out silently: why, the container part it is in and the place it is at,
  * each where known, the underlying code where there is one, and a count where one is meant. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:66ax1y — What an OpenDocument reader does not open, stated
@@ -894,7 +899,7 @@ export interface OpenedDocument {
  *   and keeps the names of its styles in another file, so that only its numbered headings are told as headings; what
  *   Word for DOS or for the Macintosh prints for a page's number, a date or a time is in no file; a code of a DOS file
  *   that is not known to be a mark or a sign is given as U+FFFD; whether the first Macintosh Word hid a word is not
- *   told; and a Macintosh's pictures are stated and not listed.
+ *   told, and that is stated; and a Macintosh's pictures are stated and not listed.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
  *   its text boxes, the words of its hidden shapes and what is said of its pictures, before the next slide; then the
  *   speaker notes, the comments made on them, the master text and the words of its charts and diagrams, each a unit of
@@ -1014,8 +1019,8 @@ export type ActivePart =
  * not establish `null` and never zero; `images` every image the container holds, by its hash, or `null` with why;
  * `named` a workbook's defined names, tables and database ranges that are one rectangle of one sheet. A web page's
  * links, images and active content are `found/html-capture`'s, so its lists here are `null`; a text's are empty.
- * `unread` is what of the document was not read, its charts and diagrams included; a list's numbers, and hidden words
- * among others that show, are of the text alone and are stated with the units.
+ * `unread` is what of the document was not read, its charts and diagrams included; a list's numbers, hidden words
+ * among others that show, and that hidden words cannot be told, are of the text alone and are stated with the units.
  */
 // canon:2j973e — A container's extents have three states, and are never zero
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
