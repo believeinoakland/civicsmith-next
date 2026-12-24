@@ -391,6 +391,15 @@ importers:
       '@civicsmith/tool-team-copy':
         specifier: workspace:*
         version: link:../../tool/team-copy
+      '@civicsmith/ui-assets':
+        specifier: workspace:*
+        version: link:../../ui/assets
+      '@civicsmith/ui-interface':
+        specifier: workspace:*
+        version: link:../../ui/interface
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../../ui/shell
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -6071,6 +6080,28 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/ui/interface:
+    dependencies:
+      '@civicsmith/kernel-instance':
+        specifier: workspace:*
+        version: link:../../kernel/instance
+      '@civicsmith/slice-public-read':
+        specifier: workspace:*
+        version: link:../../slice/public-read
+      '@civicsmith/ui-entry':
+        specifier: workspace:*
+        version: link:../entry
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/ui/shell:
     dependencies:
       '@civicsmith/edge-words':
@@ -6091,6 +6122,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/tool-browser-capture':
+        specifier: workspace:*
+        version: link:../../tool/browser-capture
       '@civicsmith/ui-assets':
         specifier: workspace:*
         version: link:../assets

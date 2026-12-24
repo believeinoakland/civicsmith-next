@@ -16,6 +16,7 @@ import type { IconName } from "@civicsmith/ui-assets";
 import {
   HANDED as HANDEDImpl,
   handedAddress as handedAddressImpl,
+  refuseClashes as refuseClashesImpl,
   screenAddress as screenAddressImpl,
 } from "./src/address.ts";
 import {
@@ -878,11 +879,17 @@ export type Guide = { readonly screen: AnyScreen; readonly begin: (desk: GuideDe
 
 // ---- the whole ----
 
-/** What the frame says of the team: its name, `null` where it has none; and the address of its logo, `null` without one.
- *  The name stands in words beside a logo, never in its place. */
+/** What the frame says of the team: its name, `null` where it has none; the short name it is known by where an address is
+ *  shown, `null` where that can't be told; and the address of its logo, `null` without one. The name stands in words
+ *  beside a logo, never in its place. The short name is not drawn: it stands for the name in what the head of the page
+ *  states to Civicsmith's browser tool (`TEAM_MARK` of `tool/browser-capture`), so that a team with no name is found. */
 // canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
 // canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
-export type TeamShown = { readonly name: string | null; readonly logo: string | null };
+export type TeamShown = {
+  readonly name: string | null;
+  readonly shortName: string | null;
+  readonly logo: string | null;
+};
 
 /** What the interface is put together from: every screen; the assistant's panel, asked whether an account serves the
  *  member, and the wizard's guide, each `null` where there is none; and what the frame shows on every screen: the
@@ -930,7 +937,7 @@ export const startInterface: (browser: Browser, parts: InterfaceParts) => Promis
 
 /** Takes the address of the interface's program, and returns the page it runs in, for whoever serves the interface's
  *  files at every address of the working, setup and public frames. It holds no script or style of its own, so that the
- *  page may be served forbidding both. */
+ *  page may be served forbidding both, and no policy: whoever serves it says what a browser holds it to. */
 // canon:0c8e49 — Everything the interface needs ships inside the team's own installation: no outside fonts, analytics or trackers
 export const pageHtml: (script: string) => string = pageHtmlImpl;
 
@@ -942,3 +949,6 @@ export const pageHtml: (script: string) => string = pageHtmlImpl;
 export const keysIn: (view: View) => readonly WordKey[] = keysInImpl;
 /** Takes a view and returns the name of the op of every act in it, those in a table's panels included, in order. */
 export const actsIn: (view: View) => readonly string[] = actsInImpl;
+/** Takes every screen of an interface, and throws where two stand in each other's way, as `startInterface` would as it
+ *  starts. For the test of whoever joins the screens of several packages, which needs no browser for it. */
+export const refuseClashes: (screens: readonly AnyScreen[]) => void = refuseClashesImpl;

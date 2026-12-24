@@ -32,6 +32,9 @@
     "@civicsmith/slice-web-search": "workspace:*",
     "@civicsmith/tool-case-checker": "workspace:*",
     "@civicsmith/tool-team-copy": "workspace:*",
+    "@civicsmith/ui-assets": "workspace:*",
+    "@civicsmith/ui-interface": "workspace:*",
+    "@civicsmith/ui-shell": "workspace:*",
     "esbuild": "0.28.2"
   },
   "devDependencies": {

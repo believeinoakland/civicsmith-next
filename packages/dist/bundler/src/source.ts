@@ -4,8 +4,7 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import type { InterfaceUnconfirmed, NotOnMainLine, Source, SourceUnread, TreeChanged } from "../contract.ts";
-import { placesIn } from "./folder.ts";
+import type { NotOnMainLine, Source, SourceUnread, TreeChanged } from "../contract.ts";
 
 const run = promisify(execFile);
 
@@ -43,17 +42,7 @@ async function isInstalledAsLocked(top: string): Promise<boolean | null> {
   return isAnswer ? alteredIn(said.stdout).length === 0 : null;
 }
 
-/** Whether every file of the interface's folder is one that the checkout's commit has. */
-async function isOfCommit(top: string, folder: string): Promise<boolean> {
-  if ((await git(folder, "rev-parse", "--show-toplevel")) !== top) return false;
-  const held = new Set((await git(folder, "ls-files", "-z"))?.split("\0"));
-  return (await placesIn(folder)).every((place) => held.has(place));
-}
-
-export async function sourceOf(
-  folder: string,
-  interfaceFolder: string,
-): Promise<Outcome<Source, TreeChanged | NotOnMainLine | InterfaceUnconfirmed | SourceUnread>> {
+export async function sourceOf(folder: string): Promise<Outcome<Source, TreeChanged | NotOnMainLine | SourceUnread>> {
   const top = await git(folder, "rev-parse", "--show-toplevel");
   if (top === null) return { ok: false, code: "source_unread" };
   const [changed, added, held, commit, mainLine] = await Promise.all([
@@ -71,7 +60,5 @@ export async function sourceOf(
   if (shared !== commit) return { ok: false, code: "not_on_main_line" };
   const isAsLocked = await isInstalledAsLocked(top);
   if (isAsLocked !== true) return { ok: false, code: isAsLocked === null ? "source_unread" : "tree_changed" };
-  return (await isOfCommit(top, interfaceFolder))
-    ? { ok: true, value: { commit } }
-    : { ok: false, code: "interface_unconfirmed" };
+  return { ok: true, value: { commit } };
 }
