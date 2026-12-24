@@ -123,6 +123,8 @@ function keep(
 ): Judged<C.PlacingId, C.PlacingGoesOn | "entry_stale"> {
   const { place } = asked;
   const captured = "captured" in entry.body ? entry.body.captured : null;
+  // The file the entry carries, which is another than the captured one where that is a copy made of it.
+  const file = captured?.copy?.copy ?? captured?.sha256 ?? null;
   const ends = entry.body.kind === "standing_withdrawn" ? entry.body.grant : null;
   return state.transact(ctx.caller, (tx) => {
     // Another owner's of the very same text would else be taken for this one.
@@ -143,7 +145,7 @@ function keep(
     );
     runIn(
       tx,
-      sql`INSERT INTO ${UNDER_WAY} (n, placing, case_id, entry, place, same, filing, document, copy, carried, answers, drafted, by_actor, signed_at, sha256, asked, ends, text, signature, cause, due, failures) VALUES (${Number(last?.n ?? 0) + 1}, ${id}, ${one.id}, ${entry.entry}, ${place}, ${sha256(keyOf(same))}, ${filing}, ${document}, ${captured?.sha256 ?? null}, ${captured?.carried === true ? 1 : 0}, ${answers === null ? null : keyOf(answers)}, ${drafted === null ? null : keyOf(drafted)}, ${ctx.caller}, ${at}, ${digest}, ${askedKey(asked)}, ${ends}, ${text}, ${signature}, ${cause === null ? null : keyOf(cause)}, ${state.now() + IN_CALL}, 0)`,
+      sql`INSERT INTO ${UNDER_WAY} (n, placing, case_id, entry, place, same, filing, document, copy, carried, answers, drafted, by_actor, signed_at, sha256, asked, ends, text, signature, cause, due, failures) VALUES (${Number(last?.n ?? 0) + 1}, ${id}, ${one.id}, ${entry.entry}, ${place}, ${sha256(keyOf(same))}, ${filing}, ${document}, ${file}, ${captured?.carried === true ? 1 : 0}, ${answers === null ? null : keyOf(answers)}, ${drafted === null ? null : keyOf(drafted)}, ${ctx.caller}, ${at}, ${digest}, ${askedKey(asked)}, ${ends}, ${text}, ${signature}, ${cause === null ? null : keyOf(cause)}, ${state.now() + IN_CALL}, 0)`,
     );
     if (ctx.session !== null) runIn(tx, sql`INSERT INTO ${SESSION} (thing, session) VALUES (${id}, ${ctx.session})`);
     return accept(id);

@@ -76,6 +76,7 @@ import { type CaseLeg, type ChainFinding, type CitedPassage, type Material } fro
 import type { Network, OpeningMade, OpeningPosition } from "@civicsmith/slice-network";
 import {
   appendDocketEntry,
+  type CapturedAsSent,
   type ClearedEntry,
   clearEntry,
   DOCKET_FORMAT,
@@ -856,15 +857,17 @@ export function revised(
 // ---- the docket ----
 
 export const today = (w: World): string => now(w).slice(0, 10);
-export const captured = (text: string, over: Partial<EntryCapture> = {}): EntryCapture & { readonly carried: true } =>
+export const captured = (text: string, over: Partial<EntryCapture> = {}): CapturedAsSent =>
   ({
     sha256: held(text),
+    sealed: false,
+    copy: null,
     origin: "a letter to the team",
     grade: null,
     archived: null,
     carried: true,
     ...over,
-  }) as EntryCapture & { readonly carried: true };
+  }) as CapturedAsSent;
 
 export const REPLY = "We put it to a vote in committee.";
 export const response = (text = REPLY, name = "The Port of Oakland"): EntryBody => ({

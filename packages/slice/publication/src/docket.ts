@@ -7,7 +7,7 @@ import type * as Contract from "../contract.ts";
 import type { DocketEntry, EditionRef, EntryRefusal, OrderRef, PublishedEntry, RefusalDetail } from "../contract.ts";
 import { type EntryAct, readyEntryOf } from "./crossing.ts";
 import { copyDeletedBy, forgetText, removedSince } from "./deletion.ts";
-import { readDocketEntry, writeDocketEntry } from "./entry-format.ts";
+import { fileOf, readDocketEntry, writeDocketEntry } from "./entry-format.ts";
 import { type Effects, editionsConcerned, judgeEntry, lastEntry } from "./judge.ts";
 import { add, Kernel, keyAsActor, text, whole } from "./kernel.ts";
 import { entryWithheldBy, newestOf, type Reached } from "./orders.ts";
@@ -190,8 +190,9 @@ export const appendDocketEntry: typeof Contract.appendDocketEntry = (publication
       target: targetOf(entry),
       published_at: at,
       delivered,
-      captured_sha256: captured?.sha256 ?? null,
-      captured_bytes: captured?.carried === true ? (sizes.get(captured.sha256) ?? null) : null,
+      captured_named: captured?.sha256 ?? null,
+      captured_sha256: captured === null ? null : fileOf(captured),
+      captured_bytes: captured?.carried === true ? (sizes.get(fileOf(captured)) ?? null) : null,
     });
     keepWords(tx, wordsOfEntry(entry), { case: of, entry: entry.entry });
     if (body.kind === "withdrawal" || body.kind === "deletion")

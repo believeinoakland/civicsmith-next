@@ -100,12 +100,14 @@ export const FILES = published("files", ["case_id", "edition", "path"], (t) => [
 
 /** Each public docket entry. `target` is the entry it grants, ends or takes back by, or whose copy it deletes, or the
  *  newer edition it is of;
- *  `captured_bytes` is `null` where the captured copy is not published. */
+ *  `captured_named` is the fingerprint stated of what it brings, `captured_sha256` the file it carries of that, another
+ *  where it carries a copy made of it; `captured_bytes` is `null` where it carries none. */
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
 export const ENTRIES = published("entries", ["case_id", "entry"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, text_sha256 TEXT NOT NULL, text_bytes INTEGER NOT NULL, signature TEXT NOT NULL, signing_key TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, target INTEGER, published_at TEXT NOT NULL, delivered TEXT NOT NULL, captured_sha256 TEXT, captured_bytes INTEGER)`,
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, text_sha256 TEXT NOT NULL, text_bytes INTEGER NOT NULL, signature TEXT NOT NULL, signing_key TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, target INTEGER, published_at TEXT NOT NULL, delivered TEXT NOT NULL, captured_named TEXT, captured_sha256 TEXT, captured_bytes INTEGER)`,
   sql`CREATE INDEX ${t}_by_text ON ${t} (text_sha256)`,
   sql`CREATE INDEX ${t}_by_captured ON ${t} (captured_sha256)`,
+  sql`CREATE INDEX ${t}_by_named ON ${t} (captured_named)`,
   sql`CREATE INDEX ${t}_by_target ON ${t} (case_id, target, kind)`,
 ]);
 

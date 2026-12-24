@@ -184,35 +184,46 @@ export function reachOf(
       }
       break;
     case "material": {
-      const { material } = part;
-      const named = kernel.rows(sql`SELECT case_id, edition FROM ${NAMINGS} WHERE name = ${material}`);
+      const { material: given } = part;
+      // The digest of a file an entry carries stands for the fingerprint that entry states, by which every other text
+      // names the same document.
+      const materials = new Set([given]);
+      for (const row of kernel.rows(sql`SELECT captured_named FROM ${ENTRIES} WHERE captured_sha256 = ${given}`))
+        materials.add(text(row, "captured_named") as Sha256Hex);
       const placed = kernel.rows(
-        sql`SELECT case_id, entry, text_sha256 FROM ${ENTRIES} WHERE captured_sha256 = ${material}`,
+        sql`SELECT case_id, entry, text_sha256, captured_sha256 FROM ${ENTRIES} WHERE captured_sha256 = ${given} OR captured_named IN (SELECT value FROM json_each(${JSON.stringify([...materials])}))`,
       );
-      if (![...named, ...placed].some((row) => row["case_id"] === of)) return null;
-      files.add(material);
-      const folder = caseFilePath({ is: "original", material }).replace(/[^/]*$/, "");
-      for (const row of kernel.rows(
-        sql`SELECT DISTINCT f.sha256 FROM ${FILES} f JOIN ${NAMINGS} n ON n.case_id = f.case_id AND n.edition = f.edition WHERE n.name = ${material} AND f.path >= ${folder} AND f.path < ${`${folder}~`}`,
-      ))
-        files.add(text(row, "sha256") as Sha256Hex);
+      let isOfThisCase = placed.some((row) => row["case_id"] === of);
       const words = new Set<Sha256Hex>();
-      for (const row of named) {
-        const ref = { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") };
-        const document = documentOf(ref);
-        const paths = saidOfMaterial(document, material);
-        for (const at of paths) field(ref, at);
-        for (const digest of givenFrom(document, material)) files.add(digest);
-        // What the list of documents says of it, such as who had it, may be said as truly of another.
-        for (const digest of wordsAt(
-          document,
-          paths.filter((at) => !covers("materials", at)),
+      for (const material of materials) {
+        files.add(material);
+        const folder = caseFilePath({ is: "original", material }).replace(/[^/]*$/, "");
+        for (const row of kernel.rows(
+          sql`SELECT DISTINCT f.sha256 FROM ${FILES} f JOIN ${NAMINGS} n ON n.case_id = f.case_id AND n.edition = f.edition WHERE n.name = ${material} AND f.path >= ${folder} AND f.path < ${`${folder}~`}`,
         ))
-          words.add(digest);
+          files.add(text(row, "sha256") as Sha256Hex);
+        for (const row of kernel.rows(sql`SELECT case_id, edition FROM ${NAMINGS} WHERE name = ${material}`)) {
+          const ref = { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") };
+          isOfThisCase ||= ref.case === of;
+          const document = documentOf(ref);
+          const paths = saidOfMaterial(document, material);
+          for (const at of paths) field(ref, at);
+          for (const digest of givenFrom(document, material)) files.add(digest);
+          // What the list of documents says of it, such as who had it, may be said as truly of another.
+          for (const digest of wordsAt(
+            document,
+            paths.filter((at) => !covers("materials", at)),
+          ))
+            words.add(digest);
+        }
       }
+      if (!isOfThisCase) return null;
       sameWords(words);
       // An entry has no part of its own that could be left out, so one that brings the document is withheld whole.
-      for (const row of placed) entryOf(text(row, "case_id") as Id<"CASE">, row);
+      for (const row of placed) {
+        entryOf(text(row, "case_id") as Id<"CASE">, row);
+        files.add(text(row, "captured_sha256") as Sha256Hex);
+      }
       break;
     }
     case "file": {
