@@ -92,6 +92,7 @@ type Owned = Pick<
     | "inbox"
     | "inboxItem"
     | "knocksTurnedAway"
+    | "mayBeShown"
     | "pullItem"
     | "readConsentEvidence"
     | "readDetail"
@@ -151,6 +152,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   linkSourceToPerson: opRef("link_source_to_person"),
   listLeads: opRef("list_leads"),
   looksFor: opRef("looks_for"),
+  mayBeShown: opRef("may_be_shown"),
   namedRequests: opRef("named_requests"),
   openUploads: opRef("open_uploads"),
   pauseFetching: opRef("pause_fetching"),

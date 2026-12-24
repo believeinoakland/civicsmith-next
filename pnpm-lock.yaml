@@ -6103,9 +6103,6 @@ importers:
       '@civicsmith/intake-sources':
         specifier: workspace:*
         version: link:../../intake/sources
-      '@civicsmith/kernel-provenance':
-        specifier: workspace:*
-        version: link:../../kernel/provenance
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store

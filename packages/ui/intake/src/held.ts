@@ -150,6 +150,13 @@ function lookedOver({ readings }: Held, document: string): View {
         called(" "),
         link(screenAddress(AT.file, { subject: document }), said("screen.held.open-file")),
       ),
+      // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+      held.note === null
+        ? null
+        : [
+            paragraph(strong(said("screen.held.note")), called(" "), written(held.note)),
+            layout("small", said("screen.inbox.note-says")),
+          ],
       list([
         together(
           said("screen.held.weighed"),

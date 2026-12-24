@@ -50,6 +50,14 @@ import {
   wait,
   written,
 } from "../contract.ts";
+import { daysBetween } from "../src/days.ts";
+
+// canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
+test("an age counts the days of the team's zone, and not spans of 24 hours", () => {
+  const morning = Date.parse("2026-10-06T15:00:00Z"); // 8 AM in Los Angeles
+  const old = (at: string) => daysBetween(at, morning, "America/Los_Angeles");
+  assert.deepEqual(["2026-10-06T06:00:00Z", "2026-10-06T07:00:00Z", "2026-10-03T12:00:00Z"].map(old), [1, 0, 3]);
+});
 
 // canon:k5yf9r — "Undetermined" never appears without its reason, a mandatory "because…" line
 test("undetermined is never said without its reason", () => {

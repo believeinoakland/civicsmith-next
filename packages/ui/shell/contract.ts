@@ -156,7 +156,8 @@ export const figure: (value: number) => View = figureImpl;
 export const day: (value: string) => View = dayImpl;
 /** Shows an instant, by its day and time in the team's zone; in UTC, and said so, while the team has stated none. */
 export const moment: (at: string) => View = momentImpl;
-/** Shows how long ago an instant was, in whole days, for what waits: that it came in today, "1 day old", "3 days old". */
+/** Shows how long ago an instant was, for what waits, by the days of the team's zone, or of UTC while the team has stated
+ *  none: that it came in today, "1 day old" for one that came in yesterday, "3 days old". */
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
 export const age: (at: string) => View = ageImpl;
 /** Joins several into one. */

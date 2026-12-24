@@ -3,7 +3,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { AlreadyHeld, Captured, CapturePage } from "@civicsmith/intake-capture";
 import type { WaitingView } from "@civicsmith/intake-file-safety";
-import type { Gatekeeper, givenBy, InboxItem, Source, TurnedAway } from "@civicsmith/intake-sources";
+import type { Gatekeeper, givenBy, InboxItem, Source, SourceExpunged, TurnedAway } from "@civicsmith/intake-sources";
 import type { InquiryPage, QuestionListed } from "@civicsmith/slice-inquiry";
 import {
   type Ask,
@@ -20,6 +20,7 @@ import {
   heading,
   layout,
   link,
+  list,
   look,
   moment,
   type OpRef,
@@ -78,6 +79,8 @@ type Memory = {
   readonly weighed: Weighed;
   readonly ground: Ground | null;
   readonly filed: Captured | AlreadyHeld | null;
+  /** What still holds the file of the item that was removed here. */
+  readonly stillHeld: SourceExpunged["stillHeld"] | null;
 };
 type Inbox = ScreenView<Reads, Memory>;
 
@@ -87,19 +90,16 @@ const space = called(" ");
 
 // ---- what came ----
 
-/** What an item is, by the name its sender gave a file, or by what it holds in place of one. */
-const nameOf = ({ kind, file }: InboxItem): View =>
-  file?.name
-    ? called(file.name)
-    : said(
-        kind === "answer"
-          ? "screen.inbox.an-answer"
-          : file !== null
-            ? "screen.inbox.a-file"
-            : kind === "knock"
-              ? "screen.inbox.words-alone"
-              : "screen.inbox.another-kind",
-      );
+/** What an item is, by the name its sender gave a file, or by what it is in place of one. Words sent alone come as a file
+ *  of plain text with no name; where no type was stated either, nothing tells them from a file. */
+function nameOf({ kind, file, status }: InboxItem): View {
+  if (file?.name) return called(file.name);
+  if (status === "expunged") return said("screen.inbox.was-removed");
+  if (kind === "answer") return said("screen.inbox.an-answer");
+  if (file === null) return said("screen.inbox.another-kind");
+  if (file.mediaType === null) return said("screen.inbox.unnamed");
+  return said(file.mediaType.startsWith("text/plain") ? "screen.inbox.words-alone" : "screen.inbox.a-file");
+}
 const itemNamed = (item: InboxItem): View =>
   thing({
     kind: "inbox_item",
@@ -522,6 +522,13 @@ function done(view: Inbox, item: InboxItem): View | null {
             "screen.inbox.remove",
             together(
               paragraph(said("screen.inbox.remove-says")),
+              item.document === null
+                ? null
+                : paragraph(
+                    said("screen.inbox.remove-document"),
+                    space,
+                    documentAt(item.document, "screen.inbox.its-document"),
+                  ),
               ...grounds("item", memory.ground, (ground) => remember({ ground })),
               layout(
                 "acts",
@@ -532,6 +539,7 @@ function done(view: Inbox, item: InboxItem): View | null {
                     return "missing" in ground ? ground : { item: on, ground, reason: given.reason };
                   },
                   reason: "asked",
+                  then: ({ written: came }) => remember({ stillHeld: came.stillHeld }),
                 }),
               ),
             ),
@@ -539,6 +547,21 @@ function done(view: Inbox, item: InboxItem): View | null {
     ),
   );
 }
+
+/** What still holds the file of an item that was just removed, so that nothing stays in silence. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+const stillHeld = ({ memory }: Inbox): View | null => {
+  const { items, documents } = memory.stillHeld ?? { items: [], documents: [] };
+  if (items.length + documents.length === 0) return null;
+  return layout(
+    "box",
+    paragraph(strong(said("screen.inbox.still-held"))),
+    list([
+      ...documents.map((document) => documentAt(document)),
+      ...items.map((item) => link(screenAddress(AT.inbox, { subject: item }), said("screen.inbox.still-held-item"))),
+    ]),
+  );
+};
 
 /** One item, as far as it can be read. */
 function one(view: Inbox): View {
@@ -550,6 +573,7 @@ function one(view: Inbox): View {
     heading("screen.inbox.purpose", { thing: name, card: [said("screen.inbox.card")] }, said("screen.inbox.one-lede")),
     what(view),
     memory.filed === null ? null : broughtIn(memory.filed),
+    stillHeld(view),
     ...(item === null
       ? []
       : [
@@ -581,6 +605,7 @@ export const inbox: Screen<Reads, Memory> = {
     weighed: UNBEGUN.weighed,
     ground: null,
     filed: null,
+    stillHeld: null,
   },
   asks: ({ subject }, memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
     const asked: { [K in keyof Reads]?: Ask<Reads[K]> } =

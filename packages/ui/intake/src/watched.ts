@@ -73,6 +73,8 @@ type Memory = {
   readonly weighed: Weighed;
   readonly page: PageAs;
   readonly save: ArchiveSaveChoice;
+  /** The reason chosen for how often an address is looked at. */
+  readonly whyOften: string | null;
   readonly turnedWatches: Turned;
   readonly turnedRequests: Turned;
   readonly turnedSweeps: Turned;
@@ -83,7 +85,7 @@ type Memory = {
 export type Watching = ScreenView<Reads, Memory>;
 
 const PAGE = 25;
-/** The most that one page of a list holds, by which one act is looked for among them all. */
+/** The most that one page of a list holds: by it one act is looked for among them all, and what is due is listed. */
 const MOST = 200;
 const space = called(" ");
 const of = ({ memory }: Watching, name: string): string => `${name}-${memory.recorded}`;
@@ -230,10 +232,39 @@ function everyWatched({ readings, memory, remember }: Watching): View {
 }
 
 const dueNamed = (one: DueAct): View => (one.of === "watch" ? identifier(one.address) : written(one.fields.title));
-/** What is due, as rows; and as lines of text, for a member who does the looking by hand. */
+/** What is due, as rows; and as lines of text, for a member who does the looking by hand. The slate is the whole team's,
+ *  so what is due for the project the screen was opened from is told apart here, a page at a time. */
 // canon:t39epn — Due slate
-const isDue = ({ readings, memory, remember }: Watching): View =>
-  section(
+function isDue({ address, readings, memory, remember }: Watching): View {
+  const project = projectOf(address.subject);
+  const ours = (all: readonly DueAct[]): readonly DueAct[] =>
+    project === null ? all : all.filter((one) => one.project === project);
+  const listed = (items: readonly DueAct[]): View =>
+    items.length === 0
+      ? empty("screen.watched.due-none-on-page")
+      : together(
+          layout(
+            "sheet",
+            ...items.map((one) =>
+              row({
+                key: one.act,
+                mark: withIcon("due"),
+                words: strong(actAt(one.act, dueNamed(one))),
+                beneath: [
+                  op(one.of),
+                  together(said("screen.watched.due-since"), space, moment(one.due)),
+                  one.project === null ? said("screen.watched.for-team") : projectAt(one.project),
+                ],
+              }),
+            ),
+          ),
+          toKeep({
+            text: items.map((one) => JSON.stringify(one)).join("\n"),
+            file: "due.jsonl",
+            shown: false,
+          }),
+        );
+  return section(
     "screen.watched.what-is-due",
     together(
       layout("small", said("screen.watched.due-says")),
@@ -241,31 +272,18 @@ const isDue = ({ readings, memory, remember }: Watching): View =>
         readings.due,
         ({ items, next }) =>
           together(
-            layout(
-              "sheet",
-              ...items.map((one) =>
-                row({
-                  key: one.act,
-                  mark: withIcon("due"),
-                  words: strong(actAt(one.act, dueNamed(one))),
-                  beneath: [op(one.of), together(said("screen.watched.due-since"), space, moment(one.due))],
-                }),
-              ),
-            ),
-            toKeep({
-              text: items.map((one) => JSON.stringify(one)).join("\n"),
-              file: "due.jsonl",
-              shown: false,
-            }),
+            listed(ours(items)),
+            next === null && memory.turnedDue.length === 0 ? null : layout("note", said("screen.watched.due-on-page")),
             turning("due", memory.turnedDue, next, (turnedDue) => remember({ turnedDue })),
           ),
         {
-          none: ({ items }) => items.length === 0 && memory.turnedDue.length === 0,
+          none: ({ items, next }) => ours(items).length === 0 && next === null && memory.turnedDue.length === 0,
           empty: empty("screen.watched.due-none"),
         },
       ),
     ),
   );
+}
 
 const sweepRow = (one: Sweep): View =>
   row({
@@ -601,6 +619,7 @@ export const watched: Screen<Reads, Memory> = {
     weighed: UNBEGUN.weighed,
     page: UNBEGUN.page,
     save: UNBEGUN.save,
+    whyOften: null,
     turnedWatches: [],
     turnedRequests: [],
     turnedSweeps: [],
@@ -622,13 +641,14 @@ export const watched: Screen<Reads, Memory> = {
     });
     const requests = look(OPS.namedRequests, { which: "all", project, after: pageAt(memory.turnedRequests), limit });
     const sweeps = look(OPS.sweeps, { which: "all", project, after: pageAt(memory.turnedSweeps), limit });
+    const saving = look(OPS.archiveSaving, {});
     const looks = { act: subject ?? "", after: pageAt(memory.turnedLooks), limit: PAGE };
     const asked: { [K in keyof Reads]?: Ask<Reads[K]> } = listing
       ? {
           watches,
           requests,
           sweeps,
-          due: look(OPS.dueSlate, { after: pageAt(memory.turnedDue), limit: PAGE }),
+          due: look(OPS.dueSlate, { after: pageAt(memory.turnedDue), limit: MOST }),
           pauses: look(OPS.fetchingPauses, { after: null, limit: PAGE }),
           follows: look(OPS.follows, {
             which: "all",
@@ -638,11 +658,11 @@ export const watched: Screen<Reads, Memory> = {
             after: pageAt(memory.turnedFollows),
             limit: PAGE,
           }),
-          saving: look(OPS.archiveSaving, {}),
+          saving,
         }
       : subject.startsWith("SWEEP-")
-        ? { sweeps, runs: look(OPS.sweepRuns, { sweep: looks.act, after: looks.after, limit: PAGE }) }
-        : { ...(subject.startsWith("NREQ-") ? { requests } : { watches }), looks: look(OPS.looksFor, looks) };
+        ? { sweeps, saving, runs: look(OPS.sweepRuns, { sweep: looks.act, after: looks.after, limit: PAGE }) }
+        : { ...(subject.startsWith("NREQ-") ? { requests } : { watches }), saving, looks: look(OPS.looksFor, looks) };
     return asked as { readonly [K in keyof Reads]: Ask<Reads[K]> };
   },
   draw: (view) => {

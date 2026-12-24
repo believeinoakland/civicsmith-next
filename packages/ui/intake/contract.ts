@@ -18,8 +18,9 @@ import { watched as watchedImpl } from "./src/watched.ts";
 /** Adding to the record, at `/app/add`, where the rail's entry leads: a document from its address, a file or a photo, or
  *  what the member saw or heard; what they asked to have captured later and where each stands; uploads broken off; and
  *  the sign-ins kept for them at sources. Opened from a project (`/app/add/<project>`), or from a question of one
- *  (`/app/add/<project>/<question>`) or of none (`/app/add/<question>`), what is added is filed as brought in for it,
- *  and what a member received in confidence, or saw, may be kept to that project. */
+ *  (`/app/add/<project>/<question>`) or of none (`/app/add/<question>`), a document or a file is filed as brought in for
+ *  them, and what a member was given in confidence, or saw, may be kept to that project. An account of what they saw is
+ *  filed for neither, as it says there. */
 // canon:y550ez — Add
 export const add: AnyScreen = defineScreen(addImpl);
 

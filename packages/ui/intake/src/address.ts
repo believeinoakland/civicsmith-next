@@ -3,7 +3,6 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { PageAs, Weighing } from "@civicsmith/intake-capture";
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
-import type { Look, Looked } from "@civicsmith/slice-operations";
 import {
   act,
   called,
@@ -12,7 +11,6 @@ import {
   type Given,
   layout,
   type Missing,
-  moment,
   type Phrase,
   press,
   row,
@@ -22,10 +20,12 @@ import {
   strong,
   together,
   type View,
+  type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
 import { type Adding, another, forWhich, named, openedFrom, purposeOf, weighing } from "./adding.ts";
 import { broughtIn, broughtNothing, goingOn } from "./came.ts";
+import { lookRow, pausedNow } from "./found.ts";
 import { OPS } from "./ops.ts";
 import { AT, waysOn } from "./parts.ts";
 
@@ -56,18 +56,28 @@ export const pageField = ({ memory, remember }: AsCaptured): View =>
       choose: (value) => remember({ page: value === "as_seen" ? "as_seen" : "as_served" }),
     },
   });
+/** How a page is kept, said of something that was set up so. */
+export const pageKept = (page: PageAs): View =>
+  said(page === "as_seen" ? "screen.add.page-seen" : "screen.add.page-sent");
+/** What the team's setting on asking a web archive is now. */
+const teamSaves = (saving: AsCaptured["readings"]["saving"]): Phrase =>
+  saving?.is !== "read" ? "screen.add.save-unread" : saving.value.on ? "screen.add.save-on" : "screen.add.save-off";
+/** Whether a public web archive is asked to save what something brings in, and what asking tells the public. */
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+export const savedToo = (saving: AsCaptured["readings"]["saving"], choice: ArchiveSaveChoice): ViewPart => [
+  said(codeWord("fetch", choice)),
+  called(". "),
+  choice === "team_setting" ? [said(teamSaves(saving)), called(" ")] : null,
+  choice === "declined" ? null : said("screen.add.save-tells"),
+];
 /** Whether a public web archive is asked to save the page too: the team's setting, or the member's choice this once. */
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 export function saving({ readings, memory, remember }: AsCaptured): View {
-  const set = readings.saving?.is === "read" ? readings.saving.value.on : null;
   return field({
     name: "archive-save",
     label: "screen.add.save",
-    help: [
-      "screen.add.save-tells",
-      set === null ? "screen.add.save-unread" : set ? "screen.add.save-on" : "screen.add.save-off",
-    ],
+    help: ["screen.add.save-tells", teamSaves(readings.saving)],
     takes: { one: SAVES.map((value) => ({ value, words: said(codeWord("fetch", value)) })) },
     choices: "plain",
     atOnce: { stands: memory.save, choose: (value) => remember({ save: among(SAVES, value, "team_setting") }) },
@@ -131,34 +141,6 @@ function asking(view: Adding): View {
 
 // ---- once it is captured ----
 
-const foundOf = (found: Look["found"]): View => {
-  switch (found.found) {
-    case "refused":
-    case "unreachable":
-      return said(codeWord("operations.found-unreachable.found", found.found));
-    case "changed":
-      return said("screen.add.look-changed");
-    case "unchanged":
-      return said("screen.add.look-unchanged");
-    case "removed":
-      return said("screen.add.look-removed");
-    default:
-      return said(codeWord("operations", found.found));
-  }
-};
-const lookedAt = ({ looks, paused }: Looked): View =>
-  layout(
-    "sheet",
-    ...looks.map(({ at, found }) =>
-      row({
-        mark: withIcon(found.found === "unchanged" ? "accepted" : found.found === "changed" ? "changed" : "clock"),
-        words: foundOf(found),
-        beneath: moment(at),
-      }),
-    ),
-    paused === null ? null : row({ mark: withIcon("clock"), words: said("screen.add.paused") }),
-  );
-
 /** Watching the address of what was captured, and looking there now. */
 // canon:y550ez — Add
 function watching({ address, memory, remember }: Adding, document: string): View {
@@ -181,7 +163,7 @@ function watching({ address, memory, remember }: Adding, document: string): View
           })
         : together(
             layout("sheet", row({ mark: withIcon("accepted"), words: said("screen.add.watched") })),
-            looked === null ? null : lookedAt(looked),
+            looked === null ? null : [layout("sheet", ...looked.looks.map(lookRow)), pausedNow(looked.paused)],
             act(OPS.checkNow, {
               on: watch,
               args: () => ({ act: watch }),

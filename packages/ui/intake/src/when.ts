@@ -18,5 +18,11 @@ export function clockTyped(text: string): string | null {
 /** The instant of a day (`YYYY-MM-DD`) and a time (`HH:MM`) by this device's own clock. */
 export const instantOf = (day: string, clock: string): string => new Date(`${day}T${clock}:00`).toISOString();
 
+/** The last instant of a day by this device's clock, or `now` where the day is today and has yet to end. */
+export function lastInstantOf(day: string, now: Date): string {
+  const [begins, ends] = [new Date(`${day}T00:00:00`), new Date(`${day}T23:59:59.999`)];
+  return (begins <= now && now < ends ? now : ends).toISOString();
+}
+
 /** The zone this device's clock is set to. */
 export const deviceZone = (): string => new Intl.DateTimeFormat().resolvedOptions().timeZone;

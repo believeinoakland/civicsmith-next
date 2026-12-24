@@ -38,6 +38,24 @@ const restsOn = (rests: readonly EntryId[], history: readonly SourceEntry[]): re
       ),
     );
 
+/** What a step below the one a source stands on was reached by: for a detail or a name, the entries that tell as much. */
+function reachedBy(rung: SourceRung, history: readonly SourceEntry[]): readonly View[] {
+  if (rung === "unknown") return [paragraph(said("screen.source.rung-unknown-was"))];
+  if (rung === "same_knocker") return [paragraph(said("screen.source.rung-same-was"))];
+  const telling = history.filter(
+    ({ revealed: { kind }, how, supersededBy, knownTo }) =>
+      supersededBy === null &&
+      how !== "hostile" &&
+      (kind === "name"
+        ? rung === "partly_known" || knownTo !== "member"
+        : kind === "attribute" && rung === "partly_known"),
+  );
+  return restsOn(
+    telling.map(({ entry }) => entry),
+    history,
+  );
+}
+
 /** The ladder, with what each of its steps means folded beneath it. */
 // canon:k6sc1p — A source's identity is a ladder
 export function known({ rung, rests, history, pseudonym }: Source): View {
@@ -45,9 +63,10 @@ export function known({ rung, rests, history, pseudonym }: Source): View {
   const steps = RUNGS.map(([name, word, says], at): LadderStep => {
     // Somebody who gave no secret was never known again by one, however much is known of them.
     const reached = at <= stands && (name !== "same_knocker" || pseudonym !== null);
-    return reached
-      ? { word, state: "reached", how: [paragraph(said(says)), ...(at === stands ? restsOn(rests, history) : [])] }
-      : { word, state: "ahead", how: said(says) };
+    if (!reached) return { word, state: "ahead", how: said(says) };
+    // canon:a3z71f — Clicking a reached ladder step shows how it was reached; clicking a grade opens its scale's full ladder
+    const by = at === stands ? restsOn(rests, history) : reachedBy(name, history);
+    return { word, state: "reached", how: at === stands || by.length === 0 ? [paragraph(said(says)), ...by] : by };
   });
   return together(
     ladder("identity", steps),

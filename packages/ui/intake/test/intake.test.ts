@@ -24,7 +24,7 @@ import { leads } from "../src/leads.ts";
 import { OPS } from "../src/ops.ts";
 import { source } from "../src/source.ts";
 import { watched } from "../src/watched.ts";
-import { clockTyped } from "../src/when.ts";
+import { clockTyped, instantOf, lastInstantOf } from "../src/when.ts";
 
 const MEMBER = {
   member: "ana",
@@ -86,6 +86,7 @@ const DOCUMENT = {
   uncaptured: null,
   name: "a.pdf",
   mediaType: null,
+  note: null,
   address: null,
   entered: AT,
   setAside: null,
@@ -159,6 +160,16 @@ test("somebody who may only read is told so, and given nothing to fill in", () =
   assert.ok(!keys.includes("screen.add.address"));
 });
 
+// canon:y550ez — Add
+test("what is added is said to be filed for the project and the question it was opened from, and an account for neither", () => {
+  const opened = { subject: "PROJ-1", within: "INQ-1" };
+  const file = drawn(add, { ...opened, memory: { way: "file" } }).keys;
+  assert.ok(file.includes("screen.add.for-project") && file.includes("screen.add.for-question"));
+  const account = drawn(add, { ...opened, memory: { way: "saw" } }).keys;
+  assert.ok(account.includes("screen.add.account-apart-project"));
+  assert.ok(!account.includes("screen.add.for-project") && !account.includes("screen.add.for-question"));
+});
+
 // canon:g4rm4t — Crucial or contested material is never released in a batch, and is shown as not eligible with the reason
 test("a crucial capture can't be picked with others, and is vouched for by itself once looked over", () => {
   const crucial = { ...HELD, notInABatch: ["crucial"] };
@@ -178,6 +189,10 @@ test("a crucial capture can't be picked with others, and is vouched for by itsel
   assert.ok(drawn(held, { readings: { held: page(HELD), aside: page() } }).text.includes('"pick"'));
   const reviewed = drawn(held, { readings, memory: { review: "INFO-1" } });
   assert.ok(reviewed.keys.includes("screen.intake.vouch-one"));
+  // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+  const noted = { ...review, held: { ...DOCUMENT, note: "From the clerk" } };
+  const told = drawn(held, { readings: { ...readings, review: yes(noted) }, memory: { review: "INFO-1" } });
+  assert.ok(told.text.includes("From the clerk") && told.keys.includes("screen.inbox.note-says"));
 });
 
 // canon:2r9zeb — Archive
@@ -296,6 +311,24 @@ test("what a source took back can only be recorded, and says that it holds publi
   assert.ok(knock.keys.includes("screen.inbox.contact-stays"));
 });
 
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+test("whoever removes an item for good is told that the document it became stays, and what still holds its file", () => {
+  const file = { capture: "d", bytes: 1, name: null, mediaType: "text/plain" };
+  const pulled = { ...ITEM, file, words: null, status: "handled", document: "INFO-1" };
+  const before = drawn(inbox, { subject: "INBX-1", readings: { item: yes(pulled) } }).keys;
+  assert.ok(before.includes("screen.inbox.remove-document") && before.includes("screen.intake.reason-stays"));
+  assert.ok(before.includes("screen.inbox.words-alone") && !before.includes("screen.inbox.still-held"));
+  const expunged = { by: "ana", at: AT, ground: { ground: "confidential" } };
+  const gone = { ...pulled, file: null, contact: null, status: "expunged", expunged };
+  const after = drawn(inbox, {
+    subject: "INBX-1",
+    memory: { stillHeld: { items: ["INBX-2"], documents: ["INFO-1"] } },
+    readings: { item: yes(gone) },
+  }).keys;
+  assert.ok(after.includes("screen.inbox.still-held") && after.includes("screen.inbox.still-held-item"));
+  assert.ok(after.includes("screen.inbox.was-removed") && !after.includes("screen.inbox.words-alone"));
+});
+
 // canon:zy2aav — A stored detail names who may read it, and every read is logged
 // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
 test("a detail of a source is withheld from whoever may not read it, and a hostile claim is never shown as confirmed", () => {
@@ -316,10 +349,12 @@ test("a detail of a source is withheld from whoever may not read it, and a hosti
     supersededBy: null,
     consented: [],
   };
-  const shown = (over: object) =>
+  const shown = (over: object, { memory = {}, open = [] as object[], about = {} } = {}) =>
     drawn(source, {
       subject: "SRC-1",
+      memory,
       readings: {
+        open: yes(open),
         source: yes({
           source: "SRC-1",
           pseudonym: null,
@@ -329,6 +364,7 @@ test("a detail of a source is withheld from whoever may not read it, and a hosti
           history: [{ ...entry, ...over }],
           withdrawalWaiting: false,
           known: null,
+          ...about,
         }),
       },
     });
@@ -336,6 +372,18 @@ test("a detail of a source is withheld from whoever may not read it, and a hosti
   assert.ok(others.keys.includes("mark.gap.withheld.name") && others.keys.includes("screen.source.not-confirmed"));
   assert.ok(!others.acts.includes(OPS.readDetail.name));
   assert.ok(shown({ readers: ["ana"], mayRead: true }).acts.includes(OPS.readDetail.name));
+
+  const told = { e1: { entry: "e1", value: "Ruth Ames", link: null, evidence: null, claim: null } };
+  const read = { memory: { told } };
+  assert.ok(shown({ mayRead: true }, read).text.includes("Ruth Ames"));
+  assert.ok(!shown({ mayRead: true, detail: "expunged" }, read).text.includes("Ruth Ames"), "removed for every reader");
+
+  const where = { address: "https://a.example" };
+  const open = [{ detail: { entry: "e1" }, is: "name", value: "Ruth Ames", basis: "already_public", where }];
+  const public_ = shown({ how: "filing" }, { open, about: { rung: "publicly_known", rests: ["e1"] } });
+  assert.ok(public_.text.includes("Ruth Ames") && !public_.keys.includes("mark.gap.withheld.name"));
+  // canon:a3z71f — Clicking a reached ladder step shows how it was reached; clicking a grade opens its scale's full ladder
+  assert.ok(public_.keys.includes("screen.source.rung-unknown-was"));
 });
 
 // canon:q8r5es — Leads
@@ -388,6 +436,8 @@ test("an unscheduled address is listed with why, and each look says what it can'
     basis: "asked",
     from: null,
     behind: { member: "ana", since: AT, active: true },
+    page: "as_served",
+    archiveSave: "declined",
     schedule: { governs: "nothing", watching: "unmonitorable" },
     running: { next: null, due: false, overdue: false, runs: false, why: ["unwatchable"] },
     until: null,
@@ -406,6 +456,78 @@ test("an unscheduled address is listed with why, and each look says what it can'
   }).keys;
   for (const key of ["screen.watched.is-paused", "screen.watched.rendered", "screen.watched.held-back"])
     assert.ok(one.includes(key), key);
+  const added = drawn(add, {
+    memory: {
+      came: { outcome: "already_held", document: "INFO-1", capture: "d", confirmed: "same_bytes", grade: GRADE },
+      watch: "WATCH-1",
+      looked: { looks: [{ ...look, route: "archive" }], paused: "pause_unread" },
+    },
+  }).keys;
+  for (const key of ["screen.watched.by-archive", "screen.watched.rendered", codeWord("operations", "pause_unread")])
+    assert.ok(added.includes(key), key);
+  assert.ok(!added.includes("screen.watched.is-paused"), "a pause that can't be read is not said to stand");
+});
+
+test("what is due shows a project its own alone, and says when there is more than the page lists", () => {
+  const due = (project: string | null, address: string) => ({ due: AT, project, of: "watch", act: "WATCH-1", address });
+  const items = [due("PROJ-1", "https://ours.example"), due(null, "https://teams.example")];
+  const slate = yes({ items, next: "p2", paused: null });
+  const { keys, text } = drawn(watched, { subject: "PROJ-1", readings: { due: slate } });
+  assert.ok(text.includes("https://ours.example") && !text.includes("https://teams.example"));
+  assert.ok(keys.includes("screen.watched.due-on-page"));
+});
+
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+// canon:phyj1j — What a sweep keeps of its runs, and five conditions that may need a member's look
+test("a sweep to be ratified says that a web archive is asked, and each run what it passed over and why", () => {
+  const sweep = {
+    sweep: "SWEEP-1",
+    version: "v",
+    fields: {
+      title: "Staff reports",
+      scope: ["https://a.example"],
+      pages: ["https://a.example/p"],
+      terms: [],
+      paths: [],
+      formats: [],
+      cadence: "weekly",
+      budget: { perRun: 9, backlog: 9 },
+      archiveSave: "ask",
+    },
+    project: "PROJ-1",
+    state: "unratified",
+    ratified: null,
+    takenOut: null,
+    behind: { member: "ana", since: AT, active: true },
+    running: { next: null, due: false, overdue: false, runs: false, why: ["not_in_force"] },
+    waiting: 0,
+    conditions: [],
+  };
+  const run = {
+    run: 1,
+    began: AT,
+    ended: null,
+    links: 9,
+    cut: 0,
+    matched: 9,
+    fetched: [],
+    skipped: { budget_spent: 9 },
+    filed: 0,
+    anomaly: null,
+  };
+  const { keys } = drawn(watched, {
+    subject: "SWEEP-1",
+    readings: { sweeps: page(sweep), runs: yes({ items: [run], next: null, paused: null }) },
+  });
+  for (const key of ["screen.add.save-tells", "screen.watched.run-passed", codeWord("operations", "budget_spent")])
+    assert.ok(keys.includes(key), key);
+});
+
+// canon:f5684r — A consent covers one entry for one audience
+test("what was taken back on a day with no time is given its last instant, or now where the day is today", () => {
+  const now = new Date(instantOf("2026-10-04", "14:30"));
+  assert.equal(lastInstantOf("2026-10-04", now), now.toISOString());
+  assert.equal(lastInstantOf("2026-10-03", now), new Date("2026-10-03T23:59:59.999").toISOString());
 });
 
 test("a time of day is read as people write one, and never guessed at", () => {

@@ -18,6 +18,7 @@ import type {
   TeamShown,
 } from "../contract.ts";
 import { mapOf, type Opened, screenAddress, secretIn } from "./address.ts";
+import { daysBetween } from "./days.ts";
 import { Device, DOCK, SAID } from "./device.ts";
 import { type Drawing, draw, textOf, wordsAlone } from "./drawn.ts";
 import { calledOutside, type FrameState, framed, lockedOver, type Panelled } from "./frame.ts";
@@ -827,7 +828,8 @@ class Running {
     );
   };
   #age = (at: string): string => {
-    const days = Math.floor((this.#browser.now() - new Date(at).getTime()) / DAY);
+    const zone = this.#known.get("zone");
+    const days = daysBetween(at, this.#browser.now(), typeof zone === "string" ? zone : "UTC");
     if (Number.isNaN(days)) return at;
     if (days < 1) return this.#say("screen.shell.age-today");
     return days === 1

@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type {
+  Found,
   Frequency,
   FrequencyReason,
   NamedRequest,
@@ -36,6 +37,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { pageKept, savedToo } from "./address.ts";
 import { addressList, foundWords, lookRow, pausedNow, turnOf } from "./found.ts";
 import { OPS } from "./ops.ts";
 import { documentAt, orNull, projectAt, turning } from "./parts.ts";
@@ -114,9 +116,10 @@ const REASONS = [
   "unreliable",
 ] as const satisfies FrequencyReason["reason"][];
 const AS_IT_IS = "as_it_is";
+const OWN_WORDS = "own_words";
 
 // canon:3ws79s — An address's own authored frequency governs how often it is checked; otherwise its contract does
-function howOften({ watch, project }: Watch): View {
+function howOften({ memory, remember }: Watching, { watch, project }: Watch): View {
   if (project === null) return layout("small", said("screen.watched.often-project"));
   return fold(
     "often",
@@ -140,26 +143,29 @@ function howOften({ watch, project }: Watch): View {
         takes: {
           one: [
             ...REASONS.map((value) => ({ value, words: op(value) })),
-            { value: "own_words", words: said("screen.watched.own-words") },
+            { value: OWN_WORDS, words: said("screen.watched.own-words") },
           ],
         },
         choices: "plain",
+        atOnce: { stands: memory.whyOften ?? "", choose: (whyOften) => remember({ whyOften }) },
       }),
-      field({ name: "words-often", label: "screen.watched.your-words", takes: "line", ownWords: true }),
+      memory.whyOften === OWN_WORDS
+        ? field({ name: "words-often", label: "screen.watched.your-words", takes: "line", ownWords: true })
+        : null,
       layout(
         "acts",
         act(OPS.setFrequency, {
           on: watch,
           args: ({ chosen, typed }) => {
-            const [picked, why] = [chosen("frequency"), chosen("why-often")];
-            const words = typed("words-often").trim();
-            const reason = REASONS.find((one) => one === why);
+            const picked = chosen("frequency");
+            const words = memory.whyOften === OWN_WORDS ? typed("words-often").trim() : "";
+            const reason = REASONS.find((one) => one === memory.whyOften);
             if (picked === null) return { missing: "screen.watched.often-needed" };
             if (reason === undefined && words === "") return { missing: "screen.watched.why-needed" };
             return {
               watch,
               frequency: FREQUENCIES.find((one) => one === picked) ?? null,
-              why: (reason === undefined ? { reason: "own_words", words } : { reason }) satisfies FrequencyReason,
+              why: (reason === undefined ? { reason: OWN_WORDS, words } : { reason }) satisfies FrequencyReason,
             };
           },
           reason: "own",
@@ -201,6 +207,8 @@ export function watchShown(view: Watching, watch: Watch): View {
         ["screen.watched.for", forWhom(project)],
         ["screen.watched.under", behind(watch.behind)],
         ["screen.watched.came-by", op(basis)],
+        ["screen.add.page", pageKept(watch.page)],
+        ["screen.add.save", savedToo(view.readings.saving, watch.archiveSave)],
         ...(against === null ? [] : [["screen.watched.compared", documentAt(against)] as const]),
       ]),
       last?.rendered ? layout("small", said("screen.watched.rendered")) : null,
@@ -221,7 +229,7 @@ export function watchShown(view: Watching, watch: Watch): View {
       act(OPS.checkNow, { on, args: () => ({ act: on }), tone: "primary" }),
       orphaned(watch) ? act(OPS.takeOverAct, { on, args: () => ({ act: on }) }) : null,
     ),
-    howOften(watch),
+    howOften(view, watch),
     lastDay(watch),
     stoppedOr(watch, "stopped") ? layout("small", said("screen.watched.again")) : stopping(on),
     looks(view),
@@ -249,6 +257,8 @@ export function requestShown(view: Watching, request: NamedRequest): View {
         ["screen.watched.held", against === null ? said("screen.watched.not-held") : documentAt(against)],
         ["screen.watched.for", forWhom(project)],
         ["screen.watched.under", behind(request.behind)],
+        ["screen.add.page", pageKept(fields.page)],
+        ["screen.add.save", savedToo(view.readings.saving, fields.archiveSave)],
       ]),
       last?.rendered ? layout("small", said("screen.watched.rendered")) : null,
     ),
@@ -290,6 +300,40 @@ const conditions = ({ conditions: all }: Sweep): View | null =>
         ),
       );
 
+/** What came of the links a run fetched, and how many it passed over, by why. */
+function runTold({ fetched, skipped, cut, anomaly }: SweepRun): View {
+  const count = (key: RunCount, all: number): View | null => (all === 0 ? null : said({ key, values: { count: all } }));
+  const found = (...which: readonly Found["found"][]): number =>
+    fetched.filter((one) => which.includes(one.found.found)).length;
+  const passed = Object.entries(skipped) as [keyof SweepRun["skipped"], number][];
+  return together(
+    layout(
+      "small",
+      list(
+        [
+          said({ key: "screen.watched.run-fetched", values: { count: fetched.length } }),
+          count("screen.watched.run-unchanged", found("unchanged")),
+          count("screen.watched.run-failed", found("refused", "unreachable", "held_back", "removed", "not_sent")),
+          count("screen.watched.run-redirected", fetched.filter(({ movedTo }) => movedTo !== null).length),
+          count("screen.watched.run-left", cut),
+          ...passed.map(([why, all]) =>
+            all === 0 ? null : together(count("screen.watched.run-passed", all), space, op(why)),
+          ),
+        ].filter((one) => one !== null),
+      ),
+    ),
+    anomaly === null
+      ? null
+      : paragraph(
+          withIcon(
+            "noticed",
+            said({ key: "screen.watched.run-yield", values: { filed: anomaly.filed, usual: anomaly.usual } }),
+          ),
+        ),
+  );
+}
+type RunCount = `screen.watched.run-${"unchanged" | "failed" | "redirected" | "left" | "passed"}`;
+
 const runRow = (run: SweepRun): View =>
   row({
     key: String(run.run),
@@ -308,10 +352,11 @@ const runRow = (run: SweepRun): View =>
           ? null
           : together(said("screen.watched.run-cut"), space, op(run.ended.cut)),
     ],
+    says: runTold(run),
   });
 
 /** What a sweep may reach and what it keeps, as whoever wrote it did. */
-export const sweepFields = ({ fields }: Pick<Sweep, "fields">): Parameters<typeof facts>[0] => [
+const sweepFields = ({ fields }: Pick<Sweep, "fields">): Parameters<typeof facts>[0] => [
   ["screen.watched.sites", addressList(fields.scope)],
   ["screen.watched.pages", addressList(fields.pages)],
   [
@@ -346,6 +391,7 @@ export function sweepShown(view: Watching, sweep: Sweep): View {
         ["screen.watched.waiting", waiting === null ? op("backlog_unread") : called(String(waiting))],
         ["screen.watched.for", projectAt(project)],
         ["screen.watched.under", behind(sweep.behind)],
+        ["screen.add.save", savedToo(readings.saving, fields.archiveSave)],
       ]),
       ratified === null
         ? null

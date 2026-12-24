@@ -1,5 +1,6 @@
 // A source: what became known of somebody who gave the team material, who may read it, what they agreed to, and who
-// they are. No detail is shown beside anything else: a member asks for each, and that they looked is recorded.
+// they are. What only its readers are told is shown beside nothing else: a member asks for each, and that they looked is
+// recorded. What the source agreed to, or anyone can already read, is open to every member who sees the entry.
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { CapturePage } from "@civicsmith/intake-capture";
@@ -12,6 +13,7 @@ import type {
   Revealed,
   Revealing,
   readDetail,
+  Shown,
   ShownGenuine,
   Source,
   SourceAttribute,
@@ -64,7 +66,7 @@ import { known } from "./known.ts";
 import { OPS } from "./ops.ts";
 import { AT, documentAt, orNull, pageAt, type Turned, turning } from "./parts.ts";
 import { type Ground, groundOf, grounds } from "./removing.ts";
-import { clockTyped, instantOf } from "./when.ts";
+import { clockTyped, instantOf, lastInstantOf } from "./when.ts";
 
 type AnswerOf<O> = RefOf<O> extends OpRef<infer _A, infer T, infer _C, infer _N> ? T : never;
 type DetailTold = AnswerOf<typeof readDetail>;
@@ -74,6 +76,7 @@ type Reads = {
   readonly given: AnswerOf<typeof givenBy>;
   readonly looks: CapturePage<DetailRead>;
   readonly people: readonly Entity[];
+  readonly open: readonly Shown[];
 };
 type Kind = Revealed["kind"];
 type How = Revealing["how"];
@@ -85,7 +88,7 @@ type Memory = {
   readonly how: How | null;
   readonly knownTo: KnownTo | null;
   /** What the member asked to read while on this screen, by its entry or its consent. */
-  readonly told: Readonly<Record<string, DetailTold>>;
+  readonly told: Readonly<Record<string, DetailTold | undefined>>;
   readonly rests: Readonly<Record<string, EvidenceRead | null>>;
   /** The entry that is being removed for good, and on what ground. */
   readonly removing: string | null;
@@ -99,6 +102,8 @@ type Memory = {
 type Told = ScreenView<Reads, Memory>;
 
 const PAGE = 25;
+const EVERYTHING = "everything" as const;
+const PSEUDONYM = "pseudonym";
 const space = called(" ");
 const KINDS = ["name", "attribute", "link", "mistaken"] as const satisfies Kind[];
 const ATTRIBUTES = ["occupation", "employer", "role", "other"] as const satisfies SourceAttribute[];
@@ -166,10 +171,15 @@ function told({ value, link: other, evidence: rests, claim }: DetailTold): View 
   );
 }
 
+/** What is open to every member who sees it, without its reading being written down. */
+const opened = ({ readings }: Told): readonly Shown[] => (readings.open?.is === "read" ? readings.open.value : []);
+
 function entryRow(view: Told, source: string, entry: SourceEntry): View {
   const { memory, remember, me } = view;
   const id = entry.entry;
-  const seen = memory.told[id];
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  const seen = entry.detail === "expunged" ? undefined : memory.told[id];
+  const open = opened(view).some(({ detail }) => detail !== PSEUDONYM && detail.entry === id);
   const removing = memory.removing === id;
   const removable = entry.detail !== "expunged" && entry.revealed.kind !== "mistaken";
   return row({
@@ -200,7 +210,9 @@ function entryRow(view: Told, source: string, entry: SourceEntry): View {
       // canon:zy2aav — A stored detail names who may read it, and every read is logged
       paragraph(
         said({ key: "screen.source.readers-are", values: { members: entry.readers.join(", ") } }),
-        entry.mayRead || entry.detail !== "held" ? null : [space, gap("withheld")],
+        entry.mayRead || entry.detail !== "held"
+          ? null
+          : [space, open ? said("screen.source.is-open") : gap("withheld")],
       ),
       seen === undefined ? null : told(seen),
       removing
@@ -214,6 +226,8 @@ function entryRow(view: Told, source: string, entry: SourceEntry): View {
                 return "missing" in ground ? ground : { source, entry: id, ground, reason: given.reason };
               },
               reason: "asked",
+              // The evidence of each consent to it is gone too, so nothing that was read here is held on to.
+              then: () => remember({ told: { ...memory.told, [id]: undefined }, rests: {}, removing: null }),
             }),
           )
         : null,
@@ -247,11 +261,11 @@ const of = ({ memory }: Told, name: string): string => `${name}-${memory.recorde
 const linesTyped = (typed: string): readonly string[] => [
   ...new Set(typed.split(/[\s,]+/).filter((one) => one !== "")),
 ];
-const readersField = (view: Told, name: string): View =>
+const readersField = (view: Told, name: string, help: Phrase): View =>
   field({
     name: of(view, name),
     label: "screen.source.readers",
-    help: "screen.source.readers-help",
+    help,
     takes: "lines",
     starts: view.me?.member ?? "",
   });
@@ -408,7 +422,7 @@ function recording(view: Told, { source, history }: Source): View {
               takes: "line",
             })
           : null,
-        readersField(view, "readers"),
+        readersField(view, "readers", "screen.source.entry-readers-help"),
         ...evidenceFields(view, "evidence", "screen.source.evidence", "screen.source.evidence-help"),
         entryChoice(view, "replaces", "screen.source.replaces", "screen.source.replaces-none", standing),
         detail && memory.how !== "hostile"
@@ -459,8 +473,6 @@ function recording(view: Told, { source, history }: Source): View {
 
 // ---- what may be published ----
 
-const EVERYTHING = "everything" as const;
-const PSEUDONYM = "pseudonym";
 /** What a source may be asked to agree to, by the value it has in the list: their pseudonym, each detail, and that a
  *  hostile claim be confirmed. */
 const consentable = ({ pseudonym, history }: Source): readonly { readonly value: string; readonly words: View }[] => [
@@ -474,7 +486,8 @@ const consentable = ({ pseudonym, history }: Source): readonly { readonly value:
 ];
 function consentOf(view: Told, { history }: Source, { chosen }: FieldsGiven): Arguments<ConsentTo> | Missing {
   const which = chosen(of(view, "consent-to"));
-  if (which === null || which === EVERYTHING) return { missing: "screen.source.which-needed" };
+  if (which === null) return { missing: "screen.source.which-needed" };
+  if (which === EVERYTHING) return { missing: "screen.source.everything-only-back" };
   const entry = history.find((one) => one.entry === which);
   // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
   if (entry !== undefined && isClaim(entry)) return { confirm: entry.entry };
@@ -483,13 +496,21 @@ function consentOf(view: Told, { history }: Source, { chosen }: FieldsGiven): Ar
     ? { detail: which === PSEUDONYM ? PSEUDONYM : { entry: which }, audience }
     : { missing: "screen.source.audience-needed" };
 }
-/** When a source said it: the time where the member has it, else the first instant of the day for an agreement and its
- *  last for one taken back, so that neither outlives what came after it. */
-function whenGiven(view: Told, { typed }: FieldsGiven, unless: "00:00" | "23:59"): string | Missing {
+/** When a source said it: the time where the member has it, else the first instant of the day for an agreement, and for
+ *  one taken back its last, or now where it is today, so that neither outlives what came after it. */
+function whenGiven(view: Told, { typed }: FieldsGiven, gives: ConsentEntry["gives"]): string | Missing {
   const on = typed(of(view, "given-day")).trim();
   const time = typed(of(view, "given-clock")).trim();
-  const clock = time === "" ? unless : clockTyped(time);
+  if (on !== "" && time === "") return gives === "consent" ? instantOf(on, "00:00") : lastInstantOf(on, new Date());
+  const clock = clockTyped(time);
   return on === "" || clock === null ? { missing: "screen.source.day-needed" } : instantOf(on, clock);
+}
+
+/** Whether what a consent rests on went with the detail it was about. */
+function evidenceGone({ of: what }: ConsentEntry, { history }: Source): boolean {
+  if (what === EVERYTHING) return false;
+  const about = "confirm" in what ? what.confirm : what.detail === PSEUDONYM ? null : what.detail.entry;
+  return history.some(({ entry, detail }) => entry === about && detail === "expunged");
 }
 
 /** What was agreed to or taken back, in one line. */
@@ -507,6 +528,40 @@ function agreedTo({ of: what }: ConsentEntry, { history }: Source): View {
   );
 }
 
+/** What the team may be told now, as it stands, and why. */
+// canon:k6sc1p — A source's identity is a ladder
+const openNow = ({ readings }: Told, { history }: Source): View =>
+  state(
+    readings.open,
+    (all) =>
+      together(
+        paragraph(strong(said("screen.source.open-now"))),
+        layout(
+          "sheet",
+          ...all.map((one, index) => {
+            const entry = one.detail === PSEUDONYM ? undefined : one.detail.entry;
+            const about = history.find((other) => other.entry === entry);
+            return row({
+              key: entry ?? `${PSEUDONYM} ${index}`,
+              mark: withIcon("subject"),
+              words: together(word(one.is), called(": "), strong(written(one.value))),
+              beneath: [
+                about === undefined ? null : moment(about.at),
+                one.basis === "consent"
+                  ? said("screen.source.open-agreed")
+                  : together(
+                      said("screen.source.open-public"),
+                      space,
+                      "document" in one.where ? documentAt(one.where.document) : identifier(one.where.address),
+                    ),
+              ],
+            });
+          }),
+        ),
+      ),
+    { none: (all) => all.length === 0, empty: together() },
+  );
+
 // canon:f5684r — A consent covers one entry for one audience
 function publishing(view: Told, about: Source, writes: boolean): View {
   const { memory, readings, remember } = view;
@@ -515,6 +570,7 @@ function publishing(view: Told, about: Source, writes: boolean): View {
     "screen.source.publish",
     together(
       layout("note", said("screen.source.publish-says")),
+      openNow(view, about),
       state(
         readings.consents,
         ({ items, next }) =>
@@ -523,7 +579,8 @@ function publishing(view: Told, about: Source, writes: boolean): View {
               "sheet",
               ...items.map((one) => {
                 const id = one.consent;
-                const rests = memory.rests[id];
+                const gone = evidenceGone(one, about);
+                const rests = gone ? undefined : memory.rests[id];
                 return row({
                   key: id,
                   mark: withIcon(one.gives === "consent" ? "accepted" : "close"),
@@ -540,7 +597,7 @@ function publishing(view: Told, about: Source, writes: boolean): View {
                   ],
                   says: [
                     rests === undefined ? null : evidence(rests),
-                    one.mayRead && !one.bySecret && rests === undefined
+                    one.mayRead && !one.bySecret && !gone && rests === undefined
                       ? act(OPS.readConsentEvidence, {
                           key: id,
                           args: () => ({ source, consent: id }),
@@ -594,7 +651,7 @@ function agreeing(view: Told, about: Source): View {
       field({
         name: of(view, "given-clock"),
         label: "screen.source.clock",
-        help: "screen.source.clock-help",
+        help: "screen.add.clock-help",
         takes: "line",
       }),
       ...evidenceFields(view, "agreement", "screen.source.agreement", "screen.source.agreement-help"),
@@ -605,7 +662,7 @@ function agreeing(view: Told, about: Source): View {
           args: (given) => {
             const to = consentOf(view, about, given);
             if ("missing" in to) return to;
-            const at = whenGiven(view, given, "00:00");
+            const at = whenGiven(view, given, "consent");
             if (typeof at !== "string") return at;
             const rests = evidenceOf(view, "agreement", given);
             return "missing" in rests ? rests : { source, to, given: at, evidence: rests };
@@ -623,7 +680,7 @@ function agreeing(view: Told, about: Source): View {
               ? EVERYTHING
               : consentOf(view, about, given);
             if (typeof what !== "string" && "missing" in what) return what;
-            const at = whenGiven(view, given, "23:59");
+            const at = whenGiven(view, given, "withdrawal");
             if (typeof at !== "string") return at;
             const rests = evidenceOf(view, "agreement", given);
             return "missing" in rests ? rests : { source, of: what, given: at, evidence: rests };
@@ -724,7 +781,7 @@ function person(view: Told, { source }: Source): View {
                   takes: "lines",
                   ownWords: true,
                 }),
-                readersField(view, "person-readers"),
+                readersField(view, "person-readers", "screen.source.readers-help"),
                 layout(
                   "acts",
                   act(OPS.linkSourceToPerson, {
@@ -921,6 +978,7 @@ export const source: Screen<Reads, Memory> = {
         ? {}
         : {
             source: look(OPS.source, { source: subject }),
+            open: look(OPS.mayBeShown, { source: subject, audience: "team" }),
             consents: look(OPS.consents, { source: subject, after: pageAt(memory.turnedConsents), limit: PAGE }),
             given: look(OPS.givenBy, { source: subject, after: pageAt(memory.turnedGiven), limit: PAGE }),
             looks: look(OPS.detailReads, { source: subject, after: pageAt(memory.turnedLooks), limit: PAGE }),

@@ -104,7 +104,7 @@ export const add: Screen<Reads, Memory> = {
       filedFor(view),
       adds
         ? together(
-            openedFrom(address).project === null ? layout("note", said("screen.add.filed-later")) : null,
+            address.subject === null && memory.way !== "saw" ? layout("note", said("screen.add.filed-later")) : null,
             tabs({
               name: "way",
               label: "screen.add.ways",

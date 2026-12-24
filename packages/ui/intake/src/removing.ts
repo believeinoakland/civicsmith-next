@@ -2,12 +2,12 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
-import { type Arguments, field, type Given, type Missing, said, type View } from "@civicsmith/ui-shell";
+import { type Arguments, field, type Given, layout, type Missing, said, type View } from "@civicsmith/ui-shell";
 
 export type Ground = ExpungeGround["ground"];
 const GROUNDS = ["unlawful_to_hold", "confidential", "court_order", "lawful_demand"] as const satisfies Ground[];
 
-/** The fields that say on what ground something is removed. `key` tells them from another's on the same screen; `stands`
+/** The fields that say on what ground something is removed, and what the reason must leave out, since it is kept. `key` tells them from another's on the same screen; `stands`
  *  is the ground chosen, kept in the screen's memory, since two of them have more to say. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export const grounds = (
@@ -31,6 +31,7 @@ export const grounds = (
     stands === "court_order" ? line("order", "screen.intake.which-order") : null,
     stands === "lawful_demand" ? line("kind", "screen.intake.which-kind") : null,
     stands === "lawful_demand" ? line("demand", "screen.intake.which-demand") : null,
+    layout("note", said("screen.intake.reason-stays")),
   ];
 };
 

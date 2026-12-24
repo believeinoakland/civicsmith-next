@@ -11,6 +11,7 @@
 - `intake/fetch`: an op that answers the name of a member's own browser (`browserOwner`), so that their page can make their secret (`memberSecret`). It blocks every sign-in at a source from Add: beginning one, trying a refused capture again signed in, and mending one after a changed password. `main` has the function alone. Until then Add tells the member to sign in at the site themselves and bring the file in, and shows, forgets and gives up what is kept.
 - `kernel/authority`: a list of the caller's own projects, with their names, and a project's name by its id. `main` has only `directory`, the projects a member is not in. Without them something added can be filed for, or kept to, a project only where Add was opened from it, and a project is called "a project" on every screen here. For the same reason a lead can be shared, and a sweep drafted, only where Leads or Watched addresses was opened from the project, and what is moved from the inbox can't be limited to a project in that act (`pullItem` takes `limitedTo`).
 - `kernel/authority`: a list of the active members' handles for any member. `main` has only `roster`, for administrators. Until then the readers of a source's detail are typed, one on each line.
+- `slice/operations`: a project on `dueSlate`, as the lists of watches, requests and sweeps have one.
 - `slice/operations`: a read of one watch, named request or sweep by its id. `main` has only the lists, so one of them is looked for among 200 at a time.
 - `slice/assistant`: "Help me write this", on Add's third way (`y550ez`), Leads (`q8r5es`) and Watched addresses (`tk9pk1`).
 - `ui/find`: the screen of public registers, to which the drawings of Add and Watched addresses lead.
@@ -32,14 +33,15 @@
 
 - Inbox: one item has a page of its own, as the contract says, where the drawing has the list and an item's acts on one page; so several can be picked and discarded together. How far the sender is known is drawn once their other material is asked for, since an item doesn't say it. Sorting, the gatekeeper, what was turned away, putting back, removing for good and the safe view are the canon's, and the drawing has no place for them. "Record what is known of the source" is on the source's page. "Doorbell" and "knocker" are said as "your team's page for it" and "sender".
 - A source: the history, readers and consents are as drawn. Whether the member can vouch, what shows a document genuine, what they gave and who read what is stored are added below. A detail is shown by an act of its own, which is recorded. Choices the drawing has in lists stand as plain choices with nothing chosen.
+- A source, further: what the team may be told now, by consent or because it is public, is listed under "What may be published"; the drawing has only what was agreed to.
 - Leads: one lead has its own page. A look that found something names an address, or something of the record by pasting its address; no op offers a list to choose from.
-- Watched addresses: one address, request or sweep has its own page, with its looks or runs, where it is stopped, ratified or taken over; the buttons that list things are not needed, as they are read when the page opens. "What is due" is a list with "Copy" and "Save as a file" for its lines.
+- Watched addresses: one address, request or sweep has its own page, with its looks or runs, where it is stopped, ratified or taken over; the buttons that list things are not needed, as they are read when the page opens. "What is due" is a list with "Copy" and "Save as a file" for its lines, up to 200 on a page, and says when there is more. Opened from a project it shows that project's own, picked here from each page of the team's, so a page may show none.
 
 ## Owes
 
-- Changing a request or a sweep already written (`change_request`, `change_sweep`), a proposal's uptake, the links a run passed over, and expunging a lead's or an act's words have ops and no place on these screens; neither the canon's entries nor the survey ask for them here.
+- Changing a request or a sweep already written (`change_request`, `change_sweep`), a proposal's uptake, the links a run passed over, one by one (how many, and why, are told), and expunging a lead's or an act's words have ops and no place on these screens; neither the canon's entries nor the survey ask for them here.
 
 ## Must act
 
-- `ui/shell` * -> none: `age` and `turnedAway` are new, there to be used.
+- `ui/shell` * -> none: `age` and `turnedAway` are new (`age` counts days of the team's zone), there to be used.
 - `edge/words` * -> none: words were only added.

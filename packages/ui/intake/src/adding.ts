@@ -103,42 +103,45 @@ export function openedFrom({ subject, within }: Pick<Address, "subject" | "withi
   return isQuestion(subject) ? { project: null, question: subject } : { project: subject, question: within };
 }
 
-/** What stands above the ways of adding where the screen was opened from a question or a project. */
-export function filedFor({ address, readings }: Adding): View | null {
+/** What stands above the ways of adding where the screen was opened from a question or a project: that a document or a
+ *  file is filed for both, and that a member's own account is filed for neither. */
+export function filedFor({ address, readings, memory }: Adding): View | null {
   const { project, question } = openedFrom(address);
-  if (question !== null)
-    return layout(
-      "sheet",
-      row({
-        mark: withIcon("question"),
-        words: [
-          said("screen.add.for-question"),
-          called(" "),
-          thing({
-            kind: "question",
-            id: question,
-            name: readings.from?.is === "read" ? written(readings.from.value.words) : said("screen.add.the-question"),
-            card: [said("screen.add.question-card")],
-          }),
-        ],
-      }),
-    );
-  if (project === null) return null;
+  if (project === null && question === null) return null;
+  if (memory.way === "saw")
+    return layout("note", said(project === null ? "screen.add.account-apart" : "screen.add.account-apart-project"));
   return layout(
     "sheet",
-    row({
-      mark: withIcon("project"),
-      words: [
-        said("screen.add.for-project"),
-        called(" "),
-        thing({
-          kind: "project",
-          id: project,
-          name: said("screen.add.the-project"),
-          card: [said("screen.add.project-card")],
+    question === null
+      ? null
+      : row({
+          mark: withIcon("question"),
+          words: [
+            said("screen.add.for-question"),
+            called(" "),
+            thing({
+              kind: "question",
+              id: question,
+              name: readings.from?.is === "read" ? written(readings.from.value.words) : said("screen.add.the-question"),
+              card: [said("screen.add.question-card")],
+            }),
+          ],
         }),
-      ],
-    }),
+    project === null
+      ? null
+      : row({
+          mark: withIcon("project"),
+          words: [
+            said("screen.add.for-project"),
+            called(" "),
+            thing({
+              kind: "project",
+              id: project,
+              name: said("screen.add.the-project"),
+              card: [said("screen.add.project-card")],
+            }),
+          ],
+        }),
   );
 }
 
