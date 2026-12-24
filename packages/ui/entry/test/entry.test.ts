@@ -172,6 +172,14 @@ test("the founder chooses how members reach the assistant, and nothing is asked 
   assert.ok(!kept(true).keys.includes("screen.setup.assistant-use"));
 });
 
+// canon:f02fb3 — Set up your team's Civicsmith
+test("a line that sends a member to a screen of the team's work leads there", () => {
+  const { text } = drawn(setup, { me: FOUNDER, readings: { left: yes({ left: 3 }) } });
+  for (const address of ["/app/security", "/app/settings", "/app/account"]) assert.ok(text.includes(address), address);
+  assert.ok(drawn(forgot, { me: MEMBER }).text.includes("/app/account"));
+  assert.ok(drawn(doorbell, { me: MEMBER }).text.includes("/app/add"));
+});
+
 // canon:avy77b — The founder names the team, verifies its website if it has one, and chooses its places and languages
 test("a team that has claimed a website and wants to stay unnamed can take it back", () => {
   const settings = { shown: { team: "team_unrecorded", logo: null }, origin: null, domain: { host: "a.example" } };
