@@ -437,7 +437,7 @@ export const Cases = casesObject({
     assert.equal(w.probes(), 0);
   },
 
-  // canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone
+  // canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone and fiscal year
   "the team's zone is none until stated, and every class may read it": async (state) => {
     const w = world(state);
     for (const credential of [undefined, "session-bob", "assistant", "scheduler", "operator"])

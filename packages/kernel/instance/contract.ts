@@ -445,11 +445,11 @@ export const toldOfCourt: Op<
 /** The time zone the team stated, as a zone name, or `null` while it has stated none. Read beside the profiles wherever
  *  a local day is placed: both are passed to `found/jurisdictions`' `governingZone`, which falls back to the profiles'
  *  zone when the team states none. Written only by `setTeamZone`. */
-// canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone
+// canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone and fiscal year
 export type TeamZone = { readonly zone: string | null };
 
 /** Takes nothing, and answers the time zone the team stated, or that it has stated none. Every class may ask. */
-// canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone
+// canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone and fiscal year
 export const teamZone: Op<Record<never, never>, TeamZone, never, "look"> = teamZoneImpl;
 
 /** The zone named is not one the runtime's zone database knows. */
