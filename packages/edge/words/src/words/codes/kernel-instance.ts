@@ -13,6 +13,9 @@ type Met = Codes<
   | Instance.BindingHealthy
   | Instance.BindingUnhealthy
   | Instance.BindingUnknown
+  | Instance.TurnToKind
+  | At<Instance.TurnToContact, "how">
+  | At<Instance.OpenSpan, "day">
 >;
 
 export const instance = vocabulary<Met>()({
@@ -34,4 +37,22 @@ export const instance = vocabulary<Met>()({
   healthy: "Working",
   unhealthy: "Not working",
   unknown: "Can't be told",
+  legalaid: "Legal help you can afford",
+  selfhelp: "The courts' own self-help",
+  service: "A service line",
+  agency: "A public agency",
+  representative: "An elected representative",
+  tipline: "A line for tips",
+  web: "On the web",
+  email: "By e-mail",
+  phone: "By phone",
+  mail: "By mail",
+  address: "In person",
+  mon: "Monday",
+  tue: "Tuesday",
+  wed: "Wednesday",
+  thu: "Thursday",
+  fri: "Friday",
+  sat: "Saturday",
+  sun: "Sunday",
 });

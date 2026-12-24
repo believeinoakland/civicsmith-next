@@ -11,6 +11,7 @@ import {
   fieldsOf,
   kindsOf,
   labelOf,
+  languageOf,
   optionalRemark,
   parseHandle,
   positiveOf,
@@ -110,6 +111,27 @@ export function pairingArgs(input: unknown): Outcome<ArgsOf<typeof C.setPairingP
   const member = memberOf(field?.("member"));
   const published = field?.("published");
   return member === null || typeof published !== "boolean" ? malformed() : accept({ member, published });
+}
+
+// The settings given, each left out where it was: one is `undefined` only when it was not given.
+export function settingsArgs(
+  input: unknown,
+): Outcome<ArgsOf<typeof C.setOwnSettings>, Malformed | C.LanguageMalformed> {
+  const field = fieldsOf(input);
+  const [language, pace, theme, sounds] = ["language", "pace", "theme", "sounds"].map((name) => field?.(name));
+  const isPace = pace === "promptly" || pace === "longer";
+  const isTheme = theme === "device" || theme === "light" || theme === "dark";
+  const isGiven = [language, pace, theme, sounds].some((one) => one !== undefined);
+  if (!isGiven || (pace !== undefined && !isPace) || (theme !== undefined && !isTheme)) return malformed();
+  if (sounds !== undefined && typeof sounds !== "boolean") return malformed();
+  const tag = language === undefined || language === null ? null : languageOf(language);
+  if (tag === null && language !== undefined && language !== null) return refuse("language_malformed");
+  return accept({
+    ...(language !== undefined && { language: tag }),
+    ...(isPace && { pace }),
+    ...(isTheme && { theme }),
+    ...(sounds !== undefined && { sounds }),
+  });
 }
 
 export function holderArg(input: unknown): Outcome<ArgsOf<typeof C.recordHostingHolder>, Malformed> {

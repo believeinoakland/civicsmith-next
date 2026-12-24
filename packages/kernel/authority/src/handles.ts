@@ -32,6 +32,12 @@ export const invitations: typeof C.invitations = lookOp({
   parse: args.noArgs,
 });
 
+export const readInvitation: typeof C.readInvitation = lookOp({
+  name: "read_invitation",
+  classes: STRANGER,
+  parse: args.unknownArgs("invitation"),
+});
+
 export const checkHandle: typeof C.checkHandle = lookOp({
   name: "check_handle",
   classes: STRANGER,
@@ -213,6 +219,19 @@ export const ownFacts: typeof C.ownFacts = lookOp({
   name: "own_facts",
   classes: SESSION,
   parse: args.noArgs,
+});
+
+export const ownSettings: typeof C.ownSettings = lookOp({
+  name: "own_settings",
+  classes: SESSION,
+  parse: args.noArgs,
+});
+
+export const setOwnSettings: typeof C.setOwnSettings = authoredOp({
+  name: "set_own_settings",
+  classes: SESSION,
+  weight: OWN_SETTINGS,
+  parse: args.settingsArgs,
 });
 
 export const roster: typeof C.roster = lookOp({ name: "roster", classes: SESSION, parse: args.noArgs });

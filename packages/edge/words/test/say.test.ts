@@ -329,6 +329,7 @@ test("a sentence of an item asks only for the values its package gives with that
     domain_no_longer_shown: ["host"],
     standing_found: ["things"],
     access_given: ["by", "who"],
+    place_held_now: ["place", "named"],
     signing_key_approved: ["by", "member"],
   };
   for (const [kind, { says }] of Object.entries(ITEMS))

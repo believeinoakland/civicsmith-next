@@ -1,10 +1,15 @@
-// The checks on what a caller or the install gives: a list of profile ids, a zone name, a fiscal year and a bar. Pure:
+// The checks on what a caller or the install gives: a list of profile ids, a zone name, a fiscal year, a bar, the
+// team's languages and the name of a place. Pure:
 // they read only the profiles `found/jurisdictions` holds and the runtime's zone database.
-import { governingZone, type ProfileId, profileId } from "@civicsmith/found-jurisdictions";
+import { governingZone, isLocale, type ProfileId, profileId } from "@civicsmith/found-jurisdictions";
 import type { GradeLetter, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   BarMalformed,
   FiscalYearMalformed,
+  LanguageMalformed,
+  LanguageRepeated,
+  LanguagesOver,
+  PlaceNameMalformed,
   ProfileChoice,
   ProfileRepeated,
   ProfileUnknown,
@@ -78,6 +83,37 @@ export function checkBar(sent: {
     return connection === null ? refused : { ok: true, value: Object.freeze({ capture, connection }) };
   return isLetter(capture) && capture !== "D" ? { ok: true, value: Object.freeze({ capture, connection }) } : refused;
 }
+
+export const TEAM_LANGUAGES_MAX = 20 as const;
+
+/** Takes language tags as sent and returns each in its canonical form, in the order given, or refuses them. */
+export function checkLanguages(
+  sent: readonly string[],
+): Outcome<readonly string[], LanguageMalformed | LanguageRepeated | LanguagesOver> {
+  if (sent.length > TEAM_LANGUAGES_MAX) return { ok: false, code: "languages_over" };
+  if (!sent.every((tag) => tag.length <= 100 && isLocale(tag))) return { ok: false, code: "language_malformed" };
+  const tags = sent.flatMap((tag) => Intl.getCanonicalLocales(tag));
+  return new Set(tags).size === tags.length
+    ? { ok: true, value: Object.freeze(tags) }
+    : { ok: false, code: "language_repeated" };
+}
+
+export const PLACE_NAME_MAX = 200 as const;
+
+/** Takes a place's name as sent and returns it trimmed, or refuses one that is not a line of text the record keeps. */
+export function checkPlaceName(sent: string): Outcome<string, PlaceNameMalformed> {
+  const name = sent.trim();
+  const isKept =
+    name.length <= PLACE_NAME_MAX * 2 &&
+    [...name].length <= PLACE_NAME_MAX &&
+    /[^\s\p{Cf}]/u.test(name) &&
+    !/[\p{Cc}\p{Surrogate}\u2028\u2029]/u.test(name);
+  return isKept ? { ok: true, value: name } : { ok: false, code: "place_name_malformed" };
+}
+
+/** A place's name as it is compared with another: without accents, in one case, its spaces made one. */
+export const placeKey = (name: string): string =>
+  name.normalize("NFKD").replace(/\p{M}/gu, "").toLowerCase().replace(/\s+/gu, " ").trim();
 
 /** Takes a reason and returns it, or refuses one the record can't keep as written. */
 export function checkReason(reason: string): Outcome<string, ReasonMalformed> {
