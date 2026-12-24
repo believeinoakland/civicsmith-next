@@ -12,7 +12,5 @@
 
 ## Must act
 
-- `intake/sources` `fileItem`, `ItemFiled` -> `slice/docket`: keep `arrival` with the response as it is filed; it is the same each time it is asked.
-- `intake/sources` `arrivalsGiven` -> `slice/docket`: choose a response's arrival from these where it wasn't filed by its item. Compare the day with `reached`, never `at`. Where `whole` is false, never take the only one left as the one it came by. A member who is asked which one names `of` and `at` together, and is shown no name.
-- `intake/sources` `withdrawnOf`, `withdrawalsWaiting` -> `slice/docket`: ask `withdrawnOf` of a response, by the arrival kept, and hold it on `stands` and on `waits`; ask `withdrawalsWaiting` of a case's own documents only. Pass `given` only where `throughInbox` is false. `unstated` is the usual answer until somebody records who gave it: say what follows from it.
+- `intake/sources` `fileItem`, `ItemFiled`, `arrivalsGiven`, `withdrawnOf`, `withdrawalsWaiting` -> none: `slice/docket` is brought into step by the change that divides it.
 - `intake/sources` * -> none: `Rests`, `TimestampsShown` and `sourcesOf` say what is told once what a document was made from is expunged, which readers treat as before; the other comments promise the same.
