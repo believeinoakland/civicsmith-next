@@ -1,7 +1,7 @@
 // A sound case over questions and documents the cases hold, signed by an owner's throwaway key and taken through the
 // published record's own steps.
 import assert from "node:assert/strict";
-import { contentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
+import { type Extent, readExtent } from "@civicsmith/found-passages";
 import { caseRatifyStatement, NS_RATIFY, ratifyStatement } from "@civicsmith/found-signatures";
 import { type Id, instantAt, type Sha256Hex, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-basis";
