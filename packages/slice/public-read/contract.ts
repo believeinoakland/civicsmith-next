@@ -769,13 +769,19 @@ export type TeamPage = PageHead & {
 };
 
 /** The published cases, the most recently published first, each with the stake in its own matter; and the position the
- *  page begins after, or `null` for the start. */
+ *  page begins after, or `null` for the start. `firstReliedOn` is the first finding the newest edition relies on, in the
+ *  case's order, in its own words; what an order withholds of it said in its place, as where it withholds whether an
+ *  earlier one is relied on; and `null` where the case relies on none, or that edition was deleted (`standing`). */
 // canon:7xc2hd — The public never reaches the working record
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type CasesPage = PageHead & {
   readonly at: "cases";
   readonly after: string | null;
-  readonly cases: readonly (PublishedCase & { readonly matterStake: MatterStake })[];
+  readonly cases: readonly (PublishedCase & {
+    readonly firstReliedOn: string | Withheld | null;
+    readonly matterStake: MatterStake;
+  })[];
   readonly next: string | null;
 };
 

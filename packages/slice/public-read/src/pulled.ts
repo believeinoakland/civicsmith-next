@@ -1,6 +1,6 @@
 // Reading a page another team's copy answered. The text is hostile until read: its size and its nesting are judged
 // before it is parsed, then its format, then every field.
-import { NS_DOCKET, normalizeKey, type SshPublicKey } from "@civicsmith/found-signatures";
+import { NS_DOCKET, NS_RATIFY, normalizeKey, type SshPublicKey } from "@civicsmith/found-signatures";
 import {
   canonicalJson,
   type Id,
@@ -15,8 +15,12 @@ import {
   sha256,
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
+import type { AgainstBar, Bar, FrozenStrength } from "@civicsmith/slice-basis";
+import type { CaseMoment } from "@civicsmith/slice-case-document";
 import {
+  type CaseArchives,
   type DeletionGround,
+  type EditionRef,
   type EditionStanding,
   type OrderedPart,
   type OrderRef,
@@ -26,10 +30,14 @@ import {
   type Withholding,
 } from "@civicsmith/slice-publication";
 import type {
+  BarShown,
+  CasePage,
   CasesPage,
   Deleted,
   DocketPage,
   EditionListed,
+  EditionShown,
+  FindingOpening,
   MatterStake,
   PageHead,
   PublicFormatUnknown,
@@ -39,7 +47,9 @@ import type {
   PublicPageTooLarge,
   PulledPage,
   PulledTarget,
+  SignedStatement,
   Stake,
+  StrengthShown,
   TeamIdentity,
   TeamKind,
   TeamPage,
@@ -47,9 +57,10 @@ import type {
 } from "../contract.ts";
 import { isHost } from "./domain.ts";
 import { accept, refuse } from "./outcome.ts";
-import { PUBLIC_FORMAT, PUBLIC_PAGE_BYTES, PUBLIC_PAGE_DEPTH, PUBLIC_PAGE_MOST } from "./pages.ts";
-import { isCase, isProject } from "./paths.ts";
+import { PUBLIC_CASE_LIMITS, PUBLIC_FORMAT, PUBLIC_PAGE_BYTES, PUBLIC_PAGE_DEPTH, PUBLIC_PAGE_MOST } from "./pages.ts";
+import { isCase, isProject, isQuestion } from "./paths.ts";
 import {
+  count,
   flag,
   isRow,
   list,
@@ -101,8 +112,12 @@ const head = { format: word(PUBLIC_FORMAT), address: orNull(address), identity }
   readonly [K in keyof PageHead]: Shape<PageHead[K]>;
 };
 
+/** Whether a value is an object that has the field. */
+const has = (value: unknown, name: string): boolean => isRow(value) && Object.hasOwn(value, name);
+
 const orderRef = object<OrderRef>({ case: caseId, entry: ordinal });
 const withheld = object<Withheld>({ withheld: orderRef });
+const delivered: Shape<EditionShown["delivered"]> = oneOf({ by_signer: true, by_another_member: true });
 const effect = oneOf<Withholding["effect"]>({ remove: true, redact: true, seal: true, delete: true });
 
 const part = tagged<OrderedPart, "part">("part", {
@@ -138,7 +153,7 @@ const standing = object<EditionStanding>({
   withheld: list(object<Withholding>({ part, at: orNull(text), effect, by: orderRef })),
 });
 
-// ---- the three pages ----
+// ---- the four pages ----
 
 const kind: Shape<TeamKind> = textOr(
   oneOf<Extract<TeamKind, string>>({
@@ -173,6 +188,7 @@ const cases = object<CasesPage>({
       firstPublishedAt: instant,
       publishedAt: instant,
       standing,
+      firstReliedOn: orNull(textOr(text, withheld)),
       matterStake,
     }),
     PUBLIC_PAGE_MOST,
@@ -199,7 +215,7 @@ const KINDS: Readonly<Record<PublishedEntry["kind"], true>> = {
 
 /** What an entry says: its text as its team signed it, the facts being that text's own. */
 const says: Shape<PublishedEntry["says"]> = (value, at) => {
-  if (isRow(value) && Object.hasOwn(value, "withheld")) return withheld(value, at);
+  if (has(value, "withheld")) return withheld(value, at);
   const bad = object({ text, entry: when((given) => isRow(given)), signature: text })(value, at);
   if (bad !== null) return bad;
   const { text: signed, entry } = value as { readonly text: string; readonly entry: JsonValue };
@@ -215,7 +231,7 @@ const entryFields = object<PublishedEntry>({
   sha256: digest,
   key,
   publishedAt: instant,
-  delivered: oneOf({ by_signer: true, by_another_member: true }),
+  delivered,
   takenBack: orNull(object({ by: ordinal, date: day })),
   copyDeleted: orNull(object({ by: ordinal, date: day })),
   says,
@@ -233,19 +249,24 @@ const entry: Shape<PublishedEntry> = (value, at) => {
   return said.entry.body.kind === told.kind ? null : `${at}.kind`;
 };
 
-/** Why a title is not given: an order withholds it, or its edition was deleted. */
-const chosenTitle: Shape<Withheld | Deleted> = (value, at) =>
-  (isRow(value) && Object.hasOwn(value, "deleted") ? object<Deleted>({ deleted: orderRef }) : withheld)(value, at);
+const deleted = object<Deleted>({ deleted: orderRef });
+
+/** What stands in the place of something not given: an order withholds it, or its edition was deleted. */
+const notGiven: Shape<Withheld | Deleted> = (value, at) => (has(value, "deleted") ? deleted : withheld)(value, at);
+
+const editionsListed = list(
+  object<EditionListed>({ edition: ordinal, document: digest, publishedAt: instant, standing }),
+);
 
 const docketFields = object<DocketPage>({
   ...head,
   at: word("docket"),
   case: caseId,
   after: orNull(text),
-  title: textOr(text, chosenTitle),
+  title: textOr(text, notGiven),
   matterStake,
   namespace: word(NS_DOCKET),
-  editions: list(object<EditionListed>({ edition: ordinal, document: digest, publishedAt: instant, standing })),
+  editions: editionsListed,
   entries: list(entry, PUBLIC_PAGE_MOST),
   next: orNull(text),
 });
@@ -265,9 +286,158 @@ const docket: Shape<DocketPage> = (value, at) => {
   return null;
 };
 
+// ---- a case's page ----
+
+const question: Shape<Id<"INQ">> = when(isQuestion);
+const moment: Shape<CaseMoment> = (value, at) => (instant(value, at) === null ? null : day(value, at));
+
+/** Something of a finding, or that an order withholds it. */
+const orWithheld =
+  <T>(shape: Shape<T>): Shape<T | Withheld> =>
+  (value, at) =>
+    (has(value, "withheld") ? withheld : shape)(value, at);
+
+const editionRef = object<EditionRef>({ case: caseId, edition: ordinal });
+type Link = EditionShown["links"][number];
+const joins = {
+  at: editionRef,
+  finding: question,
+  as: oneOf<Link["as"]>({ parent: true, sibling: true }),
+};
+/** A link as it stands: to another edition, withheld by an order, or to an edition since deleted. */
+// canon:zmshqf — A finding signed before its evidence is linked to it once that evidence is published
+const link: Shape<Link> = (value, at) => {
+  if (has(value, "withheld"))
+    return object<Extract<Link, { readonly withheld: OrderRef }>>({
+      ...joins,
+      finding: orNull(question),
+      withheld: orderRef,
+    })(value, at);
+  if (has(value, "deletedBy"))
+    return object<Extract<Link, { readonly deletedBy: OrderRef }>>({ ...joins, deletedBy: orderRef })(value, at);
+  return object<Extract<Link, { readonly linkedAt: Instant }>>({
+    ...joins,
+    to: object({ case: caseId, edition: ordinal, finding: question }),
+    linkedAt: instant,
+  })(value, at);
+};
+
+const editionFields = object<EditionShown>({
+  case: caseId,
+  edition: ordinal,
+  project: projectId,
+  sha256: digest,
+  key,
+  signedAt: moment,
+  publishedAt: instant,
+  delivered,
+  displayName: orNull(text),
+  document: tagged<EditionShown["document"], "shown">("shown", {
+    whole: object({ shown: word("whole"), text }),
+    in_part: object({ shown: word("in_part"), facts: when(isRow) }),
+    withheld: object({ shown: word("withheld") }),
+    deleted: object({ shown: word("deleted"), by: orderRef }),
+  }),
+  links: list(link),
+  standing,
+});
+
+const letter = oneOf<NonNullable<Bar["connection"]>>({ A: true, B: true, C: true, D: true });
+const barFields = object<BarShown>({
+  capture: orWithheld(orNull(oneOf<NonNullable<Bar["capture"]>>({ A: true, B: true, C: true }))),
+  connection: orWithheld(orNull(letter)),
+} as Parameters<typeof object<BarShown>>[0]);
+/** A bar, which sets an axis at least. */
+// canon:qf0mbd — A project's bar is a grade for capture and one for connection, with testimony shown beside them
+const bar: Shape<BarShown> = (value, at) => {
+  const bad = barFields(value, at);
+  if (bad !== null) return bad;
+  const { capture, connection } = value as BarShown;
+  return capture === null && connection === null ? at : null;
+};
+const axis = orWithheld(
+  tagged<FrozenStrength["capture"], "state">("state", {
+    graded: object({ state: word("graded"), letter, sourceWithheld: flag }),
+    unrated: object({ state: word("unrated"), letter: when((value) => value === null) }),
+    undetermined: object({ state: word("undetermined"), letter: when((value) => value === null) }),
+  }),
+);
+const against = tagged<AgainstBar, "stands">("stands", {
+  meets: object({ stands: word("meets") }),
+  short: object({ stands: word("short"), on: some(oneOf({ capture: true, connection: true })) }),
+  no_bar: object({ stands: word("no_bar") }),
+});
+const opening = object<FindingOpening>({
+  key: textOr(text, withheld),
+  question: textOr(question, withheld),
+  role: textOr(oneOf({ relied_on: true, supporting: true }), withheld),
+  bar: orWithheld(orNull(bar)),
+  strength: orWithheld(object<StrengthShown>({ capture: axis, connection: axis, testimony: axis })),
+  against: orNull(against),
+});
+
+const signedStatement = object<SignedStatement>({
+  over: textOr(word("case"), (value, at) =>
+    (has(value, "finding") ? object({ finding: text }) : object({ material: digest }))(value, at),
+  ),
+  statement: text,
+  namespace: word(NS_RATIFY),
+  signature: orNull(text),
+});
+
+/** A list some of which an order may withhold, or in its place that all of it is withheld or was deleted. */
+const listShown =
+  <T>(shape: Shape<T>): Shape<readonly (T | Withheld)[] | Withheld | Deleted> =>
+  (value, at) =>
+    (Array.isArray(value) ? list(orWithheld(shape)) : notGiven)(value, at);
+
+const caseFile: Shape<CasePage["caseFile"]> = (value, at) =>
+  has(value, "deleted")
+    ? deleted(value, at)
+    : object<Exclude<CasePage["caseFile"], Deleted>>({
+        manifest: digest,
+        completeEdition: digest,
+        files: ordinal,
+        archives: tagged<CaseArchives, "state">("state", {
+          being_written: object({ state: word("being_written") }),
+          written: object({ state: word("written"), parts: list(object({ sha256: digest, bytes: ordinal })) }),
+          stopped: object({ state: word("stopped"), lost: digest }),
+        }),
+      })(value, at);
+
+const caseFields = object<CasePage>({
+  ...head,
+  at: word("case"),
+  asked: oneOf({ this_edition: true, newest: true }),
+  edition: editionFields,
+  findings: listShown(opening),
+  signatures: listShown(signedStatement),
+  matterStake,
+  editions: editionsListed,
+  caseFile,
+  docketEntries: count,
+});
+
+/** A case's page: its text is of the digest it gives, and its edition is among those it lists, each after the one
+ *  before, and the last of them where it is answered as the newest. */
+// canon:t5sg25 — A citation names an edition, and is never silently redirected
+const casePage: Shape<CasePage> = (value, at) => {
+  const bad = caseFields(value, at);
+  if (bad !== null) return bad;
+  const { asked, edition, editions } = value as CasePage;
+  if (edition.document.shown === "whole" && sha256(edition.document.text) !== edition.sha256) return "edition.sha256";
+  const unordered = editions.findIndex((one, i) => one.edition <= (editions[i - 1]?.edition ?? 0));
+  if (unordered >= 0) return `editions[${unordered}].edition`;
+  const place = editions.findIndex((one) => one.edition === edition.edition);
+  if (place < 0) return "editions";
+  if (editions[place]?.document !== edition.sha256) return `editions[${place}].document`;
+  return asked === "newest" && place < editions.length - 1 ? "asked" : null;
+};
+
 const SHAPES: { readonly [A in PulledPage["at"]]: Shape<Extract<PulledPage, { readonly at: A }>> } = {
   team,
   cases,
+  case: casePage,
   docket,
 };
 
@@ -286,8 +456,8 @@ const KNOWN: Readonly<Record<PublicPage["at"], true>> = {
 
 // ---- reading one ----
 
-/** Whether a text nests its lists and objects deeper than a page may, told without parsing it. */
-function tooDeep(json: string): boolean {
+/** Whether a text nests its lists and objects deeper than so many levels, told without parsing it. */
+function isDeeper(json: string, most: number): boolean {
   let depth = 0;
   let quoted = false;
   for (let i = 0; i < json.length; i++) {
@@ -297,17 +467,24 @@ function tooDeep(json: string): boolean {
       else if (unit === 0x22) quoted = false;
     } else if (unit === 0x22) quoted = true;
     else if (unit === 0x5b || unit === 0x7b) {
-      if (++depth > PUBLIC_PAGE_DEPTH) return true;
+      if (++depth > most) return true;
     } else if (unit === 0x5d || unit === 0x7d) depth--;
   }
   return false;
 }
+
+const PAGE_LIMITS = { bytes: PUBLIC_PAGE_BYTES, depth: PUBLIC_PAGE_DEPTH };
 
 type Refusal = PublicFormatUnknown | PublicPageTooLarge | PublicPageMalformed | PublicPageOther;
 
 /** What the page says it is that differs from what was asked for, by its path, or `null`. */
 function otherThan(asked: PulledTarget, page: PulledPage): string | null {
   if (asked.at === "docket" && page.at === "docket" && page.case !== asked.case) return "case";
+  if (asked.at === "case" && page.at === "case") {
+    if (page.edition.case !== asked.case) return "edition.case";
+    if ((page.asked === "newest") !== (asked.edition === null)) return "asked";
+    if (asked.edition !== null && page.edition.edition !== asked.edition) return "edition.edition";
+  }
   if ("after" in asked && "after" in page && page.after !== asked.after) return "after";
   return null;
 }
@@ -320,7 +497,8 @@ export function readPulledPage<Asked extends PulledTarget>(
   const refused = <C extends Refusal>(code: C, at: string | null): Refused<C, { readonly at: string | null }> =>
     refuse(code, { at });
   if (typeof given !== "string") return refused("public_page_malformed", null);
-  if (given.length > PUBLIC_PAGE_BYTES || utf8Length(given) > PUBLIC_PAGE_BYTES || tooDeep(given))
+  const { bytes, depth } = asked.at === "case" ? PUBLIC_CASE_LIMITS : PAGE_LIMITS;
+  if (given.length > bytes || utf8Length(given) > bytes || isDeeper(given, depth))
     return refused("public_page_too_large", null);
   let page: unknown;
   try {

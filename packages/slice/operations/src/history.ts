@@ -36,7 +36,7 @@ export async function actHistory(
   if (seenAct(state, ctx, act) === null) return refuse("act_unknown");
   const from = after === null ? Number.MAX_SAFE_INTEGER : state.orderOf(after);
   if (from === null) return refuse("position_malformed");
-  const rows = state.rows(sql`SELECT * FROM ${ENTRY} WHERE act = ${act} AND write_order < ${from} ORDER BY n DESC`);
+  const rows = state.rows(sql`SELECT * FROM ${ENTRY} WHERE act = ${act} AND n < ${from} ORDER BY n DESC`);
   const page = pageOf(
     rows,
     limit,
@@ -45,7 +45,8 @@ export async function actHistory(
       // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
       return entry.did === "version_taken" && !seesDocument(state, ctx, entry.document) ? null : entry;
     },
-    (row) => state.shown(Number(row.write_order)),
+    // An entry keeps its number when its reason is expunged, so a position given before that still holds.
+    (row) => state.shown(Number(row.n)),
   );
   return accept({ ...page, paused: pauseNow(state) });
 }

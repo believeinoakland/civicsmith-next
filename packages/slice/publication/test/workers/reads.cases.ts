@@ -6,6 +6,7 @@ import { openFiles, parseStoreName } from "@civicsmith/kernel-store";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  casesResting,
   editionAsSigned,
   editionsNaming,
   editionsOf,
@@ -33,6 +34,7 @@ import {
   caseOf,
   contentLeg,
   DREDGING_Q,
+  deletion,
   document,
   file,
   finding,
@@ -53,7 +55,9 @@ import {
   publish,
   QUOTED,
   questionLeg,
+  REPLY,
   refused,
+  response,
   revised,
   target,
   value,
@@ -321,6 +325,34 @@ export const Cases = casesObject({
     });
     assert.deepEqual(as("INQ-2026-0009-never-named"), []);
   },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a case rests on a document its text names by id or by bytes, or whose bytes its docket carries, until what did is deleted":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [one, two] = [newCase(w), newCase(w)].sort() as [Id<"CASE">, Id<"CASE">];
+      await publish(w, caseOf(one));
+      await publish(w, caseOf(two));
+      const [other, reply] = ["INFO-2026-0011-again", "INFO-2026-0012-reply"] as Id<string>[];
+      assert.ok(other !== undefined && reply !== undefined);
+      const bytes = new Map([
+        [other, LEASE],
+        [reply, file(REPLY)],
+      ]);
+      const reader = casesResting(w.publication, (documents) => documents.map((its) => bytes.get(its) ?? null));
+      const resting = (...documents: readonly Id<string>[]) => reader(documents, [PROJECT], [PROJECT, OTHER_PROJECT]);
+      assert.deepEqual(resting(id(MINUTES_ID)), [one, two]);
+      assert.deepEqual(resting(other), [one, two]);
+      assert.deepEqual(resting(reply, id("INFO-2026-0013-unused")), []);
+      const entry = await place(w, two, response());
+      assert.deepEqual(resting(reply), [two]);
+      const reason = "It showed something nobody may hold.";
+      const ground = { is: "unlawful_to_hold" } as const;
+      await place(w, two, { kind: "copy_deletion", shelf: "listed", entry, ground, reason });
+      assert.deepEqual(resting(reply), []);
+      await place(w, one, deletion());
+      assert.deepEqual(resting(id(MINUTES_ID), other), [two]);
+    },
 
   // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
   "the documents published findings rest on are those of each case's newest edition, through the whole chain, unless withdrawn":

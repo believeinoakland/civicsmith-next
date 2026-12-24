@@ -20,7 +20,7 @@ import type {
 } from "../contract.ts";
 import { deletedBy } from "./deletion.ts";
 import * as judge from "./judge.ts";
-import { Kernel, keyAsActor, text, textOrNull, whole } from "./kernel.ts";
+import { inJson, Kernel, keyAsActor, text, textOrNull, whole } from "./kernel.ts";
 import * as orders from "./orders.ts";
 import { type Standing, standingOf, wholeWithheldBy, withheldAt, withheldFrom } from "./orders.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -28,6 +28,7 @@ import { replacedAt, stringsOf } from "./paths.ts";
 import { type Place, page } from "./positions.ts";
 import {
   EDITIONS,
+  ENTRIES,
   FINDINGS,
   KEYS,
   LINKS,
@@ -361,6 +362,23 @@ export const restingDocuments: typeof Contract.restingDocuments = (publication, 
       });
   });
   return { items, next };
+};
+
+/** The cases of which anything published names one of the documents or their bytes. An edition deleted has no names left,
+ *  and an entry whose copy was deleted carries none. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const casesResting: typeof Contract.casesResting = (publication, captures) => {
+  const kernel = Kernel.of(publication);
+  return (documents) => {
+    const bytes = captures(documents).filter((one) => one !== null);
+    const cases = new Set<string>();
+    for (const json of inJson([...documents, ...bytes]))
+      for (const row of kernel.rows(
+        sql`SELECT case_id FROM ${NAMINGS} WHERE name IN (SELECT value FROM json_each(${json})) UNION SELECT c.case_id FROM ${ENTRIES} c WHERE c.captured_sha256 IN (SELECT value FROM json_each(${json})) AND NOT EXISTS (SELECT 1 FROM ${ENTRIES} d WHERE d.case_id = c.case_id AND d.target = c.entry AND d.kind = 'copy_deletion')`,
+      ))
+        cases.add(text(row, "case_id"));
+    return [...cases].sort() as Id<"CASE">[];
+  };
 };
 
 // ---- what moved ----

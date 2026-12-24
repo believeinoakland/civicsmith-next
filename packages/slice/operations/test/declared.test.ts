@@ -18,7 +18,7 @@ const namesOf = (which: (table: (typeof tables)[number]) => boolean): readonly s
 test("proposals and what is under way never leave, closed addresses go to administrators alone, and every table that travels has a reading", () => {
   assert.deepEqual(
     namesOf(({ exportClass }) => exportClass === "never"),
-    ["open", "proposal", "reached"],
+    ["open", "proposal", "reached", "under_hold"],
   );
   assert.deepEqual(
     namesOf(({ exportClass }) => exportClass === "administrators_only"),
@@ -65,6 +65,16 @@ test("the acts whose fetches cannot be taken back outside the record say so", ()
       .map(({ name }) => String(name))
       .sort(),
     ["check_now", "ratify_sweep"],
+  );
+});
+
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+test("expunging alone can never be undone, says so, and asks for the password", () => {
+  assert.deepEqual(
+    described
+      .filter(({ weight, asksPassword }) => weight?.neverUndone === true || asksPassword !== "never")
+      .map(({ name, weight, asksPassword }) => [String(name), weight, asksPassword]),
+    [["expunge_standing_words", { rung: "irreversible", neverUndone: true, effectOutside: false }, "always"]],
   );
 });
 

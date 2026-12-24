@@ -78,7 +78,7 @@ export const Cases = casesObject({
         assert.deepEqual([docket.title, feed.title, seals.title, seals.openings], [deleted, deleted, deleted, deleted]);
         assert.equal(feed.firstEdition, before.edition.sha256);
         const cases = await page(w, { at: "cases", after: null });
-        assert.equal(cases.cases[0]?.title, null);
+        assert.deepEqual([cases.cases[0]?.title, cases.cases[0]?.firstReliedOn], [null, null]);
         const question = await page(w, { at: "finding", question: LEASE_Q, after: null });
         assert.deepEqual([question.published, question.someWithheld, question.next], [[], true, null]);
         const entry = await page(w, { at: "entry", case: of, entry: by.entry });
@@ -100,6 +100,8 @@ export const Cases = casesObject({
         for (const [asked, given] of [
           [{ at: "docket", case: of, after: null }, docket],
           [{ at: "cases", after: null }, cases],
+          [{ at: "case", case: of, edition: 1 }, its],
+          [{ at: "case", case: of, edition: null }, newest],
         ] as const)
           assert.deepEqual(value(readPulledPage(asked as PulledTarget, JSON.stringify(sorted(given)))), given);
       };

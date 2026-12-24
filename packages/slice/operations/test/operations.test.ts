@@ -6,6 +6,7 @@ for (const cases of [
   "standing",
   "proposing",
   "closing",
+  "expunging",
   "resting",
   "telling",
   "enduring",

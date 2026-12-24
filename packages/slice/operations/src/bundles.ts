@@ -203,6 +203,7 @@ const wordsOf = (kind: "request" | "sweep", item: BundleView): ReturnType<TeamTe
 
 // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
 export const OPERATIONS_TEAM_TEXTS: readonly TeamText[] = Object.freeze([
+  { type: TYPES.watch.name as ObjectTypeName, fields: [], awaitsReview: [], read: () => null },
   {
     type: TYPES.request.name as ObjectTypeName,
     fields: [],

@@ -1588,10 +1588,16 @@ export const standingWordsExpungedUnderHold: (
 
 // ---- the pause, and what is due ----
 
-/** That unattended fetching is paused: by which administrator, when and why, `null` for no reason, or once it is
- *  expunged. */
+/** That unattended fetching is paused: by which administrator, when and why, `null` for no reason; and, where the reason
+ *  was expunged (`expungeStandingWords`), on what ground, `reason` then being `null`; `null` where none was. */
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
-export type FetchingPaused = { readonly by: Actor; readonly at: Instant; readonly reason: string | null };
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type FetchingPaused = {
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string | null;
+  readonly expunged: ExpungeGround["ground"] | null;
+};
 
 /** Unattended fetching stands so already. */
 export type FetchingStands = "fetching_stands";

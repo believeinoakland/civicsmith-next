@@ -111,7 +111,7 @@ export const standBehind = (state: OperationsState, tx: Transaction, ctx: CallCo
 
 /** Which of the texts that stood as a machine proposed them still do once a member wrote others. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-const stillMachine = ({ fields, machine }: Said, now: object): readonly string[] =>
+export const stillMachine = ({ fields, machine }: Said, now: object): readonly string[] =>
   machine.filter((field) => Reflect.get(fields, field) === Reflect.get(now, field));
 
 /** Writes what an act says anew, its caller behind it. */

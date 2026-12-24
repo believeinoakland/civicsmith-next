@@ -6,6 +6,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type BiasSet,
   biasSetHistory,
+  biasSetText,
   biasSets,
   CITATIONS_MAX,
   checkBiasSet,
@@ -577,6 +578,55 @@ export const Cases = casesObject({
     refusedWith(await move("adopted"), "set_refused");
     assert.equal(value(await move("retired")).written.standsAt, "retired");
   },
+
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  "a search is told the standing words of a set, whose each is and whom they are about, and none once they are gone":
+    async (state) => {
+      const w = await world(state);
+      const draft = newDraftId({ fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) });
+      const machine = { draft, edited: false };
+      const clerk = await entity(w, "City Clerk");
+      const words = content(
+        [
+          statement({ drafted: { text: machine, justification: null } }),
+          statement({ subject: clerk, text: "Ask who signed.", drafted: { text: null, justification: machine } }),
+          statement({ subject: clerk, text: "Ask when." }),
+        ],
+        {
+          opening: "Who we are.",
+          source: { name: "The Press Council", address: "https://press.example/", retrieved: null, sha256: null },
+          drafted: { title: null, opening: machine, doesNotEnforce: null },
+        },
+      );
+      const { set } = await make(w, words, "proposed");
+      await wrote(w, moveBiasSet, { set, revision: 1, to: "adopted", reason: "Agreed." }, w.ctx.ada);
+      const { type, read: told } = biasSetText(w.bias);
+      const view = () => value(readBundle(w.record, w.ctx.ann, set));
+      assert.equal(view().type, type);
+      // A revision offered and not yet adopted is told to no search.
+      const other = content([statement()], { title: "Other" });
+      await wrote(w, reviseBiasSet, { set, from: 1, content: other, standsAt: "proposed", reason: null });
+      const justification = "Its figures were revised twice this year.";
+      assert.deepEqual(told(view()), {
+        title: "How we read the record",
+        parts: [
+          { part: "title", text: "How we read the record", machineWritten: false },
+          { part: "opening", text: "Who we are.", machineWritten: true },
+          { part: "statement", text: "Read this office's figures beside the audited ones.", machineWritten: true },
+          { part: "justification", text: justification, machineWritten: false },
+          { part: "statement", text: "Ask who signed.", machineWritten: false },
+          { part: "justification", text: justification, machineWritten: true },
+          { part: "statement", text: "Ask when.", machineWritten: false },
+          { part: "justification", text: justification, machineWritten: false },
+          { part: "not_enforced", text: "It checks no headline.", machineWritten: false },
+          { part: "source", text: "The Press Council", machineWritten: false },
+        ],
+        about: ["ENT-2026-0900", clerk],
+        values: {},
+      });
+      await expungeWords(w, set);
+      assert.equal(told(view()), null);
+    },
 
   // canon:67za9c — A project the viewer may not see answers as a project with no lens
   "a project's set is one not held to who does not see the project, in every read and in the record": async (state) => {
