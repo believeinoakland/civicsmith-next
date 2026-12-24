@@ -15,7 +15,13 @@ const members = (data: Readonly<Record<string, string>>) =>
   Object.entries(data).map(([name, d]) => ({ name, data: d }));
 const noted = (part: string, code: C.UnreadCode, detail: C.Unread["detail"]): C.Unread =>
   // Of the styles' part, which holds the headers' words, some may be lost; of the manifest and the properties, none.
-  unread(code, { textLost: part === "styles.xml", part, detail });
+  // The manifest alone says what a file is embedded as.
+  unread(code, {
+    textLost: part === "styles.xml",
+    part,
+    detail,
+    ...(part.endsWith("manifest.xml") ? { misses: ["active"] } : {}),
+  });
 const listener = (event: string): string =>
   `<script:event-listener script:language="ooo:script" script:event-name="${event}" xlink:href="vnd.sun.star.script:Standard.M.Main?language=Basic"/>`;
 

@@ -98,7 +98,9 @@ export class Streams {
     if (length === 0) return null;
     const stream = fib.tables === MAIN_STREAM ? this.main : this.ole.find(fib.tables);
     if (stream === null || stream.kind !== "stream") {
-      this.state(unread("part-unreadable", losesWords(fib, name), { part: fib.tables, detail: "part-absent" }));
+      this.state(
+        unread("part-unreadable", losesWords(fib, name), { part: fib.tables, detail: "part-absent", apart: false }),
+      );
       return null;
     }
     return this.held(stream, offset, length, losesWords(fib, name));
@@ -153,15 +155,16 @@ export class Streams {
     for (const one of stated) this.told.delete(keyOf(one));
   }
 
+  /** What of it is not read may be of any text there is, since the words are found and decoded by these tables. */
   private async part(stream: OleEntry, offset: number, length: number, textLost = true): Promise<Uint8Array | null> {
     const part = pathOf(stream);
     if (length > readBounds.office.structural_part_bytes.standard) {
-      this.state(unread("part-unreadable", textLost, { part, detail: "over-limit" }));
+      this.state(unread("part-unreadable", textLost, { part, detail: "over-limit", apart: false }));
       return null;
     }
     const read = await this.range(stream, offset, length);
     if (read instanceof Uint8Array) return read;
-    this.state(unread(read.code, textLost, { part, detail: read.detail }));
+    this.state(unread(read.code, textLost, { part, detail: read.detail, apart: false }));
     return null;
   }
 }

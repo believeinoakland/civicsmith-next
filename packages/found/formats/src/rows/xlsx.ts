@@ -30,7 +30,18 @@ import { stretchBy } from "../office/stretch.ts";
 import type { OfficeFile, OfficeOpened, Section, SectionRead } from "../reader.ts";
 import { IMAGE_TYPES } from "../registry.ts";
 import type { StructureStretch } from "../structure.ts";
-import { addTo, type Element, ofNoText, PartPlaces, refused, rowsPlace, STATED, stating, unread } from "../units.ts";
+import {
+  addTo,
+  type Element,
+  ofNoText,
+  PartPlaces,
+  refused,
+  restedOn,
+  rowsPlace,
+  STATED,
+  stating,
+  unread,
+} from "../units.ts";
 import {
   bookReader,
   type RawCell,
@@ -376,14 +387,16 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
     const notes: Unread[] = [];
     const read = await eachString((text) => strings.add(text), taken, notes);
     if (taken.refusal !== null) return "over";
-    opening.push(...notes);
+    opening.push(...notes.map(restedOn));
     return typeof read !== "boolean" ? read : read ? strings.end() : null;
   };
   /** The sizes of the strings, whose texts are read as they are needed. */
   const pagedStrings = async (): Promise<PagedStrings | DocumentRefusal | null> => {
     const taken = new Taken();
     const strings = new PagedStrings(taken);
-    const read = await eachString((text) => strings.add(text), taken, opening);
+    const notes: Unread[] = [];
+    const read = await eachString((text) => strings.add(text), taken, notes);
+    opening.push(...notes.map(restedOn));
     return typeof read !== "boolean" ? read : read ? strings : null;
   };
   let shared: StringTable | PagedStrings | null = null;
@@ -406,10 +419,12 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   const formats = stylesReader();
   let dateStyle: XlsxSupport["dateStyle"] = () => false;
   if (overStructural(file, stylesPart) !== null)
-    opening.push(unread("part-unreadable", true, { part: stylesPart, detail: "over-limit" }));
+    opening.push(unread("part-unreadable", true, { part: stylesPart, detail: "over-limit", apart: false }));
   else if (hasPart(file, stylesPart)) {
-    const read = await scanSide(file, stylesPart, lenient(formats.reader), opening);
+    const notes: Unread[] = [];
+    const read = await scanSide(file, stylesPart, lenient(formats.reader), notes);
     if (typeof read !== "boolean") return read;
+    opening.push(...notes.map(restedOn));
     if (read) dateStyle = formats.dateStyle;
   }
   const support: XlsxSupport = { shared, dateStyle, date1904: book.date1904 };
@@ -935,7 +950,7 @@ async function tablesOf(
     );
     if (typeof read !== "boolean") return read;
   }
-  notes.push(...ofNoText(lost));
+  notes.push(...ofNoText(lost, ["named"]));
   return { tables };
 }
 

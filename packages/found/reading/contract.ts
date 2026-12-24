@@ -109,6 +109,10 @@ export type PageUnread =
   | "undecoded"
   /** The page could not be reached in the file. */
   | "page-unreadable"
+  /** The file itself was not given as often as it was asked for (`StepFailed`), which says nothing of the page: a later
+   *  try may read it. */
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  | "file-unavailable"
   /** The PDF worker reached it and could not read it: alone, without its pictures, it is more than the worker holds at
    *  once. No other reader gave text of it. */
   // canon:pwc60v — A Worker has a 128 MB memory ceiling
@@ -380,12 +384,14 @@ export const nextStep: (state: ReadingState) => ReadingStep = nextStepImpl;
 // ---- the answers ----
 
 /** A step that could not be done: the code its reader, worker or the caller gave, and whether trying again may succeed.
- *  `ended` says the platform ended the program that did it. */
+ *  `ended` says the platform ended the program that did it. `unavailable` is there, and true, where what keeps the file
+ *  did not give it: pages it was asked for then stay owed, being at no fault themselves. */
 export interface StepFailed {
   readonly ok: false;
   readonly code: string;
   readonly again: boolean;
   readonly ended: boolean;
+  readonly unavailable?: true;
 }
 
 /** The first piece of a document, or a later one. `head` and the first piece of the structure come with the first,

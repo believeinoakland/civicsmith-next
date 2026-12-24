@@ -234,6 +234,17 @@ test("one page alone unread, by its reader's own failure or by a range that give
   assert.deepEqual(broken.finished.counters, { written: 2, skipped: 1, owed: 0, failed: 0 });
   assert.equal(heldRecords(broken.pieces)[2]?.unread, "page-unreadable");
   assert.equal(heldRecords(broken.pieces)[2]?.refusal, "lost");
+  // The file that was not given says nothing of the page, which a later reading may read.
+  const { finished, pieces } = await drive(told(), {
+    ...pdf(pages),
+    pages: (step) =>
+      step.from + step.count > 2
+        ? { ok: false, code: "no_storage", again: false, ended: false, unavailable: true }
+        : { ok: true, range: rangeOf(pages, step) },
+  });
+  assert.deepEqual(finished.owed, [{ page: 2, why: "file-unavailable" }]);
+  assert.deepEqual(finished.counters, { written: 2, skipped: 0, owed: 1, failed: 0 });
+  assert.equal(heldRecords(pieces)[2]?.refusal, "no_storage");
   const unreadable = await drive(told(), {
     ...pdf(pages),
     pages: (step) =>

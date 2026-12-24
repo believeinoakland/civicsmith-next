@@ -79,7 +79,7 @@ export type Manifest = { readonly files: ReadonlyMap<string, boolean>; readonly 
 export async function readManifest(file: OfficeFile, gathered: Gathered): Promise<Manifest | DocumentRefusal> {
   const lost = (detail: Unread["detail"]): Manifest => ({
     files: new Map(),
-    unread: [unread("links-unread", false, { part: odfManifestPart, detail })],
+    unread: [unread("links-unread", false, { part: odfManifestPart, detail, misses: ["active"] })],
   });
   if (structuralOver(file, odfManifestPart)) return lost("over-limit");
   const files = new Map<string, boolean>();
@@ -111,7 +111,7 @@ export async function readManifest(file: OfficeFile, gathered: Gathered): Promis
     into,
   );
   if (typeof read !== "boolean") return read;
-  return read && found ? { files, unread: ofNoText(into) } : lost(into[0]?.detail ?? null);
+  return read && found ? { files, unread: ofNoText(into, ["active"]) } : lost(into[0]?.detail ?? null);
 }
 
 /** The refusal of a part the manifest lists as encrypted, or null: its bytes are never read as text. */
@@ -193,7 +193,7 @@ export async function readMeta(
   );
   if (typeof read !== "boolean") return read;
   if (!read) return lost(into[0]?.detail ?? null, into[0]?.code);
-  return found ? { properties: stated, unread: ofNoText(into), acts } : lost(null, "part-malformed");
+  return found ? { properties: stated, unread: ofNoText(into, []), acts } : lost(null, "part-malformed");
 }
 
 // ---- what is embedded ----

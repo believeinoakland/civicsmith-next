@@ -741,6 +741,9 @@ export type UnreadCode =
   /** Cells whose text is undetermined; `count` is how many, and `detail` why the first is. */
   | "cells-undetermined";
 
+/** A kind of thing a document may hold beside its text, by the name of its list in `DocumentStructure`. */
+export type ListKind = Exclude<keyof StructureLists, "unread">;
+
 /**
  * One thing not read, or not told, stated and never left out silently: why, the container part it is in and the place
  * it is at, each where known, the underlying code where there is one, and a count where one is meant.
@@ -759,12 +762,23 @@ export type UnreadCode =
  * limit, which may have opened words; of what the relationships of a part named, where they could not be read
  * (`links-unread`), for notes and charts are named there as links are; and of the damaged tables a `doc` tells its
  * characters by. `at`, else `part`, says where, and with neither it may be anywhere in the document.
+ *
+ * `apart` says of words that may be missing that all the text given stands without them: what was not read is a part, an
+ * object, a note or a slide of its own, and no unit is of it or was read by it. It is `false` where any unit of the part
+ * may lack words or have them otherwise than as written, as for the strings and the styles of a workbook's cells, the
+ * tables a `doc` tells its characters by, or what the drop-down of an older form shows; and wherever `textLost` is.
+ * `misses` names what else may be missing for it, of the lists of `DocumentStructure`: none, where only words or the
+ * properties are; `links` alone, where the rest was read as text; all, of a part nobody opened, or that was lost, whether
+ * or not it holds text. Its reader says both, and nobody judges either by the code.
  */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 export type Unread = {
   readonly code: UnreadCode;
   readonly textLost: boolean;
+  readonly apart: boolean;
+  // canon:2j973e — A container's extents have three states, and are never zero
+  readonly misses: readonly ListKind[];
   readonly part: string | null;
   readonly at: Extent | null;
   readonly detail: PartDetail | CellUndeterminedCode | null;

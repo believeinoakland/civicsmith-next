@@ -387,7 +387,7 @@ test("a directory known in part, and names that cannot be read whole, are stated
   assert.deepEqual((await whole(old, "xls")).unread, [
     unreadOf("part-partly-decoded", { part: "Book", count: 1 }),
     unreadOf("part-partly-decoded", { textLost: false, part: "Book", count: 1 }),
-    unreadOf("part-malformed", { textLost: false, part: "Book", count: 1 }),
+    unreadOf("part-malformed", { textLost: false, part: "Book", count: 1, misses: ["links"] }),
     unreadOf("part-partly-decoded", { textLost: false, part: "Book/S\uFFFD", count: 1 }),
   ]);
 });
@@ -520,7 +520,9 @@ test("each hyperlink is in its partition from its own cells, and names and table
     { name: "area", place: rangeAt("B b", "A1:B4") },
     { name: "Costs", place: rangeAt("B b", "A2:B5") },
   ]);
-  assert.deepEqual(unread, [unreadOf("part-malformed", { textLost: false, part: "Workbook/A", count: 1 })]);
+  assert.deepEqual(unread, [
+    unreadOf("part-malformed", { textLost: false, part: "Workbook/A", count: 1, misses: ["links"] }),
+  ]);
   // The envelope has no place to say that a link is missing from it.
   assert.deepEqual(await C.readWorkbook(bytes), {
     ok: false,

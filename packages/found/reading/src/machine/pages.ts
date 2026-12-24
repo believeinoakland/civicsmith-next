@@ -271,7 +271,7 @@ function halved(
     };
   // The PDF worker is a program apart, which a later try may find well; this program would fail again.
   const failed: PageUnread = encrypted ? "worker-failed" : "page-unreadable";
-  const unread = answer.ended ? "reader-ended" : failed;
+  const unread = answer.unavailable ? "file-unavailable" : answer.ended ? "reader-ended" : failed;
   if (encrypted ? reading.n === 0 : reading.pageCount === null)
     return at.from > 0 || reading.pageCount === 1
       ? refusedWhole(reading, failedWhy(answer))

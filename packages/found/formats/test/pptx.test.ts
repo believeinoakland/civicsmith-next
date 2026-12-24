@@ -20,6 +20,7 @@ import {
   shape,
   tree,
 } from "./support/pptx.ts";
+import { statedOf as unread } from "./support/unread.ts";
 import { enc, type Member, rels } from "./support/zip.ts";
 
 const sha = (s: string): string => createHash("sha256").update(s).digest("hex");
@@ -47,15 +48,6 @@ async function structureOf(deck: DeckSpec | Uint8Array): Promise<C.DocumentStruc
   assert.ok(structure.ok, JSON.stringify(structure));
   return structure;
 }
-const unread = (code: C.UnreadCode, more: Partial<C.Unread> = {}): C.Unread => ({
-  code,
-  textLost: true,
-  part: null,
-  at: null,
-  detail: null,
-  count: null,
-  ...more,
-});
 /** Each unit as its kind, its place's element or slide, and its text. */
 const brief = (piece: C.UnitsPiece): string[] =>
   piece.units.map((u) => {
@@ -262,7 +254,8 @@ test("a slot of the order whose slide cannot be found still counts, is stated, a
     unread("part-malformed", { part: main, at: slide(2) }),
     unread("part-unreadable", { part: "ppt/slides/lost.xml", at: slide(3), detail: "part-absent" }),
     unread("part-malformed", { part: main, at: slide(4) }),
-    unread("part-malformed", { textLost: false, part: main, at: slide(5) }),
+    // One listed twice was given the first time, so nothing is missing for it.
+    unread("part-malformed", { textLost: false, part: main, at: slide(5), misses: [] }),
     unread("part-malformed", { part: main, at: slide(7) }),
   ]);
   // What the deck's whole order leaves out, the deck does not show.
@@ -353,9 +346,9 @@ test("where the deck's order cannot be read, its slides are read with no number,
     assert.deepEqual(
       piece.unread.slice(0, -1),
       what === "an entry over the tag limit"
-        ? [unread("tag-over-limit", { textLost: false, part: main, count: 1 })]
+        ? [unread("tag-over-limit", { textLost: false, part: main, count: 1, misses: ["envelope"] })]
         : what === "a list never closed"
-          ? [unread("markup-unterminated", { textLost: false, part: main })]
+          ? [unread("markup-unterminated", { textLost: false, part: main, misses: ["envelope"] })]
           : [],
       what,
     );
@@ -495,7 +488,10 @@ test("comments are read in both forms PowerPoint writes, a reply after what it a
   const { envelope, unread: lacks } = await structureOf(deck);
   // The second author is in no list, so who that is cannot be told.
   assert.deepEqual(lacks, [
-    unread("part-malformed", { textLost: false, part: "ppt/comments/modernComment_1.xml", at: slide(2), count: 1 }),
+    unread("part-malformed", {
+      ...{ textLost: false, misses: [] },
+      ...{ part: "ppt/comments/modernComment_1.xml", at: slide(2), count: 1 },
+    }),
   ]);
   const place = (p: string, n: number, ref: string, at: number): unknown => ({
     kind: "envelope",

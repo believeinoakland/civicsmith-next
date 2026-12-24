@@ -70,7 +70,8 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   );
   const { copied, lost: linksLost } = book.links.outside;
   if (copied > 0) opening.push(unread("part-not-opened", true, { part: book.part, count: copied }));
-  if (linksLost > 0) opening.push(unread("part-malformed", false, { part: book.part, count: linksLost }));
+  if (linksLost > 0)
+    opening.push(unread("part-malformed", false, { part: book.part, count: linksLost, misses: ["links"] }));
 
   // A sheet is counted once and walked for each window of its text.
   const surveys = new Map<XlsSheet, Survey>();
@@ -452,6 +453,6 @@ function unreadBeside(beside: Beside, name: string, part: string): Unread[] {
   if (beside.aroundPictured > 0) notes.push(unread("picture-unread", true, { part, count: beside.aroundPictured }));
   if (beside.broken > 0) notes.push(unread("part-malformed", true, { part, count: beside.broken }));
   const links = beside.linksLost + lost;
-  if (links > 0) notes.push(unread("part-malformed", false, { part, count: links }));
+  if (links > 0) notes.push(unread("part-malformed", false, { part, count: links, misses: ["links"] }));
   return notes;
 }

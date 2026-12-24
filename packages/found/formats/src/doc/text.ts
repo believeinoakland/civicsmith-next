@@ -349,7 +349,7 @@ export class DocText {
    * which is stated. */
   async chosen(at: number | null): Promise<string> {
     if (this.fib.old) {
-      this.streams.state(unread("part-not-opened", true, { part: MAIN_STREAM }));
+      this.streams.state(unread("part-not-opened", true, { part: MAIN_STREAM, apart: false }));
       return "";
     }
     const data = this.streams.ole.find(DATA_STREAM);

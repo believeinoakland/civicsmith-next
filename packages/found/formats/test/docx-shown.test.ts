@@ -7,6 +7,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { DOCX_MAIN, opc } from "./support/files.ts";
 import { chart, chartEx, diagram } from "./support/graphics.ts";
+import { statedOf } from "./support/unread.ts";
 import { type Member, REL, rels } from "./support/zip.ts";
 
 const W =
@@ -152,8 +153,9 @@ test("a number that cannot be told is stated and never guessed, and a bullet is 
     piece.units.map((u) => u.lead),
     ["", "", "Note", "", "001"],
   );
-  const stated = { part: "word/document.xml", at: null, detail: null } as const;
-  assert.deepEqual(piece.unread, [{ code: "list-numbers-unread", textLost: false, ...stated, count: 2 }]);
+  assert.deepEqual(piece.unread, [
+    statedOf("list-numbers-unread", { textLost: false, part: "word/document.xml", count: 2 }),
+  ]);
   // A list whose part is damaged, and one the package does not hold.
   for (const broken of ["<w:abstractNum", undefined]) {
     const { units, unread } = await read(docx(p(list(1), r("a")), { ...(broken ? { numbering: broken } : {}) }));
