@@ -1,0 +1,267 @@
+import assert from "node:assert/strict";
+import { approveRedaction, beginUpload, putUploadPart, redactDocument } from "@civicsmith/intake-capture";
+import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { markPhoto } from "@civicsmith/slice-content";
+import { type EntryCapture, readDocketEntry } from "@civicsmith/slice-publication";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { MINUTE, TIPS, type World } from "@civicsmith/world";
+import { placed, published } from "@civicsmith/world/editions";
+import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { archived } from "@civicsmith/world/intake-fetch";
+import { paragraph } from "@civicsmith/world/slice-content";
+import {
+  type DeletionAsked,
+  type EntryAsked,
+  type ListingAsked,
+  type OrderAsked,
+  prepareEntry,
+} from "../../contract.ts";
+import { PHOTO, takes } from "./photo.ts";
+import { aCase, files, prepares, response } from "./signing.ts";
+import { world } from "./world.ts";
+
+const capturedIn = (text: string): EntryCapture => JSON.parse(text).body.captured;
+const refused = (w: World, asked: EntryAsked, by = "ann") => w.refused(by, prepareEntry, asked);
+type Disclosing = Extract<ListingAsked, { place: "disclosure" }>;
+const disclosure = (of: string, document: Disclosing["document"], over: Partial<Disclosing> = {}): Disclosing => ({
+  place: "disclosure",
+  case: of,
+  edition: 1,
+  says: "A second lease came to light.",
+  drafted: null,
+  document,
+  answers: null,
+  ...over,
+});
+const orderOn = (of: string, document: string, over: Partial<OrderAsked> = {}): OrderAsked => ({
+  place: "court_order",
+  case: of,
+  editions: 1,
+  document,
+  origin: "The county court",
+  carries: false,
+  printed: null,
+  order: { effect: "seal", parts: [{ part: "field", edition: 1, at: "title" }] },
+  says: "A court ordered part of it sealed.",
+  drafted: null,
+  filing: null,
+  ...over,
+});
+const naming = (...materials: Sha256Hex[]) =>
+  ({ effect: "seal", parts: materials.map((material) => ({ part: "material", material })) }) as never;
+
+export const Cases = casesObject({
+  // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
+  // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+  "a response is prepared for an owner alone, whole and with no member named, and says that its sender isn't known":
+    async (s, env) => {
+      const w = world(s, env);
+      const one = await aCase(w);
+      const letter = await bring(w, "We disagree.\n");
+      const filing = await files(w, response(one.case), letter.document);
+      const asked = { place: "filing", filing } as const;
+      assert.equal(await refused(w, asked, "bo"), "not_an_owner");
+      const { text, told, sha256: digest } = await prepares(w, asked);
+      assert.deepEqual([(await prepares(w, asked)).text, sha256(text)], [text, digest]);
+      const entry = readDocketEntry(text);
+      assert.ok(entry.ok && entry.value.body.kind === "response");
+      const { sha256: stated, carried, sealed } = entry.value.body.captured;
+      assert.deepEqual([entry.value.date, stated, carried, sealed], ["2026-12-22", sha256(letter.bytes), true, false]);
+      assert.doesNotMatch(text, /\b(ann|bo|cy|dee)\b/i);
+      for (const kept of [filing, letter.document, one.about.project]) assert.ok(!text.includes(kept));
+      assert.deepEqual(told.copy, { signedIn: false, supplied: true, cleaned: null, printed: null });
+      assert.deepEqual([told.final, told.senderUntold, told.stamps], [false, true, []]);
+    },
+
+  // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  "what tells of a private person or a home is prepared as a receipt alone, and a document of the team's own only once looked at":
+    async (s, env) => {
+      const w = world(s, env);
+      const one = await aCase(w);
+      const letter = await bring(w, "Jo of the third floor saw it all.\n");
+      const reason = "It names somebody in no public role.";
+      for (const over of [{ namesPrivatePerson: true }, { homeDetails: "not_to_show" }] as const) {
+        const from = { who: "other", name: `Sender ${Object.keys(over)[0]}` };
+        const filing = await files(w, response(one.case, { ...over, from }), letter.document);
+        assert.equal(await refused(w, { place: "filing", filing }), "filing_barred");
+        const { text } = await prepares(w, { place: "receipt", filing, reason });
+        assert.doesNotMatch(text, /sha256|A letter to the team/);
+      }
+      const unasked = await files(w, response(one.case, { homeDetails: "own_unasked" }), letter.document);
+      assert.equal(await refused(w, { place: "filing", filing: unasked }), "filing_barred");
+      assert.equal(await refused(w, { place: "receipt", filing: unasked, reason }), "receipt_not_fitting");
+
+      const page = await capture(w, "https://example.org/lease", "A second lease.\n");
+      const its = (printed: unknown) => ({ document: page.document, origin: null, printed }) as Disclosing["document"];
+      for (const printed of [null, { is: "to_cover" }, { is: "covered" }])
+        assert.equal(await refused(w, disclosure(one.case, its(printed))), "document_barred");
+      const left = { is: "left_visible", reason: " It is the harm itself. " };
+      assert.equal(await refused(w, disclosure(one.case, its({ ...left, reason: " " }))), "text_malformed");
+      const says = "It was signed at 12 Harbor Street.";
+      const { told } = await prepares(w, disclosure(one.case, its(left), { says }));
+      assert.deepEqual(told.copy?.printed, { is: "left_visible", reason: "It is the harm itself." });
+      assert.deepEqual(told.contacts, {
+        found: [{ is: "street_address", in: "says", words: "12 Harbor Street." }],
+        readsStreets: true,
+      });
+    },
+
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  "a photo goes as the copy in which areas are covered, its own fingerprint sealed, and the owner is told where the original shows":
+    async (s, env) => {
+      const w = world(s, env);
+      const one = await aCase(w);
+      const { document } = await takes(w, PHOTO, "photo.png");
+      const its = { document, origin: "The counter", printed: { is: "covered" } } as const;
+      assert.equal(await refused(w, disclosure(one.case, its)), "document_barred");
+      await w.done("bo", markPhoto, { document, areas: [{ box: [0, 0, 8, 8], shows: "person", reason: null }] });
+      await w.pass(MINUTE);
+      const { text, told } = await prepares(w, disclosure(one.case, its));
+      const { sealed, copy, carried } = capturedIn(text);
+      assert.ok(copy?.as === "photo_copy" && copy.covered && sealed && carried);
+      assert.ok(!text.includes(sha256(PHOTO)));
+      assert.deepEqual([told.copy?.cleaned, told.copy?.supplied, told.pointsToOriginal], ["photo_copy", false, false]);
+      const linked = await prepares(w, disclosure(one.case, { ...its, origin: "https://example.org/photo" }));
+      assert.equal(linked.told.pointsToOriginal, true);
+    },
+
+  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  "an order is prepared whatever stands against its copy, which it then says nothing of but a sealed fingerprint":
+    async (s, env) => {
+      const w = world(s, env);
+      const one = await aCase(w);
+      const ref = { case: one.case, edition: 1 };
+      const paper = await bring(w, "It is ordered that the title be sealed.\n");
+      await limit(w, paper.document, [TIPS]);
+      const order = orderOn(one.case, paper.document);
+      const code = (over: Partial<OrderAsked>) => refused(w, { ...order, ...over });
+      assert.equal(await code({ carries: true, printed: { is: "none" } }), "document_barred");
+      assert.equal(await code({ origin: null }), "text_malformed");
+      assert.equal(await code({ says: "The harbor lease" }), "words_under_order");
+      assert.equal(await code({ order: { effect: "seal", parts: [{ part: "entry", entry: 9 }] } }), "order_unmatched");
+      const { text, told } = await prepares(w, order);
+      const { sealed, carried, archived: at } = capturedIn(text);
+      assert.deepEqual([sealed, carried, at], [true, false, null]);
+      // What the copy holds could be tried against its plain digest.
+      assert.ok(!text.includes(sha256(paper.bytes)));
+      assert.deepEqual([told.final, told.reaches, told.copy, told.pointsToOriginal], [true, [ref], null, false]);
+
+      const address = "https://example.org/order";
+      const page = await capture(w, address, "The seal is ordered.\n");
+      const held = await archived(w, address, page.bytes);
+      const open = orderOn(one.case, page.document, { origin: null });
+      const without = await prepares(w, open);
+      assert.deepEqual([without.text.includes(held), capturedIn(without.text).origin], [false, address]);
+      assert.equal(without.told.pointsToOriginal, true);
+      const whole = await prepares(w, { ...open, carries: true, printed: { is: "none" } });
+      assert.deepEqual([capturedIn(whole.text).sha256, capturedIn(whole.text).archived], [sha256(page.bytes), held]);
+    },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "an owner is told of each edition an order reaches and of a redacted copy it doesn't, and what it names isn't brought again":
+    async (s, env) => {
+      const w = world(s, env);
+      const [one, two] = [await aCase(w), await aCase(w)];
+      const { document, bytes } = one.paper;
+      const redacted = new TextEncoder().encode("The Board approved the ------\n");
+      const { upload } = await w.done("ann", beginUpload, {
+        sha256: sha256(redacted),
+        bytes: redacted.length,
+        name: "copy.txt",
+        mediaType: null,
+        arrival: { came: "given", from: "a clerk at the counter", where: null },
+        evidence: "document",
+        letter: "B",
+        weighing: { classification: "fact", criticality: "supporting" },
+        purpose: { question: null, project: null },
+        limitedTo: null,
+      });
+      await w.done("ann", putUploadPart, { upload, index: 0, bytes: redacted });
+      const { redaction } = await w.done("ann", redactDocument, {
+        document,
+        removals: [{ place: { at: "extent", extent: paragraph(0) }, class: "other", reason: "It names a tenant." }],
+        copy: { made: "by_member", upload },
+      });
+      await w.settle();
+      const { approved } = await w.done("ann", approveRedaction, {
+        redaction,
+        copyTo: "team",
+        reason: "It may be read.",
+      });
+      const paper = await bring(w, "It is ordered.\n");
+      const order = orderOn(one.case, paper.document, { order: naming(sha256(bytes)) });
+      const { told } = await prepares(w, order);
+      assert.deepEqual(told.copiesApart, [{ of: document, copy: approved?.document }]);
+      // Both cases rest on the one paper.
+      assert.deepEqual(new Set(told.reaches.map((at) => at.case)), new Set([one.case, two.case]));
+      assert.deepEqual((await prepares(w, orderOn(one.case, paper.document))).told.copiesApart, []);
+
+      await placed(w, one, JSON.parse((await prepares(w, order)).text).body, "ann", { brings: paper.document });
+      const filing = await files(w, response(two.case), document, "not_told");
+      assert.equal(await refused(w, { place: "filing", filing }), "material_under_order");
+      // A later order that is itself what the first one named is complied with all the same, without its copy.
+      await prepares(w, orderOn(two.case, document));
+    },
+
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  "a deletion rests on an order that requires it or a file that is carried, and what was unlawful isn't brought again":
+    async (s, env) => {
+      const w = world(s, env);
+      const [one, two] = [await aCase(w), await aCase(w)];
+      const deletes = (ground: unknown, over: object = {}) =>
+        ({
+          place: "deletion",
+          case: one.case,
+          what: { edition: 1 },
+          ground,
+          reason: "It may not be held.",
+          ...over,
+        }) as DeletionAsked;
+      const file = sha256(one.paper.bytes);
+      assert.equal(await refused(w, deletes({ unlawful: [sha256("another")] })), "nothing_carried");
+      const paper = await bring(w, "It is ordered.\n");
+      const seals = JSON.parse((await prepares(w, orderOn(one.case, paper.document))).text).body;
+      await placed(w, one, seals, "ann", { brings: paper.document });
+      const byOrder = { courtOrder: { case: one.case, entry: 1 } };
+      assert.equal(await refused(w, deletes(byOrder)), "order_not_fitting");
+      assert.equal(await refused(w, deletes(byOrder, { what: { copyOf: 1 } })), "nothing_carried");
+
+      const { text, told } = await prepares(w, deletes({ unlawful: [file] }));
+      assert.deepEqual([text.includes(file), told.final], [false, true]);
+      await placed(w, one, JSON.parse(text).body, "ann", { unlawful: [file] });
+      assert.equal(await refused(w, deletes({ unlawful: [file] })), "already_deleted");
+      const filing = await files(w, response(two.case), one.paper.document, "not_told");
+      assert.equal(await refused(w, { place: "filing", filing }), "material_unlawful");
+    },
+
+  "a newer edition is quoted once, a grant ends once, and a counsel matter lists nothing more": async (s, env) => {
+    const w = world(s, env);
+    const one = await aCase(w);
+    await published(w, one.about, { of: one.case });
+    const places = async (asked: EntryAsked) => placed(w, one, JSON.parse((await prepares(w, asked)).text).body, "ann");
+    const newer = { place: "new_edition", case: one.case, newer: 2 } as const;
+    const { text } = await prepares(w, newer);
+    assert.deepEqual(JSON.parse(text).body.whatChanged, ["We added a paper."]);
+    await places(newer);
+    assert.equal(await refused(w, newer), "nothing_owed");
+
+    const reason = "They speak for the tenants.";
+    const granted = { place: "standing_granted", case: one.case, edition: 1, holder: "The Tenants", reason } as const;
+    assert.equal((await prepares(w, granted)).told.final, true);
+    await places(granted);
+    const ends = { place: "standing_withdrawn", case: one.case, grant: 2, reason: "They disbanded." } as const;
+    assert.equal(await refused(w, { ...ends, grant: 1 }), "entry_unknown");
+    await places(ends);
+    assert.equal(await refused(w, ends), "entry_unknown");
+
+    // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
+    const project = w.here.projects.get(TIPS) ?? assert.fail("the project is there");
+    project.counsel = true;
+    assert.equal(await refused(w, granted), "counsel_matter");
+    await prepares(w, { place: "take_back", case: one.case, entry: 1, reason: "It says too much." });
+    await places({ place: "withdrawal", case: one.case, editions: { through: 2 }, reason: "We misread them." });
+    const again = { place: "withdrawal", case: one.case, editions: 1, reason: "We misread them." } as const;
+    assert.equal(await refused(w, again), "already_withdrawn");
+  },
+});

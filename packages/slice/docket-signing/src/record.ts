@@ -1,0 +1,126 @@
+// What the published record answers of a case and its docket. It applies no sight: what is published is anybody's.
+import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { sql } from "@civicsmith/kernel-store";
+import {
+  docketEntryAt,
+  docketOf,
+  type EditionRef,
+  type EntryCapture,
+  editionsOf,
+  type PublishedCase,
+  type PublishedEntry,
+  type PublishedPage,
+  type PublishedPosition,
+  publishedCases,
+  publishedEdition,
+} from "@civicsmith/slice-publication";
+import { maybe, type State } from "./state.ts";
+import { PLACED } from "./tables.ts";
+import { isObject, must } from "./values.ts";
+
+export type Edition = ReturnType<typeof editionsOf>[number];
+/** A published case: its project, and every edition of it, oldest first, however it stands. */
+export type CaseHeld = {
+  readonly case: Id<"CASE">;
+  readonly project: Id<string>;
+  readonly editions: readonly Edition[];
+  readonly newest: Edition;
+};
+
+/** A published case by the id a caller named, or `null` for `case_unknown`. */
+export function caseOf(state: State, asked: string): CaseHeld | null {
+  const of = asked as Id<"CASE">;
+  const editions = editionsOf(state.given.publication, of);
+  const newest = editions.at(-1);
+  if (newest === undefined) return null;
+  return { case: of, project: editionAt(state, { case: of, edition: newest.edition }).project, editions, newest };
+}
+/** Every published case. */
+export function* casesOf(state: State): Generator<PublishedCase> {
+  let after: PublishedPosition | null = null;
+  do {
+    const page: PublishedPage<PublishedCase> = publishedCases(state.given.publication, null, after, 200);
+    yield* page.items;
+    after = page.next;
+  } while (after !== null);
+}
+/** A published edition as anyone may see it. */
+export const editionAt = (state: State, ref: EditionRef) =>
+  must(publishedEdition(state.given.publication, ref), "a published edition");
+const isWithheldWhole = (state: State, ref: EditionRef): boolean => editionAt(state, ref).document.shown === "withheld";
+/** The case's newest standing edition, by the contract's own rule: an older one never takes its place. */
+export function newestStanding(state: State, of: CaseHeld): Edition | null {
+  const { edition, standing } = of.newest;
+  if (standing.withdrawn || standing.deletedBy !== null) return null;
+  return isWithheldWhole(state, { case: of.case, edition }) ? null : of.newest;
+}
+/** What an edition shows now: its facts, a `Withholding` in place of each that an order withholds; `null` where it shows
+ *  nothing. */
+export function shownFacts(state: State, ref: EditionRef): unknown {
+  const { document } = editionAt(state, ref);
+  if (document.shown === "whole") return document.document;
+  return document.shown === "in_part" ? document.facts : null;
+}
+export const isWithholding = (value: unknown): boolean =>
+  isObject(value) && ["part", "at", "effect", "by"].every((key) => Object.hasOwn(value, key));
+
+// ---- the public docket ----
+
+export function entryAt(state: State, of: Id<"CASE">, entry: number): PublishedEntry | null {
+  const found = docketEntryAt(state.given.publication, of, entry);
+  return found.ok ? found.value : null;
+}
+/** Every entry of a published case's docket, oldest first. */
+export function* entriesOf(state: State, of: Id<"CASE">): Generator<PublishedEntry> {
+  let after: PublishedPosition | null = null;
+  do {
+    const page: PublishedPage<PublishedEntry> = must(
+      docketOf(state.given.publication, of, after, 200),
+      "a page of a docket",
+    );
+    yield* page.items;
+    after = page.next;
+  } while (after !== null);
+}
+/** The digest of the file an entry carries, `null` where it carries none. */
+export const fileCarried = (captured: EntryCapture | null): Sha256Hex | null =>
+  captured?.carried === true ? (captured.copy?.copy ?? captured.sha256) : null;
+/** What this package keeps of what an entry names (`PLACED`), whatever an order withholds of the entry since. */
+export function referred(state: State, of: Id<"CASE">, entry: number): Readonly<Record<string, unknown>> {
+  const [row] = state.rows(sql`SELECT refers FROM ${PLACED} WHERE case_id = ${of} AND entry = ${entry}`);
+  return JSON.parse(maybe(row?.refers) ?? "{}");
+}
+/** The one edition an earlier entry concerns, or the newest of those. */
+export function editionOfEntry(state: State, of: Id<"CASE">, entry: number): number | null {
+  const held = entryAt(state, of, entry);
+  if (held === null) return null;
+  const its = ("entry" in held.says ? held.says.entry : referred(state, of, entry)).edition;
+  if (typeof its === "number") return its;
+  return isObject(its) && typeof its.through === "number" ? its.through : null;
+}
+/** Whether an entry has ended a grant of standing. */
+export function isEnded(state: State, of: Id<"CASE">, grant: number): boolean {
+  for (const { kind, says, entry } of entriesOf(state, of)) {
+    if (kind !== "standing_withdrawn") continue;
+    const body = "entry" in says ? says.entry.body : referred(state, of, entry);
+    if ("grant" in body && body.grant === grant) return true;
+  }
+  return false;
+}
+/** The later editions that the docket still has to quote, oldest first: each that has one before it, is neither deleted
+ *  nor withheld whole, and that no entry which stands quotes. */
+// canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
+export function editionsOwed(state: State, of: CaseHeld): readonly Edition[] {
+  const quoted = new Set<unknown>();
+  for (const { kind, says, entry, takenBack } of entriesOf(state, of.case)) {
+    if (kind !== "new_edition" || takenBack !== null) continue;
+    const body = "entry" in says ? says.entry.body : referred(state, of.case, entry);
+    if ("newer" in body) quoted.add(body.newer);
+  }
+  return of.editions
+    .slice(1)
+    .filter(
+      ({ edition, standing }) =>
+        !quoted.has(edition) && standing.deletedBy === null && !isWithheldWhole(state, { case: of.case, edition }),
+    );
+}

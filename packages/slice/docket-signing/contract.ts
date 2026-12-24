@@ -103,6 +103,15 @@ import type {
   TeamDiffers,
 } from "@civicsmith/slice-publication";
 import type { TimelineSource } from "@civicsmith/substrate-time";
+import {
+  DOCKET_SIGNING_PACKAGE as DOCKET_SIGNING_PACKAGEImpl,
+  docketOwes as docketOwesImpl,
+  prepareEntry as prepareEntryImpl,
+} from "./src/declare.ts";
+import { PLACING_ID as PLACING_IDImpl } from "./src/ids.ts";
+import { registerLateDisclosures as registerLateDisclosuresImpl } from "./src/owed.ts";
+import { DOCKET_SIGNING_READINGS as DOCKET_SIGNING_READINGSImpl } from "./src/readings.ts";
+import { startDocketSigning as startDocketSigningImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -113,16 +122,16 @@ import type { TimelineSource } from "@civicsmith/substrate-time";
 // canon:x5344y — Every package declares its scope, and the store hands out handles by scope
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
-export declare const DOCKET_SIGNING_PACKAGE: PackageDeclaration<MeaningScope>;
+export const DOCKET_SIGNING_PACKAGE: PackageDeclaration<MeaningScope> = DOCKET_SIGNING_PACKAGEImpl;
 /** What the package's rows name, for an export: documents and filings by their ids, cases and entries by theirs, and no
  *  file of its own. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const DOCKET_SIGNING_READINGS: OwnerReadings;
+export const DOCKET_SIGNING_READINGS: OwnerReadings = DOCKET_SIGNING_READINGSImpl;
 
 /** The id kind of a placing: prefix `DPLC`, opaque. It is never published. */
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:a7ncz0 — The id grammar
-export declare const PLACING_ID: IdKind<"DPLC">;
+export const PLACING_ID: IdKind<"DPLC"> = PLACING_IDImpl;
 /** A placing's id: one owner's act of signing an entry or a deletion. */
 export type PlacingId = Id<"DPLC">;
 
@@ -192,13 +201,13 @@ export type RegistrationRefused = "registration_refused";
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:sdgnch — Each consumer's wake and due are asked afresh at every firing, every arming and every start
-export declare const startDocketSigning: (
+export const startDocketSigning: (
   start: DocketSigningStart,
 ) => Outcome<
   DocketSigning,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startDocketSigningImpl;
 
 // ---- what the docket owes ----
 
@@ -221,10 +230,10 @@ export type LateDisclosuresRegistered = "late_disclosures_registered";
  *  (`slice/case-preparation`), and registers it; there is one. Until it is, `docketOwes` says that these were not
  *  looked for. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
-export declare const registerLateDisclosures: (
+export const registerLateDisclosures: (
   signing: DocketSigning,
   reader: LateDisclosures,
-) => Outcome<true, LateDisclosuresRegistered>;
+) => Outcome<true, LateDisclosuresRegistered> = registerLateDisclosuresImpl;
 
 /** One thing the first shelf owes, each until it is done:
  *  - `filing`: a filing the docket owes, with what keeps it from being placed, as `slice/docket`'s `filingsOwed` answers
@@ -271,12 +280,12 @@ export type Owed = { readonly case: Id<"CASE">; readonly since: Instant } & (
  *  Admitted to a member's session. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const docketOwes: Op<
+export const docketOwes: Op<
   { readonly case: string | null; readonly after: string | null; readonly limit: number },
   DocketPageOf<Owed> & { readonly untold: readonly ("contradictions" | "other_disclosures")[] },
   ArgumentsMalformed | NotASession | CaseUnknown | NotAnOwner | PositionMalformed,
   "look"
->;
+> = docketOwesImpl;
 
 // ---- an entry prepared ----
 
@@ -579,12 +588,12 @@ export type EntryPrepared = {
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
-export declare const prepareEntry: Op<
+export const prepareEntry: Op<
   EntryAsked,
   EntryPrepared,
   ArgumentsMalformed | NotASession | NotAnOwner | PrepareRefused,
   "look"
->;
+> = prepareEntryImpl;
 
 // ---- placing it in public ----
 

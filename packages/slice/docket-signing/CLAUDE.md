@@ -1,6 +1,6 @@
 # `slice/docket-signing`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: the contract comes first. Why each choice was made is in `docs/engineering/slices/contracts/docket.md`; why the package was divided from `slice/docket`, who holds which fact, and what of the old code carries over, in `docket-split.md` beside it.
+The contract is `contract.ts`; it is this package's only export. An item declared there and not bound to `src/` has no code yet. Why each choice was made is in `docs/engineering/slices/contracts/docket.md`; why the package was divided from `slice/docket`, who holds which fact, and what of the old code carries over, in `docket-split.md` beside it.
 
 ## Keys this package implements
 
@@ -28,6 +28,13 @@ Rules a change must keep.
 9. A docket entry is never deleted; the copy it carries may be, on the two grounds. Whoever may act on what still holds such material is told, whatever the owner who deleted could see.
 10. An item, for every kind alike, names only the projects, documents and filings its reader may see.
 11. The reason why a deleted document is let in again is kept before `slice/publication`'s `letInAgain` is called.
+
+## How it is built
+
+- `weighing.ts` is the only place that asks `slice/docket` what may be published, and passes its answer on. What was weighed holds for one call; what changed meanwhile is weighed again as an entry is prepared, and refused as `entry_differs` in the transaction that takes a signed one up (`Prepared`'s `again`).
+- An order that goes without its copy is weighed only for whether its captured address may be told, where its owner states none, and is refused for nothing else (`order.ts`).
+- `PLACED` keeps what an entry names, since an order may withhold the entry itself from the public docket afterwards. Whatever the public docket still says is read there (`record.ts`).
+- `copiesApart` is worked out in `order.ts`, for telling an owner alone: `slice/publication` doesn't say which documents an order it foresees names.
 
 ## Dependencies
 
