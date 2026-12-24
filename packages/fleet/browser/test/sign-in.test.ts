@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { after, beforeEach, test } from "node:test";
-import { Cdp } from "../container/cdp.mts";
+import { Cdp, type Fields } from "../container/cdp.mts";
 import {
   browserLimits,
   browserNotices,
@@ -456,15 +456,22 @@ test("what this browser can't give, and what it doesn't open, is said, and the s
 });
 
 test("going back from what was not opened leads to the page it was opened from, though the engine has not come to it yet", async (t) => {
-  net.sites.set(SITE, (_, response) =>
-    page(response, `<title>Ways</title><a href="https://stopped.records.test/">On</a>`),
+  net.sites.set(SITE, (_, response, { path }) =>
+    page(
+      response,
+      path === "/two" ? "<title>Two</title>" : `<title>Ways</title><a href="https://stopped.records.test/">On</a>`,
+    ),
   );
   // The engine is kept from entering in its history what was stopped, as it is for a moment each time.
   let letOn = (): void => {};
   const held = new Promise<void>((resolve) => (letOn = resolve));
+  let history = async (): Promise<Fields> => ({});
   const send = Cdp.prototype.send;
   t.mock.method(Cdp.prototype, "send", async function (this: Cdp, ...asked: Parameters<typeof send>) {
-    if (asked[0] === "Fetch.failRequest") await held;
+    if (asked[0] === "Fetch.failRequest") {
+      history = () => send.call(this, "Page.getNavigationHistory", {}, asked[2]);
+      await held;
+    }
     return send.apply(this, asked);
   });
   const { member } = await begun(browser, {
@@ -473,8 +480,18 @@ test("going back from what was not opened leads to the page it was opened from, 
   member.act({ act: "press", field: fieldOf(await member.page(), "button", "On") });
   assert.deepEqual(await member.see(({ shows }) => shows === "not-opened"), { shows: "not-opened", why: "stopped" });
   member.act({ act: "back" });
-  await member.page(({ title }) => title === "Ways");
+  const again = await member.page(({ title }) => title === "Ways");
   letOn();
+  // Once the engine has it in its history, a later page leads back to it, and from there on to the page before.
+  member.act({ act: "press", field: fieldOf(again, "button", "On") });
+  await member.see(({ shows }) => shows === "not-opened");
+  await until(async () => JSON.stringify((await history()).entries).includes("stopped"));
+  member.act({ act: "open-link", address: `${AT}/two` });
+  await member.page(({ title }) => title === "Two");
+  member.act({ act: "back" });
+  await member.see(({ shows }) => shows === "not-opened");
+  member.act({ act: "back" });
+  assert.equal((await member.page()).title, "Ways");
   member.act({ act: "leave" });
   await member.over();
 });
