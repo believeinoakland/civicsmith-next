@@ -900,7 +900,8 @@ export type CaptureUnknown = "capture_unknown";
 export type DetermineMalformed = "determine_malformed";
 
 /** A member determines the content authority of a captured document: authored, admitted only to the interface class,
- *  recorded with its author and the real instant. Answers the authority recorded. */
+ *  recorded with its author and the real instant. Answers the authority recorded. The latest governs, every earlier one
+ *  kept. Rung: reversible: the same act determines it again, or marks it undetermined. */
 // canon:z9awmb — Authority is assigned at capture where it can be; otherwise marked for a person to determine
 // canon:svqks2 — Content authority is determined or undetermined, with a dated basis
 export const determineAuthority: Op<

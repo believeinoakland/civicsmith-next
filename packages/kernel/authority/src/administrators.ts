@@ -173,7 +173,9 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
         exec(tx, sql`UPDATE ${MEMBERS} SET administrator = 0 WHERE member = ${member}`);
         closeVotes(tx, member);
         const deciders = votes.map((vote) => String(vote.voter)).sort();
-        recordEvent(auth, tx, member, "administrator_removed", voter, String(votes[0]?.reason ?? reason), deciders);
+        // A reason expunged since its vote is kept empty.
+        const first = votes[0] === undefined ? reason : String(votes[0].reason) || null;
+        recordEvent(auth, tx, member, "administrator_removed", voter, first, deciders);
         return accept({ votes: votes.length, needed, removed: true });
       });
     }) ??

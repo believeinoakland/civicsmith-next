@@ -965,6 +965,10 @@ export const WARNED_ACTS = {
     "Share counts with Civicsmith",
     "Numbers of how the assistant was used leave your team's Civicsmith, never what was asked or answered.",
   ],
+  expunge_words: [
+    "Remove these words for good",
+    "They are destroyed wherever your team's Civicsmith holds them. What was done, by whom and when, stays. This can never be undone.",
+  ],
   expunge_from_case_draft: [
     "Remove these words for good",
     "They are destroyed everywhere they stand, with their history. This can never be undone.",

@@ -7,6 +7,11 @@
 // session makes it (`kernel/ops`' `asksPassword`), and is told to every administrator by an item of `ACCESS_ITEMS`. The
 // operator's class has no password, and its invitation is told all the same. Administrators' additions, removals and
 // stepping down ask for the password too, and are told by no item: an addition is endorsed by every administrator.
+//
+// Rule: words beside an act. What a member writes beside an act (a reason, a comment, a stake) is kept with it, and may
+// be expunged by `expungeWords`, which leaves the act, who did it and when. Beside the words an answer gives `words`: their
+// name while they are held, by which they are expunged; `"expunged"` once they were, and the words then read `null`; and
+// `null` where the entry was written with none.
 
 import type { Branded, Id, IdKind, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type {
@@ -31,7 +36,11 @@ import type {
   Actor,
   Clock,
   Exposure,
+  ExpungeGround,
+  GroundIncomplete,
   HeadScope,
+  HoldInPlace,
+  HoldUnknown,
   OwnerReadings,
   PackageDeclaration,
   PackageName,
@@ -39,6 +48,7 @@ import type {
   Randomness,
 } from "@civicsmith/kernel-store";
 import { ACCESS_ITEMS as ACCESS_ITEMSImpl, registerAccessItems as registerAccessItemsImpl } from "./src/access.ts";
+import { authorityWordsExpungedUnderHold as authorityWordsExpungedUnderHoldImpl } from "./src/expunge.ts";
 import {
   agreeOwner as agreeOwnerImpl,
   answerRequest as answerRequestImpl,
@@ -56,6 +66,7 @@ import {
   directory as directoryImpl,
   endorseAdministrator as endorseAdministratorImpl,
   enroll as enrollImpl,
+  expungeWords as expungeWordsImpl,
   forkProject as forkProjectImpl,
   invitations as invitationsImpl,
   inviteMember as inviteMemberImpl,
@@ -123,6 +134,7 @@ import {
 import {
   contributeReader as contributeReaderImpl,
   installClaim as installClaimImpl,
+  registerDemandKinds as registerDemandKindsImpl,
   registerKeepAway as registerKeepAwayImpl,
   registerMemberSecrets as registerMemberSecretsImpl,
   startAuthority as startAuthorityImpl,
@@ -186,6 +198,13 @@ export type HandleReserved = "handle_reserved";
 // canon:n94zrj — As a handle is typed, the field says whether it can be used, and never who holds one
 // canon:7xvwe8 — The id admin is reserved for the founder
 export const parseHandle: (value: unknown) => Outcome<Actor, HandleMalformed | HandleReserved> = parseHandleImpl;
+
+/** The name of what a member wrote beside an act (rule: words beside an act). It is opaque, and stands only with the
+ *  project it was answered of. */
+export type WordsId = Branded<string, "WordsId">;
+/** The words were expunged. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type WordsExpunged = "expunged";
 
 // ---- capabilities, positions and sight settings ----
 
@@ -398,6 +417,22 @@ export type ContributeReader = (ctx: CallContext) => boolean;
  *  start. */
 // canon:16bxxq — Capabilities gate a session, not a credential
 export const contributeReader: (root: AuthorityRoot) => ContributeReader = contributeReaderImpl;
+
+/** Whether an active profile of the team's lists a lawful demand of a kind, as they stand at the moment asked; one the
+ *  profiles differ on is listed. */
+// canon:sqnf2v — No jurisdiction in the product's code
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindReader = (kind: string) => boolean;
+
+/** A reader of the kinds of lawful demand is already registered. */
+export type DemandKindsRegistered = "demand_kinds_registered";
+
+/** Takes authority's hold and the reader of the kinds of lawful demand, given by the composition root; or refuses a
+ *  second. Until it is registered no kind is listed, and `expungeWords` refuses that ground. */
+export const registerDemandKinds: (
+  root: AuthorityRoot,
+  reader: DemandKindReader,
+) => Outcome<true, DemandKindsRegistered> = registerDemandKindsImpl;
 
 // ---- readers for other packages ----
 
@@ -1053,7 +1088,8 @@ export type ExpertiseAbsent = "expertise_absent";
 /** The administrator already confirmed it, and has not withdrawn. */
 export type ExpertiseConfirmed = "expertise_confirmed";
 
-/** Takes an expertise label and declares it as the caller's own. Admitted to a member's session. */
+/** Takes an expertise label and declares it as the caller's own. Admitted to a member's session.
+ *  No rung: the member's own setting, which says something of them alone and gates nothing. */
 // canon:3praea — A member writes the label, an administrator the confirmation
 export const declareExpertise: Op<
   { readonly label: ExpertiseLabel },
@@ -1063,7 +1099,7 @@ export const declareExpertise: Op<
 > = declareExpertiseImpl;
 
 /** Takes a member and one of their declared labels, and confirms it; confirmation gates nothing. Admitted to an
- *  administrator's session. */
+ *  administrator's session. Rung: reversible: `withdrawConfirmation` takes it back. */
 // canon:3praea — A member writes the label, an administrator the confirmation
 // canon:cr8wwr — Confirmation of expertise gates nothing
 export const confirmExpertise: Op<
@@ -1074,7 +1110,7 @@ export const confirmExpertise: Op<
 > = confirmExpertiseImpl;
 
 /** Takes a member and a confirmed label, and adds the withdrawal of the caller's confirmation, keeping the original
- *  readable. Admitted to an administrator's session. */
+ *  readable. Admitted to an administrator's session. Rung: reversible: the label is confirmed again. */
 // canon:m4mjfe — Withdrawing a confirmation adds an entry; the original stays readable
 export const withdrawConfirmation: Op<
   { readonly member: Actor; readonly label: ExpertiseLabel },
@@ -1414,7 +1450,7 @@ export type CounselMatterHidden = "counsel_matter_hidden";
 /** Takes a name, a sight setting or `null`, and optionally the reason the project is a counsel matter, with no id;
  *  creates the project with the caller its sole first owner, hidden when no setting is given, and marked a counsel
  *  matter from the start when a reason is; and answers the assigned id. Admitted to a session holding
- *  create-projects. */
+ *  create-projects. Rung: reversible: its owner closes it by `deactivateProject`, and its name stays taken. */
 // canon:fp47h3 — The creator of a project is its sole first owner
 // canon:vdfebq — A project's name is unique across the copy, in every state
 // canon:b7323f — Name uniqueness is enforced where the record is written
@@ -1436,7 +1472,8 @@ export type CounselReasonMissing = "counsel_reason_missing";
  *  participant, hidden when no setting is given, and a record of where it came from that discloses the original to
  *  nobody who could not see it; and answers the clone's id. The clone of a counsel matter is one too, until the mark is
  *  lifted; its marks read as those of a project created a counsel matter, with the reason in the caller's own words,
- *  and it takes no other mark of the original's. Admitted to a session holding create-projects. */
+ *  and it takes no other mark of the original's. Admitted to a session holding create-projects. Rung: reversible, as
+ *  `createProject`'s is. */
 // canon:qywyxp — A joined participant with create-projects may fork a project
 // canon:8q1yq0 — A fork does not disclose the original
 // canon:fywx56 — With no setting, a project is hidden
@@ -1486,7 +1523,8 @@ export const deactivateProject: Op<
   "authored"
 > = deactivateProjectImpl;
 
-/** Takes a deactivated project and reopens it, recorded in its history. Admitted to an owner's session. */
+/** Takes a deactivated project and reopens it, recorded in its history. Admitted to an owner's session. Rung:
+ *  reversible: `deactivateProject` closes it again. */
 // canon:c8ww8a — Only owners deactivate and reactivate a project
 export const reactivateProject: Op<
   { readonly project: ProjectId },
@@ -1530,7 +1568,7 @@ export type KindOfWork = "reporting" | "fixing" | "legal" | "oversight" | "other
 
 /** Takes a project and the kinds of work it does, an empty list declaring none; declares them in place of any before,
  *  each once and in the order of the type; and answers them. They gate, filter and order nothing. Admitted to an
- *  owner's session. */
+ *  owner's session. Rung: reversible: the same act declares others, or none. */
 // canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else
 // canon:6cqbcc — Declare the project's kind of work
 export const declareKindsOfWork: Op<
@@ -1547,7 +1585,8 @@ export type Stake = Branded<string, "Stake">;
 
 /** Takes a project and the team's stake in its matter, or `null` for none beyond its usual one, and declares it in
  *  place of any before. It is read at the act that sends or publishes, and changes nothing already sent or published.
- *  Admitted to the session of a joined member who holds contribute. */
+ *  Admitted to the session of a joined member who holds contribute. Rung: reversible: the same act declares another,
+ *  or none. */
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 // canon:a1sssq — An invited member sees the skeleton; a joined one works
 export const declareStake: Op<
@@ -1557,14 +1596,16 @@ export const declareStake: Op<
   "authored"
 > = declareStakeImpl;
 
-/** A member marked the project a counsel matter, when it was created or since, or lifted the mark, with the reason. */
+/** A member marked the project a counsel matter, when it was created or since, or lifted the mark, with the reason
+ *  (rule: words beside an act). */
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
 export type CounselMatterEntry = {
   readonly kind: "counsel_matter";
   readonly counselMatter: boolean;
   readonly by: Actor;
   readonly at: Instant;
-  readonly reason: Remark;
+  readonly reason: Remark | null;
+  readonly words: WordsId | WordsExpunged;
 };
 /** An owner declared the project's kinds of work. */
 // canon:1fheh6 — A project's declared kind of work shapes what the assistant suggests and nothing else
@@ -1574,13 +1615,15 @@ export type KindsOfWorkEntry = {
   readonly by: Actor;
   readonly at: Instant;
 };
-/** A member declared the team's stake in the project's matter, or cleared it. */
+/** A member declared the team's stake in the project's matter, or cleared it. The stake is itself the member's words
+ *  (rule: words beside an act): one expunged reads `null`, and where it was the latest the project declares none. */
 // canon:xn8hzq — A team may also declare a stake in one matter, and is asked about it before a higher-stakes action
 export type StakeEntry = {
   readonly kind: "stake";
   readonly stake: Stake | null;
   readonly by: Actor;
   readonly at: Instant;
+  readonly words: WordsId | WordsExpunged | null;
 };
 
 /** What a project declares of itself now, and every change to it, oldest first. */
@@ -1788,7 +1831,8 @@ export const answerRequest: Op<
   "authored"
 > = answerRequestImpl;
 
-/** A request to join as its readers see it. */
+/** A request to join as its readers see it: `words` is of the comment, `answerWords` of the answer's (rule: words beside
+ *  an act). */
 export type JoinRequest = {
   readonly member: Actor;
   readonly comment: Remark | null;
@@ -1796,6 +1840,8 @@ export type JoinRequest = {
   readonly state: "open" | "granted" | "declined" | "withdrawn" | "lapsed";
   readonly answeredBy: Actor | null;
   readonly answerComment: Remark | null;
+  readonly words: WordsId | WordsExpunged | null;
+  readonly answerWords: WordsId | WordsExpunged | null;
 };
 
 /** Takes a project, and answers its requests to join: all of them to its owners and to administrators, and to any
@@ -1837,9 +1883,13 @@ export const projectStanding: Op<
   "look"
 > = projectStandingImpl;
 
-/** A request to leave: the comment and when it was asked. */
+/** A request to leave: the comment and when it was asked (rule: words beside an act). */
 // canon:kt2a2j — A joined member may ask to leave
-export type LeaveAsked = { readonly comment: Remark; readonly at: Instant };
+export type LeaveAsked = {
+  readonly comment: Remark | null;
+  readonly at: Instant;
+  readonly words: WordsId | WordsExpunged;
+};
 
 /** One participant as a project shows them: the handle, whether an owner, whether joined, and, to the project's owners
  *  and to the participant, their request to leave. */
@@ -1869,6 +1919,7 @@ export type SightSetEntry = {
   readonly by: Actor;
   readonly at: Instant;
   readonly reason: Remark | null;
+  readonly words: WordsId | WordsExpunged | null;
 };
 /** An owner removed a participant, with an optional comment. */
 export type ParticipantRemovedEntry = {
@@ -1877,6 +1928,7 @@ export type ParticipantRemovedEntry = {
   readonly by: Actor;
   readonly at: Instant;
   readonly comment: Remark | null;
+  readonly words: WordsId | WordsExpunged | null;
 };
 /** Ownership changed: an owner added or removed, or an owner left; the deciders and the reason. */
 export type OwnershipChangedEntry = {
@@ -1885,6 +1937,7 @@ export type OwnershipChangedEntry = {
   readonly deciders: readonly Actor[];
   readonly at: Instant;
   readonly reason: Remark | null;
+  readonly words: WordsId | WordsExpunged | null;
 };
 /** An administrator rescued the project, adding an owner, with the reason. */
 export type RescuedEntry = {
@@ -1892,7 +1945,8 @@ export type RescuedEntry = {
   readonly member: Actor;
   readonly by: Actor;
   readonly at: Instant;
-  readonly reason: Remark;
+  readonly reason: Remark | null;
+  readonly words: WordsId | WordsExpunged;
 };
 
 /** An owner closed the project as abandoned, or reopened it, with an optional reason. */
@@ -1902,9 +1956,10 @@ export type LifecycleEntry = {
   readonly by: Actor;
   readonly at: Instant;
   readonly reason: Remark | null;
+  readonly words: WordsId | WordsExpunged | null;
 };
 
-/** One entry of a project's history of authority acts. */
+/** One entry of a project's history of authority acts (rule: words beside an act). */
 export type ProjectHistoryEntry =
   SightSetEntry | ParticipantRemovedEntry | OwnershipChangedEntry | RescuedEntry | LifecycleEntry;
 
@@ -1948,3 +2003,81 @@ export const directory: Op<
   ArgumentsMalformed | NotASession,
   "look"
 > = directoryImpl;
+
+// ---- expunging ----
+
+/** Which words to expunge: those an answer named, of a project; the reasons of every open vote on an owner of a project,
+ *  or on one who may become an owner, which no answer gives; or of a member, the reasons for each change of their status
+ *  and for each vote to remove them as an administrator, which leave only in an administrators' export. */
+export type WordsItem =
+  | { readonly project: ProjectId; readonly words: WordsId }
+  | { readonly project: ProjectId; readonly votesOn: Actor }
+  | { readonly member: Actor };
+
+/** The item names no words that are still held and that the caller may read. */
+export type NothingToExpunge = "nothing_to_expunge";
+/** No active profile lists a lawful demand of the kind named. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export type DemandKindUnlisted = "demand_kind_unlisted";
+
+/** Takes the words to expunge and a ground, and removes them for good through `kernel/store`, leaving a tombstone, the
+ *  act they stood beside, who did it and when (rule: words beside an act). A vote whose reason went still counts. Where
+ *  the stake a project declares now goes, it declares none, and the watcher of stakes is told. An owner's reason for
+ *  closing a project is a word of its history's entry.
+ *
+ *  Admitted to the session of a member who holds contribute, for words they may read, their own or another's; those of
+ *  open votes to an owner, and a member's to an administrator. It asks for the member's password. Under a litigation
+ *  hold, or while it can't be told whether one stands, the confidential ground is refused and the other three go on: a
+ *  hold on the project, or any hold in the team for words about a member. A lawful demand is only of a kind an active
+ *  profile lists. An export already taken is beyond reach. Rung: terminal; it can never be undone. */
+// canon:2fvj3r — Expunging
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export const expungeWords: Op<
+  { readonly item: WordsItem; readonly ground: ExpungeGround },
+  { readonly expunged: true },
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | ProjectAbsent
+  | NotAnOwner
+  | NotAnAdministrator
+  | MemberAbsent
+  | NothingToExpunge
+  | GroundIncomplete
+  | DemandKindUnlisted
+  | HoldInPlace
+  | HoldUnknown,
+  "authored"
+> = expungeWordsImpl;
+
+/** A position in the feed of expungings that went on under a litigation hold. Positions only increase, and follow the
+ *  clock, so that none tells how many there were. */
+// canon:m3nb22 — A count is a disclosure
+export type WordsExpungedPosition = Branded<number, "WordsExpungedPosition">;
+
+/** Takes authority's hold, a position to read after (`null` for the start) and a limit, of which at most 200 count, and
+ *  returns the acts that expunged words here while a litigation hold covered them, or could not be asked, in order, each
+ *  once however many words it took, for the package that keeps the holds, which alone can tell the hold's placer and the
+ *  administrators: the project, `null` for words about a member; the ground, by whom and when; and never which words.
+ *  `next` is the position to read the next page after (the one given, when none is returned). Internal: it applies no
+ *  sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const authorityWordsExpungedUnderHold: (
+  root: AuthorityRoot,
+  after: WordsExpungedPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly {
+    readonly position: WordsExpungedPosition;
+    readonly project: Id<string> | null;
+    readonly ground: ExpungeGround["ground"];
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: WordsExpungedPosition | null;
+} = authorityWordsExpungedUnderHoldImpl;

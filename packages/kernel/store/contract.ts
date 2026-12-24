@@ -42,6 +42,7 @@ import {
   completeFile as completeFileImpl,
   deleteFile as deleteFileImpl,
   deletePublishedFile as deletePublishedFileImpl,
+  deleteUnnamedFile as deleteUnnamedFileImpl,
   FILE_PART_MIN as FILE_PART_MINImpl,
   fileKeeperOf as fileKeeperOfImpl,
   fileKey as fileKeyImpl,
@@ -874,8 +875,8 @@ export const lastWholePurge: (store: PackageStore) => Instant | null = lastWhole
 
 // ---- the export ----
 
-/** The one reader of every declared table, held by the package the composition root names. It reads and never
- *  writes. */
+/** The one reader of every declared table, held by the package the composition root names. It reads and never writes a
+ *  row of one. */
 export type Exporter = Branded<object, "Exporter">;
 
 /** An exporter is already named; the detail names the package. */
@@ -920,11 +921,18 @@ export type PositionMalformed = "position_malformed";
 export type LimitMalformed = "limit_malformed";
 
 /** One page of a table's rows: the table's class, which marks every row of it; the rows, each with every column
- *  (`write_order` included); and the position to read the next page after, or `null` when no row remains. */
+ *  (`write_order` included); the position to read the next page after, or `null` when no row remains; and `moves`, a
+ *  count that has grown wherever a row of the table was removed, or given another place in the order its rows are read
+ *  in, since an earlier page was read. A row that moved from ahead of the reading to behind it is in no page, and one
+ *  that moved the other way is in two: where the last page gives another count than the first, the table is read again
+ *  from its start, or whoever reads the copy is told. A row added, or changed in its place, does not count. It is `null`
+ *  for a full-text table, of which it can't be told, and it does not see a row that an `OR REPLACE` removed for a
+ *  value it held outside its primary key. */
 export type ExportedRows = {
   readonly exportClass: Exported | AdministratorsOnly;
   readonly rows: readonly Row[];
   readonly next: string | null;
+  readonly moves: number | null;
 };
 
 /** Takes the exporter, a scope, a table by its owner and name, the position to read after (`null` for the start) and a
@@ -1403,7 +1411,7 @@ export const readFile: (
 > = readFileImpl;
 
 /** The store is of published files, which stay, but for those of an edition deleted for cause
- *  (`deletePublishedFile`). */
+ *  (`deletePublishedFile`) and those that nothing published ever named (`deleteUnnamedFile`). */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 export type FilesStand = "files_stand";
 
@@ -1421,7 +1429,8 @@ export const deleteFile: (
 ) => Promise<Outcome<boolean, FilesStand | FilesUnavailable>> = deleteFileImpl;
 
 /** Takes the published files, a digest and the ground, and removes the file, returning whether one was held. It is for the
- *  one package that keeps published editions, and for the files of an edition deleted on that ground alone. The caller has
+ *  one package that keeps published editions, and for the files of an edition deleted on that ground alone; a file no
+ *  edition or entry ever named is `deleteUnnamedFile`'s. The caller has
  *  the owner's signed act, has seen that no edition or docket entry that still stands carries the bytes, and abandons
  *  every open upload of the digest first, as for `deleteFile`. It calls again until this accepts. A store of any other
  *  files is a defect and throws. */
@@ -1432,3 +1441,14 @@ export const deletePublishedFile: (
   digest: Sha256Hex,
   ground: UnlawfulToHold | CourtOrder,
 ) => Promise<Outcome<boolean, GroundIncomplete | FilesUnavailable>> = deletePublishedFileImpl;
+
+/** Takes the published files and a digest, and removes a file put there for an edition or a docket entry that was then
+ *  refused, withdrawn, stopped or expunged before it was committed, returning whether one was held. It asks no ground,
+ *  since nothing was published. The caller, which alone knows the editions and the entries, has seen that none that was
+ *  ever committed names the bytes, deleted or not, and that no other act under way carries them, and abandons every
+ *  open upload of the digest first, as for `deleteFile`. It calls again until this accepts. A store of any other files
+ *  is a defect and throws. */
+// canon:2fvj3r — Expunging
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export const deleteUnnamedFile: (files: FileStore, digest: Sha256Hex) => Promise<Outcome<boolean, FilesUnavailable>> =
+  deleteUnnamedFileImpl;

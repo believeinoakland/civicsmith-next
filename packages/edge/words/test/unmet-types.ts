@@ -647,6 +647,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: [
       "ClaimSecretEmpty",
       "ConfidentialReaderRegistered",
+      "DemandKindsRegistered",
       "KeepAwayRegistered",
       "PauseReaderRegistered",
       "SecretsRegistered",

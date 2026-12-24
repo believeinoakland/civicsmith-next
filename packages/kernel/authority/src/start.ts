@@ -10,6 +10,8 @@ import type {
   ClaimSecretEmpty,
   ClaimSpent,
   ContributeReader,
+  DemandKindReader,
+  DemandKindsRegistered,
   KeepAwayReader,
   KeepAwayRegistered,
   MemberSecrets,
@@ -18,6 +20,7 @@ import type {
 import { provideAdministrators } from "./administrators.ts";
 import { Authority } from "./authority.ts";
 import { provideDoors } from "./doors.ts";
+import { provideExpunging } from "./expunge.ts";
 import { provideMarks } from "./marks.ts";
 import { keepClaim, provideMembers } from "./members.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -40,7 +43,8 @@ export function startAuthority(
     provideDoors(auth, ops) ??
     provideProjects(auth, ops) ??
     provideMarks(auth, ops) ??
-    provideParticipation(auth, ops);
+    provideParticipation(auth, ops) ??
+    provideExpunging(auth, ops);
   if (refused !== null) {
     // Every op declares its standing check with its target, so a mismatch there is a defect here.
     if (refused.code === "standing_check_mismatch") throw new TypeError("authority: a standing check does not match");
@@ -62,6 +66,16 @@ export function registerKeepAway(root: AuthorityRoot, reader: KeepAwayReader): O
   const auth = Authority.of(root);
   if (auth.keepAway !== null) return refuse("keep_away_registered");
   auth.keepAway = reader;
+  return accept(true);
+}
+
+export function registerDemandKinds(
+  root: AuthorityRoot,
+  reader: DemandKindReader,
+): Outcome<true, DemandKindsRegistered> {
+  const auth = Authority.of(root);
+  if (auth.demandKnown !== null) return refuse("demand_kinds_registered");
+  auth.demandKnown = reader;
   return accept(true);
 }
 

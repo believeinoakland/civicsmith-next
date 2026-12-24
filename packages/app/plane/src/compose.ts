@@ -67,6 +67,7 @@ import {
   projectReader,
   registerAccessItems,
   registerConfidentialReader,
+  registerDemandKinds,
   registerKeepAway,
   registerMemberSecrets,
   registerPauseReader,
@@ -1029,6 +1030,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   // ---- the slots: what one package makes for another ----
 
+  kept(registerDemandKinds(members, profiles.demandKnown));
   kept(registerConfidentialReader(members, heldInConfidence(capturing)));
   kept(registerPauseReader(members, "sweep", operationsBehind(operating, "sweep")));
   kept(

@@ -3,7 +3,16 @@
 import { shapes } from "@civicsmith/kernel-ops";
 import type * as C from "../contract.ts";
 import * as args from "./args.ts";
-import { authoredOp, lookOp, OBSERVATION, OWN_SETTINGS, REASONED, WHO_MAY_ACT } from "./declare.ts";
+import {
+  authoredOp,
+  FOR_GOOD,
+  lookOp,
+  OBSERVATION,
+  OWN_SETTINGS,
+  REASONED,
+  REVERSIBLE,
+  WHO_MAY_ACT,
+} from "./declare.ts";
 
 const SESSION = ["interface"] as const;
 const STRANGER = ["stranger"] as const;
@@ -92,21 +101,21 @@ export const reactivateMember: typeof C.reactivateMember = authoredOp({
 export const declareExpertise: typeof C.declareExpertise = authoredOp({
   name: "declare_expertise",
   classes: SESSION,
-  weight: REASONED,
+  weight: OWN_SETTINGS,
   parse: args.labelArg,
 });
 
 export const confirmExpertise: typeof C.confirmExpertise = authoredOp({
   name: "confirm_expertise",
   classes: SESSION,
-  weight: REASONED,
+  weight: REVERSIBLE,
   parse: args.memberAndLabel,
 });
 
 export const withdrawConfirmation: typeof C.withdrawConfirmation = authoredOp({
   name: "withdraw_confirmation",
   classes: SESSION,
-  weight: REASONED,
+  weight: REVERSIBLE,
   parse: args.memberAndLabel,
 });
 
@@ -241,14 +250,14 @@ export const roster: typeof C.roster = lookOp({ name: "roster", classes: SESSION
 export const createProject: typeof C.createProject = authoredOp({
   name: "create_project",
   classes: SESSION,
-  weight: REASONED,
+  weight: REVERSIBLE,
   parse: args.createArgs,
 });
 
 export const forkProject: typeof C.forkProject = authoredOp({
   name: "fork_project",
   classes: SESSION,
-  weight: REASONED,
+  weight: REVERSIBLE,
   target: "project",
   parse: args.forkArgs,
 });
@@ -272,7 +281,7 @@ export const deactivateProject: typeof C.deactivateProject = authoredOp({
 export const reactivateProject: typeof C.reactivateProject = authoredOp({
   name: "reactivate_project",
   classes: SESSION,
-  weight: REASONED,
+  weight: REVERSIBLE,
   target: "project",
   parse: args.projectArg,
 });
@@ -288,7 +297,7 @@ export const setCounselMatter: typeof C.setCounselMatter = authoredOp({
 export const declareKindsOfWork: typeof C.declareKindsOfWork = authoredOp({
   name: "declare_kinds_of_work",
   classes: SESSION,
-  weight: REASONED,
+  weight: REVERSIBLE,
   target: "project",
   parse: args.kindsArgs,
 });
@@ -296,7 +305,7 @@ export const declareKindsOfWork: typeof C.declareKindsOfWork = authoredOp({
 export const declareStake: typeof C.declareStake = authoredOp({
   name: "declare_stake",
   classes: SESSION,
-  weight: REASONED,
+  weight: REVERSIBLE,
   target: "project",
   parse: args.stakeArgs,
 });
@@ -435,4 +444,15 @@ export const directory: typeof C.directory = lookOp({
   name: "directory",
   classes: SESSION,
   parse: args.directoryArgs,
+});
+
+// ---- expunging ----
+
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export const expungeWords: typeof C.expungeWords = authoredOp({
+  name: "expunge_words",
+  classes: SESSION,
+  weight: FOR_GOOD,
+  asksPassword: true,
+  parse: args.expungeArgs,
 });

@@ -37,7 +37,7 @@ const openRequest = (auth: Authority, project: string, member: string) =>
 
 /** Whether the member has ever asked to join the project: such a member keeps sight of their own requests. */
 // canon:tzf9fq — Setting a project hidden lapses every open request
-const everAsked = (auth: Authority, project: string, member: string) =>
+export const everAsked = (auth: Authority, project: string, member: string) =>
   auth.one(sql`SELECT request FROM ${REQUESTS} WHERE project = ${project} AND member = ${member} LIMIT 1`) !== null;
 
 /** Invites a member to a project, closing nothing else. */
@@ -234,7 +234,7 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
           exec(tx, sql`UPDATE ${PARTICIPANTS} SET owner = 1 WHERE project = ${project} AND member = ${member}`);
           exec(tx, sql`DELETE FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = 'add' AND target = ${member}`);
           const deciders = owners.filter((handle) => agreed.has(handle));
-          const first = String(votes[0]?.reason ?? reason);
+          const first = votes[0] === undefined ? reason : (votes[0].reason as string | null);
           recordHistory(auth, tx, project, { kind: "owner_added", member, deciders, reason: first });
           return accept({ outstanding: [], needed: owners.length, done: true });
         });
@@ -275,7 +275,7 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
           exec(tx, sql`UPDATE ${PARTICIPANTS} SET owner = 0 WHERE project = ${project} AND member = ${member}`);
           clearVotes(tx, project, member);
           const deciders = [...voted].sort();
-          const first = String(votes[0]?.reason ?? reason);
+          const first = votes[0] === undefined ? reason : (votes[0].reason as string | null);
           recordHistory(auth, tx, project, { kind: "owner_removed", member, deciders, reason: first });
           return accept({ outstanding: [], needed, done: true });
         });

@@ -21,6 +21,7 @@ import type {
 } from "../contract.ts";
 import { bytesOf, bytesOfHex, type EngineValue, hexOf, rowOf } from "./engine.ts";
 import { readTombstones } from "./expunge.ts";
+import { movesCounted } from "./moves.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   COUNTERS,
@@ -214,13 +215,14 @@ export function exportRows(
   const { exportClass } = declared;
   const physical = physicalName(scope, owner, declared.name);
   if (!tableExists(state, physical)) {
-    return after === null ? accept({ exportClass, rows: [], next: null }) : refuse("position_malformed");
+    return after === null ? accept({ exportClass, rows: [], next: null, moves: 0 }) : refuse("position_malformed");
   }
   const key = keyOf(state, physical, declared).map(quoted);
   const rowNumber = rowNumberOf(columnsOf(state, physical));
   const columns = rowNumber !== null && isNumbered(state, physical, rowNumber) ? [...key, rowNumber] : key;
   const from = after === null ? null : positionOf(after, physical, columns.length);
   if (after !== null && from === null) return refuse("position_malformed");
+  const moves = movesCounted(state, scope, physical, key);
   const condition = from === null ? null : afterCondition(columns, from);
   const most = Math.min(limit, PAGE_ROWS);
   const cursor = state.engine.sql.exec(
@@ -236,12 +238,12 @@ export function exportRows(
     const row = Object.fromEntries(Object.entries(read).filter(([column]) => !column.startsWith("store__")));
     bytes += Object.values(row).reduce((sum: number, value) => sum + bytesOf(value), 0);
     if (rows.length === most || (rows.length > 0 && bytes > PAGE_BYTES)) {
-      return accept({ exportClass, rows, next: positionText(physical, last) });
+      return accept({ exportClass, rows, next: positionText(physical, last), moves });
     }
     rows.push(row);
     last = columns.map((_, i) => heldOf(read, i));
   }
-  return accept({ exportClass, rows, next: null });
+  return accept({ exportClass, rows, next: null, moves });
 }
 
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place

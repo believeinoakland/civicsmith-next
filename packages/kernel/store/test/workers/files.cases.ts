@@ -8,6 +8,7 @@ import {
   completeFile,
   deleteFile,
   deletePublishedFile,
+  deleteUnnamedFile,
   FILE_PART_MIN,
   type FileStore,
   type FileUpload,
@@ -178,6 +179,20 @@ export const Cases = casesObject({
       await assert.rejects(deletePublishedFile(files, digest, order), TypeError);
       assert.equal(await hasFile(files, digest), true);
     },
+
+  // canon:2fvj3r — Expunging
+  "a published file nothing ever named is removed with no ground; any other files are a defect": async (
+    _state,
+    env,
+  ) => {
+    const [files, published] = [captured(env.FILES), value(openFiles(env.FILES, STORE_NAME, "published"))];
+    const { bytes, digest } = text("carried for an entry that was then refused");
+    for (const store of [files, published]) value(await putFile(store, digest, bytes));
+    assert.equal(value(await deleteUnnamedFile(published, digest)), true);
+    assert.equal(await hasFile(published, digest), false);
+    await assert.rejects(deleteUnnamedFile(files, digest), TypeError);
+    assert.equal(await hasFile(files, digest), true);
+  },
 
   // canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
   "a file two packages each derived stays for one when the other removes it; derived files opened for no package throw":

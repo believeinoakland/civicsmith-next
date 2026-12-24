@@ -14,7 +14,7 @@ import type {
   Remark,
 } from "../contract.ts";
 import * as args from "./args.ts";
-import { type Authority, add, exec } from "./authority.ts";
+import { type Authority, add, exec, type MemberRow } from "./authority.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { isCounselMatter, markCounsel } from "./marks.ts";
@@ -22,6 +22,7 @@ import { accept, refuse } from "./outcome.ts";
 import { inFull, participantsOf, projectRow, type Seen, seenBy, standingOf } from "./seen.ts";
 import { HISTORY, PARTICIPANTS, PROJECT_ID, PROJECTS, REQUESTS } from "./tables.ts";
 import { nameKey } from "./values.ts";
+import { wordsIn } from "./words.ts";
 
 /** Whether a name, compared as a member sees it, is held by a project in any state. */
 // canon:d1tthf — Name uniqueness is the one thing sight yields to
@@ -113,24 +114,32 @@ function standingFromSight(auth: Authority, ctx: CallContext, project: ProjectId
   return { project, name: row.name, position, administrator: administers, sight: row.sight, active: row.active };
 }
 
+/** What a member who sees a project reads of its history: all of it, the sight setting's entries alone, or none. */
+// canon:7cvd5p — The skeleton excludes the project's own content and participants
+export const historyRead = (member: MemberRow, { position }: Seen): "all" | "sight" | "none" => {
+  if (position === "joined" || position === "owner") return "all";
+  return position === "invited" || member.administrator || member.founder ? "sight" : "none";
+};
+
 const historyOf = (auth: Authority, project: string, sightOnly: boolean): readonly ProjectHistoryEntry[] =>
   auth
-    .rows(sql`SELECT * FROM ${HISTORY} WHERE project = ${project} ORDER BY write_order`)
+    .rows(sql`SELECT * FROM ${HISTORY} WHERE project = ${project} ORDER BY coalesce(place, write_order)`)
     .filter((row) => !sightOnly || row.kind === "sight_set")
     .map((row): ProjectHistoryEntry => {
       const at = row.at as ProjectHistoryEntry["at"];
       const reason = (row.reason ?? null) as Remark | null;
       const member = row.member as Actor;
+      const words = wordsIn("history", String(row.entry), row.reason, row.place);
       switch (row.kind) {
         case "sight_set":
-          return { kind: "sight_set", sight: row.sight as ProjectSight, by: row.by as Actor, at, reason };
+          return { kind: "sight_set", sight: row.sight as ProjectSight, by: row.by as Actor, at, reason, words };
         case "participant_removed":
-          return { kind: "participant_removed", member, by: row.by as Actor, at, comment: reason };
+          return { kind: "participant_removed", member, by: row.by as Actor, at, comment: reason, words };
         case "rescued":
-          return { kind: "rescued", member, by: row.by as Actor, at, reason: reason as Remark };
+          return { kind: "rescued", member, by: row.by as Actor, at, reason, words: words ?? "expunged" };
         case "abandoned":
         case "reopened":
-          return { kind: row.kind, by: row.by as Actor, at, reason };
+          return { kind: row.kind, by: row.by as Actor, at, reason, words };
         default:
           return {
             kind: row.kind as "owner_added" | "owner_removed" | "owner_left",
@@ -138,6 +147,7 @@ const historyOf = (auth: Authority, project: string, sightOnly: boolean): readon
             deciders: JSON.parse(String(row.deciders ?? "[]")) as Actor[],
             at,
             reason,
+            words,
           };
       }
     });
@@ -150,6 +160,8 @@ export const requestOf = (row: Record<string, unknown>): JoinRequest => ({
   state: row.state as JoinRequest["state"],
   answeredBy: (row.answered_by ?? null) as Actor | null,
   answerComment: (row.answer_comment ?? null) as Remark | null,
+  words: wordsIn("request", String(row.request), row.comment, row.comment_gone),
+  answerWords: wordsIn("answer", String(row.request), row.answer_comment, row.answer_gone),
 });
 
 export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | null {
@@ -232,8 +244,8 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
         return auth.write(by, (tx) => {
           exec(
             tx,
-            sql`UPDATE ${PROJECTS} SET active = 0, closed_by = ${by}, closed_at = ${auth.now()},
-              closed_reason = ${reason} WHERE project = ${project}`,
+            sql`UPDATE ${PROJECTS} SET active = 0, closed_by = ${by}, closed_at = ${auth.now()}
+              WHERE project = ${project}`,
           );
           recordHistory(auth, tx, project, { kind: "abandoned", by, reason });
           return accept({ project });
@@ -254,7 +266,7 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
         return auth.write(by, (tx) => {
           exec(
             tx,
-            sql`UPDATE ${PROJECTS} SET active = 1, closed_by = NULL, closed_at = NULL, closed_reason = NULL
+            sql`UPDATE ${PROJECTS} SET active = 1, closed_by = NULL, closed_at = NULL
               WHERE project = ${project}`,
           );
           recordHistory(auth, tx, project, { kind: "reopened", by, reason: null });
@@ -301,7 +313,14 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
             sql`SELECT member, leave_comment, leave_at FROM ${PARTICIPANTS} WHERE project = ${project}
               AND leave_at IS NOT NULL`,
           )
-          .map((row) => [String(row.member), { comment: row.leave_comment as Remark, at: row.leave_at as Instant }]),
+          .map((row) => [
+            String(row.member),
+            {
+              comment: row.leave_comment as Remark | null,
+              at: row.leave_at as Instant,
+              words: wordsIn("leave", String(row.member), row.leave_comment, row.leave_at) ?? "expunged",
+            },
+          ]),
       );
       const owns = seen.position === "owner";
       const all = participantsOf(auth, project).map((p) => ({
@@ -324,11 +343,8 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
       const member = session.value.member;
       const seen: Seen | null = seenBy(auth, member, project);
       if (seen === null) return refuse("project_absent");
-      if (seen.position === "joined" || seen.position === "owner") return accept(historyOf(auth, project, false));
-      // canon:7cvd5p — The skeleton excludes the project's own content and participants
-      if (seen.position === "invited" || member.administrator || member.founder)
-        return accept(historyOf(auth, project, true));
-      return refuse("not_a_participant");
+      const reads = historyRead(member, seen);
+      return reads === "none" ? refuse("not_a_participant") : accept(historyOf(auth, project, reads === "sight"));
     }) ??
     // canon:fsnmfh — Existence reaches outsiders only through the directory and two named exceptions
     // canon:m3nb22 — A count is a disclosure
