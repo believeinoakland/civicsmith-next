@@ -465,6 +465,7 @@ export const Cases = casesObject({
       await w.joined(project, "ann", "cy");
       await w.done("session:ann", inviteToProject, { project, member: actor("dee") });
       await w.project("ann", "Own", null);
+      await w.done("session:ann", agreeOwner, { project, member: actor("cy"), reason: remark("r") });
       const read = ownerlessProjectsReader(w.root);
       const told = async (by: string) => read(await w.admit(`session:${by}`));
       await w.done("session:bea", deactivateProject, { project, reason: null });
@@ -479,6 +480,8 @@ export const Cases = casesObject({
         assert.deepEqual(read(await w.admit(other)), [], other);
       await w.done("session:fay", rescueProject, { project, member: actor("cy"), reason: remark("stranded") });
       assert.deepEqual(await told("fay"), []);
+      const proposed = ownerAdditionBallotsReader(w.root)(await w.admit("session:cy"));
+      assert.deepEqual(proposed, [], "one rescued as an owner is proposed as one no longer");
     },
 
   // canon:4f53bk — Sight is asked before position

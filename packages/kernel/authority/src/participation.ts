@@ -108,6 +108,10 @@ function markShared(auth: Authority, tx: Transaction, project: string, member: s
   );
 }
 
+/** Ends the ballot on a participant proposed as an owner, once they are one, by that ballot or by a rescue. */
+const closeAddition = (tx: Transaction, project: string, member: string) =>
+  exec(tx, sql`DELETE FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = 'add' AND target = ${member}`);
+
 /** The projects a member owns, by id with their names. */
 const ownedBy = (auth: Authority, member: Actor) =>
   auth.rows(
@@ -376,7 +380,7 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
           const outstanding = owners.filter((handle) => !agreed.has(handle));
           if (outstanding.length > 0) return accept({ outstanding, needed: owners.length, done: false });
           exec(tx, sql`UPDATE ${PARTICIPANTS} SET owner = 1 WHERE project = ${project} AND member = ${member}`);
-          exec(tx, sql`DELETE FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = 'add' AND target = ${member}`);
+          closeAddition(tx, project, member);
           const deciders = owners.filter((handle) => agreed.has(handle));
           recordHistory(auth, tx, project, {
             kind: "owner_added",
@@ -472,6 +476,7 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
               ON CONFLICT (project, member) DO UPDATE SET state = 'joined', owner = 1,
               joined_at = coalesce(joined_at, ${now})`,
           );
+          closeAddition(tx, project, member);
           markShared(auth, tx, project, member);
           recordHistory(auth, tx, project, { kind: "rescued", member, by, reason });
           return accept({ project, member });
