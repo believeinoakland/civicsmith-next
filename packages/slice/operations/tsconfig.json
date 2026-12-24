@@ -34,6 +34,21 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/interpretation"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {

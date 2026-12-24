@@ -7,22 +7,9 @@ import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
   type AcquisitionStart,
-  READING_WORK,
-  registerPurposeWords,
-  registerTextIndex,
   startAcquisition,
-  textReader,
 } from "@civicsmith/intake-acquisition";
-import {
-  CAPTURE_ITEMS,
-  CAPTURE_PACKAGE,
-  INFORMATION,
-  newerDocuments,
-  rawFiles,
-  registerRestingReader,
-  startCapture,
-  waitingFiles,
-} from "@civicsmith/intake-capture";
+import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture, waitingFiles } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -31,7 +18,12 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
-import { SOURCES_ITEMS, SOURCES_PACKAGE, startSources } from "@civicsmith/intake-sources";
+import { SOURCES_ITEMS } from "@civicsmith/intake-inbox";
+import { READING_WORK, registerPurposeWords } from "@civicsmith/intake-interpretation";
+import { newerDocuments } from "@civicsmith/intake-review";
+import { SOURCES_PACKAGE, startSources } from "@civicsmith/intake-sources";
+import { registerTextIndex, textReader } from "@civicsmith/intake-text";
+import { CAPTURE_ITEMS, registerRestingReader } from "@civicsmith/intake-withholding";
 import {
   bindSecretsPackage,
   CREDENTIALS_PACKAGE,
@@ -58,15 +50,13 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
+import { readPassage, registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
   createRecord,
   heldAndVisible,
   RECORD_PACKAGE,
-  readPassage,
-  registerNewerDocumentsReader,
-  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -109,12 +99,12 @@ import {
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
 } from "@civicsmith/substrate-money";
+import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
 import {
   type KindRegistration,
   type LayerRegistration,
   NORM_BUNDLE,
   NORMS_PACKAGE,
-  NORMS_WORK_KIND,
   openNorms,
   registerLayer,
   startNorms,

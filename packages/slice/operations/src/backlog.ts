@@ -1,5 +1,5 @@
 // How many of the documents a sweep brought in still wait for a member.
-import { stillWaiting } from "@civicsmith/intake-capture";
+import { stillWaiting } from "@civicsmith/intake-review";
 import { sql } from "@civicsmith/kernel-store";
 import { asked, type OperationsState } from "./state.ts";
 import { SWEPT } from "./tables.ts";

@@ -5,14 +5,10 @@
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:18rb1g — The marker that says a piece of work is complete is written last
-import {
-  admitRegisterPart,
-  arrivalsOf,
-  documentFacts,
-  type InformationId,
-  recordSourceStatus,
-} from "@civicsmith/intake-capture";
+
+import { arrivalsOf, documentFacts, type InformationId, recordSourceStatus } from "@civicsmith/intake-capture";
 import { useOf } from "@civicsmith/intake-file-safety";
+import { admitRegisterPart } from "@civicsmith/intake-gathering";
 import { type Id, type Instant, type Sha256Hex, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { DirectingAct } from "@civicsmith/kernel-provenance";

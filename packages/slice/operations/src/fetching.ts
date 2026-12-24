@@ -1,15 +1,7 @@
 // Asking one address through capture, under an act: what came of it, by which route and where it led; and what every
 // refusal of the source, of our own pacing and of the order itself is told as.
-import {
-  type CaptureRequest,
-  captureUnder,
-  documentFacts,
-  type InformationId,
-  type NotCaptured,
-  requestsUnder,
-  type StandingOrder,
-  transportOf,
-} from "@civicsmith/intake-capture";
+
+import { documentFacts, type InformationId, transportOf } from "@civicsmith/intake-capture";
 import {
   type AddressCode,
   type Attempt,
@@ -21,6 +13,13 @@ import {
   readPublicAddress,
   type SourceReason,
 } from "@civicsmith/intake-fetch";
+import {
+  type CaptureRequest,
+  captureUnder,
+  type NotCaptured,
+  requestsUnder,
+  type StandingOrder,
+} from "@civicsmith/intake-gathering";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Found, FoundNotFollowed, FoundNotTaken, Look } from "../contract.ts";

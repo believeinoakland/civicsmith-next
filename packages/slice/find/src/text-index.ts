@@ -7,7 +7,7 @@ import {
   type UnitNumber,
   type UnitsPosition,
   unitsHeld,
-} from "@civicsmith/intake-acquisition";
+} from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { projectedBundle } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";

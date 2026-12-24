@@ -1,6 +1,6 @@
 // What registers puts before members, each worked out at each read: a reading or a count that ended, something that
 // paused because its member left, new entries an alert service told of, and a service that does not answer.
-import { captureAddress } from "@civicsmith/intake-capture";
+import { captureAddress } from "@civicsmith/intake-gathering";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Addressed,

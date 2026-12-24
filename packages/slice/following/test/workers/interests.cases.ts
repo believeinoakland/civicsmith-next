@@ -2,7 +2,7 @@
 // pause that follows have, and told to their project once.
 import assert from "node:assert/strict";
 import type { PublicAddress } from "@civicsmith/intake-fetch";
-import { pauseFetching, resumeFetching } from "@civicsmith/slice-operations";
+import { pauseFetching, resumeFetching } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   followLooks,

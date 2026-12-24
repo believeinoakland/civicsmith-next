@@ -12,10 +12,11 @@
 
 import type { AreaRead, View } from "@civicsmith/found-jurisdictions";
 import type { Extent, SheetRangeExtent } from "@civicsmith/found-passages";
-import type { ViewReader } from "@civicsmith/intake-acquisition";
-import type { Capturing, DocumentUnknown, InformationId, RestingReader } from "@civicsmith/intake-capture";
+import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
 import type { AddressCode, Fetching, OwnHost } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
+import type { ViewReader } from "@civicsmith/intake-interpretation";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ActiveProjectReader,
@@ -42,8 +43,9 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { DocumentNotInUse } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
-import type { BundleType, DocumentNotInUse, RecordHold } from "@civicsmith/kernel-record";
+import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -76,28 +78,26 @@ import type {
 import type { Contents, PieceNamed, RowPlaces, UseLimit } from "@civicsmith/slice-content";
 import type {
   FollowId,
-  Following,
   FollowSubject,
   IdentifierIs,
   InterestNotRead,
   InterestSource,
   InterestTurn,
   InterestTurns,
-} from "@civicsmith/slice-following";
+} from "@civicsmith/slice-follow-readings";
+import type { Following } from "@civicsmith/slice-following";
 import type { DemandKindUnlisted, KnownDemand, Looks } from "@civicsmith/slice-looks";
+import type { DayRefused, Operating, WatchEnd } from "@civicsmith/slice-operations";
 import type {
   ActStanding,
   Behind,
-  DayRefused,
   NotRunning,
-  Operating,
   OperationsPage,
   PositionMalformed,
   ProjectUnknown,
   ReasonMalformed,
   SlotFilled,
-  WatchEnd,
-} from "@civicsmith/slice-operations";
+} from "@civicsmith/slice-standing-acts";
 import type { AsJson, Entities, EntityId, EntityUnknown, SpaceUnknown } from "@civicsmith/substrate-entities";
 import {
   ALERT_KEY as ALERT_KEYImpl,

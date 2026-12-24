@@ -8,10 +8,19 @@
   "include": ["*.ts"],
   "references": [
     {
+      "path": "../.."
+    },
+    {
       "path": "../../../../fleet/file-scanner"
     },
     {
       "path": "../../../../found/jurisdictions"
+    },
+    {
+      "path": "../../../../intake/acquisition"
+    },
+    {
+      "path": "../../../../intake/text"
     },
     {
       "path": "../../../../kernel/credentials"
@@ -23,6 +32,9 @@
       "path": "../../../../substrate/entities"
     },
     {
+      "path": "../../../../substrate/norm-binding"
+    },
+    {
       "path": "../../../../substrate/ties"
     },
     {
@@ -30,9 +42,6 @@
     },
     {
       "path": "../../../../substrate/traverse"
-    },
-    {
-      "path": "../.."
     },
     {
       "path": "../../../../../tools/workers-test/test/workers"
@@ -57,6 +66,9 @@
     },
     {
       "path": "../../../../substrate/organisations"
+    },
+    {
+      "path": "../../../sweeps"
     }
   ]
 }

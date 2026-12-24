@@ -1,10 +1,11 @@
 // What following answers the packages below and above it: what a follow may fetch and who may see it; which bodies are
 // followed over which days; who stands behind what; what rests on a document; and what was watched without a break.
 
-import type { ViewReader } from "@civicsmith/intake-acquisition";
-import type { RestingReader, WatchedReader } from "@civicsmith/intake-capture";
 import type { Mandate, MandateReader, OtherRoutes, PublicAddress } from "@civicsmith/intake-fetch";
 import { readPublicAddress } from "@civicsmith/intake-fetch";
+import type { ViewReader } from "@civicsmith/intake-interpretation";
+import type { WatchedReader } from "@civicsmith/intake-review";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type { PauseReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

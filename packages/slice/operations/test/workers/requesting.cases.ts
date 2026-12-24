@@ -1,6 +1,6 @@
 // Named requests: planting one, its addresses tried in order, how it ends, and what is wrong with its fields.
 import assert from "node:assert/strict";
-import { heldDocument } from "@civicsmith/intake-capture";
+import { heldDocument } from "@civicsmith/intake-review";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   changeRequest,

@@ -1,6 +1,6 @@
 // What following does as a document is expunged, in that very transaction: what stays names it no longer. The address
 // itself is closed by the package that watches addresses, which a follow then says.
-import type { DocumentForgetter } from "@civicsmith/intake-capture";
+import type { DocumentForgetter } from "@civicsmith/intake-withholding";
 import { expunge, sql } from "@civicsmith/kernel-store";
 import type { Found } from "@civicsmith/slice-operations";
 import { forgetListed } from "./portal.ts";

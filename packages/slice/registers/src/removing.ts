@@ -4,7 +4,10 @@
 //
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-import { type DocumentForgetter, giveWayToCopy, heldDocuments, type InformationId } from "@civicsmith/intake-capture";
+
+import { type InformationId } from "@civicsmith/intake-capture";
+import { heldDocuments } from "@civicsmith/intake-review";
+import { type DocumentForgetter, giveWayToCopy } from "@civicsmith/intake-withholding";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bundleHistory, deleteBundle, expungeHistory, readBundle, type VersionKey } from "@civicsmith/kernel-record";

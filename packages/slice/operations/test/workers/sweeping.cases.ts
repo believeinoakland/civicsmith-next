@@ -1,6 +1,6 @@
 // Sweeps: who puts one in force, what a run does with its listing pages and their links, and what may need a look.
 import assert from "node:assert/strict";
-import { heldDocument, setAsideDocuments } from "@civicsmith/intake-capture";
+import { heldDocument, setAsideDocuments } from "@civicsmith/intake-review";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

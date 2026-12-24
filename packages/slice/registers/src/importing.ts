@@ -3,7 +3,8 @@ import { keepBrowser } from "@civicsmith/intake-fetch";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Behind, WatchEnd } from "@civicsmith/slice-operations";
+import type { WatchEnd } from "@civicsmith/slice-operations";
+import type { Behind } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import type {
   ImportFrom,

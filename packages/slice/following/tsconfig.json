@@ -37,6 +37,21 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/interpretation"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -70,7 +85,13 @@
       "path": "../../slice/operations"
     },
     {
+      "path": "../../substrate/calendar"
+    },
+    {
       "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/norm-binding"
     },
     {
       "path": "../../substrate/norms"
@@ -83,6 +104,9 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../standing-acts"
     }
   ]
 }
