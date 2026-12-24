@@ -146,6 +146,15 @@
       "path": "packages/intake/capture/test"
     },
     {
+      "path": "packages/intake/gathering"
+    },
+    {
+      "path": "packages/intake/review"
+    },
+    {
+      "path": "packages/intake/withholding"
+    },
+    {
       "path": "packages/intake/file-safety/test"
     },
     {
@@ -153,6 +162,12 @@
     },
     {
       "path": "packages/intake/acquisition/test"
+    },
+    {
+      "path": "packages/intake/text"
+    },
+    {
+      "path": "packages/intake/interpretation"
     },
     {
       "path": "packages/slice/looks/test"
