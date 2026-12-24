@@ -7,31 +7,26 @@ As of 24 December 2026, written by Port #13 for Port #14. **This is one page, re
 ## Where the work stands
 
 - **Every package whose contract passes 100 KB is split before the first installation** (528, 529): 26 packages into 69 pieces, in 14 waves. The drawings, the waves and what becomes of each held pull request are in [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). Capture, acquisition and the docket are written anew, `intake/sources` is moved (530).
-- **Wave 1 has mostly landed.** The 29 new names are in (432, 434, 436 to 440), each only passing its items on from the old package, and so are their 56 users (441 to 451, 453, and 456 for contracts taken whole). What is left of it is under "Running".
-- **Known faults of `main`** are listed in [`faults-now.md`](../engineering/slices/port/faults-now.md): 47 in packages with code. What can be mended at once is, in the open job or one beside it; a notice is for what can't be (533). Nine wait for the job that splits or changes their package (532); those in packages written anew go to that job (531); the other ten are mended before wave 2.
-- **Open notices:** ten on `k8jkfx` (ruling 487: a member's document on a public docket goes as a cleaned copy), one each on `slice/projects` and `slice/understanding`, which wait for their code. During the port, work may land past a notice on a flaw it doesn't touch and that can't be mended at once (533).
+- **Wave 1 has landed**, but for one branch ("Running"). The 29 new names are in (432, 434, 436 to 440), each only passing its items on from the old package; so are their 56 users (441 to 451, 453, 456) and the readers of files (457, which holds 398, 404 and 411). No worker was compacted.
+- **Known faults of `main`** are listed in [`faults-now.md`](../engineering/slices/port/faults-now.md): 47 in packages with code, of which 37 are left. What can be mended at once is, in the open job or one beside it; a notice is for what can't be (533). Nine wait for the job that splits or changes their package (532); those in packages written anew go to that job (531); the other ten are mended (455, 457 to 460).
+- **Open notices:** Arch raises one for each other known flaw, now that wave 1 is in. Of ruling 487's (a member's document goes on a public docket as a cleaned copy, and the entry says so) `slice/publication`'s is met (461); `slice/docket`'s (`n0hpsbvde`) waits for the job that writes it anew. During the port, work may land past a notice on a flaw it doesn't touch and that can't be mended at once (533).
 
 ## Running
 
-**These seven are Port #13's to land; it starts nothing new.** The next session takes over any that hasn't merged once Port #13 has ended. Those not pushed yet stand in Port #13's container alone.
+**One branch alone: `claude/w1-405`** (what 405 changed under `found/`). It is written and pushed, and is being checked blind in Port #13's container, whose script merges it when that is done. Nothing else waits for Port #13: Port #14 starts at once.
 
-| Branch | What it is |
-|---|---|
-| `claude/w1-readers` (457) | 398, 404 and 411 as one: the readers of files, and whether text was lost |
-| `claude/w1-405` | what 405 changed under `found/`; after `w1-readers` |
-| `claude/p13-setup` (455) | fault 47: setup sends nobody to a screen that doesn't stand |
-| `claude/p13-limits` | fault 45: the depth of a published case's page |
-| `claude/p13-copy` | commit 4a843341 of 401: a docket entry says that it carries a cleaned copy (533) |
-| `claude/p13-rung1`, `claude/p13-rung2` | fault 46: an expunging is `terminal` in all packages |
+**Ports #13 and #14 send each other no message.** Port #14 leaves that branch, `packages/found/` and `intake/acquisition` alone until it has looked, once, on GitHub: before its first job that touches either, and at the latest before wave 2 starts.
+
+- **Merged:** nothing to do.
+- **Its pull request open, or none, and Port #13 archived or idle** (`get_session`, once): take it over from the branch or the pull request. If its check was cut off, have it checked blind anew.
 
 ## Queued, in this order
 
-1. **The known faults that are mended before wave 2,** as far as the seven above leave any: the ten are rows 37 to 43 and 45 to 47. Beside them, Declared bias (`ui/settings`) sends members to "People", which doesn't stand (455).
-2. **The notices of every fault still on `main`,** by the list in `faults-now.md`, once wave 1 has landed and before wave 2 (531).
-3. **Wave 2, which waits for Bob's word:** `record`, `authority` and `case-document`, moved, each family's contracts first. Then waves 3 to 14, by `ORDER.md`; a family's contract job takes in what the `*-build.md` designs in `docs/engineering/slices/contracts/` ask of it.
-4. **Not in the waves:** what the designs ask of `substrate/money`, `substrate/obligations`, `slice/steps` and `slice/guides`; and the six packages without code under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`. Before a first case is signed: a copy older than its last publishing.
-5. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md): `ui/question`, `ui/subjects`, `ui/published`, the code of `ui/feed`, then those whose packages are written.
-6. The installer; the trial installation and its walks (454, 457); the full development release (457); real AIs (459). Nothing is installed while a flaw notice is open (531).
+1. **The notices of every fault still on `main`,** by the list in `faults-now.md`, before wave 2 (531): Arch raises them. No fault on the list is left that must be mended before wave 2.
+2. **Wave 2, which waits for Bob's word:** `record`, `authority` and `case-document`, moved, each family's contracts first. Then waves 3 to 14, by `ORDER.md`; a family's contract job takes in what the `*-build.md` designs in `docs/engineering/slices/contracts/` ask of it.
+3. **Not in the waves:** what the designs ask of `substrate/money`, `substrate/obligations`, `slice/steps` and `slice/guides`; and the six packages without code under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`. Before a first case is signed: a copy older than its last publishing.
+4. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md): `ui/question`, `ui/subjects`, `ui/published`, the code of `ui/feed`, then those whose packages are written.
+5. The installer; the trial installation and its walks (454, 457); the full development release (457); real AIs (459). Nothing is installed while a flaw notice is open (531).
 
 ## The held pull requests
 
@@ -39,13 +34,12 @@ None merges as it stands. Each branch stays; the pull request is closed unmerged
 
 | Pull request | Waits for |
 |---|---|
-| 398, 404, 411 | `claude/w1-readers`, which lands them as one |
 | 400 `intake/capture` | written anew in wave 4; its changes to `fetch` and `kernel/provenance` go in wave 3 |
 | 396 `substrate/analysis` | moved: its part of `norms` in wave 4, the rest in wave 5 |
 | 403 the log of looks | lands as it is after wave 4, its imports mended |
-| 401 court orders | moved in wave 5, but for the commit on `claude/p13-copy` |
+| 401 court orders | moved in wave 5, but for its commit 4a843341, which 461 landed |
 | 406 `intake/sources` | moved in wave 5 |
-| 405 `intake/acquisition` | written anew in wave 6; its changes under `found/` are `claude/w1-405` |
+| 405 `intake/acquisition` | written anew in wave 6; its changes under `found/` are `claude/w1-405` ("Running") |
 | 407, 410 the docket | written anew in wave 10. Before that lands, the canon change `ck2gak7bn` (two docket packages) is folded again: it was backed out (`c04h7h6m9`), since `main` has one |
 
 What `ORDER.md` says of 396, 401 and 403 is still a proposal, the session's or Bob's to decide.
