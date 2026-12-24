@@ -4,9 +4,9 @@ As of 24 December 2026, kept by Port #12, which starts no successor (391). **Thi
 
 ## What may merge
 
-Bob, 24 December (524, 525): finished pull requests may merge, `ci` green, the compaction check passed and **no known fault named in the description**, one at a time. A merge that the permission check refuses is left alone and told to him. Merged that day: 390 to 394, 399, 402, 408, 412, 414 and the documents.
+Bob, 24 December (524, 525): finished pull requests may merge, `ci` green, the compaction check passed and **no known fault named in the description**, one at a time. A merge that the permission check refuses is left alone and told to him. Merged that day: 390 to 394, 399, 402, 408, 412, 414, 421 and the documents.
 
-- **The five large ones don't: 400, 405, 406, 407 and 410.** Arch has a study made of how the docket's workers dealt with one flaw that kept coming back. **Until it is done, nothing more is mended or checked on them, and no transcript, workflow folder or scratch file of a docket unit is deleted.**
+- **The five large ones don't: 400, 405, 406, 407 and 410.** Arch had it studied how the docket's workers dealt with one flaw that kept coming back, and runs a trial on paper of what Bob approved after it (526): a worker gets a map of its package and what the item at hand cites, and each fact has a page. **Until Arch has settled the trial with him, nothing is built or mended in the five, no other large package starts, no worker is told what the study found, and no transcript, workflow folder or scratch file of a docket unit is deleted.**
 - **418** (`fleet/provider-programs`: stop reasons told truly, prompts sent once) is green and has no known fault; the permission check refused its auto-merge, and Bob is asked.
 - **398, 404 and 411** merge only together with 405, which holds the mends of one fault or two of each. 405 must first take 398's new code `styles-untold` (loses no text, told to members).
 - **396** comes after 398: its lint looks for no `number_as_text` until `numberAsText` of 398 is on `main`.
@@ -34,9 +34,8 @@ None.
 
 ## Queued, in this order
 
-1. **What the study of the docket's workers leads to,** by Bob's word. Then the five large pull requests.
-2. **New builds wait for the study too** (Port #12's choice, not Bob's word): the same way of building would bring the same flaws.
-   Meanwhile the small faults of `main` that `OWED.md` names may be mended: those of the screens first.
+1. **What the trial on paper leads to** (526), by Bob's word. Then the five large pull requests.
+2. **Small faults of `main` that `OWED.md` names,** outside the five, by the workflow: `units.js` now holds every worker to rule 18 of `BUILDERS.md`, tried dry and not yet in a live run, so watch its first.
 3. **After the merges: one contract round** for what the designs ask of packages beneath, `slice/plans` (`ReplyRuns`, for the assistant) and `intake/file-safety` (an act by which a reader has altered bytes held at once, for 405) among them (each design's §5, and "Decided by the coordinator" at its end): `kernel/authority`, `substrate/time`, `substrate/money`, `substrate/obligations`, `intake/capture` (`forgetRequestsUnder`), `slice/steps`, `slice/contradiction`, `slice/publication` (`foreseeEdition`, and a copy older than its last publishing, which must be settled before a first case is signed), `slice/docket` (`pressureOf`), `slice/docket-signing` (`undisclosedOf`), and `over` in the feeds of what a hold covered. It closes 403's notice on `slice/registers`, too.
 4. **The builds, by session, three at a time** (496, 517), each from its design in `docs/engineering/slices/contracts/<package>-build.md`: `inquiry`, `following`, `registers`; then `project-stances`, `understanding`, `reevaluation`, `aspirations`, the other two of `projects`; `determinations`; `action`, `litigation-holds`; `filings`, `escalation`, `plans`; `case-preparation`, `case-signing`; the assistant. A session changes its contract first, by the design's text. Known faults of [`faults-on-main.md`](../engineering/slices/port/faults-on-main.md) are met in them.
 5. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md): `ui/question`, `ui/subjects`, `ui/published`, the code of `ui/feed`, then those whose packages are written. No sign-in at a source can begin from Add until `intake/fetch` has an op for `browserOwner`.
@@ -46,7 +45,10 @@ None.
 
 ## Open with Bob, in the viewer
 
-- **What holds the large packages:** `q5btd6cta`; he has begun to answer (above).
+He can't look a question up by its key: in anything he reads, name it by what it asks (Arch, 24 December).
+
+- **What holds the large packages:** by what measure one may merge (`q5btd6cta`); he has begun to answer (525, 526).
+- **In chat, not in the viewer:** may 418 merge, though the permission check refused it?
 - **Decided under 494 and built so:** `q0dzrhs8j`, `q2ng70h2c`, `qbsjzg1pd`, `qa60sa6pq`, `q682qz4dd`, `qgkh85mgh`, `q09zq0z3g`, `qw3xp18ne`, `qqq4wz4tw`, `q9hz3kaad`, `q2dh28qmq`, `q7n0rvg5d`, `qrsq7qgqv`, `qjmn2740s`, `qp33h3kqn` with `qqbx640ak` (streets in agendas; not yet built so).
 - **Decided for the designs, nothing built:** `q85w3kpdt`, `qny0exanm`, `q6nvarze9`, `qnyhe57s7`, `qtf3kk4sw`, `qc5c2wp2h`, `qwxyq8vv6` (what becomes of the assistant's work when its member leaves the project).
 - **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes; whether clearing one's own standing question for good should ask the password (462 says yes); and where he sees the marks against AIs on the published list.
@@ -60,7 +62,7 @@ Bob wants usage not held back until 26 December. How he works with us is in [`wo
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 526, given out by Arch |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 527, given out by Arch |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md). Each open pull request has a page of its own in `port/owed/` on its branch, taken in once it merges |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
