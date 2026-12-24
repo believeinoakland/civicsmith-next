@@ -251,7 +251,7 @@ if (!args.run) throw new Error('write the script with mk.py, which stamps the ru
 if (args.chains.some((chain) => chain.slice(1).some((unit) => unit.research))) throw new Error('research goes with the first unit of a chain: the others have no worktree yet')
 for (const { short, check, halves, parts, part, from } of args.chains.flat()) {
   if (!['blind', 'halves', 'none'].includes(check)) throw new Error(`${short}: say check: 'blind', 'halves' or 'none'`)
-  if (check === 'halves' && halves?.length !== 2) throw new Error(`${short}: say its two halves`)
+  if (check === 'halves' && !(halves?.length >= 2)) throw new Error(`${short}: say its halves or parts`)
   if (parts && check === 'none') throw new Error(`${short}: parts go with a blind check`)
   if (parts && from === 'build' && !parts[part - 1]) throw new Error(`${short}: say which part goes on`)
 }

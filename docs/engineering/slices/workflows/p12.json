@@ -1,0 +1,58 @@
+{
+ "about": "For Port #12, from Port #11's handoff: two units side by side, on open branches. Put in your scratchpad, trailer and session link; make each worktree from its branch on origin.",
+ "open": true,
+ "plan": "the rebuilds of what compacted builders wrote (harvest map §6 items 482, 483, 486, 488, 496, 501 and 517): a large package merges after two whole readings, with everything found mended, its repeated causes rebuilt, and the mends read by fresh checkers until they are clean. Port #12 coordinates (where a note names Port #10 or Port #11, read Port #12). A step the permission check refuses is left alone and told of, not done another way (item 491).",
+ "scratch": "SCRATCHPAD",
+ "trailer": "TRAILER",
+ "session": "SESSION",
+ "chains": [
+  [
+   {
+    "name": "intake/capture: a page's parts as one table, and attempts that leave no look",
+    "short": "p10-capture",
+    "wt": "/home/user/wt/p10-capture",
+    "branch": "claude/p10-capture",
+    "dir": "packages/intake/capture",
+    "npm": "",
+    "owed": "capture",
+    "workers": true,
+    "check": "blind",
+    "mode": "a package written anew by a session, now checked whole",
+    "old": "/home/user/civicsmith-copy: nothing more to port",
+    "task": "three things in intake/capture. (1) A page's parts are fetched by a plan that all requests for the page share, while what is counted of a part is kept on each request, and two calls may take up the same part at once: the last check found three faults of this one cause. By item 517 (2) it is rebuilt at its cause: the plan and its parts get one table of states, events and counts, in which each count belongs to the part it counts, and one call at a time holds a part, as src/life.ts has it for a request; one test walks the table. (2) A known fault: an attempt that a source failed leaves no look in the log where its request then ends by withdrawal or expiry, against canon c486z7: each is shown. `NotCaptured` needs a word for it, and slice/operations and slice/following must act: bring them in step here if it is small, else say so under \"Must act\". (3) Nothing else. Each contract change is read against the whole contract before it is coded",
+    "notes": "Nobody opens this package's earlier code: not on main, in git's history before this branch's rebuild or in another worktree. The checker reads this change, all that moves a page's parts, and commit 08ea67b9 with e8d49f3e, 654c0709 and fa534bf8, whose mends nobody fresh has read: for each, whether the fault can still happen in any of its cases, by any route, and whether its like stands elsewhere; not the package whole. It says `SERIOUS` first in a finding that is serious by BUILDERS.md's meaning, shown by a probe or by the lines that lead to it. The machine has four processors and is shared: one test command at a time.",
+    "probes": "every state left for a day, a week, past its end; a browser, a source, the store or fetch down at each step, then up again; three failures with a success between; two members and a run on one address, one of whom withdraws; signed in and public by turns; an alarm run twice, or cut off at each write; a page's parts with one that never comes; a purge and an expunging in the midst; a copy put back in each state",
+    "title": "intake/capture: how documents come in, written anew",
+    "land": "Every open pull request stays open on purpose until Bob answers q483tkv5a: don't wait for one; never merge one or turn on auto-merge. This branch's pull request is open already, number 400: push to it, keep its description true, and open no other.",
+    "read": "docs/engineering/substrate/workflows/BUILDERS.md, rules 11 to 17, docs/engineering/slices/contracts/capture-split.md on claude/p11-capture-split (`git show`), canon c486z7, and the description of pull request 400",
+    "research": [
+     "What I must deliver: the plan of a page's parts in intake/capture as one table of states, events and counts, as src/life.ts now has a request's. Who it is for: members whose requests share one page. What must never happen: a part asked for or stored twice at once, a count of one part told of another, a part given up while another request still brings it in, a page told as whole without one. Read the contract's section on a page's parts, src/life.ts, src/plan.ts and whatever moves a part, and return: the table, row by row, with its ground in the contract; where today's code does otherwise; how a claim that lapses, a call cut off, a withdrawal, a purge and a copy put back enter it; the exact contract text that must change; and for canon c486z7, what must be written as a request is withdrawn or expires, with the word `NotCaptured` needs."
+    ]
+   }
+  ],
+  [
+   {
+    "name": "intake/acquisition: a page as it lands, and what was opened, each as one table",
+    "short": "p10-acquire",
+    "wt": "/home/user/wt/p10-acquire",
+    "branch": "claude/p10-acquire",
+    "dir": "packages/intake/acquisition",
+    "npm": "",
+    "owed": "acquisition",
+    "workers": true,
+    "check": "blind",
+    "mode": "a package written anew by a session, now checked whole",
+    "old": "/home/user/civicsmith-copy: nothing more to port",
+    "read": "docs/engineering/substrate/workflows/BUILDERS.md, rules 11 to 17, docs/engineering/slices/contracts/acquisition-split.md on claude/p11-acquire-split (`git show`), for its holders, and the description of pull request 405",
+    "task": "rebuild at their cause (harvest map §6 item 517 (2)) the two things behind the last checks' faults in intake/acquisition: a page as it lands, as one table of states from which the code follows, with one test that walks it; and what each note says was opened and is missing, as one table by code, as the research worker's answer words both. Read each contract change against the whole contract before you code it. Change nothing else",
+    "notes": "Nobody opens this package's earlier code: not on main, in git's history before this branch's rebuild or in another worktree. The checker reads this change, all that moves a page, every asker of what is missing, and commit 072ee68d, whose mends nobody fresh has read; not the package whole. For each mend: whether the fault can still happen in any of its cases, by any route; whether its like stands elsewhere; whether it broke another promise. It says `SERIOUS` first in a finding that is serious by BUILDERS.md's meaning, shown by a probe or by the lines that lead to it. The machine has four processors and is shared: one test command at a time.",
+    "probes": "a page never opened, lost, over a limit, partly legible, landed without its text, landed after the kind's reader ran; a second reading begun over a whole one; a copy put back in the midst of each; an agenda whose numbers and titles stand twice, before and after an unread page",
+    "title": "intake/acquisition: how documents are read, written anew",
+    "land": "Every open pull request stays open on purpose until Bob answers q483tkv5a and q76q0cx65: don't wait for one; never merge one or turn on auto-merge. This branch's pull request is open already, number 405: push to it and open no other. Correct its description: the package is not divided (item 517), and it says what stays unknown (517 (4)): serious faults nobody has found are likely, since none of the repeated readings of such a package was ever clean. Say in your answer how many findings were serious, and the commit that mends them, since a fresh checker reads that next if there were any.",
+    "research": [
+     "What I must deliver: two tables in intake/acquisition. (1) A page as it lands: not asked, being read, landed in part, landed whole, ended by its reader before or after it gave anything, given up; by the program's reader, an engine or a model; in a first reading, one made again and one of pages alone. The last two checks of this package found eight faults, most of them this: a page landed in part told as whole or as unopened, dropped by a reading made again, or never owed again. (2) What each note of found/formats and found/formats-pdf says of what was opened and of what is missing: text, words of no place, links, pictures, parts (`misses` and `PARTS` in the code, by code and not by guess). Who it is for: a member who must be told truly what of a document was read. What must never happen: words that landed being lost; a page told as whole, as empty or as never opened that isn't; something nobody can complete told as owed. Read the contract whole where it speaks of pages, readings and what was not read, and the code that moves a page, and return: both tables, row by row, each row with its ground in the contract; where today's code does otherwise; how a lost saved state, a change of the program, an expunging and a copy put back enter the first; the exact contract text that must change; and what I should have asked."
+    ]
+   }
+  ]
+ ]
+}
