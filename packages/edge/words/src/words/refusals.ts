@@ -19,6 +19,7 @@ import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
+import type * as Determinations from "@civicsmith/slice-determinations";
 import type * as Docket from "@civicsmith/slice-docket";
 import type * as Export from "@civicsmith/slice-export";
 import type * as Filings from "@civicsmith/slice-filings";
@@ -69,6 +70,7 @@ type OfOps =
   | RefusedBy<typeof CaseDrafts>
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
+  | RefusedBy<typeof Determinations>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
@@ -1460,9 +1462,105 @@ export const REFUSALS = {
     "Both sides are findings that projects still stand on, so neither can simply be marked wrong here.",
     "Ask the other project to look at it with you.",
   ],
+  act_differs: [
+    "The new determination judges another act or another office.",
+    "Make it by itself: this one can only be replaced by one of the same act.",
+  ],
+  act_unshown: ["Nothing shows that this act was done.", "Choose the passage that shows it."],
+  addressed_unshown: [
+    "Nothing you named shows that this was put right.",
+    "Choose a passage, or a question your team has answered, that shows it.",
+  ],
+  already_carried: ["This already waits for that case's next edition.", "There is nothing more to do."],
+  already_revised: ["A later record took this one's place already.", "Open the later one."],
+  amount_malformed: [
+    "This amount can't be read, or its most is less than its least; or the currency is not three capital letters.",
+    "Write plain figures, such as 1200.50, and a currency such as USD.",
+  ],
+  carried_unknown: ["No such outcome waits that you can see.", "Reload the page to see what waits."],
+  cause_of_no_breach: [
+    "You gave a reason why the act fell short, and found no rule broken.",
+    "Leave the reason out, or say which rule the act broke.",
+  ],
+  cause_own_act_only: [
+    "Everything that you named to show what brought this about is your team's own act, or shows nothing yet.",
+    "Name something else that shows it, or tell only the order of events.",
+  ],
+  cause_unshown: [
+    "Nothing you named shows this cause.",
+    "Choose a passage or an answered question that shows it, or leave the cause out: the page then says that it is not established.",
+  ],
+  comparison_unknown: [
+    "There is no such comparison of this act that you can use.",
+    "Go back to the list, or go on without one.",
+  ],
+  consequence_unknown: ["There is no such record of harm that you can see.", "Go back to the determination."],
+  cure_stands: ["Another act already stands as what cured this.", "End that link first, if it was wrong."],
+  cure_unknown: ["There is no such link that you can see, or it has ended.", "Reload the page to see what stands."],
+  denominator_missing: [
+    "This calculation doesn't say out of how many it counted, so it doesn't measure what the office does.",
+    "Choose a calculation that says so, such as a share.",
+  ],
+  determination_moved: [
+    "Something this determination rests on has changed since you opened it.",
+    "Read it again as it stands, then say whether your findings stand.",
+  ],
+  determination_superseded: ["A later determination took this one's place.", "Open the later one."],
+  determination_unsettled: [
+    "What this determination rests on has changed, and nobody has looked at it again yet.",
+    "Look at it again first.",
+  ],
+  findings_missing: ["A determination rests on at least one finding.", "Choose the findings it rests on."],
+  norm_binding_undetermined: [
+    "Nobody has settled whether this rule binds the office, so the act can't be found to break it.",
+    "Settle that on the rule's own page first.",
+  ],
+  norm_not_binding: [
+    "This rule doesn't bind the office, so the act can't be found to break it.",
+    "Compare the act with it instead: a row can say that the act falls below it.",
+  ],
+  norm_not_in_force: [
+    "This rule was not in force on the day of the act, or another rule overrode it then.",
+    "Choose the version that was in force that day.",
+  ],
+  norms_malformed: ["No rule is named, or the same one twice.", "Name each rule once."],
+  not_a_breach: [
+    "This determination doesn't find that the act broke that rule, so it did no harm to record under it.",
+    "Choose a rule that it finds broken.",
+  ],
+  not_a_cure: [
+    "This act can't be shown to have cured the breach.",
+    "Choose a later act of the same office that kept the same rule. If you know which came first, say so on the event's page.",
+  ],
+  nothing_to_carry: [
+    "This is no outcome to publish now: it was replaced, it no longer stands, or it was said not to be put right.",
+    "Look at how it stands.",
+  ],
+  own_acts_unreadable: [
+    "Whether this is your team's own act can't be told right now, so it can't show what brought the change about.",
+    "Tell the order of events for now, and add the cause later.",
+  ],
+  person_not_named: [
+    "The passage you chose doesn't name this person.",
+    "Choose one that does. Nobody is recorded as harmed whom no document names.",
+  ],
+  question_not_open: ["This question is answered, set aside or divided.", "Reopen it first, or ask another."],
+  questions_missing: [
+    "Where it is unclear whether a rule was kept, the determination says which questions are left.",
+    "Name a question, or ask one.",
+  ],
+  success_unknown: ["There is no such record that you can see.", "Go back to the list."],
+  success_unshown: [
+    "Nothing you named shows this change.",
+    "Choose a passage, or a question your team has answered, that shows it.",
+  ],
+  unit_differs: [
+    "This figure is in another unit or currency than you chose, or states none.",
+    "Choose the unit the figure has.",
+  ],
   not_a_contradiction: [
     "This question was not opened from a contradiction, or you can't see both its sides.",
-    "Conclude it as you would any question.",
+    "Go on with it as you would any question.",
   ],
   not_a_lead: [
     "This is more than a possible contradiction, so it can't be dismissed.",
@@ -3060,6 +3158,9 @@ export const OWNERS_REFUSALS = {
     not_accepted: ["A finding named here is not accepted, or no longer.", "Reload the page to see which are."],
     nothing_there: ["There is nothing at that place that you can see.", "Reload the page to see what is there."],
   },
+  determinations: {
+    too_many: ["There is more here than one record holds.", "Leave some out, or divide it into two records."],
+  },
   inquiry: {
     nothing_to_reopen: ["This question is already open.", "There is nothing more to do."],
   },
@@ -3135,6 +3236,7 @@ export const OWNERS_REFUSALS = {
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
   credentials: OwnRefusals<typeof Credentials>;
+  determinations: OwnRefusals<typeof Determinations>;
   docket: OwnRefusals<typeof Docket>;
   export: OwnRefusals<typeof Export>;
   "file-safety": OwnRefusals<typeof FileSafety>;

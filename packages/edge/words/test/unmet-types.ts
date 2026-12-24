@@ -1143,6 +1143,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["MeasuredRegistered", "RegistrationRefused"],
     between_packages: ["Measured", "ToDisclose"],
   },
+  "slice/determinations": {
+    starting: ["RegistrationRefused", "SlotFilled"],
+    between_packages: ["DeterminationsChanged", "HeldStands"],
+    names: ["DeterminationsConsumer"],
+  },
   "slice/docket": {
     starting: ["LateDisclosuresRegistered", "RegistrationRefused"],
     between_packages: ["DocketMoved"],

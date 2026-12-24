@@ -169,6 +169,9 @@ export const READ_AS: Readonly<
     content: ["ContentSought"],
     refusal: ["ConnectionUnknown", "ObservationWithdrawn"],
   },
+  "slice/determinations": {
+    determinations: ["AffectedAsked", "ConsequenceTotal", "ExtentAsked", "RowAsked"],
+  },
   "slice/export": {
     refusal: [
       "FileAltered",
@@ -258,12 +261,13 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/organisations",
     "substrate/time",
   ],
-  day_malformed: ["slice/case-drafts", "slice/inquiry", "slice/steps"],
+  day_malformed: ["slice/case-drafts", "slice/determinations", "slice/inquiry", "slice/steps"],
   demand_kind_unlisted: [
     "intake/capture",
     "slice/case-drafts",
     "slice/content",
     "slice/contradiction",
+    "slice/determinations",
     "slice/docket",
     "slice/guides",
     "slice/inquiry",
@@ -371,9 +375,18 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/time",
   ],
   not_an_owner: ["kernel/authority"],
+  not_a_contradiction: ["slice/contradiction", "slice/determinations"],
+  not_an_office: ["slice/determinations", "substrate/obligations"],
   not_asked: ["slice/contradiction"],
   not_the_author: ["slice/content", "slice/looks"],
-  nothing_there: ["slice/case-drafts", "slice/contradiction", "slice/docket", "slice/inquiry", "slice/steps"],
+  nothing_there: [
+    "slice/case-drafts",
+    "slice/contradiction",
+    "slice/determinations",
+    "slice/docket",
+    "slice/inquiry",
+    "slice/steps",
+  ],
   nothing_to_expunge: ["slice/following", "slice/guides", "slice/looks", "slice/operations"],
   nothing_to_reopen: ["slice/contradiction"],
   part_unknown: ["substrate/time"],
@@ -409,6 +422,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "intake/file-safety",
     "slice/case-drafts",
     "slice/contradiction",
+    "slice/determinations",
     "slice/docket",
     "slice/find",
     "slice/guides",
@@ -467,6 +481,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   text_malformed: [
     "slice/case-drafts",
     "slice/contradiction",
+    "slice/determinations",
     "slice/guides",
     "slice/import",
     "slice/inquiry",
@@ -482,6 +497,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
     "substrate/ties",
     "substrate/time",
   ],
+  too_many: ["slice/case-drafts"],
   version_unknown: ["slice/inquiry", "slice/operations", "substrate/contracts"],
   vocabulary_unknown: [
     "substrate/analysis",

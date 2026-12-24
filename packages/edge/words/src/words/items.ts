@@ -497,6 +497,23 @@ export const ITEMS = {
       no_longer_read: "The assistant can't read for your question any more. The question goes on without it.",
     },
   },
+  determination_look_again: {
+    name: "A determination to look at again",
+    says: {
+      check_void:
+        "The case it rests on changed after its checks, so what it found reads as undetermined until you look again.",
+      check_unread:
+        "Whether the checks of the case it rests on still hold can't be told, so what it found reads as undetermined.",
+      source_moved:
+        "The other team withdrew, deleted or replaced the edition it rests on, so what it found reads as undetermined until you look again.",
+      acceptance_ended:
+        "Your team no longer accepts the finding it rests on, so what it found reads as undetermined until you look again.",
+      edition_withdrawn:
+        "Your team withdrew the edition it rests on, so what it found reads as undetermined until you look again.",
+      edition_deleted:
+        "The edition it rests on was deleted, so what it found reads as undetermined until you look again.",
+    },
+  },
   step_overdue: {
     name: "A step is past its date",
     says: {

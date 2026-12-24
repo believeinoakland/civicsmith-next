@@ -587,6 +587,37 @@ export const ACTS = {
     "The assistant reads new things for your question, or no longer does.",
   ],
   stop_standing: ["Stop asking", "Nothing more is looked for. What it found stays for a while."],
+  determine: [
+    "Record a determination",
+    "It says of each rule what you found. It is your word, and stays in the record.",
+  ],
+  supersede_determination: [
+    "Replace this determination",
+    "The earlier one stays, with your reason. The harm and the cures of a breach both find go on under the new one.",
+  ],
+  look_again_at_determination: [
+    "Say that your findings stand",
+    "You looked again at what changed. To change what was found, replace the determination.",
+  ],
+  ask_for_comparison: [
+    "Ask for a comparison",
+    "Somebody sets what each rule requires beside what was done. It never says what you should find.",
+  ],
+  propose_comparison: ["Send a comparison", "It waits until a member uses it or sets it aside. It decides nothing."],
+  record_consequence: [
+    "Record what the breach did",
+    "It is shown as unproven until a question answers that it came of the act.",
+  ],
+  revise_consequence: ["Revise this record of harm", "The earlier one stays, with your reason."],
+  state_addressed: ["Say whether this was put right", "Your word stands beside any said before it."],
+  link_cure: ["Link the act that cured this", "It says nothing of the harm already done."],
+  end_cure: ["End this link", "It can still be read, with your reason."],
+  record_success: ["Record what changed for the better", "Whoever sees this project can read it."],
+  carry_outcome: [
+    "Take this into the case's next edition",
+    "It waits there for the project's owners. Nothing is published by it.",
+  ],
+  withdraw_carried: ["Take this back", "It no longer waits for the case's next edition."],
   accept_step: ["Take up this step", "It is planned as proposed, or as you changed it."],
   add_step_cost: ["Add a cost", "Everybody who sees the step can see it."],
   ask_for_steps: ["Ask what could be done next", "Members see your request among the work to be done."],
@@ -1076,6 +1107,11 @@ export const WARNED_ACTS = {
   delete_step: [
     "Delete this step here",
     "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it.",
+  ],
+  set_comparison_aside: ["Set this comparison aside", "It is kept, and is not used later."],
+  expunge_from_determinations: [
+    "Remove these words for good",
+    "They are destroyed wherever they stand in this project's records. What was found stays. This can never be undone.",
   ],
   expunge_from_step: [
     "Remove these words for good",

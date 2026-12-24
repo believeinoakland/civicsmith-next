@@ -1,6 +1,6 @@
 # `slice/determinations`
 
-The contract is `contract.ts`; it is this package's only export. No implementation yet: every item is declared, none is bound. Why each choice was made, and what other packages must offer, is in `docs/engineering/slices/contracts/determinations.md`.
+The contract is `contract.ts`; it is this package's only export. Why each choice was made is in `docs/engineering/slices/contracts/determinations.md`; what waits for other packages, in `docs/engineering/slices/port/`.
 
 ## Keys this package implements
 
@@ -31,8 +31,20 @@ Six rules a change must keep.
 5. No figure is computed here: it is a calculation's or a money fact's, read anew each time under the caller's sight.
 6. A project the caller may not see answers as nothing; something withheld inside what they do see is said, with no number.
 
-Export classes: every record with what was said of it is exported, marked with its project; comparisons not yet used, never.
+Export classes: every record with what was said of it is exported, marked with its project; comparisons and the feed, never.
+
+## How it is built
+
+- **`src/standing.ts` alone says how a determination stands.** `unsettledBy` asks the owners of what it rests on, with nobody's sight, so a gate and a page agree. What another team did to an accepted finding is known only by `slice/import`'s feed: the consumer keeps it in `IMPORT_MOVED`, and a read adds what the consumer hasn't heard yet. `stood` holds how far that feed had come, and how all else it names read, at the last look.
+- **What stirred is found by the whole record's eyes and told only where the call reads the same,** so nobody with a narrower sight is told of a move that is only theirs, or of one they may not see.
+- **A `View` is one record as one call reads it.** Everything it leaves out sets `withheld`. A field added is read through it: `piece`, `question`, `thing`, `written`.
+- **No row's JSON holds a member's words:** a `Slot` names the act and the place, and `WORDS` alone holds the text. So expunging takes rows of `WORDS`, writes the document again and removes its earlier versions. The record is given fixed sentences for its own notes, which it keeps for good.
+- **The bundle's document repeats what the rows say,** with the words of the act that made the record, since a search reads it there and an edge stands there. `rewrite…` in `src/bundles.ts` makes it from the rows.
+- **What takes waiting is asked before the transaction** (`askedOf`: whether a piece may be cited, a calculation's stored results; whether evidence is the team's own act), and all else is judged inside it.
+- **A row's bundle column names the record it is of,** which the litigation hold is asked about; a hold on the project covers it, by the focus reader. A cure's rows are the breach's, and move with it when another determination takes its place.
+
+Its tests run in workerd over every real package below it (`test/workers/world.ts`), but that what is held unsigned stands in there; those of the declarations in plain Node.
 
 ## Dependencies
 
-`slice/inquiry` (questions, and opening them), `slice/publication` (editions and what moved), `slice/import` (accepted findings), `slice/contradiction` (a conflict's two sides), `slice/content` (pieces), `slice/find` (a type), `slice/case-document` (a type), `slice/projects` (two types); `substrate/norms`, `time`, `entities`, `analysis`, `money`; `found/passages`; `intake/file-safety` (a type); `kernel/grammar`, `store`, `ops`, `record`, `authority`, `scheduler`, `work`, `notice`, `dimension` (a type). No third-party dependency.
+`slice/inquiry` (questions, and opening them), `slice/publication` (editions and what moved), `slice/import` (accepted findings), `slice/contradiction` (a conflict's two sides), `slice/content` (pieces), `slice/find` (a type), `slice/case-document` (a type), `slice/projects` (two types), `slice/basis` (a type); `substrate/norms`, `time`, `entities`, `analysis`, `money`; `found/passages`, `found/calc` (exact sums), `found/civil-time` (the days of a band); `intake/file-safety` (a type); `kernel/grammar`, `store`, `ops`, `record`, `authority`, `scheduler`, `work`, `notice`, `dimension` (a type). No third-party dependency.
