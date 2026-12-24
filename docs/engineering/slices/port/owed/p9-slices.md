@@ -17,7 +17,7 @@ Faults 2, 8, 12, 15 (bias, case-drafts, operations), 19 and the published files'
 - `slice/export` * -> none: `slice/restore` and `tool/team-copy` are brought into step here; `moved` and `unsettled` are new, and `registerBeforeExport`, which `app/plane` fills here.
 - `slice/looks` * -> none: `registerEntityReader` is new, and `app/plane` fills it here, by `entitySeen` of `substrate/entities`; until it is filled a look that names an entity is withheld, as before, so an older test world needs it only where a look names one.
 - `slice/steps` * -> none: `app/plane` gives `entities` here.
-- `substrate/entities` * -> none: `entitySeen` is new, and `slice/steps` and `app/plane` use it here.
+- `substrate/entities` * -> none: `entitySeen` is new, and `slice/steps` and `app/plane` use it here. It answers `false` still for an entity whose every document was purged.
 - `slice/network` * -> none: `app/plane` gives `worked` here, and calls `gatherWorked` as each export begins.
 - `slice/case-drafts` * -> none: `draftsWorkedAfter` is new; `draftsResting` counts proposals too; `grantReview` is published as reversible, as it was enforced, and still opens the full dialog.
 - `slice/publication` * -> none: `dropCarried` is new, and the comments that name it promise the same to who carries today; `slice/docket` calls it once written anew.

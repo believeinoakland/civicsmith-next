@@ -91,8 +91,8 @@ export function deletionAt(
 }
 
 /** The first of some files that an edition, or an entry as its copy, deleted and not yet destroyed carried, or that a
- *  removal may still take, or `null`. While one is, no act that
- *  carries it is committed, so nothing standing comes to need a file that is about to go. */
+ *  removal may still take, or `null`. While one is, no act that carries it is committed, so nothing standing comes to
+ *  need a file that is about to go. */
 export function beingDestroyed(kernel: Kernel, files: readonly Sha256Hex[]): Sha256Hex | null {
   for (const json of inJson([...new Set(files)])) {
     const row = kernel.one(
@@ -102,7 +102,7 @@ export function beingDestroyed(kernel: Kernel, files: readonly Sha256Hex[]): Sha
       sql`SELECT n.captured_sha256 FROM ${ENTRIES} d JOIN ${ENTRIES} n ON n.case_id = d.case_id AND n.entry = d.target WHERE d.kind = 'copy_deletion' AND NOT EXISTS (SELECT 1 FROM ${COPIES_DESTROYED} x WHERE x.case_id = d.case_id AND x.entry = d.entry) AND n.captured_sha256 IN (SELECT value FROM json_each(${json})) LIMIT 1`,
     );
     const dropped = kernel.one(
-      sql`SELECT sha256 FROM ${DROPPING} WHERE done = 0 AND (until IS NULL OR until > ${kernel.now()}) AND sha256 IN (SELECT value FROM json_each(${json})) LIMIT 1`,
+      sql`SELECT sha256 FROM ${DROPPING} WHERE (until IS NULL OR until > ${kernel.now()}) AND sha256 IN (SELECT value FROM json_each(${json})) LIMIT 1`,
     );
     const going =
       row !== null
@@ -115,17 +115,23 @@ export function beingDestroyed(kernel: Kernel, files: readonly Sha256Hex[]): Sha
   return null;
 }
 
-/** How many editions and copies were destroyed so far, and how many removals of a file ended, those among them that ended
- *  as their time ran out. An act made ready before the last of them may count on a file gone since. */
-export const destroyedSoFar = (kernel: Kernel): number =>
-  whole(
-    kernel.one(
-      sql`SELECT (SELECT count(*) FROM ${DESTROYED}) + (SELECT count(*) FROM ${COPIES_DESTROYED}) + (SELECT count(*) FROM ${DROPPING} WHERE done = 1 OR until <= ${kernel.now()}) AS n`,
-    ) ?? {
-      n: 0,
-    },
-    "n",
-  );
+/** How many removals of each file ended so far, in the order given, those among them that ended as their time ran out.
+ *  An act made ready before one of them may count on a file gone since. */
+export function removalsOf(kernel: Kernel, files: readonly Sha256Hex[]): readonly number[] {
+  const landed = new Map<string, number>();
+  for (const json of inJson([...new Set(files)]))
+    for (const row of kernel.rows(
+      sql`SELECT sha256, count(*) AS n FROM ${DROPPING} WHERE until <= ${kernel.now()} AND sha256 IN (SELECT value FROM json_each(${json})) GROUP BY sha256`,
+    ))
+      landed.set(text(row, "sha256"), whole(row, "n"));
+  return files.map((file) => (kernel.removed.get(file) ?? 0) + (landed.get(file) ?? 0));
+}
+
+/** The first of some files a removal of which ended since `before` was read of them, or `null`. */
+export function removedSince(kernel: Kernel, files: readonly Sha256Hex[], before: readonly number[]): Sha256Hex | null {
+  const now = removalsOf(kernel, files);
+  return files.find((_, i) => now[i] !== before[i]) ?? null;
+}
 
 // ---- removing a file ----
 
@@ -133,25 +139,33 @@ export const destroyedSoFar = (kernel: Kernel): number =>
  *  the file. The store names no such time; this is far longer than a request to it lives. */
 const LANDING_MILLISECONDS = 15 * 60_000;
 
-/** Ends the removals whose time ran out, each of which counted as ended from that moment. */
-const endLanded = (kernel: Kernel, tx: Transaction): void =>
-  change(
-    tx,
-    sql`UPDATE ${DROPPING} SET sha256 = NULL, done = 1 WHERE done = 0 AND until IS NOT NULL AND until <= ${kernel.now()}`,
+const countRemoved = (kernel: Kernel, sha256: string): void =>
+  void kernel.removed.set(sha256, (kernel.removed.get(sha256) ?? 0) + 1);
+
+/** Forgets the removals whose time ran out, each counted as ended. */
+function endLanded(kernel: Kernel): void {
+  const now = kernel.now();
+  const landed = kernel.rows(sql`SELECT sha256 FROM ${DROPPING} WHERE until <= ${now}`);
+  if (landed.length === 0) return;
+  must(
+    kernel.write(SYSTEM, (tx): Outcome<true, never> => {
+      change(tx, sql`DELETE FROM ${DROPPING} WHERE until <= ${now}`);
+      return accept(true);
+    }),
+    "the removals whose time ran out",
   );
+  for (const row of landed) countRemoved(kernel, text(row, "sha256"));
+}
 
 /** Gives each removal that an instance before this one was waiting for its time to land, counted from now, since that
  *  instance may have asked the store until it stopped. Run once, as the published record starts. */
 // canon:5mwm51 — Recovery from interruption, and overlapping runs
 export function takeUpRemovals(kernel: Kernel): void {
-  if (kernel.one(sql`SELECT 1 AS held FROM ${DROPPING} WHERE done = 0 LIMIT 1`) === null) return;
+  endLanded(kernel);
+  if (kernel.one(sql`SELECT 1 AS held FROM ${DROPPING} WHERE until IS NULL LIMIT 1`) === null) return;
   must(
     kernel.write(SYSTEM, (tx): Outcome<true, never> => {
-      endLanded(kernel, tx);
-      change(
-        tx,
-        sql`UPDATE ${DROPPING} SET until = ${later(kernel, LANDING_MILLISECONDS)} WHERE done = 0 AND until IS NULL`,
-      );
+      change(tx, sql`UPDATE ${DROPPING} SET until = ${later(kernel, LANDING_MILLISECONDS)} WHERE until IS NULL`);
       return accept(true);
     }),
     "the removals a stopped instance left",
@@ -169,12 +183,12 @@ async function remove<C extends string>(
   isNeeded: () => boolean,
   ask: () => Promise<Outcome<boolean, C>>,
 ): Promise<Outcome<boolean, C> | null> {
+  endLanded(kernel);
   const row = must(
     kernel.write(SYSTEM, (tx): Outcome<number | null, never> => {
       if (isNeeded()) return accept(null);
-      endLanded(kernel, tx);
       const { n } = kernel.one(sql`SELECT coalesce(max(n), 0) + 1 AS n FROM ${DROPPING}`) ?? { n: 1 };
-      change(tx, sql`INSERT INTO ${DROPPING} (n, sha256, until, done) VALUES (${Number(n)}, ${sha256}, NULL, 0)`);
+      change(tx, sql`INSERT INTO ${DROPPING} (n, sha256, until) VALUES (${Number(n)}, ${sha256}, NULL)`);
       return accept(Number(n));
     }),
     "that a file is going",
@@ -186,13 +200,14 @@ async function remove<C extends string>(
       change(
         tx,
         gone.ok
-          ? sql`UPDATE ${DROPPING} SET sha256 = NULL, done = 1 WHERE n = ${row}`
+          ? sql`DELETE FROM ${DROPPING} WHERE n = ${row}`
           : sql`UPDATE ${DROPPING} SET until = ${later(kernel, LANDING_MILLISECONDS)} WHERE n = ${row}`,
       );
       return accept(true);
     }),
     "what became of a file that was going",
   );
+  if (gone.ok) countRemoved(kernel, sha256);
   return gone;
 }
 

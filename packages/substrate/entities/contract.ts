@@ -671,11 +671,12 @@ export const entityOf: (
 
 /** Takes the handle, the call's context and an id from outside, and answers whether the registry holds the entity and
  *  the call may see a document it could have come from: one that names it, by a reference resolved to it by whatever
- *  method, or one a standing scheme identifier was read from. It is for a row that would tell that somebody looked into
- *  the entity, which is withheld where this is `false`: where every such document is hidden from the call. One hidden
- *  document more changes no answer for an entity that a document the call may see names too. The registry itself is everybody's, so every other read
- *  here still answers the entity. One held on a member's word alone, with no document behind it, has none to be fenced
- *  by and is seen by every call: the registry keeps no document or project that an entity was registered from. */
+ *  method, one a scheme identifier of it was read from, or one a relation of it cites, withdrawn since or not. It is
+ *  for a row that would tell that somebody looked into the entity, which is withheld where this is `false`: where every
+ *  such document is hidden from the call or was purged. One hidden document more changes no answer for an entity that a
+ *  document the call may see names too. The registry itself is everybody's, so every other read here still answers the
+ *  entity. One held on a member's word alone, which no document ever named, has none to be fenced by and is seen by
+ *  every call: the registry keeps no document or project that an entity was registered from. */
 // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
 export const entitySeen: (entities: Entities, ctx: CallContext, id: unknown) => boolean = entitySeenImpl;
 

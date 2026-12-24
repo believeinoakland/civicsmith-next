@@ -12,7 +12,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { correctParticipant, importSourceRows, readEvent, setWhere, TIME_PACKAGE } from "../../contract.ts";
+import { correctParticipant, importSourceRows, readEvent, setStatus, setWhere, TIME_PACKAGE } from "../../contract.ts";
 import { EVENT, PARTICIPANT } from "../../src/tables.ts";
 import {
   act,
@@ -24,6 +24,7 @@ import {
   jurisdiction,
   refusedWith,
   testClock,
+  testimony,
   value,
   type World,
   world,
@@ -217,6 +218,19 @@ export const Cases = casesObject({
       assert.deepEqual((await importing(status)).written, []);
       assert.equal(value(await act(w, readEvent, { event: id })).status, status);
     }
+  },
+
+  // canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a row stating the same status again leaves the one a member stated since": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    w.follows.bodies.add(council);
+    const again = { body: council, from: "2026-12-01", to: "2026-12-31", rows: [row("E-1", "2026-12-08")] };
+    const [event] = (await wrote(w, importSourceRows, again)).written;
+    await wrote(w, setStatus, { event, status: "canceled", attestation: testimony("The notice says so.") });
+    await wrote(w, importSourceRows, again);
+    assert.equal(value(await act(w, readEvent, { event })).status, "canceled");
   },
 
   // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently

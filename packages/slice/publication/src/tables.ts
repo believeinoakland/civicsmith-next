@@ -231,9 +231,8 @@ export const DESTROYING_COPIES = derived("destroying_copies", ["entries", "copie
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, due TEXT NOT NULL, failures INTEGER NOT NULL, PRIMARY KEY (case_id, entry))`,
 ]);
 
-/** Each removal of a published file, asked for once: the digest while it may still take the file; until when it may, or
- *  `null` while this instance waits for the store's answer; and whether it ended. The digest leaves the row as it ends,
- *  and the row stays to be counted. */
+/** Each removal of a published file that may still take it: the digest, and until when it may, or `null` while this
+ *  instance waits for the store's answer. The row goes as the removal ends. */
 // canon:2fvj3r — Expunging
 export const DROPPING = must(
   declareTable({
@@ -243,9 +242,7 @@ export const DROPPING = must(
     purge: "exempt",
     exportClass: "never",
     bundleColumn: null,
-    migrations: created((t) => [
-      sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, sha256 TEXT, until TEXT, done INTEGER NOT NULL)`,
-    ]),
+    migrations: created((t) => [sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, sha256 TEXT NOT NULL, until TEXT)`]),
   }),
   "the table dropping",
 );

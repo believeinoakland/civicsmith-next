@@ -528,7 +528,7 @@ export const Cases = casesObject({
       assert.equal(value(await dropCarried(w.publication, MINUTES)), "dropped");
       assert.equal(await hasFile(w.files, MINUTES), false);
       assert.equal(value(await dropCarried(w.publication, MINUTES)), "not_held");
-      refused(publishEdition(w.publication, ready), "file_being_destroyed");
+      refused(publishEdition(w.publication, ready), "file_being_destroyed", { file: MINUTES });
       const again = value(await clearing(w, caseOf(newCase(w))));
       refused(await readyEdition(w.publication, w.ctx, again), "file_not_carried", { file: MINUTES });
       await publish(w, caseOf(newCase(w)));
@@ -578,7 +578,7 @@ export const Cases = casesObject({
     letThrough();
     value(await first);
     assert.equal(await hasFile(w.files, MINUTES), false);
-    refused(publishEdition(w.publication, ready), "file_being_destroyed");
+    refused(publishEdition(w.publication, ready), "file_being_destroyed", { file: MINUTES });
     await publish(w, caseOf(newCase(w)));
     assert.ok(await hasFile(w.files, MINUTES));
   },

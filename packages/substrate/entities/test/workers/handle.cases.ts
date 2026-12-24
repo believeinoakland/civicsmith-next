@@ -30,6 +30,7 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  doc,
   entity,
   HARBOR,
   id,
@@ -329,6 +330,17 @@ export const Cases = casesObject({
     w.hidden.add(D2);
     assert.deepEqual(seen(w.ctx.bo), [true, false, true, false]);
     assert.deepEqual(seen(w.ctx.ann), [true, true, true, false]);
+  },
+
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  "an entity only a hidden document named stays unseen once that document is purged": async (s) => {
+    const w = await world(s);
+    const named = await entity(w, "person", "Pat Lee");
+    value(await act(w, resolve, { document: D1, references: [ref(D1, "Pat Lee")] }));
+    w.hidden.add(D1);
+    assert.equal(entitySeen(w.entities, w.ctx.bo, named), false);
+    await w.purgeDocument(doc(D1));
+    assert.equal(entitySeen(w.entities, w.ctx.bo, named), false);
   },
 
   // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it

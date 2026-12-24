@@ -39,7 +39,6 @@ import {
   isEventKind,
   isEventStatus,
   isRole,
-  nextSeq,
   type PutOffFrom,
   rebuildWhen,
   standing,
@@ -47,7 +46,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { boundedList, idText, isObject, json, keysAre, memberText, NAME_MAX, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { ATTESTATION, PARTICIPANT, STATED } from "./tables.ts";
+import { ATTESTATION, EVENT, PARTICIPANT, STATED } from "./tables.ts";
 
 /** A source's row as judged: its identifier, the event it states, and who took part as the source states it. */
 type SourceRow = {
@@ -114,8 +113,8 @@ function sourceRow(state: TimeState, ctx: CallContext, value: unknown): SourceRo
 }
 
 /** Brings an event to the status a source's row now states, as the latest stated, in place of the one the row stated
- *  before. A status stated again is the same statement, which keeps what the event was put off from: its new day is no
- *  less known for the row being read twice. */
+ *  before. A status stated again is the same statement, so one a member stated since stands, and what the event was put
+ *  off from is kept: its new day is no less known for the row being read twice. */
 // canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function bringStatus(
@@ -131,10 +130,7 @@ function bringStatus(
     tx,
     sql`SELECT seq, value FROM ${STATED} WHERE event = ${event} AND part = 'status' AND attestation = ${row} AND by_row = 1 ORDER BY seq DESC LIMIT 1`,
   );
-  if (stated !== undefined && json(stated.value) === status) {
-    runIn(tx, sql`UPDATE ${STATED} SET seq = ${nextSeq(tx, STATED)} WHERE seq = ${Number(stated.seq)}`);
-    return;
-  }
+  if (stated !== undefined && json(stated.value) === status) return;
   holdStated(state, tx, ctx, event, row, { status }, before, true);
   if (stated !== undefined) runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(stated.seq)}`);
 }
@@ -392,6 +388,12 @@ export async function importSourceRowsRun(
       );
       const up = larger === undefined ? null : standing(state, larger.event, tx);
       if (up === null || up === own.event) continue;
+      // Held within a larger event by another statement, a member's among them, it stays there.
+      const [placed] = runIn(
+        tx,
+        sql`SELECT 1 AS held FROM ${EVENT} WHERE id = ${own.event} AND within IS NOT NULL AND within_by <> ${own.attestation}`,
+      );
+      if (placed !== undefined) continue;
       // An event never lies within itself: a row whose larger event lies within it is kept out, and the change logged.
       // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
       if (withinLoops(state, tx, own.event, up))

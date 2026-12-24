@@ -24,7 +24,7 @@ import type {
 import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseAddIdentifier, parseByIdentifier, parseWithdrawIdentifier } from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
-import { heldEntity, identifierOf } from "./registry.ts";
+import { heldEntity, holdNamed, identifierOf } from "./registry.ts";
 import { asJson, isObject, memberText, PROSE_MAX, passageOrNone } from "./shapes.ts";
 import { type EntitiesState, heldBound, runIn, text } from "./state.ts";
 import { IDENTIFIER } from "./tables.ts";
@@ -130,6 +130,7 @@ export async function addIdentifierRun(
       tx,
       sql`INSERT INTO ${IDENTIFIER} (entity, space, form, value, normal, valid, basis, unchecked, author, made_at) VALUES (${entity}, ${recognized.space}, ${recognized.form}, ${recognized.value}, ${recognized.normal}, ${valid}, ${cited}, ${unchecked}, ${ctx.caller}, ${state.now()})`,
     );
+    if (basis !== null) holdNamed(tx, [entity]);
     return accept({
       entity,
       identifier: identifierOf(

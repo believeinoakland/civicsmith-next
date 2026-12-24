@@ -167,6 +167,7 @@ export type World = {
   readonly judged: Map<string, "held" | "outside" | "untold">;
   /** Purges the whole store, no hold standing. */
   purgeWhole(): Promise<void>;
+  purgeDocument(document: DocumentId): Promise<void>;
   /** Replaces the jurisdiction the reader gives. */
   setJurisdiction(j: Jurisdiction): void;
 };
@@ -252,6 +253,9 @@ export async function world(
     judged,
     async purgeWhole() {
       value(await purge(store, storeName, { form: "whole" }));
+    },
+    async purgeDocument(document) {
+      value(await purge(store, storeName, { form: "bundle", bundle: document }));
     },
     setJurisdiction(j) {
       current = j;
