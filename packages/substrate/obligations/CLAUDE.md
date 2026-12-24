@@ -24,8 +24,6 @@ A project is named as an obligation's focus, in a declaration, a revision or a p
 
 **The consumer** (`src/transitions.ts`) goes through at most 200 instances of triggers a firing and on from there at the next: the platform's clock stands still while code runs, so a budget of time bounds nothing by itself. An event trigger's instances are listed by `eventIdsConcerning` and each event read as its part comes.
 
-**Limiting a document afterward:** `dutiesResting` tells `intake/capture` what rests, by no edge, on what is to be limited, and `dutiesOutside` how an obligation then stands. A table added that names a document, a fact, an event or an occurrence is judged in `src/resting.ts`.
-
 Export classes: every table is exported. `OBLIGATIONS_READINGS` (`src/readings.ts`) states what the rows name: each obligation's versions, as its history, and the one it stands at. A table added is stated there.
 
 What each op that admits the assistant tells a model, its purpose and its arguments' shape, is in `src/model-uses.ts`, by the op's name; an op added without an entry throws as it is declared.

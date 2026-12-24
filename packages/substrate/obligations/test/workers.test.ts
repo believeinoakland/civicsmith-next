@@ -12,4 +12,3 @@ workersSuite(new URL("./workers/proposals.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/events.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/citations.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/find.cases.ts", import.meta.url));
-workersSuite(new URL("./workers/resting.cases.ts", import.meta.url));

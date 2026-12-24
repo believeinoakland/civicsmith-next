@@ -10,4 +10,3 @@ workersSuite(new URL("./workers/sets.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/flows.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/checks.cases.ts", import.meta.url));
 workersSuite(new URL("./workers/detectors.cases.ts", import.meta.url));
-workersSuite(new URL("./workers/resting.cases.ts", import.meta.url));

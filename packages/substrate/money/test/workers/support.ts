@@ -557,7 +557,7 @@ export async function entity(
   return value(await act(w, createEntity, { kind, label, aliases })).written.entity;
 }
 
-function bundleText(type: string, cites: readonly string[]): string {
+function bundleText(type: string): string {
   return writeDocument(
     {
       id: "X-2026-0000",
@@ -570,7 +570,7 @@ function bundleText(type: string, cites: readonly string[]): string {
       last_updated: "2020-01-01T00:00:00Z",
       produced_by: "tester",
       group: "harbor-team",
-      references: cites.map((target) => ({ kind: "cites", target, status: "confirmed", note: "rests on it" })),
+      references: [],
       state_history: [],
       annotations_open: 0,
       reeval_pending: false,
@@ -585,7 +585,6 @@ function bundle(
   w: World,
   type: string,
   restricted: boolean | Id<string>,
-  cites: readonly string[] = [],
 ): string {
   let made: string | null = null;
   value(
@@ -602,7 +601,7 @@ function bundle(
           },
           writer: { writer: "authored" },
           files: [
-            { held: "inline", path: "bundle.md", text: bundleText(type, cites), sha256: null },
+            { held: "inline", path: "bundle.md", text: bundleText(type), sha256: null },
             // What was captured is a large file, so whether the document is in use is asked for.
             ...(type === "document"
               ? [{ held: "large", path: "capture.bin", sha256: sha256(crypto.randomUUID()), bytes: 1000 } as const]
@@ -631,9 +630,8 @@ export async function supplier(w: World, entity: string, number: string): Promis
 export const document = (w: World, restricted: boolean | Id<string> = false): string =>
   bundle(w.docs, w, "document", restricted);
 
-/** An inquiry held in the corpus, restricted to project A where asked, citing the ids given; answers its id. */
-export const inquiry = (w: World, restricted = false, cites: readonly string[] = []): string =>
-  bundle(w.inquiries, w, "inquiry", restricted, cites);
+/** An inquiry held in the corpus, restricted to project A where asked; answers its id. */
+export const inquiry = (w: World, restricted = false): string => bundle(w.inquiries, w, "inquiry", restricted);
 
 /** A passage of one page of the document. */
 export const onPage = (document: string, page = 1): CitedPassage =>

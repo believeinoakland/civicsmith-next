@@ -918,13 +918,13 @@ export async function payment(
 }
 
 /** A contract entity with its record, its terms held from a fresh document (under the citation given, by default one
- *  whose number is published; restricted to Ann's project where asked) and one clause at 4.2; answers the contract,
- *  the clause's reference and the document. */
+ *  whose number is published; restricted to Ann's project where asked) and one clause at 4.2; answers the contract and
+ *  the clause's reference. */
 export async function contractClause(
   w: World,
   citation = "Port Ellery Contract No. 2025-031",
   restricted = false,
-): Promise<{ readonly contract: EntityId; readonly clause: ClauseRef; readonly document: string }> {
+): Promise<{ readonly contract: EntityId; readonly clause: ClauseRef }> {
   const made = await entity(w, "contract", "Harbour waste franchise");
   await wrote(w, recordContract, { contract: made, kind: "franchise", reason: "It is so." });
   const doc = captured(w, restricted);
@@ -942,7 +942,7 @@ export async function contractClause(
     passage: page(doc, 3),
     requires: [],
   });
-  return { contract: made, clause, document: doc };
+  return { contract: made, clause };
 }
 
 /** An obligation's fields: a duty of the office to the obligee under the norm, triggered on 2 February 2026, due by

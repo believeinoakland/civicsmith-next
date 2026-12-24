@@ -29,8 +29,6 @@ An event's status and where are statements (`event_stated`), each kept with the 
 
 **A source's later row** (`src/import.ts`) moves its event's date and status in place, and corrects forward a vote, a mover or a seconder it stated before. `participant.stated` keeps whom the row names there beside whom a member resolved them to, and a later row is matched by it: so a row that says as before never undoes a member's correction, nor lends one voter's vote to another. Somebody the row once listed with two votes and now lists with one is left with that one.
 
-**Limiting a document afterward:** `eventsResting` tells `intake/capture` which events, attestations and other rows rest on what is to be limited, by no edge, and what would be left behind; `eventsOutside` answers the same of events and participants for the packages above, whose facts are dated by them. A table added that holds a passage or an event is judged in `src/resting.ts`.
-
 Export classes: every table is exported; `event_when` is derivable from the attestations, choices and dated facts and `settled_stage` from the progressions, and each travels as that rule: `timeRebuild` (`src/put-back.ts`) derives the whens again once a copy is put back, and the next scan the stages. `TIME_READINGS` (`src/readings.ts`) states what the other rows name: each progression's versions, as its history. A table added is stated there.
 
 `lateStage` (`src/lateness.ts`) is the measure `slice/bias` registers under `LATE_STAGE`: how often a stage was met more than so many days after the one it presupposes. It counts under a sight of its own, the documents open to the whole team (`OpenToTeam`), whoever calls. `eventsListed` lists every standing event by id, for an export's rendering.
