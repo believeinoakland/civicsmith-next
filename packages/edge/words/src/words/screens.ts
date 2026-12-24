@@ -302,7 +302,6 @@ export const SCREEN_WORDS = {
   "screen.give.letter": { en: "How easily could somebody else check this copy?" },
   "screen.give.letter-b": { en: "B: anyone can open the same address and compare" },
   "screen.give.letter-c": { en: "C: only some can open it, or it may have changed since" },
-  "screen.give.letter-d": { en: "D: they have only your word for it" },
   "screen.give.letter-help": {
     en: "This is your judgment, and is shown as yours. What a member's own browser brings is never graded as a copy your team's Civicsmith fetched.",
   },
