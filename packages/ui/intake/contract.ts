@@ -10,6 +10,10 @@ import { add as addImpl } from "./src/add.ts";
 import { archive as archiveImpl } from "./src/archive.ts";
 import { file as fileImpl } from "./src/file.ts";
 import { held as heldImpl } from "./src/held.ts";
+import { inbox as inboxImpl } from "./src/inbox.ts";
+import { leads as leadsImpl } from "./src/leads.ts";
+import { source as sourceImpl } from "./src/source.ts";
+import { watched as watchedImpl } from "./src/watched.ts";
 
 /** Adding to the record, at `/app/add`, where the rail's entry leads: a document from its address, a file or a photo, or
  *  what the member saw or heard; what they asked to have captured later and where each stands; uploads broken off; and
@@ -39,19 +43,22 @@ export const file: AnyScreen = defineScreen(fileImpl);
 /** What was handed in through the doorbell, or is otherwise waiting to be pulled, at `/app/inbox`, and one item of it at
  *  `/app/inbox/<item>`: opens the kind `inbox_item`. */
 // canon:zs2kg2 — Inbox
-export declare const inbox: AnyScreen;
+export const inbox: AnyScreen = defineScreen(inboxImpl);
 
 /** What is known of somebody who gave material, who may read it and what they agreed to, at `/app/source/<source>`:
  *  opens the kind `source`. */
 // canon:6yvt2d — A source
-export declare const source: AnyScreen;
+export const source: AnyScreen = defineScreen(sourceImpl);
 
 /** What members were told and may look into, at `/app/leads`, and one lead at `/app/leads/<lead>`: opens the kind
- *  `lead`. */
+ *  `lead`. Opened from a project (`/app/leads/<project>`, or `/app/leads/<lead>/<project>`), its writer can share a lead
+ *  with that project. */
 // canon:q8r5es — Leads
-export declare const leads: AnyScreen;
+export const leads: AnyScreen = defineScreen(leadsImpl);
 
 /** The addresses the team watches, what is due, the sweeps and the named requests, at `/app/watched`, and one of them at
- *  `/app/watched/<act>`: opens the kind `standing_act`. */
+ *  `/app/watched/<act>`: opens the kind `standing_act`. Opened from a project (`/app/watched/<project>`), it shows what
+ *  is watched for that project, and what a member asks for there is the project's: a sweep, which is always one's, is
+ *  written down from there alone. */
 // canon:tk9pk1 — Watched addresses
-export declare const watched: AnyScreen;
+export const watched: AnyScreen = defineScreen(watchedImpl);

@@ -13,6 +13,7 @@ import type {
   SheetSeen,
   ToolsAsked,
   VerdictNote,
+  ViewShown,
 } from "@civicsmith/intake-file-safety";
 import {
   type Ask,
@@ -59,7 +60,7 @@ import { OPS } from "./ops.ts";
 import { AT, documentAt, namedAs, pageAt, sizeOf, type Turned, turning } from "./parts.ts";
 
 type Asked = { readonly document: string; readonly file: string | null };
-type From = { readonly sheet: string; readonly row: number };
+export type From = { readonly sheet: string; readonly row: number };
 type Reads = {
   readonly document: HeldDocument;
   readonly safety: FileSafetyShown;
@@ -149,7 +150,7 @@ function outOfUse({ use }: FileSafetyShown): View | null {
 
 // ---- the safe view ----
 
-const cellsOf = (view: Opening, sheet: SheetSeen): View => {
+const cellsOf = (turn: Showing["turn"], sheet: SheetSeen): View => {
   const columns = [...new Set(sheet.cells.map(({ column }) => column))].sort((one, other) => one - other);
   const lines = [...new Set(sheet.cells.map(({ row: at }) => at))];
   const textAt = (at: number, column: number): string =>
@@ -180,7 +181,7 @@ const cellsOf = (view: Opening, sheet: SheetSeen): View => {
           label: "screen.file.more-rows",
           means: "screen.file.more-rows-means",
           tone: "quiet",
-          does: () => view.remember({ from: { sheet: sheet.name, row: more } }),
+          does: () => turn({ sheet: sheet.name, row: more }),
         }),
   );
 };
@@ -191,8 +192,15 @@ const scannerSays = (code: string): View => {
   return word === null ? identifier(code) : said(word);
 };
 
-function shown(view: Opening, asked: Asked, seen: SafeView): View {
-  const make = (): View => act(OPS.askSafeView, { args: () => asked, label: "screen.file.make-view", tone: "primary" });
+/** Whoever shows a view: its file's own address, the act that has it made, and what goes on from a row of a sheet. */
+export type Showing = {
+  readonly address: string;
+  readonly make: () => View;
+  readonly from: From | null;
+  readonly turn: (from: From | null) => void;
+};
+/** A file's safe view, whether the file is a document's or waits in the inbox. */
+export function shown({ address, make, from, turn }: Showing, seen: ViewShown): View {
   switch (seen.view) {
     case "pages":
       return together(
@@ -202,26 +210,26 @@ function shown(view: Opening, asked: Asked, seen: SafeView): View {
             values: { pages: seen.pages, all: seen.sourcePages },
           }),
         ),
-        layout("acts", link(fileAddress("safe_view", asked), said("screen.file.read-view"), { as: "primary" })),
+        layout("acts", link(address, said("screen.file.read-view"), { as: "primary" })),
       );
     case "picture":
-      return picture(fileAddress("safe_view", asked), "screen.file.picture");
+      return picture(address, "screen.file.picture");
     case "cells":
       return together(
-        ...seen.sheets.map((sheet) => cellsOf(view, sheet)),
+        ...seen.sheets.map((sheet) => cellsOf(turn, sheet)),
         seen.sheetsInAll > seen.sheets.length
           ? layout(
               "small",
               said({ key: "screen.file.sheets-some", values: { shown: seen.sheets.length, all: seen.sheetsInAll } }),
             )
           : null,
-        view.memory.from === null
+        from === null
           ? null
           : press({
               label: "screen.file.from-start",
               means: "screen.file.from-start-means",
               tone: "quiet",
-              does: () => view.remember({ from: null }),
+              does: () => turn(null),
             }),
       );
     case "text":
@@ -278,7 +286,15 @@ function safeViewOf(view: Opening, asked: Asked): View {
                   means: seen.use.why === "scan_hold" ? "screen.file.flagged-means" : "screen.file.unchecked-means",
                 }),
               ),
-          shown(view, asked, seen),
+          shown(
+            {
+              address: fileAddress("safe_view", asked),
+              make: () => act(OPS.askSafeView, { args: () => asked, label: "screen.file.make-view", tone: "primary" }),
+              from: view.memory.from,
+              turn: (from) => view.remember({ from }),
+            },
+            seen,
+          ),
         ),
       ),
     ),

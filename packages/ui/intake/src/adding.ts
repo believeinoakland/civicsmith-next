@@ -144,13 +144,15 @@ export function filedFor({ address, readings }: Adding): View | null {
 
 const NO_QUESTION = "none";
 /** The question something is added for, where the screen was opened from none: the open ones, the newest first. */
-export function forWhich(view: Adding): View | null {
-  const { address, readings } = view;
-  if (openedFrom(address).question !== null || readings.questions?.is !== "read") return null;
-  const { items, next } = readings.questions.value;
+export const forWhich = (view: Adding): View | null =>
+  openedFrom(view.address).question === null ? whichQuestion(named(view, "question"), view.readings.questions) : null;
+/** A field that offers the open questions. */
+export function whichQuestion(name: string, questions: Adding["readings"]["questions"] | undefined): View | null {
+  if (questions?.is !== "read") return null;
+  const { items, next } = questions.value;
   if (items.length === 0) return null;
   return field({
-    name: named(view, "question"),
+    name,
     label: "screen.add.which-question",
     help:
       next === null ? "screen.add.which-question-help" : ["screen.add.which-question-help", "screen.add.newest-only"],
@@ -165,9 +167,10 @@ export function forWhich(view: Adding): View | null {
 }
 export function purposeOf(view: Adding, { chosen }: Pick<Given, "chosen">): { [K in keyof Purpose]: string | null } {
   const { project, question } = openedFrom(view.address);
-  const which = chosen(named(view, "question"));
-  return { project, question: question ?? (which === null || which === NO_QUESTION ? null : which) };
+  return { project, question: question ?? questionChosen(chosen(named(view, "question"))) };
 }
+/** The question chosen in `whichQuestion`, `null` for none. */
+export const questionChosen = (which: string | null): string | null => (which === NO_QUESTION ? null : which);
 
 /** Whether what is added is kept to the project it is added for: a box, where there is one. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -193,7 +196,13 @@ const KINDS = ["document", "recording", "witness_account"] as const;
  *  a member brings, what kind of evidence it is. */
 // canon:rwrmga — Every submission carries its classification and its criticality
 // canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
-export function weighing({ memory, remember }: Adding, evidence: boolean): readonly (View | null)[] {
+export function weighing(
+  {
+    memory,
+    remember,
+  }: { readonly memory: Pick<Memory, "weighed">; readonly remember: (some: Pick<Memory, "weighed">) => void },
+  evidence: boolean,
+): readonly (View | null)[] {
   const choose = <K extends keyof Weighed>(
     what: K,
     label: "screen.add.kind" | "screen.add.class" | "screen.add.weight",

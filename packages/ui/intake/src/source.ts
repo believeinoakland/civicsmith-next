@@ -1,0 +1,984 @@
+// A source: what became known of somebody who gave the team material, who may read it, what they agreed to, and who
+// they are. No detail is shown beside anything else: a member asks for each, and that they looked is recorded.
+
+import { codeWord } from "@civicsmith/edge-words";
+import type { CapturePage } from "@civicsmith/intake-capture";
+import type {
+  ConsentEntry,
+  ConsentTo,
+  DetailRead,
+  EvidenceRead,
+  givenBy,
+  Revealed,
+  Revealing,
+  readDetail,
+  ShownGenuine,
+  Source,
+  SourceAttribute,
+  SourceEntry,
+  SourceEvidence,
+} from "@civicsmith/intake-sources";
+import type { Entity } from "@civicsmith/substrate-entities";
+import {
+  type Arguments,
+  type Ask,
+  act,
+  called,
+  empty,
+  type Given as FieldsGiven,
+  field,
+  fold,
+  form,
+  gap,
+  heading,
+  identifier,
+  layout,
+  link,
+  look,
+  type Missing,
+  moment,
+  type OpRef,
+  type Phrase,
+  paragraph,
+  press,
+  type RefOf,
+  row,
+  type Screen,
+  type ScreenView,
+  said,
+  screenAddress,
+  searchBox,
+  section,
+  state,
+  strong,
+  tag,
+  thing,
+  together,
+  toKeep,
+  turnedAway,
+  type View,
+  withIcon,
+  written,
+} from "@civicsmith/ui-shell";
+import { known } from "./known.ts";
+import { OPS } from "./ops.ts";
+import { AT, documentAt, orNull, pageAt, type Turned, turning } from "./parts.ts";
+import { type Ground, groundOf, grounds } from "./removing.ts";
+import { clockTyped, instantOf } from "./when.ts";
+
+type AnswerOf<O> = RefOf<O> extends OpRef<infer _A, infer T, infer _C, infer _N> ? T : never;
+type DetailTold = AnswerOf<typeof readDetail>;
+type Reads = {
+  readonly source: Source;
+  readonly consents: CapturePage<ConsentEntry>;
+  readonly given: AnswerOf<typeof givenBy>;
+  readonly looks: CapturePage<DetailRead>;
+  readonly people: readonly Entity[];
+};
+type Kind = Revealed["kind"];
+type How = Revealing["how"];
+type KnownTo = SourceEntry["knownTo"];
+type Memory = {
+  /** How many things were recorded here: each has fields of its own, so that nothing of one is left in the next. */
+  readonly recorded: number;
+  readonly kind: Kind | null;
+  readonly how: How | null;
+  readonly knownTo: KnownTo | null;
+  /** What the member asked to read while on this screen, by its entry or its consent. */
+  readonly told: Readonly<Record<string, DetailTold>>;
+  readonly rests: Readonly<Record<string, EvidenceRead | null>>;
+  /** The entry that is being removed for good, and on what ground. */
+  readonly removing: string | null;
+  readonly ground: Ground | null;
+  readonly asked: string | null;
+  readonly sought: string | null;
+  readonly turnedConsents: Turned;
+  readonly turnedGiven: Turned;
+  readonly turnedLooks: Turned;
+};
+type Told = ScreenView<Reads, Memory>;
+
+const PAGE = 25;
+const space = called(" ");
+const KINDS = ["name", "attribute", "link", "mistaken"] as const satisfies Kind[];
+const ATTRIBUTES = ["occupation", "employer", "role", "other"] as const satisfies SourceAttribute[];
+const HOWS = ["source", "filing", "third_party", "hostile"] as const satisfies How[];
+const KNOWN = ["member", "team", "public"] as const satisfies KnownTo[];
+const GENUINE = ["issuer", "public_copy", "other"] as const satisfies ShownGenuine["by"][];
+const among = <T extends string>(all: readonly T[], value: string | null): T | null =>
+  all.find((one) => one === value) ?? null;
+
+const word = (code: Parameters<typeof codeWord<"sources">>[1]): View => said(codeWord("sources", code));
+const entryNamed = ({ revealed }: SourceEntry): View =>
+  word(revealed.kind === "attribute" ? revealed.attribute : revealed.kind);
+/** An entry's name with the day it was recorded, which tells it from another of its kind. */
+const entryAt = (entry: SourceEntry): View => together(entryNamed(entry), called(", "), moment(entry.at));
+const stands = ({ supersededBy }: SourceEntry): boolean => supersededBy === null;
+const isDetail = ({ revealed }: SourceEntry): boolean => revealed.kind === "name" || revealed.kind === "attribute";
+const isClaim = ({ how }: SourceEntry): boolean => how === "hostile";
+
+// ---- what became known ----
+
+function evidence(rests: EvidenceRead | null): View {
+  if (rests === null) return paragraph(said("screen.source.no-evidence"));
+  const { words, cites } = rests;
+  return paragraph(
+    said("screen.source.evidence-is"),
+    space,
+    written(words),
+    cites === null
+      ? null
+      : [
+          space,
+          cites === "not_seen" || cites === "gone"
+            ? word(cites)
+            : "document" in cites
+              ? documentAt(cites.document)
+              : "address" in cites
+                ? identifier(cites.address)
+                : link(screenAddress(AT.inbox, { subject: cites.item }), said("screen.source.its-item")),
+        ],
+  );
+}
+
+/** What a reader asked to be told of one entry. */
+function told({ value, link: other, evidence: rests, claim }: DetailTold): View {
+  return layout(
+    "box",
+    paragraph(
+      other !== null
+        ? link(screenAddress(AT.source, { subject: other }), said("screen.source.other-source"))
+        : value === null
+          ? said("screen.source.not-stored")
+          : strong(written(value)),
+    ),
+    claim === null
+      ? null
+      : paragraph(
+          said("screen.source.claimed-by"),
+          space,
+          written(claim.by),
+          called(", "),
+          called(claim.on),
+          called("."),
+        ),
+    evidence(rests),
+  );
+}
+
+function entryRow(view: Told, source: string, entry: SourceEntry): View {
+  const { memory, remember, me } = view;
+  const id = entry.entry;
+  const seen = memory.told[id];
+  const removing = memory.removing === id;
+  const removable = entry.detail !== "expunged" && entry.revealed.kind !== "mistaken";
+  return row({
+    key: id,
+    mark: withIcon(isClaim(entry) ? "flagged" : "subject"),
+    words: [
+      strong(entryNamed(entry)),
+      space,
+      entry.supersededBy === null
+        ? null
+        : tag("screen.source.replaced", { as: "faint", means: "screen.source.replaced-means" }),
+    ],
+    beneath: [
+      word(entry.how),
+      together(said("screen.source.known-to"), space, word(entry.knownTo)),
+      // canon:97pwfh — The team may record that a detail is known without storing it
+      entry.detail === "not_stored" ? said("screen.source.known-not-stored") : null,
+      entry.detail === "expunged" ? said("screen.source.removed") : null,
+      ...entry.consented.map((audience) =>
+        said(audience === "public" ? "screen.source.agreed-public" : "screen.source.agreed-team"),
+      ),
+      said({ key: "screen.source.recorded-by", values: { member: entry.by } }),
+      moment(entry.at),
+    ],
+    says: [
+      // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
+      isClaim(entry) && !entry.confirmed ? paragraph(said("screen.source.not-confirmed")) : null,
+      // canon:zy2aav — A stored detail names who may read it, and every read is logged
+      paragraph(
+        said({ key: "screen.source.readers-are", values: { members: entry.readers.join(", ") } }),
+        entry.mayRead || entry.detail !== "held" ? null : [space, gap("withheld")],
+      ),
+      seen === undefined ? null : told(seen),
+      removing
+        ? together(
+            ...grounds(id, memory.ground, (ground) => remember({ ground })),
+            act(OPS.expungeDetail, {
+              on: source,
+              key: id,
+              args: (given) => {
+                const ground = groundOf(id, memory.ground, given);
+                return "missing" in ground ? ground : { source, entry: id, ground, reason: given.reason };
+              },
+              reason: "asked",
+            }),
+          )
+        : null,
+      layout(
+        "acts",
+        entry.mayRead && seen === undefined && entry.detail !== "expunged"
+          ? act(OPS.readDetail, {
+              key: id,
+              args: () => ({ source, entry: id }),
+              then: ({ written: came }) => remember({ told: { ...memory.told, [id]: came } }),
+            })
+          : null,
+        removable && me?.capabilities.includes("contribute")
+          ? press({
+              key: id,
+              label: removing ? "screen.source.keep-it" : "screen.source.remove",
+              means: "screen.source.remove-means",
+              tone: "quiet",
+              on: removing,
+              does: () => remember({ removing: removing ? null : id, ground: null }),
+            })
+          : null,
+      ),
+    ],
+  });
+}
+
+// ---- recording what became known ----
+
+const of = ({ memory }: Told, name: string): string => `${name}-${memory.recorded}`;
+const linesTyped = (typed: string): readonly string[] => [
+  ...new Set(typed.split(/[\s,]+/).filter((one) => one !== "")),
+];
+const readersField = (view: Told, name: string): View =>
+  field({
+    name: of(view, name),
+    label: "screen.source.readers",
+    help: "screen.source.readers-help",
+    takes: "lines",
+    starts: view.me?.member ?? "",
+  });
+const evidenceFields = (view: Told, name: string, label: Phrase, help: Phrase): readonly View[] => [
+  field({ name: of(view, name), label, help, takes: "lines", ownWords: true }),
+  field({ name: of(view, `${name}-at`), label: "screen.source.evidence-at", takes: "line" }),
+];
+function evidenceOf(view: Told, name: string, { typed }: FieldsGiven): Arguments<SourceEvidence> | Missing {
+  const words = typed(of(view, name)).trim();
+  const address = orNull(typed(of(view, `${name}-at`)));
+  return words === ""
+    ? { missing: "screen.source.evidence-needed" }
+    : { words, cites: address === null ? null : { address } };
+}
+
+const entryChoice = (
+  view: Told,
+  name: string,
+  label: Phrase,
+  none: Phrase,
+  all: readonly SourceEntry[],
+): View | null =>
+  all.length === 0
+    ? null
+    : field({
+        name: of(view, name),
+        label,
+        takes: {
+          one: [
+            { value: "", words: said(none) },
+            ...all.map((entry) => ({ value: entry.entry, words: entryAt(entry) })),
+          ],
+        },
+        choices: "menu",
+      });
+
+/** The id in what a member gives of another source: its address in this Civicsmith, or the id alone. */
+const sourceGiven = (typed: string): string => typed.trim().split("/").at(-1) ?? "";
+
+function revealedOf(view: Told, { typed, chosen }: FieldsGiven): Arguments<Revealed> | Missing {
+  const { kind } = view.memory;
+  if (kind === null) return { missing: "screen.source.what-needed" };
+  if (kind === "mistaken") return { kind };
+  if (kind === "link") {
+    const to = sourceGiven(typed(of(view, "other")));
+    return to === "" ? { missing: "screen.source.other-needed" } : { kind, to };
+  }
+  const stored = chosen(of(view, "stored"));
+  const value = typed(of(view, "value")).trim();
+  if (stored === null) return { missing: "screen.source.stored-needed" };
+  if (stored === "store" && value === "") return { missing: "screen.source.value-needed" };
+  const kept = stored === "store" ? value : null;
+  if (kind === "name") return { kind, value: kept };
+  const attribute = among(ATTRIBUTES, chosen(of(view, "attribute")));
+  return attribute === null ? { missing: "screen.source.attribute-needed" } : { kind, attribute, value: kept };
+}
+function revealingOf(view: Told, { typed }: FieldsGiven): Arguments<Revealing> | Missing {
+  const { how } = view.memory;
+  if (how === null) return { missing: "screen.source.how-needed" };
+  if (how !== "hostile") return { how };
+  const [claimedBy, claimedOn] = [typed(of(view, "claimed-by")).trim(), typed(of(view, "claimed-on")).trim()];
+  return claimedBy === "" || claimedOn === ""
+    ? { missing: "screen.source.claim-needed" }
+    : { how, claimedBy, claimedOn };
+}
+
+// canon:22hhnv — A disclosure says what, how and to whom, with evidence
+function recording(view: Told, { source, history }: Source): View {
+  const { memory, remember } = view;
+  const detail = memory.kind === "name" || memory.kind === "attribute";
+  const standing = history.filter(stands);
+  const claims = standing.filter((entry) => isClaim(entry) && !entry.confirmed);
+  return section(
+    "screen.source.record",
+    layout(
+      "panel",
+      form(
+        field({
+          name: "kind",
+          label: "screen.source.what",
+          takes: { one: KINDS.map((value) => ({ value, words: word(value) })) },
+          choices: "plain",
+          atOnce: { stands: memory.kind ?? "", choose: (value) => remember({ kind: among(KINDS, value) }) },
+        }),
+        memory.kind === "attribute"
+          ? field({
+              name: of(view, "attribute"),
+              label: "screen.source.attribute",
+              takes: { one: ATTRIBUTES.map((value) => ({ value, words: word(value) })) },
+              choices: "plain",
+            })
+          : null,
+        detail
+          ? [
+              field({
+                name: of(view, "stored"),
+                label: "screen.source.stored",
+                takes: {
+                  one: [
+                    { value: "store", words: said("screen.source.store") },
+                    { value: "known", words: said("screen.source.known-only") },
+                  ],
+                },
+                choices: "plain",
+              }),
+              field({
+                name: of(view, "value"),
+                label: "screen.source.value",
+                help: "screen.source.value-help",
+                takes: "line",
+                ownWords: true,
+              }),
+            ]
+          : null,
+        memory.kind === "link"
+          ? field({
+              name: of(view, "other"),
+              label: "screen.source.other",
+              help: ["screen.source.other-help", "screen.source.other-apart"],
+              takes: "line",
+            })
+          : null,
+        field({
+          name: "how",
+          label: "screen.source.how",
+          takes: { one: HOWS.map((value) => ({ value, words: word(value) })) },
+          choices: "plain",
+          atOnce: { stands: memory.how ?? "", choose: (value) => remember({ how: among(HOWS, value) }) },
+        }),
+        memory.how === "hostile"
+          ? [
+              field({
+                name: of(view, "claimed-by"),
+                label: "screen.source.claimant",
+                help: "screen.source.claimant-help",
+                takes: "line",
+                ownWords: true,
+              }),
+              field({ name: of(view, "claimed-on"), label: "screen.source.claimed-on", takes: "day" }),
+            ]
+          : null,
+        field({
+          name: "known-to",
+          label: "screen.source.who-has-it",
+          takes: { one: KNOWN.map((value) => ({ value, words: word(value) })) },
+          choices: "plain",
+          atOnce: { stands: memory.knownTo ?? "", choose: (value) => remember({ knownTo: among(KNOWN, value) }) },
+        }),
+        detail && memory.knownTo === "public" && memory.how !== "hostile"
+          ? field({
+              name: of(view, "public-at"),
+              label: "screen.source.public-at",
+              help: "screen.source.public-at-help",
+              takes: "line",
+            })
+          : null,
+        readersField(view, "readers"),
+        ...evidenceFields(view, "evidence", "screen.source.evidence", "screen.source.evidence-help"),
+        entryChoice(view, "replaces", "screen.source.replaces", "screen.source.replaces-none", standing),
+        detail && memory.how !== "hostile"
+          ? entryChoice(view, "confirms", "screen.source.confirms", "screen.source.confirms-none", claims)
+          : null,
+        claims.length === 0 ? null : layout("small", said("screen.source.confirms-says")),
+        layout(
+          "acts",
+          act(OPS.recordDisclosure, {
+            on: source,
+            args: (given) => {
+              const revealed = revealedOf(view, given);
+              if ("missing" in revealed) return revealed;
+              const revealing = revealingOf(view, given);
+              if ("missing" in revealing) return revealing;
+              if (memory.knownTo === null) return { missing: "screen.source.who-needed" };
+              const readers = linesTyped(given.typed(of(view, "readers")));
+              if (readers.length === 0) return { missing: "screen.source.readers-needed" };
+              const rests = evidenceOf(view, "evidence", given);
+              if ("missing" in rests) return rests;
+              const supersedes = given.chosen(of(view, "replaces")) || null;
+              if (revealed.kind === "mistaken" && supersedes === null)
+                return { missing: "screen.source.mistaken-needs" };
+              const address = orNull(given.typed(of(view, "public-at")));
+              const open = detail && memory.knownTo === "public" && memory.how !== "hostile" && address !== null;
+              return {
+                source,
+                revealed,
+                revealing,
+                knownTo: memory.knownTo,
+                publicAt: open ? { address } : null,
+                evidence: rests,
+                readers,
+                supersedes,
+                confirms: (detail && memory.how !== "hostile" && given.chosen(of(view, "confirms"))) || null,
+              };
+            },
+            reason: "own",
+            tone: "primary",
+            then: () => remember({ recorded: memory.recorded + 1, kind: null, how: null, knownTo: null }),
+          }),
+        ),
+        layout("small", said("screen.source.record-says")),
+      ),
+    ),
+  );
+}
+
+// ---- what may be published ----
+
+const EVERYTHING = "everything" as const;
+const PSEUDONYM = "pseudonym";
+/** What a source may be asked to agree to, by the value it has in the list: their pseudonym, each detail, and that a
+ *  hostile claim be confirmed. */
+const consentable = ({ pseudonym, history }: Source): readonly { readonly value: string; readonly words: View }[] => [
+  ...(pseudonym === null ? [] : [{ value: PSEUDONYM, words: word("pseudonym") }]),
+  ...history
+    .filter((entry) => stands(entry) && isDetail(entry))
+    .map((entry) => ({
+      value: entry.entry,
+      words: isClaim(entry) ? together(said("screen.source.confirming"), space, entryAt(entry)) : entryAt(entry),
+    })),
+];
+function consentOf(view: Told, { history }: Source, { chosen }: FieldsGiven): Arguments<ConsentTo> | Missing {
+  const which = chosen(of(view, "consent-to"));
+  if (which === null || which === EVERYTHING) return { missing: "screen.source.which-needed" };
+  const entry = history.find((one) => one.entry === which);
+  // canon:gdav1q — A hostile disclosure is the exposer's claim, not confirmed by the team
+  if (entry !== undefined && isClaim(entry)) return { confirm: entry.entry };
+  const audience = chosen(of(view, "audience"));
+  return audience === "team" || audience === "public"
+    ? { detail: which === PSEUDONYM ? PSEUDONYM : { entry: which }, audience }
+    : { missing: "screen.source.audience-needed" };
+}
+/** When a source said it: the time where the member has it, else the first instant of the day for an agreement and its
+ *  last for one taken back, so that neither outlives what came after it. */
+function whenGiven(view: Told, { typed }: FieldsGiven, unless: "00:00" | "23:59"): string | Missing {
+  const on = typed(of(view, "given-day")).trim();
+  const time = typed(of(view, "given-clock")).trim();
+  const clock = time === "" ? unless : clockTyped(time);
+  return on === "" || clock === null ? { missing: "screen.source.day-needed" } : instantOf(on, clock);
+}
+
+/** What was agreed to or taken back, in one line. */
+function agreedTo({ of: what }: ConsentEntry, { history }: Source): View {
+  if (what === EVERYTHING) return word(EVERYTHING);
+  const at = (id: string): View => {
+    const entry = history.find((one) => one.entry === id);
+    return entry === undefined ? said("screen.source.a-detail") : entryAt(entry);
+  };
+  if ("confirm" in what) return together(said("screen.source.confirming"), space, at(what.confirm));
+  return together(
+    what.detail === PSEUDONYM ? word("pseudonym") : at(what.detail.entry),
+    called(", "),
+    said(what.audience === "public" ? "screen.source.to-everyone" : "screen.source.to-team"),
+  );
+}
+
+// canon:f5684r — A consent covers one entry for one audience
+function publishing(view: Told, about: Source, writes: boolean): View {
+  const { memory, readings, remember } = view;
+  const { source } = about;
+  return section(
+    "screen.source.publish",
+    together(
+      layout("note", said("screen.source.publish-says")),
+      state(
+        readings.consents,
+        ({ items, next }) =>
+          together(
+            layout(
+              "sheet",
+              ...items.map((one) => {
+                const id = one.consent;
+                const rests = memory.rests[id];
+                return row({
+                  key: id,
+                  mark: withIcon(one.gives === "consent" ? "accepted" : "close"),
+                  words: [
+                    strong(said(codeWord("sources.consent-entry.gives", one.gives))),
+                    called(": "),
+                    agreedTo(one, about),
+                  ],
+                  beneath: [
+                    moment(one.given),
+                    one.bySecret
+                      ? said("screen.source.by-secret")
+                      : said({ key: "screen.source.recorded-by", values: { member: one.recordedBy } }),
+                  ],
+                  says: [
+                    rests === undefined ? null : evidence(rests),
+                    one.mayRead && !one.bySecret && rests === undefined
+                      ? act(OPS.readConsentEvidence, {
+                          key: id,
+                          args: () => ({ source, consent: id }),
+                          tone: "quiet",
+                          then: ({ written: came }) => remember({ rests: { ...memory.rests, [id]: came.evidence } }),
+                        })
+                      : null,
+                  ],
+                });
+              }),
+            ),
+            turning("consents", memory.turnedConsents, next, (turnedConsents) => remember({ turnedConsents })),
+          ),
+        {
+          none: ({ items }) => items.length === 0 && memory.turnedConsents.length === 0,
+          empty: empty("screen.source.consents-none"),
+        },
+      ),
+      writes ? agreeing(view, about) : null,
+    ),
+  );
+}
+/** What a source agreed to or took back, as a member writes it down; or a question they can answer themselves. */
+function agreeing(view: Told, about: Source): View {
+  const { memory, remember } = view;
+  const { source, pseudonym } = about;
+  const all = consentable(about);
+  const again = { recorded: memory.recorded + 1 };
+  return layout(
+    "panel",
+    form(
+      field({
+        name: of(view, "consent-to"),
+        label: "screen.source.which",
+        takes: { one: [...all, { value: EVERYTHING, words: said("screen.source.everything") }] },
+        choices: "plain",
+      }),
+      field({
+        name: of(view, "audience"),
+        label: "screen.source.audience",
+        help: "screen.source.audience-help",
+        takes: {
+          one: [
+            { value: "team", words: word("team") },
+            { value: "public", words: word("public") },
+          ],
+        },
+        choices: "plain",
+      }),
+      field({ name: of(view, "given-day"), label: "screen.source.day", takes: "day" }),
+      field({
+        name: of(view, "given-clock"),
+        label: "screen.source.clock",
+        help: "screen.source.clock-help",
+        takes: "line",
+      }),
+      ...evidenceFields(view, "agreement", "screen.source.agreement", "screen.source.agreement-help"),
+      layout(
+        "acts",
+        act(OPS.recordConsent, {
+          on: source,
+          args: (given) => {
+            const to = consentOf(view, about, given);
+            if ("missing" in to) return to;
+            const at = whenGiven(view, given, "00:00");
+            if (typeof at !== "string") return at;
+            const rests = evidenceOf(view, "agreement", given);
+            return "missing" in rests ? rests : { source, to, given: at, evidence: rests };
+          },
+          reason: "own",
+          label: "screen.source.record-agreement",
+          tone: "primary",
+          then: () => remember(again),
+        }),
+        act(OPS.recordWithdrawal, {
+          on: source,
+          args: (given) => {
+            const everything = given.chosen(of(view, "consent-to")) === EVERYTHING;
+            const what: Arguments<ConsentEntry["of"]> | Missing = everything
+              ? EVERYTHING
+              : consentOf(view, about, given);
+            if (typeof what !== "string" && "missing" in what) return what;
+            const at = whenGiven(view, given, "23:59");
+            if (typeof at !== "string") return at;
+            const rests = evidenceOf(view, "agreement", given);
+            return "missing" in rests ? rests : { source, of: what, given: at, evidence: rests };
+          },
+          reason: "own",
+          label: "screen.source.record-withdrawal",
+          then: () => remember(again),
+        }),
+        pseudonym === null
+          ? null
+          : act(OPS.askConsent, {
+              on: source,
+              args: (given) => {
+                const to = consentOf(view, about, given);
+                return "missing" in to ? to : { source, to };
+              },
+              tone: "quiet",
+              then: ({ written: came }) => remember({ asked: came.ask }),
+            }),
+      ),
+      memory.asked === null
+        ? null
+        : layout("box", paragraph(said("screen.source.asked")), toKeep({ text: memory.asked })),
+      layout("small", said("screen.source.agreement-stays")),
+      layout("small", said("screen.source.withdrawal-binds")),
+    ),
+  );
+}
+
+// ---- who they are ----
+
+/** Whether this member can say who the source is, which nobody else is told. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+const vouching = ({ source, known: said_ }: Source): View =>
+  section(
+    "screen.source.you",
+    layout(
+      "box",
+      paragraph(
+        said(said_ === null ? "screen.source.you-unsaid" : said_ ? "screen.source.you-do" : "screen.source.you-do-not"),
+      ),
+      layout(
+        "acts",
+        said_ === true
+          ? null
+          : act(OPS.sayKnowsSource, {
+              on: source,
+              args: () => ({ source, knows: true }),
+              label: "screen.source.say-do",
+            }),
+        said_ === false
+          ? null
+          : act(OPS.sayKnowsSource, {
+              on: source,
+              args: () => ({ source, knows: false }),
+              label: "screen.source.say-do-not",
+            }),
+      ),
+      layout("small", said("screen.source.you-says")),
+    ),
+  );
+
+// canon:3jyfzs — The link from a source to a person the record examines is protected, at its own narrowest visibility
+function person(view: Told, { source }: Source): View {
+  const { memory, readings, remember } = view;
+  const people = readings.people?.is === "read" ? readings.people.value.filter(({ kind }) => kind === "person") : [];
+  return section(
+    "screen.source.person",
+    layout(
+      "panel",
+      paragraph(said("screen.source.person-says")),
+      searchBox(
+        { name: of(view, "person-name"), label: "screen.source.person-name" },
+        press({
+          label: "screen.source.look-up",
+          means: "screen.source.look-up-means",
+          icon: "search",
+          tone: "primary",
+          does: ({ typed }) => remember({ sought: orNull(typed(of(view, "person-name"))) }),
+        }),
+      ),
+      memory.sought === null
+        ? null
+        : state(
+            readings.people,
+            () =>
+              form(
+                field({
+                  name: of(view, "person"),
+                  label: "screen.source.which-person",
+                  takes: { one: people.map(({ id, label }) => ({ value: id, words: called(label) })) },
+                  choices: "plain",
+                }),
+                field({
+                  name: of(view, "person-why"),
+                  label: "screen.source.evidence",
+                  help: "screen.source.evidence-help",
+                  takes: "lines",
+                  ownWords: true,
+                }),
+                readersField(view, "person-readers"),
+                layout(
+                  "acts",
+                  act(OPS.linkSourceToPerson, {
+                    args: ({ typed, chosen }) => {
+                      const which = chosen(of(view, "person"));
+                      const why = typed(of(view, "person-why")).trim();
+                      const sight = linesTyped(typed(of(view, "person-readers")));
+                      if (which === null) return { missing: "screen.source.person-needed" };
+                      if (why === "") return { missing: "screen.source.evidence-needed" };
+                      if (sight.length === 0) return { missing: "screen.source.readers-needed" };
+                      return { source, person: which, evidence: why, sight };
+                    },
+                    reason: "own",
+                    label: "screen.source.say-person",
+                    tone: "primary",
+                    then: () => remember({ recorded: memory.recorded + 1, sought: null }),
+                  }),
+                ),
+                layout("small", said("screen.source.person-again")),
+              ),
+            { none: () => people.length === 0, empty: empty("screen.source.person-none") },
+          ),
+    ),
+  );
+}
+
+// ---- what they gave ----
+
+function gave(view: Told): View {
+  const { readings, memory, remember } = view;
+  return section(
+    "screen.source.gave",
+    state(
+      readings.given,
+      ({ items, next }) =>
+        together(
+          layout(
+            "sheet",
+            ...items.map(({ item, document, at }) =>
+              row({
+                key: `${item} ${document}`,
+                mark: withIcon("document"),
+                words: moment(at),
+                beneath: [
+                  item === null
+                    ? null
+                    : thing({
+                        kind: "inbox_item",
+                        id: item,
+                        name: said("screen.source.its-item"),
+                        card: [said("screen.inbox.card")],
+                      }),
+                  document === null ? null : documentAt(document, "screen.inbox.its-document"),
+                ],
+              }),
+            ),
+          ),
+          turning("given", memory.turnedGiven, next, (turnedGiven) => remember({ turnedGiven })),
+        ),
+      {
+        none: ({ items }) => items.length === 0 && memory.turnedGiven.length === 0,
+        empty: empty("screen.source.gave-none"),
+      },
+    ),
+  );
+}
+
+/** What shows a document of theirs genuine, whoever they are: said of one document at a time. */
+function genuine(view: Told): View | null {
+  const documents =
+    view.readings.given?.is === "read" ? view.readings.given.value.items.filter((one) => one.document !== null) : [];
+  if (documents.length === 0) return null;
+  const name = (part: string): string => of(view, `genuine-${part}`);
+  return fold(
+    "genuine",
+    "screen.source.genuine",
+    form(
+      paragraph(said("screen.source.genuine-says")),
+      field({
+        name: name("document"),
+        label: "screen.source.genuine-which",
+        takes: {
+          one: documents.map(({ document, at }) => ({
+            value: document ?? "",
+            words: together(said("screen.source.came"), space, moment(at)),
+          })),
+        },
+        choices: "plain",
+      }),
+      field({
+        name: name("by"),
+        label: "screen.source.genuine-by",
+        takes: {
+          one: GENUINE.map((value) => ({
+            value,
+            words: said(codeWord("sources.shown-genuine.by", value)),
+          })),
+        },
+        choices: "plain",
+      }),
+      field({ name: name("who"), label: "screen.source.genuine-who", takes: "line", ownWords: true }),
+      field({ name: name("how"), label: "screen.source.genuine-how", takes: "lines", ownWords: true }),
+      // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+      layout("note", said("screen.source.genuine-published")),
+      layout(
+        "acts",
+        act(OPS.recordShownGenuine, {
+          args: ({ typed, chosen, reason }) => {
+            const document = chosen(name("document"));
+            const by = among(GENUINE, chosen(name("by")));
+            const [who, how] = [typed(name("who")).trim(), typed(name("how")).trim()];
+            if (document === null || by === null || who === "" || how === "")
+              return { missing: "screen.source.genuine-needed" };
+            return {
+              document,
+              shown: { by, who, how },
+              reason,
+            };
+          },
+          reason: "asked",
+          then: () => view.remember({ recorded: view.memory.recorded + 1 }),
+        }),
+      ),
+    ),
+  );
+}
+
+// canon:zy2aav — A stored detail names who may read it, and every read is logged
+const lookedAt = ({ readings, memory, remember, me }: Told, about: Source | null): View =>
+  fold(
+    "reads",
+    "screen.source.reads",
+    together(
+      layout("small", said(me?.administrator ? "screen.source.reads-all" : "screen.source.reads-own")),
+      state(
+        readings.looks,
+        ({ items, next }) =>
+          together(
+            layout(
+              "sheet",
+              ...items.map(({ of: what, by, at }, index) => {
+                const entry = "entry" in what ? about?.history.find((one) => one.entry === what.entry) : undefined;
+                return row({
+                  key: `${at} ${index}`,
+                  words: said({ key: "screen.source.read-by", values: { member: by } }),
+                  beneath: [
+                    entry === undefined
+                      ? said("consent" in what ? "screen.source.an-agreement" : "screen.source.a-detail")
+                      : entryAt(entry),
+                    moment(at),
+                  ],
+                });
+              }),
+            ),
+            turning("looks", memory.turnedLooks, next, (turnedLooks) => remember({ turnedLooks })),
+          ),
+        {
+          none: ({ items }) => items.length === 0 && memory.turnedLooks.length === 0,
+          empty: empty("screen.source.reads-none"),
+        },
+      ),
+    ),
+  );
+
+// ---- the screen ----
+
+// canon:6yvt2d — A source
+export const source: Screen<Reads, Memory> = {
+  id: "source",
+  at: AT.source,
+  frame: "working",
+  title: "screen.source.title",
+  place: "queue",
+  opens: ["source"],
+  path: () => [{ words: said("screen.inbox.title"), to: screenAddress(AT.inbox) }],
+  memory: {
+    recorded: 0,
+    kind: null,
+    how: null,
+    knownTo: null,
+    told: {},
+    rests: {},
+    removing: null,
+    ground: null,
+    asked: null,
+    sought: null,
+    turnedConsents: [],
+    turnedGiven: [],
+    turnedLooks: [],
+  },
+  asks: ({ subject }, memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
+    const asked: { [K in keyof Reads]?: Ask<Reads[K]> } =
+      subject === null
+        ? {}
+        : {
+            source: look(OPS.source, { source: subject }),
+            consents: look(OPS.consents, { source: subject, after: pageAt(memory.turnedConsents), limit: PAGE }),
+            given: look(OPS.givenBy, { source: subject, after: pageAt(memory.turnedGiven), limit: PAGE }),
+            looks: look(OPS.detailReads, { source: subject, after: pageAt(memory.turnedLooks), limit: PAGE }),
+            ...(memory.sought !== null && { people: look(OPS.entitiesByAlias, { alias: memory.sought }) }),
+          };
+    return asked as { readonly [K in keyof Reads]: Ask<Reads[K]> };
+  },
+  draw: (view) => {
+    const { address, readings, me } = view;
+    const lede = together(said("screen.source.lede"), space, said("screen.source.who-reads"));
+    // canon:gd690k — A source is held as a dated, attributed history of disclosures
+    if (address.subject === null)
+      return together(
+        heading("screen.source.purpose", "screen.source.title", lede),
+        layout("note", said("screen.source.from-inbox")),
+        layout("links", link(screenAddress(AT.inbox), said("screen.inbox.title"))),
+      );
+    const writes = me?.capabilities.includes("contribute") ?? false;
+    return together(
+      heading("screen.source.purpose", "screen.source.title", lede),
+      state(readings.source, (about) =>
+        together(
+          known(about),
+          about.pseudonym === null
+            ? null
+            : layout(
+                "sheet",
+                row({
+                  mark: withIcon("subject"),
+                  words: together(said("screen.source.pseudonym"), space, strong(called(about.pseudonym))),
+                  beneath: about.pseudonymConsented.map((audience) =>
+                    said(audience === "public" ? "screen.source.agreed-public" : "screen.source.agreed-team"),
+                  ),
+                  says: said("screen.inbox.secret-says"),
+                }),
+              ),
+          about.withdrawalWaiting
+            ? turnedAway(
+                said("screen.inbox.holds-publication"),
+                space,
+                link(screenAddress(AT.inbox), said("screen.source.record-it")),
+              )
+            : null,
+          section(
+            "screen.source.became-known",
+            about.history.length === 0
+              ? empty("screen.source.nothing-known")
+              : layout("sheet", ...about.history.map((entry) => entryRow(view, about.source, entry))),
+          ),
+          writes ? recording(view, about) : null,
+          publishing(view, about, writes),
+          writes ? vouching(about) : null,
+          writes ? person(view, about) : null,
+        ),
+      ),
+      gave(view),
+      writes ? genuine(view) : null,
+      lookedAt(view, readings.source?.is === "read" ? readings.source.value : null),
+    );
+  },
+};

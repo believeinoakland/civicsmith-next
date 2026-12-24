@@ -33,7 +33,7 @@ export const AT = {
   file: ["app", "file", ":subject", ":within"],
   inbox: ["app", "inbox", ":subject"],
   source: ["app", "source", ":subject"],
-  leads: ["app", "leads", ":subject"],
+  leads: ["app", "leads", ":subject", ":within"],
   watched: ["app", "watched", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
@@ -41,6 +41,8 @@ export const AT = {
  *  itself. */
 export const TO_HELD: PathStep = { words: said("screen.held.title"), to: screenAddress(AT.held) };
 
+/** Whether an id that an address carries is a project's (`PROJ` of `kernel/authority`). */
+export const isProject = (id: string): boolean => id.startsWith("PROJ-");
 /** Whether an id that an address carries is a question's (`INQ` of `slice/inquiry`), and so no project's. */
 export const isQuestion = (id: string): boolean => id.startsWith("INQ-");
 
@@ -146,6 +148,10 @@ export const whyGrade = (note: GradeNote): readonly View[] => [
   said(codeWord("capture", note.gap)),
 ];
 
+/** A project of which only the id is known here. */
+export const projectAt = (project: string, words: Phrase = "screen.held.a-project"): View =>
+  thing({ kind: "project", id: project, name: said(words), card: [said("screen.add.project-card")] });
+
 // ---- acts on several documents ----
 
 /** Documents a member picked, and how a refusal names one. */
@@ -203,3 +209,12 @@ export const counted = (key: Phrase, count: number): View => together(figure(cou
 /** The ways on from a screen, an address to a line. */
 export const waysOn = (...ways: readonly (readonly [address: string, words: Phrase])[]): View =>
   layout("links", ...ways.map(([address, words]) => link(address, said(words))));
+
+/** What a member typed in a field, `null` where that is nothing. */
+export const orNull = (typed: string): string | null => typed.trim() || null;
+/** What a member typed in a field that takes one thing a line. */
+export const linesOf = (typed: string): readonly string[] =>
+  typed
+    .split("\n")
+    .map((one) => one.trim())
+    .filter((one) => one !== "");

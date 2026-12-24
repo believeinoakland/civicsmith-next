@@ -37,10 +37,29 @@ const SAVES: readonly ArchiveSaveChoice[] = ["team_setting", "ask", "declined"];
 const among = <T extends string>(all: readonly T[], value: string, otherwise: T): T =>
   all.find((one) => one === value) ?? otherwise;
 
+/** What a screen that asks for captures holds of how each is made. */
+type AsCaptured = {
+  readonly readings: Partial<Pick<Adding["readings"], "saving">>;
+  readonly memory: Pick<Adding["memory"], "page" | "save">;
+  readonly remember: (some: { readonly page?: PageAs; readonly save?: ArchiveSaveChoice }) => void;
+};
+/** Whether a page is kept as the site sent it, or as it is seen in a browser. */
+export const pageField = ({ memory, remember }: AsCaptured): View =>
+  field({
+    name: "page-as",
+    label: "screen.add.page",
+    help: "screen.add.page-help",
+    takes: { one: PAGES.map(({ value, words }) => ({ value, words: said(words) })) },
+    choices: "plain",
+    atOnce: {
+      stands: memory.page,
+      choose: (value) => remember({ page: value === "as_seen" ? "as_seen" : "as_served" }),
+    },
+  });
 /** Whether a public web archive is asked to save the page too: the team's setting, or the member's choice this once. */
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-function saving({ readings, memory, remember }: Adding): View {
+export function saving({ readings, memory, remember }: AsCaptured): View {
   const set = readings.saving?.is === "read" ? readings.saving.value.on : null;
   return field({
     name: "archive-save",
@@ -86,17 +105,7 @@ function asking(view: Adding): View {
       autocomplete: "off",
     }),
     forWhich(view),
-    field({
-      name: "page-as",
-      label: "screen.add.page",
-      help: "screen.add.page-help",
-      takes: { one: PAGES.map(({ value, words }) => ({ value, words: said(words) })) },
-      choices: "plain",
-      atOnce: {
-        stands: memory.page,
-        choose: (value) => remember({ page: value === "as_seen" ? "as_seen" : "as_served" }),
-      },
-    }),
+    pageField(view),
     ...weighing(view, false),
     saving(view),
     layout("note", said("screen.add.team-sees")),

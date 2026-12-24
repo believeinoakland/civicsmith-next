@@ -66,7 +66,7 @@ const CAME: readonly { readonly value: CameBy; readonly words: Phrase }[] = [
   { value: "sent", words: "screen.add.came-sent" },
   { value: "downloaded", words: "screen.add.came-downloaded" },
 ];
-const LETTERS: Readonly<Record<ReceivedLetter, Phrase>> = { B: "screen.add.letter-b", C: "screen.add.letter-c" };
+export const LETTERS: Readonly<Record<ReceivedLetter, Phrase>> = { B: "screen.add.letter-b", C: "screen.add.letter-c" };
 
 // ---- what the member says of it ----
 
