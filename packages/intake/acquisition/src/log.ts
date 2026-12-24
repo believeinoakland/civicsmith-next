@@ -2,7 +2,8 @@
 // reader, and every attempt to resolve a name; and what it answers the log's frontier. All of it is the system's own,
 // made in the consumers' calls.
 import type { PageRecord } from "@civicsmith/found-reading";
-import { heldDocuments, holdersOf } from "@civicsmith/intake-capture";
+import { holdersOf } from "@civicsmith/intake-capture";
+import { heldDocuments } from "@civicsmith/intake-review";
 import { compareInstants, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
