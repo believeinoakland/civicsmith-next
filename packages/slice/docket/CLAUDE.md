@@ -28,9 +28,9 @@ Ten rules a change must keep.
 2. What a stranger sends is in no row of this package until a member files it.
 3. No text here names a member in public. Who signed is kept here and told to members alone.
 4. A response or a statement of the subject's, or of a holder of the subject's rights, can't be kept to the record: it is placed, listed as received, or declined because parts were taken out or what it stated was expunged. Only an owner ends it otherwise: files a claimed item as another's, restates it so, or takes it back. An entry taken back leaves it owed again.
-5. An entry is public whole or not at all. Nothing here shortens or covers what another sent.
+5. An entry is public whole or not at all. Nothing here shortens or covers what another sent. Of a document the team itself adds, a redacted copy may take the place (`restateFiling`), and no entry carries one until somebody has looked in it for a home address or a person's telephone number and each is covered, or an address is left visible for a reason (`PrintedDetails`).
 6. A withdrawal, a court order and a deletion never wait: not for another placing, a counsel matter, a litigation hold or a file. An order whose copy can't go at once goes without it.
-7. What is owed is worked out at each reading, in the owner's own call. What could not be looked for is said, never read as nothing.
+7. What is owed is worked out at each reading, in the owner's own call. What could not be looked for is said, never read as nothing: so are cited documents whose newer copies can't all be found (`untold`), and a document in which nobody has looked for a home address.
 8. A published edition is never marked by a changed source, and only its owners are told, once for each passage and newer copy.
 9. Nothing here is evidence: no act writes a leg, a grade or a finding.
 10. A docket entry is never deleted; the copy it carries may be, on the two grounds. Whoever may act on what still holds such material is told, whatever the owner who deleted could see.
@@ -39,17 +39,27 @@ Export classes: filings, their acts and who signed are exported; the session of 
 
 ## How it is built
 
-- **`standsOf` (`filing.ts`) alone says how a filing stands,** and `owes` whether the docket owes it, from the filing, its acts and the placed entries. `seenAs` is the state an act names as the one it was made on.
-- **`filingSeen` is the only way to a filing for a call:** one on a document the caller may not see is not there for them.
+| In `src/` | What |
+| --- | --- |
+| `start.ts`, `declare.ts`, `state.ts` | What is registered and provided; each op with the parser its arguments enter by; what the handle holds, who may act, and positions |
+| `tables.ts`, `readings.ts`, `ids.ts`, `limits.ts`, `values.ts` | The rows and their export classes; what they name, and what here rests on a document; the makers shared |
+| `filing.ts`, `record.ts` | A filing: who sees it, how it stands, what bars it, and the one place an act on it is written (`actOn`); what the published record answers |
+| `entering.ts`, `door.ts`, `suggest.ts` | Filing and the acts on a filing; what is sent from outside; suggested responses, and standing |
+| `prepare.ts`, `placing.ts`, `order.ts`, `deleting.ts` | An entry's text; its placing; a withdrawal and a court order; a deletion |
+| `owed.ts`, `citations.ts`, `still.ts`, `removing.ts` | What is owed; cited passages that moved; what still holds something removed; expunging |
+| `items.ts`, `handle.ts` | What members are told; what other packages read |
+
+- **`standsOf` (`filing.ts`) alone says how a filing stands,** and `owes` whether the docket owes it, from its acts in their order, a placing under way and whether its entry was taken back. That it was placed is an act of it too, written with its row in `PLACED`. `seenAs` is the state an act names as the one it was made on.
+- **`filingSeen` is the only way to a filing for a call:** one on a document the caller may not see is not there for them. The document is the one in force: a redacted copy that took the first one's place, once there is one.
 - **`prepare` (`prepare.ts`) makes the text of every entry,** for the owner to read and again as it comes back signed: what differs by one byte is refused, so nothing is placed that the state no longer gives.
-- **A placing is a row in `UNDER_WAY`, written first; its row in `PLACED` is written last,** in the turn in which the public docket took the entry. `finish` (`placing.ts`) does all between, for the call that signed and for `docket-placing` alike: it asks first whether the public docket has the entry already, and judges the key, the ownership and the bars again. A copy past 8 MiB goes on in parts by the consumer. What never waits stops the others, whose signers are asked to sign again; `stop` stops none that the public docket has taken, and what was put of a stopped file is dropped from `PARTS_LEFT`. The same signed text sent again is known by its digest and by what was asked (`sentBefore`).
-- **What is owed is worked out in `owed.ts` at each reading;** `CONFLICT` keeps only which conflicts were heard of, and what the consumer has not read yet is read in the call. A feed is read once, so it is read for an edition an order withholds too (`newestToStand`).
+- **A placing is a row in `UNDER_WAY`, written first; its row in `PLACED` is written last,** in the turn in which the public docket took the entry. `finish` (`placing.ts`) does all between, for the call that signed and for `docket-placing` alike: it asks first whether the public docket has the entry already, and judges the key, the ownership and the bars again. A copy past 8 MiB goes on in parts by the consumer. What never waits stops the others, whose signers are asked to sign again; `stop` stops none that the public docket has taken, and of one stopped the row keeps no words, only its `upload` until the consumer has dropped what was put of the file. The same signed text sent again is known by its digest and by what was asked (`sentBefore`).
+- **What is owed is worked out in `owed.ts` at each reading,** by the newest standing edition as it was signed, which nobody is shown. `CONFLICT` keeps only when each conflict was first heard of, whichever finding it touches, and what the consumer has not read yet is read in the call. A conflict that can't be told to be the one disclosed is owed.
 - **What still holds something removed is kept in `STILL`** as the deletion is placed, and by `docket-late` from capture's feed; whether it still does is asked at each reading of the items, which are known by an id drawn at random, never by a count.
-- **A cited passage is compared again at each reading.** `CITED_TOLD` keeps only that a passage and a newer copy were told of.
-- **Every member's words are in `STATED`, `REASON`, `NOTE`, `CLAIM_REASON`, `SUGGESTED` or `DECIDED`,** so expunging is one `expunge` for each row; a filing taken up from a suggestion takes the suggestion's with it. Why an expunging was made is kept.
+- **A cited passage is compared again at each reading.** `CITED_TOLD` keeps only that a passage and a newer copy were told of. A newer copy still to be read is looked at again each day for a week before the owners are told that it can't be told.
+- **Every member's words are in `STATED`, `REASON`, `NOTE`, `CLAIM_REASON`, `SUGGESTED` or `DECIDED_WORDS`,** the first three by the filing and the act they were said in, so that expunging takes them and leaves what was done (`ACT`); a filing taken up from a suggestion takes the suggestion's with it. Why an expunging was made is kept.
 - **Every text goes through `state.words`,** which also refuses a telephone number or a street address.
 
-Its tests run in workerd over every real package below it (`test/workers/world.ts`), with owners' throwaway keys and cases published for each; those of the declarations in plain Node.
+Its tests run in workerd over every real package below it, each started by `tools/world`; `test/workers/world.ts` starts the docket over them.
 
 ## Dependencies
 
