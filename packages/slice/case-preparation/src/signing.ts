@@ -43,9 +43,7 @@ export const preparedFor: typeof C.preparedFor = (preparing, ctx, project, prepa
   const { shelf, one } = found.value;
   const text = getText(shelf, `${one.id}:text`);
   if (standsNow(shelf, one).is !== "held" || text === null) return refuse("not_held");
-  const { state, unseen, ...shown } = shownOf(shelf, ctx, one);
-  void state;
-  void unseen;
+  const { state: _state, unseen: _unseen, ...shown } = shownOf(shelf, ctx, one);
   return accept({ ...shown, project: shelf.project, text, document: documentOf(text) });
 };
 

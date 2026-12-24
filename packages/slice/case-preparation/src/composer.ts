@@ -143,7 +143,7 @@ export const composerOf = (state: PreparingState): DraftComposer => ({
     const faults = await faultsOf(ctx, { document: made.document, now: made });
     const missing: Composed["missing"] = [
       // The person is named to the publisher alone, as the case is checked, and never in a copy.
-      ...faults.map(({ name, ...fault }) => (void name, fault) as Composed["missing"][number]),
+      ...faults.map(({ name: _name, ...fault }) => fault as Composed["missing"][number]),
       ...made.wants.map((want) => ({
         ...NOWHERE,
         ...placeOf(made, want),

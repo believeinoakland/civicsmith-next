@@ -116,7 +116,7 @@ async function one(
   const unread: number[] = [];
   const stated: CaseLeg[] = [];
   for (const [at, held] of legs.entries()) {
-    const rests = await restsOf(on, held, key, at, id, wants);
+    const rests = await restsOf(on, held, at, id, wants);
     if (rests === "lapsed") lapsed.push(at);
     if (rests === "lapsed" || rests === null) unread.push(at);
     const fact = facts[at];
@@ -185,12 +185,11 @@ const missing = (held: LegHeld): LegRests =>
 async function restsOf(
   on: ChainIn,
   held: LegHeld,
-  key: string,
   at: number,
   id: QuestionId,
   wants: CaseWant[],
 ): Promise<LegRests | "lapsed" | null> {
-  const { state, ctx } = on;
+  const { state } = on;
   const { publicRead } = state.given;
   const digests = (): readonly Sha256Hex[] => [
     ...new Set(heldIn(held).flatMap(({ document }) => on.stated.get(document)?.material.sha256 ?? [])),
@@ -213,7 +212,6 @@ async function restsOf(
       if (held.accepted === null) return "lapsed";
       const work = acceptedAs(on, held.accepted);
       if (work.unworded) wants.push({ told: "owners", want: "acceptance_words", finding: id, leg: at });
-      void key;
       return { target: held.target, accepted: work.stated };
     }
     case "standard": {
@@ -413,8 +411,7 @@ export function acceptedAs(
   on: Pick<ChainIn, "state" | "moment">,
   facts: AcceptedWorkFacts,
 ): { readonly stated: AcceptedWork; readonly unworded: boolean } {
-  const { shown, missing: lacking, caveats, accepted, openIssues, raised, says, ...rest } = facts;
-  void raised;
+  const { shown, missing: lacking, caveats, accepted, openIssues, raised: _raised, says, ...rest } = facts;
   const words = (all: readonly { readonly is: { readonly code: string }; readonly says: Words | null }[]) =>
     all.map((one_) => said(one_.says) ?? W.lacksWord(one_.is as never));
   // That the publisher's own identity or stake was expunged here is disclosed with what could not be confirmed.

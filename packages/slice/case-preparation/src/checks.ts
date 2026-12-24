@@ -137,9 +137,7 @@ const RECORD: { readonly [Check in RecordCheck]: (judged: Judged, names: readonl
   contradiction_undisclosed: ({ document, now }) => {
     if (now.unread.has("contradictions")) return HERE;
     const as = (all: CaseDocument["contradictions"]) =>
-      all.map(
-        ({ publisherSays, ...one }) => (void publisherSays, { finding: one.findings[0] ?? null, held: keyOf(one) }),
-      );
+      all.map(({ publisherSays: _says, ...one }) => ({ finding: one.findings[0] ?? null, held: keyOf(one) }));
     const stated = new Set(as(document.contradictions).map(({ held }) => held));
     const held = new Set(as(now.document.contradictions).map((one) => one.held));
     return [

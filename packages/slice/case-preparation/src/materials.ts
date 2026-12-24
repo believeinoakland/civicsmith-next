@@ -407,7 +407,7 @@ class Paper {
   }
 
   state(): Stated {
-    const { shelf, ctx, draft, credits, credit, moment, days } = this.#in;
+    const { shelf, ctx, draft, credit, moment, days } = this.#in;
     const document = this.#id;
     const { told, isWithheld } = this.#attributed;
     const travels = this.#travels();
@@ -468,7 +468,6 @@ class Paper {
           }
         : { ...material, selfAttested: selfAttested === null ? null : { ...selfAttested, at: moment(selfAttested.at) } }
     ) as DocumentMaterial;
-    void credits;
     return {
       document,
       capture: this.#capture,

@@ -298,7 +298,7 @@ export async function compose(asked: Asked): Promise<Composition> {
       calculated.stated,
       credit,
       moment,
-      await acceptedIn(shelf, ctx, gathered, moment),
+      acceptedIn(shelf, gathered, moment),
     ),
   });
   if (determined === null) for (const part of ["determinations", "outcomes"] as const) unread.add(part);
@@ -622,7 +622,7 @@ function determinedFor(
 }
 
 /** The acceptances in force of every other team's finding the case comes to rest on, as it states them. */
-async function acceptedIn(shelf: Shelf, ctx: CallContext, { findings }: Gathered, moment: ReturnType<typeof momentBy>) {
+function acceptedIn(shelf: Shelf, { findings }: Gathered, moment: ReturnType<typeof momentBy>) {
   const { state } = shelf;
   const accepted = new Map<string, ReturnType<typeof acceptedAs>["stated"]>();
   for (const { legs } of findings.values())

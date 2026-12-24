@@ -65,9 +65,7 @@ export function overOf(
   faults: readonly CaseFault[],
   replaces: PreparationId | null,
 ): CheckedOver {
-  const { preparedAt, searched, ties, contradictions, case: of, ...rest } = document;
-  void preparedAt;
-  void searched;
+  const { preparedAt: _preparedAt, searched: _searched, ties, contradictions, case: of, ...rest } = document;
   const isNew = asked.named === null && asked.draft.stands.as === "new_case";
   return sha256(
     keyOf([

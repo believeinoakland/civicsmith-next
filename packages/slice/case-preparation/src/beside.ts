@@ -355,12 +355,11 @@ export function timelineFor(
 }
 /** What an event was, by its kind and status and the bodies in it. The people in it are left to the record: a case
  *  names one only with a basis its publisher gives. */
-function whatHappened(state: PreparingState, ctx: CallContext, { kind, status, participants, where }: Event): string {
+function whatHappened(state: PreparingState, ctx: CallContext, { kind, status, participants }: Event): string {
   const bodies = participants.flatMap(({ entity }) => {
     const read = entityOf(state.given.entities, ctx, entity);
     return read.ok && read.value.kind !== "person" ? [read.value.label] : [];
   });
-  void where;
   const named = kind === "other" ? "Event" : kind.charAt(0).toUpperCase() + kind.slice(1);
   const of = bodies.length === 0 ? "" : `: ${[...new Set(bodies)].join(", ")}`;
   return status === null ? `${named}${of}` : `${named}${of} (${status.replaceAll("_", " ")})`;
