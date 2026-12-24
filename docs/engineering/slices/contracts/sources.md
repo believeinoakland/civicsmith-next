@@ -122,7 +122,7 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 **For Bob**
 - **Q1. Who may turn on the gatekeeper?** The canon says a team may have one and not who decides. An administrator can't, by the closed list of their powers (`y830vm`). *Recommend:* an administrator, added to that list, as for file safety tools. It decides for the whole team which strangers are heard. The contract does so meanwhile.
 - **Q2. May the assistant help write about a source?** The source's screen offers "Help me write this" (`6yvt2d`). The words would go to the AI's provider. *Recommend:* no; take that act off this screen. What a team knows of a source is the most dangerous thing it holds, and the entries are a line long. The contract gives the assistant nothing.
-- **Q3. May a published case give the exact time a source's material came in?** The published case must show "an unnamed source" with the receipt's fingerprint and time (`bas156`). A time to the second can point to a person: who was at work, whose network was used. *Recommend:* publish the day. **Decided: the day,** by UTC; the contract gives no package the time to publish.
+- **Q3. May a published case give the exact time a source's material came in?** The published case must show "an unnamed source" with the receipt's fingerprint and time (`bas156`). A time to the second can point to a person: who was at work, whose network was used. *Recommend:* publish the day. **Decided: the day,** by UTC; the contract gives no package the time.
 
 **Technical**
 - **T1. `k08zk3`: the doorbell is "the one route" with no account.** A stranger's docket submission needs none either (`cdnz03`). *Recommend:* say in `k08zk3` that the inbox takes other kinds, each with its own published bound.
