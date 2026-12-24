@@ -117,12 +117,19 @@ export function writtenIn(contract: string): ReadonlyMap<string, Written> {
   return found;
 }
 
-/** The types of a contract that a source names, as `Standing.State`, and those they are made of. */
+/** The types of a contract that a source names, as `Standing.State`, and those they are made of; one that another
+ *  package passes on is named through that package too. */
 export function namedBy(source: string, { name }: Pkg, written: ReadonlyMap<string, Written>): ReadonlySet<string> {
   const found = new Set<string>();
-  const [, alias] = new RegExp(`import type \\* as (\\w+) from "${name}"`).exec(source) ?? [];
-  if (alias === undefined) return found;
-  const open = [...source.matchAll(new RegExp(`\\b${alias}\\.(\\w+)`, "g"))].map(([, one]) => one as string);
+  const passers = packages.filter(({ contract }) =>
+    new RegExp(`^export (?:type )?\\{[^}]*\\} from "${name}";`, "m").test(contract),
+  );
+  const open: string[] = [];
+  for (const from of [name, ...passers.map((one) => one.name)]) {
+    const [, alias] = new RegExp(`import type \\* as (\\w+) from "${from}"`).exec(source) ?? [];
+    if (alias === undefined) continue;
+    for (const [, one] of source.matchAll(new RegExp(`\\b${alias}\\.(\\w+)`, "g"))) open.push(one as string);
+  }
   for (let one = open.pop(); one !== undefined; one = open.pop()) {
     const of = written.get(one);
     if (of === undefined || found.has(one)) continue;

@@ -73,6 +73,9 @@
       "path": "../../intake/acquisition"
     },
     {
+      "path": "../../intake/attestations"
+    },
+    {
       "path": "../../intake/capture"
     },
     {
@@ -82,7 +85,28 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/inbox"
+    },
+    {
+      "path": "../../intake/interpretation"
+    },
+    {
+      "path": "../../intake/member-sign-ins"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
       "path": "../../intake/sources"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
     },
     {
       "path": "../../kernel/authority"
@@ -124,6 +148,12 @@
       "path": "../../slice/ai-accounts"
     },
     {
+      "path": "../../slice/ai-catalog"
+    },
+    {
+      "path": "../../slice/ai-use"
+    },
+    {
       "path": "../../slice/basis"
     },
     {
@@ -136,10 +166,22 @@
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/case-facts"
+    },
+    {
+      "path": "../../slice/case-judging"
+    },
+    {
+      "path": "../../slice/citing"
+    },
+    {
       "path": "../../slice/content"
     },
     {
       "path": "../../slice/contradiction"
+    },
+    {
+      "path": "../../slice/contradiction-acts"
     },
     {
       "path": "../../slice/determinations"
@@ -154,6 +196,9 @@
       "path": "../../slice/find"
     },
     {
+      "path": "../../slice/follow-readings"
+    },
+    {
       "path": "../../slice/following"
     },
     {
@@ -161,6 +206,12 @@
     },
     {
       "path": "../../slice/import"
+    },
+    {
+      "path": "../../slice/import-arrivals"
+    },
+    {
+      "path": "../../slice/import-lens"
     },
     {
       "path": "../../slice/inquiry"
@@ -175,16 +226,31 @@
       "path": "../../slice/operations"
     },
     {
+      "path": "../../slice/public-docket"
+    },
+    {
       "path": "../../slice/public-read"
     },
     {
       "path": "../../slice/publication"
     },
     {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/register-imports"
+    },
+    {
       "path": "../../slice/registers"
     },
     {
+      "path": "../../slice/renditions"
+    },
+    {
       "path": "../../slice/restore"
+    },
+    {
+      "path": "../../slice/review-copies"
     },
     {
       "path": "../../slice/seal-format"
@@ -193,7 +259,16 @@
       "path": "../../slice/standing"
     },
     {
+      "path": "../../slice/standing-acts"
+    },
+    {
       "path": "../../slice/steps"
+    },
+    {
+      "path": "../../slice/sweeps"
+    },
+    {
+      "path": "../../slice/watches"
     },
     {
       "path": "../../slice/web-search"
@@ -202,7 +277,13 @@
       "path": "../../substrate/analysis"
     },
     {
+      "path": "../../substrate/calendar"
+    },
+    {
       "path": "../../substrate/contracts"
+    },
+    {
+      "path": "../../substrate/datasets"
     },
     {
       "path": "../../substrate/entities"
@@ -215,6 +296,9 @@
     },
     {
       "path": "../../substrate/money"
+    },
+    {
+      "path": "../../substrate/norm-binding"
     },
     {
       "path": "../../substrate/norms"

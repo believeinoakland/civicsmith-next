@@ -5,44 +5,69 @@
 // canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
 
 import type * as Acquisition from "@civicsmith/intake-acquisition";
+import type * as Attestations from "@civicsmith/intake-attestations";
 import type * as Capture from "@civicsmith/intake-capture";
 import type * as Fetch from "@civicsmith/intake-fetch";
 import type * as FileSafety from "@civicsmith/intake-file-safety";
+import type * as Gathering from "@civicsmith/intake-gathering";
+import type * as Inbox from "@civicsmith/intake-inbox";
+import type * as Interpretation from "@civicsmith/intake-interpretation";
+import type * as MemberSignIns from "@civicsmith/intake-member-sign-ins";
+import type * as Review from "@civicsmith/intake-review";
 import type * as Sources from "@civicsmith/intake-sources";
+import type * as Text from "@civicsmith/intake-text";
+import type * as Withholding from "@civicsmith/intake-withholding";
 import type * as Authority from "@civicsmith/kernel-authority";
 import type * as Credentials from "@civicsmith/kernel-credentials";
 import type * as Instance from "@civicsmith/kernel-instance";
 import type * as Ops from "@civicsmith/kernel-ops";
 import type * as Provenance from "@civicsmith/kernel-provenance";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
+import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
+import type * as AiUse from "@civicsmith/slice-ai-use";
 import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
+import type * as Citing from "@civicsmith/slice-citing";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
+import type * as ContradictionActs from "@civicsmith/slice-contradiction-acts";
 import type * as Docket from "@civicsmith/slice-docket";
 import type * as Export from "@civicsmith/slice-export";
 import type * as Filings from "@civicsmith/slice-filings";
 import type * as Find from "@civicsmith/slice-find";
+import type * as FollowReadings from "@civicsmith/slice-follow-readings";
 import type * as Following from "@civicsmith/slice-following";
 import type * as Guides from "@civicsmith/slice-guides";
 import type * as Import from "@civicsmith/slice-import";
+import type * as ImportArrivals from "@civicsmith/slice-import-arrivals";
+import type * as ImportLens from "@civicsmith/slice-import-lens";
 import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
+import type * as QuestionReading from "@civicsmith/slice-question-reading";
+import type * as RegisterImports from "@civicsmith/slice-register-imports";
 import type * as Registers from "@civicsmith/slice-registers";
+import type * as Renditions from "@civicsmith/slice-renditions";
 import type * as Restore from "@civicsmith/slice-restore";
+import type * as ReviewCopies from "@civicsmith/slice-review-copies";
 import type * as Standing from "@civicsmith/slice-standing";
+import type * as StandingActs from "@civicsmith/slice-standing-acts";
 import type * as Steps from "@civicsmith/slice-steps";
+import type * as Sweeps from "@civicsmith/slice-sweeps";
+import type * as Watches from "@civicsmith/slice-watches";
 import type * as WebSearch from "@civicsmith/slice-web-search";
 import type * as Analysis from "@civicsmith/substrate-analysis";
+import type * as Calendar from "@civicsmith/substrate-calendar";
 import type * as Contracts from "@civicsmith/substrate-contracts";
+import type * as Datasets from "@civicsmith/substrate-datasets";
 import type * as Entities from "@civicsmith/substrate-entities";
 import type * as Judgments from "@civicsmith/substrate-judgments";
 import type * as Law from "@civicsmith/substrate-law";
 import type * as Money from "@civicsmith/substrate-money";
+import type * as NormBinding from "@civicsmith/substrate-norm-binding";
 import type * as Norms from "@civicsmith/substrate-norms";
 import type * as Obligations from "@civicsmith/substrate-obligations";
 import type * as Organisations from "@civicsmith/substrate-organisations";
@@ -56,42 +81,67 @@ import type { Codes, OwnRefusals, RefusalPair, RefusedBy } from "../bind.ts";
 /** What the ops of each package refuse with. */
 type OfOps =
   | RefusedBy<typeof Acquisition>
+  | RefusedBy<typeof Attestations>
   | RefusedBy<typeof Capture>
   | RefusedBy<typeof Fetch>
   | RefusedBy<typeof FileSafety>
+  | RefusedBy<typeof Gathering>
+  | RefusedBy<typeof Inbox>
+  | RefusedBy<typeof Interpretation>
+  | RefusedBy<typeof MemberSignIns>
+  | RefusedBy<typeof Review>
   | RefusedBy<typeof Sources>
+  | RefusedBy<typeof Text>
+  | RefusedBy<typeof Withholding>
   | RefusedBy<typeof Authority>
   | RefusedBy<typeof Credentials>
   | RefusedBy<typeof Instance>
   | RefusedBy<typeof Provenance>
   | RefusedBy<typeof AiAccounts>
+  | RefusedBy<typeof AiCatalog>
+  | RefusedBy<typeof AiUse>
   | RefusedBy<typeof Bias>
   | RefusedBy<typeof CaseDrafts>
+  | RefusedBy<typeof Citing>
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
+  | RefusedBy<typeof ContradictionActs>
   | RefusedBy<typeof Docket>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
   | RefusedBy<typeof Find>
+  | RefusedBy<typeof FollowReadings>
   | RefusedBy<typeof Following>
   | RefusedBy<typeof Guides>
   | RefusedBy<typeof Import>
+  | RefusedBy<typeof ImportArrivals>
+  | RefusedBy<typeof ImportLens>
   | RefusedBy<typeof Inquiry>
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
   | RefusedBy<typeof PublicRead>
+  | RefusedBy<typeof QuestionReading>
+  | RefusedBy<typeof RegisterImports>
   | RefusedBy<typeof Registers>
+  | RefusedBy<typeof Renditions>
   | RefusedBy<typeof Restore>
+  | RefusedBy<typeof ReviewCopies>
   | RefusedBy<typeof Standing>
+  | RefusedBy<typeof StandingActs>
   | RefusedBy<typeof Steps>
+  | RefusedBy<typeof Sweeps>
+  | RefusedBy<typeof Watches>
   | RefusedBy<typeof WebSearch>
   | RefusedBy<typeof Analysis>
+  | RefusedBy<typeof Calendar>
   | RefusedBy<typeof Contracts>
+  | RefusedBy<typeof Datasets>
   | RefusedBy<typeof Entities>
   | RefusedBy<typeof Judgments>
   | RefusedBy<typeof Law>
   | RefusedBy<typeof Money>
+  | RefusedBy<typeof NormBinding>
   | RefusedBy<typeof Norms>
   | RefusedBy<typeof Obligations>
   | RefusedBy<typeof Organisations>

@@ -1,6 +1,8 @@
 // The words of `intake/fetch`'s codes.
 
+import type * as Attestations from "@civicsmith/intake-attestations";
 import type * as Fetch from "@civicsmith/intake-fetch";
+import type * as MemberSignIns from "@civicsmith/intake-member-sign-ins";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -29,18 +31,18 @@ type Met = Codes<
   | Fetch.SourceFailed
   | Fetch.RedirectRefused
   | At<Fetch.NextStep, "step">
-  | Fetch.HandOverMeans
-  | Fetch.OwnBrowserCost
-  | At<Fetch.TimestampHeld, "kind">
-  | At<Fetch.TimestampHeld, "outcome">
-  | Fetch.Asked
-  | Fetch.ArrivalStamped
-  | At<Fetch.AttestationFailed, "kind">
-  | Fetch.AttestFailure
-  | At<Fetch.AttestationPaced, "kind">
-  | At<Fetch.AttestationPaced, "outcome">
-  | At<Fetch.ArchiveCopyHeld, "kind">
-  | At<Fetch.ArchiveCopyHeld, "outcome">
+  | MemberSignIns.HandOverMeans
+  | MemberSignIns.OwnBrowserCost
+  | At<Attestations.TimestampHeld, "kind">
+  | At<Attestations.TimestampHeld, "outcome">
+  | Attestations.Asked
+  | Attestations.ArrivalStamped
+  | At<Attestations.AttestationFailed, "kind">
+  | Attestations.AttestFailure
+  | At<Attestations.AttestationPaced, "kind">
+  | At<Attestations.AttestationPaced, "outcome">
+  | At<Attestations.ArchiveCopyHeld, "kind">
+  | At<Attestations.ArchiveCopyHeld, "outcome">
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -147,7 +149,7 @@ export const fetchAppetiteSource = vocabulary<Codes<Fetch.AppetiteSource>>()({
   default: "as Civicsmith comes",
 });
 
-export const fetchAttestationFailedOutcome = vocabulary<Codes<At<Fetch.AttestationFailed, "outcome">>>()({
+export const fetchAttestationFailedOutcome = vocabulary<Codes<At<Attestations.AttestationFailed, "outcome">>>()({
   failed: "It could not be had.",
 });
 
@@ -189,7 +191,7 @@ export const fetchFetchRefusalWhy = vocabulary<
   },
 );
 
-export const fetchLoginKind = vocabulary<Codes<Fetch.LoginKind>>()({
+export const fetchLoginKind = vocabulary<Codes<MemberSignIns.LoginKind>>()({
   key: "By a key",
   page: "By signing in on its page",
   box: "By a name and password in the browser's own box",

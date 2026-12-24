@@ -1,6 +1,8 @@
 // The words of `slice/import`'s codes.
 
 import type * as Import from "@civicsmith/slice-import";
+import type * as ImportArrivals from "@civicsmith/slice-import-arrivals";
+import type * as ImportLens from "@civicsmith/slice-import-lens";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -19,15 +21,15 @@ type Met = Codes<
   | At<Import.EditionShown, "check.keys.givenBy">
   | At<Import.EditionShown, "limit">
   | At<Import.ImportedFinding, "role">
-  | At<Import.OwnBar, "bar">
-  | At<Import.AppliedHere, "bears">
-  | Import.EntryFault
-  | At<Import.EntrySeen, "is">
-  | At<Import.DocketRead, "outcome">
-  | At<Import.DocketRead, "why">
-  | At<Import.DocketWatch, "givenBy">
-  | At<Import.Paired, "own">
-  | At<Import.RerunFinding, "underOwnLens">
+  | At<ImportLens.OwnBar, "bar">
+  | At<ImportLens.AppliedHere, "bears">
+  | ImportArrivals.EntryFault
+  | At<ImportArrivals.EntrySeen, "is">
+  | At<ImportArrivals.DocketRead, "outcome">
+  | At<ImportArrivals.DocketRead, "why">
+  | At<ImportArrivals.DocketWatch, "givenBy">
+  | At<ImportLens.Paired, "own">
+  | At<ImportLens.RerunFinding, "underOwnLens">
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -135,7 +137,12 @@ export const importedFindingMark = vocabulary<Codes<Import.FindingMark>>()({
 });
 
 export const importedBringing = vocabulary<
-  Codes<At<Import.Bringing, "state"> | At<Import.Bringing, "held"> | At<Import.BringingFor, "for"> | Import.BringInto>
+  Codes<
+    | At<ImportArrivals.Bringing, "state">
+    | At<ImportArrivals.Bringing, "held">
+    | At<ImportArrivals.BringingFor, "for">
+    | ImportArrivals.BringInto
+  >
 >()({
   taking_files: "Waiting for its files",
   coming: "On its way",
@@ -153,7 +160,7 @@ export const importedBringing = vocabulary<
 });
 
 export const importedBringingWaits = vocabulary<
-  Codes<At<Import.BringingWaits, "why">>,
+  Codes<At<ImportArrivals.BringingWaits, "why">>,
   Record<never, never>,
   {
     fetch: readonly ["source_failed"];
@@ -206,10 +213,10 @@ const FAILED_ELSEWHERE = {
     "browser_down",
     "browser_full",
   ],
-} as const satisfies Elsewhere<Codes<Import.BringingFailure>>;
+} as const satisfies Elsewhere<Codes<ImportArrivals.BringingFailure>>;
 
 export const importedBringingFailure = vocabulary<
-  Codes<Import.BringingFailure>,
+  Codes<ImportArrivals.BringingFailure>,
   Record<never, never>,
   typeof FAILED_ELSEWHERE
 >()(
@@ -295,7 +302,7 @@ export const importedImportActDid = vocabulary<Codes<At<Import.ImportAct, "did">
 });
 
 export const importedDocketWatchWhy = vocabulary<
-  Codes<At<Import.DocketWatch, "why">>,
+  Codes<At<ImportArrivals.DocketWatch, "why">>,
   Record<never, never>,
   { operations: readonly ["fetching_paused", "pause_unread", "member_gone", "browser_unread"] }
 >()({}, { operations: ["fetching_paused", "pause_unread", "member_gone", "browser_unread"] });
