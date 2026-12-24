@@ -10,6 +10,7 @@ import {
   readEntity,
   referencesIn,
   registerPassageJudge,
+  relationsHeld,
   relationsOf,
   reportWrongResolution,
   resolutionsFor,
@@ -76,6 +77,8 @@ export const Cases = casesObject({
     assert.deepEqual(value(await acts.testified()).written.unchecked, UNCHECKED);
     w.judged.clear();
     const [relation] = value(await act(w, relationsOf, { entity: acts.person }));
+    // A package that works something out by itself, with no member asking, reads the same.
+    assert.deepEqual(value(relationsHeld(w.entities, w.ctx.scheduler, acts.person)), [relation]);
     assert.deepEqual(relation?.unchecked, UNCHECKED);
     assert.deepEqual(value(await act(w, readEntity, { entity: acts.person })).identifiers[0]?.unchecked, UNCHECKED);
     assert.deepEqual(

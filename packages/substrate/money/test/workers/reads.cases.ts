@@ -8,10 +8,12 @@ import {
   factsFromPassage,
   factsListed,
   factsOfParty,
+  moneyHeld,
   moneyOf,
   readFact,
   reconcile,
   summable,
+  summableHeld,
   withdrawFact,
 } from "../../contract.ts";
 import {
@@ -103,7 +105,7 @@ export const Cases = casesObject({
         byFund.items.map((one) => one.id),
         [early],
       );
-      const byConcern = await looked(w, moneyOf, {
+      const asked = {
         entity: contract,
         period: null,
         kinds: null,
@@ -111,7 +113,11 @@ export const Cases = casesObject({
         withdrawn: false,
         after: null,
         limit: 10,
-      });
+      };
+      const byConcern = await looked(w, moneyOf, asked);
+      // A package that works something out by itself, with no member asking, reads the same.
+      assert.deepEqual(value(await moneyHeld(w.money, w.ctx.scheduler, asked)), byConcern);
+      assert.equal(value(await summableHeld(w.money, w.ctx.scheduler, [concerned])).summable, true);
       assert.deepEqual(
         byConcern.items.map((one) => one.id),
         [concerned],

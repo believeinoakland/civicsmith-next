@@ -180,7 +180,8 @@ export function moneyLane(money: Money): TimelineSource {
   };
 }
 
-export const moneyHeld: typeof C.moneyHeld = (money, ctx, asked) => moneyOfRun(MoneyState.of(money).serve(), ctx, asked);
+export const moneyHeld: typeof C.moneyHeld = (money, ctx, asked) =>
+  moneyOfRun(MoneyState.of(money).serve(), ctx, asked);
 
 export const summableHeld: typeof C.summableHeld = (money, ctx, facts) =>
   summableRun(MoneyState.of(money).serve(), ctx, { facts });

@@ -114,14 +114,14 @@ import {
   factOf as factOfImpl,
   factsListed as factsListedImpl,
   factsOfParty as factsOfPartyImpl,
-  moneyHeld as moneyHeldImpl,
-  summableHeld as summableHeldImpl,
   flowKind as flowKindImpl,
+  moneyHeld as moneyHeldImpl,
   moneyLane as moneyLaneImpl,
   registerBindingResolver as registerBindingResolverImpl,
   registerHypothesisTest as registerHypothesisTestImpl,
   registerLineReader as registerLineReaderImpl,
   registerPositionReader as registerPositionReaderImpl,
+  summableHeld as summableHeldImpl,
 } from "./src/handle.ts";
 import { MONEY_READINGS as MONEY_READINGSImpl } from "./src/readings.ts";
 import {
@@ -814,10 +814,7 @@ export const moneyHeld: (
     readonly limit: number;
   },
 ) => Promise<
-  Outcome<
-    Page<MoneyFact>,
-    ArgumentsMalformed | EntityUnknown | PeriodMalformed | VocabularyUnknown | PositionMalformed
-  >
+  Outcome<Page<MoneyFact>, ArgumentsMalformed | EntityUnknown | PeriodMalformed | VocabularyUnknown | PositionMalformed>
 > = moneyHeldImpl;
 
 /** Takes a passage, and answers the standing facts whose source is that passage or lies inside it, for the slice that

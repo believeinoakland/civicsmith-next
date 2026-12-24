@@ -8,6 +8,7 @@ import {
   declareProgression,
   dischargeStage,
   instancesFor,
+  instancesHeld,
   placeInStage,
   readInstance,
   readProgression,
@@ -643,6 +644,9 @@ export const Cases = casesObject({
         [a, "meetings"],
       ],
     );
+    // A package that works something out by itself, with no member asking, reads the same.
+    const asked = { over: [a, b], after: null, limit: 2 };
+    assert.deepEqual(value(await instancesHeld(w.time, w.ctx.scheduler, asked)), first);
     const rest = value(await act(w, instancesFor, { over: [a, b], after: first.next, limit: 2 }));
     assert.deepEqual(
       rest.items.map((i) => [i.entity, i.progression]),

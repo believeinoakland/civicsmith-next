@@ -137,6 +137,7 @@ import {
   eventOf as eventOfImpl,
   eventsConcerning as eventsConcerningImpl,
   eventsListed as eventsListedImpl,
+  instancesHeld as instancesHeldImpl,
   lateStage as lateStageImpl,
   overdueRaised as overdueRaisedImpl,
   registerFollowReader as registerFollowReaderImpl,
@@ -145,7 +146,6 @@ import {
   registerInForceResolver as registerInForceResolverImpl,
   registerLiveDeadlines as registerLiveDeadlinesImpl,
   registerTimelineSource as registerTimelineSourceImpl,
-  instancesHeld as instancesHeldImpl,
 } from "./src/handle.ts";
 import { registerTimeItems as registerTimeItemsImpl, TIME_ITEMS as TIME_ITEMSImpl } from "./src/items.ts";
 import { LATE_STAGE as LATE_STAGEImpl } from "./src/lateness.ts";

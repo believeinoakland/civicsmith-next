@@ -22,6 +22,7 @@ import { createEntity } from "@civicsmith/substrate-entities";
 import { declareProgression, placeInStage } from "@civicsmith/substrate-time";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
+import { really } from "./time.ts";
 import { type CallerName, id, type Options, SECOND, TIPS, value, world as wire } from "./world.ts";
 
 export * from "./time.ts";
@@ -62,8 +63,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     op: Op<A, T, K, N>,
     args: A,
   ): Promise<T> {
-    // Each act has an instant of its own, as acts in production do.
+    // Each act has an instant and a storage operation of its own, as acts in production do.
     clock.advance(SECOND);
+    await really(0);
     const answer = await ask(who, op, args);
     return answer.ok ? answer.value : assert.fail(`${op.description.name} refused with ${JSON.stringify(answer)}`);
   }
