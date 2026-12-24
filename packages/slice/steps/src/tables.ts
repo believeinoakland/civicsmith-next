@@ -11,6 +11,7 @@ const table = (
   exportClass: ExportClass,
   create: (table: Creating) => readonly Statement[],
   key: readonly string[] = [],
+  since: readonly ((table: Creating) => readonly Statement[])[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -20,7 +21,7 @@ const table = (
       purge: "clear",
       exportClass,
       bundleColumn,
-      migrations: [{ step: 1, statements: create }],
+      migrations: [create, ...since].map((statements, n) => ({ step: n + 1, statements })),
     }),
     `the table ${name}`,
   );
@@ -130,11 +131,26 @@ export const DOING = table("doing", "bundle", "never", (t) => [
   sql`CREATE INDEX ${t}_by_run ON ${t} (run)`,
 ]);
 
-/** What each step brought: `target` is a thing's or a lead's id, or the document of a piece, `address` a piece's. */
-export const PRODUCT = table("product", "bundle", "exported", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, tied TEXT NOT NULL UNIQUE, step TEXT NOT NULL, bundle TEXT, kind TEXT NOT NULL, target TEXT NOT NULL, address TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, by_hand INTEGER NOT NULL, UNIQUE (step, kind, target, address))`,
-  sql`CREATE INDEX ${t}_by_target ON ${t} (target)`,
-]);
+/** What each step brought: `target` is a thing's or a lead's id, or the document of a piece, `address` a piece's.
+ *  `by_hand` says that a member made the tie, and `brought` lists the marks of the acts that count for it since, or made
+ *  it (`markOf`). A tie an act made before those were kept bears the empty mark, which is no act's, so none withdraws
+ *  it: whose it was cannot be told. */
+export const PRODUCT = table(
+  "product",
+  "bundle",
+  "exported",
+  (t) => [
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, tied TEXT NOT NULL UNIQUE, step TEXT NOT NULL, bundle TEXT, kind TEXT NOT NULL, target TEXT NOT NULL, address TEXT NOT NULL, by_actor TEXT, at TEXT NOT NULL, by_hand INTEGER NOT NULL, UNIQUE (step, kind, target, address))`,
+    sql`CREATE INDEX ${t}_by_target ON ${t} (target)`,
+  ],
+  [],
+  [
+    (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN brought TEXT NOT NULL DEFAULT '[]'`,
+      sql`UPDATE ${t} SET brought = '[""]' WHERE by_hand = 0`,
+    ],
+  ],
+);
 
 /** Each time the owners of projects sharing a step were told what it costs, the last of a step's being what stands. */
 export const TELLING = table("telling", null, "never", (t) => [

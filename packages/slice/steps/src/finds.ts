@@ -10,6 +10,7 @@ import {
   type JsonValue,
   parseInstant,
   parseSha256,
+  sha256,
 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type RunId } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -369,13 +370,21 @@ export const productOf = (row: Row): C.Product => {
   if (row.kind === "lead") return { lead: target as Id<"LEAD"> };
   return { piece: { document: idOf(target), address: String(row.address) } } as C.Product;
 };
+/** The marks of the acts that count for a tie. */
+const broughtTo = (row: Row): readonly string[] => json<readonly string[]>(row.brought);
+/** Whether a tie is a member's alone. */
+const isByHand = (row: Row): boolean => bit(row.by_hand) && broughtTo(row).length === 0;
+/** An act as a tie keeps it: known again when its package names it, and naming to nobody else, in an export either, a
+ *  run that may have been over a hidden project. */
+// canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+const markOf = (tied: string, by: C.BroughtBy): string => sha256(`${tied} ${by}`);
 const productShown = (row: Row): C.ProductShown => ({
   found: "product",
   tied: String(row.tied) as C.StepActId,
   product: productOf(row),
   by: textOrNull<Actor>(row.by_actor),
   at: String(row.at) as Instant,
-  byHand: bit(row.by_hand),
+  byHand: isByHand(row),
 });
 
 /** Whether something is held that the call may see: a piece where its document is seen and it was made there, which
@@ -391,9 +400,16 @@ const tieOf = (state: StepsState, step: string, { kind, target, address }: Targe
     sql`SELECT * FROM ${PRODUCT} WHERE step = ${step} AND kind = ${kind} AND target = ${target} AND address = ${address}`,
   );
 
-/** Ties something to a step, by hand or as what an act made for it; what is tied already stands, and is the act's from
- *  then on where an act says so. */
-function tie(state: StepsState, tx: Transaction, step: Step, target: Target, doing: Doing, byHand: boolean): Row {
+/** Ties something to a step, by hand where nothing is said to have brought it, or as what an act made for it; what is
+ *  tied already stands, and is the act's too from then on. */
+function tie(
+  state: StepsState,
+  tx: Transaction,
+  step: Step,
+  target: Target,
+  doing: Doing,
+  by: C.BroughtBy | null,
+): Row {
   const held = tieOf(state, step.id, target);
   if (held === null) {
     const tied = newAct(state);
@@ -401,15 +417,25 @@ function tie(state: StepsState, tx: Transaction, step: Step, target: Target, doi
     const { kind, target: named, address } = target;
     runIn(
       tx,
-      sql`INSERT INTO ${PRODUCT} (tied, step, bundle, kind, target, address, by_actor, at, by_hand) VALUES (${tied}, ${step.id}, ${step.bundle}, ${kind}, ${named}, ${address}, ${doing.by}, ${at}, ${byHand ? 1 : 0})`,
+      sql`INSERT INTO ${PRODUCT} (tied, step, bundle, kind, target, address, by_actor, at, by_hand, brought) VALUES (${tied}, ${step.id}, ${step.bundle}, ${kind}, ${named}, ${address}, ${doing.by}, ${at}, ${by === null ? 1 : 0}, ${canonicalJson(by === null ? [] : [markOf(tied, by)])})`,
     );
     const row = tieOf(state, step.id, target) as Row;
     keepAct(state, tx, step, { did: "product_tied", doing, act: tied, at, said: { product: productOf(row) } });
     return row;
   }
-  if (byHand || !bit(held.by_hand)) return held;
-  runIn(tx, sql`UPDATE ${PRODUCT} SET by_hand = 0 WHERE n = ${Number(held.n)}`);
-  return { ...held, by_hand: 0 };
+  if (by === null) return held;
+  const [marks, mark] = [broughtTo(held), markOf(String(held.tied), by)];
+  if (marks.includes(mark)) return held;
+  const brought = canonicalJson([...marks, mark]);
+  runIn(tx, sql`UPDATE ${PRODUCT} SET brought = ${brought} WHERE n = ${Number(held.n)}`);
+  return { ...held, brought };
+}
+
+/** Ends a tie. The history keeps that it was. */
+// canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
+function untie(state: StepsState, tx: Transaction, step: Step, row: Row, doing: Doing): void {
+  runIn(tx, sql`DELETE FROM ${PRODUCT} WHERE n = ${Number(row.n)}`);
+  keepAct(state, tx, step, { did: "product_untied", doing, said: { product: productOf(row) } });
 }
 
 // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
@@ -424,7 +450,7 @@ export async function tieRun(
   if (!first.value.started) return refuse("step_not_started");
   if (!(await isHeld(eyes, args.product))) return refuse("product_unknown");
   return act(state, ctx, args.step, (tx, step) =>
-    accept({ product: productShown(tie(state, tx, step, targetOf(args.product), asMember(ctx), true)) }),
+    accept({ product: productShown(tie(state, tx, step, targetOf(args.product), asMember(ctx), null)) }),
   );
 }
 
@@ -443,11 +469,16 @@ export async function untieRun(
   return act(state, ctx, args.step, (tx, step) => {
     const now = tied();
     if (now === null) return refuse("product_not_tied");
-    if (!bit(now.by_hand)) return refuse("tie_recorded");
-    runIn(tx, sql`DELETE FROM ${PRODUCT} WHERE n = ${Number(now.n)}`);
-    keepAct(state, tx, step, { did: "product_untied", doing: asMember(ctx), said: { product: productOf(now) } });
+    if (!isByHand(now)) return refuse("tie_recorded");
+    untie(state, tx, step, now, asMember(ctx));
     return accept({ untied: true as const });
   });
+}
+
+/** Who ties or withdraws what an act brought: the member whose act it is, or the system. */
+function bringing(ctx: CallContext): Doing {
+  if (ctx.away) throw new TypeError("steps: no tie is made or withdrawn in a call made for a member who is away");
+  return ctx.class === "interface" ? asMember(ctx) : ITS_OWN;
 }
 
 // canon:5awp35 — Why a document is held is read from the record, never written separately
@@ -457,19 +488,42 @@ export async function recordProduct(
   ctx: CallContext,
   id: Id<string>,
   product: C.Product,
+  by: C.BroughtBy,
 ): Answer<C.ProductShown, C.StepUnknown | C.StepNotStarted | C.ProductUnknown> {
   const state = StepsState.of(steps);
-  if (ctx.away) throw new TypeError("steps: nothing is tied in a call made for a member who is away");
+  const doing = bringing(ctx);
   const eyes = new Eyes(state, ctx);
   const first = eyes.step(id);
   if (first === null) return refuse("step_unknown");
   if (!first.started) return refuse("step_not_started");
   if (!(await isHeld(eyes, product))) return refuse("product_unknown");
-  const doing = ctx.class === "interface" ? asMember(ctx) : ITS_OWN;
   return state.transact(ctx, (tx): Judged<C.ProductShown, C.StepUnknown> => {
     const step = new Eyes(state, ctx).step(id);
     if (step === null) return refuse("step_unknown");
-    return accept(productShown(tie(state, tx, step, targetOf(product), doing, false)));
+    return accept(productShown(tie(state, tx, step, targetOf(product), doing, by)));
+  });
+}
+
+// canon:n52q25 — Dead ends are kept, and what a step produced stays whatever the outcome
+// canon:tbh9sh — A records request a step needs is started as an action, and what comes back is the step's product
+export function productWithdrawn(
+  steps: C.Steps,
+  ctx: CallContext,
+  id: Id<string>,
+  product: C.Product,
+  by: C.BroughtBy,
+): void {
+  const state = StepsState.of(steps);
+  const doing = bringing(ctx);
+  state.write(ctx, (tx) => {
+    // Whoever may see the step or the product: a mistake is taken back all the same, and nothing is answered.
+    const row = tieOf(state, id, targetOf(product));
+    if (row === null) return;
+    const marks = broughtTo(row);
+    const left = marks.filter((mark) => mark !== markOf(String(row.tied), by));
+    if (left.length === marks.length) return;
+    if (left.length === 0 && !bit(row.by_hand)) untie(state, tx, stepNow(state, id), row, doing);
+    else runIn(tx, sql`UPDATE ${PRODUCT} SET brought = ${canonicalJson(left)} WHERE n = ${Number(row.n)}`);
   });
 }
 
