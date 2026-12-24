@@ -1365,6 +1365,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **494** [While Bob is away a session follows its own recommendation, and asks him afterward whether he agrees](rulings/494.md). 24 December, Bob
 - **496** [The large packages go on after the docket's second check, with each half read again until it is clean, and three at a time](rulings/496.md). 24 December, the session, under 494; put to Bob
 - **497** [The docket is divided in two, and first each fact that its faults turned on gets one holder](rulings/497.md). 24 December, the session, under 208 and 494; put to Bob
+- **501** [A large package whose third reading still finds a serious fault gets one holder for each fact first, and is divided only if a reading after that finds one too](rulings/501.md). 24 December, the session, under 494; put to Bob
 
 ### Leaning, not yet firm
 
