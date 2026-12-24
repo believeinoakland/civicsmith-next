@@ -69,7 +69,7 @@ How Bob works with it, and what he has asked of it:
 
 ## Lessons
 
-- **A step that the permission check refuses is left alone and told of** (item 491): not done in smaller steps, with another tool or by a script. A worker did so once, and the whole unit waited for Bob's word. Say it in every worker's prompt.
+- **A step that the permission check refuses is left alone and told of** (item 491): not done in smaller steps, with another tool or by a script. A worker did so once, and the whole unit waited for Bob's word. Say it in every worker's prompt. A refused merge is the exception for the coordinating session, never for the worker: it merges by itself, without asking Bob, once `ci` and the check for compaction have passed and no known fault stands (item 542).
 - **Tell every screen unit of the design** (item 471): its screens' drawings in `docs/development/ux-substrate/` of the old repository, named in `read`, drawn by `tools/design/draw.mjs` and set beside the screen as built. The first entry screens' units were told only of the old code, the words and the canon, and the screens had to be rebuilt.
 - **Look at any unit that hasn't merged half an hour after it was ready.** What stands in its way is often small, and everything above it waits.
 - **Every pull request costs the coordinator a long notice,** even when unsubscribed at once. Make units fewer and larger, and answer such notices in a few words.
