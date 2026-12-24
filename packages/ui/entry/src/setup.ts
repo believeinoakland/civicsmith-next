@@ -13,7 +13,7 @@ import type {
   TeamZone,
   WantedPlace,
 } from "@civicsmith/kernel-instance";
-import type { KeptAway } from "@civicsmith/slice-ai-accounts";
+import type { AssistantReach, KeptAway, OwnersAi } from "@civicsmith/slice-ai-accounts";
 import type { DomainAsked, DomainCheck, DomainClaim, IdentitySettings } from "@civicsmith/slice-public-read";
 import {
   type Ask,
@@ -75,6 +75,7 @@ type Reads = {
   readonly zone?: TeamZone;
   readonly year?: TeamFiscalYear;
   readonly kept?: KeptAway;
+  readonly ai?: OwnersAi;
   readonly roster?: readonly RosterEntry[];
 };
 type Memory = {
@@ -84,13 +85,16 @@ type Memory = {
   readonly codes: readonly RecoveryCode[] | null;
   /** What was chosen where a choice opens what it needs. */
   readonly website: "yes" | "no" | null;
-  readonly assistant: "yes" | "no" | null;
+  readonly assistant: AssistantReach | null;
   readonly place: string | null;
   readonly named: "calendar_start" | "calendar_end" | null;
   readonly unasked: DomainAsked<DomainClaim>["unasked"];
   readonly offices: { readonly created: number; readonly held: number } | null;
-  readonly office: string | null;
+  /** The offices added here, by the names given. */
+  readonly added: readonly string[];
   readonly holder: string | null;
+  /** Who must still agree to the administrator proposed here, while nobody is invited yet. */
+  readonly awaited: readonly string[] | null;
   /** The secrets of links made here, each shown the one time they are answered. */
   readonly administrator: string | null;
   readonly member: string | null;
@@ -271,7 +275,18 @@ function website({ memory, remember }: Setup, { domain }: IdentitySettings): Vie
       atOnce: { stands: asked ?? "", choose: (one) => remember({ website: one === "yes" ? "yes" : "no" }) },
     }),
     asked !== "yes"
-      ? null
+      ? asked === null || domain === null
+        ? null
+        : // Choosing no is no act: what was claimed is named until it is taken back.
+          together(
+            paragraph(said("screen.setup.website-claimed"), called(" "), identifier(domain.host)),
+            act(OPS.claimDomain, {
+              args: () => ({ host: null }),
+              label: "screen.setup.website-drop",
+              tone: "primary",
+              then: ({ written: made }) => remember({ unasked: made.unasked }),
+            }),
+          )
       : together(
           field({
             name: "host",
@@ -376,14 +391,22 @@ const team = (view: Setup): View => {
   );
 };
 
-/** Every time zone this browser knows, by its name in the reader's language. */
-const zones = (language: string): readonly { readonly value: string; readonly words: View }[] =>
-  Intl.supportedValuesOf("timeZone").map((zone) => {
-    const named = new Intl.DateTimeFormat(language, { timeZone: zone, timeZoneName: "longGeneric" })
-      .formatToParts(0)
-      .find(({ type }) => type === "timeZoneName")?.value;
-    return { value: zone, words: called(named ?? zone) };
-  });
+type Zones = readonly { readonly value: string; readonly words: View }[];
+const ZONES = new Map<string, Zones>();
+/** Every time zone this browser knows, by its name in the reader's language. Each language's are named once, since that
+ *  takes long and the screen is drawn often. */
+function zones(language: string): Zones {
+  const named =
+    ZONES.get(language) ??
+    Intl.supportedValuesOf("timeZone").map((zone) => {
+      const name = new Intl.DateTimeFormat(language, { timeZone: zone, timeZoneName: "longGeneric" })
+        .formatToParts(0)
+        .find(({ type }) => type === "timeZoneName")?.value;
+      return { value: zone, words: called(name ?? zone) };
+    });
+  ZONES.set(language, named);
+  return named;
+}
 
 function zone(view: Setup): View {
   return state(read(view, "zone"), ({ zone: stands }) =>
@@ -392,7 +415,7 @@ function zone(view: Setup): View {
       field({
         name: "zone",
         label: "screen.setup.zone",
-        help: "screen.setup.zone-help",
+        help: stands === null ? "screen.setup.zone-help" : "screen.setup.zone-other",
         takes: "line",
         starts: stands ?? new Intl.DateTimeFormat().resolvedOptions().timeZone,
         suggests: zones(view.liking.language),
@@ -583,12 +606,15 @@ const places = (view: Setup): View =>
   );
 
 // canon:4wkwsy — Open “The officials you deal with”: check the offices and who holds them, then confirm the list
-const offices = ({ memory, remember }: Setup): View =>
-  part(
+const offices = ({ memory, remember }: Setup): View => {
+  // Each office has a field of its own, so that the next begins blank.
+  const office = `office-${memory.added.length}`;
+  let adding = "";
+  return part(
     4,
     "screen.setup.offices",
     "screen.setup.offices-why",
-    memory.offices === null && memory.office === null ? "optional" : "done",
+    memory.offices === null && memory.added.length === 0 ? "optional" : "done",
     together(
       paragraph(said("screen.setup.offices-says")),
       act(OPS.seedOffices, {
@@ -605,21 +631,24 @@ const offices = ({ memory, remember }: Setup): View =>
             }),
           ),
       layout("note", said("screen.setup.offices-check")),
-      field({ name: "office", label: "screen.setup.office", help: "screen.setup.office-help", takes: "line" }),
+      memory.added.length === 0 ? null : saved(called(memory.added.join(", "))),
+      field({ name: office, label: "screen.setup.office", help: "screen.setup.office-help", takes: "line" }),
       act(OPS.createEntity, {
         args: ({ typed }) =>
-          typed("office").trim() === ""
+          typed(office).trim() === ""
             ? { missing: "screen.setup.office-needed" }
-            : { kind: "office", label: typed("office").trim(), aliases: [] },
+            : { kind: "office", label: typed(office).trim(), aliases: [] },
         first: async (args) => {
-          remember({ office: String(args.label) });
+          adding = args.label;
           return args;
         },
         label: "screen.setup.office-add",
         reason: "none",
+        then: () => remember({ added: [...memory.added, adding] }),
       }),
     ),
   );
+};
 
 // canon:hgv5ve — Open “Privacy and the law” and read who will see facts about people
 // canon:j0yabq — In “Privacy and the law”, choose whether members are told what a court can reach
@@ -661,17 +690,30 @@ const privacy = (view: Setup): View => {
   );
 };
 
+const REACHES: readonly Exclude<AssistantReach, "none">[] = ["team", "members", "team_and_members"];
+const REACH_MEANS = {
+  team: "screen.setup.assistant-team",
+  members: "screen.setup.assistant-own",
+  team_and_members: "screen.setup.assistant-both",
+} as const;
+
+/** How members reach the assistant, which is chosen once; or that the material is kept away from AI, which is what "No"
+ *  means, and stays open afterwards. */
 // canon:dtzytt — Open “The AI assistant”, read what it is, then choose whether your team uses it
 // canon:er5np5 — The founder chooses how members reach the assistant
 // canon:1tn9ty — Keep-away
 function assistant(view: Setup): View {
   const { memory, remember } = view;
-  const kept = value(view.readings.kept);
+  const reached = value(view.readings.ai)?.assistantChosen ?? null;
+  const keepAway = act(OPS.keepFromAi, {
+    args: ({ reason: why }) => ({ what: { kind: "team" as const }, on: true, reason: why }),
+  });
+  const chosen = memory.assistant;
   return part(
     6,
     "screen.setup.assistant",
     "screen.setup.assistant-why",
-    kept?.on === true ? "done" : "optional",
+    value(view.readings.kept)?.on === true || reached !== null ? "done" : "optional",
     state(read(view, "kept"), ({ on, by, at, reason }) =>
       on
         ? together(
@@ -682,40 +724,72 @@ function assistant(view: Setup): View {
           )
         : together(
             paragraph(said("screen.setup.assistant-says")),
-            field({
-              name: "assistant",
-              label: "screen.setup.assistant-use",
-              takes: {
-                one: [
-                  {
-                    value: "yes",
-                    words: said("screen.setup.assistant-yes"),
-                    means: "screen.setup.assistant-yes-means",
-                  },
-                  { value: "no", words: said("screen.setup.assistant-no"), means: "screen.setup.assistant-no-means" },
-                ],
-              },
-              atOnce: {
-                stands: memory.assistant ?? "",
-                choose: (one) => remember({ assistant: one === "yes" ? "yes" : "no" }),
-              },
-            }),
-            memory.assistant === "yes"
-              ? list([said("screen.setup.assistant-own"), said("screen.setup.assistant-team")])
-              : memory.assistant === "no"
-                ? act(OPS.keepFromAi, {
-                    args: ({ reason: why }) => ({ what: { kind: "team" as const }, on: true, reason: why }),
-                  })
-                : null,
+            paragraph(said("screen.setup.assistant-goes")),
+            state(read(view, "ai"), ({ assistantChosen }) =>
+              assistantChosen !== null
+                ? together(
+                    saved(
+                      said(codeWord("ai-accounts", assistantChosen.reach)),
+                      called(" · "),
+                      called(assistantChosen.by),
+                      called(" · "),
+                      day(assistantChosen.at.slice(0, 10)),
+                    ),
+                    layout("note", said("screen.setup.assistant-connect")),
+                    fold(
+                      "keep-away",
+                      "screen.setup.assistant-no",
+                      together(paragraph(said("screen.setup.assistant-no-means")), keepAway),
+                    ),
+                  )
+                : together(
+                    field({
+                      name: "assistant",
+                      label: "screen.setup.assistant-use",
+                      takes: {
+                        one: [
+                          ...REACHES.map((reach) => ({
+                            value: reach,
+                            words: said(codeWord("ai-accounts", reach)),
+                            means: REACH_MEANS[reach],
+                          })),
+                          {
+                            value: "none",
+                            words: said("screen.setup.assistant-no"),
+                            means: "screen.setup.assistant-no-means" as const,
+                          },
+                        ],
+                      },
+                      atOnce: {
+                        stands: chosen ?? "",
+                        choose: (one) => remember({ assistant: REACHES.find((reach) => reach === one) ?? "none" }),
+                      },
+                    }),
+                    chosen === null
+                      ? null
+                      : chosen === "none"
+                        ? keepAway
+                        : act(OPS.chooseAssistant, {
+                            args: () => ({ reach: chosen }),
+                            tone: "primary",
+                            reason: "none",
+                          }),
+                  ),
+            ),
           ),
     ),
   );
 }
 
+/** Where the team's Civicsmith is met: its public address, or while that is unknown or unread the one this page was
+ *  opened at, which leads to the same place. */
+const ownAddress = ({ readings }: Setup): string =>
+  value(readings.identity)?.origin ?? globalThis.location?.origin ?? "";
+
 /** A link that was made, shown once: whoever made it sends it themselves. */
 // canon:r78066 — An invitation is a one-time link, sent by the administrator's own channel
 const handed = (view: Setup, address: string, says: Phrase): View =>
-  together(paragraph(said(says)), toKeep({ text: `${value(view.readings.identity)?.origin ?? ""}${address}` }));
+  together(paragraph(said(says)), toKeep({ text: `${ownAddress(view)}${address}` }));
 
 // canon:0s66vn — The founder records who holds the hosting account, and may add a second administrator
 // canon:hd52ne — One administrator is enough
@@ -744,7 +818,9 @@ const administrators = (view: Setup): View => {
       }),
       memory.holder === null ? null : saved(written(memory.holder)),
       // canon:6trghc — Setup recommends a second administrator once
-      count > 1 ? null : paragraph(said("screen.setup.second-says")),
+      state(read(view, "roster"), () =>
+        paragraph(said(count > 1 ? "screen.setup.second-agreed" : "screen.setup.second-says")),
+      ),
       field({ name: "second", label: "screen.setup.second", help: "screen.setup.cover-help", takes: "line" }),
       act(OPS.endorseAdministrator, {
         args: ({ typed }) =>
@@ -752,8 +828,17 @@ const administrators = (view: Setup): View => {
             ? { missing: "screen.setup.cover-needed" }
             : { candidate: { cover: typed("second").trim() } },
         label: "screen.setup.second-invite",
-        then: ({ written: made }) => remember({ administrator: made.invitation?.secret ?? null }),
+        // Nobody is invited until every administrator has agreed, and a link shown before stays: it can't be had again.
+        then: ({ written: made }) =>
+          remember(
+            made.invitation === null
+              ? { awaited: made.outstanding }
+              : { administrator: made.invitation.secret, awaited: null },
+          ),
       }),
+      memory.awaited === null
+        ? null
+        : together(paragraph(said("screen.setup.second-awaits")), list(memory.awaited.map((one) => called(one)))),
       memory.administrator === null
         ? null
         : handed(view, handedAddress("invitation", memory.administrator), "screen.setup.link-made"),
@@ -887,8 +972,9 @@ export const setup: Screen<Reads, Memory> = {
     named: null,
     unasked: null,
     offices: null,
-    office: null,
+    added: [],
     holder: null,
+    awaited: null,
     administrator: null,
     member: null,
     joinLink: null,
@@ -908,6 +994,7 @@ export const setup: Screen<Reads, Memory> = {
           zone: look(OPS.teamZone, {}),
           year: look(OPS.teamFiscalYear, {}),
           kept: look(OPS.keptFromAi, { project: null }),
+          ai: look(OPS.ownersAi, { of: { kind: "team" } }),
           roster: look(OPS.roster, {}),
         }
       : {},

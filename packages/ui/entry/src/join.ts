@@ -119,10 +119,16 @@ const noLink: View = together(
   toSignIn(),
 );
 
-/** What a live invitation offers, before it is used; one that is not live is told by its refusal, and nothing else. */
-function invited(view: Join, invitation: string): View {
-  if (view.memory.joined !== null) return choosing(view, invitation);
-  return state(view.readings.offer as Reading<InvitationOffer>, ({ administrator, capabilities, expiresAt }) =>
+/** What a live invitation offers, before it is used; one that is not live is told by its refusal, and nothing else. Beside
+ *  either stands the way in for somebody who joined by it already, whatever came of the link. */
+const invited = (view: Join, invitation: string): View =>
+  together(
+    view.memory.joined === null ? offered(view, invitation) : choosing(view, invitation),
+    layout("note", said("screen.join.member-already")),
+    toSignIn("button"),
+  );
+const offered = (view: Join, invitation: string): View =>
+  state(view.readings.offer as Reading<InvitationOffer>, ({ administrator, capabilities, expiresAt }) =>
     together(
       paragraph(said(administrator ? "screen.join.offers-administrator" : "screen.join.offers")),
       administrator || capabilities.length === 0
@@ -135,7 +141,6 @@ function invited(view: Join, invitation: string): View {
       choosing(view, invitation),
     ),
   );
-}
 
 /** The language that stands to begin with is the device's own; those the team names are offered with it. */
 // canon:m3fwrt — The invitee opens the invitation and first chooses their language

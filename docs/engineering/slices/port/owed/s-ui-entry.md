@@ -15,9 +15,10 @@
 - `ui/interface`: these nine screens in its `SCREENS`; and, on every page, the `<meta>` element `TEAM_MARK` of `tool/browser-capture` with the team's name, by which the tool finds a team.
 - `ui/settings`, where a reset link is made and where members are invited: `handedAddress` of `ui/shell` for the link's address.
 - `dist/installer`: the last page's link to the team's `/setup`, by `handedAddress("claim", ...)`.
-- `ui/ai`: connecting the team's own account, with the most each member may use of it. Setup says that it is done in Settings, under AI providers, since the provider's terms, its keeping and the key's own form are that screen's (`7gsw18`).
-- `ui/settings`: adding a security tool, whose handling is shown before (`4w69tv`). Setup says that it is done in Settings, under Security.
-- `substrate/entities`: the directory that `OWED.md` lists already. Until then setup says how many offices were entered, and that they are looked through under People; it can't list them with who holds each (`4wkwsy`).
+- `ui/ai`: connecting the team's own account by its key, switching it, and the most each member may use of it (`08g75k`, and three acts of `f02fb3`). Setup records how members are to reach the assistant (`choose_assistant`) and says that accounts are connected in Settings, under AI providers: a key is given only by the steps of `7gsw18` (the plan, who receives what is sent, the provider's limits, the keyholder's own form), which are that screen's. Once it stands, setup leads to it.
+- `ui/settings`: adding a security tool, whose handling is shown before (`4w69tv`): a form made from the catalog's settings and credentials. Setup says that it is done in Settings, under Security, and leads there once it stands.
+- `substrate/entities`: the directory that `OWED.md` lists already. Until then setup says how many offices were entered, and that they are looked through under People; it can't list them with who holds each and where that came from (`4wkwsy`, `spk1pb`), nor have the list confirmed, for which there is no op.
+- `kernel/authority`: a read of whether the join link and the website key are on. Without it setup says of each, before one is made, that making another ends the one already given out.
 - `kernel/authority`: a reader of who holds the hosting account. `recordHostingHolder` answers what it recorded and nothing gives it afterwards, so setup shows it on that visit alone.
 - `ui/wizards`: the scripts "Set up and claim" (`dbccz9`) and "Welcome a new member" (`g5t0bx`) over these screens.
 

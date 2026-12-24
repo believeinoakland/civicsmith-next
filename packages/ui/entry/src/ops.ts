@@ -44,7 +44,7 @@ type Owned = Pick<
     | "toldOfCourt"
     | "wantedPlace"
   > &
-  Pick<typeof aiAccounts, "keepFromAi" | "keptFromAi"> &
+  Pick<typeof aiAccounts, "chooseAssistant" | "keepFromAi" | "keptFromAi" | "ownersAi"> &
   Pick<typeof entities, "createEntity"> &
   Pick<typeof organisations, "seedOffices"> &
   Pick<typeof credentials, "issueRecoveryCodes" | "recover" | "recoveryCodesLeft" | "resetPassword" | "signIn"> &
@@ -63,6 +63,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   beginUpload: opRef("begin_upload"),
   checkDomain: opRef("check_domain"),
   checkHandle: opRef("check_handle"),
+  chooseAssistant: opRef("choose_assistant"),
   chooseProfiles: opRef("choose_profiles"),
   claim: opRef("claim"),
   claimDomain: opRef("claim_domain"),
@@ -84,6 +85,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   knock: opRef("knock"),
   listCases: opRef("list_cases"),
   nameWantedPlace: opRef("name_wanted_place"),
+  ownersAi: opRef("owners_ai"),
   profiles: opRef("team_profiles"),
   putUploadPart: opRef("put_upload_part"),
   readInvitation: opRef("read_invitation"),

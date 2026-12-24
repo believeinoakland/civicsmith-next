@@ -27,14 +27,16 @@ export const table = <Row>(options: TableOptions<Row>): View =>
 
 /** The fields in which Enter means that what stands in them is ready. */
 const LINES = "input:not([type=file], [type=radio], [type=checkbox])";
+/** What Safari gives the Enter that ends a word being composed, which it sends once the composing is over. */
+const COMPOSED = 229;
 export const form = (...given: readonly ViewPart[]): View =>
   made(
     element("form", { class: "mk-stack" }, given.flatMap(parts), {
       on: {
         submit: (event) => event.preventDefault(),
         keydown: (event, at) => {
-          const { key, target } = event as KeyboardEvent;
-          if (key !== "Enter" || !(target as Element).matches(LINES)) return;
+          const { key, target, isComposing, keyCode } = event as KeyboardEvent;
+          if (key !== "Enter" || isComposing || keyCode === COMPOSED || !(target as Element).matches(LINES)) return;
           event.preventDefault();
           at.querySelector<HTMLButtonElement>("button[data-act][data-tone=primary]")?.click();
         },

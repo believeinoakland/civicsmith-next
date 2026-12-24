@@ -2997,6 +2997,10 @@ export const OWNERS_REFUSALS = {
     ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
   },
   capture: {
+    hand_over_absent: [
+      "The time for sending this file is over, or it was sent already.",
+      "Begin again where you said how it came.",
+    ],
     letter_malformed: [
       "A copy received from someone can't be given that grade.",
       "Choose one of the letters offered for received copies.",

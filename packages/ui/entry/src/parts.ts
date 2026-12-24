@@ -1,6 +1,5 @@
 // What several of these screens share: their addresses, the panel of a public page, and the fields of a sign-in.
 
-import type { TeamPage } from "@civicsmith/slice-public-read";
 import {
   field,
   HANDED,
@@ -34,11 +33,6 @@ export const CASES = "/public/cases";
 export const caseAddress = (id: string): string => `${CASES}/${encodeURIComponent(id)}`;
 /** The team's public signing keys, as a file the checker reads. */
 export const KEYS_FILE = "/public/keys";
-
-/** The team's name as people read it: the one it shows, or its short name; `null` where neither can be told. */
-// canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
-export const nameOf = ({ identity: { team } }: Pick<TeamPage, "identity">): string | null =>
-  typeof team === "string" ? null : (team.displayName ?? team.slug);
 
 export const toFront: View = link(screenAddress(AT.front), said("screen.front.to"));
 
