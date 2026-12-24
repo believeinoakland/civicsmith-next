@@ -1,6 +1,6 @@
 // Removing for good what may not be held: all a filing states and every reason given on it, the note of a mark of
 // pressure, a suggestion, or why a claim was set aside; leaving what was done, on what ground, by whom and when.
-import { type InboxId, type InboxItem, inboxItem } from "@civicsmith/intake-sources";
+import { type InboxId, type InboxItem, inboxItem } from "@civicsmith/intake-inbox";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import {

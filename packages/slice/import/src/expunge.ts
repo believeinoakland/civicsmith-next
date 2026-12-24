@@ -1,6 +1,8 @@
 // Removing for good what may not be held of an imported case: an edition whole; what a member wrote on one; or what its
 // publisher said beside its editions. That it was done stays, by whom, when and on what ground.
-import { type DemandKindUnlisted, documentFacts, type InformationId } from "@civicsmith/intake-capture";
+
+import { documentFacts, type InformationId } from "@civicsmith/intake-capture";
+import type { DemandKindUnlisted } from "@civicsmith/intake-withholding";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";

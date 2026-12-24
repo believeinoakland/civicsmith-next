@@ -1,7 +1,7 @@
 // A team's whole record put back: every merged package's tables, what each package rebuilds, and the first
 // administrator let in.
 import assert from "node:assert/strict";
-import { companionOf, digestsOf, linksOf } from "@civicsmith/intake-capture";
+import { companionOf, digestsOf, linksOf } from "@civicsmith/intake-review";
 import { endorseAdministrator, joinRequests } from "@civicsmith/kernel-authority";
 import { issueResetLink, resetPassword } from "@civicsmith/kernel-credentials";
 import { sha256 } from "@civicsmith/kernel-grammar";

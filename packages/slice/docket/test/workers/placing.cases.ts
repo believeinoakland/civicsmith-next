@@ -1,14 +1,9 @@
 // What an owner signs is placed on the public docket: each kind of listing as it would be public, what keeps one from
 // it, who signed it, standing given and ended, and an entry taken back, which leaves what it answered owed.
 import assert from "node:assert/strict";
-import { expungeDocument } from "@civicsmith/intake-capture";
-import {
-  docketEntryAt,
-  docketOf,
-  type EntryBody,
-  readPublishedFile,
-  writeDocketEntry,
-} from "@civicsmith/slice-publication";
+import { expungeDocument } from "@civicsmith/intake-withholding";
+import { docketEntryAt, docketOf, type EntryBody, writeDocketEntry } from "@civicsmith/slice-public-docket";
+import { readPublishedFile } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { fileOf, publish } from "./editions.ts";

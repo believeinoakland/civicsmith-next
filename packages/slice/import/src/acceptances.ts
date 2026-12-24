@@ -4,7 +4,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CreditLevel } from "@civicsmith/slice-basis";
-import type { AcceptedFindingReader } from "@civicsmith/slice-inquiry";
+import type { AcceptedFindingReader } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { editionAddress } from "./addresses.ts";
 import { type Edition, editionOf, importedOf, shownOf } from "./editions.ts";

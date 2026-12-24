@@ -7,12 +7,14 @@ import {
   docketEntryAt,
   docketOf,
   type EditionRef,
-  editionAsSigned,
-  editionsOf,
   nextDocketEntry,
-  type PublishedEdition,
   type PublishedEntry,
   type PublishedPosition,
+} from "@civicsmith/slice-public-docket";
+import {
+  editionAsSigned,
+  editionsOf,
+  type PublishedEdition,
   publishedCases,
   publishedEdition,
 } from "@civicsmith/slice-publication";

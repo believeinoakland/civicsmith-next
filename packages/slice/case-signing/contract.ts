@@ -65,16 +65,18 @@ import type {
 import type { Inquiries } from "@civicsmith/slice-inquiry";
 import type { Projects } from "@civicsmith/slice-projects";
 import type {
-  CaseChecksFailed,
   EditionRef,
-  EditionRefusal,
-  EvidenceUnsigned,
   FileBeingDestroyed,
-  FindingUnsigned,
   KeyNotAccepted,
-  Publication,
   SignatureRefused,
   TeamDiffers,
+} from "@civicsmith/slice-public-docket";
+import type {
+  CaseChecksFailed,
+  EditionRefusal,
+  EvidenceUnsigned,
+  FindingUnsigned,
+  Publication,
 } from "@civicsmith/slice-publication";
 
 // ---- binding ----

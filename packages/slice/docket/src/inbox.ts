@@ -11,7 +11,7 @@ import {
   inboxItem,
   itemRecorded,
   receiveItem,
-} from "@civicsmith/intake-sources";
+} from "@civicsmith/intake-inbox";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type StandingCheck } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";

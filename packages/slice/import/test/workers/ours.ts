@@ -4,11 +4,11 @@ import assert from "node:assert/strict";
 import { caseRatifyStatement, NS_RATIFY, ratifyStatement } from "@civicsmith/found-signatures";
 import { type Id, instantAt, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { type CaseDocument, writeCaseDocument, writeFinding } from "@civicsmith/slice-case-document";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
 import {
   carryFile,
   clearEdition,
   drawCaseId,
-  type EditionRef,
   filesOwed,
   publishEdition,
   readyEdition,

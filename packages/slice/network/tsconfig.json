@@ -10,6 +10,9 @@
       "path": "../../found/signatures"
     },
     {
+      "path": "../../intake/attestations"
+    },
+    {
       "path": "../../intake/fetch"
     },
     {
@@ -26,6 +29,9 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../public-docket"
     },
     {
       "path": "../publication"

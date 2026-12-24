@@ -2,7 +2,8 @@
 // it, beside the published record; three packages whose records members work on (papers and plans, questions, and what a
 // project keeps); and a stand-in for the timestamp authorities, which no case reaches.
 import assert from "node:assert/strict";
-import type { AttestFailure, Fetching } from "@civicsmith/intake-fetch";
+import type { AttestFailure } from "@civicsmith/intake-attestations";
+import type { Fetching } from "@civicsmith/intake-fetch";
 import { CREDENTIALS_PACKAGE, keyStanding } from "@civicsmith/kernel-credentials";
 import {
   declareIdKind,

@@ -44,6 +44,9 @@
     },
     {
       "path": "../../slice/publication"
+    },
+    {
+      "path": "../public-docket"
     }
   ]
 }

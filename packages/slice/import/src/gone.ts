@@ -2,7 +2,7 @@
 // edition holds or brings in a file of one again, but where a member gives it all the same.
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Actor, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
-import { readCaseFilePath } from "@civicsmith/slice-case-document";
+import { readCaseFilePath } from "@civicsmith/slice-case-judging";
 import { type ImportState, runIn } from "./state.ts";
 import { FILE, FILED, GONE_FILE, HELD, MATERIAL } from "./tables.ts";
 

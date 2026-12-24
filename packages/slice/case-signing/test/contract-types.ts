@@ -4,7 +4,8 @@
 
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Op } from "@civicsmith/kernel-ops";
-import type { EditionRefusal, FileBeingDestroyed, SignedEdition } from "@civicsmith/slice-publication";
+import type { FileBeingDestroyed } from "@civicsmith/slice-public-docket";
+import type { EditionRefusal, SignedEdition } from "@civicsmith/slice-publication";
 import type {
   cancelPublishing,
   HoldsReader,

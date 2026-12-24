@@ -1,8 +1,8 @@
 // What the first shelf owes, worked out at each reading: conflicts found since signing, what else a signing today would
 // have to disclose, what answers each, and what could not be looked for.
 import assert from "node:assert/strict";
-import { flagCandidate, sayHowTheyDiffer, sayOneIsWrong } from "@civicsmith/slice-contradiction";
-import { readVersion } from "@civicsmith/slice-inquiry";
+import { readVersion } from "@civicsmith/slice-citing";
+import { flagCandidate, sayHowTheyDiffer, sayOneIsWrong } from "@civicsmith/slice-contradiction-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { publish } from "./editions.ts";

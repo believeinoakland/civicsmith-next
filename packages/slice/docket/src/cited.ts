@@ -8,15 +8,16 @@ import {
   factsChanged,
   filesArrived,
   type InformationId,
-  newerDocuments,
 } from "@civicsmith/intake-capture";
+import { newerDocuments } from "@civicsmith/intake-review";
 import { type Id, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { affectedBy, type PieceNamed, type Survival, survivesIn } from "@civicsmith/slice-content";
-import type { EditionRef, PublishedEdition } from "@civicsmith/slice-publication";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
+import type { PublishedEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Case, caseOf, everyCase, newestStanding, newestToStand, signedFacts } from "./cases.ts";
 import { heldNow } from "./documents.ts";

@@ -1,7 +1,8 @@
 // Accepting what recreated, keeping it when something is raised on it, and withdrawing it; and what that is to the
 // questions and cases that rest on it.
 import assert from "node:assert/strict";
-import { citeLeg, flagOf } from "@civicsmith/slice-inquiry";
+import { citeLeg } from "@civicsmith/slice-citing";
+import { flagOf } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {

@@ -5,7 +5,7 @@ import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, allocateId, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { fetchingPause, type PauseNow } from "@civicsmith/slice-operations";
+import { fetchingPause, type PauseNow } from "@civicsmith/slice-standing-acts";
 import type * as C from "../contract.ts";
 import { copyOf } from "./addresses.ts";
 import { entryRead, lastRead, type Publisher, readDocket } from "./docket.ts";

@@ -4,15 +4,14 @@ import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
 import { type Instant, instantAt, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { parseFileUpload, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type CaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
 import {
-  type CaseDocument,
   caseFilePath,
   type Manifest,
-  readCaseDocument,
   readCaseFilePath,
   readManifest,
   writeManifest,
-} from "@civicsmith/slice-case-document";
+} from "@civicsmith/slice-case-judging";
 import type { CasePage } from "@civicsmith/slice-public-read";
 import type { OpenCaseFile, OpenRefused } from "@civicsmith/tool-case-checker";
 import type { BringingFailure, BringingWaits, NotCome } from "../contract.ts";

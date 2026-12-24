@@ -7,16 +7,11 @@ import assert from "node:assert/strict";
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import { combine, type ProfileId } from "@civicsmith/found-jurisdictions";
 import {
-  beginUpload,
-  CAPTURE_ITEMS,
   CAPTURE_PACKAGE,
   CAPTURE_READINGS,
   type Capturing,
   captureRebuild,
-  finishUpload,
   INFORMATION,
-  newerDocuments,
-  putUploadPart,
   registerFileUse,
   startCapture,
 } from "@civicsmith/intake-capture";
@@ -28,6 +23,9 @@ import {
   startFetch,
 } from "@civicsmith/intake-fetch";
 import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-file-safety";
+import { beginUpload, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
+import { newerDocuments } from "@civicsmith/intake-review";
+import { CAPTURE_ITEMS } from "@civicsmith/intake-withholding";
 import {
   AUTHORITY_PACKAGE,
   AUTHORITY_READINGS,
@@ -84,6 +82,7 @@ import {
   registerSightProducer,
   registerSourceKey,
 } from "@civicsmith/kernel-ops";
+import { registerNewerDocumentsReader } from "@civicsmith/kernel-passages";
 import {
   PROVENANCE_PACKAGE,
   PROVENANCE_READINGS,
@@ -107,7 +106,6 @@ import {
   type RecordHold,
   recordRebuild,
   registerEdgeKind,
-  registerNewerDocumentsReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,

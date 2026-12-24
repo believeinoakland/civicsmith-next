@@ -1,6 +1,6 @@
 // Asking for each sealed week's one timestamp, the oldest first, until one is given that can be used.
 import { checkTimestampImprint, timestampInstant } from "@civicsmith/found-signatures";
-import * as fetch from "@civicsmith/intake-fetch";
+import { timestampMade } from "@civicsmith/intake-attestations";
 import {
   compareInstants,
   type Instant,
@@ -17,13 +17,13 @@ import { add, change, type Kernel, text } from "./kernel.ts";
 import { STAMPS, SYSTEM, WAITS, WEEKS } from "./tables.ts";
 
 /** Asks for a timestamp over a text's bytes. */
-export type Stamper = (made: Uint8Array) => ReturnType<typeof fetch.timestampMade>;
+export type Stamper = (made: Uint8Array) => ReturnType<typeof timestampMade>;
 
-/** `intake/fetch`'s own way. */
+/** `intake/attestations`' own way. */
 export const stampBy =
   ({ fetching }: NetworkStart): Stamper =>
   (made) =>
-    fetch.timestampMade(fetching, made);
+    timestampMade(fetching, made);
 
 /** Longer than an asking can take, so that a claim ends only with its holder. */
 const CLAIM_MILLISECONDS = 10 * 60_000;

@@ -20,16 +20,10 @@
 // a court order; a case whose newest is one of these has none, and an older one never takes its place.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type {
-  Capturing,
-  FileStated,
-  FilesUnavailable,
-  InformationId,
-  RestingReader,
-  WordsMalformed,
-} from "@civicsmith/intake-capture";
+import type { Capturing, FilesUnavailable, InformationId, WordsMalformed } from "@civicsmith/intake-capture";
 import type { Fetching } from "@civicsmith/intake-fetch";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
+import type { FileStated } from "@civicsmith/intake-gathering";
 import type {
   ArrivalBounds,
   BoundReached,
@@ -39,8 +33,9 @@ import type {
   KnockEmpty,
   KnockTooLarge,
   Removed,
-  Sources,
-} from "@civicsmith/intake-sources";
+} from "@civicsmith/intake-inbox";
+import type { Sources } from "@civicsmith/intake-sources";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -104,12 +99,11 @@ import type {
   EntryFrom,
   EntryRefusal,
   FileNotCarried,
-  FilePlace,
   KeyNotAccepted,
-  Publication,
   SignatureRefused,
   TeamDiffers,
-} from "@civicsmith/slice-publication";
+} from "@civicsmith/slice-public-docket";
+import type { FilePlace, Publication } from "@civicsmith/slice-publication";
 import type { TimelineSource } from "@civicsmith/substrate-time";
 import {
   askForResponses as askForResponsesImpl,

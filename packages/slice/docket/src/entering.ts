@@ -2,7 +2,7 @@
 // commit that records what it files.
 import { arrivalsOf } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import { type FileItemCode, fileItem, itemRecorded } from "@civicsmith/intake-sources";
+import { type FileItemCode, fileItem, itemRecorded } from "@civicsmith/intake-inbox";
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

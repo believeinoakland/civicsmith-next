@@ -2,7 +2,8 @@
 // what overtakes it, and found again wherever the instance was stopped.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { carryPart, docketEntryAt, docketOf, publishedFileSize } from "@civicsmith/slice-publication";
+import { docketEntryAt, docketOf } from "@civicsmith/slice-public-docket";
+import { carryPart, publishedFileSize } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { fileOf, publish } from "./editions.ts";

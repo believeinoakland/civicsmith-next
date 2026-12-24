@@ -1,5 +1,5 @@
 // The figures the contract states, and those of this package's own work.
-import type { ArrivalBounds } from "@civicsmith/intake-sources";
+import type { ArrivalBounds } from "@civicsmith/intake-inbox";
 
 export const DOCKET_PAGE_MAX = 200;
 export const DOCKET_TEXT_MAX = Object.freeze({
