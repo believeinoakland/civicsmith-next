@@ -14,7 +14,6 @@ import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import type * as C from "../../contract.ts";
 import {
   ACQUISITION_PACKAGE,
-  acquisitionRebuild,
   askForReading,
   besideText,
   cellsIn,
@@ -63,7 +62,8 @@ import { textHeld } from "../../src/standing.ts";
 import { State } from "../../src/state.ts";
 import { accept } from "../../src/values.ts";
 import { DOCX, docx, pdf } from "./reading-ladder.files.ts";
-import { world as begin, came, type Fleet, type Own, searchedIn, UNREACHABLE } from "./world.ts";
+import { forgets, type Ocr, reads, rebuilt } from "./stops.ts";
+import { world as begin, came, type Own, searchedIn, UNREACHABLE } from "./world.ts";
 
 /** The world with a judge of passages, which `slice/content` is above this package. */
 function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeof begin>[2] = {}): Own {
@@ -78,61 +78,6 @@ function world(state: DurableObjectState, env: CasesEnv, given: Parameters<typeo
 }
 
 const PDF = "application/pdf";
-type Ocr = NonNullable<Fleet["ocr"]>;
-/** An engine that reads these words, with the page's number, on whatever it is given. */
-const reads =
-  (words: string): Ocr =>
-  ({ page, picture }) =>
-    ({
-      ok: true,
-      build: "ocr-1",
-      engine: { name: "tesseract", version: "5", model: "eng", coreSha256: "", modelSha256: "" },
-      page,
-      kind: picture === undefined ? "page" : "picture",
-      digestChecked: true,
-      lines: [
-        {
-          text: `${words} ${page}`,
-          confidence: { basis: "engine", value: 0.9 },
-          source: { kind: "pdf-page", page, rect: [0, 0, 10, 10], space: "pixels" },
-        },
-      ],
-      dropped: { blank: 0, unanchored: 0 },
-      image: {},
-      legibility: { words: 2, read: 2 },
-      notes: [],
-      cap: "B",
-      measuredBy: "a bench",
-    }) as never;
-/** An engine that reads so many lines on whatever it is given, of which two are as much as a unit holds. */
-const long =
-  (many: number): Ocr =>
-  (request) => {
-    const answer = reads("")(request) as unknown as { readonly lines: readonly object[] };
-    const lines = Array.from({ length: many }, (_, i) => ({
-      ...answer.lines[0],
-      text: `${i}`.padEnd(60_000, " abcde"),
-    }));
-    return { ...answer, lines } as never;
-  };
-const SECOND = { kind: "pdf-page", ref: "page 2", page: 1 } as const;
-/** Has the landing of the second page's text fail after its first transaction, until what it answers is called. */
-function stopsLanding(w: Own): () => void {
-  const state = State.of(w.acquiring);
-  const { index } = state;
-  let landed = 0;
-  state.index = index && {
-    ...index,
-    take: (tx, document, reading, units) => {
-      if (units.some(({ place }) => place.kind === "pdf-page" && place.page === 1)) landed += 1;
-      if (landed > 1) throw new Error("it is ended");
-      index.take(tx, document, reading, units);
-    },
-  };
-  return () => {
-    state.index = index;
-  };
-}
 const AGENDA = "The Board met on Monday and approved the whole budget for the coming year.";
 const SCANS = pdf([{ lines: [AGENDA] }, { scan: true }, { scan: true }]);
 const OFFICERS = [
@@ -163,19 +108,6 @@ async function again(w: Own, document: string, what: C.RereadWhat, seen: string,
   await w.settle();
   const [one] = answer.value;
   return one?.outcome.ok === true ? "accepted" : one?.outcome.code;
-}
-
-/** Leaves of a copy what an export of it holds. */
-function forgets(it: DurableObjectState): void {
-  const never = [
-    ...["request", "request_item", "work", "try", "kept", "found_by", "found_word", "ladder", "ladder_part"],
-    ...["rests_on", "speed"],
-  ];
-  for (const table of never) it.storage.sql.exec(`DELETE FROM "${tableOf(it, table)}"`);
-}
-function rebuilt(w: Own): void {
-  const rebuild = acquisitionRebuild(w.acquiring);
-  for (let after = rebuild.rebuild(null); after !== null; ) after = rebuild.rebuild(after);
 }
 
 export const Cases = casesObject({
@@ -549,130 +481,6 @@ export const Cases = casesObject({
     assert.deepEqual(names, { stands: "not_done", why: "text_given_in_part" });
   },
 
-  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-  "a page whose words landed in part is told as unread and owed, in a copy put back too, until it is read whole":
-    async (it, env) => {
-      const w = world(it, env, { ocr: long(1) });
-      const figured = { lines: [AGENDA], figure: true } as const;
-      const document = await came(w, pdf([figured, { scan: true }, { scan: true }]), PDF);
-      await w.pass(MINUTE);
-      const told = async () => {
-        const { state } = await shown(w, document);
-        const { items } = await w.done("ann", unreadOf, { document, ...first });
-        const at = passageText(w.acquiring, await w.as("ann"), document, SECOND);
-        // A page read in part was opened all the same.
-        const links = await w.done("ann", besideText, { document, what: "link", ...first });
-        assert.equal(links.lookedFor, true);
-        return [
-          state.text === "read" && [state.complete, state.picturesUnread, state.onlyPictures],
-          items.map((one) => (one.of === "page" ? [one.page, one.why, one.owed] : one.of)),
-          at.ok && [at.value.read, at.value.parts.length],
-        ];
-      };
-      const whole = (lines: number) => [["partial", true, true], ["page_in_part"], ["whole", lines]];
-      assert.deepEqual(await told(), whole(1));
-      const asked = async (what: C.RereadWhat) => again(w, document, what, (await cost(w, document, what)).seen);
-      for (const mends of [{ again: "unread" }, { again: "whole" }] as const) {
-        // Its words take two transactions, of which the second fails; and nothing that would go on is in the copy.
-        w.fleet.ocr = long(10);
-        const mended = stopsLanding(w);
-        await asked({ again: "pages", pages: [1] }).catch(() => undefined);
-        mended();
-        const half = [
-          ["partial", true, false],
-          ["page_in_part", [1, "reader-ended", true]],
-        ];
-        const [state, unread, passage] = await told();
-        assert.deepEqual([state, unread], half);
-        assert.ok(Array.isArray(passage) && passage[0] === "in_part" && Number(passage[1]) > 0);
-        forgets(it);
-        rebuilt(w);
-        await w.settle();
-        assert.deepEqual(await told(), [...half, passage]);
-        // An engine that gives nothing takes nothing away.
-        w.fleet.ocr = () => UNREACHABLE;
-        assert.equal(await asked(mends), "accepted");
-        await w.pass(HOUR);
-        assert.deepEqual(await told(), [...half, passage]);
-        w.fleet.ocr = long(10);
-        assert.equal(await asked(mends), "accepted");
-        await w.pass(HOUR);
-        assert.deepEqual(await told(), whole(Number(passage[1]) + 2));
-      }
-    },
-  "a page whose words had landed in part when a first reading's saved state was lost is read anew": async (it, env) => {
-    const w = world(it, env, { ocr: long(10) });
-    const mended = stopsLanding(w);
-    await assert.rejects(came(w, SCANS, PDF));
-    mended();
-    const document = String(
-      it.storage.sql.exec(`SELECT document FROM "${tableOf(it, "document")}"`).one().document,
-    ) as Id<string>;
-    it.storage.sql.exec(`DELETE FROM "${tableOf(it, "ladder_part")}"`);
-    await w.pass(HOUR);
-    const at = passageText(w.acquiring, await w.as("ann"), document, SECOND);
-    assert.deepEqual(at.ok && [at.value.read, at.value.parts.length], ["whole", 5]);
-    assert.equal(await completeOf(w, document), "whole");
-  },
-
-  "a page asked for again goes on being asked for until all its words landed, though the saved state is lost": async (
-    it,
-    env,
-  ) => {
-    const w = world(it, env, { ocr: long(1) });
-    const document = await came(w, SCANS, PDF);
-    await w.pass(MINUTE);
-    w.fleet.ocr = long(10);
-    const mended = stopsLanding(w);
-    const what = { again: "pages", pages: [1] } as const;
-    await again(w, document, what, (await cost(w, document, what)).seen).catch(() => undefined);
-    mended();
-    assert.equal((await shown(w, document)).again?.progress.read, 0);
-    it.storage.sql.exec(`DELETE FROM "${tableOf(it, "ladder_part")}"`);
-    await w.pass(HOUR);
-    const at = passageText(w.acquiring, await w.as("ann"), document, SECOND);
-    assert.deepEqual(at.ok && [at.value.read, at.value.parts.length], ["whole", 5]);
-    assert.deepEqual(await toldTo(w, "bo"), [["read_whole", "asked"]]);
-  },
-  // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
-  "a model whose answer landed in part is not asked again by itself, and is where a member asks for that page": async (
-    it,
-    env,
-  ) => {
-    const w = world(it, env);
-    let asked = 0;
-    const transcribe: C.Transcriber["transcribe"] = async (_ctx, { pages }) => {
-      asked += 1;
-      const text = Array.from({ length: 30 }, (_, i) => `${i}`.padEnd(60_000, " abcde")).join("\n");
-      return accept({ model: "claude", version: "5", pages: pages.map((page) => ({ page, text })) });
-    };
-    value(registerTranscriber(w.acquiring, { quote: async () => accept(null), transcribe }));
-    // Its picture's samples stand as they are: no decoder of pictures takes them in hexadecimal.
-    const filter = "/Filter /ASCIIHexDecode";
-    const drawn = new TextDecoder()
-      .decode(pdf([{ lines: [AGENDA] }, { scan: true }]))
-      .replace(filter, " ".repeat(filter.length));
-    const document = await came(w, drawn, PDF);
-    await w.pass(MINUTE);
-    const act = async () => {
-      const ask = { document, pages: [1], project: null, account: "ours" };
-      const { seen } = await w.done("bo", transcriptionCost, ask);
-      await w.done("bo", transcribePages, { ...ask, seen, reason: "Nobody can read it." });
-      await w.settle();
-    };
-    const mended = stopsLanding(w);
-    await act().catch(() => undefined);
-    mended();
-    it.storage.sql.exec(`DELETE FROM "${tableOf(it, "ladder_part")}"`);
-    await w.pass(HOUR);
-    const at = passageText(w.acquiring, await w.as("ann"), document, SECOND);
-    assert.deepEqual([asked, at.ok && at.value.read, (await shown(w, document)).again], [1, "in_part", null]);
-    assert.deepEqual(await toldTo(w, "bo"), [["read_in_part", "stopped_short"]]);
-    await act();
-    await w.pass(HOUR);
-    assert.deepEqual([asked, await completeOf(w, document)], [2, "whole"]);
-  },
-
   "a document is found by what its reader named in it, once however often it is read, by who may see it": async (
     it,
     env,
@@ -727,10 +535,3 @@ export const Cases = casesObject({
     assert.deepEqual((await w.done("bo", interpretedParts, asked)).items, []);
   },
 });
-/** A table's own name in the store. */
-const tableOf = (it: DurableObjectState, table: string): string =>
-  it.storage.sql
-    .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
-    .toArray()
-    .map(({ name }) => String(name))
-    .find((name) => name.endsWith(`intake_acquisition__${table}`)) ?? assert.fail(`no table ${table}`);
