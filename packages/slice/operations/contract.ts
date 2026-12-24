@@ -1564,11 +1564,11 @@ export const expungeStandingWords: Op<
 /** A position in the feed of words expunged under a litigation hold. Positions only increase, and are no count. */
 export type StandingWordsPosition = Branded<number, "StandingWordsPosition">;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the acts that expunged
- *  words here while a litigation hold stood, or could not be asked, in order, each once however many words it took, for
- *  the package that keeps the holds, which alone can tell the hold's placer and the administrators: that it was made, in
- *  which project (`null` for none), on what ground, by whom and when, and never of what. `next` is the position to
- *  read the next page after (the one given, when none is returned). It leaves with no export. Internal: it applies no
- *  sight. */
+ *  words here while a litigation hold stood, or could not be asked, in order, each once for each project it took words
+ *  of under one, however many words it took, for the package that keeps the holds, which alone can tell the hold's
+ *  placer and the administrators: that it was made, in which project (`null` for none), on what ground, by whom and
+ *  when, and never of what. `next` is the position to read the next page after (the one given, when none is returned).
+ *  It leaves with no export. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const standingWordsExpungedUnderHold: (
   operating: Operating,

@@ -119,7 +119,8 @@ export const Cases = casesObject({
       assert.equal(await first(), CLAIM);
       const { chain } = caseOf(of, TWO_FINDINGS, [...roles]);
       const claim = `chain[${chain.findIndex(({ key }) => key === "lease")}].claim`;
-      for (const at of [claim, "findings[0].role", "findings[0]", "findings"]) {
+      const key = claim.replace("claim", "key");
+      for (const at of [claim, key, "findings[1].key", "findings[0].role", "findings[0]", "findings"]) {
         const entry = await place(w, of, ordered(field(at)));
         assert.deepEqual(await first(), { withheld: { case: of, entry } }, at);
         await place(w, of, unseal(entry));

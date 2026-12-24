@@ -101,26 +101,28 @@ function tell(
   );
 }
 
-/** Asks the hold and takes the words out in one transaction, judging again inside it what there is to take, and answers
- *  whether a hold was told of. `told` is whether this member's act was told of already. */
+/** Asks the hold and takes the words out in one transaction, judging again inside it what there is to take. `told` holds
+ *  the projects this member's act was told under already, and gains the one it is told under now. */
 async function take(
   state: OperationsState,
   ctx: CallContext,
   ground: ExpungeGround,
   find: () => Holding | null,
-  told = false,
-): Promise<Outcome<{ readonly told: boolean }, NothingToExpunge | Barred>> {
+  told: Set<string | null> = new Set(),
+): Promise<Outcome<true, NothingToExpunge | Barred>> {
   const first = find();
   if (first === null) return refuse("nothing_to_expunge");
   return askHold(state.given.store, first.over, (hold) =>
-    state.commit(ctx.caller, (tx): Outcome<{ readonly told: boolean }, NothingToExpunge | Barred> => {
+    state.commit(ctx.caller, (tx): Outcome<true, NothingToExpunge | Barred> => {
       const now = find();
       if (now === null) return refuse("nothing_to_expunge");
       const barred = now.take(tx, hold);
       if (barred !== null) return refuse(barred);
-      if (told || hold.stands === false) return accept({ told });
-      tell(state, tx, ctx, now.project, ground, hold);
-      return accept({ told: true });
+      if (hold.stands !== false && !told.has(now.project)) {
+        tell(state, tx, ctx, now.project, ground, hold);
+        told.add(now.project);
+      }
+      return accept(true);
     }),
   );
 }
@@ -289,12 +291,11 @@ async function expungeAct(
       if (stands !== false) return refuse(stands === null ? "hold_unknown" : "hold_in_place");
     }
   let isNoted = false;
-  let told = false;
+  const told = new Set<string | null>();
   if (hasOwn) {
-    const done = await take(state, ctx, ground, own);
+    const done = await take(state, ctx, ground, own, told);
     if (!done.ok) return done;
     isNoted = true;
-    told = done.value.told;
   }
   for (const { id } of proposals) {
     const alone = !isNoted;
@@ -303,7 +304,6 @@ async function expungeAct(
       if (held === null) return null;
       return {
         ...held,
-        project: textOrNull(act.project),
         take: (tx, hold) => {
           const barred = held.take(tx, hold);
           if (barred === null && alone) noteExpunged(state, tx, ctx, name, ground);
@@ -314,10 +314,7 @@ async function expungeAct(
     const done = await take(state, ctx, ground, find, told);
     // One that another call has expunged meanwhile is gone as asked.
     if (!done.ok && done.code !== "nothing_to_expunge") return done;
-    if (done.ok) {
-      isNoted = true;
-      told = done.value.told;
-    }
+    if (done.ok) isNoted = true;
   }
   await state.arm();
   return isNoted ? accept({ expunged: true, remains: null }) : refuse("nothing_to_expunge");
@@ -338,11 +335,16 @@ function proposalHeld(state: OperationsState, ctx: CallContext, id: string, grou
 }
 
 async function expungeProposal(state: OperationsState, ctx: CallContext, id: string, ground: ExpungeGround): Expunged {
-  const held = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
-  if (held === null || !seesProposal(state, ctx, held)) return refuse("nothing_to_expunge");
-  const done = await take(state, ctx, ground, () => proposalHeld(state, ctx, id, ground));
+  // Another member may take it up while the hold is asked, so its act is the one it has as it goes.
+  let act: ActId | null = null;
+  const find = (): Holding | null => {
+    const row = state.row(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${id}`);
+    if (row === null || !seesProposal(state, ctx, row)) return null;
+    act = textOrNull<ActId>(row.act);
+    return proposalHeld(state, ctx, id, ground);
+  };
+  const done = await take(state, ctx, ground, find);
   if (!done.ok) return done;
-  const act = textOrNull<ActId>(held.act);
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   return accept({ expunged: true, remains: act === null || seenAct(state, ctx, act) === null ? null : act });
 }

@@ -286,11 +286,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     hold: false as boolean | null,
     /** What one bundle, or the `whole` store, is answered instead. */
     holds: new Map<string, boolean | null>(),
+    /** What happens while a hold is asked. */
+    asked: null as (() => Promise<void>) | null,
     /** Whether the file scanner answers. */
     scanning: true,
   };
   value(
     registerHoldCheck(store, async (target) => {
+      await here.asked?.();
       const own = here.holds.get(target.form === "whole" ? target.form : target.bundle);
       return own === undefined ? here.hold : own;
     }),

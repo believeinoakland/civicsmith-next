@@ -197,6 +197,7 @@ export const Cases = casesObject({
       team: text(await page(w, { at: "team" })),
     };
     const standing = ["cases", 0, "standing"] as const;
+    const by = { case: whole, entry: 1 };
     for (const [asked, path, to, at = path] of [
       [docket, ["title"], 4],
       [docket, ["matterStake"], "none"],
@@ -255,6 +256,13 @@ export const Cases = casesObject({
       [signed, ["signatures", 0, "over"], { material: "abc" }, ["signatures", 0, "over", "material"]],
       [signed, ["caseFile", "archives", "state"], "lost"],
       [signed, ["docketEntries"], -1],
+      [signed, ["edition", "document"], { shown: "deleted", by }, ["edition", "standing", "deletedBy"]],
+      [signed, ["edition", "standing", "deletedBy"], by],
+      [signed, ["edition", "document"], { shown: "withheld" }, ["findings"]],
+      [signed, ["findings"], { withheld: by }],
+      [signed, ["signatures"], { withheld: by }],
+      [signed, ["caseFile"], { deleted: by }],
+      [signed, ["editions", 0, "standing", "withdrawn"], true, ["editions", 0, "standing"]],
       [signed, ["editions"], []],
       [signed, ["editions", 0, "document"], "a".repeat(64)],
       [signed, ["editions", 1, "edition"], 1],

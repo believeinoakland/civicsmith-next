@@ -418,19 +418,44 @@ const caseFields = object<CasePage>({
   docketEntries: count,
 });
 
-/** A case's page: its text is of the digest it gives, and its edition is among those it lists, each after the one
- *  before, and the last of them where it is answered as the newest. */
+const same = (one: unknown, other: unknown): boolean =>
+  canonicalJson(one as JsonValue) === canonicalJson(other as JsonValue);
+
+/** The first part of a case's page that says otherwise than the rest what is given of its edition, or `null`: one
+ *  deleted gives nothing it said, one withheld whole no finding, one shown whole its findings, and the signatures go
+ *  with the findings. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+function givenOtherwise({ edition, findings, signatures, caseFile }: CasePage): string | null {
+  const { document, standing } = edition;
+  const by = document.shown === "deleted" ? document.by : null;
+  if (!same(standing.deletedBy, by)) return "edition.standing.deletedBy";
+  if (by !== null) {
+    const parts = Object.entries({ findings, signatures, caseFile });
+    return parts.find(([, part]) => !same(part, { deleted: by }))?.[0] ?? null;
+  }
+  const isListed = Array.isArray(findings);
+  if ("deleted" in findings || (document.shown === "whole" && !isListed) || (document.shown === "withheld" && isListed))
+    return "findings";
+  if (isListed ? !Array.isArray(signatures) : !same(signatures, findings)) return "signatures";
+  return "deleted" in caseFile ? "caseFile" : null;
+}
+
+/** A case's page: its text is of the digest it gives, its parts agree on what is given of its edition, and its edition
+ *  is among those it lists, each after the one before, and the last of them where it is answered as the newest. */
 // canon:t5sg25 — A citation names an edition, and is never silently redirected
 const casePage: Shape<CasePage> = (value, at) => {
   const bad = caseFields(value, at);
   if (bad !== null) return bad;
   const { asked, edition, editions } = value as CasePage;
   if (edition.document.shown === "whole" && sha256(edition.document.text) !== edition.sha256) return "edition.sha256";
+  const otherwise = givenOtherwise(value as CasePage);
+  if (otherwise !== null) return otherwise;
   const unordered = editions.findIndex((one, i) => one.edition <= (editions[i - 1]?.edition ?? 0));
   if (unordered >= 0) return `editions[${unordered}].edition`;
   const place = editions.findIndex((one) => one.edition === edition.edition);
   if (place < 0) return "editions";
   if (editions[place]?.document !== edition.sha256) return `editions[${place}].document`;
+  if (!same(editions[place]?.standing, edition.standing)) return `editions[${place}].standing`;
   return asked === "newest" && place < editions.length - 1 ? "asked" : null;
 };
 

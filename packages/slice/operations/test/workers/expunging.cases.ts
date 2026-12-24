@@ -206,6 +206,18 @@ export const Cases = casesObject({
     assert.deepEqual(await expunge(w, { proposal: third }), { expunged: true, remains: act });
     assert.deepEqual(holding(w, "Whistlejack said so"), []);
     assert.equal(await refused(w, { proposal: third }), "nothing_to_expunge");
+    // One taken up while the hold is asked names the act it became.
+    const fourth = await propose(w, asking());
+    w.here.asked = async () => {
+      w.here.asked = null;
+      await takeUp(w, fourth);
+    };
+    const { remains } = await expunge(w, { proposal: fourth });
+    const acts = (await w.done("ann", namedRequests, page())).items.map((one) => String(one.request));
+    assert.deepEqual(
+      [String(remains)],
+      acts.filter((one) => one !== act),
+    );
   },
   // canon:d5kpaf — An expunging leaves a tombstone, never the content
   "why fetching was paused, and why a watch was declined, go; the pause says on what ground, and the declining stands":
@@ -280,6 +292,20 @@ export const Cases = casesObject({
       );
       assert.deepEqual(feed(feed(null, 1).next).expunged, expunged.slice(1));
       assert.deepEqual(feed(next), { expunged: [], next });
+
+      // An act taken up under another project than its proposal's is told under each that a hold stood on.
+      const elsewhere = async () => {
+        const taken = { uptake: "edited", content: asking(null) as never } as const;
+        return (await w.done("ann", acceptStanding, { proposal: await propose(w, asking()), taken })).act;
+      };
+      const told = async (from: typeof next) => {
+        await expunge(w, { act: await elsewhere(), instead: item.instead });
+        return feed(from).expunged.map(({ project }) => project);
+      };
+      w.here.holds.set(TIPS, true);
+      assert.deepEqual(await told(next), [TIPS]);
+      w.here.hold = true;
+      assert.deepEqual(await told(feed().next), [null, TIPS]);
     },
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   // canon:yw3b6b — A hidden project answers as an id that names nothing

@@ -10,6 +10,7 @@
 
 ## Must act
 
-- `slice/public-read` `CasesPage`, `listCases` -> `ui/entry`: each case now carries `firstReliedOn`, its first relied-on finding in its own words, the order that withholds it, or `null`; take it from there, and ask for the case's and the finding's page no more.
+- `slice/public-read` `CasesPage`, `listCases` -> `ui/entry`: each case now carries `firstReliedOn`, its first relied-on finding in its own words, the order that withholds it or its key, or `null`; take it from there, and ask for the case's and the finding's page no more.
 - `slice/public-read` `PulledPage`, `readPulledPage` -> none: a list of cases must have the new field, and no release has given a page without it.
 - `slice/operations` `FetchingPaused`, `PauseNow`, `PauseHeld`, `OperationsPage`, `fetchingPause`, `fetchingPauses`, `pauseFetching` -> none: a pause says beside its reason on what ground that was expunged, `null` where it was not; whoever passes a pause on passes that too.
+- `slice/operations` `standingWordsExpungedUnderHold` -> none: one member's act is told once for each project it took words of under a hold, where it was told once under the act's own project, since a proposal may be taken up under another; no package reads the feed yet, and whoever does takes each row by itself.

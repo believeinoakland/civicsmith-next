@@ -129,9 +129,13 @@ export class Shown {
     return this.at(`${at}.key`, `${chainAt}.key`, `${chainAt}.inquiry`);
   }
 
+  /** The claim of the finding at a place, or that it is withheld, as it is where its key is: the chain gives each claim
+   *  beside its key, so the words would tell which finding it is. */
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
   claimAt(place: number): string | Withheld {
-    const { chained, chainAt } = this.#finding(place);
-    return this.#value(`${chainAt}.claim`, () => chained.claim);
+    const { chained, at, chainAt } = this.#finding(place);
+    const by = this.at(`${chainAt}.claim`, `${at}.key`, `${chainAt}.key`);
+    return by === null ? chained.claim : withheld(by);
   }
 
   /** The claim of the first finding the case relies on, in the case's order, or what an order leaves of it: where one

@@ -104,6 +104,11 @@ export const Cases = casesObject({
           [{ at: "case", case: of, edition: null }, newest],
         ] as const)
           assert.deepEqual(value(readPulledPage(asked as PulledTarget, JSON.stringify(sorted(given)))), given);
+        // One that gives what a deleted edition said is no page of ours.
+        for (const part of ["findings", "signatures", "caseFile"] as const) {
+          const said = JSON.stringify(sorted({ ...its, [part]: before[part] }));
+          refused(readPulledPage({ at: "case", case: of, edition: 1 }, said), "public_page_malformed", { at: part });
+        }
       };
       await pages();
       await settle(w);
