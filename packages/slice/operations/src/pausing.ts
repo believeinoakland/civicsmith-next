@@ -22,6 +22,7 @@ const pausedOf = (row: Row): FetchingPaused => ({
   by: String(row.by) as Actor,
   at: String(row.at) as Instant,
   reason: textOrNull(row.reason),
+  expunged: textOrNull(row.expunged) as FetchingPaused["expunged"],
 });
 
 /** The pause that goes on, or `null`; or that it cannot be read. */
@@ -62,7 +63,7 @@ export async function pauseFetching(
 ): Promise<Outcome<FetchingPaused, PauseCode>> {
   if (pauseNow(state) !== null) return refuse("fetching_stands");
   if (reason !== null && !said(reason, REASON_MAX)) return refuse("reason_malformed");
-  const paused: FetchingPaused = { by: ctx.caller, at: state.instant(), reason };
+  const paused: FetchingPaused = { by: ctx.caller, at: state.instant(), reason, expunged: null };
   state.write(ctx.caller, (tx) =>
     runIn(tx, sql`INSERT INTO ${PAUSE} (by, at, reason) VALUES (${paused.by}, ${paused.at}, ${reason})`),
   );

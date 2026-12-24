@@ -31,6 +31,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 import {
+  alsoLeftOut,
   asText,
   documentAt,
   gradeOf,
@@ -303,10 +304,13 @@ function states(view: DocumentView, held: HeldDocument, text: Text | null): read
               said(codeWord("capture", redacted.made)),
               held.redactedFrom === null ? null : documentAt(held.redactedFrom, "screen.document.its-original"),
             ),
-            says: list(
-              redacted.withheld.map(({ class: kind, reason }) =>
-                together(said(codeWord("capture", kind)), space, written(reason)),
+            says: together(
+              list(
+                redacted.withheld.map(({ class: kind, reason }) =>
+                  together(said(codeWord("capture", kind)), space, written(reason)),
+                ),
               ),
+              alsoLeftOut(redacted.leftOut),
             ),
           },
         ]),

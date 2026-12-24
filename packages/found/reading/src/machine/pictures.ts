@@ -17,6 +17,7 @@ import type {
 } from "../../contract.ts";
 import { composeChain } from "../rules/chain.ts";
 import { ocrText } from "../rules/ocr.ts";
+import { refusedAs } from "../rules/picture.ts";
 import { pageRecord } from "../rules/provenance.ts";
 import { mergePictures, picturesUnlisted } from "../rules/tiers.ts";
 import { pageUnits } from "../rules/units.ts";
@@ -218,12 +219,6 @@ async function notRead(
 }
 
 // ---- the OCR worker ----
-
-const refusedAs: { readonly [R in OcrWorkerRefused["refused"]]: PageUnread } = {
-  "not-legible": "not-legible",
-  "nothing-read": "nothing-read",
-  "page-refused": "refused",
-};
 
 const current = (reading: Reading): OpenPicture => {
   const picture = nextPicture(reading);

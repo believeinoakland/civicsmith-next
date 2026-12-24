@@ -15,6 +15,7 @@ import type {
   ViewPart,
 } from "../contract.ts";
 import type { Drawn } from "./drawn.ts";
+import type { Picture } from "./kit/lines.ts";
 
 /** A word of Civicsmith's, or one with its values. */
 export type Phrase = WordKey | Said;
@@ -37,6 +38,13 @@ export type Element = {
   readonly on: Readonly<Record<string, Listener>>;
   readonly children: readonly Content[];
   readonly tip: Tip | null;
+};
+
+/** What a drawing whose places turn on its words is made by: about how many letters wide something's words are as the
+ *  member reads them; and where everything stands, worked out only where it isn't kept under those words already. */
+export type Sizes = {
+  readonly letters: (of: Content) => number;
+  readonly kept: (by: string, work: () => Picture) => Picture;
 };
 
 /** An act as a screen asked for it, whatever its op. */
@@ -63,6 +71,7 @@ export type Content =
   | { readonly is: "docked"; readonly beside: Content; readonly body: Content; readonly foot: Content | null }
   /** The words of something alone, for a drawing's lines of text, which hold nothing else: at most that many letters. */
   | { readonly is: "letters"; readonly of: Content; readonly most: number }
+  | { readonly is: "sized"; readonly draw: (sizes: Sizes) => Content }
   | { readonly is: "thing"; readonly kind: string; readonly id: string; readonly name: Content; readonly card: Tip }
   | { readonly is: "narrow"; readonly wide: Content; readonly phone: Content }
   | { readonly is: "several"; readonly parts: readonly Content[] }

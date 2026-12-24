@@ -1,6 +1,7 @@
 // What the screen Document reads and remembers, for the files that draw its parts.
 
 import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
 import type { Ask, needs, Phrase, Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 import type { Placed, Turned } from "./parts.ts";
@@ -68,6 +69,8 @@ export type Reads = {
   readonly redactions: Answer<"redactionsOf">;
   /** Who watches its address, as far as the member sees; and what each act on it needs of them. */
   readonly watches: Answer<"watches">;
+  /** The team's setting on asking a public archive to save what a watch brings in. */
+  readonly saving: Answer<"archiveSaving">;
   readonly needs: ReturnType<typeof needs> extends Ask<infer Needs> ? Needs : never;
   readonly photo: Answer<"photoMarks">;
   /** What was looked for by name: documents, subjects or themes. */
@@ -141,6 +144,8 @@ export type Memory = {
   readonly translated: Answer<"translateContent"> | null;
   /** What came of removing it for good, which nothing here can answer afterwards. */
   readonly expunged: Answer<"expungeDocument"> | null;
+  /** Whether a public archive is asked to save what the watch being set up brings in. */
+  readonly save: ArchiveSaveChoice;
 };
 /** A passage of the page: its key there, its place, and its words. */
 export type Chosen = { readonly key: string; readonly place: Placed; readonly text: string };
@@ -184,6 +189,7 @@ export const BEGINS: Memory = {
   attested: null,
   translated: null,
   expunged: null,
+  save: "team_setting",
 };
 
 /** What it takes to set another copy beside this one: the two told apart by when their source served them. */

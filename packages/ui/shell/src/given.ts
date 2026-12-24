@@ -89,12 +89,7 @@ export class GivenHere {
       held.items.add(file);
       input.files = held.files;
     }
-    for (const wide of within.querySelectorAll<HTMLElement>("[data-middle]")) {
-      const middle = wide.dataset.middle ?? "";
-      if (this.#middles.get(wide) === middle) continue;
-      this.#middles.set(wide, middle);
-      wide.scrollLeft = Number.parseFloat(middle) - wide.clientWidth / 2;
-    }
+    this.center(within);
     if (this.#sought === null) return;
     const sought = [...within.querySelectorAll<HTMLElement>("[data-item]")].find(
       (one) => one.dataset.item === this.#sought,
@@ -102,6 +97,17 @@ export class GivenHere {
     this.#sought = null;
     sought?.scrollIntoView({ block: "nearest" });
     sought?.focus({ preventScroll: true });
+  }
+
+  /** Brings each picture wider than its place, in a part of the page, to its middle, once. One in a closed fold has no
+   *  width yet, and is brought there as the fold opens. */
+  center(within: ParentNode): void {
+    for (const wide of within.querySelectorAll<HTMLElement>("[data-middle]")) {
+      const middle = wide.dataset.middle ?? "";
+      if (wide.clientWidth === 0 || this.#middles.get(wide) === middle) continue;
+      this.#middles.set(wide, middle);
+      wide.scrollLeft = Number.parseFloat(middle) - wide.clientWidth / 2;
+    }
   }
 
   /** Whether what stands in a field is somebody else's draft, which the member has neither kept nor changed. Words the

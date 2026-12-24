@@ -132,6 +132,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
       after: null,
       limit: ASKED_ABOUT,
     }),
+    saving: look(OPS.archiveSaving, {}),
     needs: needs({ kind: "document", id: document }),
     photo: look(OPS.photoMarks, { document }),
     payers: look(OPS.myAi, { project: null }),

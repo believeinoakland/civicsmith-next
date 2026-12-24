@@ -1,11 +1,10 @@
 // The team's page: who it is, what it has published, handing it material, how it works, and its members' way in.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { CasePage, CasesPage, FindingOpening, FindingPage, TeamPage } from "@civicsmith/slice-public-read";
+import type { CasesPage, TeamPage } from "@civicsmith/slice-public-read";
 import {
   called,
   changed,
-  dataAt,
   day,
   empty,
   facts,
@@ -21,7 +20,6 @@ import {
   paragraph,
   row,
   type Screen,
-  type ScreenDesk,
   type ScreenView,
   said,
   screenAddress,
@@ -37,22 +35,16 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, CASES, type Computer, caseAddress, findingAddress, KEYS_FILE, logoOf, nameOf } from "./parts.ts";
+import { AT, CASES, type Computer, caseAddress, KEYS_FILE, logoOf, nameOf } from "./parts.ts";
 import { signInForm } from "./sign-in.ts";
 
 /** How many published cases stand here; the list of all has its own page. */
 const NEWEST = 3;
 
-/** The newest cases, as the list gives them. */
-const LISTED = look(OPS.listCases, { project: null, after: null, limit: NEWEST });
-
 type Reads = { readonly team: TeamPage; readonly cases: CasesPage };
 type Memory = {
   readonly computer: Computer | null;
-  /** What each case found, by the case: the first finding it relies on. */
-  readonly claims: Readonly<Record<string, string>>;
 };
-type CaseFindings = Extract<CasePage["findings"], readonly unknown[]>;
 type Front = ScreenView<Reads, Memory>;
 
 /** Several of the team's own words, one beside another. */
@@ -158,37 +150,10 @@ function standingOf({ standing }: CasesPage["cases"][number]): View | null {
   return null;
 }
 
-/** The first of the findings a case relies on, as its newest edition says it. */
-const findingOf = ({ memory }: Front, id: string): ViewPart => {
-  const claim = memory.claims[id];
-  return claim === undefined ? null : called(claim);
-};
-
-/** Asks for the first finding each listed case relies on. The list doesn't say it, and it stands on two more pages: which
- *  question it answers on the case's, and its words on the finding's own. What can't be had is left out, and the case's
- *  link leads to it. */
-function begins({ ask, remember }: ScreenDesk<Memory>): () => void {
-  let left = false;
-  let claims: Memory["claims"] = {};
-  const learn = async ({ case: id, newest }: CasesPage["cases"][number]): Promise<void> => {
-    const page = await ask(dataAt<CasePage>(caseAddress(id)));
-    const all = page.is === "read" && Array.isArray(page.value.findings) ? (page.value.findings as CaseFindings) : [];
-    const first = all.find((one) => "role" in one && one.role === "relied_on") as FindingOpening | undefined;
-    if (typeof first?.question !== "string") return;
-    const finding = await ask(dataAt<FindingPage>(findingAddress(first.question)));
-    if (finding.is !== "read" || left) return;
-    const here = finding.value.published.find(({ in: at }) => at.case === id && at.edition === newest);
-    if (typeof here?.claim !== "string") return;
-    claims = { ...claims, [id]: here.claim };
-    remember({ claims });
-  };
-  void ask(LISTED).then((listed) => {
-    if (listed.is === "read") for (const one of listed.value.cases) void learn(one);
-  });
-  return () => {
-    left = true;
-  };
-}
+/** The first of the findings a case relies on, as its newest edition says it, or that an order withholds it. */
+// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
+const findingOf = ({ firstReliedOn: first }: CasesPage["cases"][number]): ViewPart =>
+  first === null ? null : typeof first === "string" ? called(first) : gap("withheld");
 
 const published = (view: Front): View =>
   section(
@@ -214,7 +179,7 @@ const published = (view: Front): View =>
                   ),
                   standingOf(one),
                 ],
-                says: findingOf(view, one.case),
+                says: findingOf(one),
               }),
             ),
           ),
@@ -307,9 +272,11 @@ export const front: Screen<Reads, Memory> = {
   frame: "public",
   head: "own",
   title: "screen.front.title",
-  memory: { computer: null, claims: {} },
-  asks: () => ({ team: look(OPS.readTeamPage, {}), cases: LISTED }),
-  begins,
+  memory: { computer: null },
+  asks: () => ({
+    team: look(OPS.readTeamPage, {}),
+    cases: look(OPS.listCases, { project: null, after: null, limit: NEWEST }),
+  }),
   draw: (view) => {
     const { team } = view.readings;
     if (team.is === "read" && team.value.identity.team === "team_unrecorded")

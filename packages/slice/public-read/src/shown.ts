@@ -129,9 +129,29 @@ export class Shown {
     return this.at(`${at}.key`, `${chainAt}.key`, `${chainAt}.inquiry`);
   }
 
+  /** The claim of the finding at a place, or that it is withheld, as it is where its key is: the chain gives each claim
+   *  beside its key, so the words would tell which finding it is. */
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
   claimAt(place: number): string | Withheld {
-    const { chained, chainAt } = this.#finding(place);
-    return this.#value(`${chainAt}.claim`, () => chained.claim);
+    const { chained, at, chainAt } = this.#finding(place);
+    const by = this.at(`${chainAt}.claim`, `${at}.key`, `${chainAt}.key`);
+    return by === null ? chained.claim : withheld(by);
+  }
+
+  /** The claim of the first finding the case relies on, in the case's order, or what an order leaves of it: where one
+   *  keeps a reader from telling whether an earlier finding is relied on, that is said, and no later one is put first.
+   *  `null` for a case that relies on none, and of an edition deleted. */
+  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  firstReliedOn(): string | Withheld | null {
+    if (deletedOf(this.edition) !== null) return null;
+    const all = this.openings();
+    if (!Array.isArray(all)) return all as Withheld;
+    for (const [place, one] of (all as readonly (FindingOpening | Withheld)[]).entries()) {
+      if ("withheld" in one) return one;
+      if (typeof one.role !== "string") return one.role;
+      if (one.role === "relied_on") return this.claimAt(place);
+    }
+    return null;
   }
 
   editionAt(place: number): number | Withheld {

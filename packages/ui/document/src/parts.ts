@@ -9,10 +9,13 @@ import {
   grade,
   identifier,
   layout,
+  link,
+  list,
   type Phrase,
   paragraph,
   press,
   said,
+  screenAddress,
   thing,
   together,
   undetermined,
@@ -27,11 +30,16 @@ export const AT = {
 
 /** The addresses of `ui/intake`'s screens that a document leads to (its contract states them). */
 export const INTAKE = {
-  file: ["app", "file", ":subject"],
+  file: ["app", "file", ":subject", ":within"],
   archive: ["app", "archive", ":subject"],
   held: ["app", "held", ":subject"],
   watched: ["app", "watched"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
+
+/** The way to another file held with a document, by its digest: a part of a page, or a redacted copy not yet approved.
+ *  Its page shows it as far as it may be seen. */
+export const fileWith = (document: string, digest: string, words: Phrase): View =>
+  link(screenAddress(INTAKE.file, { subject: document, within: digest }), said(words));
 
 /** Whether an id that an address carries is a project's (`PROJ` of `kernel/authority`). */
 export const isProject = (id: string): boolean => id.startsWith("PROJ-");
@@ -164,6 +172,16 @@ export const heldWhy = (why: HeldFrom): View => {
     foreignCodeWord("@civicsmith/kernel-record" as never, why);
   return word === null ? undetermined(said("screen.document.held-unworded")) : said(word);
 };
+
+/** What a redacted copy leaves out that nobody marked, said wherever the copy is, or its reader would think it whole. */
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+export const alsoLeftOut = (leftOut: NonNullable<HeldDocument["redacted"]>["leftOut"]): View | null =>
+  leftOut.length === 0
+    ? null
+    : together(
+        layout("small", said("screen.document.copy-left-out")),
+        list(leftOut.map((one) => said(codeWord("redaction", one)))),
+      );
 
 /** The kinds of unit that need no word of what they are: the running text itself. */
 export const RUNNING: ReadonlySet<UnitShown["kind"]> = new Set([

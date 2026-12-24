@@ -3,6 +3,7 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
 import {
   act,
   called,
@@ -15,6 +16,7 @@ import {
   layout,
   link,
   moment,
+  type Phrase,
   paragraph,
   press,
   type RowParts,
@@ -108,11 +110,20 @@ const watchRow = (one: Watch): RowParts => ({
   end: act(OPS.checkNow, { on: one.watch, tone: "quiet", args: () => ({ act: one.watch }) }),
 });
 
+const SAVES: readonly ArchiveSaveChoice[] = ["team_setting", "ask", "declined"];
+/** What the team's setting on asking a public archive is now. */
+const teamSaves = (saving: DocumentView["readings"]["saving"]): Phrase =>
+  saving.is !== "read" ? "screen.add.save-unread" : saving.value.on ? "screen.add.save-on" : "screen.add.save-off";
+
 /** Having the address looked at from now on. How a page is to be taken is the member's to say; a file is taken as its
  *  source sends it. */
 // canon:a91wgz — Document
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
-function watching({ address: { within }, offers }: DocumentView, { document, page }: HeldDocument): View | null {
+function watching(
+  { address: { within }, offers, readings, memory, remember }: DocumentView,
+  { document, page }: HeldDocument,
+): View | null {
   if (!offers(OPS.watchDocument)) return null;
   const project = within !== null && isProject(within) ? within : null;
   const HOW = ["as_seen", "as_served"] as const;
@@ -125,34 +136,28 @@ function watching({ address: { within }, offers }: DocumentView, { document, pag
           takes: { one: HOW.map((value) => ({ value, words: said(codeWord("capture", value)) })) },
           choices: "plain",
         }),
-    // Whether an archive is asked is the member's own choice here, so that no setting they aren't told of publishes it.
     field({
       name: "watch-save",
       label: "screen.add.save",
-      help: "screen.add.save-tells",
-      takes: {
-        one: [
-          { value: "ask", words: said("screen.document.watch-save") },
-          { value: "declined", words: said("screen.document.watch-save-not") },
-        ],
-      },
+      help: ["screen.add.save-tells", teamSaves(readings.saving)],
+      takes: { one: SAVES.map((value) => ({ value, words: said(codeWord("fetch", value)) })) },
       choices: "plain",
+      atOnce: {
+        stands: memory.save,
+        choose: (value) => remember({ save: SAVES.find((one) => one === value) ?? "team_setting" }),
+      },
     }),
     act(OPS.watchDocument, {
       label: "screen.document.watch",
       args: ({ chosen }) => {
         const how = page === null ? "as_served" : HOW.find((one) => one === chosen("watch-page"));
-        const save = SAVES.find((one) => one === chosen("watch-save"));
-        if (how === undefined) return { missing: "screen.document.watch-page-needed" };
-        return save === undefined
-          ? { missing: "screen.document.watch-save-needed" }
-          : { document, project, page: how, archiveSave: save, until: null };
+        return how === undefined
+          ? { missing: "screen.document.watch-page-needed" }
+          : { document, project, page: how, archiveSave: memory.save, until: null };
       },
     }),
   );
 }
-
-const SAVES = ["ask", "declined"] as const;
 
 /** Every watch of the address, and the way to have it watched where the team, or the project the document was opened
  *  from, doesn't watch it yet. */
