@@ -154,8 +154,11 @@ function noteOfArrival(reading: Reading, row: DocRow, arrival: ArrivalRow, partO
       return paid(reading, row, arrival, { ...FETCHED, letter, rests: "member", by });
     case "in_person":
       return paid(reading, row, arrival, { ...FETCHED, letter, rests: "in_person", by });
-    case "imported":
-      return { ...FETCHED, letter, rests: "imported" };
+    case "imported": {
+      // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+      const { unprotected } = arrival;
+      return { ...FETCHED, letter: unprotected ? "C" : letter, rests: "imported", unprotected };
+    }
     // canon:5amcbs — A file cut out unambiguously is its own capture, carrying the archive's grade unchanged
     case "unpacked":
       return restingOn(reading, arrival, "container", null);

@@ -17,7 +17,7 @@ import { insert, remove, rowOf, update } from "./rows.ts";
 import { mayContribute, ownSession, purposeRefused } from "./sight.ts";
 import { armAll, nextNumber, type Run, type State } from "./state.ts";
 import { UPLOAD, type UploadRow } from "./tables.ts";
-import { answered, fileRead, filingKept, readKept } from "./taken.ts";
+import { answered, fileRead, orGivenUp, readKept } from "./taken.ts";
 import { accept, must, refuse, wordsOf } from "./values.ts";
 
 const DAY = 86_400_000;
@@ -293,51 +293,47 @@ export const finishUploadRun: Run<typeof C.finishUpload> = async (state, ctx, { 
   const { stated } = row;
   const observed = observedOf(row);
   const address = "locator" in observed && observed.locator.locator === "address" ? observed.locator.address : null;
-  let read: Awaited<ReturnType<typeof readKept>>;
-  try {
-    read = await readKept(state, kept, { name: stated.name, mediaType: stated.mediaType, address });
-  } catch (error) {
-    giveUp(state, kept);
-    throw error;
-  }
-  if (!read.ok) {
-    giveUp(state, kept);
-    if (read.code !== "files_unavailable") await drop(state, ctx, row.upload);
-    return read;
-  }
-  const { kind, page } = read.value;
   const by = ctx.caller;
-  const filed = filingKept(state, ctx, kept, (tx) => {
-    const now = mayContribute(state, ctx) ?? (uploadRow(state, ctx, upload) === null ? "upload_unknown" : null);
-    if (now !== null) return refuse(now);
-    const refused =
-      purposeRefused(state, ctx, stated.purpose) ?? limitsJudged(state, ctx, stated.arrival, stated.limitedTo);
-    if (refused !== null) return refuse(refused);
-    const at = state.instant();
-    const filing = {
-      kept,
-      kind,
-      name: stated.name,
-      mediaType: stated.mediaType,
-      by,
-      receivedBy: by,
-      limitedTo: stated.limitedTo,
-      observed,
-      evidence: stated.evidence,
-      letter: { letter: stated.letter, by },
-      fetched: null,
-      weighing: { weighing: stated.weighing, by },
-      askedFor: [{ ...stated.purpose, asker: by, at }],
-      asked: at,
-      ownAct: true,
-      archiveSave: "team_setting",
-      place: null,
-    } as const;
-    const done = fileRead(state, tx, ctx, filing, page);
-    if (!done.ok) return answered(done);
-    spendUpload(tx, state, row.upload);
-    return done;
-  });
+  const take = async () => {
+    const read = await readKept(state, kept, { name: stated.name, mediaType: stated.mediaType, address });
+    if (!read.ok) {
+      if (read.code !== "files_unavailable") await drop(state, ctx, row.upload);
+      return read;
+    }
+    const { kind, page } = read.value;
+    return state.transact(ctx, (tx) => {
+      const now = mayContribute(state, ctx) ?? (uploadRow(state, ctx, upload) === null ? "upload_unknown" : null);
+      if (now !== null) return refuse(now);
+      const refused =
+        purposeRefused(state, ctx, stated.purpose) ?? limitsJudged(state, ctx, stated.arrival, stated.limitedTo);
+      if (refused !== null) return refuse(refused);
+      const at = state.instant();
+      const filing = {
+        kept,
+        kind,
+        name: stated.name,
+        mediaType: stated.mediaType,
+        by,
+        receivedBy: by,
+        limitedTo: stated.limitedTo,
+        observed,
+        evidence: stated.evidence,
+        letter: { letter: stated.letter, by },
+        fetched: null,
+        weighing: { weighing: stated.weighing, by },
+        askedFor: [{ ...stated.purpose, asker: by, at }],
+        asked: at,
+        ownAct: true,
+        archiveSave: "team_setting",
+        place: null,
+      } as const;
+      const done = fileRead(state, tx, ctx, filing, page);
+      if (!done.ok) return answered(done);
+      spendUpload(tx, state, row.upload);
+      return done;
+    });
+  };
+  const filed = await orGivenUp(state, kept, take);
   await armAll(state);
   return filed.ok ? accept(told(state, ctx, filed.value)) : filed;
 };

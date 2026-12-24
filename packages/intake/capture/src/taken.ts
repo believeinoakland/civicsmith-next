@@ -18,27 +18,32 @@ export type Read = { readonly kind: FileKind; readonly page: PageRead | null };
 export async function readKept(
   state: State,
   kept: Kept,
-  of: { readonly name: string | null; readonly mediaType: string | null; readonly address: string | null },
+  of: {
+    readonly name: string | null;
+    readonly mediaType: string | null;
+    readonly address: string | null;
+    /** Its size is judged later, by whoever takes it in. */
+    readonly anySize?: boolean;
+  },
 ): Promise<Outcome<Read, C.OverLimit | C.FilesUnavailable>> {
   const kind = await kindOf(state, kept, of.mediaType, of.name);
   if (!kind.ok) return kind;
-  const over = overLimit(kind.value.sized, kept.bytes);
+  const over = of.anySize === true ? null : overLimit(kind.value.sized, kept.bytes);
   if (over !== null) return refuse(over);
   if (!kind.value.page) return accept({ kind: kind.value, page: null });
   const page = await pageOf(state, kept, of);
   return page.ok ? accept({ kind: kind.value, page: page.value }) : page;
 }
 
-/** Runs the transaction that files kept bytes, and gives them up on every other way out: a refusal, or a throw. */
-export function filingKept<R extends Outcome<unknown, string, object>>(
+/** Does the work that is to file kept bytes, and gives them up on every way out of it but that: a refusal, or a throw. */
+export async function orGivenUp<R extends Outcome<unknown, string, object>>(
   state: State,
-  ctx: CallContext,
   kept: Kept,
-  work: (tx: Transaction) => R,
-): R {
+  work: () => Promise<R>,
+): Promise<R> {
   let landed = false;
   try {
-    const answer = state.transact(ctx, work);
+    const answer = await work();
     landed = answer.ok;
     return answer;
   } finally {

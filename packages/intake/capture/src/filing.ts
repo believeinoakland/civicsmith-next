@@ -42,7 +42,7 @@ import { completeness } from "./parts.ts";
 import { insert } from "./rows.ts";
 import { arrivalRows, docRow, limitsOf, ownSession, purposeRows, seenDoc } from "./sight.ts";
 import { changed, type Named, nextNumber, type State, writeAct } from "./state.ts";
-import { ARRIVAL, type ArrivalRow, DOCUMENT, type NewArrival, PURPOSE } from "./tables.ts";
+import { ARRIVAL, type ArrivalRow, DOCUMENT, type NewArrival, PART, PURPOSE } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
 export { giveFile } from "./feed.ts";
@@ -309,11 +309,23 @@ function homeFor(
   return accept(fits);
 }
 
+/** The open page that holds these bytes as a part, of which there is no home. It counts against limiting what a member
+ *  hands in, as an open document of them does; a file cut from what is limited already is filed all the same. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+function openPageWith(state: State, capture: Sha256Hex): C.InformationId | null {
+  const parts = state.rows(sql`SELECT DISTINCT document FROM ${PART} WHERE capture = ${capture} ORDER BY document`);
+  for (const { document } of parts) {
+    const page = docRow(state, String(document));
+    if (page !== null && limitsOf(state, page.document) === null) return page.document;
+  }
+  return null;
+}
+
 const TITLE = "A captured document";
 const PATH = "capture";
 type Sight = { readonly limitedTo: readonly Id<string>[] | null; readonly from: C.InformationId | null };
-/** The write that makes the bundle of a document. It says nothing of a name, an address, a giver or a note, since a history can't be
- *  written again when one of them is cut. */
+/** The write that makes the bundle of a document. It says nothing of a name, an address, a giver or a note, since a
+ *  history can't be written again when one of them is cut. */
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
 function creationOf(
   state: State,
@@ -426,6 +438,8 @@ export function file(
   const limits = limitsFor(state, given, from);
   const home = homeFor(state, capture, limits, given.receivedBy);
   if (!home.ok) return home;
+  const page = given.limitedTo === null ? null : openPageWith(state, capture);
+  if (page !== null) return refuse("held_openly", { items: [page] });
 
   const held = home.value === null ? [] : arrivalRows(state, home.value);
   const letter = given.letter?.letter ?? null;
