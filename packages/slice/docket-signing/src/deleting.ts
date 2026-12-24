@@ -1,5 +1,5 @@
 // Deleting for cause, and what an owner is told before it.
-import { arrivalsOf, heldDocuments, holdersOf, type InformationId } from "@civicsmith/intake-capture";
+import { heldDocuments, type InformationId } from "@civicsmith/intake-capture";
 import type { Id, Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, askHold, sql } from "@civicsmith/kernel-store";
@@ -32,12 +32,13 @@ import {
   editionAt,
   entriesOf,
   entryAt,
+  isOfWhole,
   referred,
   shownFacts,
   textsIn,
 } from "./record.ts";
 import { addTo, keep, maybe, ownerRefused, type Run, runIn, type State, underHoldIn } from "./state.ts";
-import { filesPublished, placesHolding, stillIn } from "./still.ts";
+import { type Reach, type Removed, reachOf, stillAfter } from "./still.ts";
 import { DELETED_DONE, KEPT, PLACED } from "./tables.ts";
 import { accept, digestOf, must, refuse } from "./values.ts";
 
@@ -92,6 +93,8 @@ function causesOf(
 }
 /** What of a document's files holds the document itself. */
 const HOLDS: ReadonlySet<CaseFileEntry["is"]> = new Set(["original", "copy", "extracted_text", "container"]);
+/** Which of a document's files are its own, or made of it. */
+const OF_IT: ReadonlySet<CaseFileEntry["is"]> = new Set(["original", "copy", "extracted_text"]);
 
 type Material = CaseDocument["materials"][number];
 const tells = (value: unknown, ids: ReadonlySet<string>): boolean =>
@@ -99,12 +102,12 @@ const tells = (value: unknown, ids: ReadonlySet<string>): boolean =>
     ? ids.has(value)
     : typeof value === "object" && value !== null && Object.values(value).some((one) => tells(one, ids));
 
-/** What a later edition could restore of one that goes, and the documents of the record that what may not come back is
- *  of. */
+/** What a later edition could restore of one that goes, and the documents of the record that a file which is the cause is
+ *  of. One of which the edition carries no such file, as where it gave a fingerprint or passages alone, is none. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-function restorable(
-  signed: CaseDocument,
-  { edition, files }: Target,
+export function restorable(
+  signed: Pick<CaseDocument, "materials" | "calculations" | "chain" | "findings">,
+  { edition, files }: Pick<Target, "edition" | "files">,
   causes: ReadonlySet<Sha256Hex>,
   parts: readonly Withholding[],
   named: ReadonlySet<string>,
@@ -115,14 +118,11 @@ function restorable(
     parts.some(({ at }) => at !== null && (at === list || at.startsWith(`${list}[${i}]`)));
   const isDocumentGone = ({ sha256, document }: Material) =>
     named.has(document) || gone.some((entry) => "material" in entry && entry.material === sha256);
-  const documents = signed.materials.filter(isDocumentGone).map(({ document }) => document);
+  const isItsFileGone = ({ sha256 }: Material) =>
+    gone.some((entry) => "material" in entry && entry.material === sha256 && OF_IT.has(entry.is));
+  const documents = signed.materials.filter(isItsFileGone).map(({ document }) => document);
 
-  const isWhole = parts.some(
-    ({ part, at }) =>
-      at === null &&
-      (part.part === "edition" || (part.part === "file" && readCaseFilePath(part.path)?.is === "case_document")),
-  );
-  if (isWhole) return { whole: { edition, materials: [], findings: [] }, documents };
+  if (parts.some(isOfWhole)) return { whole: { edition, materials: [], findings: [] }, documents };
 
   const lost = signed.materials.filter((one, i) => isDocumentGone(one) || isOrdered("materials", i));
   // A finding or a calculation names whatever it rests on, so each that is touched is looked for in the others in turn.
@@ -146,19 +146,6 @@ function restorable(
     return { inquiry, touched: ids.has(inquiry) };
   });
   return { whole: { edition, materials, findings }, documents };
-}
-
-/** The documents that hold one of these files in the team's record, with those given, and every original that one of them
- *  is a redacted copy of. It applies no sight. */
-function holding(state: State, causes: ReadonlySet<Sha256Hex>, given: readonly Id<string>[]): readonly InformationId[] {
-  const { capturing } = state.given;
-  const all = new Set([...causes].flatMap((file) => holdersOf(capturing, file).map(({ document }) => document)));
-  for (const document of given) all.add(document as InformationId);
-  // A set gives what is added to it while it is walked.
-  for (const document of all)
-    for (const { came, from } of arrivalsOf(capturing, document))
-      if (came === "redacted" && from !== null) all.add(from);
-  return [...all];
 }
 
 /** The later editions and the entries of the case that say again, as they are shown now, the title, a claim or a sentence
@@ -204,7 +191,8 @@ const isOf = (place: FilePlace, of: CaseHeld, what: C.DeletedWhat): boolean =>
       place.docket.case === of.case &&
       place.docket.entry === what.copyOf;
 
-/** All that a deletion does as things stand. `documents` are those that hold what is its cause, whoever may see them. */
+/** All that a deletion does as things stand, as it is judged alike in every call: `reach` is what else holds what it
+ *  removes, so far as that is known to a call that sees nothing, and `stays` answers `told`'s for any. */
 function foretold(state: State, of: CaseHeld, target: Target, asked: C.DeletionAsked, underHold: boolean | null) {
   const { what, ground } = asked;
   const { publication } = state.given;
@@ -217,37 +205,40 @@ function foretold(state: State, of: CaseHeld, target: Target, asked: C.DeletionA
   const stated = (signed?.materials ?? []).filter(({ document }) => named.has(document));
   const causes = causesOf(state, target, asked, parts, new Set(stated.map(({ sha256 }) => sha256)));
   const back = signed === null ? null : restorable(signed, target, causes, parts, named);
-  const documents = holding(state, causes, back?.documents ?? (target.document === null ? [] : [target.document]));
+  const removed: Removed = {
+    causes: [...causes],
+    of: back?.documents ?? (target.document === null ? [] : [target.document]),
+  };
+  const reach = reachOf(state, null, removed);
   const files = new Set([...target.files.map(({ sha256 }) => sha256), ...target.madeOfThem]);
-  // Another copy of the same document, as of a photo marked anew, may be another file.
-  const ofThem = new Set(documents.flatMap((one) => filesPublished(state, one)));
-  const others = new Set([...ofThem].filter((file) => !files.has(file)));
-  const elsewhere = (some: ReadonlySet<Sha256Hex>) =>
-    placesCarrying(publication, [...some]).map(({ file, at }) => ({
+  /** Where each of the files that go, and of those found, is carried besides. */
+  const elsewhere = ({ files: marked }: Reach) =>
+    placesCarrying(publication, [...new Set([...files, ...marked])]).map(({ file, at }) => ({
       file,
       at: at.filter((place) => !isOf(place, of, what)),
-      cause: causes.has(file) || ofThem.has(file),
+      cause: marked.has(file),
     }));
-  const carried = elsewhere(files);
+  const stays = (found: Reach): C.DeletionTold["stays"] => elsewhere(found).filter(({ at }) => at.length > 0);
   return {
     told: {
       order: orderTold(state, ground),
       whole: back?.whole ?? null,
-      goes: carried.filter(({ at }) => at.length === 0).length,
-      stays: [...carried, ...elsewhere(others)].filter(({ at }) => at.length > 0),
+      goes: elsewhere(reach).filter(({ file, at }) => files.has(file) && at.length === 0).length,
+      stays: stays(reach),
       underHold,
       quotedIn: signed === null ? { editions: [], entries: [] } : quotedIn(state, of, target.edition, signed),
     },
-    causes: [...causes],
-    documents,
+    removed,
+    reach,
+    stays,
   };
 }
 
 const DIGEST = 64;
 /** Two digests: of what the deletion does, which is judged once more in the turn that commits it, whoever's that is; and
- *  of the documents its owner was told of, which are judged in their own call. */
-const seenOf = ({ case: at, what, ground }: C.DeletionAsked, told: object, held: readonly Id<string>[]) =>
-  `${digestOf({ at, what, ground, told })}${digestOf(held)}` as C.DeletionSeen;
+ *  of what its owner was told that their own sight finds, which is judged in their own call. */
+const seenOf = ({ case: at, what, ground }: C.DeletionAsked, told: object, own: object) =>
+  `${digestOf({ at, what, ground, told })}${digestOf(own)}` as C.DeletionSeen;
 
 const toldOf = (state: State, ctx: CallContext, asked: C.DeletionAsked) =>
   askHold(state.given.store, { form: "whole" }, (hold) => {
@@ -257,13 +248,17 @@ const toldOf = (state: State, ctx: CallContext, asked: C.DeletionAsked) =>
     if (refused !== null) return refuse(refused);
     const target = targetOf(state, of, asked.what);
     if (!target.ok) return target;
-    const { told, documents } = foretold(state, of, target.value, asked, hold.stands);
+    const { told, removed, stays: staysOf } = foretold(state, of, target.value, asked, hold.stands);
+    const mine = reachOf(state, ctx, removed);
+    const documents = [...mine.documents];
+    const stays = staysOf(mine);
     const held: InformationId[] = [];
     for (let from = 0; from < documents.length; from += 200)
       for (const one of heldDocuments(state.given.capturing, ctx, documents.slice(from, from + 200)))
         if (one !== null) held.push(one.document);
     held.sort();
-    return accept({ ...told, held, elsewhere: true, host: true, seen: seenOf(asked, told, held) } as const);
+    const seen = seenOf(asked, told, { held, stays });
+    return accept({ ...told, stays, held, elsewhere: true, host: true, seen } as const);
   });
 
 export const beforeDeletionRun: Run<typeof C.beforeDeletion> = async (state, ctx, asked) => {
@@ -283,7 +278,8 @@ export const deleteForCauseRun: Run<typeof C.deleteForCause> = async (state, ctx
 
 /** What can be known of a deletion only until its entry is public, kept from before that until its row is written. */
 type Meanwhile = {
-  readonly causes: readonly Sha256Hex[];
+  readonly removed: Removed;
+  readonly files: readonly Sha256Hex[];
   readonly documents: readonly InformationId[];
   readonly goes: number;
 };
@@ -302,20 +298,19 @@ export const aroundDeletion =
       const of = caseOf(state, asked.case);
       const target = of === null ? refuse("case_unknown") : targetOf(state, of, asked.what);
       if (of !== null && target.ok) {
-        const { told, causes, documents } = foretold(state, of, target.value, asked, hold.stands);
-        if (seenOf(asked, told, []).slice(0, DIGEST) !== seen.slice(0, DIGEST)) return refuse("deletion_moved");
-        const meanwhile: Meanwhile = { causes, documents, goes: told.goes };
+        const { told, removed, reach } = foretold(state, of, target.value, asked, hold.stands);
+        if (seenOf(asked, told, {}).slice(0, DIGEST) !== seen.slice(0, DIGEST)) return refuse("deletion_moved");
+        const found = { files: [...reach.files], documents: [...reach.documents] };
+        const meanwhile: Meanwhile = { removed, ...found, goes: told.goes };
         state.transact(null, (tx) => accept(keep(tx, name, JSON.stringify(meanwhile))));
       }
       const answer = commit((tx, placing) => {
         const kept = state.kept(name);
         if (kept === null) throw new TypeError(`docket signing: nothing was kept of the deletion ${placing}`);
-        const { causes, documents, goes }: Meanwhile = JSON.parse(kept);
+        const { removed, goes, ...found }: Meanwhile = JSON.parse(kept);
         const at = state.instant();
         const ground = "unlawful" in asked.ground ? "unlawful_to_hold" : "court_order";
-        const files = new Set([...causes, ...documents.flatMap((one) => filesPublished(state, one))]);
-        const places = placesHolding(state, [...files]);
-        stillIn(state, tx, { places, documents }, { removal: name, ground, day: dayOf(state, at) });
+        stillAfter(state, tx, { ...removed, removal: name, ground, day: dayOf(state, at) }, found);
         if (goes === 0) addTo(tx, DELETED_DONE, { placing, at });
         underHoldIn(state, tx, { placing }, ground, signer, hold);
       });

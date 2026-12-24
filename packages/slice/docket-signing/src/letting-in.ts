@@ -42,7 +42,8 @@ type Refusals =
   | "document_unknown"
   | "not_refused";
 
-/** The files a document would go out as: the one captured, and the copy that goes in its place. */
+/** The files a document would go out as with a docket entry: the one captured, and the copy that goes in its place. What
+ *  else a case would carry of it is made for that case, whose signing is told which deletion and which file refuse it. */
 async function filesOf(state: State, ctx: CallContext, document: Id<string>): Promise<readonly Sha256Hex[]> {
   // What a member decided to cover for a case is another copy, and none that goes on a docket.
   const [goes] = await carry(state.given.contents, ctx, [document], () => []);

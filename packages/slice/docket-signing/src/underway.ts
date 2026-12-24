@@ -64,7 +64,9 @@ export function publicSince(state: State, one: Pick<Going, "case" | "entry" | "s
 }
 
 /** Stops a placing under way, in the open transaction, with whatever filing it is of, and empties what it holds but the
- *  digest of its file, which the consumer drops; none that is in public already. */
+ *  digest of its file, which the consumer drops; none that is in public already. The digest of its text goes too: it
+ *  would let words of a filing that are expunged be found by trying. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export function stopIn(state: State, tx: Transaction, placing: C.PlacingId, why: Why): void {
   const row = rowOf(state, placing);
@@ -73,7 +75,7 @@ export function stopIn(state: State, tx: Transaction, placing: C.PlacingId, why:
   if (publicSince(state, one) !== null) return;
   runIn(
     tx,
-    sql`UPDATE ${UNDER_WAY} SET stopped = ${why}, stopped_at = ${state.instant()}, leaves = ${one.keeps.carried}, keeps = NULL, entry_text = NULL, signature = NULL WHERE placing = ${placing}`,
+    sql`UPDATE ${UNDER_WAY} SET stopped = ${why}, stopped_at = ${state.instant()}, leaves = ${one.keeps.carried}, keeps = NULL, entry_text = NULL, sha256 = NULL, signature = NULL WHERE placing = ${placing}`,
   );
   if (one.filing !== null)
     must(entryMoved(state.given.docket, tx, one.filing, { placing, did: "stopped" }), "that an entry stopped");

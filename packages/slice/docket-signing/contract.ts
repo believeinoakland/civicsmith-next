@@ -257,11 +257,12 @@ export const registerLateDisclosures: (
  *  - `contradiction`: a conflict a signing today would have to disclose of a finding of the newest standing edition,
  *    unresolved or held irreconcilable (rule: newest standing edition), that neither the edition nor an entry discloses; and how it stands, which the
  *    disclosure says. `candidate` is `null` where the owner may not see its other side, and one entry then answers
- *    every such conflict of that finding that stood as it was signed. What states no other side, that entry or a
- *    disclosure of the edition, is taken to be of a conflict only where it can be told that this stood as it was signed
- *    and, for an edition, that it is that one: where it can't, the conflict is owed. `otherLimited`: the owner sees the other side and not every member may, so
- *    that the entry says that the finding rests on a side in conflict with a record not shown, and nothing of what that
- *    is or whose;
+ *    every conflict of that finding whose other side its signer could not see as they signed, for every owner alike, and
+ *    no other: one they could see is answered by its own id, and one that could not be read then stays owed. A
+ *    disclosure of the edition that states no other side is taken to be of a conflict only where it can be told that this
+ *    stood as the edition was signed, not as it was published, and that it is that one: where it can't, the conflict is
+ *    owed. `otherLimited`: the owner sees the other side and not every member may, so that the entry says that the
+ *    finding rests on a side in conflict with a record not shown, and nothing of what that is or whose;
  *  - `late`: what `LateDisclosures` gave, that no entry discloses.
  *
  *  An entry since taken back lists, quotes and discloses nothing: what it answered is owed again.
@@ -550,9 +551,9 @@ export type CopyApart = { readonly of: InformationId; readonly copy: Information
  *    entry that it withholds something from, and each other fingerprint under which a document it names stands, which it
  *    withholds there too, as `slice/publication`'s `foreseeEntry` answers them; empty for any other entry;
  *  - `copiesApart`: for the same, each redacted copy that the caller may see of a document it names; empty for any other;
- *  - `copiesUntold`: for the same, whether there may be more of these that could not be looked for, since a document it
- *    names, or such a copy, is no longer held or is not one the caller may see, which are not told apart: its copies may
- *    be held all the same;
+ *  - `copiesUntold`: for the same, whether there may be more of these: `true` of every order that names a document, though
+ *    nothing is known of any, since one that the caller may not see, or that was made from a copy no longer held, is told
+ *    of to nobody;
  *  - `final`: whether it can never be taken back, as a listing can and a withdrawal, an order, a deletion and standing
  *    given cannot;
  *  - `otherLimited`: whether it answers a conflict whose other side not every member may see, so that nothing of that side
@@ -780,11 +781,15 @@ export type DeletionSeen = Branded<string, "DeletionSeen">;
  *  - `stays`: each file that stays in public, once, and where: one of what is deleted that another published edition or
  *    docket entry of the team's carries too, which is still served there and is destroyed only once the last of them is
  *    deleted, each by its own project's owner; and every other copy that is published of a document which holds a file
- *    marked `cause` or which that file was made from, as of a photo marked anew. `cause` marks each such other copy, and
- *    a file given as unlawful, or that the order requires deleted by itself: their owners are then told;
+ *    marked `cause` or which that file was made from, as of a photo marked anew, and of any other that holds the same
+ *    bytes as that one. `cause` marks each such other copy, and a file given as unlawful, or that the order requires
+ *    deleted by itself: their owners are then told;
  *  - `held`: the documents the caller may see that hold in the team's record a file so marked, or that its published
- *    copy was made from, which an expunging of its own removes (`intake/capture`), and never this. That there may be
- *    others is told to everyone alike, since whoever may act on one is told by an item (`DOCKET_SIGNING_ITEMS`);
+ *    copy was made from, or the same bytes as that one, which an expunging of its own removes (`intake/capture`), and
+ *    never this. A document that the order names is none where no file of it, nor a copy made of it, was published. What
+ *    else holds the bytes of a document published only as a copy is found, here and for `stays`, where the caller may see
+ *    that one. That there may be others is told to everyone alike, since whoever may act on one is told by an item
+ *    (`DOCKET_SIGNING_ITEMS`), whatever the caller could see;
  *  - `underHold`: whether a litigation hold stands, `null` where that could not be told. Neither ground waits for one,
  *    and the act records it (`signingExpungedUnderHold`);
  *  - `quotedIn`: the later editions and the docket entries of the case that say again what the edition said, its title,
@@ -851,8 +856,8 @@ export const deleteForCause: Op<
 > = deleteForCauseImpl;
 
 /** Takes the file that was given as the cause when an edition or a copy was deleted as unlawful to hold, by that
- *  deletion's entry and the file's digest, or by a document that is refused for it (`MaterialUnlawful`); and why it may be
- *  held and published after all; and lets it, and the document it is of, be brought in public again. The reason is kept
+ *  deletion's entry and the file's digest, or by a document that no docket entry may bring for it (`MaterialUnlawful`); and
+ *  why it may be held and published after all; and lets it, and the document it is of, be brought in public again. The reason is kept
  *  first, with who and when, where every member reads it (`PlacingShown`'s `unlawful`), so that a stop between leaves a
  *  reason and nothing let in, and the same again goes on. It brings back nothing that was deleted, ends no order, and lifts
  *  no other deletion's refusal. Admitted to an owner of the project whose case that entry is on. Rung: reasoned. */
@@ -878,7 +883,10 @@ export const letMaterialIn: Op<
   | TextMalformed,
   "authored"
 > = letMaterialInImpl;
-/** Nothing deleted as unlawful to hold stands against that document. */
+/** No deletion as unlawful to hold keeps that document from a docket entry: none stands against the document, the file
+ *  captured, or the copy that would go in its place. A case may still be refused for something else it would carry of it, as
+ *  its extracted text, a copy covered for that case, or the archive it came in: what refuses that names the deletion's
+ *  entry and the file (`slice/publication`'s `MaterialUnlawful`), by which it is let in here. */
 export type NotRefused = "not_refused";
 
 // ---- when a cited document changes ----
@@ -965,6 +973,10 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  owners goes to the owners of the case's project as they stand when it is read, and is seen by them alone. No item of any
  *  kind names a project, a document or a filing that its reader may not see.
  *
+ *  An item about a case gives as its subject's title what the public record shows of the newest edition's: where a court
+ *  order withholds it, the words that stand there in its place (`slice/case-document`'s `orderedWords`), since the item is
+ *  an owner's to act on all the same; and `null` where that edition is deleted, since no title is then held.
+ *
  *  A To-do for each thing `docketOwes` answers, and for each filing a member chose to have in public that is not owed,
  *  to the owners. It leaves by `placeEntry`, `enterCourtOrder` or `declineFiling`, as fits, and by itself once it is no
  *  longer owed. For a response that its sender withdrew it says so, and offers `declineFiling` alone.
@@ -994,7 +1006,7 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  it can't be told what else holds the bytes, only what stated the document itself raises one.
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its
- *  published copy was made from, for each deletion of one here, to whoever `intake/capture`'s `holdersOf` says is told, and
+ *  published copy was made from, or the same bytes as that one, for each deletion of one here, to whoever `intake/capture`'s `holdersOf` says is told, and
  *  seen only by who may see the document. Where those are projects' owners it names to each caller only the projects they
  *  see, and isn't shown to one who sees none of them. It names the ground and the day, and offers `intake/capture`'s
  *  `expungeDocument`; it leaves by the general "resolve", and by itself once the document is gone. */

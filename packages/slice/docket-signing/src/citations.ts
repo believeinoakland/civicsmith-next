@@ -38,7 +38,7 @@ import { CITED_TOLD, KEPT } from "./tables.ts";
 import { accept, isObject, limitOf, refuse } from "./values.ts";
 
 /** A passage an edition quotes: its place among them, its document, its address as the edition has it, by which it is
- *  told of, and as the record has it, by which it is compared; and its words. `isLost` where the call can't see the
+ *  found there, and as the record has it, by which it is compared and told of once; and its words. `isLost` where the call can't see the
  *  document, or nothing of it is held: then the record's own address can't be known. */
 type Cited = {
   readonly n: number;
@@ -87,7 +87,7 @@ function citedIn(state: State, ctx: CallContext, ref: EditionRef): readonly Cite
       if (isWithholding(extent) || isWithholding(chain) || typeof address !== "string") continue;
       // Where the edition seals the document's fingerprint, its passages' addresses are not the record's own.
       const passage =
-        material?.sealed === true && its !== null
+        its !== null && its !== capture
           ? contentAddress(its, extent as Extent, chain as string | null, (text) => sha256(text))
           : address;
       const key = `${document} ${address}`;
@@ -193,11 +193,19 @@ export async function* citationsTold(state: State, ctx: CallContext, from: numbe
     cases.set(id, of);
     if (of === null || of.edition !== Number(row.edition)) continue;
     const newer = row.newer === "" ? null : (String(row.newer) as InformationId);
-    const one = of.cited.find(({ address }) => address === row.passage);
+    const one = of.cited.find(({ address }) => address === row.address);
     const survives = one === undefined ? null : await standsIn(state, ctx, one, newer);
     if (one === undefined || survives === null) continue;
     if (isAffected(survives))
-      yield { ...of, ...one, newer, survives, n: Number(row.write_order), at: row.at as Instant };
+      yield {
+        ...of,
+        ...one,
+        told: String(row.passage),
+        newer,
+        survives,
+        n: Number(row.write_order),
+        at: row.at as Instant,
+      };
   }
 }
 
@@ -312,9 +320,11 @@ function pairsOfPage(state: State, ctx: CallContext, { seen, at }: Sweep) {
   return { pairs, next: page.next };
 }
 
+/** Whether the owners were told of a pair, in whichever form the edition then stated its document: by the record's address
+ *  of the passage, or by the edition's, where the record's can't be told any more. */
 const isTold = (state: State, { ref, cited, newer }: Pair): boolean =>
   state.rows(
-    sql`SELECT 1 FROM ${CITED_TOLD} WHERE case_id = ${ref.case} AND passage = ${cited.address} AND newer = ${newer}`,
+    sql`SELECT 1 FROM ${CITED_TOLD} WHERE case_id = ${ref.case} AND newer = ${newer} AND (passage = ${cited.passage} OR address = ${cited.address})`,
   ).length > 0;
 
 /** Compares a pair, and keeps that it was told of where it is to be: once for a case, whichever edition quotes it. One
@@ -331,8 +341,9 @@ async function compare(state: State, ctx: CallContext, pair: Pair, beside: (tx: 
         addTo(tx, CITED_TOLD, {
           case_id: ref.case,
           edition: ref.edition,
-          passage: cited.address,
+          passage: cited.passage,
           newer,
+          address: cited.address,
           at: state.instant(),
         });
     beside(tx);

@@ -1,5 +1,6 @@
 // What still holds something removed; and the consumer that hears of it and of conflicts.
 import {
+  arrivalsOf,
   type CaptureFeedPosition,
   documentsGone,
   type HolderTold,
@@ -21,8 +22,8 @@ import {
 } from "@civicsmith/slice-publication";
 import { conflictsWait, hearConflicts } from "./owed.ts";
 import { caseOf, dayOf, entryAt } from "./record.ts";
-import { addTo, isSession, keep, owns, PHASE, type State } from "./state.ts";
-import { STILL } from "./tables.ts";
+import { addTo, isSession, keep, owns, PHASE, runIn, type State } from "./state.ts";
+import { KEPT, STILL } from "./tables.ts";
 import { accept } from "./values.ts";
 
 /** What still holds something removed, told by the ground and the day alone: an edition or an entry of a case, or a
@@ -125,6 +126,86 @@ export const filesPublished = (state: State, document: Id<string>): readonly Sha
   ...new Set([...carrying(state, document)].map(({ file }) => file)),
 ];
 
+// ---- what else holds what a deletion removes ----
+
+/** What a deletion removes for its cause: the files given or ordered, and the documents they are of. */
+export type Removed = { readonly causes: readonly Sha256Hex[]; readonly of: readonly Id<string>[] };
+/** What else of the team's holds that: every file marked as the cause, and every document that holds one or that one was
+ *  made from. */
+export type Reach = { readonly files: ReadonlySet<Sha256Hex>; readonly documents: ReadonlySet<InformationId> };
+/** The one place where that is worked out, for what an owner is told before a deletion and for who is told after it. A
+ *  document it is of leads to each other that holds the same bytes, and to the original it is a redacted copy of; and
+ *  each found, to every copy of it in public. What the bytes of a document are that is in public only as a copy made of
+ *  it is known to a call that may see it, so without one (`null`) less is found, and never anything else. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export function reachOf(state: State, ctx: CallContext | null, { causes, of }: Removed): Reach {
+  const { capturing } = state.given;
+  const files = new Set(causes);
+  const same = new Set(of as readonly InformationId[]);
+  const documents = new Set<InformationId>();
+  const bytesOf = (document: InformationId): Sha256Hex | null =>
+    ctx === null ? null : (heldDocuments(capturing, ctx, [document])[0]?.capture ?? null);
+  const finds = (file: Sha256Hex) => {
+    for (const { document } of holdersOf(capturing, file)) {
+      documents.add(document);
+      // Another holds it within, as an archive does, whose own bytes lead to nothing that holds this.
+      if (!same.has(document) && bytesOf(document) === file) same.add(document);
+    }
+  };
+  for (const file of causes) finds(file);
+  // A set gives what is added to it while it is walked.
+  for (const document of same) {
+    documents.add(document);
+    const bytes = bytesOf(document);
+    if (bytes !== null) files.add(bytes);
+    for (const file of new Set([...(bytes === null ? [] : [bytes]), ...filesPublished(state, document)])) finds(file);
+    for (const original of originalsOf(state, document)) same.add(original);
+  }
+  for (const document of documents) {
+    for (const file of filesPublished(state, document)) files.add(file);
+    for (const original of originalsOf(state, document)) documents.add(original);
+  }
+  return { files, documents };
+}
+const originalsOf = (state: State, document: InformationId): readonly InformationId[] =>
+  arrivalsOf(state.given.capturing, document).flatMap(({ came, from }) =>
+    came === "redacted" && from !== null ? [from] : [],
+  );
+
+const TO_TELL = "still to tell ";
+/** What a deletion leaves for the consumer, which may see every document, to look for again. */
+type ToTell = Removed & { readonly removal: string; readonly ground: Told; readonly day: EntryDay };
+/** Keeps whom to tell of a deletion, in the transaction that keeps it: all that was found before its commit, after which
+ *  the published record no longer says what the deleted stated; and what the consumer looks further for. */
+export function stillAfter(
+  state: State,
+  tx: Transaction,
+  { removal, ground, day, causes, of }: ToTell,
+  found: { readonly files: readonly Sha256Hex[]; readonly documents: readonly InformationId[] },
+): void {
+  const { documents } = found;
+  stillIn(state, tx, { places: placesHolding(state, found.files), documents }, { removal, ground, day });
+  keep(tx, `${TO_TELL}${removal}`, JSON.stringify({ removal, ground, day, causes, of } satisfies ToTell));
+}
+const toTell = (state: State, limit: number) =>
+  state.rows(
+    sql`SELECT name, value FROM ${KEPT} WHERE name >= ${TO_TELL} AND name < ${"still to tell!"} LIMIT ${limit}`,
+  );
+function tellRest(state: State, ctx: CallContext): boolean {
+  const rows = toTell(state, BATCH);
+  for (const { name, value } of rows) {
+    const { causes, of, ...about }: ToTell = JSON.parse(String(value));
+    const { files, documents } = reachOf(state, ctx, { causes, of });
+    state.transact(null, (tx) => {
+      stillIn(state, tx, { places: placesHolding(state, [...files]), documents: [...documents] }, about);
+      runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${String(name)}`);
+      return accept(true);
+    });
+  }
+  return rows.length > 0;
+}
+
 // ---- the consumer ----
 
 const BATCH = 20;
@@ -156,16 +237,17 @@ function hearRemovals(state: State): boolean {
 }
 
 export const lateConsumer = (state: State): ConsumerSpec => {
-  const waits = () => conflictsWait(state) || goneAfter(state, 1).length > 0;
+  const waits = () => conflictsWait(state) || goneAfter(state, 1).length > 0 || toTell(state, 1).length > 0;
   return {
     name: "docket-late",
     phase: PHASE,
     wake: (now) => (waits() ? now : null),
     due: () => (waits() ? "every_firing" : null),
     holdsItself: false,
-    async run() {
+    async run(ctx) {
       const heard = hearConflicts(state);
-      return { endedRows: hearRemovals(state) || heard };
+      const told = tellRest(state, ctx);
+      return { endedRows: hearRemovals(state) || told || heard };
     },
   };
 };

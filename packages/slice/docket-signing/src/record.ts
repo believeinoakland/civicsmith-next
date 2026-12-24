@@ -3,7 +3,7 @@ import { localDay } from "@civicsmith/found-civil-time";
 import { governingZone } from "@civicsmith/found-jurisdictions";
 import { type Id, type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import type { CaseDocument, ChainFinding } from "@civicsmith/slice-case-document";
+import { type CaseDocument, type ChainFinding, readCaseFilePath } from "@civicsmith/slice-case-document";
 import {
   docketEntryAt,
   docketOf,
@@ -19,6 +19,7 @@ import {
   type PublishedPosition,
   publishedCases,
   publishedEdition,
+  type Withholding,
 } from "@civicsmith/slice-publication";
 import { maybe, type State } from "./state.ts";
 import { PLACED } from "./tables.ts";
@@ -54,6 +55,10 @@ export function* casesOf(state: State): Generator<PublishedCase> {
 export const editionAt = (state: State, ref: EditionRef) =>
   must(publishedEdition(state.given.publication, ref), "a published edition");
 const isWithheldWhole = (state: State, ref: EditionRef): boolean => editionAt(state, ref).document.shown === "withheld";
+/** Whether what an order withholds of an edition is all of it, or its text. */
+export const isOfWhole = ({ part, at }: Withholding): boolean =>
+  at === null &&
+  (part.part === "edition" || (part.part === "file" && readCaseFilePath(part.path)?.is === "case_document"));
 /** The case's newest standing edition, by the contract's own rule: an older one never takes its place. */
 export function newestStanding(state: State, of: CaseHeld): Edition | null {
   const { edition, standing } = of.newest;

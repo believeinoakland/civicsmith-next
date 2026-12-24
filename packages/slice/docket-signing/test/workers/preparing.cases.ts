@@ -228,7 +228,7 @@ export const Cases = casesObject({
       const paper = await bring(w, "It is ordered.\n");
       const order = orderOn(one.case, paper.document, { order: naming(sha256(bytes)) });
       const { told } = await prepares(w, order);
-      assert.deepEqual([told.copiesApart, told.copiesUntold], [[{ of: document, copy: approved?.document }], false]);
+      assert.deepEqual([told.copiesApart, told.copiesUntold], [[{ of: document, copy: approved?.document }], true]);
       // Both cases rest on the one paper.
       assert.deepEqual(new Set(told.reaches.map((at) => at.case)), new Set([one.case, two.case]));
       assert.deepEqual((await prepares(w, orderOn(one.case, paper.document))).told.copiesApart, []);
@@ -238,6 +238,10 @@ export const Cases = casesObject({
       assert.equal(await refused(w, { place: "filing", filing }), "material_under_order");
       // A later order that is itself what the first one named is complied with all the same, without its copy.
       await prepares(w, orderOn(two.case, document));
+
+      // An order that names no document has no such copies.
+      const title = { effect: "seal", parts: [{ part: "field", edition: 1, at: "title" }] } as never;
+      assert.equal((await prepares(w, orderOn(one.case, paper.document, { order: title }))).told.copiesUntold, false);
 
       // The copy is held still once its original is gone, by which alone it could be found.
       const ground = { ground: "unlawful_to_hold" } as const;

@@ -123,14 +123,17 @@ function* documentsUnder(state: State, material: string): Generator<Document> {
   );
   for (const { document } of rows) yield String(document) as Document;
 }
+/** The fingerprint under which a part of an order names a document, `null` where it gives none. */
+function materialOf(part: OrderedPart): string | null {
+  if (part.part === "material") return part.material;
+  const file = part.part === "file" ? readCaseFilePath(part.path) : null;
+  return file !== null && "material" in file && OF_DOCUMENT.has(file.is) ? file.material : null;
+}
 /** The documents that stand now under what a part of an order names, for telling an owner alone: what an order withholds
  *  or refuses, `slice/publication` says. */
 export function* namedBy(state: State, of: Id<"CASE">, part: OrderedPart): Generator<Document> {
-  if (part.part === "material") yield* documentsUnder(state, part.material);
-  if (part.part === "file") {
-    const file = readCaseFilePath(part.path);
-    if (file !== null && "material" in file && OF_DOCUMENT.has(file.is)) yield* documentsUnder(state, file.material);
-  }
+  const material = materialOf(part);
+  if (material !== null) yield* documentsUnder(state, material);
   if (part.part === "entry")
     for (const { document } of state.rows(
       sql`SELECT document FROM ${PLACED} WHERE case_id = ${of} AND entry = ${part.entry} AND document IS NOT NULL`,
@@ -139,8 +142,8 @@ export function* namedBy(state: State, of: Id<"CASE">, part: OrderedPart): Gener
 }
 
 /** Each redacted copy that the caller may see of a document that an order names, and of such a copy in turn, but for those
- *  it names too; and whether some could not be looked for: capture tells the copies of a document only while that is held
- *  and to who may see it. */
+ *  it names too; and that there may be more, wherever it names one: capture says nothing of a copy that the caller may not
+ *  see or that is gone, nor so of the copies made of that one. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:8ghvb1 — Undetermined is a first-class answer
 export async function copiesApart(
@@ -152,15 +155,11 @@ export async function copiesApart(
   if (order.effect === "unseal") return { copiesApart: [], copiesUntold: false };
   const named = new Set(order.parts.flatMap((part) => [...namedBy(state, asked.case as Id<"CASE">, part)]));
   const apart = new Map<string, C.CopyApart>();
-  let copiesUntold = false;
   // A set gives what is added to it while it is walked.
   const originals = new Set(named);
   for (const document of originals) {
     const read = await call(state.given.ops, ctx, redactionsOf, { document });
-    if (!read.ok) {
-      copiesUntold = true;
-      continue;
-    }
+    if (!read.ok) continue;
     for (const { document: of, approved } of read.value.redactions) {
       const copy = approved?.document;
       if (copy === undefined || named.has(copy) || apart.has(copy)) continue;
@@ -170,5 +169,8 @@ export async function copiesApart(
       originals.add(copy);
     }
   }
-  return { copiesApart: [...apart.values()], copiesUntold };
+  return {
+    copiesApart: [...apart.values()],
+    copiesUntold: named.size > 0 || order.parts.some((part) => materialOf(part) !== null),
+  };
 }

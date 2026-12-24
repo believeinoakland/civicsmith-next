@@ -28,14 +28,14 @@ const ofDocument = { bundleColumn: "document" } as const;
 
 // ---- placing ----
 
-/** A placing under way, or stopped (`stopped` is why): then `keeps`, `entry_text` and `signature` are emptied, and an
- *  `upload` still there is to be dropped, and then the file of the digest `leaves`. `keeps` is JSON: what its row in
+/** A placing under way, or stopped (`stopped` is why): then `keeps`, `entry_text`, its digest `sha256` and `signature`
+ *  are emptied, and an `upload` still there is to be dropped, and then the file of the digest `leaves`. `keeps` is JSON: what its row in
  *  `PLACED` will hold, as `Prepared` gives it. Its row goes as its row in `PLACED` is written. */
 export const UNDER_WAY = table(
   "under_way",
   ["placing"],
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, placing TEXT NOT NULL UNIQUE, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, document TEXT, keeps TEXT, asked_sha256 TEXT NOT NULL, entry_text TEXT, sha256 TEXT NOT NULL, signature TEXT, signer TEXT NOT NULL, drafted TEXT, at TEXT NOT NULL, upload TEXT, stopped TEXT, stopped_at TEXT, leaves TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, placing TEXT NOT NULL UNIQUE, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, document TEXT, keeps TEXT, asked_sha256 TEXT NOT NULL, entry_text TEXT, sha256 TEXT, signature TEXT, signer TEXT NOT NULL, drafted TEXT, at TEXT NOT NULL, upload TEXT, stopped TEXT, stopped_at TEXT, leaves TEXT)`,
     sql`CREATE INDEX ${t}_by_filing ON ${t} (filing, n)`,
     sql`CREATE INDEX ${t}_by_case ON ${t} (case_id, n)`,
   ],
@@ -44,7 +44,7 @@ export const UNDER_WAY = table(
 /** Who signed each public entry. `document` is the one whose captured copy the entry states, `named` the fingerprint it
  *  states of that and `carried` the digest of the file it carries; `printed` is what the owner says that the document of
  *  their own disclosure or order prints of a home. `answers`, `refers` and `cause` are JSON: what of `docketOwes` it
- *  answers; the numbers it names, and of an order what that requires, which is still known here once an order withholds
+ *  answers, with, of one that names no conflict, those its signer could not see (`unseen`); the numbers it names, and of an order what that requires, which is still known here once an order withholds
  *  the entry, of an edition's deletion the questions that were its findings, and of one for unlawful material the document
  *  that each such file is of; the digests a deletion gives as
  *  unlawful, which only members are told. It holds no member's words, nor a digest of any that may be expunged (`askedDigest`). */
@@ -103,10 +103,11 @@ export const CONFLICT = table(
   ],
   { exportClass: "never" },
 );
-/** That the owners were told of a cited passage (`passage` is its address in the edition) and a newer copy, empty
- *  where the newer ones can't be looked for; never how it stands there. */
+/** That the owners were told of a cited passage and a newer copy, empty where the newer ones can't be looked for; never
+ *  how it stands there. `passage` is the record's own address of it, by which the pair is one in every edition, or the
+ *  edition's where the record's couldn't be told; `address` is the edition's, by which it is found there. */
 export const CITED_TOLD = table("cited_told", ["case_id", "edition", "passage", "newer"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, passage TEXT NOT NULL, newer TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, passage, newer))`,
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, passage TEXT NOT NULL, newer TEXT NOT NULL, address TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, passage, newer))`,
 ]);
 /** What may still hold something removed: an edition or an entry (`about` is `published`), or a document of the record
  *  (`document`); one row for each removal. `id` is drawn at random, and `removal` is sealed under it, so that neither says

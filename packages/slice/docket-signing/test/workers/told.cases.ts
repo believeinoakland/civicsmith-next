@@ -2,9 +2,10 @@ import assert from "node:assert/strict";
 import { CAPTURE_PACKAGE, cutPaidAddress, expungeDocument } from "@civicsmith/intake-capture";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { askHold, sql, transact } from "@civicsmith/kernel-store";
+import { CASE_FORMAT, orderedWords } from "@civicsmith/slice-case-document";
 import { cite } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, DUES, project, TIPS, value } from "@civicsmith/world";
+import { bytesOf, DAY, DUES, project, TIPS, value } from "@civicsmith/world";
 import { carried, type Paper, placed, published } from "@civicsmith/world/editions";
 import { arrivedAt, bring, capture, capturingOf } from "@civicsmith/world/intake-capture";
 import { threatsOf } from "@civicsmith/world/intake-file-safety";
@@ -16,12 +17,14 @@ import {
   citationsMoved,
   DOCKET_SIGNING_PACKAGE,
   deleteForCause,
+  enterCourtOrder,
+  type OrderAsked,
   publishedLane,
 } from "../../contract.ts";
 import { runIn } from "../../src/state.ts";
 import { UNDER_WAY } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
-import { itemsOf, sent, signs, stateOf } from "./signing.ts";
+import { aCase, files, itemsOf, response, sent, signs, stateOf } from "./signing.ts";
 import { signingOf, world } from "./world.ts";
 
 const PAGE = "https://port.example.org/minutes";
@@ -70,6 +73,16 @@ export const Cases = casesObject({
 
     // The next edition quotes it again, beside another passage: the pair the owners were told of raises no second.
     await published(w, { ...about, papers: [papers[0] as Paper] }, { of: one.case });
+    await w.settle();
+    assert.deepEqual(await told("ann"), []);
+    assert.equal((await w.done("ann", citationsMoved, all(one.case))).items.length, 1);
+    // Nor does an edition that states the document by another fingerprint, as where a copy of it travels.
+    const sealed = {
+      ...(papers[0] as Paper),
+      bytes: bytesOf("a sealed fingerprint"),
+      quoted: "The lease was approved.",
+    };
+    await published(w, { ...about, papers: [sealed] }, { of: one.case });
     await w.settle();
     assert.deepEqual(await told("ann"), []);
     assert.equal((await w.done("ann", citationsMoved, all(one.case))).items.length, 1);
@@ -191,6 +204,36 @@ export const Cases = casesObject({
       await w.pass(8 * DAY);
       assert.deepEqual(await told(), [ofMay, ofJuly, ["not_in_use", false, [june.document, moved.document]]]);
     },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "an item about a case whose title an order withholds says so in the title's place": async (s, env) => {
+    const w = world(s, env, OWNED);
+    const one = await aCase(w);
+    await files(w, response(one.case), one.paper.document);
+    const title = async () => (await itemsOf(w, "ann", "docket-2")).map(({ subject }) => subject.title);
+    assert.deepEqual(await title(), ["The harbor lease"]);
+    const paper = await bring(w, "It is ordered.\n");
+    const orders = async (entry: number, part: object) => {
+      const asked = {
+        place: "court_order",
+        case: one.case,
+        editions: 1,
+        document: paper.document,
+        origin: "The county court",
+        carries: false,
+        printed: null,
+        order: { effect: "seal", parts: [part] },
+        says: "A court ordered it.",
+        drafted: null,
+        filing: null,
+      } as unknown as OrderAsked;
+      await w.done("ann", enterCourtOrder, sent(await signs(w, asked)));
+      assert.deepEqual(await title(), [orderedWords({ case: one.case, entry }, CASE_FORMAT)]);
+    };
+    await orders(1, { part: "field", edition: 1, at: "title" });
+    // Of what withholds something of a whole edition, it is the order that withholds the whole.
+    await orders(2, { part: "edition" });
+  },
 
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
   "a placing that stopped is told to the owners, and to who signed": async (s, env) => {

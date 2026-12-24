@@ -3,7 +3,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import { concludeCandidate, takeUpCandidate } from "@civicsmith/slice-contradiction";
 import { readQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { at, DUES, MINUTE, project, SECOND, TIPS } from "@civicsmith/world";
+import { at, DUES, MINE, MINUTE, project, SECOND, TIPS } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import { passage } from "@civicsmith/world/slice-content";
@@ -74,6 +74,32 @@ export const Cases = casesObject({
     assert.deepEqual((await w.done("cy", docketOwes, all)).items, []);
     assert.equal(await w.refused("cy", docketOwes, { ...all, case: one.case }), "not_an_owner");
   },
+
+  // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
+  "an entry that names no conflict answers those its signer could not see, for every owner, and none that they could":
+    async (s, env) => {
+      const mine = project(["ann"], ["bo"], { hidden: true });
+      const w = world(s, env, { projects: { ...OWNED.projects, [MINE]: mine } });
+      const one = await aCase(w);
+      const { question } = one.about;
+      const against = async (words: string, claim: string, project: string) => {
+        const other = await concluded(w, words, claim, one.paper.document);
+        await draws(w, project as never, other.question, other);
+        await w.pass(SECOND);
+        return conflict(w, claimOf(question), { conclusion: { question: other.question, project } } as never);
+      };
+      await against("Who voted?", "The Board voted in May", DUES);
+      const seen = await against("When did it meet?", "It met and voted in June", MINE);
+      await w.settle();
+      const owed = async (who: string) =>
+        (await w.done(who, docketOwes, all)).items.flatMap((due) =>
+          due.owes === "contradiction" ? [[due.candidate, due.otherLimited]] : [],
+        );
+      assert.equal((await owed("bo")).length, 2);
+      await w.pass(MINUTE);
+      await places(w, disclosure(one.case, { finding: question, candidate: null }), "bo");
+      assert.deepEqual([await owed("bo"), await owed("ann")], [[[seen, true]], [[seen, true]]]);
+    },
 
   // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
   "a lead held irreconcilable is owed from then, to an owner who may not see its other side too, and one entry answers it":
@@ -229,13 +255,14 @@ export const Cases = casesObject({
       conflicting("hidden too", no, null),
       conflicting("on another passage", may, null),
     ];
-    const closings: Parameters<typeof undisclosed>[3][number][] = [];
-    const left = (some: readonly object[]) =>
+    const answered: Parameters<typeof undisclosed>[3][number][] = [];
+    // It was published long after it was signed, when more had been found.
+    const left = (some: readonly object[], signedAt: string = signed) =>
       undisclosed(
-        { edition: { publishedAt: signed }, document } as never,
+        { signed: { signedAt, publishedAt: later }, document } as never,
         { key: "lease", inquiry: "INQ-1" } as never,
         some as never,
-        closings,
+        answered,
         heardBy((candidate) => changes.get(candidate) ?? []),
       ).map(({ candidate }) => String(candidate));
     assert.deepEqual(left(found), ["hidden too", "on another passage"]);
@@ -260,9 +287,13 @@ export const Cases = casesObject({
         ["hidden", "another"],
       ],
     );
-    // An entry that names none answers those alone that stood as it was signed.
-    const answers = { edition: 1, finding: "INQ-1", candidate: null };
-    closings.push({ answers, signedAt: signed });
+    // Of an edition signed on a day alone, one that came on that day may have come after.
+    changes.set("that day", [change("2026-02-01T10:00:00Z" as Instant, true)]);
+    const day = signed.slice(0, 10);
+    assert.deepEqual([left([hidden], day), left([conflicting("that day", no, null)], day)], [[], ["that day"]]);
+    // An entry that names none answers those alone that it is known to be of.
+    const unseen = ["another", "hidden", "on another passage"] as never;
+    answered.push({ edition: 1, finding: "INQ-1", candidate: null, unseen });
     assert.deepEqual(left([another, hidden, ...more, ...found]), ["reopened, hidden", "read late", "hidden too"]);
   },
 });

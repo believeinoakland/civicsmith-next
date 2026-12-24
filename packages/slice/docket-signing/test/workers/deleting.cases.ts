@@ -5,7 +5,7 @@ import { sql } from "@civicsmith/kernel-store";
 import { markPhoto } from "@civicsmith/slice-content";
 import { publishedEdition, readPublishedFile } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, MINE, MINUTE, TIPS, type World } from "@civicsmith/world";
+import { bytesOf, DUES, MINE, MINUTE, TIPS, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { digestOf as fileDigest } from "@civicsmith/world/keys";
@@ -26,6 +26,7 @@ import {
   prepareEntry,
   signingExpungedUnderHold,
 } from "../../contract.ts";
+import { restorable } from "../../src/deleting.ts";
 import { runIn, type State } from "../../src/state.ts";
 import { KEPT } from "../../src/tables.ts";
 import { digestOf } from "../../src/values.ts";
@@ -154,6 +155,52 @@ export const Cases = casesObject({
       assert.deepEqual(documentsOf(theirs), [bad.document, bad.document]);
       for (const { addressed } of theirs) assert.deepEqual(addressed, [{ to: "owners", project: DUES }]);
     },
+
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "what a deletion marks as its cause is told of after it, though nothing else in public leads to it any more": async (
+    s,
+    env,
+  ) => {
+    const w = world(s, env);
+    const one = await aCase(w);
+    const text = "A file nobody may hold.\n";
+    const bad = await bring(w, text);
+    await limit(w, bad.document, [DUES]);
+    const twin = await bring(w, text, {}, "bo");
+    await places(w, { place: "filing", filing: await files(w, response(one.case), twin.document) });
+    const { case: of } = await published(w, { ...one.about, papers: [bad] });
+    // The cause is its text, which the other entry doesn't carry.
+    const cause = digest(bytesOf(`the text of ${bad.document}`));
+    const { told, act } = await tellsAndSigns(w, deletion(of, { edition: 1 }, { unlawful: [cause] }));
+    const at = [{ docket: { case: one.case, entry: 1 }, as: "captured_copy" }];
+    const both = [bad.document, twin.document].sort();
+    assert.deepEqual([told.stays, told.held], [[{ file: digest(bad.bytes), at, cause: true }], both]);
+    await w.done("ann", deleteForCause, act);
+    const mine = await open(w, "ann");
+    assert.deepEqual(publishedOf(mine), [[one.case, { entry: 1 }, "unlawful_still_published"]]);
+    assert.deepEqual(documentsOf(mine), both);
+  },
+
+  // No fixture publishes an edition that gives a document's fingerprint alone, so what it says is given by hand.
+  "a document that an order names is told of as still held only where a file of it went": async () => {
+    const [whole, alone] = ["a", "b"].map((name) => sha256(name)) as [Sha256Hex, Sha256Hex];
+    const materials = [
+      { sha256: whole, document: "INFO-1" },
+      { sha256: alone, document: "INFO-2" },
+    ];
+    const files = [
+      { path: "a", sha256: whole, entry: { is: "original", material: whole } },
+      { path: "b", sha256: sha256("signature"), entry: { is: "material_signature", material: alone } },
+    ];
+    const { whole: back, documents } = restorable(
+      { materials, calculations: [], chain: [], findings: [] } as never,
+      { edition: 1, files } as never,
+      new Set([whole]),
+      [],
+      new Set(["INFO-1", "INFO-2"]),
+    );
+    assert.deepEqual([back.materials, documents], [[], ["INFO-1"]]);
+  },
 
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -330,7 +377,11 @@ export const Cases = casesObject({
     async (s, env) => {
       const w = world(s, env);
       const one = await aCase(w);
+      // Another document holds the same photo.
+      const twin = await bring(w, PHOTO, { name: "photo.png" });
+      await limit(w, twin.document, [DUES]);
       const { document } = await takes(w, PHOTO, "photo.png");
+      const both = [document, twin.document].sort();
       const marks = async (at: number) => {
         const box = [at, at, at + 8, at + 8] as const;
         await w.done("bo", markPhoto, { document, areas: [{ box, shows: "person", reason: null }] });
@@ -370,11 +421,12 @@ export const Cases = casesObject({
       const { told, act } = await tellsAndSigns(w, deletes(copyIn(signed.text)));
       const at = [{ docket: { case: one.case, entry: 2 }, as: "captured_copy" }];
       const other = copyIn(second.text);
-      assert.deepEqual([told.held, told.goes, told.stays], [[document], 1, [{ file: other, at, cause: true }]]);
+      assert.deepEqual([told.held, told.goes, told.stays], [both, 1, [{ file: other, at, cause: true }]]);
       await w.done("ann", deleteForCause, act);
+      await w.settle();
       const mine = await open(w, "ann");
       assert.deepEqual(publishedOf(mine), [[one.case, { entry: 2 }, "unlawful_still_published"]]);
-      assert.deepEqual(documentsOf(mine), [document]);
+      assert.deepEqual(documentsOf(mine), both);
     },
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
@@ -409,7 +461,9 @@ export const Cases = casesObject({
       await w.done("bo", expungeReasons, await expunges());
       const { stands: how } = await shown();
       assert.deepEqual([how.is, how.is === "stopped" && how.why], ["stopped", "document_barred"]);
-      assert.deepEqual(w.keeps(DOCKET_SIGNING_PACKAGE, "SECRET"), []);
+      // Nor does the digest of the text it was to have, which was never public, and would let its words be found.
+      for (const text of ["SECRET", signed.prepared.sha256])
+        assert.deepEqual(w.keeps(DOCKET_SIGNING_PACKAGE, text), []);
 
       await w.done("ann", placeEntry, sent(signed));
       assert.deepEqual((await shown()).printed, printed);

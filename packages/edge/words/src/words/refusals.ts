@@ -3008,8 +3008,8 @@ export const REFUSALS = {
     "Leave the document out. If deleting it was a mistake, an owner can let it in again and say why.",
   ],
   not_refused: [
-    "Nothing keeps this document out for having been deleted as unlawful to hold.",
-    "There is nothing to let in. Prepare what you want to publish with it.",
+    "Nothing deleted as unlawful to hold keeps this document out of a docket entry.",
+    "Prepare the entry. If a case was refused for something it carries of this document, let that file in by the deletion named there.",
   ],
   file_withheld: ["A court order withholds this file.", "The docket says which."],
   file_deleted: ["This file was published and has since been deleted.", "The docket says why."],

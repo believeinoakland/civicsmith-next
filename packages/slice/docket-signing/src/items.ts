@@ -10,6 +10,7 @@ import {
 } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
+import { CASE_FORMAT, orderedWords } from "@civicsmith/slice-case-document";
 import {
   declineFiling,
   type FilingKind,
@@ -18,6 +19,7 @@ import {
   type PositionMalformed,
   weigh,
 } from "@civicsmith/slice-docket";
+import type { Withholding } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { citationsTold } from "./citations.ts";
 import {
@@ -30,7 +32,7 @@ import {
 } from "./declare.ts";
 import { type Due, duePaged } from "./owed.ts";
 import { isSettled } from "./prepare.ts";
-import { type CaseHeld, caseOf, shownFacts } from "./record.ts";
+import { type CaseHeld, caseOf, editionAt, isOfWhole, isWithholding, shownFacts } from "./record.ts";
 import { isSession, orderAfter, owns, positionAt, type State, sees } from "./state.ts";
 import { type StillOpen, stillOpen } from "./still.ts";
 import { PLACED, UNDER_WAY } from "./tables.ts";
@@ -144,10 +146,18 @@ const byId = <T>(all: readonly T[], idOf: (one: T) => string, from: number) =>
     .filter(([n]) => n > from)
     .sort(([a], [b]) => a - b);
 
-/** A published case as an item names it: its title as it is shown now. */
+/** A published case as an item names it: its title as it is shown now, in whose place the format's own words stand where
+ *  an order withholds it, as in public; `null` where the newest edition is deleted, since then no title is held. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 function subjectOf(state: State, of: CaseHeld): Item["subject"] {
-  const facts = shownFacts(state, { case: of.case, edition: of.newest.edition });
-  return { kind: "case", id: of.case, title: isObject(facts) ? titled(facts.title) : null };
+  const ref = { case: of.case, edition: of.newest.edition };
+  const { shown } = editionAt(state, ref).document;
+  const facts = shownFacts(state, ref);
+  const title = isObject(facts) ? facts.title : null;
+  const by = shown === "withheld" ? of.newest.standing.withheld.find(isOfWhole)?.by : null;
+  const order = isWithholding(title) ? (title as Withholding).by : by;
+  if (order === undefined) throw new TypeError(`docket signing: no order withholds ${of.case}`);
+  return { kind: "case", id: of.case, title: order === null ? titled(title) : orderedWords(order, CASE_FORMAT) };
 }
 const heldCase = (state: State, id: string): CaseHeld => {
   const of = caseOf(state, id);
@@ -360,7 +370,7 @@ const citations = numbered("cited", async function* (state, ctx, from) {
         ...toOwners(one.project),
         kind: PUBLISHED_CITATION,
         // Without the edition, so that a later one that quotes the same is no second notice.
-        key: digestOf([one.case, one.address, one.newer ?? ""]),
+        key: digestOf([one.case, one.told, one.newer ?? ""]),
         subject: subjectOf(state, heldCase(state, one.case)),
         summary: {
           code: grade === "C" ? "changed" : grade === "not_found" ? "not_found" : "undetermined",

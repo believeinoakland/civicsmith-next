@@ -34,7 +34,7 @@ import {
 import type * as C from "../contract.ts";
 import { deletionSays } from "./ground.ts";
 import { copiesApart, orderSays } from "./order.ts";
-import { answerable } from "./owed.ts";
+import { type Answerable, answerable } from "./owed.ts";
 import {
   type CaseHeld,
   caseOf,
@@ -352,14 +352,15 @@ function judged(state: State, ctx: CallContext, asked: C.EntryAsked): Outcome<Ju
   return refused === null ? accept({ of, filing }) : refuse(refused);
 }
 /** What had to be waited for. */
-type Waited = { readonly otherLimited: boolean; readonly its: Weighed | null };
+type Waited = Answerable & { readonly its: Weighed | null };
 async function waited(state: State, ctx: CallContext, asked: C.EntryAsked): Promise<Outcome<Waited, Refused>> {
   const on = judged(state, ctx, asked);
   if (!on.ok) return on;
   const { of } = on.value;
   const its = await weighed(state, ctx, asked);
   if (!its.ok) return its;
-  if (asked.place !== "disclosure" || asked.answers === null) return accept({ otherLimited: false, its: its.value });
+  if (asked.place !== "disclosure" || asked.answers === null)
+    return accept({ otherLimited: false, unseen: null, its: its.value });
   if (!of.editions.some(({ edition }) => edition === asked.edition)) return refuse("edition_unknown");
   const answered = await answerable(state, ctx, { case: of.case, edition: asked.edition }, asked.answers);
   return answered.ok ? accept({ ...answered.value, its: its.value }) : answered;
@@ -371,7 +372,7 @@ function made(
   ctx: CallContext,
   asked: C.EntryAsked,
   dayFor: (of: Id<"CASE">) => EntryDay,
-  { its, otherLimited }: Waited,
+  { its, otherLimited, unseen }: Waited,
 ): Outcome<Prepared, Refused | WeighAgain> {
   const on = judged(state, ctx, asked);
   if (!on.ok) return on;
@@ -426,7 +427,7 @@ function made(
     carried: fileCarried(captured),
     printed: asked.place === "filing" || printed?.is === "to_cover" ? null : printed,
     drafted: says.drafted ?? null,
-    answers: says.answers ?? null,
+    answers: unseen === null ? (says.answers ?? null) : { ...says.answers, unseen },
     refers: { edition, ...says.refers },
     cause,
   });
