@@ -9,10 +9,12 @@ import {
   grade,
   identifier,
   layout,
+  link,
   type Phrase,
   paragraph,
   press,
   said,
+  screenAddress,
   thing,
   together,
   undetermined,
@@ -27,11 +29,16 @@ export const AT = {
 
 /** The addresses of `ui/intake`'s screens that a document leads to (its contract states them). */
 export const INTAKE = {
-  file: ["app", "file", ":subject"],
+  file: ["app", "file", ":subject", ":within"],
   archive: ["app", "archive", ":subject"],
   held: ["app", "held", ":subject"],
   watched: ["app", "watched"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
+
+/** The way to another file held with a document, by its digest: a part of a page, or a redacted copy not yet approved.
+ *  Its page shows it as far as it may be seen. */
+export const fileWith = (document: string, digest: string, words: Phrase): View =>
+  link(screenAddress(INTAKE.file, { subject: document, within: digest }), said(words));
 
 /** Whether an id that an address carries is a project's (`PROJ` of `kernel/authority`). */
 export const isProject = (id: string): boolean => id.startsWith("PROJ-");

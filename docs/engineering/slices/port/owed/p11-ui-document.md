@@ -19,7 +19,6 @@
 - `intake/capture`: an op that answers the origins declared of a document, and one of `kernel/provenance` that answers who is determined to have issued it. Until then the acts are offered and what was said before is not listed.
 - `kernel/instance`: the systems the team's profiles know, to choose from. Until then the system a document came from is typed, and one not known is refused (`system_unknown`).
 - `intake/sources`: a list of the sources the caller sees. Until then a source already held is named by the address of its page.
-- `app/plane`: a kind of file for a redacted copy not yet approved. `approve_redaction` rests on the member having looked at it, and no address gives it, so the screen shows all the redactor told of the copy, says that it can't show the copy itself, and approves it only for whoever may see the original (`as_original`). It is then read on its own page, before anybody vouches for it or opens it to the team. Once there is an address, the choice to open it to the whole team at once can come back.
 - `substrate/time`: the stages a document is placed in, asked by the document. Until then "Steps it is threaded to", and threading it to one, are not on Document.
 - `slice/assistant`: the type of the cost in `transcription_cost` (`quote`), and "Help me write this" on Two documents in tension. Until then the screen says how many pages leave the team and not what that costs.
 - `ui/subjects`: "Say this is a person we follow" (`claim_identity`, which takes two persons), "Explore connections", and the kinds `entity` and `theme`, which Document names and nothing opens yet.
@@ -33,6 +32,7 @@
 - Taking back one's own attestation (`withdraw_attestation`). Moving a citation that stands in a version a member wrote is the question's page's.
 - Taking up a proposed reading edited, or in one's own words (`edited`, `own_words` of `accept_reading`). A proposal can be taken up as it is, with all of it shown, or declined.
 - The full list where a document names more than 500 subjects.
+- Opening a redacted copy to the whole team as it is approved (`copyTo`, `team`). It is approved for whoever may see the original, and opened to more on its own page.
 
 ## Where the screens differ from their drawings
 

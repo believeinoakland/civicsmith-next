@@ -2236,17 +2236,18 @@ export const SCREEN_WORDS = {
   "screen.document.contradicts-why-needed": { en: "Say how they disagree first." },
   "screen.document.copy-approved": { en: "{member} approved this copy. It is a document of its own:" },
   "screen.document.copy-left-out": { en: "The copy also leaves out:" },
-  "screen.document.copy-made-by": { en: "{member} asked for this copy on" },
-  "screen.document.copy-not-seen": {
-    en: "This page can't show you the copy. If you approve it, it gets a page of its own, and only whoever may see the original can open it. Read it there and check that everything is covered, before anybody vouches for it or opens it to more people.",
+  "screen.document.copy-look": { en: "Look at the copy" },
+  "screen.document.copy-look-first": {
+    en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own, and only whoever may see the original can open it. It can be opened to more people there.",
     protected: true,
   },
+  "screen.document.copy-made-by": { en: "{member} asked for this copy on" },
   "screen.document.copy-refused": { en: "The last copy you asked for could not be made. You asked on" },
   "screen.document.copy-unread": { en: "Parts of the copy that could not be read again to check them: {count}" },
   "screen.document.copy-unsought": {
     en: "These are covered where you marked them. The rest of the copy was not searched for them, because they are too short or stand in a picture:",
   },
-  "screen.document.copy-waits": { en: "The copy is still being checked. You can approve it once it can be looked at." },
+  "screen.document.copy-waits": { en: "This copy can't be approved now:" },
   "screen.document.corroborate": { en: "Compare it with a copy that was published" },
   "screen.document.corroborate-says": {
     en: "If the same document was also published, you can say that the two match. That supports where it came from. It does not show when either existed.",
@@ -2522,6 +2523,7 @@ export const SCREEN_WORDS = {
   "screen.document.part-file": { en: "File it by itself" },
   "screen.document.part-file-means": { en: "Opens a form that makes this part a document of its own." },
   "screen.document.part-is": { en: "What it is" },
+  "screen.document.part-look": { en: "Look at this part" },
   "screen.document.part-needed": { en: "Say what it is and how much rests on it first." },
   "screen.document.part-rests": { en: "How much rests on it" },
   "screen.document.part-reused": { en: "taken from an earlier capture of the page" },

@@ -255,6 +255,39 @@ test("a name chosen stays that name once another has left the list", () => {
   assert.equal(valueIn(name("First"), name("Second")), valueIn(name("Second")));
 });
 
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+test("a redacted copy can be looked at before it is approved, and one out of use can't be approved", () => {
+  const made = (heldFrom: string | null) =>
+    drawn(document, {
+      readings: {
+        document: holding(),
+        redactions: yes({
+          candidates: [],
+          redactions: [
+            {
+              redaction: "R1",
+              document: "INFO-1",
+              removals: [],
+              made: "here",
+              told: null,
+              copy: "c0b7",
+              bytes: 1,
+              heldFrom,
+              by: "ana",
+              at: AT,
+              approved: null,
+            },
+          ],
+          refused: null,
+        }),
+      },
+    });
+  const [usable, held] = [made(null), made("scan_hold")];
+  assert.ok(usable.text.includes("/app/file/INFO-1/c0b7") && usable.acts.includes("approve_redaction"));
+  assert.ok(held.text.includes("/app/file/INFO-1/c0b7") && !held.acts.includes("approve_redaction"));
+  assert.ok(held.keys.includes(codeWord("file-safety", "scan_hold")));
+});
+
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 test("an area marked on a photo is never dropped for a tick that there is nothing to cover", () => {
   const given = (edge: string) => ({

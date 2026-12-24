@@ -39,7 +39,18 @@ import {
 import { quoteOf } from "./citing.ts";
 import { WHOLE_DOCUMENT } from "./mending.ts";
 import { OPS } from "./ops.ts";
-import { documentAt, isProject, line, type Placed, placeOf, sentences, sizeOf, space } from "./parts.ts";
+import {
+  documentAt,
+  fileWith,
+  heldWhy,
+  isProject,
+  line,
+  type Placed,
+  placeOf,
+  sentences,
+  sizeOf,
+  space,
+} from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
 import type { Cover, DocumentView, Memory, Reads } from "./seen.ts";
 
@@ -458,13 +469,13 @@ function toldOfCopy({ told, removals }: Redaction): View | null {
   );
 }
 
-/** A copy that was made: what it covers, what of it may still be read, and approving it.
+/** A copy that was made: what it covers, what of it may still be read, the way to look at it, and approving it.
  *
- *  Nothing gives the bytes of a copy before it is approved, and this says so at the act. So it is approved here only for
- *  whoever may see the original, who learn nothing by it. It then has a page of its own, where it is read before
- *  anybody vouches for it or opens it to more. */
+ *  Until it is approved it is a file held with the original, looked at on that file's page by whoever sees the original.
+ *  It is approved here for the same people alone; it is opened to more on the page it then has. */
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 function copyMade(one: Redaction): View {
-  const { redaction, approved, heldFrom, removals, by, at } = one;
+  const { redaction, document, copy, approved, heldFrom, removals, by, at } = one;
   return layout(
     "box",
     paragraph(said({ key: "screen.document.copy-made-by", values: { member: by } }), space, moment(at)),
@@ -477,16 +488,19 @@ function copyMade(one: Redaction): View {
           space,
           documentAt(approved.document),
         )
-      : heldFrom !== null
-        ? layout("note", said("screen.document.copy-waits"))
-        : together(
-            layout("note", said("screen.document.copy-not-seen")),
-            act(OPS.approveRedaction, {
-              key: redaction,
-              reason: "asked",
-              args: ({ reason }) => ({ redaction, copyTo: "as_original" as const, reason }),
-            }),
-          ),
+      : together(
+          layout("links", fileWith(document, copy, "screen.document.copy-look")),
+          heldFrom !== null
+            ? layout("note", said("screen.document.copy-waits"), space, heldWhy(heldFrom))
+            : together(
+                layout("note", said("screen.document.copy-look-first")),
+                act(OPS.approveRedaction, {
+                  key: redaction,
+                  reason: "asked",
+                  args: ({ reason }) => ({ redaction, copyTo: "as_original" as const, reason }),
+                }),
+              ),
+        ),
   );
 }
 

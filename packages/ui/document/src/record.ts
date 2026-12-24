@@ -34,7 +34,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { documentAt, heldWhy, INTAKE, sizeOf, space, turning } from "./parts.ts";
+import { documentAt, fileWith, heldWhy, INTAKE, sizeOf, space, turning } from "./parts.ts";
 import { type DocumentView, type Reads, turnedIn, turner } from "./seen.ts";
 import { ownAccount } from "./signing.ts";
 import { shortened } from "./standing.ts";
@@ -273,7 +273,11 @@ function partRow(
     ],
     ...(document !== null
       ? { end: documentAt(document) }
-      : held !== null && heldFrom === null && { says: onItsOwn(view, held.capture, at) }),
+      : held !== null &&
+        view.address.subject !== null && {
+          end: fileWith(view.address.subject, held.capture, "screen.document.part-look"),
+          ...(heldFrom === null && { says: onItsOwn(view, held.capture, at) }),
+        }),
   });
 }
 
