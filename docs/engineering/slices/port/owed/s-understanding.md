@@ -19,8 +19,10 @@
 - `intake/file-safety`, `intake/capture`, by `slice/inquiry`: since when a document has been out of use. Inquiry gives the same move for two holds with a release between them, where nobody read the leg meanwhile; the record's flag tells the second here, unless the question has none.
 - `substrate/money`, `organisations`, `analysis`: when each result was found, and what one check found by the check. Until then an item says that the date isn't known, and a page of what was noticed reads up to 10,000 results of each.
 - `substrate/norms`, `obligations`: a feed of what was superseded, revised or withdrawn. Until then a member is told within a day; who reads the finding's page is told at once.
+- `slice/inquiry`: three comments (`Subject`, `personTied` and the note above it) still say that the assistant gathers about a person only where a member tied them to the question, which `h4q6j7` and `02pqdd` no longer say (harvest map §6 item 461). Their titles are rewritten here; what `personTied` is for is its owner's to judge.
 - The screens: that a member's own aspirations are read by every member, before they write one; that a project made discoverable shows the hypotheses held in it; that why words are expunged is asked and not kept; beside "nothing moved", what `slice/inquiry` says of newer copies; and, before a first note, what a court can reach, where the team chose so.
 
 ## Owes
 
+- No case brings in another team's edition, so the causes read through `slice/import` (`later_edition` on one, `flagged`, `acceptance_ended`) are tested by types alone. The case the contract's report owed is among them: a flag on an edition that only a hidden project's question cites, read from outside.
 - `reevaluations` works out every finding at each asking, which will be slow with many hundreds. The items don't.

@@ -293,8 +293,8 @@ export const personsNamedIn = async (
   subjects: readonly C.SubjectAsked[],
 ) => personsIn(InquiryState.of(inquiries), ctx, text, subjects);
 
-// canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
-// canon:02pqdd — The system gathers about a person only once a member has tied that person to the question, and only up to a fixed amount per run
+// canon:h4q6j7 — The member's question bounds what the assistant looks into, for a person as for any other party
+// canon:02pqdd — The system gathers about a person only within a member's question, as about any other party
 export function personTied(inquiries: C.Inquiries, ctx: CallContext, id: Id<string>, person: EntityId): boolean {
   const question = readQuestion(InquiryState.of(inquiries), ctx, id);
   // One the machine tied as it surfaced the question names no member.

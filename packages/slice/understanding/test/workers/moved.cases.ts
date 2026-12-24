@@ -1,7 +1,7 @@
 // What a finding rests on has moved: the causes worked out at each reading, a member's record that they looked, and who
 // is told.
 import assert from "node:assert/strict";
-import { flagCandidate, reopenCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction";
+import { flagCandidate, readCandidate, reopenCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction";
 import { flagOf, readQuestion, reopenQuestion, setQuestionAside, withdrawLeg } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -223,6 +223,38 @@ export const Cases = casesObject({
       await w.pass(1000);
       await w.done("bo", sayOneIsWrong, wrong);
       assert.deepEqual(await w.causes(hit.question), ["found_wrong"]);
+    },
+
+  // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
+  // canon:m3nb22 — A count is a disclosure
+  "a side found wrong against a record the reader may not see is told to those of a project resting on it, and to nobody else":
+    async (state, env) => {
+      const w = await world(state, env);
+      const one = await finding(w, "What did the pier cost?", "It cost 40,000 dollars.\n");
+      await w.draw(TIPS, one.question);
+      const document = await w.read("They paid 90,000 dollars.\n");
+      const hidden = await w.open("What was truly paid?", { project: MINE });
+      await w.cited(hidden, { document, place: null });
+      await w.version(hidden, "first", "They paid 90,000 dollars.");
+      await w.settle();
+      const before = await w.looked(one.question, "dee");
+      const claim = (question: string) => ({ claim: { question, version: "first" } });
+      const asked = { a: claim(one.question), b: claim(hidden), reason: "They cannot both be so." };
+      const { candidate } = await w.done("ann", flagCandidate, asked);
+      const { a } = await w.done("ann", readCandidate, { candidate });
+      const wrong = JSON.stringify(a).includes(one.question) ? "a" : "b";
+      await w.done("ann", sayOneIsWrong, { candidate, wrong, reason: "The ledger leaves a line out." });
+      const { causes } = await w.looked(one.question, "bo");
+      assert.deepEqual(
+        causes.map((cause) => [cause.why, "project" in cause && cause.project, "candidate" in cause]),
+        [["found_wrong_unseen", TIPS, false]],
+      );
+      assert.ok(!JSON.stringify(causes).includes(candidate));
+      for (const who of ["dee", "helper"] as const) assert.deepEqual(await w.looked(one.question, who), before, who);
+      await w.close(one.question, [String(causes[0]?.cause)], "bo");
+      assert.deepEqual(await w.causes(one.question, "bo"), []);
+      assert.deepEqual(await w.looked(one.question, "dee"), before);
+      assert.deepEqual(await w.causes(one.question), ["found_wrong"], "ann sees both sides, and has not looked");
     },
 
   // canon:csg1xb — Noticed item, To-do and Status item

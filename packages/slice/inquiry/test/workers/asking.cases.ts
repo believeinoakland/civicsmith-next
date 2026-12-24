@@ -359,7 +359,7 @@ export const Cases = casesObject({
       [["words", "state"], ["state"]],
     );
   },
-  // canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
+  // canon:h4q6j7 — The member's question bounds what the assistant looks into, for a person as for any other party
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
   "a surfaced question set aside is still asked by nobody, and reopening it asks it, its subjects with it, which warns of whom it names":
     async (state, env) => {

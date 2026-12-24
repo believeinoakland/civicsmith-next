@@ -485,7 +485,7 @@ type ActRefused = ArgumentsMalformed | NotASession | CapabilityMissing | Questio
  *  assistant gathers about a person only where a member has tied that person to the question. A document the call may
  *  not see is left out wherever a question's subjects are answered. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
-// canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
+// canon:h4q6j7 — The member's question bounds what the assistant looks into, for a person as for any other party
 // canon:2sj13a — A leg is an edge with a connection grade; a document leg also carries its document's capture grade
 // canon:npv4r3 — A member draws the legs for a conclusion
 export type Subject = { readonly entity: EntityId } | { readonly document: Id<string> };
@@ -684,7 +684,7 @@ export type ConclusionStands = "conclusion_stands";
  *  name, and does both, keeping who tied each and when. What its legs earn is read by them from then on, in every
  *  version too, so what stands on the question is told; no published edition changes. Rung: reversible. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-// canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
+// canon:h4q6j7 — The member's question bounds what the assistant looks into, for a person as for any other party
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 export const tieSubjects: Op<
   {
@@ -2712,8 +2712,8 @@ export const personsNamedIn: (
 
 /** Takes the handle, the call's context, a question and a person, and returns whether a member has tied that person to
  *  it, `false` for a question the call may not see. The assistant gathers about a person only where this is `true`. */
-// canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
-// canon:02pqdd — The system gathers about a person only once a member has tied that person to the question, and only up to a fixed amount per run
+// canon:h4q6j7 — The member's question bounds what the assistant looks into, for a person as for any other party
+// canon:02pqdd — The system gathers about a person only within a member's question, as about any other party
 export const personTied: (inquiries: Inquiries, ctx: CallContext, question: Id<string>, person: EntityId) => boolean =
   personTiedImpl;
 

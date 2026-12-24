@@ -625,7 +625,7 @@ export const rewordRun = (
     return accept({ question: question.id, seen: seenAs(state, made.value) });
   });
 
-// canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
+// canon:h4q6j7 — The member's question bounds what the assistant looks into, for a person as for any other party
 export const tieRun = (
   state: InquiryState,
   ctx: CallContext,
