@@ -966,7 +966,8 @@ export type Cause = {
     }
   /** The question it rests on reads weaker on an axis than when the leg was cited, and a member has acted on that
    *  question since: changed its basis, concluded it again, or recorded a re-evaluation of it. Until one has, what moved
-   *  beneath that question is its own to look at first. */
+   *  beneath that question is its own to look at first. A letter that can no longer be told reads weaker than one that
+   *  could. */
   // canon:zj8j2j — The obligation is derived on read from facts about the target
   // canon:byg757 — A cascade goes one hop
   | {
@@ -997,7 +998,9 @@ export type Cause = {
   | { readonly why: "found_wrong"; readonly candidate: CandidateId; readonly by: Actor; readonly reason: string | null }
   | { readonly why: "found_wrong_unseen"; readonly project: Id<string> }
   /** The finding is published, and its strength on an axis now reads weaker than the edition froze it. Both are
-   *  named, and neither is altered. */
+   *  named, and neither is altered. What is read is the accepted account that states the claim the edition published, as
+   *  the team reads it: how the edition credited each account isn't told, so that one that lost strength only as the
+   *  public reads it is not here. */
   // canon:pjbq25 — A published finding that now reads weaker than its edition carries that as a cause
   | {
       readonly why: "weakened";
@@ -1054,7 +1057,8 @@ export type Reevaluation = {
 
 /** Takes a question that was not divided, and answers what of it is to be looked at again, worked out now from what
  *  each of its legs names, one step down and no further; and the causes closed, newest first, at most 200. It covers
- *  the live basis and every accepted version. It changes nothing. */
+ *  the live basis and every accepted version. A re-evaluation that closed anything the call may not be told of is left
+ *  out whole, since its note may speak of it. It changes nothing. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:d2jny2 — Re-evaluate findings when what they rest on changes
@@ -1535,7 +1539,8 @@ export type NoticedDecision = {
 /** A finding nobody asked for, as a proposal and never an assertion: its key; where it comes from, and which check
  *  at which version, or, for something overdue, which obligation, by its id, with no version, each overdue
  *  occurrence of it being an instance; the project the check ran for, or `null`; what it found alike, at most 200,
- *  the newest first, and whether there is more; how it was derived, and out of what it counts; the share of false
+ *  the newest first, and whether there is more; how it was derived, for something overdue the days it was counted
+ *  between and by what rule, and out of what it counts; the share of false
  *  alarms its check was measured at, `null` for one that is a plain derivation; its grade, `null` for a signal,
  *  which carries none; the level it looked at; and the last decision of the project asked for, or `null`. */
 // canon:a3vyxk — A finding nobody asked for is first-class, and arrives as a proposal with its grade and basis
@@ -1866,7 +1871,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes the acts whose words are to go, and proposals, open or decided on, the ground and why; and removes those
  *  words for good wherever they show, leaving that the act was done, by whom and when, and a tombstone. A proposal
  *  loses with its words the reason it was set aside with, and one still open closes: nobody takes it up or sets it
- *  aside. A hypothesis, an aspiration or a goal whose present words went has none until it is revised. While any
+ *  aside. The same words go too from every other text on the same thing, and from the proposal a hypothesis was taken
+ *  from, or the hypotheses taken from a proposal. The reason is asked and not kept: no read could show it, nor any act
+ *  remove it. A hypothesis, an aspiration or a goal whose present words went has none until it is revised. While any
  *  litigation hold stands the confidential ground waits, and the other three go on. A private note is no part of
  *  this: its author deletes it. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds

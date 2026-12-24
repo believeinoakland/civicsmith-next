@@ -13,6 +13,7 @@ import {
   liveCalibration,
   READING_WORK,
   registerPurposeWords,
+  registerWorkOrder as registerReadingOrder,
   registerRegisterFiles,
   startAcquisition,
   textReader,
@@ -140,6 +141,7 @@ import {
   biasSetText,
   POLICY_STATEMENTS_WORK,
   registerTeamDescription,
+  registerWorkOrder as registerWeighingOrder,
   startBias,
 } from "@civicsmith/slice-bias";
 import {
@@ -188,6 +190,7 @@ import {
   followsResting,
   interestTurns,
   marksReader,
+  registerFollowOrder,
   registerInterestSource,
   registerStandingQuestions,
   startFollowing,
@@ -209,6 +212,7 @@ import {
   restingReader as inquiryResting,
   purposeWordsReader,
   questionCheck,
+  registerWorkOrder as registerQuestionOrder,
   startInquiry,
   VERSION_WORK,
 } from "@civicsmith/slice-inquiry";
@@ -222,6 +226,7 @@ import {
   OPERATIONS_TEAM_TEXTS,
   standingBehind as operationsBehind,
   watchedReader as operationsWatched,
+  registerWorkOrder as registerActOrder,
   registerProjectStanding,
   registerRestingSources,
   STANDING_WORK,
@@ -264,6 +269,7 @@ import {
 } from "@civicsmith/slice-restore";
 import { STANDING_ITEMS, STANDING_PACKAGE, standingWatches, startStanding } from "@civicsmith/slice-standing";
 import {
+  registerStepOrder,
   STEP_WORK,
   STEPS_ITEMS,
   STEPS_PACKAGE,
@@ -271,6 +277,15 @@ import {
   restingReader as stepsResting,
   stepTimeline,
 } from "@civicsmith/slice-steps";
+import {
+  HYPOTHESIS_WORK,
+  isHypothesis,
+  startUnderstanding,
+  UNDERSTANDING_ITEMS,
+  UNDERSTANDING_PACKAGE,
+  restingReader as understandingResting,
+  workServes,
+} from "@civicsmith/slice-understanding";
 import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
 import {
   ANALYSIS_PACKAGE,
@@ -383,7 +398,7 @@ import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse"
 import type { Installed, Release } from "../contract.ts";
 import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
-import { isHypothesis, PACKAGES, PLANE_PACKAGE, READINGS, RESTING, rebuildsOf } from "./own.ts";
+import { PACKAGES, PLANE_PACKAGE, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
 import { Strangers } from "./strangers.ts";
 
@@ -969,6 +984,32 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       },
     }),
   );
+  const understanding = kept(
+    startUnderstanding({
+      ...holds(UNDERSTANDING_PACKAGE),
+      ...common,
+      record: recordOf(UNDERSTANDING_PACKAGE),
+      work: workOf(UNDERSTANDING_PACKAGE, [HYPOTHESIS_WORK]),
+      items: itemsOf(UNDERSTANDING_PACKAGE, UNDERSTANDING_ITEMS),
+      dimension: dimensionOf(UNDERSTANDING_PACKAGE),
+      opener: kept(bindQuestionOpener(inquiries, UNDERSTANDING_PACKAGE.name)),
+      inquiries,
+      contradictions,
+      steps,
+      publication,
+      docket,
+      importing,
+      contents,
+      capturing,
+      entities,
+      time,
+      money,
+      norms,
+      obligations,
+      organisations,
+      analysis,
+    }),
+  );
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -995,8 +1036,8 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       capturing,
       away: awayCredentials(credentials.root),
       questions: questionCheck(inquiries),
-      // What work serves is told by the package that keeps objectives and aspirations.
-      serves: () => null,
+      // What work serves is told by the package that keeps aspirations, which is started after this one.
+      serves: (over, project) => workServes(understanding, over, project),
     }),
   );
   const drafts = kept(
@@ -1094,9 +1135,29 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     [CONTRADICTION_PACKAGE.name]: contradictionResting(contradictions),
     [IMPORT_PACKAGE.name]: importsResting(importing),
     [DOCKET_PACKAGE.name]: docketResting(docket),
+    [UNDERSTANDING_PACKAGE.name]: understandingResting(understanding),
     [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
   };
   for (const { name } of RESTING) kept(registerRestingReader(capturing, name, resting[name] as RestingReader));
+
+  // What work serves, told by the package that keeps aspirations to each that orders any: over what it is over, and, for
+  // an act or a follow, over that itself, the stronger answer standing.
+  // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  const serves = (over: Id<string>, project: Id<string> | null) => workServes(understanding, over, project);
+  const servesEither = (own: Id<string>, over: Id<string> | null, project: Id<string> | null) => {
+    const said = [serves(own, project), over === null ? null : serves(over, project)];
+    return said.includes("objective_gap") ? "objective_gap" : said.includes("aspiration") ? "aspiration" : null;
+  };
+  kept(registerReadingOrder(acquiring, (document) => serves(document, null)));
+  kept(registerQuestionOrder(inquiries, (question) => serves(question, null)));
+  kept(registerStepOrder(steps, (question) => serves(question, null)));
+  kept(registerWeighingOrder(bias, serves));
+  kept(registerActOrder(operating, ({ act, over, project }) => servesEither(act as Id<string>, over, project)));
+  kept(
+    registerFollowOrder(following, ({ followed, over, project }) =>
+      servesEither(followed as Id<string>, over, project),
+    ),
+  );
 
   kept(registerPurposeWords(acquiring, purposeWordsReader(inquiries)));
   kept(registerCited(contents, citedReader(inquiries)));

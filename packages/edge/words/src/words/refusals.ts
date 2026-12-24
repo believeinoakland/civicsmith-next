@@ -36,6 +36,7 @@ import type * as Registers from "@civicsmith/slice-registers";
 import type * as Restore from "@civicsmith/slice-restore";
 import type * as Standing from "@civicsmith/slice-standing";
 import type * as Steps from "@civicsmith/slice-steps";
+import type * as Understanding from "@civicsmith/slice-understanding";
 import type * as WebSearch from "@civicsmith/slice-web-search";
 import type * as Analysis from "@civicsmith/substrate-analysis";
 import type * as Contracts from "@civicsmith/substrate-contracts";
@@ -85,6 +86,7 @@ type OfOps =
   | RefusedBy<typeof Restore>
   | RefusedBy<typeof Standing>
   | RefusedBy<typeof Steps>
+  | RefusedBy<typeof Understanding>
   | RefusedBy<typeof WebSearch>
   | RefusedBy<typeof Analysis>
   | RefusedBy<typeof Contracts>
@@ -2967,6 +2969,65 @@ export const REFUSALS = {
   file_withheld: ["A court order withholds this file.", "The docket says which."],
   file_deleted: ["This file was published and has since been deleted.", "The docket says why."],
   file_lost: ["This file was published, and can't be found any more.", "Tell the team that published it."],
+
+  // slice/understanding
+  about_over: ["A hypothesis can be about 50 things at most.", "Name fewer. You can hold another for the rest."],
+  aim_unknown: ["One of the entries or flows named here is not held.", "Choose them again from the list."],
+  aims_over: ["An aspiration can name 50 entries and 50 flows at most.", "Name fewer."],
+  aspiration_retired: [
+    "This aspiration was retired, which is final.",
+    "Declare a new one if your team still means it.",
+  ],
+  aspiration_unknown: ["There is no such aspiration that you can see.", "Go back to the list of aspirations."],
+  cause_unknown: [
+    "Something named here no longer waits to be looked at: a member closed it, it changed again, or you can't see it.",
+    "Reload the page to see what still waits.",
+  ],
+  departure_unchanged: ["The project stands to this aspiration that way already.", "There is nothing more to do."],
+  ends_missing: [
+    "A hypothesis of this kind joins two different things, and two were not named.",
+    "Name both, or choose another kind.",
+  ],
+  for_another_project: ["This was noticed for another project, which decides on it.", "Open it in that project."],
+  goal_closed: ["This goal was closed, which is final.", "Declare a new one to go on with it."],
+  goal_unknown: ["There is no such goal.", "Go back to the list of goals."],
+  hypothesis_unknown: [
+    "There is no such hypothesis that you can see.",
+    "Go back to the question to see its hypotheses.",
+  ],
+  hypothesis_withdrawn: ["This hypothesis was withdrawn.", "Hold a new one if you still think so."],
+  link_unchanged: ["The project's objective stands to this goal that way already.", "There is nothing more to do."],
+  made_unknown: ["There is no such thing that you can see.", "Choose what you made from your note."],
+  moved: ["This has changed since you read it.", "Reload the page, then make your change again."],
+  no_contact: ["These two aspirations don't meet, or no longer do.", "Go back to the list of aspirations that meet."],
+  not_the_holder: [
+    "Only the member who holds this hypothesis can change it.",
+    "Hold one of your own if you think otherwise.",
+  ],
+  not_the_teams: ["This aspiration is not your team's, so your project doesn't hold it.", "Choose one of your team's."],
+  not_your_aspiration: ["This is another member's own aspiration.", "Only that member can change it or add to it."],
+  note_unknown: ["You keep no such note.", "Go back to your notes."],
+  noticed_unknown: [
+    "Nothing like that is noticed now that you can see.",
+    "Go back to the list. What was decided on it is still kept.",
+  ],
+  noticed_unread: ["What was noticed can't be read right now.", "Try again later."],
+  outside_a_run: [
+    "The assistant can raise this only while it works for a member.",
+    "Ask the assistant to work on a project or a question first.",
+  ],
+  project_missing: [
+    "Something noticed is taken into a project's objective, and no project was named.",
+    "Choose the project.",
+  ],
+  proposal_kept: [
+    "This was worked out in a hidden project, and stays there.",
+    "Take it up in that project, or open it to the whole team.",
+  ],
+  proposal_not_kept: ["The whole team can see this already.", "Take it up as you would any other."],
+  side_by_side_miscounted: ["Between 1 and 20 hypotheses can be set side by side.", "Choose which ones."],
+  thing_unknown: ["There is no such thing that you can see.", "Go back to the list and choose it again."],
+  unmeasured: ["This AI has not been shown to do this well enough.", "Use another AI, or propose it yourself."],
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
 /** The codes by which a package means something else than the others do, by its folder's name. */
@@ -3128,6 +3189,20 @@ export const OWNERS_REFUSALS = {
   time: {
     fact_unknown: ["The places your team works in hold no such local fact.", "Choose one from the list."],
   },
+  understanding: {
+    matter_unknown: [
+      "One of the things named here is not held, is one you can't see, or is nothing a hypothesis can be about.",
+      "Choose it again. A hypothesis can't be about another one, a contradiction, an aspiration or a goal.",
+    ],
+    person_unacknowledged: [
+      "Your words name a person who holds no public role.",
+      "Say that you mean to name them, or write it without the name.",
+    ],
+    text_malformed: [
+      "The text is empty, longer than fits, or has something in it that can't be kept.",
+      "Write something, or shorten it. Nothing is ever cut off for you.",
+    ],
+  },
 } as const satisfies {
   analysis: OwnRefusals<typeof Analysis>;
   capture: OwnRefusals<typeof Capture>;
@@ -3151,4 +3226,5 @@ export const OWNERS_REFUSALS = {
   registers: OwnRefusals<typeof Registers>;
   ties: OwnRefusals<typeof Ties>;
   time: OwnRefusals<typeof Time>;
+  understanding: OwnRefusals<typeof Understanding>;
 };

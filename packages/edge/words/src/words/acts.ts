@@ -856,6 +856,49 @@ export const ACTS = {
   split_event: ["These are two events", "What each rests on is divided between them."],
   withdraw_event_relation: ["Take back this relation", "It stays readable, marked as taken back."],
   withdraw_recurrence: ["Withdraw this repeating date", "It stays readable, marked as withdrawn."],
+  ask_for_hypotheses: ["Ask what might explain this", "Members see your request among the work to be done."],
+  ask_of_noticed: [
+    "Ask a question about this",
+    "The question is your team's from then on. What was noticed is marked as asked about.",
+  ],
+  decide_noticed: ["Decide on this", "Your decision stands for this project alone. You can decide otherwise later."],
+  declare_aspiration: [
+    "Declare this aspiration",
+    "It sets which work goes first, and never what is recorded or shown.",
+  ],
+  declare_goal: ["Declare this goal", "Every member can see it."],
+  depart_from_aspiration: [
+    "Say where your project stands on this",
+    "It is shown wherever your project's aspirations are, with your reason.",
+  ],
+  hold_hypothesis: ["Hold this hypothesis", "It is shown as yours, and as a hypothesis. It counts as no evidence."],
+  judge_contact: [
+    "Say whether these two contradict each other",
+    "Your word stands beside other members'. Neither aspiration changes.",
+  ],
+  link_objective: [
+    "Say whether this project's objective serves the goal",
+    "It is recorded as your claim, with the date.",
+  ],
+  note_became: ["Note what came of this", "Only you can see it."],
+  propose_hypothesis: ["Propose a hypothesis", "It waits until a member takes it up or sets it aside."],
+  record_dead_end: ["Record a dead end", "It stays with the aspiration, with your name and the date."],
+  record_reevaluation: [
+    "Record that you looked again",
+    "What you name is closed for your whole team until it changes again. Nothing else changes.",
+  ],
+  revise_aspiration: ["Revise", "The earlier words stay in its history."],
+  revise_goal: ["Revise", "The earlier words stay in its history."],
+  revise_hypothesis: ["Revise", "The earlier words stay in its history."],
+  revise_note: ["Change this note", "The earlier text is not kept. Only you can see it."],
+  say_bearing: ["Say how this bears on it", "Your word stands beside other members'. It moves no strength."],
+  surface_noticed: ["Raise a question from this", "It is marked as raised by Civicsmith until a member takes it up."],
+  take_up_hypothesis: [
+    "Take up as your own",
+    "It is held as yours, and says that it came from Civicsmith where it did.",
+  ],
+  withdraw_hypothesis: ["Withdraw", "It stays readable, marked as withdrawn, with your reason."],
+  write_note: ["Keep this note", "Only you can ever read it."],
 } satisfies Readonly<Record<string, ActPair>>;
 
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
@@ -1088,5 +1131,23 @@ export const WARNED_ACTS = {
   release_policy: [
     "Open this policy to the whole team",
     "Every member can read it from now on. This can never be undone.",
+  ],
+  close_goal: ["Close this goal", "It stays readable, with its objectives. A closed goal is never opened again."],
+  delete_note: [
+    "Delete this note",
+    "It is gone for good, and nothing shows that you kept it. This can never be undone.",
+  ],
+  expunge_words: [
+    "Remove these words for good",
+    "They are destroyed wherever they stand. That something was written stays. This can never be undone.",
+  ],
+  retire_aspiration: [
+    "Retire this aspiration",
+    "It stays readable, with what pursuing it taught. A retired aspiration never comes back.",
+  ],
+  set_hypothesis_aside: ["Set aside", "The proposal is never taken up. This can never be undone."],
+  take_up_hypothesis_for_team: [
+    "Take up, and open to the whole team",
+    "It is held as yours, and every member who can see the question can read it. Nothing says which project it came from. This can never be undone.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;

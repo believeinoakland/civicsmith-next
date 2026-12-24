@@ -72,6 +72,7 @@
     "@civicsmith/slice-seal-format": "workspace:*",
     "@civicsmith/slice-standing": "workspace:*",
     "@civicsmith/slice-steps": "workspace:*",
+    "@civicsmith/slice-understanding": "workspace:*",
     "@civicsmith/slice-web-search": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",

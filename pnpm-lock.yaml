@@ -184,6 +184,9 @@ importers:
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../../slice/steps
+      '@civicsmith/slice-understanding':
+        specifier: workspace:*
+        version: link:../../slice/understanding
       '@civicsmith/slice-web-search':
         specifier: workspace:*
         version: link:../../slice/web-search
@@ -645,6 +648,9 @@ importers:
       '@civicsmith/slice-steps':
         specifier: workspace:*
         version: link:../../slice/steps
+      '@civicsmith/slice-understanding':
+        specifier: workspace:*
+        version: link:../../slice/understanding
       '@civicsmith/slice-web-search':
         specifier: workspace:*
         version: link:../../slice/web-search
@@ -754,9 +760,6 @@ importers:
       '@civicsmith/slice-registers':
         specifier: workspace:*
         version: link:../../slice/registers
-      '@civicsmith/slice-understanding':
-        specifier: workspace:*
-        version: link:../../slice/understanding
       '@types/node':
         specifier: ^22
         version: 22.20.8

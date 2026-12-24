@@ -1291,6 +1291,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["StepsConsumer"],
     between_packages: ["RunApart", "RunNotDoing", "StepChanged"],
   },
+  "slice/understanding": {
+    starting: ["FalseAlarmsRegistered", "OpenGapsRegistered", "RegistrationRefused", "SourceTaken"],
+    between_packages: ["UnderstandingChanged"],
+  },
   "substrate/analysis": {
     between_packages: ["CalculationStale", "CaptureOver"],
     starting: ["RegistrationRefused", "SlotClosed"],

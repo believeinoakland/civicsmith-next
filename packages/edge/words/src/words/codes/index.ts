@@ -181,6 +181,7 @@ import { restore } from "./slice-restore.ts";
 import { sealFormat, sealFormatUnmet } from "./slice-seal-format.ts";
 import { standing } from "./slice-standing.ts";
 import { steps, stepsStepProposalPropose } from "./slice-steps.ts";
+import { understanding } from "./slice-understanding.ts";
 import { webSearch } from "./slice-web-search.ts";
 import { analysis, analysisLintKind, analysisTargetReadingDefinition } from "./substrate-analysis.ts";
 import { contracts, contractsPeriodBoundStated } from "./substrate-contracts.ts";
@@ -375,6 +376,7 @@ export const VOCABULARIES = {
   standing,
   steps,
   "steps.step-proposal.propose": stepsStepProposalPropose,
+  understanding,
   "web-search": webSearch,
   analysis,
   "analysis.lint-kind": analysisLintKind,

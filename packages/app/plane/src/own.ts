@@ -12,7 +12,6 @@ import { FILE_SAFETY_PACKAGE, FILE_SAFETY_READINGS } from "@civicsmith/intake-fi
 import { SOURCES_PACKAGE } from "@civicsmith/intake-sources";
 import { AUTHORITY_PACKAGE, AUTHORITY_READINGS, type EveryProjectReader } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, CREDENTIALS_READINGS } from "@civicsmith/kernel-credentials";
-import { type Id } from "@civicsmith/kernel-grammar";
 import { INSTANCE_PACKAGE, INSTANCE_READINGS } from "@civicsmith/kernel-instance";
 import { PROVENANCE_PACKAGE, PROVENANCE_READINGS } from "@civicsmith/kernel-provenance";
 import { RECORD_PACKAGE, RECORD_READINGS, recordRebuild } from "@civicsmith/kernel-record";
@@ -60,6 +59,7 @@ import { REGISTERS_PACKAGE, REGISTERS_READINGS, type Registers, registersRebuild
 import { RESTORE_PACKAGE, RESTORE_READINGS } from "@civicsmith/slice-restore";
 import { STANDING_PACKAGE } from "@civicsmith/slice-standing";
 import { STEPS_PACKAGE, STEPS_READINGS } from "@civicsmith/slice-steps";
+import { UNDERSTANDING_PACKAGE, UNDERSTANDING_READINGS, UNDERSTANDING_REBUILD } from "@civicsmith/slice-understanding";
 import { WEB_SEARCH_PACKAGE, WEB_SEARCH_READINGS } from "@civicsmith/slice-web-search";
 import { ANALYSIS_PACKAGE, ANALYSIS_READINGS } from "@civicsmith/substrate-analysis";
 import { CONTRACTS_PACKAGE, CONTRACTS_READINGS } from "@civicsmith/substrate-contracts";
@@ -124,6 +124,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   STANDING_PACKAGE,
   IMPORT_PACKAGE,
   DOCKET_PACKAGE,
+  UNDERSTANDING_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   GUIDES_PACKAGE,
   EXPORT_PACKAGE,
@@ -169,6 +170,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REGISTERS_READINGS,
   IMPORT_READINGS,
   DOCKET_READINGS,
+  UNDERSTANDING_READINGS,
   CASE_DRAFTS_READINGS,
   GUIDES_READINGS,
   EXPORT_READINGS,
@@ -196,6 +198,7 @@ export const RESTING: readonly Declared[] = [
   CONTRADICTION_PACKAGE,
   IMPORT_PACKAGE,
   DOCKET_PACKAGE,
+  UNDERSTANDING_PACKAGE,
   CASE_DRAFTS_PACKAGE,
 ];
 
@@ -243,12 +246,8 @@ export const rebuildsOf = (made: {
   findRebuild(made.finding),
   NETWORK_REBUILD,
   CONTRADICTION_REBUILD,
+  UNDERSTANDING_REBUILD,
 ];
-
-/** Whether an id is a hypothesis', by its form alone, as `slice/understanding`'s contract gives it: a slot left empty would
- *  let no event, amount, line, duty or calculation be written. */
-// canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
-export const isHypothesis = (id: Id<string>): boolean => id.startsWith("HYP-");
 
 const SCOPES: readonly Scope[] = ["head", "corpus", "meaning", "project", "published"];
 
