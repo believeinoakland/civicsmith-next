@@ -12,11 +12,29 @@ const share = async (w: World, words: string, who: "bo" | "dee" = "bo") => {
   return (await w.done(who, C.shareNote, { project: TIPS, note: "n1", acknowledged: [] })).shared;
 };
 const claim = async (w: World, words: string, given: object = {}, who: "ann" | "bo" = "bo") =>
-  (await w.done(who, C.recordClaim, { project: TIPS, text: own(words), from: null, body: null, acknowledged: [], ...given })).claim;
+  (
+    await w.done(who, C.recordClaim, {
+      project: TIPS,
+      text: own(words),
+      from: null,
+      body: null,
+      acknowledged: [],
+      ...given,
+    })
+  ).claim;
 const accounts = async (w: World, who: "ann" | "bo" | "eve" = "bo", kinds: null | ["claim"] = null) =>
   (await w.done(who, C.accounts, { project: TIPS, kinds, ...PAGE })).items;
 const report = async (w: World, words: string, given: object = {}, who: "ann" | "bo" = "bo") =>
-  (await w.done(who, C.keepReport, { project: TIPS, question: null, text: own(words), rests: [], corrects: null, ...given })).report;
+  (
+    await w.done(who, C.keepReport, {
+      project: TIPS,
+      question: null,
+      text: own(words),
+      rests: [],
+      corrects: null,
+      ...given,
+    })
+  ).report;
 const expunge = (acts: readonly string[], ground: object = { ground: "unlawful_to_hold" }, project: string = TIPS) =>
   ({ project, acts, ground, reason: WHY }) as never;
 
@@ -24,26 +42,58 @@ export const Cases = casesObject({
   // canon:1kymdt — The intake interview asks the same questions with or without the assistant
   // canon:t21bmk — What a member recalls of what others said or did is narrative, kept in the member's words and never evidence
   // canon:4395sy — A claim in the narrative becomes something to find, shown until then as the member recalls it
-  "an interview is kept as recalled, and a claim in it is something to find until a member ties what was found": async (state, env) => {
+  "an interview is kept as recalled, and a claim in it is something to find until a member ties what was found": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const answers = [
       { to: "what_happened", answer: own("The clerk said it was paid in May.") },
       { to: "what_you_want", answer: { words: "The receipt.", drafted: DRAFTED } },
     ] as const;
     const kept = { project: TIPS, answers, step: null, corrects: null, acknowledged: [] };
-    assert.equal(await w.refused("bo", C.keepInterview, { ...kept, answers: [answers[0], answers[0]] }), "text_malformed");
+    assert.equal(
+      await w.refused("bo", C.keepInterview, { ...kept, answers: [answers[0], answers[0]] }),
+      "text_malformed",
+    );
     const { interview } = await w.done("bo", C.keepInterview, kept);
-    assert.deepEqual(interview.answers.map(({ to, answer }) => [to, answer.words, answer.drafted]), [["what_happened", "The clerk said it was paid in May.", null], ["what_you_want", "The receipt.", DRAFTED]]);
+    assert.deepEqual(
+      interview.answers.map(({ to, answer }) => [to, answer.words, answer.drafted]),
+      [
+        ["what_happened", "The clerk said it was paid in May.", null],
+        ["what_you_want", "The receipt.", DRAFTED],
+      ],
+    );
     const from = interview.interview;
-    assert.equal(await w.refused("bo", C.recordClaim, { project: TIPS, text: own("It was June."), from, body: null, acknowledged: [] }), "not_in_account");
+    assert.equal(
+      await w.refused("bo", C.recordClaim, {
+        project: TIPS,
+        text: own("It was June."),
+        from,
+        body: null,
+        acknowledged: [],
+      }),
+      "not_in_account",
+    );
     const said = await claim(w, "it was paid in May", { from }, "ann");
     assert.deepEqual(said.stands, { is: "as_recalled", looked: "not_yet" });
-    const plan = { work: "Find the receipt.", place: { on: "project", project: TIPS }, project: null, day: null, apart: [], start: false } as const;
+    const plan = {
+      work: "Find the receipt.",
+      place: { on: "project", project: TIPS },
+      project: null,
+      day: null,
+      apart: [],
+      start: false,
+    } as const;
     const { step } = (await w.done("bo", planStep, plan)).step;
-    const tie = async (one: object) => (await w.done("bo", C.tieToClaim, { project: TIPS, claim: said.claim, tie: one as never })).claim.stands;
+    const tie = async (one: object) =>
+      (await w.done("bo", C.tieToClaim, { project: TIPS, claim: said.claim, tie: one as never })).claim.stands;
     await tie({ step });
     await w.done("bo", startStep, { step, takeOver: false });
-    assert.deepEqual((await accounts(w, "bo", ["claim"])).map((one) => "stands" in one && one.stands), [{ is: "as_recalled", looked: "looking" }]);
+    assert.deepEqual(
+      (await accounts(w, "bo", ["claim"])).map((one) => "stands" in one && one.stands),
+      [{ is: "as_recalled", looked: "looking" }],
+    );
     await w.done("bo", endStep, { step, note: null });
     const receipt = await w.read("A receipt.");
     assert.deepEqual(await tie({ found: null }), { is: "as_recalled", looked: "looked_not_found" });
@@ -56,7 +106,10 @@ export const Cases = casesObject({
 
   // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
   // canon:11mkkm — The record says a private note was shared and withdrawn, and a note naming a person in no public role brings a warning
-  "its author alone takes a note back, nobody once they have left, and a claim quoted from it goes with it": async (state, env) => {
+  "its author alone takes a note back, nobody once they have left, and a claim quoted from it goes with it": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const person = await w.entity("person", "Rosa Lindqvist");
     w.here.notes.n2 = { by: "bo", text: "Rosa Lindqvist told me." };
@@ -75,16 +128,27 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", C.withdrawAccount, take(late.note)), "not_yours_to_withdraw");
     await w.done("bo", C.withdrawAccount, take(shared.note));
     assert.equal(await w.refused("bo", C.withdrawAccount, take(shared.note)), "withdrawn_already");
-    const all = new Map((await accounts(w, "eve")).map((one) => ["note" in one ? one.note : "claim" in one ? one.claim : "", one]));
+    const all = new Map(
+      (await accounts(w, "eve")).map((one) => ["note" in one ? one.note : "claim" in one ? one.claim : "", one]),
+    );
     const words = (id: string) => {
       const one = all.get(id);
       return one !== undefined && "text" in one ? [one.text.words, one.text.gone] : [];
     };
-    assert.deepEqual([words(shared.note), words(quoted.claim), words(late.note)], [[null, "withdrawn"], [null, "withdrawn"], ["Dee's own word.", null]]);
+    assert.deepEqual(
+      [words(shared.note), words(quoted.claim), words(late.note)],
+      [
+        [null, "withdrawn"],
+        [null, "withdrawn"],
+        ["Dee's own word.", null],
+      ],
+    );
     const { withdrawn } = all.get(shared.note) as C.SharedNote;
     assert.equal(withdrawn?.by, "bo");
     // Withdrawing destroys nothing: whoever finds that the words may not be held still has them removed.
-    const kept = (await w.done("ann", C.projectWordsKept, { project: TIPS, ...PAGE })).items.find((one) => one.written.act === shared.text.act);
+    const kept = (await w.done("ann", C.projectWordsKept, { project: TIPS, ...PAGE })).items.find(
+      (one) => one.written.act === shared.text.act,
+    );
     assert.deepEqual([kept?.written.words, kept?.stands], [null, false]);
     assert.notDeepEqual(w.keeps("wharfinger"), []);
     await w.done("ann", C.expungeFromProject, expunge([shared.text.act]));
@@ -94,10 +158,16 @@ export const Cases = casesObject({
   // canon:e2q1k0 — Status report
   // canon:8c4vng — A status report is never published, carries no figures about individual members, and is never required on a schedule
   // canon:cqyjbf — The system computes progress and the gaps, and drafts status reports and the case's account
-  "a report's draft tells what the record says since the last, and a report is corrected and never changed": async (state, env) => {
+  "a report's draft tells what the record says since the last, and a report is corrected and never changed": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const { asked } = await w.evidenced("Did the port pay?");
-    const draft = async () => (await w.done("bo", C.draftReport, { project: TIPS, question: null, ...PAGE })).lines.items.map(({ says }) => says);
+    const draft = async () =>
+      (await w.done("bo", C.draftReport, { project: TIPS, question: null, ...PAGE })).lines.items.map(
+        ({ says }) => says,
+      );
     assert.deepEqual(await draft(), ["leg_added", "question_drawn_on"]);
     const first = await report(w, "We asked for the receipt.", { rests: [asked] });
     assert.deepEqual(await draft(), []);
@@ -105,8 +175,17 @@ export const Cases = casesObject({
     assert.deepEqual(await draft(), ["concluded"]);
     const second = await report(w, "We have it.", { corrects: first.report }, "ann");
     const { items } = await w.done("bo", C.reports, { project: TIPS, question: null, ...PAGE });
-    assert.deepEqual(items.map((one) => [one.text.words, one.correctedBy, one.rests.length]), [["We have it.", [], 0], ["We asked for the receipt.", [second.report], 1]]);
-    assert.equal(await w.refused("bo", C.withdrawAccount, { project: TIPS, account: first.report }), "not_yours_to_withdraw");
+    assert.deepEqual(
+      items.map((one) => [one.text.words, one.correctedBy, one.rests.length]),
+      [
+        ["We have it.", [], 0],
+        ["We asked for the receipt.", [second.report], 1],
+      ],
+    );
+    assert.equal(
+      await w.refused("bo", C.withdrawAccount, { project: TIPS, account: first.report }),
+      "not_yours_to_withdraw",
+    );
     // One on a question is told only to who sees the question.
     const secret = await w.question("Who told us?", { project: MINE });
     await w.draw(secret, "ann");
@@ -127,38 +206,71 @@ export const Cases = casesObject({
     await w.objective("Whether it was paid.", { reason: "The wharfinger is nobody's matter.", was: last.objective });
     const made = await w.conclude(asked, "first", { falsifier: { stated: "The wharfinger says so." } });
     const kept = await w.done("bo", C.projectWordsKept, { project: TIPS, ...PAGE });
-    const told = kept.items.filter(({ written }) => written.words?.includes("wharfinger")).map(({ on, stands, written }) => [on, stands, written.act]);
-    assert.deepEqual(told.map(([on, stands]) => [on, stands]), [["conclusion", true], ["objective", true], ["objective", false]]);
+    const told = kept.items
+      .filter(({ written }) => written.words?.includes("wharfinger"))
+      .map(({ on, stands, written }) => [on, stands, written.act]);
+    assert.deepEqual(
+      told.map(([on, stands]) => [on, stands]),
+      [
+        ["conclusion", true],
+        ["objective", true],
+        ["objective", false],
+      ],
+    );
     const acts = told.map(([, , act]) => String(act));
     assert.equal(await w.refused("bo", C.expungeFromProject, expunge([...acts, "act-0"])), "nothing_there");
     const demand = { ground: "lawful_demand", demandKind: "whim", demand: "A letter." };
     assert.equal(await w.refused("bo", C.expungeFromProject, expunge(acts, demand)), "demand_kind_unlisted");
     w.here.hold = true;
-    assert.equal(await w.refused("bo", C.expungeFromProject, expunge(acts, { ground: "confidential" })), "hold_in_place");
+    assert.equal(
+      await w.refused("bo", C.expungeFromProject, expunge(acts, { ground: "confidential" })),
+      "hold_in_place",
+    );
     await w.done("bo", C.expungeFromProject, expunge(acts));
     assert.deepEqual(w.keeps("wharfinger"), []);
     const { objective } = await w.page();
     // An act's words go together, the reason with the statement.
     assert.deepEqual([objective?.statement.gone, objective?.why?.gone], ["expunged", "expunged"]);
     const { stance } = await w.stance(asked);
-    assert.deepEqual([stance.state, stance.conclusion?.act, stance.conclusion?.falsifier], ["concluded", made.conclusion?.act, { stated: null, gone: "expunged" }]);
+    assert.deepEqual(
+      [stance.state, stance.conclusion?.act, stance.conclusion?.falsifier],
+      ["concluded", made.conclusion?.act, { stated: null, gone: "expunged" }],
+    );
     const { expunged } = C.projectsExpungedUnderHold(w.projects, TIPS, null, 10);
-    assert.deepEqual(expunged.map(({ ground, by, hold }) => [ground, by, hold]), [["unlawful_to_hold", "bo", "in_place"]]);
+    assert.deepEqual(
+      expunged.map(({ ground, by, hold }) => [ground, by, hold]),
+      [["unlawful_to_hold", "bo", "in_place"]],
+    );
     assert.equal(await w.refused("bo", C.expungeFromProject, expunge(acts)), "nothing_there");
   },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  "an account that names a document expunged loses its words, at once or, under a hold, once it is released": async (state, env) => {
+  "an account that names a document expunged loses its words, at once or, under a hold, once it is released": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const [first, second] = [await w.read("One."), await w.read("Two.")];
     await report(w, "The first says aardvark.", { rests: [first] });
     await report(w, "The second says bandicoot.", { rests: [second] });
     const texts = async () =>
-      (await w.done("bo", C.reports, { project: TIPS, question: null, ...PAGE })).items.map(({ text, rests }) => [text.gone, rests[0]?.gone]);
+      (await w.done("bo", C.reports, { project: TIPS, question: null, ...PAGE })).items.map(({ text, rests }) => [
+        text.gone,
+        rests[0]?.gone,
+      ]);
     await w.expungeDocument(first);
     await w.settle();
-    assert.deepEqual([await texts(), w.keeps("aardvark")], [[[null, false], ["expunged", true]], []]);
+    assert.deepEqual(
+      [await texts(), w.keeps("aardvark")],
+      [
+        [
+          [null, false],
+          ["expunged", true],
+        ],
+        [],
+      ],
+    );
     await w.expungeDocument(second, "confidential");
     w.here.hold = true;
     await w.settle();
@@ -176,7 +288,13 @@ export const Cases = casesObject({
     const args = { project: MINE, words: "The port cheated us.", marks: [], language: "en" };
     const keep = (given: object = {}) => w.refused("ann", C.keepOwnWords, { ...args, ...given });
     assert.equal(await keep(), "own_words_unchecked");
-    const sentence = { words: args.words, as: "fact", cites: [], faults: [{ code: "no_evidence", said: null }], stands: "not_supported" } as const;
+    const sentence = {
+      words: args.words,
+      as: "fact",
+      cites: [],
+      faults: [{ code: "no_evidence", said: null }],
+      stands: "not_supported",
+    } as const;
     value(
       C.registerOwnWordsChecker(w.projects, async (_ctx, asked) =>
         asked.language === "xx" ? { ok: false, code: "language_unknown" as never } : { ok: true, value: [sentence] },
@@ -202,6 +320,5 @@ export const Cases = casesObject({
     // Whoever wrote them reads none once they have left.
     w.here.positions.ann = { [TIPS]: "owner" };
     assert.equal(await w.refused("ann", C.ownWords, { project: MINE, ...PAGE }), "project_absent");
-
   },
 });

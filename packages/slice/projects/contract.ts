@@ -10,17 +10,18 @@
 // `slice/steps`', a case's draft `slice/case-drafts`'. It lives in a project's scope, so every act and read names the
 // project, and the handle holds none.
 //
-// What is here is read by a call that sees the project in full, but for a member's own words that were checked, which
-// are given to that member alone (`keepOwnWords`); and written by a member who has joined it. To every other caller the
-// project answers as `kernel/authority` has it: a hidden one as an id that names nothing. A member who is only invited
-// is given `projectSkeleton` alone.
+// Rule: who reads. What is here is read by a call that sees the project in full, but for a member's own words that were
+// checked, which are given to that member alone (`keepOwnWords`); and written by a member who has joined it. To every
+// other caller the project answers as `kernel/authority` has it: a hidden one as an id that names nothing. A member who
+// is only invited is given `projectSkeleton` alone.
 //
-// Two members of one project may see different parts of the shared record. What the project's own work names (a need, a
-// thing waited for, a question drawn on) and the call may not see is left out, and the answer says that something is,
-// never what, how many or how it stands: whatever it could decide then reads as not told, whether or not it does decide
-// it. What nothing of the project's names, such as a document limited to other projects, is answered as if it were not
-// held, here as everywhere in the record, and no answer tells of it. So a screen says of progress, of what is missing
-// and of quiet work, to every reader alike, that it is worked out from what that reader may see.
+// Rule: what is withheld. Two members of one project may see different parts of the shared record. What the project's
+// own work names (a need, a thing waited for, a question drawn on) and the call may not see is left out, and the answer
+// says that something is, never what, how many or how it stands: whatever it could decide then reads as not told,
+// whether or not it does decide it. What nothing of the project's names, such as a document limited to other projects,
+// is answered as if it were not held, here as everywhere in the record, and no answer tells of it. So a screen says of
+// progress, of what is missing and of quiet work, to every reader alike, that it is worked out from what that reader
+// may see.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { PurposeWordsReader } from "@civicsmith/intake-acquisition";
@@ -421,7 +422,7 @@ export type ProjectsConsumer =
  *  at startup, which then gives the readers at the end of this contract to the packages that ask for them.
  *
  *  Every op that looks admits a member's session that sees the project in full, and the assistant in a run over it, but
- *  for those said to admit a session alone. So an administrator reads a discoverable project they have not joined, and
+ *  for those said to admit a session alone (rule: who reads). So an administrator reads a discoverable project they have not joined, and
  *  changes nothing in it. Every authored op admits a session of a member who has joined the project and holds
  *  contribute, but for those said to be an owner's, and for `remindMeOfMilestone` and `withdrawAccount`, which need no
  *  capability. No op here proposes: the assistant proposes a question, a step, a hypothesis or a draft where each is
@@ -456,7 +457,7 @@ export const PROJECTS_PAGE_MAX: 200 = PROJECTS_PAGE_MAXImpl;
  *  call may see follows; whether something of the project's is left out because it names what the caller may not see in
  *  the shared record, with no count; and whether something is left out because it would tell of a source that a
  *  published case withholds, which a screen labels "Withheld", with that reason. The last is said only to those a
- *  project was opened to (`registerOpened`). */
+ *  project was opened to (`registerOpened`) (rule: what is withheld). */
 // canon:m3nb22 — A count is a disclosure
 // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 // canon:98qhc1 — Opened to the team, a hidden project's thinking is not public, and a source the case withholds stays withheld whichever option is chosen
@@ -904,7 +905,7 @@ export type NeedProgress = { readonly key: NeedKey; readonly state: Exclude<Prog
 );
 /** How far the record has come toward a condition, worked out at the instant given: whether it is met, with why where
  *  that is not told, and each need the caller may see. With a need withheld from them it is `not_met` where one they see
- *  is, and else `undetermined`, `withheld`, however the other stands. */
+ *  is, and else `undetermined`, `withheld`, however the other stands (rule: what is withheld). */
 export type Progress = {
   readonly state: ProgressState;
   readonly why: ProgressWhy | null;
@@ -2052,7 +2053,7 @@ export type ConditionMissing = "condition_missing";
  *  project's is in force and runs, `null` where that cannot be read; and since when there is no step open and nothing
  *  awaited, `null` while there is, and for a project in which no step was ever taken. It is what the caller may see.
  *  `withheld` says that a question or a step of the project's is withheld from them, whatever becomes of it, and
- *  `quietSince` is then `null`, since whether the work is quiet cannot be told. */
+ *  `null`, since whether the work is quiet cannot be told (rule: what is withheld). */
 // canon:p9sry9 — When the work goes quiet, the system shows once where the evidence stands against the condition
 // canon:s801ga — An ancestor a member may not see is stated only as an incompleteness
 export type WorkGoesOn = {

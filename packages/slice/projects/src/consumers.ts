@@ -14,14 +14,15 @@ import {
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { askHold, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Drawing, receiveDrawings } from "@civicsmith/slice-inquiry";
-import { workLeft } from "@civicsmith/slice-steps";
 import { hasPublished } from "@civicsmith/slice-publication";
+import { workLeft } from "@civicsmith/slice-steps";
 import type * as C from "../contract.ts";
 import { foldAccount } from "./account.ts";
 import { WAITS } from "./account-words.ts";
 import { bookOf, booksOf, stanceBook } from "./books.ts";
 import { type Gone, removeWords } from "./expunge.ts";
 import { drawnOn } from "./goes-on.ts";
+import { isDocument } from "./ids.ts";
 import { standingOf } from "./life.ts";
 import { DAY_MS, FEED_A_FIRING, PROJECTS_A_FIRING } from "./limits.ts";
 import { gapsIn, isFlow, measure } from "./measure.ts";
@@ -306,7 +307,12 @@ const gaps: Task = {
     if (!hasWork(shelf)) return null;
     if (shelf.at(M.GAPS_DUE) !== null || M.isBehind(shelf, M.FEEDS.own, (after) => M.ownAfter(shelf, after, 1)))
       return now;
-    const isMeasured = isOpen(shelf) && foldWork(bookOf(shelf, "work")?.acts ?? []).condition !== null;
+    // One that authority closed by its own act tells nothing of it, and its gaps are to weigh on nothing any more.
+    if (!isOpen(shelf))
+      return shelf.row(sql`SELECT 1 AS held FROM ${READ_FROM} WHERE project = ${shelf.project} LIMIT 1`) === null
+        ? null
+        : now;
+    const isMeasured = foldWork(bookOf(shelf, "work")?.acts ?? []).condition !== null;
     // What is placed in a flow is told by no feed.
     return isMeasured ? (shelf.atNumber(GAPS_AT) ?? 0) + DAY_MS : null;
   },
@@ -345,6 +351,7 @@ type Measured = Awaited<ReturnType<typeof measure>>;
  *  and the facts its amounts were added up from. */
 function keepReadFrom(shelf: Shelf, tx: Transaction, { needs }: Measured): void {
   const keep = (how: "gap" | "source" | "fact", thing: string): void => {
+    if (how === "source" && !isDocument(thing)) return;
     runIn(
       tx,
       sql`INSERT INTO ${READ_FROM} (project, how, thing) VALUES (${shelf.project}, ${how}, ${thing}) ON CONFLICT (project, how, thing) DO NOTHING`,

@@ -37,7 +37,9 @@ type Who = CallerName | CallContext;
 export const own = (words: string): C.Wording => ({ words, drafted: null });
 export const PAGE = { after: null, limit: 200 } as const;
 export const NO_SCOPE = { about: [], from: null, to: null } as const;
-export const DRAFTED = { draft: `draft-${"0".repeat(32)}`, edited: false } as unknown as NonNullable<C.Wording["drafted"]>;
+export const DRAFTED = { draft: `draft-${"0".repeat(32)}`, edited: false } as unknown as NonNullable<
+  C.Wording["drafted"]
+>;
 
 export async function world(state: DurableObjectState, env: CasesEnv, options: Options = {}) {
   const w = await wire(state, env, options);
@@ -172,7 +174,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       })
     ).leg.leg;
   /** Writes an account of a question's live legs, and has it accepted unless told otherwise. */
-  async function version(asked: string, name: string, given: { claim?: string | null; accept?: boolean; who?: CallerName } = {}) {
+  async function version(
+    asked: string,
+    name: string,
+    given: { claim?: string | null; accept?: boolean; who?: CallerName } = {},
+  ) {
     const { claim = "It was not paid.", accept = true, who = "ann" } = given;
     const { basis, seen } = await done(who, readQuestion, { question: asked });
     await done(who, writeVersion, {
@@ -218,7 +224,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   const page = (who: CallerName = "bo", project: string = TIPS) => done(who, C.readProject, { project });
   /** States what a project sets out to establish, and answers it. */
-  const objective = async (words = "Whether the port paid.", given: Partial<ArgsOf<typeof C.stateObjective>> = {}, who: CallerName = "bo") =>
+  const objective = async (
+    words = "Whether the port paid.",
+    given: Partial<ArgsOf<typeof C.stateObjective>> = {},
+    who: CallerName = "bo",
+  ) =>
     (
       await done(who, C.stateObjective, {
         project: TIPS,
@@ -231,7 +241,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       })
     ).objective;
   /** Has a project ask for needs, over whatever condition it has. */
-  const condition = async (needs: readonly C.Need[], given: Partial<ArgsOf<typeof C.setCondition>> = {}, who: CallerName = "bo") => {
+  const condition = async (
+    needs: readonly C.Need[],
+    given: Partial<ArgsOf<typeof C.setCondition>> = {},
+    who: CallerName = "bo",
+  ) => {
     const project = given.project ?? TIPS;
     const { last } = await page(who, project);
     return done(who, C.setCondition, {
@@ -250,7 +264,12 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   const lastAct = async (asked: string, project: string = TIPS): Promise<string> =>
     (await stance(asked, "ann", project)).stance.act;
   /** Concludes for a project on a version, over the last act on its stance. */
-  const conclude = async (asked: string, name: string, given: Partial<ArgsOf<typeof C.conclude>> = {}, who: CallerName = "bo") =>
+  const conclude = async (
+    asked: string,
+    name: string,
+    given: Partial<ArgsOf<typeof C.conclude>> = {},
+    who: CallerName = "bo",
+  ) =>
     (
       await done(who, C.conclude, {
         project: TIPS,
@@ -264,7 +283,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       })
     ).stance;
   /** A question with a document cited to it, an accepted account of it, and a project that draws on it. */
-  async function evidenced(words: string, project: string = TIPS): Promise<{ readonly asked: Id<"INQ">; readonly document: Id<string> }> {
+  async function evidenced(
+    words: string,
+    project: string = TIPS,
+  ): Promise<{ readonly asked: Id<"INQ">; readonly document: Id<string> }> {
     const document = await fetched(
       `https://city.example.org/${sha256(words).slice(0, 12)}`,
       `What a clerk wrote of: ${words}`,

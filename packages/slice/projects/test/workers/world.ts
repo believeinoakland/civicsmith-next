@@ -35,8 +35,8 @@ import { SOURCES_ITEMS, SOURCES_PACKAGE, startSources } from "@civicsmith/intake
 import {
   AUTHORITY_PACKAGE,
   deactivateProject,
-  participants,
   type Position,
+  participants,
   projectHistory,
   reactivateProject,
 } from "@civicsmith/kernel-authority";
@@ -107,17 +107,8 @@ import {
   draftsResting,
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
-import { FIND_PACKAGE, registerFocus, registerTeamText, startFind } from "@civicsmith/slice-find";
-import {
-  OPERATIONS_BUNDLES,
-  OPERATIONS_ITEMS,
-  OPERATIONS_PACKAGE,
-  registerProjectStanding,
-  STANDING_WORK,
-  startOperations,
-} from "@civicsmith/slice-operations";
-import { STEP_WORK, STEPS_ITEMS, STEPS_PACKAGE, startSteps } from "@civicsmith/slice-steps";
 import { CONTENT_PACKAGE, OBSERVATION, passageReader, registerCited, startContent } from "@civicsmith/slice-content";
+import { FIND_PACKAGE, registerFocus, registerTeamText, startFind } from "@civicsmith/slice-find";
 import {
   citedReader,
   INQUIRY_ITEMS,
@@ -132,8 +123,17 @@ import {
 } from "@civicsmith/slice-inquiry";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import { NETWORK_PACKAGE, startNetwork } from "@civicsmith/slice-network";
+import {
+  OPERATIONS_BUNDLES,
+  OPERATIONS_ITEMS,
+  OPERATIONS_PACKAGE,
+  registerProjectStanding,
+  STANDING_WORK,
+  startOperations,
+} from "@civicsmith/slice-operations";
 import { PUBLIC_READ_ITEMS, PUBLIC_READ_PACKAGE, startPublicRead } from "@civicsmith/slice-public-read";
 import { PUBLICATION_PACKAGE, startPublication } from "@civicsmith/slice-publication";
+import { STEP_WORK, STEPS_ITEMS, STEPS_PACKAGE, startSteps } from "@civicsmith/slice-steps";
 import {
   ANALYSIS_PACKAGE,
   ANALYSIS_WORK_KINDS,
@@ -184,8 +184,8 @@ import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse"
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { newKey } from "./editions.ts";
-import { understandingOf } from "./understanding.ts";
 import { keepTime, START, timeless } from "./time.ts";
+import { understandingOf } from "./understanding.ts";
 
 export * from "./time.ts";
 export type { CasesEnv };
@@ -352,7 +352,10 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     /** The projects that are hidden. */
     hidden: new Set<string>([MINE]),
     /** Each project's lifecycle in authority's own history, oldest first. */
-    turns: {} as Record<string, { kind: "abandoned" | "reopened"; by: ReturnType<typeof actor>; at: Instant; reason: null }[]>,
+    turns: {} as Record<
+      string,
+      { kind: "abandoned" | "reopened"; by: ReturnType<typeof actor>; at: Instant; reason: null }[]
+    >,
     /** The stake each project declares. */
     stakes: {} as Record<string, { stake: string | null; since: Instant | null }>,
     defaultBar: null as ReturnType<C.DefaultBarReader>,
@@ -388,8 +391,24 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     here.turns[project] = [...(here.turns[project] ?? []), { kind, by, at: at(clock.now()), reason: null }];
     return { ok: true, value: { project: project as never } } as const;
   };
-  value(provideOp(authority, deactivateProject, async (ctx, { project }) => turn(project, "abandoned", ctx.caller), null, async () => []));
-  value(provideOp(authority, reactivateProject, async (ctx, { project }) => turn(project, "reopened", ctx.caller), null, async () => []));
+  value(
+    provideOp(
+      authority,
+      deactivateProject,
+      async (ctx, { project }) => turn(project, "abandoned", ctx.caller),
+      null,
+      async () => [],
+    ),
+  );
+  value(
+    provideOp(
+      authority,
+      reactivateProject,
+      async (ctx, { project }) => turn(project, "reopened", ctx.caller),
+      null,
+      async () => [],
+    ),
+  );
   value(
     provideOp(
       authority,
@@ -645,7 +664,13 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       systemKnown: () => true,
       demandKnown: () => true,
       redactor: null,
-      forgetters: [FILE_SAFETY_PACKAGE.name, ACQUISITION_PACKAGE.name, CONTENT_PACKAGE.name, FIND_PACKAGE.name, OPERATIONS_PACKAGE.name],
+      forgetters: [
+        FILE_SAFETY_PACKAGE.name,
+        ACQUISITION_PACKAGE.name,
+        CONTENT_PACKAGE.name,
+        FIND_PACKAGE.name,
+        OPERATIONS_PACKAGE.name,
+      ],
       resting: [INQUIRY_PACKAGE.name, CASE_DRAFTS_PACKAGE.name],
       clock,
       randomness,
@@ -1115,7 +1140,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     activeProject: (project) => PROJECTS.includes(project) && here.turns[project]?.at(-1)?.kind !== "abandoned",
     hidden,
     everyProject: () => PROJECTS as never,
-    stake: (project) => (PROJECTS.includes(project) ? ((here.stakes[project] ?? { stake: null, since: null }) as never) : null),
+    stake: (project) =>
+      PROJECTS.includes(project) ? ((here.stakes[project] ?? { stake: null, since: null }) as never) : null,
     defaultBar: () => here.defaultBar,
     jurisdiction,
     demandKinds: () => ["records_act_order"],

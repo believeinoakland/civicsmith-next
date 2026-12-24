@@ -80,7 +80,11 @@ export const thinkingOf: typeof C.thinkingOf = (projects, project, withheld: rea
     const { aside, conclusion, stands } = stance;
     const saying = [aside, conclusion, stands?.by].flatMap((act) => (act == null ? [] : [act.act]));
     const [first] = book.acts;
-    all.push({ at: first?.at as Instant, key: book.id, item: judged([book.id, ...saying], stanceShown(reading, held, null, said)) });
+    all.push({
+      at: first?.at as Instant,
+      key: book.id,
+      item: judged([book.id, ...saying], stanceShown(reading, held, null, said)),
+    });
     for (const act of book.acts) {
       const entry = entryOf(reading, said, stance.question, act);
       if (entry !== null) all.push({ at: act.at, key: act.act, item: judged([act.act], entry) });

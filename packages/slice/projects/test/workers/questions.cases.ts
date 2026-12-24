@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { projectsDrawing, readQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { DUES, DRAFTED, id, MINE, own, PAGE, TIPS, value, type World, world } from "./support.ts";
+import { DRAFTED, DUES, id, MINE, own, PAGE, TIPS, value, type World, world } from "./support.ts";
 
 const WHY = "It bears on the matter.";
 
@@ -17,7 +17,10 @@ export const Cases = casesObject({
     await w.draw(asked, "ann", DUES);
     const before = await w.done("ann", readQuestion, { question: asked });
     const other = await w.stance(asked, "ann", DUES);
-    const made = await w.conclude(asked, "first", { falsifier: { stated: "A receipt." }, comment: own("As I read it.") });
+    const made = await w.conclude(asked, "first", {
+      falsifier: { stated: "A receipt." },
+      comment: own("As I read it."),
+    });
     assert.equal(made.state, "concluded");
     assert.equal(made.conclusion?.claim, "It was not paid.");
     assert.deepEqual(made.conclusion?.falsifier, { stated: "A receipt." });
@@ -25,21 +28,36 @@ export const Cases = casesObject({
     assert.equal(made.stands?.version, "first");
     assert.deepEqual(await w.done("ann", readQuestion, { question: asked }), before);
     assert.deepEqual(await w.stance(asked, "ann", DUES), other);
-    const taken = await w.done("bo", C.withdrawConclusion, { project: TIPS, question: asked, reason: WHY, was: made.act });
-    assert.deepEqual([taken.stance.state, taken.stance.conclusion, taken.stance.stands?.version], ["open", null, "first"]);
+    const taken = await w.done("bo", C.withdrawConclusion, {
+      project: TIPS,
+      question: asked,
+      reason: WHY,
+      was: made.act,
+    });
+    assert.deepEqual(
+      [taken.stance.state, taken.stance.conclusion, taken.stance.stands?.version],
+      ["open", null, "first"],
+    );
     const { record } = await w.stance(asked);
-    assert.deepEqual(record.items.map(({ did }) => did), ["withdrawn", "concluded", "drawn_on"]);
+    assert.deepEqual(
+      record.items.map(({ did }) => did),
+      ["withdrawn", "concluded", "drawn_on"],
+    );
   },
 
   // canon:343836 — A write over a stale base is never silently applied
   // canon:5b31a1 — Concluding with no falsifier is refused unless the member explicitly says there is none
   // canon:vtsr1n — A member may write a version themselves and conclude on it, marked as theirs
-  "concluding refuses what the member did not see or account for, and accepts their own account": async (state, env) => {
+  "concluding refuses what the member did not see or account for, and accepts their own account": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const { asked } = await w.evidenced("Did the port pay?");
     const was = await w.lastAct(asked);
     const args = { project: TIPS, question: asked, version: "first", falsifierDrafted: null, comment: null, was };
-    const tries = (given: object) => w.refused("bo", C.conclude, { ...args, falsifier: { none: true }, ...given } as never);
+    const tries = (given: object) =>
+      w.refused("bo", C.conclude, { ...args, falsifier: { none: true }, ...given } as never);
     assert.equal(await tries({ falsifier: { stated: " " } }), "falsifier_unaccounted");
     assert.equal(await tries({ falsifier: { stated: "One.\nTwo." } }), "falsifier_malformed");
     assert.equal(await tries({ version: "second" }), "version_unknown");
@@ -61,7 +79,10 @@ export const Cases = casesObject({
 
   // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
   // canon:37c2ek — A question can serve several projects, each with its own relationship to it
-  "a question is set aside, taken up and left by one project, and inquiry is told what each draws on": async (state, env) => {
+  "a question is set aside, taken up and left by one project, and inquiry is told what each draws on": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const asked = await w.question("Who signed the lease?");
     const { act } = await w.draw(asked);
@@ -84,7 +105,10 @@ export const Cases = casesObject({
 
   // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
   // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-  "what moves under a conclusion is named until a member says that it stands, and again once it moves again": async (state, env) => {
+  "what moves under a conclusion is named until a member says that it stands, and again once it moves again": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const { asked } = await w.evidenced("Did the port pay?");
     const made = await w.conclude(asked, "first");
@@ -111,7 +135,10 @@ export const Cases = casesObject({
 
   // canon:3ez2qf — A shared question is read under the team's statements; each project applies its own lens to its own reading, and owes that reading's bias debt
   // canon:e0bzrd — A bias statement applied to a leg or conclusion is recorded with it
-  "a project's own statement changes its own reading alone, and its conclusion is a finding under its lens": async (state, env) => {
+  "a project's own statement changes its own reading alone, and its conclusion is a finding under its lens": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const { asked } = await w.evidenced("Did the port pay?");
     await w.draw(asked, "ann", DUES);
@@ -153,7 +180,10 @@ export const Cases = casesObject({
   // canon:f0w48t — A non-participant asking about a discoverable project is told only that
   // canon:pf47py — An invited member who tries a joined member's act is told only joined members may, and to accept the invitation to proceed
   // canon:9vkpjy — Every act on a project checks the actor's own position
-  "each caller reaches a project as far as their part in it goes, and a hidden one answers as none": async (state, env) => {
+  "each caller reaches a project as far as their part in it goes, and a hidden one answers as none": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const { asked } = await w.evidenced("Did the port pay?");
     const looks = async (who: Parameters<World["refused"]>[0], project: string) => [
@@ -185,7 +215,10 @@ export const Cases = casesObject({
 
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   // canon:gqpn6w — Concluding is per project, and one project's act never moves another's stance
-  "the packages above read a stance with its reading, the versions taken, and what was done since": async (state, env) => {
+  "the packages above read a stance with its reading, the versions taken, and what was done since": async (
+    state,
+    env,
+  ) => {
     const w = await world(state, env);
     const { asked } = await w.evidenced("Did the port pay?");
     const stated = { falsifier: { stated: "A receipt." }, falsifierDrafted: DRAFTED };
@@ -195,9 +228,18 @@ export const Cases = casesObject({
     assert.deepEqual([stance.conclusion?.falsifierDrafted, reading.supports], [DRAFTED, 1]);
     assert.deepEqual([...value(C.stancesTaken(w.projects, ctx, TIPS))], [[asked, "first"]]);
     const { changes, next } = C.projectChangedAfter(w.projects, TIPS, null, 10);
-    assert.deepEqual(changes.map(({ did, question }) => [did, question]), [["drawn_on", asked], ["concluded", asked]]);
+    assert.deepEqual(
+      changes.map(({ did, question }) => [did, question]),
+      [
+        ["drawn_on", asked],
+        ["concluded", asked],
+      ],
+    );
     assert.deepEqual(C.projectChangedAfter(w.projects, TIPS, next, 10).changes, []);
-    assert.deepEqual(await C.stanceOf(w.projects, await w.as("bo"), MINE, asked), { ok: false, code: "project_absent" });
+    assert.deepEqual(await C.stanceOf(w.projects, await w.as("bo"), MINE, asked), {
+      ok: false,
+      code: "project_absent",
+    });
     const timeline = C.projectsTimeline(w.projects);
     assert.deepEqual(value(timeline(ctx, { over: [id("ENT-1")], from: null, to: null })), []);
   },
