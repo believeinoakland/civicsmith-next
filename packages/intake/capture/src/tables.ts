@@ -2,7 +2,7 @@
 // purge. What a key holds stays in a tombstone, so none holds words, a name, an address or a digest; and a row about
 // one document holds another's id and never its digest.
 import type { FormatKey, UnreadFormat } from "@civicsmith/found-formats";
-import type { LinkRecord } from "@civicsmith/found-html-capture";
+import type { LinkRecord, PlanRefusal } from "@civicsmith/found-html-capture";
 import type {
   ArchiveSaveChoice,
   BrowserDown,
@@ -10,6 +10,7 @@ import type {
   HandOver,
   Observed,
   OrderCode,
+  Rendered,
   RenderLoad,
   SourcePlace,
   Through,
@@ -224,9 +225,14 @@ export type ServedKept =
       readonly observed: Observed;
       readonly made: Fetch;
       readonly validators: Validators;
+      /** Nothing while its body is still coming, into the spool. */
       readonly digest: Sha256Hex | null;
       readonly bytes: number;
       readonly spool: string | null;
+      /** The page as a browser showed it, which is then the document. */
+      readonly rendered?: RenderedKept;
+      /** All that was served is only an application's shell. */
+      readonly shell?: boolean;
     }
   | {
       readonly answer: "unchanged";
@@ -234,6 +240,13 @@ export type ServedKept =
       readonly made: Fetch;
       readonly document: C.InformationId;
     };
+export type RenderedKept = Omit<
+  Rendered,
+  "document" | "asksPassword" | "engine" | "viewport" | "locale" | "timeZone"
+> & {
+  readonly digest: Sha256Hex;
+  readonly bytes: number;
+};
 const request = {
   n: numbered(),
   request: unique(words<C.CaptureRequestId>()),
@@ -248,6 +261,8 @@ const request = {
   run_project: orNone(ids()),
   act_kind: orNone(words<DirectingAct["kind"]>()),
   act: orNone(ids()),
+  /** Asked for there and then (`captureAddress`), and not for its turn: its look says so. */
+  there: orNone(flags()),
   asked: instants(),
   page_as: words<C.PageAs>(),
   question: orNone(ids()),
@@ -501,6 +516,9 @@ const waiting = {
   digest: primary(digests()),
   bytes: whole(),
   kind: json<FileKind>(),
+  /** Of a page: what it is read for as it is pulled, when nothing can be awaited. `begun` holds nothing where the plan is
+   *  too large for a row, and is then made with what else is made of the page. */
+  page: orNone(json<{ readonly shell: boolean; readonly begun: PlanRefusal | { readonly plan: unknown } | null }>()),
   at: instants(),
 };
 /** The files that wait outside the record, for the package that keeps the inbox. */

@@ -1,5 +1,5 @@
 // What a copy is worth, computed at each reading and never kept but where what it rested on may go.
-import { attestationsOf } from "@civicsmith/intake-fetch";
+import { type Attestations, attestationsOf } from "@civicsmith/intake-fetch";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { receiptsOf, registeredHomes } from "@civicsmith/kernel-provenance";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -208,16 +208,19 @@ function paid({ state }: Reading, row: DocRow, arrival: ArrivalRow, note: C.Grad
 
 // ---- attestations ----
 
-/** Whether the bytes are co-attested, and what is owed. Attestations are kept by the bytes, over every document of
- *  them the call sees, so they count only where whoever sees this document sees those too: else what is said here would
- *  tell of another. */
+/** Whether the bytes are co-attested, and what is owed. */
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
-function attested(reading: Reading, row: DocRow): Pick<C.GradeNote, "coAttested" | "owed"> {
-  const { state, ctx } = reading;
-  const none = { coAttested: false, owed: [] };
-  if (row.capture === null) return none;
+function attested({ state, ctx }: Reading, row: DocRow): Pick<C.GradeNote, "coAttested" | "owed"> {
+  const found = attestationsShown(state, ctx, row);
+  return { coAttested: found?.coAttested ?? false, owed: found?.owed ?? [] };
+}
+/** What is said of a document's attestations, `null` where nothing is. They are kept by the bytes, over every document
+ *  of them the call sees, so they count only where whoever sees this document sees those too: else what is said here
+ *  would tell of another. */
+export function attestationsShown(state: State, ctx: CallContext, row: DocRow): Attestations | null {
+  if (row.capture === null) return null;
   const homes = registeredHomes(state.given.provenance, row.capture);
-  if (homes.home !== "held") return none;
+  if (homes.home !== "held") return null;
   const mine = limitsOf(state, row.document);
   const told = homes.documents
     .filter((home) => home !== row.document && heldAndVisible(state.given.record, ctx, home).ok)
@@ -226,5 +229,5 @@ function attested(reading: Reading, row: DocRow): Pick<C.GradeNote, "coAttested"
       return theirs === null || (mine !== null && mine.every((project) => theirs.includes(project)));
     });
   const found = told ? attestationsOf(state.given.fetching, ctx, row.capture) : null;
-  return found?.ok ? { coAttested: found.value.coAttested, owed: found.value.owed } : none;
+  return found?.ok ? found.value : null;
 }
