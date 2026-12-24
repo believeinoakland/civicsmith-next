@@ -61,6 +61,10 @@ export class UnderstandingState {
   instant(): Instant {
     return instantAt(this.now(), "millisecond");
   }
+  /** The present to the second, as the owner of obligations reads an instant. */
+  second(): Instant {
+    return instantAt(this.now(), "second");
+  }
   /** The present, or the first instant after another where the present is not after it, so that whoever read the one is
    *  told from whoever read the other. */
   instantAfter(other: string): Instant {

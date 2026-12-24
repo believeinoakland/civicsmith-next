@@ -207,7 +207,7 @@ async function overdue(eyes: Eyes): Promise<readonly Noticed[] | null> {
     return page.ok ? page.value : null;
   });
   if (found === null) return null;
-  const asOf = state.instant();
+  const asOf = state.second();
   const out: Noticed[] = [];
   for (const [obligation, all] of grouped(found.items, (one) => one.obligation)) {
     const instances: C.NoticedInstance[] = [];
@@ -216,6 +216,8 @@ async function overdue(eyes: Eyes): Promise<readonly Noticed[] | null> {
     for (const [occurrence, changes] of grouped(all, (one) => one.occurrence)) {
       const read = await occurrenceAt(obligations, ctx, { obligation, occurrence, asOf });
       // One that was met since is overdue no longer; whether it was can't be told where a source is silent.
+      if (!read.ok && read.code === "date_malformed")
+        throw new TypeError("understanding: an occurrence was asked for as of no instant");
       if (!read.ok && read.code !== "occurrence_unread") continue;
       if (read.ok && read.value.occurrence.state !== "overdue") continue;
       const trigger = read.ok ? read.value.occurrence.trigger : null;

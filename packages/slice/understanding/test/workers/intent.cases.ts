@@ -58,9 +58,10 @@ export const Cases = casesObject({
     const asking = { statement: say("Every lease is public."), entities: [], progressions: [], acknowledged: [] };
     const refused = (who: CallerName, scope: Declared["scope"]) =>
       w.refused(who, C.declareAspiration, { ...asking, scope });
+    w.here.positions.set(`${DUES} ann`, "uninvited");
     assert.deepEqual(
-      [await refused("bo", TEAM), await refused("cy", IN(TIPS)), await refused("bo", IN(MINE))],
-      ["not_an_administrator", "not_joined", "project_absent"],
+      [await refused("bo", TEAM), await refused("ann", IN(DUES)), await refused("bo", IN(MINE))],
+      ["not_an_administrator", "not_a_participant", "project_absent"],
     );
     const team = await declared(w, TEAM);
     const project = await declared(w, IN(TIPS), {}, "bo");

@@ -184,7 +184,7 @@ async function ofConditions(
   }
   if (leg.target.kind === "occurrence") {
     const { obligation, occurrence } = leg.target;
-    const asked = { obligation, occurrence, asOf: eyes.state.instant() };
+    const asked = { obligation, occurrence, asOf: eyes.state.second() };
     const read = await occurrenceAt(eyes.state.given.obligations, eyes.ctx, asked);
     if (!read.ok && read.code === "occurrence_unread") isRead = false;
   }

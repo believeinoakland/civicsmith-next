@@ -154,6 +154,7 @@ import {
   MONEY_WORK_KINDS,
   registerLineReader,
   registerHypothesisTest as registerMoneyHypothesisTest,
+  registerPositionReader,
   startMoney,
 } from "@civicsmith/substrate-money";
 import {
@@ -863,6 +864,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     }),
   );
   value(registerLineReader(money, lineReader(organisations)));
+  value(registerPositionReader(money, position));
   value(registerOrganisationsHypothesisTest(organisations, isHypothesis));
   const norms = value(
     startNorms({
@@ -907,7 +909,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       ? ("open" as const)
       : ("fenced" as const);
   const hidden = (project: Id<string>) => {
-    if (!PROJECTS.includes(project)) return null;
+    if (!PROJECTS.includes(project) || !here.owners.has(project)) return null;
     const last = here.hidden.get(project) ?? here.lastHidden.get(project) ?? null;
     return { hidden: here.hidden.has(project), lastHidden: last as Instant | null };
   };
@@ -1262,6 +1264,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     inquiries,
     laws,
     norms,
+    obligations,
     money,
     contents,
     dimensions,
