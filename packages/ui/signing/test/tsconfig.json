@@ -7,5 +7,5 @@
     "lib": ["es2023", "dom"]
   },
   "include": ["."],
-  "references": [{ "path": ".." }, { "path": "../../../found/signatures" }]
+  "references": [{ "path": ".." }, { "path": "../../../found/signatures" }, { "path": "../../../kernel/credentials" }]
 }

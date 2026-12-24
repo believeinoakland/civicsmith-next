@@ -1,11 +1,16 @@
-// The member's key, made, kept, moved and used, over the cryptography of Node, which is the browser's.
+// The member's key, made, kept, moved and used, over the cryptography of Node, which is the browser's,
+// and over a stand-in for a device that answers as Web Authentication states.
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crc32 } from "node:zlib";
 import { type Namespace, verifySshsig } from "@civicsmith/found-signatures";
+import { SIGNING_KEY_KINDS, type SigningKey } from "@civicsmith/kernel-credentials";
 import type { Actor } from "@civicsmith/kernel-store";
 import {
+  type DeviceKey,
+  deviceKeyFrom,
+  KEY_KINDS,
   type KeyBrowser,
   keepKey,
   keptKey,
@@ -13,14 +18,15 @@ import {
   type MemberKey,
   makeKey,
   type Opening,
+  type PersonalKey,
   readKeyFile,
   removeKey,
   signWith,
 } from "../contract.ts";
 
 const PASSPHRASE = "three gray herons at Merritt";
-const OPENING: Opening = { kind: "passphrase", passphrase: PASSPHRASE };
-const WRONG: Opening = { kind: "passphrase", passphrase: "three gray herons at Temescal" };
+const OPENING: Opening & { kind: "personal" } = { kind: "personal", passphrase: PASSPHRASE };
+const WRONG: Opening = { kind: "personal", passphrase: "three gray herons at Temescal" };
 const ANA = "member-ana" as Actor;
 const BEN = "member-ben" as Actor;
 
@@ -51,9 +57,9 @@ function device() {
   return { browser, held, read };
 }
 
-async function made(browser: KeyBrowser): Promise<MemberKey> {
-  const key = await makeKey(browser, OPENING);
-  assert.ok(key.ok);
+async function made(browser: KeyBrowser, opening: Opening & { kind: "personal" } = OPENING): Promise<PersonalKey> {
+  const key = await makeKey(browser, opening);
+  assert.ok(key.ok && key.value.kind === "personal");
   return key.value;
 }
 
@@ -138,16 +144,15 @@ test("a device keeps one key for each member, tells one nothing of another's, an
 test("a key's file signs on another device, however its letters are typed there; a damaged file is never told as a wrong passphrase", async () => {
   const here = device();
   const there = device();
-  const key = await makeKey(here.browser, { kind: "passphrase", passphrase: "caf\u00e9 on Telegraph" });
-  assert.ok(key.ok);
-  const file = keyFileOf(here.browser, key.value);
+  const key = await made(here.browser, { kind: "personal", passphrase: "caf\u00e9 on Telegraph" });
+  const file = keyFileOf(here.browser, key);
   const read = await readKeyFile(file);
   assert.ok(read.ok);
   assert.equal(there.held.size, 0);
-  const typed: Opening = { kind: "passphrase", passphrase: "cafe\u0301 on Telegraph" };
+  const typed: Opening = { kind: "personal", passphrase: "cafe\u0301 on Telegraph" };
   const signed = await signWith(there.browser, read.value, typed, "bio-docket", ["entry\n"]);
   assert.ok(signed.ok);
-  assert.equal((await verified(signed.value.signatures[0], "entry\n", "bio-docket", key.value)).ok, true);
+  assert.equal((await verified(signed.value.signatures[0], "entry\n", "bio-docket", key)).ok, true);
 
   const text = await file.text();
   // One character of each part changed, to another of its alphabet.
@@ -161,9 +166,9 @@ test("a key's file signs on another device, however its letters are typed there;
 
 test("what can't be done is told as what it is", async () => {
   const { browser } = device();
-  const short = await makeKey(browser, { kind: "passphrase", passphrase: "elevenchars" });
+  const short = await makeKey(browser, { kind: "personal", passphrase: "elevenchars" });
   assert.deepEqual(short, { ok: false, code: "passphrase_short" });
-  const six = await makeKey(browser, { kind: "passphrase", passphrase: "\u{1f33b}".repeat(6) });
+  const six = await makeKey(browser, { kind: "personal", passphrase: "\u{1f33b}".repeat(6) });
   assert.deepEqual(six, { ok: false, code: "passphrase_short" });
 
   const key = await made(browser);
@@ -184,4 +189,152 @@ test("what can't be done is told as what it is", async () => {
   });
   for (const answer of [keptKey(refusing, ANA), keepKey(refusing, ANA, key), removeKey(refusing, ANA)])
     assert.deepEqual(answer, { ok: false, code: "device_keeps_nothing" });
+});
+
+const HERE = "lakeshore-tenants.example";
+const DEVICE: Opening = { kind: "device" };
+
+/** A device that holds keys, as `navigator.credentials` reaches one: what it was asked, and the keys it holds, of which
+ *  it uses the first that is allowed. `failing` names what the browser throws in its place. */
+function holder() {
+  const asked: PublicKeyCredentialRequestOptions[] = [];
+  const making: PublicKeyCredentialCreationOptions[] = [];
+  const keys: { readonly id: Uint8Array<ArrayBuffer>; readonly pair: CryptoKeyPair }[] = [];
+  const state = { failing: null as string | null };
+  const failed = () => {
+    if (state.failing !== null) throw new DOMException("told to nobody", state.failing);
+  };
+  const credentials = {
+    create: async ({ publicKey }: { publicKey: PublicKeyCredentialCreationOptions }) => {
+      making.push(publicKey);
+      failed();
+      const pair = await crypto.subtle.generateKey({ name: "ECDSA", namedCurve: "P-256" }, true, ["sign", "verify"]);
+      const id = crypto.getRandomValues(new Uint8Array(16));
+      keys.push({ id, pair });
+      const spki = await crypto.subtle.exportKey("spki", pair.publicKey);
+      return { rawId: id.buffer, response: { getPublicKey: () => spki } };
+    },
+    get: async ({ publicKey }: { publicKey: PublicKeyCredentialRequestOptions }) => {
+      asked.push(publicKey);
+      failed();
+      const allowed = (publicKey.allowCredentials ?? []).map((one) =>
+        Buffer.from(one.id as Uint8Array).toString("hex"),
+      );
+      const key = keys.find(({ id }) => allowed.length === 0 || allowed.includes(Buffer.from(id).toString("hex")));
+      if (key === undefined) throw new DOMException("told to nobody", "NotAllowedError");
+      const clientDataJSON = Buffer.from(
+        JSON.stringify({
+          type: "webauthn.get",
+          challenge: Buffer.from(publicKey.challenge as Uint8Array).toString("base64url"),
+          origin: `https://${HERE}`,
+          crossOrigin: false,
+        }),
+      );
+      const address = await crypto.subtle.digest("SHA-256", Buffer.from(publicKey.rpId as string));
+      // Somebody was there (1) and the device knew its owner (4); then its count of signatures.
+      const authenticatorData = Buffer.concat([Buffer.from(address), Buffer.from([5, 0, 0, 0, asked.length])]);
+      const digest = Buffer.from(await crypto.subtle.digest("SHA-256", clientDataJSON));
+      const raw = await crypto.subtle.sign(
+        { name: "ECDSA", hash: "SHA-256" },
+        key.pair.privateKey,
+        Buffer.concat([authenticatorData, digest]),
+      );
+      const [r, s] = [der(raw.slice(0, 32)), der(raw.slice(32))];
+      const signature = Buffer.concat([Buffer.from([0x30, r.length + s.length]), r, s]);
+      return { response: { clientDataJSON, authenticatorData, signature } };
+    },
+  };
+  return { credentials, asked, making, keys, state };
+}
+
+/** A whole number as DER writes it: no zero before it but the one that keeps it positive. */
+function der(bytes: ArrayBuffer): Buffer {
+  let number = Buffer.from(bytes);
+  while (number[0] === 0 && (number[1] ?? 0x80) < 0x80) number = number.subarray(1);
+  if ((number[0] as number) >= 0x80) number = Buffer.concat([Buffer.from([0]), number]);
+  return Buffer.concat([Buffer.from([2, number.length]), number]);
+}
+
+const at = (browser: KeyBrowser, credentials: unknown, address = `https://${HERE}/`): KeyBrowser =>
+  ({ ...browser, navigator: { credentials }, location: new URL(address) }) as unknown as KeyBrowser;
+
+async function madeByDevice(browser: KeyBrowser): Promise<DeviceKey> {
+  const key = await makeKey(browser, { kind: "device", named: "Signing key" });
+  assert.ok(key.ok && key.value.kind === "device");
+  return key.value;
+}
+
+// canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
+test("the kinds offered are those credentials registers, in their order, with what it says of each", () => {
+  assert.deepEqual(KEY_KINDS, SIGNING_KEY_KINDS);
+});
+
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+// canon:1446gt — Sign in the browser with a key the browser holds
+test("a device's key signs several texts by one confirmation, each checked alone, where it is kept and where it isn't", async () => {
+  const held = holder();
+  const browser = at(device().browser, held.credentials);
+  const key = await madeByDevice(browser);
+  assert.deepEqual(held.making[0]?.rp.id, HERE);
+  // What would tell a reader of the device, or have its signatures refused, isn't asked for.
+  assert.equal(held.making[0]?.attestation, "none");
+  assert.equal(held.making[0]?.extensions, undefined);
+  assert.equal(keepKey(browser, ANA, key).ok, true);
+  const kept = keptKey(browser, ANA);
+  assert.ok(kept.ok && kept.value !== null);
+  assert.deepEqual(kept.value, key);
+
+  const shown = ["bio-ratify-case CASE-1 1 aa\n", "bio-ratify Q-2 bb\n", "A\u00f1o, exactly as shown"];
+  const elsewhere = deviceKeyFrom(key.key);
+  assert.ok(elsewhere !== null);
+  for (const [used, texts] of [[kept.value, shown] as const, [elsewhere, shown.slice(0, 1)] as const]) {
+    const before = held.asked.length;
+    const signed = await signWith(browser, used, DEVICE, "bio-ratify", texts);
+    assert.ok(signed.ok);
+    assert.equal(held.asked.length, before + 1);
+    assert.equal(signed.value.key, key.key);
+    assert.equal(signed.value.signatures.length, texts.length);
+    for (const [index, text] of texts.entries())
+      assert.equal((await verified(signed.value.signatures[index], text, "bio-ratify", key)).ok, true);
+  }
+  assert.deepEqual(await signWith(browser, key, DEVICE, "bio-ratify", []), {
+    ok: true,
+    value: { key: key.key, signatures: [] },
+  });
+  assert.equal(held.asked.length, 2);
+  assert.equal(deviceKeyFrom((await made(browser)).key), null);
+
+  const damaged = key.text.replace(/("credential": ".{6})(.)/, (_, start, one) => start + (one === "A" ? "B" : "A"));
+  browser.localStorage.setItem(`civicsmith:signing-key:${ANA}`, damaged);
+  assert.deepEqual(keptKey(browser, ANA), { ok: false, code: "kept_key_unreadable" });
+  assert.deepEqual(await readKeyFile(new File([key.text], "key.json")), { ok: false, code: "key_file_unreadable" });
+});
+
+test("what a device can't do, or didn't, is told as what it is, and nothing it signed is given", async () => {
+  const held = holder();
+  const { browser: bare } = device();
+  const browser = at(bare, held.credentials);
+  const [key, other] = [await madeByDevice(browser), await madeByDevice(browser)];
+  const sign = (where: KeyBrowser, used: MemberKey) => signWith(where, used, DEVICE, "bio-ratify", ["a\n", "b\n"]);
+  const make = (where: KeyBrowser) => makeKey(where, { kind: "device", named: "Signing key" });
+  const unconfirmed = { ok: false, code: "device_unconfirmed" };
+  const cannot = { ok: false, code: "device_cannot_sign" };
+
+  // The device uses the first key it holds, which isn't the one meant.
+  const picked = deviceKeyFrom(other.key as SigningKey);
+  assert.deepEqual(await sign(browser, picked as DeviceKey), { ok: false, code: "device_key_other" });
+
+  held.state.failing = "NotAllowedError";
+  assert.deepEqual([await make(browser), await sign(browser, key)], [unconfirmed, unconfirmed]);
+  held.state.failing = "NotSupportedError";
+  assert.deepEqual([await make(browser), await sign(browser, key)], [cannot, cannot]);
+  held.state.failing = null;
+  assert.deepEqual([await make(at(bare, undefined)), await sign(at(bare, undefined), key)], [cannot, cannot]);
+
+  const before = held.asked.length;
+  const insecure = at(bare, held.credentials, `http://${HERE}/`);
+  assert.deepEqual([await make(insecure), await sign(insecure, key)], [cannot, cannot]);
+  const moved = at(bare, held.credentials, "https://tenants.example/");
+  assert.deepEqual(await sign(moved, key), { ok: false, code: "device_key_elsewhere" });
+  assert.equal(held.asked.length, before);
 });

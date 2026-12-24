@@ -1,0 +1,9 @@
+// The kinds of key offered, as `SIGNING_KEY_KINDS` of `kernel/credentials` has them. They are written again here because
+// a value of that package would bring the program to the browser; a test holds the two alike.
+
+import type { KeyKindOffered } from "@civicsmith/kernel-credentials";
+
+export const KEY_KINDS: readonly KeyKindOffered[] = Object.freeze([
+  Object.freeze({ kind: "personal", canBeCopied: true, advised: false }),
+  Object.freeze({ kind: "device", canBeCopied: false, advised: true }),
+]);
