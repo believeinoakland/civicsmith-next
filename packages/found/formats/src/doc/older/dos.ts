@@ -134,11 +134,11 @@ function decoding(codePage: number): NonNullable<Older["decode"]> {
 
 type Span = { readonly from: number; readonly to: number };
 /** A header or footer: paragraphs that follow one another and are shown on the same pages. */
-type Head = { readonly from: number; to: number; readonly kind: number };
+export type Head = { readonly from: number; to: number; readonly kind: number };
 type Note = Span & { readonly mark: number; readonly annotation: boolean };
 
 /** The body as it is without what stands in it and is of another story: the parts left, by their places in the text. */
-class Body {
+export class Body {
   readonly parts: Span[] = [];
   readonly length: number;
   private readonly starts: number[] = [];
@@ -333,7 +333,7 @@ async function headsOf(
   return { heads, annotations };
 }
 
-function named(heads: readonly Head[], body: Body, story: number): readonly Header[] {
+export function named(heads: readonly Head[], body: Body, story: number): readonly Header[] {
   const counts = { header: 0, footer: 0 };
   let at = story;
   return heads.map(({ from, to, kind: shown }) => {
