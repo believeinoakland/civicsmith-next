@@ -49,13 +49,13 @@ export const CAPTURE_ITEMS: typeof C.CAPTURE_ITEMS = Object.freeze([ENDED, PAUSE
 
 /** Raises an item for each request of the caller's own that came to its end, or to a login, in no call of theirs. */
 export const endedProducer = (_state: State): ItemProducerSpec => ({
-  name: "captures-ended",
+  name: "captures_ended",
   raises: [ENDED],
   read: async () => notWritten("endedProducer"),
 });
 /** Raises an item for each request paused because its member left, for whoever `captureRequests` shows it to. */
 export const pausedProducer = (_state: State): ItemProducerSpec => ({
-  name: "requests-paused",
+  name: "requests_paused",
   raises: [PAUSED],
   read: async () => notWritten("pausedProducer"),
 });

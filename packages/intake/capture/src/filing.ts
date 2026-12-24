@@ -1,57 +1,111 @@
-// The one act by which a file becomes a document, or a second sighting of one.
-import type { ArchiveSaveChoice, SourcePlace } from "@civicsmith/intake-fetch";
-import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+// The one act by which a file becomes a document, or a second sighting of one. A route states what it alone knows: what
+// provenance is to record, and what goes with that. Everything the observation says already is read from it here, so
+// that a receipt and this package's own rows can't differ.
+import {
+  type ArchiveSaveChoice,
+  keepDocumentPlace,
+  oweAttestations,
+  type SourcePlace,
+  type Validators,
+} from "@civicsmith/intake-fetch";
+import {
+  type Id,
+  type Instant,
+  instantAt,
+  type Outcome,
+  type Sha256Hex,
+  writeDocument,
+} from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { ContainerTooDeep, Observation } from "@civicsmith/kernel-provenance";
-import type { Actor, Transaction } from "@civicsmith/kernel-store";
+import {
+  type CapturerAsSource,
+  type ContainerTooDeep,
+  type EvidenceClass,
+  type Locator,
+  type Observation,
+  recordReceipt,
+  registerBytes,
+  registeredHomes,
+} from "@civicsmith/kernel-provenance";
+import { promote } from "@civicsmith/kernel-record";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import type { Kept } from "./keep.ts";
+import { normOf } from "./address.ts";
+import { archiveFiled } from "./archives.ts";
+import { markDue } from "./derive.ts";
+import { giveFile } from "./feed.ts";
+import { gradeNote, keepGradesFrom, keptGrade, keptGradeOfArrival } from "./grade.ts";
+import { INFORMATION } from "./ids.ts";
+import { intended, isHeld, type Kept } from "./keep.ts";
 import type { FileKind } from "./kinds.ts";
-import type { Named, State } from "./state.ts";
-import type { NewArrival } from "./tables.ts";
-import { notWritten } from "./unwritten.ts";
+import { completeness } from "./parts.ts";
+import { insert } from "./rows.ts";
+import { arrivalRows, docRow, limitsOf, ownSession, purposeRows, seenDoc } from "./sight.ts";
+import { changed, type Named, nextNumber, type State, writeAct } from "./state.ts";
+import { ARRIVAL, type ArrivalRow, DOCUMENT, type NewArrival, PURPOSE } from "./tables.ts";
+import { accept, must, refuse } from "./values.ts";
 
-/** What is known of an arrival, whatever its route; the filing itself adds the document, the instant, whether a receipt
- *  was written, whether it was the first, and what each address is compared by. */
-export type ArrivalGiven = Omit<
-  NewArrival,
-  "n" | "document" | "at" | "receipt" | "first" | "address_norm" | "through_norm" | "cut" | "confirmed"
->;
+export { giveFile } from "./feed.ts";
+
 /** One thing a file is captured for, and who asked. */
 export type AskedFor = C.Purpose & { readonly asker: Actor; readonly at: Instant };
+/** What is told of any arrival, with bytes or without. */
+type Arriving = {
+  /** The member who brought it, or whom the fetch presented as; `null` where none stood behind it. */
+  readonly by: Actor | null;
+  /** When it was asked for, and whether that was a member's own act, for `broughtByMember`. */
+  readonly asked: Instant | null;
+  readonly ownAct: boolean;
+  /** Beside those of what it was made from where that is what it is captured for: a file cut from an archive. */
+  readonly askedFor: readonly AskedFor[] | "as_its_source";
+};
+/** What a fetch of the system's says of itself beside the observation; `null` for what was not fetched. */
+export type FetchedHow = {
+  readonly transport: C.Transport;
+  readonly validators: Validators;
+  /** Any of it came over an unprotected connection. */
+  readonly unprotected: boolean;
+};
 /** A file to be filed. Everything that waits was done before: its bytes are held, or its pieces are, and an intent
  *  names them; its kind is known; and what the bytes are over was refused. */
-export type Filing = {
+export type Filing = Arriving & {
   readonly kept: Kept;
   readonly kind: FileKind;
   readonly name: string | null;
   /** The name was taken from the address, and goes when that is cut. */
-  readonly nameFromAddress: boolean;
+  readonly nameFromAddress?: boolean;
   readonly mediaType: string | null;
-  readonly note: string | null;
+  /** A stranger's words, kept with this arrival. */
+  readonly note?: string | null;
   /** Only a file someone brought can be a shell: one the system fetched is never given here. */
-  readonly shell: boolean;
-  readonly rendered: C.Completeness["rendered"];
-  /** Who may see it: `limitedTo` as the member said it, `null` for the team; and `from`, the documents it was made
-   *  from, whose limits it has besides, none for a copy that opens to the team. */
+  readonly shell?: boolean;
+  readonly rendered?: C.Completeness["rendered"];
+  /** The projects a member limits it to, `null` for the team. What it was made from limits it by itself. */
   readonly limitedTo: readonly Id<string>[] | null;
-  readonly from: readonly C.InformationId[];
+  /** A redacted copy that opens to the team, whatever its original is limited to. */
+  readonly opensToTeam?: boolean;
   /** Who brought it in, by whom a second sighting of what is limited is judged; and who holds it, the same by default. */
   readonly receivedBy: Actor | null;
   readonly holder?: Actor | null;
-  readonly arrival: ArrivalGiven;
+  /** What provenance records of it, as each route has it (R1's table, section 3). */
   readonly observed: Observation;
+  /** `null` for what its source is, or a document. */
+  readonly evidence: EvidenceClass | null;
+  /** The letter a member put on it, or the lower one of an imported file (`importedLetter`), and whose; `null` for
+   *  every route whose letter is computed. */
+  readonly letter: { readonly letter: C.ReceivedLetter; readonly by: Actor | null } | null;
+  /** For a fetch by the system. Of a page's part, `unprotected` is what the part itself came by. */
+  readonly fetched: FetchedHow | { readonly unprotected: boolean } | null;
   /** The page's parts were fetched anew with it, so that a receipt is written for them to name. */
-  readonly partsAnew: boolean;
+  readonly partsAnew?: boolean;
   /** The weighing it enters at, and whose; nothing for one no member gave. Of a second sighting it is not used. */
   readonly weighing: { readonly weighing: C.Weighing; readonly by: Actor | null } | null;
-  readonly askedFor: readonly AskedFor[];
+  /** `team_setting` wherever no member chose. */
   readonly archiveSave: ArchiveSaveChoice;
-  readonly givenByPerson: boolean;
   /** Where it was signed in, which a fetch the system made signed in always states. */
   readonly place: SourcePlace | null;
   /** The archive it was cut from: what it opens under, and how deep that one lies. */
-  readonly archive: { readonly document: C.InformationId; readonly opening: string; readonly depth: number } | null;
+  readonly archive?: { readonly opening: string; readonly depth: number } | null;
 };
 /** What was filed: the document; the instant its arrival is named by, the receipt's own where one was written; and,
  *  for a second sighting, how it was confirmed. */
@@ -63,44 +117,566 @@ export type Filed = {
   readonly confirmed: C.AlreadyHeld["confirmed"] | null;
 };
 /** Why a file isn't filed. `held_openly` names the document that holds the bytes open. `files_unavailable`: the file is
- *  just being cleared, and may be brought again. `container_too_deep`: it lies in more archives than are opened. */
-export type FileRefused = C.LimitRefused | C.HeldOpenly | C.FilesUnavailable | ContainerTooDeep;
+ *  just being cleared, and may be brought again. `container_too_deep`: it lies in more archives than are opened.
+ *  `observation_malformed` and `capturer_as_source`: provenance judges what was stated, and nothing else can before. */
+export type FileRefused =
+  C.LimitRefused | C.HeldOpenly | C.FilesUnavailable | ContainerTooDeep | C.ArrivalMalformed | CapturerAsSource;
+
+// ---- what an observation says ----
+
+/** What a route's observation says of the arrival, for this package's own row. */
+type Said = Pick<
+  NewArrival,
+  "came" | "route" | "from_document" | "address" | "signed_in" | "served_at" | "served_by" | "public" | "unprotected"
+> &
+  Partial<Pick<NewArrival, "grade_kept" | "through_at" | "through_address" | "through_by" | "through_signed">>;
+
+const addressIn = (locator: Locator): string | null => (locator.locator === "address" ? locator.address : null);
+/** Whether an arrival, or any of a document's, came of a public address with nobody signed in. */
+const isPublic = (arrivals: readonly ArrivalRow[]): boolean => arrivals.some((arrival) => arrival.public);
+
+function saidBy(state: State, ctx: CallContext, given: Filing): Said {
+  const { observed, fetched } = given;
+  const unprotected = fetched?.unprotected ?? false;
+  const nowhere = { from_document: null, address: null, signed_in: null, served_at: null, served_by: null } as const;
+  const received = { ...nowhere, route: observed.route, public: false, unprotected: false } as const;
+  switch (observed.route) {
+    case "direct":
+    case "archive": {
+      if (fetched === null || !("transport" in fetched)) throw new TypeError("capture: a fetch says how it was made");
+      const { transport } = fetched;
+      const signedIn = observed.fetch.signedInAs !== null;
+      const byArchive = observed.route === "archive";
+      return {
+        ...received,
+        came: "fetched",
+        route: transport.through.route,
+        address: addressIn(observed.locator),
+        signed_in: signedIn,
+        served_at: byArchive ? observed.archivedAt : transport.at,
+        served_by: byArchive ? "archive" : "publisher",
+        public: !signedIn,
+        unprotected,
+      };
+    }
+    // Whether whoever gave it was signed in where they had it can't be told.
+    case "upload": {
+      const address = addressIn(observed.locator);
+      return { ...received, came: "given", address, served_by: address === null ? null : "stated" };
+    }
+    case "own_browser": {
+      const signedIn = observed.source.signedInAs !== null;
+      return {
+        ...received,
+        came: "own_browser",
+        address: addressIn(observed.locator),
+        served_by: "stated",
+        signed_in: signedIn,
+        public: !signedIn,
+        unprotected: observed.source.unprotected,
+      };
+    }
+    case "in_person":
+      return { ...received, came: "in_person" };
+    case "doorbell":
+      return { ...received, came: "pulled" };
+    case "imported":
+      return {
+        ...received,
+        came: "imported",
+        address: addressIn(observed.locator),
+        served_by: "stated",
+        signed_in: observed.fetch === null ? null : observed.fetch.signedInAs !== null,
+        public: observed.fetch !== null && observed.fetch.signedInAs === null,
+        unprotected,
+      };
+    // It is no version of what the file's address serves, so it is at no address here.
+    // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+    case "register_part": {
+      const from = observed.fromDocument as C.InformationId | null;
+      const signedIn = observed.fetch === null ? null : observed.fetch.signedInAs !== null;
+      return {
+        ...received,
+        came: "register_part",
+        from_document: from,
+        signed_in: signedIn,
+        public: from === null ? signedIn === false : isPublic(arrivalRows(state, from)),
+        unprotected,
+        grade_kept: from === null ? null : keptGrade(state, ctx, from),
+      };
+    }
+    case "unpacked": {
+      const from = observed.containerDocument as C.InformationId;
+      const arrivals = arrivalRows(state, from);
+      // A cut of the archive's address, or of the outermost one's, is to reach this file by it.
+      const through = arrivals.find((one) => one.address !== null || one.through_address !== null) ?? null;
+      const own = through?.address != null;
+      return {
+        ...received,
+        came: "unpacked",
+        from_document: from,
+        signed_in: arrivals[0]?.signed_in ?? null,
+        public: isPublic(arrivals),
+        unprotected: false,
+        grade_kept: keptGrade(state, ctx, from),
+        through_address: own ? through.address : (through?.through_address ?? null),
+        through_by: own ? through.by_actor : (through?.through_by ?? null),
+        through_signed: own ? through.signed_in : (through?.through_signed ?? null),
+        through_at: own ? through.at : (through?.through_at ?? null),
+      };
+    }
+    case "with_page": {
+      const from = observed.pageDocument as C.InformationId;
+      const page = arrivalRows(state, from).find((one) => one.at === observed.pageArrival.at);
+      if (page === undefined) throw new TypeError("capture: a part names an arrival its page doesn't have");
+      const archived = observed.archivedAt !== null;
+      return {
+        ...received,
+        came: "with_page",
+        from_document: from,
+        address: addressIn(observed.locator),
+        signed_in: page.signed_in,
+        served_at: observed.archivedAt ?? observed.servedAt,
+        served_by: archived ? "archive" : "publisher",
+        public: page.public,
+        unprotected,
+        grade_kept: keptGradeOfArrival(state, ctx, from, page.at),
+        // By this alone the part's letter finds that arrival's again.
+        through_at: page.at,
+      };
+    }
+    case "redacted": {
+      const from = observed.originalDocument as C.InformationId;
+      return {
+        ...received,
+        came: "redacted",
+        from_document: from,
+        public: isPublic(arrivalRows(state, from)),
+        grade_kept: keptGrade(state, ctx, from),
+      };
+    }
+  }
+}
+/** Whether a person gave the material, which then gets a second timestamp once the day has ended. What was made from a
+ *  document was given where that was. What a member made or obtained in person nobody gave. */
+// canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
+function givenByPerson(state: State, came: ArrivalRow["came"], from: string | null): boolean {
+  if (came === "given" || came === "pulled") return true;
+  if (from === null || (came !== "redacted" && came !== "register_part")) return false;
+  return arrivalRows(state, from).some(
+    (one) => one.from_document !== from && givenByPerson(state, one.came, one.from_document),
+  );
+}
+
+// ---- where it goes ----
+
+/** The projects the arrival is limited to, `null` for the whole team: those a member named, and those of what it was
+ *  made from. */
+function limitsFor(state: State, given: Filing, from: string | null): readonly Id<string>[] | null {
+  const source = from === null || given.opensToTeam === true ? null : limitsOf(state, from as Id<string>);
+  if (given.limitedTo === null && source === null) return null;
+  return [...new Set([...(given.limitedTo ?? []), ...(source ?? [])])];
+}
+const alike = (a: readonly string[], b: readonly string[]): boolean =>
+  a.length === b.length && a.every((one) => b.includes(one));
+
+/** The document this arrival is a second sighting of, `null` where it is to be one of its own; or the document that
+ *  holds the bytes openly, where they were to be limited. A document it may not be a sighting of is told to nobody. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+// canon:ep3cxn — Registering held bytes under a second document is refused by name
+function homeFor(
+  state: State,
+  capture: Sha256Hex,
+  limits: readonly Id<string>[] | null,
+  receivedBy: Actor | null,
+): Outcome<C.InformationId | null, C.HeldOpenly, Named> {
+  const homes = registeredHomes(state.given.provenance, capture);
+  if (homes.home === "unregistered") return accept(null);
+  const documents = homes.home === "held" ? homes.documents : [];
+  let fits: C.InformationId | null = null;
+  for (const home of documents) {
+    const row = docRow(state, home);
+    if (row === null) continue;
+    const theirs = limitsOf(state, row.document);
+    if (limits !== null && theirs === null) return refuse("held_openly", { items: [row.document] });
+    const same =
+      limits === null || theirs === null ? limits === theirs : alike(limits, theirs) && row.received_by === receivedBy;
+    if (same) fits ??= row.document;
+  }
+  // A register that can't be read is never taken for one that holds nothing.
+  if (fits === null && (homes.home !== "held" || homes.unresolved > 0))
+    throw new TypeError("capture: which documents hold these bytes can't be read");
+  return accept(fits);
+}
+
+const TITLE = "A captured document";
+const PATH = "capture";
+/** Makes the bundle of a document. It says nothing of a name, an address, a giver or a note, since a history can't be
+ *  written again when one of them is cut. */
+// canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
+function bundleOf(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  file: { readonly digest: Sha256Hex; readonly bytes: number } | null,
+  sight: { readonly limitedTo: readonly Id<string>[] | null; readonly from: C.InformationId | null },
+): Outcome<{ readonly document: C.InformationId; readonly at: Instant }, C.LimitRefused> {
+  const now = state.instant();
+  const text = writeDocument(
+    {
+      id: "",
+      object_type: INFORMATION.name,
+      schema: `${INFORMATION.name}@1`,
+      title: TITLE,
+      current_state: "collected",
+      prior_state: null,
+      created: now,
+      last_updated: now,
+      produced_by: "",
+      group: "",
+      references: [],
+      state_history: [],
+      annotations_open: 0,
+      reeval_pending: false,
+      visuals: [],
+    },
+    "",
+  );
+  const inline = { held: "inline", path: "bundle.md", text, sha256: null } as const;
+  const made = promote(state.given.record, tx, ctx, {
+    target: {
+      create: INFORMATION.name,
+      year: state.year(),
+      slug: null,
+      ...(sight.limitedTo === null ? {} : { restrictedTo: sight.limitedTo }),
+      ...(sight.from === null ? {} : { capturedFrom: [sight.from] }),
+    },
+    writer:
+      ctx.class === "interface" ? { writer: "authored" } : { writer: "mechanical", operation: state.registered.files },
+    files: file === null ? [inline] : [inline, { held: "large", path: PATH, sha256: file.digest, bytes: file.bytes }],
+    resolves: [],
+    ...(file === null ? {} : { capture: PATH }),
+  });
+  if (!made.ok) {
+    switch (made.code) {
+      case "restriction_malformed":
+      case "restriction_unseen":
+      case "restriction_not_project":
+      case "projects_unreadable":
+        return refuse(made.code);
+      default:
+        return must(made, "a document's bundle");
+    }
+  }
+  if (made.value.landed !== "promoted") throw new TypeError("capture: a new document has no earlier version");
+  return accept({ document: made.value.bundle as C.InformationId, at: made.value.at });
+}
+
+// ---- filing ----
 
 /** Files a file in the open transaction, as a new document or a second sighting of the one it may be: the bundle, its
- *  home, receipt and attestations owed, the package's rows, the file's place in the feed, its archive or page rows, and
- *  what is to be made of it. Refused, it has written nothing; what can only be a defect throws. */
-export const file = (
-  _state: State,
-  _tx: Transaction,
-  _ctx: CallContext,
-  _given: Filing,
-): Outcome<Filed, FileRefused, Named> => notWritten("file");
-/** Records that the source said that what is held is unchanged, having served no bytes: an observation and no receipt. */
-export const secondSighting = (
-  _state: State,
-  _tx: Transaction,
-  _ctx: CallContext,
-  _given: {
+ *  home, receipt and attestations owed, the package's rows, the file's place in the feed, its archive rows, and what is
+ *  to be made of it. It ends one intent of the file. A page's plan is its writer's to begin (`beginParts`), and so is
+ *  the letting go of a spool. The caller returns a refusal from its transaction, which undoes what was written; one
+ *  that joined another's judges first what may be refused. What can only be a defect throws. */
+// canon:vpss8v — Capture is unconditional: the bytes are hashed, stored and receipted at once
+// canon:047g5p — Re-capturing a held document creates an observation, not a new document
+export function file(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  given: Filing,
+): Outcome<Filed, FileRefused, Named> {
+  const { kept, kind, observed } = given;
+  const capture = kept.digest;
+  if (!isHeld(state, capture)) return refuse("files_unavailable");
+  const said = saidBy(state, ctx, given);
+  if (given.opensToTeam === true && said.came !== "redacted")
+    throw new TypeError("capture: only a redacted copy leaves the sight of what it was made from");
+  const from = said.from_document ?? null;
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  if (given.limitedTo !== null && said.address !== null) return refuse("public_not_limited");
+  const limits = limitsFor(state, given, from);
+  const home = homeFor(state, capture, limits, given.receivedBy);
+  if (!home.ok) return home;
+
+  const held = home.value === null ? [] : arrivalRows(state, home.value);
+  const letter = given.letter?.letter ?? null;
+  const same = (one: ArrivalRow): boolean =>
+    one.receipt &&
+    one.route === said.route &&
+    one.from_document === from &&
+    one.signed_in === said.signed_in &&
+    one.unprotected === said.unprotected &&
+    one.letter === letter &&
+    one.by_actor === given.by &&
+    one.through_at === (said.through_at ?? null) &&
+    one.address_norm === normed(said.address);
+  // Whatever may make the copy worth more, or marks this arrival as another's, is a receipt of its own.
+  // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
+  const receipted = home.value === null || given.partsAnew === true || !held.some(same);
+
+  let document = home.value;
+  if (document === null) {
+    const sight = { limitedTo: given.limitedTo, from: given.opensToTeam === true ? null : from };
+    const made = bundleOf(state, tx, ctx, kept, sight);
+    if (!made.ok) return made;
+    document = made.value.document;
+    const brought = limits === null || ownSession(ctx) ? undefined : (given.receivedBy ?? undefined);
+    must(
+      registerBytes(state.given.provenance, tx, ctx, capture, document, [], brought),
+      "the home of a document's bytes",
+    );
+  }
+  const source = from === null ? null : (arrivalRows(state, from)[0] ?? null);
+  const evidence = given.evidence ?? source?.evidence ?? "document";
+  let at = instantAfter(state, held);
+  if (receipted) {
+    const receipt = recordReceipt(state.given.provenance, tx, ctx, capture, document, evidence, observed);
+    if (!receipt.ok) {
+      const { code } = receipt;
+      if (code === "container_too_deep" || code === "observation_malformed" || code === "capturer_as_source")
+        return refuse(code);
+      return must(receipt, "a receipt");
+    }
+    at = receipt.value.at;
+    oweAttestations(state.given.fetching, tx, ctx, capture, document, given.archiveSave, {
+      givenByPerson: givenByPerson(state, said.came, from),
+      place: given.place,
+    });
+  } else keepPlace(state, tx, document, given);
+  // What the source came signed in through is forgotten with this document too.
+  if (from !== null && from !== document) keepDocumentPlace(state.given.fetching, tx, document, { document: from });
+
+  if (home.value === null)
+    insert(tx, DOCUMENT, {
+      n: nextNumber(tx, "document"),
+      document,
+      capture,
+      bytes: kept.bytes,
+      format: kind.format,
+      unread: kind.unread,
+      packed: kind.packed,
+      page: kind.page,
+      shell: given.shell ?? false,
+      rendered: given.rendered ?? null,
+      name: given.name,
+      name_from_address: given.name !== null && given.nameFromAddress === true,
+      media_type: given.mediaType,
+      note: given.note ?? null,
+      entered: at,
+      received_by: given.receivedBy,
+      holder: given.holder === undefined ? given.receivedBy : given.holder,
+      limited: limits !== null,
+      source_team: false,
+      was_shut: limits !== null,
+    });
+  const transport = given.fetched !== null && "transport" in given.fetched ? given.fetched : null;
+  arrived(state, tx, document, at, given, {
+    ...said,
+    receipt: receipted,
+    first: home.value === null,
+    evidence,
+    letter,
+    letter_by: given.letter?.by ?? null,
+    confirmed: home.value === null ? null : "same_bytes",
+    note: given.note ?? null,
+    transport: transport?.transport ?? null,
+    validators: transport?.validators ?? null,
+  });
+  if (home.value === null && given.weighing !== null) {
+    const { weighing, by } = given.weighing;
+    writeAct(tx, state, { document, act: "weighed", by, reason: null, detail: weighing, at });
+  }
+
+  const fed = {
+    is: "document",
+    document,
+    capture,
+    bytes: kept.bytes,
+    name: given.name,
+    mediaType: given.mediaType,
+    at,
+  };
+  giveFile(tx, state, { ...fed, is: "document", fetched: said.came === "fetched" || said.came === "with_page" });
+  if (kind.packed !== null) archiveFiled(tx, state, document, kind.packed, given.archive ?? null);
+  // A new address may be what another page's link leads to.
+  if (home.value === null || !held.some((one) => one.address_norm === normed(said.address)))
+    markDue(tx, state, document);
+  if (home.value !== null) {
+    changed(tx, state, document);
+    if (receipted) keepGradesFrom(tx, state, ctx, document);
+  }
+  intended(tx, [capture]);
+  const confirmed = home.value === null ? null : "same_bytes";
+  return accept({ document, capture, at, receipt: receipted, confirmed });
+}
+
+const normed = (address: string | null | undefined): string | null => (address == null ? null : normOf(address));
+/** Keeps where a sighting without a receipt came signed in, so that removing the document forgets that too. */
+function keepPlace(
+  state: State,
+  tx: Transaction,
+  document: C.InformationId,
+  { place, by }: { readonly place: SourcePlace | null; readonly by: Actor | null },
+): void {
+  if (place === null) return;
+  if (by === null) throw new TypeError("capture: somebody is signed in wherever a source was asked so");
+  keepDocumentPlace(state.given.fetching, tx, document, { member: by, place });
+}
+/** An instant for an arrival that has no receipt to take one from, which no other of the document's has. */
+function instantAfter(state: State, held: readonly ArrivalRow[]): Instant {
+  const taken = new Set<string>(held.map((one) => one.at));
+  let at = state.now();
+  while (taken.has(instantAt(at, "millisecond"))) at += 1;
+  return instantAt(at, "millisecond");
+}
+/** Writes an arrival's row, and what it was captured for. */
+// canon:fycvfs — A project's interest in material is a property of the project
+function arrived(
+  state: State,
+  tx: Transaction,
+  document: C.InformationId,
+  at: Instant,
+  { by, asked, ownAct, askedFor }: Arriving,
+  row: Omit<NewArrival, "n" | "document" | "at" | "by_actor" | "asked" | "own_act" | "cut" | "address_norm">,
+): void {
+  insert(tx, ARRIVAL, {
+    ...row,
+    n: nextNumber(tx, "arrival"),
+    document,
+    at,
+    by_actor: by,
+    asked,
+    own_act: ownAct,
+    cut: false,
+    address_norm: normed(row.address),
+    through_norm: normed(row.through_address),
+  });
+  const from = row.from_document ?? null;
+  const all = askedFor !== "as_its_source" ? askedFor : from === null ? [] : purposeRows(state, from);
+  const held = purposeRows(state, document);
+  for (const one of all) {
+    if (one.question === null && one.project === null) continue;
+    const known = held.some(
+      (was) => was.question === one.question && was.project === one.project && was.asker === one.asker,
+    );
+    if (known) continue;
+    insert(tx, PURPOSE, { document, question: one.question, project: one.project, asker: one.asker, at: one.at });
+  }
+}
+
+/** Records that the source said that what is held is unchanged, having served no bytes: an observation and no receipt.
+ *  The caller has seen that the document is one this arrival may be a sighting of. */
+// canon:jv4qyf — Identical bytes are recorded as a confirmation, and "nothing changed" is stored as evidence
+export function secondSighting(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  given: Arriving & {
     readonly document: C.InformationId;
-    readonly arrival: ArrivalGiven;
-    readonly askedFor: readonly AskedFor[];
+    /** The address asked, as the order had it. */
+    readonly address: string;
+    readonly signedIn: boolean;
+    readonly fetched: FetchedHow;
+    readonly place: SourcePlace | null;
   },
-): Outcome<Filed, C.DocumentUnknown> => notWritten("secondSighting");
+): Outcome<Filed, C.DocumentUnknown> {
+  const { document, fetched, signedIn } = given;
+  const row = seenDoc(state, ctx, document);
+  if (row === null || row.capture === null) return refuse("document_unknown");
+  const at = instantAfter(state, arrivalRows(state, document));
+  arrived(state, tx, document, at, given, {
+    receipt: false,
+    first: false,
+    came: "fetched",
+    route: fetched.transport.through.route,
+    address: given.address,
+    public: !signedIn,
+    signed_in: signedIn,
+    unprotected: fetched.unprotected,
+    evidence: "document",
+    confirmed: "said_unchanged",
+    served_at: fetched.transport.at,
+    served_by: "publisher",
+    transport: fetched.transport,
+    validators: fetched.validators,
+  });
+  keepPlace(state, tx, document, given);
+  changed(tx, state, document);
+  return accept({ document, capture: row.capture, at, receipt: false, confirmed: "said_unchanged" });
+}
+
+/** Files a source that can't be captured, as a document that holds no bytes: provenance has nothing of it, so what is
+ *  known of it is in this package's rows alone. */
+// canon:xvfx4f — Grade C is a capture through a web archive, or a citation with no archived bytes
+export function fileCitation(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  given: Arriving & {
+    /** The address as it was written, or a description where there is none. */
+    readonly source: { readonly address: string } | { readonly words: string };
+    readonly why: string;
+    readonly weighing: { readonly weighing: C.Weighing; readonly by: Actor };
+  },
+): C.InformationId {
+  const { document, at } = must(bundleOf(state, tx, ctx, null, { limitedTo: null, from: null }), "a citation");
+  const { source, why, by, weighing } = given;
+  insert(tx, DOCUMENT, {
+    n: nextNumber(tx, "document"),
+    document,
+    page: false,
+    shell: false,
+    name_from_address: false,
+    uncaptured: why,
+    cited_words: "words" in source ? source.words : null,
+    entered: at,
+    received_by: by,
+    holder: by,
+    limited: false,
+    source_team: false,
+    was_shut: false,
+  });
+  const address = "address" in source ? source.address : null;
+  arrived(state, tx, document, at, given, {
+    receipt: false,
+    first: true,
+    came: "cited",
+    address,
+    public: address !== null,
+    unprotected: false,
+    evidence: "document",
+    served_by: address === null ? null : "stated",
+  });
+  writeAct(tx, state, { document, act: "weighed", by: weighing.by, reason: null, detail: weighing.weighing, at });
+  return document;
+}
+
+// ---- telling ----
+
 /** What the call is told of what was filed, once it is committed: with the grade note, a page's completeness, and the
  *  newest earlier document of the address that the call may see. */
-export const told = (_state: State, _ctx: CallContext, _filed: Filed): C.Captured | C.AlreadyHeld => notWritten("told");
-/** Puts a file that is no document's capture (a page's part, a redacted copy that waits) in the feed of files, told of
- *  once its whole is known to be sound. One the feed already holds for that document is not put twice. */
-export const giveFile = (
-  _tx: Transaction,
-  _state: State,
-  _given: {
-    readonly is: C.FileArrived["is"];
-    readonly document: C.InformationId;
-    readonly capture: Sha256Hex;
-    readonly bytes: number;
-    readonly name: string | null;
-    readonly mediaType: string | null;
-    readonly fetched: boolean;
-  },
-): void => notWritten("giveFile");
+// canon:j59hcx — A capture's grade note is shown whole, once, when the capture completes
+export function told(state: State, ctx: CallContext, filed: Filed): C.Captured | C.AlreadyHeld {
+  const { document, capture, confirmed } = filed;
+  const grade = gradeNote(state, ctx, document);
+  if (confirmed !== null) return { outcome: "already_held", document, capture, confirmed, grade };
+  const page = completeness(state, document);
+  return { outcome: "captured", document, capture, grade, page, earlier: earlierOf(state, ctx, document) };
+}
+// canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
+function earlierOf(state: State, ctx: CallContext, document: C.InformationId): C.InformationId | null {
+  const rows = state.rows(
+    sql`SELECT DISTINCT d.n AS n, d.document AS document FROM ${ARRIVAL} AS mine
+        JOIN ${ARRIVAL} AS other ON other.address_norm = mine.address_norm AND other.cut = 0
+        JOIN ${DOCUMENT} AS d ON d.document = other.document
+        JOIN ${DOCUMENT} AS own ON own.document = mine.document
+        WHERE mine.document = ${document} AND mine.cut = 0 AND d.n < own.n ORDER BY d.n DESC`,
+  );
+  for (const row of rows) {
+    const seen = seenDoc(state, ctx, String(row.document));
+    if (seen !== null) return seen.document;
+  }
+  return null;
+}

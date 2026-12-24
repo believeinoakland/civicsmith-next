@@ -405,16 +405,25 @@ const file = {
   store: words<StoreWord>(),
   bytes: orNone(whole()),
   state: words<FileState>(),
+  /** The pieces it is still read from, kept until its whole was read back and found to be them. */
   spool: orNone(words()),
+  /** Its putting in the store as one: the upload while that is open, and none once the whole is being read back. */
   upload_json: orNone(json<FileUpload>()),
+  /** How far that is: the pieces put, then the bytes read back, with the hash of these so far. */
+  done: whole(),
+  hash: orNone(json<Sha256Snapshot>()),
+  /** How often the whole was found to be other bytes than its pieces. */
+  tries: whole(),
   touched: instants(),
+  /** From when it may be removed, if no row names it by then. */
+  loose: orNone(instants()),
 };
 /** Every file put in a store: neither can list what it holds, and a purge tells nobody, so this outlives one. */
 export const FILE = table("file", file, {
   ...never,
   purge: "exempt",
   also: "PRIMARY KEY (digest, store)",
-  by: [["state", "touched"]],
+  by: [["state", "touched"], ["loose"], ["spool"]],
 });
 export type FileRow = RowOf<typeof file>;
 
@@ -427,10 +436,14 @@ const spool = {
   spool: primary(words()),
   /** What it is for: a request's or an upload's id. */
   owner: words(),
+  /** The whole's digest, once it ended. */
   digest: orNone(digests()),
   bytes: whole(),
   hash: json<Sha256Snapshot>(),
-  until_at: instants(),
+  /** How long it stands after each piece, in milliseconds, and until when; nothing once its owner has let go of it, and
+   *  the file alone still needs its pieces. */
+  term: whole(),
+  until_at: orNone(instants()),
 };
 export const SPOOL = table("spool", spool, { ...never, by: [["owner"], ["digest"], ["until_at"]] });
 export type SpoolRow = RowOf<typeof spool>;

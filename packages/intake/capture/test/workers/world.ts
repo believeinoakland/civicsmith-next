@@ -1,0 +1,165 @@
+// The world of this package's tests: what it rests on, started by the shared starters, and itself over it. The starter
+// of capture in `tools/world` is for the packages above, and can't be used here.
+import type { Browser } from "@civicsmith/fleet-browser";
+import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
+import { sha256 } from "@civicsmith/kernel-grammar";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
+import { registerActReader } from "@civicsmith/kernel-provenance";
+import {
+  registerEdgeKind,
+  registerNewerDocumentsReader,
+  registerUseReader,
+  type UseReader,
+} from "@civicsmith/kernel-record";
+import type { CasesEnv } from "@civicsmith/workers-test/cases";
+import {
+  world as begin,
+  bytesOf,
+  type Given,
+  packageName,
+  starter,
+  value,
+  type Who,
+  type World,
+} from "@civicsmith/world";
+import { provenanceOf } from "@civicsmith/world/kernel-provenance";
+import { looksOf } from "@civicsmith/world/slice-looks";
+import {
+  beginUpload,
+  CAPTURE_ITEMS,
+  CAPTURE_PACKAGE,
+  type FileStated,
+  finishUpload,
+  INFORMATION,
+  newerDocuments,
+  putUploadPart,
+  registerDocumentForgetter,
+  registerFileUse,
+  startCapture,
+} from "../../contract.ts";
+import { State } from "../../src/state.ts";
+
+type Request = Parameters<Browser["send"]>[0];
+type Answer = Awaited<ReturnType<Browser["send"]>>;
+const unreachable = async () => ({ ok: false, code: "browser-unreachable", status: null }) as const;
+const FORGETS = packageName("intake-file-safety");
+
+const fetchOf = starter("capture's own fetch", (w) => {
+  const own = w.holds(FETCH_PACKAGE);
+  const provenance = provenanceOf(w);
+  const sources = new Map<string, (request: Request) => Answer | Promise<Answer>>();
+  const visits: { visit: Browser["visit"] } = { visit: unreachable };
+  const asked: Request[] = [];
+  const browser = {
+    send: async (request: Request): Promise<Answer> => {
+      asked.push(request);
+      return (await sources.get(request.address)?.(request)) ?? { ok: false, code: "unreachable" };
+    },
+    visit: (...given: Parameters<Browser["visit"]>) => visits.visit(...given),
+  };
+  const fetching = value(
+    startFetch({
+      store: own.store,
+      ops: own.ops,
+      scheduler: own.scheduler,
+      provenance,
+      contribute: w.authority.contribute,
+      activeMember: w.authority.activeMember,
+      memberContributes: w.authority.memberContributes,
+      ownHosts: () => ["team.example.org"],
+      locale: () => null,
+      browser: new Proxy(browser, { get: (on, name) => Reflect.get(on, name) ?? unreachable }) as unknown as Browser,
+      ownNetwork: async () => ({ ok: false, unanswered: "worker-unreachable" }) as never,
+      signingKey: undefined,
+      settings: { appetitePerMinute: 60 },
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+  for (const kind of ["sweep", "follow", "run"] as const) {
+    value(registerMandateReader(fetching, kind, () => null));
+    value(registerActReader(provenance, kind, () => true));
+  }
+  value(registerUnattendedGate(fetching, () => true));
+  return { fetching, sources, visits, asked };
+});
+
+const captureOf = starter("intake-capture", (w) => {
+  const own = w.holds(CAPTURE_PACKAGE);
+  const heldFor = new Map<string, string>();
+  const forgotten: string[] = [];
+  const capturing = value(
+    startCapture({
+      store: own.store,
+      files: w.files("captured"),
+      derived: w.files("derived", CAPTURE_PACKAGE.name),
+      ops: own.ops,
+      record: own.record([INFORMATION]),
+      scheduler: own.scheduler,
+      items: own.items(CAPTURE_ITEMS),
+      provenance: provenanceOf(w),
+      fetching: fetchOf(w).fetching,
+      looks: looksOf(w),
+      linksTo: value(registerEdgeKind(w.reader, "links_to", "The source of the first links to the second.")),
+      contribute: w.authority.contribute,
+      activeMember: w.authority.activeMember,
+      joined: w.authority.joined,
+      owners: w.authority.owners,
+      everyProject: w.authority.everyProject as never,
+      systemOf: () => null,
+      systemKnown: () => true,
+      demandKnown: w.demandKnown,
+      redactor: null,
+      forgetters: [FORGETS],
+      resting: w.resting,
+      clock: w.clock,
+      randomness: w.randomness,
+    }),
+  );
+  const use: UseReader = (_document, files) => {
+    const code = files.map((file) => heldFor.get(file)).find((held) => held !== undefined);
+    return code === undefined ? { use: "released" } : { use: "held", code: code as ForeignCode };
+  };
+  value(registerNewerDocumentsReader(w.recordKernel, newerDocuments(capturing)));
+  value(registerUseReader(w.recordKernel, use));
+  value(registerFileUse(capturing, use));
+  value(registerDocumentForgetter(capturing, FORGETS, (_tx, document) => void forgotten.push(document)));
+  return { capturing, heldFor, forgotten };
+});
+export const capturingOf = (w: World) => captureOf(w).capturing;
+/** What the package's own functions take, for a test of what no op reaches by itself. */
+export const stateOf = (w: World): State => State.of(capturingOf(w));
+/** The codes files are held out of use for, by digest; a file not here is in use. */
+export const heldForOf = (w: World) => captureOf(w).heldFor;
+export const forgottenOf = (w: World) => captureOf(w).forgotten;
+/** What each address answers a plain request, archives and timestamps included; the visits; and what was asked. */
+export const outsideOf = (w: World) => fetchOf(w);
+
+/** Has a member bring in a text, given by a clerk at letter B unless stated otherwise, and settles. */
+export async function bring(w: World, text: string, given: Partial<FileStated> = {}, who: Who = "ann") {
+  const bytes = bytesOf(text);
+  const stated: FileStated = {
+    sha256: sha256(bytes),
+    bytes: bytes.length,
+    name: "minutes.txt",
+    mediaType: null,
+    arrival: { came: "given", from: "a clerk at the counter", where: null },
+    evidence: "document",
+    letter: "B",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    limitedTo: null,
+    ...given,
+  };
+  const { upload } = await w.done(who, beginUpload, stated);
+  await w.done(who, putUploadPart, { upload, index: 0, bytes });
+  const { document } = await w.done(who, finishUpload, { upload });
+  await w.settle();
+  return { document, bytes };
+}
+
+export function world(state: DurableObjectState, env: CasesEnv, given: Given = {}): World {
+  const w = begin(state, env, given);
+  captureOf(w);
+  return w;
+}
