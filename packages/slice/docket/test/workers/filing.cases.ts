@@ -3,13 +3,14 @@ import { fileItem, inboxItem } from "@civicsmith/intake-sources";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { id, STRANGER, TIPS, type World } from "@civicsmith/world";
+import { placed } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
-import { fileFor, fileToDocket, sendToDocket } from "../../contract.ts";
+import { arrivalsToName, fileFor, fileToDocket, sendToDocket } from "../../contract.ts";
 import { actOn, callerOf, fileIn, filingHeld } from "../../src/filing.ts";
 import { State } from "../../src/state.ts";
 import { FILING } from "../../src/tables.ts";
 import { accept, refuse } from "../../src/values.ts";
-import { aCase, docketOf, NEIGHBOR, response, STATED, world } from "./world.ts";
+import { aCase, docketOf, moves, NEIGHBOR, redacted, response, STATED, world } from "./world.ts";
 
 const sends = async (w: World, of: string, over: object = {}) => {
   const letter = { case: of, edition: 1, as: "subject", name: "The Port Board", handed: { text: "We disagree." } };
@@ -111,6 +112,57 @@ export const Cases = casesObject({
     await limit(w, closed.document, [TIPS]);
     const hidden = { states: response(of), rests: onPaper(closed.document) };
     assert.equal(await w.refused("dee", fileToDocket, hidden), "document_unknown");
+  },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:yq4kcs — Only the submitter redacts its own material
+  "what somebody sent is filed as theirs, though the team made a redacted copy with the same bytes": async (s, env) => {
+    const w = world(s, env);
+    const { case: of } = await aCase(w);
+    const letter = await bring(w, "We disagree, at a home.");
+    const copy = await redacted(w, letter.document, "We disagree.");
+    const theirs = filesItem(of, await sends(w, of));
+    assert.equal((await w.done("bo", fileToDocket, theirs)).stands.is, "to_place");
+    const reaction = { ...response(of, NEIGHBOR), kind: "reaction", summary: null, inPlaceOf: undefined };
+    const { homeDetails, inPlaceOf, ...said } = reaction;
+    const other = await sends(w, of, { as: "other" });
+    await w.done("bo", fileToDocket, { states: said as never, rests: { item: other, stated: STATED } });
+    assert.equal(await statusOf(w, other), "handled");
+
+    // Given by hand it is theirs too, by its own arrival; the first letter stays one that the copy was made of.
+    w.clock.advance(1000);
+    await bring(w, "We disagree.");
+    const { arrivals } = await w.done("bo", arrivalsToName, { document: copy });
+    const [first, last] = [arrivals.find((one) => one.of === letter.document), arrivals.at(-1)];
+    assert.ok(first !== undefined && last?.of === copy);
+    const files = (came: unknown) => ({
+      states: response(of, { from: { who: "other", name: "Another neighbor" } }),
+      rests: { document: copy, came } as never,
+    });
+    assert.equal(await w.refused("bo", fileToDocket, files({ of: first.of, at: first.at })), "copy_not_fitting");
+    assert.equal(await w.refused("bo", fileToDocket, files("not_told")), "copy_not_fitting");
+    await w.done("bo", fileToDocket, files({ of: last.of, at: last.at }));
+  },
+
+  // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+  "what is sent again in place of a statement that was listed as received says so": async (s, env) => {
+    const w = world(s, env);
+    const one = await aCase(w);
+    const { inPlaceOf, ...said } = response(one.case, { namesPrivatePerson: true });
+    const states = { ...said, kind: "statement" } as never;
+    const speech = await bring(w, "We name a neighbor.");
+    const { filing } = await w.done("bo", fileToDocket, { states, rests: onPaper(speech.document) });
+    const again = await bring(w, "We name nobody.");
+    const resent = { states: response(one.case, { inPlaceOf: filing }), rests: onPaper(again.document) };
+    assert.equal(await w.refused("bo", fileToDocket, resent), "nothing_replaced");
+    const { from, received } = said;
+    await placed(w, one, { kind: "receipt", shelf: "listed", from, received, reason: "It names a private person." });
+    const by = (await w.as("ann")).caller;
+    const placing = "DPLC-2026-aaaaaaaaaaaaaaaa" as never;
+    assert.equal(moves(w, filing, { did: "received", placing, entry: 1, by, session: null }), "accepted");
+    const neighbors = { ...resent, states: response(one.case, { inPlaceOf: filing, ...NEIGHBOR }) };
+    assert.equal(await w.refused("bo", fileToDocket, neighbors), "nothing_replaced");
+    await w.done("bo", fileToDocket, resent);
   },
 
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others

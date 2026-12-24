@@ -1,7 +1,7 @@
 // Whether something may be published now: by its own arrival's withdrawal and no other, by the copy that would go, and by
 // what a court ordered or was deleted as unlawful, whichever fingerprint named it.
 import assert from "node:assert/strict";
-import { arrivalsOf, expungeDocument, limitToProjects } from "@civicsmith/intake-capture";
+import { admitRegisterPart, arrivalsOf, expungeDocument, limitToProjects } from "@civicsmith/intake-capture";
 import { answerAsSource, knock, pullItem, recordGiver, recordWithdrawal } from "@civicsmith/intake-sources";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { markPhoto, readCopy } from "@civicsmith/slice-content";
@@ -271,5 +271,32 @@ export const Cases = casesObject({
     await w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." } as never);
     await w.settle();
     assert.equal((await may(w, whole)).file?.signedIn, true);
+  },
+
+  // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+  "a part kept of a register's file that a person gave is told as supplied by somebody": async (s, env) => {
+    const w = world(s, env);
+    const { case: of } = await aCase(w);
+    const file = await bring(w, "name,office\nA,Clerk\nB,Mayor\n");
+    const observed = {
+      route: "register_part",
+      locator: { locator: "address", address: "https://register.example.org/offices.csv" },
+      fetch: null,
+      servedBy: null,
+      fromDocument: file.document,
+      file: sha256(file.bytes),
+      fileOf: "file",
+      inside: null,
+      fileAt: new Date(w.clock.now()).toISOString(),
+      dropped: [],
+    } as const;
+    async function* rows() {
+      yield new TextEncoder().encode("name,office\nA,Clerk\n");
+    }
+    const bo = await w.as("bo");
+    const part = value(await admitRegisterPart(capturingOf(w), bo, observed as never, rows(), "part.csv", bo.caller));
+    await w.settle();
+    const filing = await files(w, response(of), part.document);
+    assert.equal((await may(w, { filing, as: "whole" })).file?.supplied, true);
   },
 });

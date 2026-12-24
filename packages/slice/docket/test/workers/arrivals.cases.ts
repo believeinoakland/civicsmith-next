@@ -6,7 +6,7 @@ import { inboxItem, knock, pullItem, recordGiver, recordWithdrawal } from "@civi
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, MINUTE, STRANGER, type World } from "@civicsmith/world";
 import { bring, capture, capturingOf } from "@civicsmith/world/intake-capture";
-import { arrivalsToName, type CameNamed, fileToDocket, sendToDocket } from "../../contract.ts";
+import { arrivalsToName, type CameNamed, fileToDocket, readFiling, sendToDocket } from "../../contract.ts";
 import { filingHeld } from "../../src/filing.ts";
 import { State } from "../../src/state.ts";
 import { aCase, docketOf, NEIGHBOR, response, STATED, world } from "./world.ts";
@@ -38,6 +38,16 @@ const withdraws = async (w: World, document: string, nth: number, who = "ann") =
   const evidence = { words: "They wrote to us.", cites: null };
   await w.done("dee", recordWithdrawal, { source, of: "everything", given, evidence } as never);
   w.clock.advance(MINUTE);
+};
+
+/** Has the team's copy put back: no table of `intake/sources` is in one, its items' neither. */
+const forgetsItems = ({ storage: { sql } }: DurableObjectState) => {
+  const items = sql
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
+    .toArray()
+    .filter(({ name }) => /intake_sources.*[^a-z]item$/.test(String(name)));
+  assert.equal(items.length, 1);
+  for (const { name } of items) sql.exec(`DELETE FROM "${String(name)}"`);
 };
 
 export const Cases = casesObject({
@@ -170,14 +180,7 @@ export const Cases = casesObject({
     await w.pass(2 * DAY);
     const letter = await brings(w, "We disagree.");
     const files = asked(of, letter, null, { received: today(w) });
-    // No table of `intake/sources` is in a copy, its items' neither.
-    const { sql } = s.storage;
-    const items = sql
-      .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
-      .toArray()
-      .filter(({ name }) => /intake_sources.*[^a-z]item$/.test(String(name)));
-    assert.equal(items.length, 1);
-    for (const { name } of items) sql.exec(`DELETE FROM "${String(name)}"`);
+    forgetsItems(s);
     const told = (await w.done("bo", arrivalsToName, { document: letter })).arrivals;
     assert.deepEqual(
       told.map(({ reached, throughInbox }) => [reached === null, throughInbox]),
@@ -188,4 +191,33 @@ export const Cases = casesObject({
     );
     assert.equal(await w.refused("bo", fileToDocket, files), "arrival_unclear");
   },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  "in a team's copy put back, a withdrawal of before the day a response was sent isn't of it, and one of since is":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const before = new Date(w.clock.now()).toISOString();
+      await w.pass(2 * DAY);
+      const handed = { text: "We disagree." };
+      const letter = { case: of, edition: 1, as: "subject", name: "The Port Board", handed, contact: null };
+      const { receipt: item } = await w.done(STRANGER, sendToDocket, letter as never);
+      w.clock.advance(MINUTE);
+      const states = response(of, { received: today(w) });
+      const { filing } = await w.done("bo", fileToDocket, { states, rests: { item, stated: STATED } });
+      forgetsItems(s);
+      const { document } = await w.done("bo", readFiling, { filing });
+      const [came] = arrivals(w, document ?? assert.fail("it rests on one"));
+      const giver = { document, arrived: came?.at, giver: "someone_new", reason: "I asked them." };
+      const { source } = await w.done("bo", recordGiver, giver as never);
+      const isWithdrawn = async (given: string) => {
+        const evidence = { words: "They wrote to us.", cites: null };
+        await w.done("dee", recordWithdrawal, { source, of: "everything", given, evidence } as never);
+        return (await w.done("ann", readFiling, { filing })).bars.includes("sender_withdrew");
+      };
+      assert.equal(await isWithdrawn(before), false);
+      w.clock.advance(MINUTE);
+      assert.equal(await isWithdrawn(new Date(w.clock.now()).toISOString()), true);
+    },
 });

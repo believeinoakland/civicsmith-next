@@ -8,7 +8,16 @@ import type * as C from "../contract.ts";
 import { arrivalChosen, type Came } from "./arrival.ts";
 import { isRestsHeld, isStated } from "./declare.ts";
 import { submissionOf } from "./door.ts";
-import { arrivalsTaken, filedAlready, filedAs, fileIn, filingsOfItem, seenOf, statedJudged } from "./filing.ts";
+import {
+  arrivalsTaken,
+  filedAlready,
+  filedAs,
+  fileIn,
+  filingsOfItem,
+  isUnfitCopy,
+  seenOf,
+  statedJudged,
+} from "./filing.ts";
 import { caseOf } from "./record.ts";
 import { actRefused, isSession, owns, type Run, State } from "./state.ts";
 import { CLAIM } from "./tables.ts";
@@ -69,11 +78,12 @@ function fileHere(
   const arrived = on.item === null ? arrivalFor(state, ctx, kept, document, on.named) : accept(on.came);
   if (!arrived.ok) return arrived;
   const came = arrived.value;
+  if (isUnfitCopy(state, ctx, kept.kind, document, came)) return refuse("copy_not_fitting");
   const already = filedAlready(state, ctx, kept, rests, came);
   if (already !== null) return refuse("filed_already", { items: [already] });
   const found = item === null ? foundBy(state, document) : "sent";
   const given = { ...judged.value, document, item, came, suggestion: null, found };
-  return accept(filedAs(state, fileIn(state, tx, ctx, given)));
+  return accept(filedAs(state, ctx, fileIn(state, tx, ctx, given)));
 }
 /** `watch` where the arrival itself proves it: it was fetched with no member behind it. */
 function foundBy(state: State, document: Id<string> | null): C.FoundBy {
@@ -163,7 +173,7 @@ async function fileSent(
   const done = state.transact(ctx, (tx) => {
     const now = judged();
     if (!now.ok) return now;
-    if (now.value.filed !== null) return accept(filedAs(state, now.value.filed));
+    if (now.value.filed !== null) return accept(filedAs(state, ctx, now.value.filed));
     // Another call may have filed it meanwhile, and that filing been taken back.
     const on = now.value.left ?? made;
     if (on === null) throw new TypeError(`docket: ${sent.item} has no document to be filed on`);

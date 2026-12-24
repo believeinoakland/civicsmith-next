@@ -110,11 +110,23 @@ export const Cases = casesObject({
     const mailed = { ...states, origin: "By mail" };
     await w.done("dee", restateFiling, { filing, seen, states: mailed, why: "It came by mail.", copy: null });
 
+    // One that nothing shown names may be whom the order withholds, and what they send is theirs still.
+    const answers = async (text: string, over: object) => {
+      const letter = await bring(w, text);
+      return { states: response(one.case, over), rests: on(letter.document) };
+    };
+    await w.done("dee", fileToDocket, await answers("I still disagree.", { from: states.from }));
+
     const next = await published(w, { ...one.about, people: ["Ada Voss"] }, { of: one.case });
     assert.deepEqual(await named(2), [["Ada Voss"], ["Ada Voss"]]);
+    const theirs = { edition: 2, from: { who: "subject", name: "Ada Voss" } };
+    const letter = await answers("I disagree too.", theirs);
+    const stranger = { ...letter, states: response(one.case, { ...theirs, from: states.from }) };
+    assert.equal(await w.refused("dee", fileToDocket, stranger), "not_named_in_case");
     const ground = { is: "unlawful_to_hold" } as const;
     const deletion = { kind: "deletion", shelf: "listed", ground, reason: "It may not be held." } as const;
     await placed(w, next, deletion, "ann", { unlawful: one.about.papers.map(({ bytes }) => sha256(bytes)) });
     assert.deepEqual(await named(2), [[], []]);
+    assert.equal((await w.done("dee", fileToDocket, letter)).stands.is, "to_place");
   },
 });

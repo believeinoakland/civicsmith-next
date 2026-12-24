@@ -18,10 +18,10 @@ import {
 } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
-import { type Submission, submissionOf } from "./door.ts";
-import { actOn, callerOf, filingSeen, type Held, sawOf } from "./filing.ts";
+import { submissionOf } from "./door.ts";
+import { actOn, callerOf, filingSeen, type Held, isPurged, sawOf } from "./filing.ts";
 import { actRefused, addTo, maybe, type Run, type State } from "./state.ts";
-import { ACT, CLAIM_REASON, DECIDED_WORDS, NOTE, REASON, STATED, SUGGESTED, UNDER_HOLD } from "./tables.ts";
+import { ACT, CLAIM, CLAIM_REASON, DECIDED_WORDS, NOTE, REASON, STATED, SUGGESTED, UNDER_HOLD } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 type What = { readonly filing: C.FilingId } | { readonly suggestion: WorkProposalId } | { readonly claim: InboxId };
@@ -54,16 +54,15 @@ function seesSuggested(state: State, ctx: CallContext, proposal: string, documen
 }
 
 /** What is held at a place that the call may see; `null` for nothing. */
-function goingAt(
-  state: State,
-  ctx: CallContext,
-  place: C.ExpungedPlace,
-  claims: ReadonlyMap<string, Submission>,
-): Going | null {
+function goingAt(state: State, ctx: CallContext, place: C.ExpungedPlace): Going | null {
   const some = (going: Going) => (going.rows.length === 0 ? null : going);
   if (place.at === "claim") {
-    const item = claims.get(place.item)?.item;
-    if (item === undefined) return null;
+    // The inbox isn't asked, which a team's copy put back holds nothing of.
+    const [claim] = state.rows(sql`SELECT item, document FROM ${CLAIM} WHERE item = ${place.item}`);
+    const document = maybe(claim?.document) as InformationId | null;
+    const isSeen = document === null || isPurged(state, document) || sawOf(state, ctx, document);
+    if (claim === undefined || !isSeen) return null;
+    const item = String(claim.item) as InboxId;
     const held = state.rows(sql`SELECT 1 FROM ${CLAIM_REASON} WHERE item = ${item}`);
     const rows = held.map(() => ({ table: CLAIM_REASON, key: { item }, document: null }));
     return some({ what: { claim: item }, rows, of: null, item });
@@ -118,16 +117,11 @@ export const expungeFromDocketRun: Run<typeof C.expungeFromDocket> = async (stat
   ];
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
-  const claims = new Map<string, Submission>();
-  for (const place of places) {
-    const sent = place.at === "claim" ? await submissionOf(state, ctx, place.item) : null;
-    if (place.at === "claim" && sent !== null) claims.set(place.item, sent);
-  }
 
   const judged = () => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
-    const going = places.flatMap((place) => goingAt(state, ctx, place, claims) ?? []);
+    const going = places.flatMap((place) => goingAt(state, ctx, place) ?? []);
     if (going.length < places.length) return refuse("nothing_there");
     if (ground.ground === "lawful_demand" && !state.given.demandKinds().includes(ground.demandKind))
       return refuse("demand_kind_unlisted");
