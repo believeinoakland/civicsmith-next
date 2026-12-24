@@ -761,7 +761,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
   "label.check_fingerprints":
     "The case file is this page with everything it rests on. Work out the SHA-256 of each file and compare it with the one its manifest.json lists. The SHA-256 of case.md is stated at the head of this page.",
   "label.check_signatures":
-    "Check the signature on case.md, and the one on each finding and on each document, against the public keys below, and check with the team that the keys are its own.",
+    "Check the signature on case.md, and the one on each finding and on each document, against the public keys below, and check with the team that the keys are its own. Where lines follow a signature, it was made once over all of these together, and the lines lead from this one to what was signed: the open specification of the case file says how to follow them.",
   "label.check_passages":
     "Find each passage quoted here in its document, at the place stated, or in the text of a covered copy where the case carries that. A passage of a document that travels as another copy, as its fingerprint, as the passages relied on or as an extract of a register cannot be checked from the case file: ask the team, fetch the document from its origin, or read it as this page says it may be read.",
   "label.check_calculations":
@@ -770,7 +770,7 @@ const WORDS_1: Readonly<Record<FixedWordKey, string>> = {
     "Work each grade out again from the facts stated with each leg, by the method above, and compare each relied-on finding with the bar.",
   "label.check_program":
     "Or run the open checker on the case file, on your own machine and with no connection: it does all of this. The team's public page is {address}.",
-  "label.key": "Public key: ssh-ed25519 {key}",
+  "label.key": "Public key: {line}",
 };
 
 // canon:pmnrez — An older case document is read in the form it was signed in

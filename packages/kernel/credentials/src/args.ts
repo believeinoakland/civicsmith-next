@@ -33,7 +33,7 @@ export function handleOf(value: unknown): Actor | null {
   return reserved.ok ? reserved.value : null;
 }
 
-/** Takes a value from outside and returns it as an ssh-ed25519 public key's bare base64, or `null`. */
+/** Takes a value from outside and returns it as a public key's bare base64, or `null` where it is of neither kind. */
 export function signingKeyOf(value: unknown): C.SigningKey | null {
   if (typeof value !== "string") return null;
   const key = normalizeKey(value);

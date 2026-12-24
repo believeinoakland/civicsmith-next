@@ -1,6 +1,7 @@
 // Recreating each finding from a case file, and what a fault in each thing it carries comes to.
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { keyLine } from "@civicsmith/found-signatures";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { type CaseDocument, type CaseFileEntry, CHECKS, writeCaseDocument } from "@civicsmith/slice-case-document";
 import {
@@ -24,6 +25,7 @@ import {
   codes,
   day,
   determined,
+  device,
   digest,
   dredging,
   finding,
@@ -340,6 +342,27 @@ test("an unlisted key differs only on a list taken since publication; a revoked 
   for (const { unconfirmed } of none.findings)
     assert.ok(unconfirmed.some((one) => one.code === "key_not_compared" && one.over.signs === "case_document"));
   assert.ok(none.signatures.every(({ published }) => published === "not_asked"));
+});
+
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+// canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
+test("a case a device signed once is confirmed as any other, and each thing in it by its own signature", async () => {
+  const owner = device("oversight.example.org");
+  const packed = await pack(several, { signedOnceBy: owner });
+  const listed = readPublishedKeys(`${keyLine(owner.key)}\n`);
+  assert.ok(listed.ok);
+  const publishedKeys = { keys: listed.value, afterPublication: true };
+  const check = await checked(packed.parts, { publishedKeys });
+  assert.deepEqual(results(check), ALL);
+  assert.ok(check.signatures.every((one) => one.state === "holds" && one.key === owner.key));
+
+  const path = (finding: string) => at({ is: "finding_signature", finding });
+  const swapped = tampered(packed, { [path("lease")]: packed.files.get(path("gate")) ?? null });
+  const failed = (await checked(swapped, { publishedKeys })).signatures.filter(({ state }) => state !== "holds");
+  assert.deepEqual(
+    failed.map(({ over }) => over),
+    [{ signs: "finding", finding: "lease" }],
+  );
 });
 
 test("a list of keys is read a line at a time, and anything that is none refuses it whole", () => {

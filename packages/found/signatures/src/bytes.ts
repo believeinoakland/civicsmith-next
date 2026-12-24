@@ -64,6 +64,10 @@ export function toBase64(bytes: Uint8Array): string {
   return s;
 }
 
+/** Base64 as an address holds it, without padding: as a browser writes a challenge. */
+export const toBase64Url = (bytes: Uint8Array): string =>
+  toBase64(bytes).replace(/\+/g, "-").replace(/\//g, "_").replace(/=/g, "");
+
 /**
  * Base64 read as the platform's `atob` reads it (the WHATWG forgiving decode): ASCII whitespace ignored, padding
  * optional, a stray character or an impossible length refused as null.
@@ -86,6 +90,13 @@ export function fromBase64(text: string): Uint8Array | null {
     }
   }
   return Uint8Array.from(out);
+}
+
+/** Lowercase hex. */
+export function toHex(bytes: Uint8Array): string {
+  let s = "";
+  for (const b of bytes) s += b.toString(16).padStart(2, "0");
+  return s;
 }
 
 /** Hex of an even length to bytes; null when it is not that. */

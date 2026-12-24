@@ -1,6 +1,7 @@
 // Who is here, and what becomes of their page while they are away, over a program that does not always answer.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { handedAddress } from "../contract.ts";
 import {
   ANA,
   browser,
@@ -192,5 +193,40 @@ test("a browser that refuses storage opens an address, signs in and signs out al
   await tab.until(q(".mk-menu"));
   await tab.run("[...document.querySelectorAll('.mk-menu > button')].at(-1).click()");
   await tab.until(front);
+  await done(tab);
+});
+
+// canon:f726xp — A used or leaked invitation link reveals nothing
+test("the secret of a link reaches its screen alone, and is gone from the browser's address", async () => {
+  const secret = "one/time secret";
+  assert.equal(handedAddress("invitation", secret), "/join#one%2Ftime%20secret");
+  session.stands = false;
+  const tab = await opened(`/handed#${encodeURIComponent(secret)}`);
+  await tab.until(shows(`secret: ${secret}`));
+  assert.equal(await tab.run("location.href"), `${here.address}/handed`);
+  await tab.run("window.interfaceHere.go('/')");
+  await tab.until(front);
+  await tab.run("history.back()");
+  await tab.until(shows("no secret"));
+  await done(tab);
+});
+
+test("Enter presses the act of a form, whose session begins at the address it names, whatever its last step came to", async () => {
+  session.stands = false;
+  const tab = await opened("/handed");
+  here.answers.set("roster", () => no("failed"));
+  await tab.run(type("#field-word", "a long password"));
+  const enter = (more: string) =>
+    tab.run(
+      `${q("#field-word")}.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ${more} }))`,
+    );
+  // The Enter that ends a word being composed is the writing's own: pressed by it, the act would be sent a second time.
+  await enter("isComposing: true");
+  await enter("keyCode: 229");
+  await enter("");
+  await tab.until("document.querySelector('main').dataset.screen === 'thing'");
+  assert.equal(sent("roster").length, 1);
+  assert.equal(sent("sign_in").length, 1);
+  assert.equal(await tab.run("localStorage.getItem('civicsmith:kind')"), '"own"');
   await done(tab);
 });

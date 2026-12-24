@@ -4,7 +4,7 @@
 import type { Said, WordKey } from "@civicsmith/edge-words";
 import type { OpDescription } from "@civicsmith/kernel-ops";
 import type { IconName } from "@civicsmith/ui-assets";
-import type { ActOptions, FieldOptions, TableOptions, View, ViewPart } from "../contract.ts";
+import type { ActOptions, FieldOptions, TableOptions, ToKeep, View, ViewPart } from "../contract.ts";
 import type { Drawn } from "./drawn.ts";
 
 /** A word of Civicsmith's, or one with its values. */
@@ -42,6 +42,7 @@ export type Content =
   | { readonly is: "act"; readonly op: string; readonly options: AnyActOptions }
   | { readonly is: "field"; readonly options: FieldOptions }
   | { readonly is: "table"; readonly options: TableOptions<unknown> }
+  | { readonly is: "keep"; readonly given: ToKeep }
   | { readonly is: "thing"; readonly kind: string; readonly id: string; readonly name: Content; readonly card: Tip }
   | { readonly is: "narrow"; readonly wide: Content; readonly phone: Content }
   | { readonly is: "several"; readonly parts: readonly Content[] }

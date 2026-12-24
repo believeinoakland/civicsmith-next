@@ -13,8 +13,18 @@ import type { Branded, GradeLetter, JsonValue } from "@civicsmith/kernel-grammar
 import type { ItemClass } from "@civicsmith/kernel-notice";
 import type { ActNeeds, Answer, Nature, Op, OpDescription } from "@civicsmith/kernel-ops";
 import type { IconName } from "@civicsmith/ui-assets";
-import { screenAddress as screenAddressImpl } from "./src/address.ts";
-import { act as actImpl, field as fieldImpl, table as tableImpl } from "./src/kit/forms.ts";
+import {
+  HANDED as HANDEDImpl,
+  handedAddress as handedAddressImpl,
+  screenAddress as screenAddressImpl,
+} from "./src/address.ts";
+import {
+  act as actImpl,
+  field as fieldImpl,
+  form as formImpl,
+  table as tableImpl,
+  toKeep as toKeepImpl,
+} from "./src/kit/forms.ts";
 import {
   activity as activityImpl,
   machineWork as machineWorkImpl,
@@ -29,6 +39,7 @@ import {
   fold as foldImpl,
   heading as headingImpl,
   layout as layoutImpl,
+  link as linkImpl,
   list as listImpl,
   paragraph as paragraphImpl,
   part as partImpl,
@@ -121,11 +132,27 @@ export const forWidth: (wide: View, phone: View) => View = forWidthImpl;
 
 // ---- layout ----
 
-/** An arrangement of the design: `acts`, buttons beside each other; `areas`, a dashboard's blocks; `cards` and one
- *  `card`; `columns`, two side by side; `doors`, ways to start; `note`, a quiet line; `passage`, words quoted from a
- *  document; `sheet`, a surface rows lie on; `tiles`; and `welcome`. */
+/** An arrangement of the design: `acts`, buttons beside each other; `areas`, a dashboard's blocks; `beside`, a wide part
+ *  and a narrow one next to it, given as two `stack`s or a `stack` and a `panel`; `cards` and one `card`; `columns`, two
+ *  side by side; `doors`, ways to start; `note`, a quiet line; `panel`, a sheet of its own for what somebody fills in;
+ *  `passage`, words quoted from a document; `sheet`, a surface rows lie on; `stack`, parts one under another; `step`, one
+ *  step of something walked through; `tiles`; and `welcome`. */
 export type LayoutName =
-  "acts" | "areas" | "cards" | "card" | "columns" | "doors" | "note" | "passage" | "sheet" | "tiles" | "welcome";
+  | "acts"
+  | "areas"
+  | "beside"
+  | "cards"
+  | "card"
+  | "columns"
+  | "doors"
+  | "note"
+  | "panel"
+  | "passage"
+  | "sheet"
+  | "stack"
+  | "step"
+  | "tiles"
+  | "welcome";
 /** Arranges what is given. An arrangement the design lacks is added here, never drawn by a screen. */
 // canon:zhzqjs — One look for every screen and the published case
 export const layout: (name: LayoutName, ...given: readonly ViewPart[]) => View = layoutImpl;
@@ -193,6 +220,11 @@ export type ThingShown = {
 /** Names something the record holds: a link to the screen that opens its kind, where one does, with its card. */
 // canon:d6accz — Names of people, offices and documents carry a dotted underline and open a card
 export const thing: (given: ThingShown) => View = thingImpl;
+
+/** Leads to an address: of this interface, or a page or file the program gives. `as` draws it as a button, the screen's
+ *  one main one or another. A name of something the record holds is a `thing`, and never this. */
+export const link: (address: string, words: ViewPart, options?: { readonly as?: "button" | "primary" }) => View =
+  linkImpl;
 
 /** Stands an icon beside its word. */
 // canon:p3tjv1 — One icon set, drawn for Civicsmith, each icon with one meaning and always beside its word
@@ -500,6 +532,12 @@ export type FieldKind =
 // canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 // canon:g0dss1 — In descriptive own-words fields a labeled draft may be offered, and is the member's only when kept or edited
+//
+// `suggests` is what a line may be filled with, each with its words, offered as the member types and bound to none of them,
+// such as the time zones.
+//
+// `paused` is told what stands in a line once the member has stopped typing for a moment, for a field that says whether
+// what is in it can be used; the screen asks by its memory. It is never told a password.
 export type FieldOptions = {
   readonly name: string;
   readonly label: Phrase;
@@ -511,10 +549,22 @@ export type FieldOptions = {
   readonly draft?: ViewPart;
   readonly autocomplete?: string;
   readonly atOnce?: { readonly stands: string; readonly choose: (value: string) => void };
+  readonly paused?: (value: string) => void;
+  readonly suggests?: readonly { readonly value: string; readonly words: View }[];
 };
 /** A field. What is in it, a file included, is kept through redraws and a lock, and goes when the member leaves the
  *  screen. A draft that comes once the member has written something is not put in its place. */
 export const field: (options: FieldOptions) => View = fieldImpl;
+
+/** Fields and the act they are for: Enter in one of them presses the primary act among what is given. */
+export const form: (...given: readonly ViewPart[]) => View = formImpl;
+
+/** Text somebody is to take away with them: codes shown once, a receipt, a link to pass on, a file to put elsewhere. It is
+ *  shown as it is, or not again where the screen says it better (`shown`), with a button that copies it and, where `file`
+ *  names one, another that saves it. */
+export type ToKeep = { readonly text: string; readonly file?: string; readonly shown?: false };
+/** Shows it. */
+export const toKeep: (given: ToKeep) => View = toKeepImpl;
 
 /** What the member has given on a screen: what is typed in a field, blank where nothing is; what is chosen, `null` where
  *  nothing is, or ticked; the file; the rows picked in a table; and the reason and the password the shell asked for. */
@@ -544,6 +594,9 @@ export type SendStep = <A, T extends JsonValue, C extends string, N extends Natu
   bytes?: { readonly at: readonly string[]; readonly file: Blob },
 ) => Promise<Answer<T, N>>;
 
+/** Whose computer a session begins on. */
+export type SignsIn = "own_device" | "shared_device";
+
 /** How a screen offers an act.
  *
  *  - `on`, the id of the object it acts on, where its op has a target.
@@ -563,9 +616,13 @@ export type SendStep = <A, T extends JsonValue, C extends string, N extends Natu
  *  - `phone`: `larger` for an act that signs, publishes or sends; one that can never be undone is held so by itself.
  *  - `label` and `icon`, where the act's own name does not fit here; `tone`, `primary` for the screen's one main act.
  *  - `names`, how to name an item in a refusal, for those the screen shows.
+ *  - `next`, what the same press also does once it is answered, by `send`, before the screen goes on. The act stands
+ *    whatever comes of it: where such a step is refused or not answered, nothing is said, so only what the member can
+ *    see and do again elsewhere belongs here.
  *  - `then`, what the screen does once it is answered. What the screen reads is read again in any case.
- *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in. Its arguments say whose
- *    computer it is too (`signIn`'s `computer`), by which the program ends the session. */
+ *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in, at the address `opens`
+ *    gives, or where they were going, or their home. Its arguments say whose computer it is too (`signIn`'s `computer`),
+ *    by which the program ends the session; where the member chose it, `signs` reads it from them as they were sent. */
 export type ActOptions<A, T extends JsonValue, _C extends string, N extends Nature> = {
   readonly on?: string;
   readonly key?: string;
@@ -579,8 +636,10 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly icon?: IconName;
   readonly tone?: "primary" | "quiet";
   readonly names?: (item: string) => ViewPart;
+  readonly next?: (answer: Answer<T, N>, given: Given, send: SendStep) => Promise<void>;
   readonly then?: (answer: Answer<T, N>) => void;
-  readonly signs?: "own_device" | "shared_device";
+  readonly signs?: SignsIn | ((args: Arguments<A>) => SignsIn);
+  readonly opens?: string;
 };
 
 /** An act, drawn as a button that says what the act does, then its weight.
@@ -668,11 +727,30 @@ export type FrameName = "working" | "setup" | "public" | "published";
  *  who outside can read it and until when; or that the case is another team's, read-only. The words are the screen's. */
 export type Band = { readonly is: "working" | "review" | "imported"; readonly words: ViewPart };
 
-/** What a screen's address names: the thing it is about, and a second, such as the project it was opened from. */
-export type Address = { readonly subject: string | null; readonly within: string | null };
+/** What a screen's address names: the thing it is about, and a second, such as the project it was opened from; and the
+ *  secret of a link somebody was handed (`handedAddress`), `null` where it was opened by none. The secret stands after the
+ *  `#`, which no browser sends and no server's log holds; it is taken out of the browser's address and history as the page
+ *  opens, and is held only by the screen it opened. */
+export type Address = {
+  readonly subject: string | null;
+  readonly within: string | null;
+  readonly secret: string | null;
+};
 
-/** How the member likes the interface on this device: light or dark, or as the device is set; how soon explanations
- *  open; whether it makes sounds; and its language, `en` for English. */
+/** The links somebody is handed, each opening the page where its secret is used: an invitation; the team's join link; a
+ *  link to set a new password; the one-time password with which a team is claimed. */
+export type HandedLink = "invitation" | "join_link" | "password_reset" | "claim";
+/** Takes a kind of link and its secret, and returns the link's address beneath the team's own. The screens that make such
+ *  links and those that open them both have it from here. */
+// canon:f726xp — A used or leaked invitation link reveals nothing
+export const handedAddress: (kind: HandedLink, secret: string) => string = handedAddressImpl;
+/** The address parts of the page each opens. */
+export const HANDED: Readonly<Record<HandedLink, readonly string[]>> = HANDEDImpl;
+
+/** How the member likes the interface: light or dark, or as the device is set; how soon explanations open; whether it
+ *  makes sounds; and its language, always a tag, `en` for English. Whoever is signed in has what they chose on whatever
+ *  device (`ownSettings` of `kernel/authority`), and the device's own language where they chose none. With nobody signed
+ *  in, what this device keeps serves; a member's choices are kept on it only where it is their own. */
 // canon:va8h7j — Member screens follow the device's light or dark setting, with a choice in settings; the public case follows the reader's
 // canon:6214yv — Two levels of explanation: marks and names always, and guidance
 // canon:4v1g1z — Sounds are each member's own choice and are off to start
@@ -684,10 +762,18 @@ export type Liking = {
   readonly language: string;
 };
 
+/** What is known of this device before somebody signs in: that whoever signed in here last said it is their own; and how
+ *  the last session ended since the page was opened, `signed_out` by the member or `ended` by itself. */
+// canon:cagrsg — Your team's page
+export type DeviceKnown = { readonly own: boolean; readonly left: "signed_out" | "ended" | null };
+
 /** A screen as it is being drawn: its address; the member, `null` where nobody is signed in; what it asked, by name; and
  *  its memory, which lasts while the member is on it. `remember` changes some of that memory and draws again. `offers`
  *  says whether the caller is offered an op, for words that turn on it. `go` opens an address; `print` prints. `liking`
- *  is what the member chose for this device, and `choose` changes some of it, for the screen where they do.
+ *  is what the member chose, and `choose` changes some of it, for the screen where they do: at once here, and for one who
+ *  is signed in on every device they use, by `setOwnSettings`. A change the program didn't keep lasts until the page is
+ *  opened again. `device` is
+ *  for the screen where they sign in.
  *
  *  A panel of the dock stands beside a screen: `beside` is that screen's id, and `address` what it is about. Of a screen
  *  itself, `beside` is `null`. */
@@ -703,6 +789,7 @@ export type ScreenView<R, M> = {
   readonly print: () => void;
   readonly liking: Liking;
   readonly choose: (some: Partial<Liking>) => void;
+  readonly device: DeviceKnown;
 };
 
 /** A screen the frame itself leads to, where there is one: the member's own `account`, from their menu; the `team`'s, from
@@ -714,6 +801,16 @@ export type Landmark = "account" | "team" | "more" | "about";
 
 /** One step of the path to a screen: its words, and the address it leads back to. */
 export type PathStep = { readonly words: View; readonly to: string };
+
+/** What a screen is given to work with the browser beyond being drawn, for the one that hears another window: the
+ *  browser's window; the member, `null` where nobody is signed in; what changes its memory and draws it again; and what
+ *  asks the program something, once. */
+export type ScreenDesk<M> = {
+  readonly window: Window & typeof globalThis;
+  readonly me: MemberFacts | null;
+  readonly remember: (some: Partial<M>) => void;
+  readonly ask: <T>(ask: Ask<T>) => Promise<Reading<T>>;
+};
 
 /** What a screen is.
  *
@@ -727,6 +824,8 @@ export type PathStep = { readonly words: View; readonly to: string };
  *  - `band`, what a working screen's band says; the team's own sentence where it is left out.
  *  - `asks`, what it reads, by name, a panel's told which screen it stands beside; `memory`, what it remembers to begin
  *    with.
+ *  - `begins`, called once as the screen comes before the member, where it needs more of the browser than being drawn; it
+ *    returns what ends it, called as the member leaves.
  *  - `draw`, the screen: `heading` once, and all it shows. It only draws: it is called as often as anything changes. */
 // canon:fgyexd — Every screen opens with its path in the same place
 export type Screen<R, M> = {
@@ -747,6 +846,7 @@ export type Screen<R, M> = {
     me: MemberFacts | null,
     beside: string | null,
   ) => { readonly [K in keyof R]: Ask<R[K]> };
+  readonly begins?: (desk: ScreenDesk<M>) => () => void;
   readonly draw: (view: ScreenView<R, M>) => View;
 };
 
