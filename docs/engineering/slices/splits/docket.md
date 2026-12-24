@@ -1,5 +1,7 @@
 # `slice/docket` and `slice/docket-signing`: is the line right?
 
+> **Written anew, not moved** (item 530, 24 December 2026). Both packages are written from their contracts, which stand on the two branches, and nobody who writes them opens the branches' code or `main`'s. The line between them stands. **One reason below no longer holds:** that taking out `slice/docket-inbox` would open again 210 KB of source written and read already. Whether it is taken out first is in [`ORDER.md`](ORDER.md).
+
 > **Mended on reading all the drawings together, 24 December 2026.** Fact 2 moves in this round: which entry ended a grant goes to `slice/public-docket`, and `grantEnded` goes. The docket names four more packages in its imports (217 bytes).
 
 Read from `claude/p11-docket` (b7a0c4d6) and `claude/p11-docket-signing` (6dda7509), 24 December 2026.

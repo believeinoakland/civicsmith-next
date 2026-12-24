@@ -1,8 +1,8 @@
 # How the packages over 100 KB are split
 
-Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is built. One reader has since read all the drawings together (below); nobody but the workers who drew them has read them against the contracts whole. Every exported item is assigned to exactly one piece, checked again by script for all 24 that are divided anew. **The order of building and what becomes of the held pull requests: [`ORDER.md`](ORDER.md).** Heads, bindings and new promises are estimates, and so are the sizes below, in KB of contract. Names are proposals. A figure in brackets was counted again by hand.
+Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is built. One reader has since read all the drawings together (below); nobody but the workers who drew them has read them against the contracts whole. Every exported item is assigned to exactly one piece, checked again by script for all 24 that are divided anew. **The order of building and what becomes of the held pull requests: [`ORDER.md`](ORDER.md).** By item 530 capture, acquisition and the docket are written anew from their contracts; `sources` is moved. Heads, bindings and new promises are estimates, and so are the sizes below, in KB of contract. Names are proposals. A figure in brackets was counted again by hand.
 
-**To be written, or written anew**
+**To be written, or written anew** (`sources` alone is moved, from pull request 406)
 
 | Package | Now | Pieces |
 |---|---|---|
@@ -16,7 +16,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is b
 | [action](action.md) | 132 | `action` 84 (94), `litigation-holds` 34, `action-dates` 53 |
 | [case-preparation](case-preparation.md) | 116 | `case-evidence` 54, `case-checks` 65, `case-preparation` 44 |
 | [following](following.md) | 124 | `follow-readings` 66, `following` 61, `watches` 39 |
-| [docket](docket.md) | divided | `docket` 95, `docket-signing` 75; the line stands |
+| [docket](docket.md) | divided | `docket` 95, `docket-signing` 75; the line stands. Both written anew |
 
 **On `main`, for upkeep**
 
@@ -49,6 +49,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is b
 **Open**
 
 - **`substrate/organisations` is divided now** and not at its next growth, since the split of the record is that growth. The session's to overturn: about 30 bytes more taken from its comments would do for a while.
+- **`slice/docket`,** at 95 KB: is `docket-inbox` taken out before it is written? *Recommended:* yes, since nothing of it is written now (`ORDER.md`).
 - **`slice/action`:** cut into four at once, or only if its written contract passes 90 KB? *Recommended:* the second; it costs one contract job if it fails.
 - **`follows` in the order of what is due** (`following.md`): *recommended,* `follow-readings` gives the order and `following` filters it.
 - **The slot between `public-docket` and `publication`** must be written out in full, and read, before either is built.
