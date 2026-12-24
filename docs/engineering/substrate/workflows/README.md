@@ -4,13 +4,13 @@ How a package is built stands in [`BUILDERS.md`](BUILDERS.md). This page is for 
 
 ## The route
 
-Whoever launches a unit applies this (Bob, harvest map §6 items 486 and 488):
+Whoever launches a unit applies this (Bob, harvest map §6 items 486, 488 and 489):
 
-1. **A package to be written, new or anew, whose `contract.ts` passes 100,000 bytes goes to a session at once.**
+1. **A package to be written, new or anew, whose `contract.ts` passes 100,000 bytes goes to a session at once.** A small mend to a package that large goes by the workflow.
 2. **Every other unit goes by the workflow,** and lands by itself.
-3. **If it returns `failed: 'COMPACTED'`,** nothing it made is used: its branch is left alone, its pull request, if any, closed, and a session does the work anew from `main`, on a new branch, without the old code. `UNCHECKED` is a failure too: its text says what to do. *Read by the session:* where a session built the package and only its check, mending or landing was compacted, that step alone is done again, from the session's last commit.
+3. **If it returns `failed: 'COMPACTED'`,** nothing it made is used: its branch is left alone, its pull request, if any, closed, and a session does the work anew from `main`, on a new branch, without the old code. `UNCHECKED` is a failure too: its text says what to do. Where a session built the package and only its check, mending or landing was compacted, that step alone is done again, from the session's last commit.
 4. **If the session is compacted, the package is split.**
-5. *A session's proposal, not Bob's:* a unit changes at most five packages; a wider change is divided. Two of the 13 compacted jobs changed many packages at once.
+5. **A unit changes at most five packages;** a wider change is divided. Two of the 13 compacted jobs changed many packages at once.
 
 **To start a session:** `mcp__claude-code-remote__create_session` with this repository as `source_url`, the `title` "Build <package>", `environment_id` left out, and this prompt, filled in:
 

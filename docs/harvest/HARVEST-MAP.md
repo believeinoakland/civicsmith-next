@@ -1357,6 +1357,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **486** [The workflow stays the standard build; a compaction ends it and a dedicated session builds anew; a contract over 100 KB goes to a session at once](rulings/486.md). 24 December, Bob; once the trial of 483 passes
 - **487** [A member's document on a case's public docket goes as a cleaned copy, and the entry says so](rulings/487.md). 24 December, Bob
 - **488** [Building is described in the repository and not in handoffs, keeps its momentum, and the rebuilds may start](rulings/488.md). 24 December, Bob
+- **489** [Three limits on how packages are built stand: five packages a unit, 100 KB for writing only, and only the compacted step done again](rulings/489.md). 24 December, Bob
 
 ### Leaning, not yet firm
 
