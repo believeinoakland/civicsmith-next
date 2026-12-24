@@ -1,6 +1,8 @@
 // The words of `slice/case-document`'s codes.
 
 import type * as CaseDocument from "@civicsmith/slice-case-document";
+import type * as CaseFacts from "@civicsmith/slice-case-facts";
+import type * as CaseJudging from "@civicsmith/slice-case-judging";
 import { type At, type Codes, type Elsewhere, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -8,7 +10,7 @@ type Met = Codes<
   | At<CaseDocument.CaseDocument, "language">
   | CaseDocument.CaseFormat
   | CaseDocument.ChecksVersion
-  | CaseDocument.RiskTier
+  | CaseFacts.RiskTier
   | At<CaseDocument.PreviousEdition, "deletedBy.ground">
   | CaseDocument.FindingRole
   | At<CaseDocument.StatementWriter, "from">
@@ -16,43 +18,43 @@ type Met = Codes<
   | At<CaseDocument.Sentence, "as">
   | At<CaseDocument.Cite, "to">
   | At<CaseDocument.Cite, "lane">
-  | CaseDocument.SearchLevel
+  | CaseFacts.SearchLevel
   | At<CaseDocument.MachineDraft, "then">
   | CaseDocument.DraftablePart
   | CaseDocument.EditionSection
-  | At<CaseDocument.AgainstOffice, "cause">
-  | CaseDocument.CitedVersion
-  | At<CaseDocument.AcceptedWork, "recreated">
-  | CaseDocument.StandardAccess
-  | At<CaseDocument.StandardBinding, "answer">
-  | At<CaseDocument.CaseIndependence, "shared.through">
-  | CaseDocument.ConcludedUnder
-  | At<CaseDocument.DividedFrom, "parent">
-  | At<CaseDocument.Material, "is">
-  | At<CaseDocument.Travels, "as">
-  | CaseDocument.HomeDetail
-  | At<CaseDocument.RegisterExtract, "standing.standing">
-  | At<CaseDocument.RegisterFile, "origin.came">
-  | At<CaseDocument.RegisterFile, "of">
-  | At<CaseDocument.CustodyHop, "who">
-  | At<CaseDocument.NamedSource, "basis">
-  | At<CaseDocument.Attestation, "by">
-  | At<CaseDocument.MemberAttestation, "by">
-  | At<CaseDocument.MemberAttestation, "credit.level">
-  | At<CaseDocument.ReleasedFromHold, "found.is">
-  | At<CaseDocument.ReleasedFromHold, "how">
-  | At<CaseDocument.ShownGenuine, "by">
-  | CaseDocument.EarlierTimestamp
-  | CaseDocument.CalculationKind
-  | At<CaseDocument.CalculationInput, "is">
-  | At<CaseDocument.CalculationOutput, "stands">
-  | At<CaseDocument.CalculationStep, "output.is">
-  | At<CaseDocument.CalculationStep, "apart.side">
-  | At<CaseDocument.WorkbookRecompute, "outcome">
-  | At<CaseDocument.WorkbookRecompute, "why">
-  | At<CaseDocument.WorkbookCheck, "outcome">
-  | At<CaseDocument.TimelineItem, "source">
-  | At<CaseDocument.OutwardAct, "is">
+  | At<CaseFacts.AgainstOffice, "cause">
+  | CaseFacts.CitedVersion
+  | At<CaseFacts.AcceptedWork, "recreated">
+  | CaseFacts.StandardAccess
+  | At<CaseFacts.StandardBinding, "answer">
+  | At<CaseFacts.CaseIndependence, "shared.through">
+  | CaseFacts.ConcludedUnder
+  | At<CaseFacts.DividedFrom, "parent">
+  | At<CaseFacts.Material, "is">
+  | At<CaseFacts.Travels, "as">
+  | CaseFacts.HomeDetail
+  | At<CaseFacts.RegisterExtract, "standing.standing">
+  | At<CaseFacts.RegisterFile, "origin.came">
+  | At<CaseFacts.RegisterFile, "of">
+  | At<CaseFacts.CustodyHop, "who">
+  | At<CaseFacts.NamedSource, "basis">
+  | At<CaseFacts.Attestation, "by">
+  | At<CaseFacts.MemberAttestation, "by">
+  | At<CaseFacts.MemberAttestation, "credit.level">
+  | At<CaseFacts.ReleasedFromHold, "found.is">
+  | At<CaseFacts.ReleasedFromHold, "how">
+  | At<CaseFacts.ShownGenuine, "by">
+  | CaseFacts.EarlierTimestamp
+  | CaseFacts.CalculationKind
+  | At<CaseFacts.CalculationInput, "is">
+  | At<CaseFacts.CalculationOutput, "stands">
+  | At<CaseFacts.CalculationStep, "output.is">
+  | At<CaseFacts.CalculationStep, "apart.side">
+  | At<CaseFacts.WorkbookRecompute, "outcome">
+  | At<CaseFacts.WorkbookRecompute, "why">
+  | At<CaseFacts.WorkbookCheck, "outcome">
+  | At<CaseFacts.TimelineItem, "source">
+  | At<CaseFacts.OutwardAct, "is">
   | At<CaseDocument.CaseDetermination, "cause">
   | At<CaseDocument.DeterminedOn, "from">
   | At<CaseDocument.DeterminedOn, "stake">
@@ -69,15 +71,15 @@ type Met = Codes<
   | At<CaseDocument.NamedPerson, "basis">
   | At<CaseDocument.OpenedThinking, "is">
   | At<CaseDocument.OpenedThinking, "for">
-  | CaseDocument.DocumentCheck
-  | CaseDocument.SentenceUnsupported
-  | CaseDocument.SentenceFactNotCited
-  | CaseDocument.SentenceContradicted
-  | CaseDocument.RecordCheck
-  | At<CaseDocument.CheckFault, "part">
-  | CaseDocument.HourToldBy
-  | At<CaseDocument.CaseFileEntry, "is">
-  | CaseDocument.PassageTextNotCarried
+  | CaseJudging.DocumentCheck
+  | CaseJudging.SentenceUnsupported
+  | CaseJudging.SentenceFactNotCited
+  | CaseJudging.SentenceContradicted
+  | CaseJudging.RecordCheck
+  | At<CaseJudging.CheckFault, "part">
+  | CaseJudging.HourToldBy
+  | At<CaseJudging.CaseFileEntry, "is">
+  | CaseJudging.PassageTextNotCarried
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -393,7 +395,7 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
 );
 
 export const caseDocumentCalculationOutputIs = vocabulary<
-  Codes<At<CaseDocument.CalculationOutput, "is">>,
+  Codes<At<CaseFacts.CalculationOutput, "is">>,
   Record<never, never>,
   { "case-document": readonly ["table", "ratio", "comparison", "figure"] }
 >()(
@@ -404,7 +406,7 @@ export const caseDocumentCalculationOutputIs = vocabulary<
 );
 
 export const caseDocumentSearchOutcome = vocabulary<
-  Codes<CaseDocument.SearchOutcome>,
+  Codes<CaseFacts.SearchOutcome>,
   Record<never, never>,
   { "case-document": readonly ["undetermined"] }
 >()(
@@ -418,7 +420,7 @@ export const caseDocumentSearchOutcome = vocabulary<
 );
 
 export const caseDocumentCaseCalculationRecomputed = vocabulary<
-  Codes<At<CaseDocument.CaseCalculation, "recomputed">>,
+  Codes<At<CaseFacts.CaseCalculation, "recomputed">>,
   Record<never, never>,
   { "case-document": readonly ["agrees", "differs"] }
 >()(

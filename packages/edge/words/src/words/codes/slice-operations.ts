@@ -1,16 +1,18 @@
 // The words of `slice/operations`'s codes.
 
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as StandingActs from "@civicsmith/slice-standing-acts";
+import type * as Sweeps from "@civicsmith/slice-sweeps";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | Operations.Frequency
-  | At<Operations.StandingProposal, "of">
+  | StandingActs.Frequency
+  | At<Sweeps.StandingProposal, "of">
   | At<Operations.RequestFields, "cadence">
-  | At<Operations.SweepFields, "cadence">
-  | Operations.NotRunning
-  | Operations.PauseNow
+  | At<Sweeps.SweepFields, "cadence">
+  | StandingActs.NotRunning
+  | StandingActs.PauseNow
   | At<Operations.FoundFirst, "found">
   | At<Operations.FoundUnchanged, "found">
   | At<Operations.FoundUnchanged, "by">
@@ -30,15 +32,15 @@ type Met = Codes<
   | Operations.WatchBasis
   | At<Operations.Schedule, "governs">
   | At<Operations.Schedule, "watching">
-  | At<Operations.FrequencyReason, "reason">
-  | Operations.FieldFault
-  | Operations.SweepState
-  | At<Operations.SweepCondition, "condition">
-  | At<Operations.RunEnded, "cut">
-  | At<Operations.ListingRead, "read">
-  | Operations.LinkSkipped
-  | At<Operations.DueAct, "of">
-  | At<Operations.StandingWork, "of">
+  | At<StandingActs.FrequencyReason, "reason">
+  | StandingActs.FieldFault
+  | Sweeps.SweepState
+  | At<Sweeps.SweepCondition, "condition">
+  | At<Sweeps.RunEnded, "cut">
+  | At<Sweeps.ListingRead, "read">
+  | Sweeps.LinkSkipped
+  | At<Sweeps.DueAct, "of">
+  | At<Sweeps.StandingWork, "of">
   | Operations.RestsOn
 >;
 
@@ -170,7 +172,7 @@ export const operationsLookBecause = vocabulary<Codes<At<Operations.Look, "becau
   archive_due: "A web archive was to be asked.",
 });
 
-export const operationsActEntryDid = vocabulary<Codes<At<Operations.ActEntry, "did">>>()({
+export const operationsActEntryDid = vocabulary<Codes<At<StandingActs.ActEntry, "did">>>()({
   changed: "Changed",
   stopped: "Stopped",
   made: "Made",

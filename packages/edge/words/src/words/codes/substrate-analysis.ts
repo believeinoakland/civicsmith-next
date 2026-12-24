@@ -1,15 +1,16 @@
 // The words of `substrate/analysis`'s codes.
 
 import type * as Analysis from "@civicsmith/substrate-analysis";
+import type * as Datasets from "@civicsmith/substrate-datasets";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | At<Analysis.SourceExtent, "whole">
-  | Analysis.ColumnRole
-  | Analysis.FigureLocale
-  | Analysis.CellWhy
-  | At<Analysis.ValidOn, "undetermined">
+  | At<Datasets.SourceExtent, "whole">
+  | Datasets.ColumnRole
+  | Datasets.FigureLocale
+  | Datasets.CellWhy
+  | At<Datasets.ValidOn, "undetermined">
   | Analysis.Engine
   | Analysis.CalculationKind
   | At<Analysis.Value, "comparison">
@@ -18,8 +19,8 @@ type Met = Codes<
   | At<Analysis.TargetReading, "reading.binds">
   | Analysis.InputGradeWhy
   | Analysis.RecomputeStatus
-  | Analysis.Finding
-  | At<Analysis.Estimate, "assumption">
+  | Datasets.Finding
+  | At<Datasets.Estimate, "assumption">
   | Analysis.RecomputeOutcome
   | Analysis.NotRecomputedWhy
   | At<Analysis.SecondCheck, "outcome">
