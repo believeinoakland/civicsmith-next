@@ -1,7 +1,30 @@
 import { byAcpLogout, plain } from "../acp.mts";
-import { type Adapter, byCommand, byLines, list, pageIn } from "../adapter.mts";
+import {
+  type Adapter,
+  byCommand,
+  byLines,
+  byShell,
+  type Heard,
+  list,
+  pageIn,
+  type Run,
+  reasonOf,
+} from "../adapter.mts";
 
 const CREDENTIALS = ".kimi-code/credentials/kimi-code.json";
+
+/** Of a request its provider refused, it prints that the turn failed, and why in the session's log alone: the kind of
+ *  failure, the provider's words and the status. The home folder has one session, that of this answer. */
+const WHY =
+  'sed -n "s/.* llm request failed .* errorName=//p" "$HOME"/.kimi-code/sessions/*/*/logs/kimi-code.log | tail -n 1 > "$HOME/work/why.txt"';
+
+/** The longest wait it is left to: its provider may ask for hours, which it waits out in silence. */
+const WAIT_MS = 60_000;
+
+const why = async (run: Run): Promise<Heard> => {
+  await byShell(run, WHY);
+  return { kind: "failed", code: reasonOf((await run.read("work/why.txt")) ?? "") };
+};
 
 export const adapter: Adapter = {
   version: ["kimi", "--version"],
@@ -35,15 +58,19 @@ export const adapter: Adapter = {
       // It would work at a prompt that begins with `/goal` until it held the goal to be met.
       `--prompt=${plain(ask.prompt)}`,
     ];
-    for await (const heard of byLines(run, { argv }, "", ({ role, type, content, tool_calls }) => {
+    for await (const heard of byLines(run, { argv }, "", ({ role, type, content, tool_calls, ...step }) => {
       if (role === "tool" || list(tool_calls).length > 0) return [{ kind: "tool" }];
       if (role === "assistant" && typeof content === "string") return [{ kind: "text", text: content }];
+      if (type === "turn.step.retrying" && Number(step.delay_ms) > WAIT_MS) {
+        return [{ kind: "failed", code: reasonOf(`${step.error_name} ${step.status_code} ${step.error_message}`) }];
+      }
       // The last line of an answer. Of one cut at a length it says nothing.
       return type === "session.resume_hint" ? [{ kind: "done", whole: null }] : [];
     })) {
-      // Of a sign-in no longer honored it says only that it failed, and takes what was in the file out of it.
-      const isOut = heard.kind === "failed" && (await run.holds(CREDENTIALS, '"refresh_token": ""'));
-      yield isOut ? { kind: "failed", code: "signed-out" } : heard;
+      if (heard.kind !== "failed") yield heard;
+      // Of a sign-in it can no longer renew it takes what was in the file out of it.
+      else if (await run.holds(CREDENTIALS, '"refresh_token": ""')) yield { kind: "failed", code: "signed-out" };
+      else yield heard.code === "program-failed" ? await why(run) : heard;
     }
   },
 

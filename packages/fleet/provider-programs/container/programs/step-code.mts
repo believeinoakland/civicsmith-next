@@ -3,9 +3,13 @@ import { type Adapter, PAGE_MS, soon } from "../adapter.mts";
 
 const CREDENTIALS = ".stepcode/auth.json";
 
+/** At a limit of the plan's it else tries on in silence for ten minutes, or for as long as its provider names. */
+const CONFIG = "[retry]\nrateLimitMaxRetries = 0\n";
+
 export const adapter: Adapter = {
   version: ["step", "--version"],
   keeps: [CREDENTIALS, ".stepcode/step-login.json"],
+  files: { ".stepcode/config.toml": CONFIG },
 
   // It signs in from a screen of its own, whose first choice is its plan.
   async signIn(run) {

@@ -85,8 +85,6 @@ const CUT_UNSAID = [
   "mimo-code",
   "oz",
 ];
-/** Programs of which it was not seen how they say that the plan is at its limit. */
-const LIMIT_UNSEEN = ["step-code", "junie"];
 /** Programs whose stand-in counts nothing as cached apart, as they were seen to. */
 const CACHED_UNSAID = ["vibe", "hermes", "ollama", "kilo", "devin"];
 
@@ -148,10 +146,8 @@ async function answersAll(at: Rig, ref: HostRef, facts: ProgramFacts, token: str
   assert.equal(call?.token, token);
   assert.deepEqual(await at.homes(), []);
 
-  if (!LIMIT_UNSEEN.includes(facts.program)) {
-    const failed = heard(await lines(await post(at, "/ask", asking(ref, "Greet me. LIMIT"))));
-    assert.equal(failed.end?.kind === "failed" && failed.end.code, "plan-limit");
-  }
+  const failed = heard(await lines(await post(at, "/ask", asking(ref, "Greet me. LIMIT"))));
+  assert.equal(failed.end?.kind === "failed" && failed.end.code, "plan-limit");
   const out = heard(await lines(await post(at, "/ask", asking(ref, "Greet me. SIGNED-OUT"))));
   assert.equal(out.end?.kind === "failed" && out.end.code, "signed-out");
 }
@@ -519,6 +515,43 @@ test("an answer cut at a length is not whole, wherever the program says so", asy
       const { end } = heard(await lines(await post(at, "/ask", asking(ref, "LONG"))));
       assert.ok(end?.kind === "done", program);
       assert.equal(end.whole, CUT_UNSAID.includes(program) ? null : false, program);
+    } finally {
+      await at.close();
+    }
+  }
+});
+
+test("a provider that refuses is told by its own reason, and by none where that is not known", async () => {
+  for (const [program, prompt, code] of [
+    // A sign-in that was renewed and is refused still.
+    ["kimi-code", "STILL-RENEWED", "signed-out"],
+    ["kimi-code", "UNKNOWN", "program-failed"],
+    // The provider asks it to try again in an hour.
+    ["kimi-code", "WAITS", "plan-limit"],
+    // A provider short of room itself, which is no limit of the member's plan.
+    ["kimi-code", "CROWDED", "program-failed"],
+    ["step-code", "CROWDED", "program-failed"],
+    ["mimo-code", "CROWDED", "program-failed"],
+  ] as const) {
+    const at = await rig(program);
+    try {
+      const ref = await signedIn(at, program === "mimo-code" ? CODE : null);
+      const { end } = heard(await lines(await post(at, "/ask", asking(ref, prompt))));
+      assert.equal(end?.kind === "failed" && end.code, code, `${program} ${prompt}`);
+    } finally {
+      await at.close();
+    }
+  }
+});
+
+test("a prompt goes to the provider once, and to no model that would name the conversation or sum it up", async () => {
+  for (const program of ["mimo-code", "opencode", "kilo", "vibe", "grok-build"]) {
+    const at = await rig(program);
+    try {
+      const ref = await signedIn(at, program === "mimo-code" ? CODE : null);
+      const { end } = heard(await lines(await post(at, "/ask", asking(ref, "Greet me."))));
+      assert.equal(end?.kind, "done", program);
+      assert.equal((await at.calls()).length, 1, program);
     } finally {
       await at.close();
     }

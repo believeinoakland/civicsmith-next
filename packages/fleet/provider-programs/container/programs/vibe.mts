@@ -30,6 +30,8 @@ const CONFIG = [
   'disabled_tools = ["*"]',
   "[session_logging]",
   "enabled = false",
+  // It else has a model name the conversation in a call of its own, which sends the prompt to the provider once more.
+  "generate_titles = false",
   ...REFUSED.flatMap((tool) => [`[tools.${tool}]`, 'permission = "never"']),
   "",
 ].join("\n");

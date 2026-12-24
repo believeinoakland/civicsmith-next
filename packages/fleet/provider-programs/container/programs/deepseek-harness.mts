@@ -1,6 +1,7 @@
 import { byAcp } from "../acp.mts";
 import { type Adapter, type Fields, fields, PAGE_MS, type Run, soon } from "../adapter.mts";
 import { asking, freePort } from "../chat.mts";
+import type { Program } from "../process.mts";
 
 const CREDENTIALS = ".dsh/.credentials.yaml";
 /** The sign-in's name in the file of credentials, where the program keeps secrets of its own server's beside it. */
@@ -94,14 +95,10 @@ export const adapter: Adapter = {
 
   async *answer(run, ask) {
     const file = await run.write("work/patch.yml", patch(ask.model ?? MODEL));
-    let said = false;
     const command = { argv: ["dsh", "--profile", "acp", "--patch", file] };
-    for await (const heard of byAcp(run, command, { ...ask, model: null })) {
-      if (heard.kind === "text") said = true;
-      // When its provider refuses the sign-in, it takes that out of the file and says that the turn ended well.
-      const isEmpty = heard.kind === "done" && !said;
-      yield isEmpty ? { kind: "failed", code: await whyEmpty(run) } : heard;
-    }
+    // When its provider refuses the sign-in, it takes that out of the file and says that the turn ended well.
+    const whyFailed = async (_: Program, said: boolean) => (said ? null : whyEmpty(run));
+    yield* byAcp(run, command, { ...ask, model: null }, { whyFailed });
   },
 
   async signOut(run) {
