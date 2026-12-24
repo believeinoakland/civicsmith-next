@@ -106,6 +106,7 @@
     "@civicsmith/slice-case-preparation": "workspace:*",
     "@civicsmith/slice-case-signing": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",
+    "@civicsmith/slice-docket-signing": "workspace:*",
     "@civicsmith/slice-escalation": "workspace:*",
     "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",

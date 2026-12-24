@@ -178,7 +178,6 @@ import {
   DOCKET_ITEMS,
   DOCKET_PACKAGE,
   restingReader as docketResting,
-  publishedLane,
   RESPONSE_WORK,
   startDocket,
 } from "@civicsmith/slice-docket";
@@ -1005,10 +1004,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       items: itemsOf(DOCKET_PACKAGE, DOCKET_ITEMS),
       sources,
       contents,
-      inquiries,
-      contradictions,
       publication,
-      team,
       today: () => {
         const now = new Date(clock.now()).toISOString();
         const day = localDay(now, profiles.zone() ?? "UTC");
@@ -1166,7 +1162,6 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerGoverningLines(time, [lineKinds(organisations).lines.part_of]),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
-    () => registerTimelineSource(time, "published", publishedLane(docket)),
     () => registerLiveDeadlines(time, "obligations", liveDeadlines(obligations)),
     () => registerPartyReader(contracts, partyReader(organisations)),
     () => registerMoneyReader(contracts, contractMoneyReader(money)),

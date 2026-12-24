@@ -1013,27 +1013,11 @@ export const WARNED_ACTS = {
     "Take a copy of the record",
     "Everything your team holds leaves its Civicsmith with whoever takes the copy. Every administrator is told.",
   ],
-  delete_for_cause: [
-    "Delete for cause",
-    "Nobody can read it any more, and its files are destroyed. Its number and a public entry with your reason stay. Copies that others have made are not reached. This can never be undone.",
-  ],
-  enter_court_order: [
-    "Enter this court order",
-    "What the order names is withheld from every reader at once, in each case that carries it, and each says which order did it. Only a later order ends it. This can never be undone.",
-  ],
   expunge_from_docket: [
     "Remove these words for good",
     "They are destroyed in your team's record. What is published stays as it is. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
-  place_entry: [
-    "Publish on the docket",
-    "Everyone can read it from now on, signed with your key. If it carries a document, look in it first for somebody's home address: it is published as it stands. A later entry can take this one back, and what was read can't be called back.",
-  ],
   set_response_aside: ["Set aside", "The suggestion ends for good. This can never be undone."],
-  withdraw_editions: [
-    "Withdraw",
-    "Your team no longer stands behind these editions, for the reason you publish. They stay readable, marked as withdrawn. This can never be undone.",
-  ],
   expunge_follow_words: [
     "Remove these words for good",
     "They are destroyed. That something was done, and when, stays. This can never be undone.",

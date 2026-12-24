@@ -2847,69 +2847,27 @@ export const REFUSALS = {
     "The address of this Civicsmith is not known yet.",
     "Tell an administrator of your team: a part of your team's Civicsmith is not set up, or not working.",
   ],
-  already_deleted: ["This was deleted already.", "There is nothing more to do."],
-  already_withdrawn: ["Every edition named was withdrawn already.", "There is nothing more to do."],
-  cause_unknown: [
-    "Nothing that this would delete has a file you named as unlawful to hold.",
-    "Choose the files again, then prepare it again.",
+  arrival_unclear: [
+    "Your team has this document more than once, and it can't be told which of these the response came by.",
+    "Say which one it was, or that you can't tell.",
   ],
-  copy_would_wait: [
-    "The copy of this order is too large to be published at once, and an order can't wait.",
-    "Enter the order without its copy, and say why the copy is not shown.",
-  ],
-  deletion_moved: ["What you were told about this deletion has changed since.", "Read it again, then decide."],
-  document_barred: [
-    "This document can't be published: it is held back, limited to projects, or came from somebody who has not agreed to be shown.",
-    "Open the document to see which. A court order can be entered without its copy.",
+  copy_not_fitting: [
+    "This copy with parts covered can't be used here: it was not made from that document, or it is of something somebody else sent or said, and only they may leave anything out of it.",
+    "Choose what somebody else sent or said as it came. Only a public statement that was fetched signed in may have a part covered, where it could let a reader in as whoever was signed in. For a document of your team's own, choose a copy that was made from it.",
   ],
   document_missing: [
     "This has to rest on a document, and none is given.",
     "Choose the document, or bring it in first.",
   ],
-  entry_differs: [
-    "What you signed is not what would be published now. Something it rests on has changed, or the text was altered.",
-    "Prepare it again and sign it.",
-  ],
-  entry_final: [
-    "This entry can't be taken back. A withdrawal, a deletion and a court order stand, and so does an entry that gives or ends the right to have responses listed, or that takes another back.",
-    "Add a later entry that says what has changed.",
-  ],
-  entry_misdated: [
-    "The day of this entry can't be right. It lies too far ahead, or before something the entry is about.",
-    "Check the days in it, then prepare it again.",
-  ],
-  entry_stale: ["Another entry or edition was published since you prepared this.", "Prepare it again and sign it."],
-  entry_too_long: [
-    "This is longer than an entry of the docket may be, and nothing is ever cut.",
-    "Shorten what you wrote. An order that names many parts can be divided between several entries.",
-  ],
-  file_being_destroyed: [
-    "A file this would publish is being destroyed just now, because what carried it was deleted.",
-    "Try again in a few minutes.",
-  ],
-  file_not_carried: ["The document's copy did not reach the published record.", "Prepare it again and sign it."],
-  filing_barred: ["This can't be listed as things stand.", "Open it to see what keeps it back."],
   filing_moved: ["Somebody changed this since you read it.", "Read it again as it now stands, then decide."],
   filing_settled: [
     "This was listed, declined, taken back or kept to your team's record, so it can't be changed in this way.",
     "Open it to see how it stands. One kept to the record has to be chosen for the public docket first.",
   ],
   filing_unknown: ["Nothing filed that you can see has that reference.", "Go back to the list of what was filed."],
-  key_not_accepted: [
-    "Your signing key is not accepted for this now.",
-    "Look at your keys to see how it stands. An administrator approves a new one.",
-  ],
   kind_fixed: [
     "This was filed on another case or as something else, and that can't be changed.",
     "Take it back, then file it again as what it is.",
-  ],
-  material_under_order: [
-    "This would show a document that a court order withholds.",
-    "Leave the document out. It can be shown again only after a later order.",
-  ],
-  material_unlawful: [
-    "This would show a document that your team deleted because it may not be held.",
-    "Leave the document out. If deleting it was a mistake, an owner can let it in again and say why.",
   ],
   must_be_listed: [
     "A response or a statement from the subject of a case, and a court order, have to be listed in public.",
@@ -2931,45 +2889,13 @@ export const REFUSALS = {
     "Only the member who filed this, or an owner of the case's project, can take it back.",
     "Ask one of them.",
   ],
-  nothing_carried: [
-    "The entry carries no copy to delete, or one of the files given is not in what would be deleted.",
-    "Look again at what the entry or the edition carries.",
-  ],
-  nothing_owed: [
-    "The docket has nothing left of this to list. It may have been listed since.",
-    "Reload the page to see what is still to be done.",
-  ],
   nothing_replaced: [
     "What this is said to replace was not listed as received without its text, or came from somebody else.",
     "Choose the earlier response it was sent in place of, or say that there is none.",
   ],
-  order_not_fitting: [
-    "That entry is no court order that stands and requires this to be deleted. An order that only seals, covers or removes something from view is no ground to delete it.",
-    "Choose the order that requires it, or enter that order first.",
-  ],
-  order_unmatched: [
-    "The order names a part that this case, this edition or its docket does not have, or that an earlier order does not withhold.",
-    "Check each part it names.",
-  ],
   owner_decides: [
     "Only an owner of the case's project can do this, because the docket would no longer list a response it has to list.",
     "Ask one of the project's owners.",
-  ],
-  placing_goes_on: [
-    "Another entry of this docket is still being published.",
-    "Wait until it is on the docket, then try again.",
-  ],
-  quote_differs: [
-    "What this quotes is not what the newer edition says has changed.",
-    "Prepare it again; the words are taken from the edition.",
-  ],
-  receipt_not_fitting: [
-    "Nobody has said that this names a private person, or gives a home address or a phone number that is not to be public, so it is listed with its text.",
-    "List it as it is, or first say what in it is not to be public.",
-  ],
-  signer_not_owner: [
-    "Whoever signed this does not own the case's project, so it can't be published under that signature.",
-    "Ask one of the project's owners to sign it.",
   ],
   submission_other: [
     "This was sent about another case or another edition.",
@@ -2984,11 +2910,6 @@ export const REFUSALS = {
     "What you state is not of the document, the case or the edition that was suggested.",
     "State it of those, or set the suggestion aside and file the other yourself.",
   ],
-  team_differs: [
-    "This names another team than yours, or your team's name has not been recorded.",
-    "Ask an administrator to look at how your team is named, then prepare it again.",
-  ],
-  words_under_order: ["This repeats words that a court order withholds.", "Say it without them."],
   file_withheld: ["A court order withholds this file.", "The docket says which."],
   file_deleted: ["This file was published and has since been deleted.", "The docket says why."],
   file_lost: ["This file was published, and can't be found any more.", "Tell the team that published it."],
@@ -3052,17 +2973,9 @@ export const OWNERS_REFUSALS = {
       "That is not a day in the calendar, is later than today, or comes before the edition was published.",
       "Check the date.",
     ],
-    entry_unknown: [
-      "The case's docket has no such entry, or it is of another kind.",
-      "Open the docket to see its entries.",
-    ],
     filed_already: [
       "This document is already filed on this edition.",
       "Open what is filed, and change what it says there.",
-    ],
-    text_malformed: [
-      "The text is empty, longer than fits, or holds a phone number or a street address.",
-      "Write something, shorten it, or leave the number or the address out. Nothing is ever cut off for you.",
     ],
   },
   export: {

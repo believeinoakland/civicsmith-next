@@ -57,7 +57,7 @@ export function arrivalChosen(
 }
 
 /** A response as its sender's withdrawal is asked of. */
-export type Sent = {
+type Sent = {
   readonly kind: C.FilingKind;
   readonly filedOn: Id<string> | null;
   readonly came: Came | null;

@@ -150,7 +150,7 @@ export const filingsOfItem = (state: State, item: string): readonly Held[] =>
 export type Seen = Held & { readonly held: HeldDocument | null };
 
 /** Whether a document is no longer held, and the call could see it as it last was. */
-export function sawGone(state: State, ctx: CallContext, document: Id<string>): boolean {
+function sawGone(state: State, ctx: CallContext, document: Id<string>): boolean {
   const { record } = state.given;
   if (purgedBundle(record, document)) return false;
   const history = bundleHistory(record, ctx, document, 0, 1);

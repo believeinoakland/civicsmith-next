@@ -145,6 +145,12 @@
       "path": "../../slice/determinations"
     },
     {
+      "path": "../../slice/docket"
+    },
+    {
+      "path": "../../slice/docket-signing"
+    },
+    {
       "path": "../../slice/export"
     },
     {

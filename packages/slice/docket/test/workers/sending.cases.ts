@@ -78,7 +78,7 @@ export const Cases = casesObject({
     const [claimed, other, stopped] = [await sends(), await sends({ as: "other" }), await sends({ as: "holder" })];
     // Each owner is told of what waits, and no other member.
     const items = await w.items("ann", DOCKET_PACKAGE);
-    const told = new Map(items.map(({ id, summary, door }) => [id, [summary.code, door]]));
+    const told = new Map(items.map(({ id, summary, door }) => [String(id), [summary.code, door]]));
     const acts = (item: string) => {
       const [code, door] = told.get(`docket-1:${item}`) ?? [];
       return [code, Array.isArray(door) ? door.map(({ op }) => op.name) : door];
