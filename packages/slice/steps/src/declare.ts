@@ -68,6 +68,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: Parser<A>,
   weight: Weight = rung("reversible"),
+  asksPassword?: boolean,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -75,6 +76,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       classes: SESSION,
       nature: "authored",
       weight,
+      asksPassword,
       parse: parse as (input: unknown) => Outcome<A, Codes>,
     }),
     `the op ${name}`,
@@ -242,11 +244,13 @@ export const expungeFromStep: typeof C.expungeFromStep = authored(
   "expunge_from_step",
   PARSE.expungeFromStep,
   rung("terminal", true),
+  true,
 );
 export const expungeStepProposal: typeof C.expungeStepProposal = authored(
   "expunge_step_proposal",
   PARSE.expungeStepProposal,
   rung("terminal", true),
+  true,
 );
 
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides

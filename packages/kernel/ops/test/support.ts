@@ -154,7 +154,7 @@ export type OpOverrides = {
   readonly name?: string;
   readonly classes?: readonly CallerClass[];
   readonly weight?: Weight;
-  readonly asksPassword?: true | ((args: NoteArgs) => boolean);
+  readonly asksPassword?: boolean | ((args: NoteArgs) => boolean) | undefined;
   readonly applies?: Applies;
   readonly target?: string | null;
   readonly dryRun?: boolean;

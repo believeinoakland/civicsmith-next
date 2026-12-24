@@ -16,8 +16,8 @@ import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { formsOf, inForm, isSame, ownTests, teamsTests } from "./results.ts";
 import { byPart, bytesOf, isObject, misshapen, oneOf, type Reader, record, said } from "./shapes.ts";
-import { HOUR_MS, json, type Maker, type Put, type ServiceState, type Told } from "./state.ts";
-import { FACT, ISSUE, MOVE, SETTLED, UNTOLD } from "./tables.ts";
+import { json, type Maker, type Put, type ServiceState } from "./state.ts";
+import { FACT, ISSUE, MOVE, SETTLED, UNSEEN } from "./tables.ts";
 import { apartFromTeams, failedParts, isPass, NOT_TESTED, ownVerdicts } from "./verdicts.ts";
 
 type Standing = ListedStanding["standing"];
@@ -155,7 +155,7 @@ function putMove(state: ServiceState, put: Put, maker: Maker, move: number, move
   const { entry, standing, because, evidence } = moved;
   put.add(MOVE, { move, of: entry.of, id: entry.id, standing, because, evidence, made_by: maker, at: state.now() });
   // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
-  if (standing !== "listed" && maker !== "bob") put(sql`INSERT INTO ${UNTOLD} (move) VALUES (${move})`);
+  if (standing !== "listed" && maker !== "bob") put(sql`INSERT INTO ${UNSEEN} (move) VALUES (${move})`);
 }
 
 /** Moves an entry, and settles the evidence that marks an AI no more. */
@@ -276,29 +276,15 @@ export function applyRule(state: ServiceState): void {
   }
 }
 
-/** How long a message may be on its way before it is taken as cut short and sent again. */
-const SENDING_MS = HOUR_MS;
-
-/** Tells Bob of every mark he did not make and was not told of, the oldest first. Each is taken before it is sent, so
- *  that of two runs at once only one sends it; one that cannot be sent is left for the next run and holds up no other. */
+/** The marks Bob did not make and has not said he saw, the oldest first. */
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
-export async function tellBob(state: ServiceState): Promise<void> {
-  for (let last = 0; ; ) {
-    const row = state.row(
-      sql`SELECT m.move, m.of, m.id, m.standing, m.because, m.at FROM ${UNTOLD} u JOIN ${MOVE} m ON m.move = u.move
-        WHERE u.move > ${last} AND (u.sending_ms IS NULL OR u.sending_ms <= ${state.nowMs() - SENDING_MS}) ORDER BY u.move LIMIT 1`,
-    );
-    if (row === null) return;
-    const { move: next, ...told } = row;
-    last = Number(next);
-    const isSending = (since: number | null): void =>
-      state.write("rule", (put) => put(sql`UPDATE ${UNTOLD} SET sending_ms = ${since} WHERE move = ${last}`));
-    isSending(state.nowMs());
-    if (await state.given.tellBob(told as Told).catch(() => false))
-      state.write("rule", (put) => put(sql`DELETE FROM ${UNTOLD} WHERE move = ${last}`));
-    else isSending(null);
-  }
-}
+export const unseenMarks = (state: ServiceState): readonly C.UnseenMark[] =>
+  state.rows(
+    sql`SELECT m.move AS mark, m.of, m.id, m.standing, m.because, m.at FROM ${UNSEEN} u JOIN ${MOVE} m ON m.move = u.move ORDER BY u.move`,
+  ) as unknown as readonly C.UnseenMark[];
+
+export const marksSeen = (state: ServiceState, maker: Maker, { upTo }: { readonly upTo: number }): void =>
+  state.write(maker, (put) => put(sql`DELETE FROM ${UNSEEN} WHERE move <= ${upTo}`));
 
 /** Every entry the facts hold with its standing; an AI not admitted has none. */
 export function entries(state: ServiceState): {

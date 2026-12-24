@@ -75,7 +75,7 @@ export const Cases = casesObject({
     assert.equal(w.counted(), 0);
   },
 
-  // canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+  // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
   "a session left open issues no recovery codes or reset link, and approves no key, without its member's password":
     async (state) => {
       const w = world(state);

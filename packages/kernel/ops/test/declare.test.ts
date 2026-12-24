@@ -33,6 +33,7 @@ test("a declared op publishes what its declaration states, short of its parser",
     name: "note_edit",
     classes: ["interface", "interface", "scheduler"],
     weight: { rung: null, ground: "machinery", neverUndone: true, effectOutside: false },
+    asksPassword: true,
     applies: "proceed_and_report",
     target: "note",
     dryRun: true,
@@ -52,15 +53,20 @@ test("a declared op publishes what its declaration states, short of its parser",
   assert.ok(Object.isFrozen(describeOp(op)) && Object.isFrozen(describeOp(op).classes));
 });
 
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
-test("an act asks for the password where it can never be undone or says so, and no other op does", () => {
-  const asks = (weight: Weight, asksPassword?: true) =>
-    describeOp(opOf("authored", { classes: ["interface"], weight, ...(asksPassword && { asksPassword }) }))
-      .asksPassword;
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+test("an act asks for the password where it says so, and one that can never be undone says whether it does", () => {
+  const asks = (weight: Weight, asksPassword?: boolean) =>
+    describeOp(opOf("authored", { classes: ["interface"], weight, asksPassword })).asksPassword;
   assert.equal(asks(REASONED), "never");
   assert.equal(asks(REASONED, true), "always");
-  assert.equal(asks({ ...REASONED, neverUndone: true }), "always");
-  assert.equal(asks({ rung: "irreversible", neverUndone: false, effectOutside: false }), "always");
+  for (const forGood of [
+    { ...REASONED, neverUndone: true },
+    { rung: "irreversible", neverUndone: false, effectOutside: false },
+  ] as const) {
+    assert.equal(asks(forGood, true), "always");
+    assert.equal(asks(forGood, false), "never");
+    assert.throws(() => asks(forGood), TypeError);
+  }
   assert.equal(describeOp(opOf("look")).asksPassword, "never");
 });
 

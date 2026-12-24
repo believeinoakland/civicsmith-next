@@ -227,7 +227,7 @@ function declared<Code extends string>(name: string, id: string, says: readonly 
 }
 
 // canon:a2kr29 — When the team's security level becomes high, administrators are told once, as Noticed
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 export const SECURITY_ITEMS: C.SecurityItemKinds = Object.freeze([
   declared<C.SecurityItemCode>("security_level_high", "security-1", [

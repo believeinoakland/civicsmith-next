@@ -138,6 +138,8 @@ export const recordTeam: Op<
     // canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
     // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
     weight: { rung: "terminal", neverUndone: true, effectOutside: false },
+    // It is written once, at the setup, and destroys nothing.
+    asksPassword: false,
     applies: "one",
     target: null,
     dryRun: false,

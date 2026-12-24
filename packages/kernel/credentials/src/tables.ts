@@ -97,7 +97,7 @@ export const KEYS = table("keys", "administrators_only", ["signing_key"], (t) =>
 ]);
 
 /** Each approval of a signing key, by whom and when, which its revocation leaves standing. */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const KEY_APPROVALS = table("key_approvals", "administrators_only", ["signing_key", "at"], (t) => [
   sql`CREATE TABLE ${t} (signing_key TEXT NOT NULL, member TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL,
     PRIMARY KEY (signing_key, at))`,

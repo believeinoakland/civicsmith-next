@@ -216,7 +216,7 @@ export async function call<A, T extends JsonValue, C extends string, N extends N
   const admitted = admitPackageCall(pkg, ctx, op);
   if ("refused" in admitted) return admitted.refused;
   const { kernel } = Hold.of(pkg);
-  // canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+  // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
   if (kernel.unconfirmed(ctx) && DeclaredOp.asksPassword(admitted.provided.op, args))
     return refuse("password_required");
   const answer = await dispatch(kernel, admitted.provided, ctx, args);

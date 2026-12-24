@@ -67,6 +67,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
   name: string,
   weight: Weight,
   parse: Parser<A>,
+  asksPassword?: boolean,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -74,6 +75,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       classes: SESSION,
       nature: "authored",
       weight,
+      asksPassword,
       parse: parse as (input: unknown) => Outcome<A, Codes>,
     }),
     `the op ${name}`,
@@ -326,6 +328,7 @@ export const takeUpForTeam: typeof C.takeUpForTeam = authored(
   "take_up_for_team",
   rung("reasoned", true),
   PARSE.takeUpForTeam,
+  false,
 );
 export const rewordQuestion: typeof C.rewordQuestion = authored(
   "reword_question",
@@ -338,6 +341,7 @@ export const makeTeamQuestion: typeof C.makeTeamQuestion = authored(
   "make_team_question",
   rung("reasoned", true),
   PARSE.makeTeamQuestion,
+  false,
 );
 export const citeLeg: typeof C.citeLeg = authored("cite_leg", rung("reversible"), PARSE.citeLeg);
 export const withdrawLeg: typeof C.withdrawLeg = authored("withdraw_leg", rung("reasoned"), PARSE.withdrawLeg);
@@ -418,6 +422,7 @@ export const expungeFromQuestion: typeof C.expungeFromQuestion = authored(
   "expunge_from_question",
   rung("terminal", true),
   PARSE.expungeFromQuestion,
+  true,
 );
 export const setWait: typeof C.setWait = authored("set_wait", rung("reversible"), PARSE.setWait);
 export const answerWait: typeof C.answerWait = authored("answer_wait", rung("reversible"), PARSE.answerWait);

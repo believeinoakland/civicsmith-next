@@ -34,7 +34,7 @@ type AnySpec = {
   readonly classes: readonly CallerClass[];
   readonly nature: Nature;
   readonly weight?: Weight;
-  readonly asksPassword?: true | ((args: unknown) => boolean);
+  readonly asksPassword?: boolean | ((args: unknown) => boolean) | undefined;
   readonly applies: Applies;
   readonly target: string | null;
   readonly dryRun: boolean;
@@ -42,11 +42,11 @@ type AnySpec = {
   readonly model?: ModelUse | undefined;
 };
 
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 function askingOf(weight: Weight | null, stated: AnySpec["asksPassword"]): AsksPassword {
   if (weight === null) return "never";
-  if (stated === true || weight.neverUndone || weight.rung === "irreversible") return "always";
-  return stated === undefined ? "never" : "by_arguments";
+  if (typeof stated === "function") return "by_arguments";
+  return stated === true ? "always" : "never";
 }
 
 /** An op's handle at run time: its description, published as is, and its parser and which of its arguments ask for the
@@ -109,6 +109,10 @@ export function declareOp<A, M extends Applies, T extends AnswerFor<M>, C extend
   if (read.nature === "authored" && classes.includes("assistant")) return refuse("assistant_cannot_author");
   // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
   if (weight?.rung === "attested" && classes.some((c) => c !== "interface")) return refuse("attested_needs_session");
+  if (weight !== null && read.asksPassword === undefined && (weight.neverUndone || weight.rung === "irreversible"))
+    throw new TypeError(
+      `ops: the op ${read.name} can never be undone and doesn't say whether it asks for the password`,
+    );
   const model = modelUseOf(read.name, read.model);
   if (model === null && classes.includes("assistant"))
     throw new TypeError(`ops: the op ${read.name} admits the assistant and tells it neither purpose nor arguments`);

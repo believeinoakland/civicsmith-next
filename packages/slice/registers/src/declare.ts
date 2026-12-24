@@ -142,7 +142,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
   name: string,
   weight: Weighed,
   parse: (input: unknown) => Outcome<A, Codes>,
-  more: { readonly on?: typeof TARGET; readonly reaches?: true } = {},
+  more: { readonly on?: typeof TARGET; readonly reaches?: true; readonly asksPassword?: boolean } = {},
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -154,6 +154,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       dryRun: false,
       nature: "authored",
       weight: { ...weight, neverUndone: weight.rung === "irreversible", effectOutside: more.reaches === true },
+      asksPassword: more.asksPassword,
       parse,
     }),
     `the op ${name}`,
@@ -355,11 +356,13 @@ export const removeRow: typeof C.removeRow = authored(
   "remove_register_row",
   rung("irreversible"),
   parser<Args<typeof C.removeRow>>({ row: text, ground, reason: text }),
+  { asksPassword: true },
 );
 export const expungeRegisterWords: typeof C.expungeRegisterWords = authored(
   "expunge_register_words",
   rung("irreversible"),
   parser<Args<typeof C.expungeRegisterWords>>({ of: read(shape.wordsItem), ground, reason: text }),
+  { asksPassword: true },
 );
 export const identifierSubject: typeof C.identifierSubject = ownLook(
   "register_identifier_subject",

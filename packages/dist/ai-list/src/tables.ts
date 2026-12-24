@@ -61,8 +61,8 @@ export const SETTLED = table("settled", (t) => [
   sql`CREATE TABLE ${t} (ai TEXT NOT NULL, evidence TEXT NOT NULL, PRIMARY KEY (ai, evidence))`,
 ]);
 
-/** The moves Bob is still to be told of, and since when a message of one has been on its way. */
-export const UNTOLD = table("untold", (t) => [sql`CREATE TABLE ${t} (move INTEGER PRIMARY KEY, sending_ms INTEGER)`]);
+/** The moves Bob did not make and has not said he saw. */
+export const UNSEEN = table("unseen", (t) => [sql`CREATE TABLE ${t} (move INTEGER PRIMARY KEY)`]);
 
 /** Each result recorded, by its source: a receipt, or a run of Civicsmith's own. `team` is a name, where it has one. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
@@ -129,4 +129,4 @@ export const MARKING = table("marking", (t) => [
   sql`CREATE TABLE ${t} (one INTEGER PRIMARY KEY CHECK (one = 1), secret TEXT NOT NULL)`,
 ]);
 
-export const TABLES = [FACT, MOVE, SETTLED, UNTOLD, RESULT, USED, SEALED, NAME_CHECK, COUNT, ISSUE, MARKING] as const;
+export const TABLES = [FACT, MOVE, SETTLED, UNSEEN, RESULT, USED, SEALED, NAME_CHECK, COUNT, ISSUE, MARKING] as const;

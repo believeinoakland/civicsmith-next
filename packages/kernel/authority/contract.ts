@@ -772,12 +772,12 @@ export type AccessItemKinds = readonly [ItemKind<AccessItemCode>];
  *  to the administrators, seen by them alone, for each act that gave someone access. Its values are `by`, who did it, and
  *  `who`, the member or the cover of who was invited. It is told for 30 days, offers the act that takes the access back
  *  where that is still open, and is worked out when it is read. */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const ACCESS_ITEMS: AccessItemKinds = ACCESS_ITEMSImpl;
 
 /** Takes authority's hold and its hold on the catalog of items, bound with `ACCESS_ITEMS`, and registers the producer
  *  that raises them; or refuses as `registerItemProducer` does. Called by the composition root, at startup. */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const registerAccessItems: (
   root: AuthorityRoot,
   items: ItemHold,
@@ -842,7 +842,7 @@ export type InvitationUnusable = "invitation_unusable";
 /** Takes a cover and the working capabilities, and makes a one-time invitation for an ordinary member, answering its
  *  secret once. Admitted to an administrator's session and to the operator's class, whose invitation is recorded as
  *  the operator's. It asks for the password, and tells every administrator (rule: giving access). */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:x29w33 — A cover is required and assigned at invitation
 // canon:nymgbb — An administrator sets capabilities at invitation and may change them
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
@@ -955,7 +955,7 @@ export type CapabilitiesFixed = "capabilities_fixed";
 /** Takes a member and the working capabilities they are to hold, and sets them. Admitted to an administrator's
  *  session; the operator's class is refused, by name. It asks for the password, and tells every administrator (rule:
  *  giving access). */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:nymgbb — An administrator sets capabilities at invitation and may change them
 export const setCapabilities: Op<
@@ -1015,7 +1015,7 @@ export const deactivateMember: Op<
 
 /** Takes a member and reactivates them as an ordinary member: the same person, handle and history. Admitted to an
  *  administrator's session. It asks for the password, and tells every administrator (rule: giving access). */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:szpcqh — A member is never deleted
 // canon:gxq6jx — Deactivating an administrator needs the removal vote
 export const reactivateMember: Op<
@@ -1128,7 +1128,7 @@ export type AdditionStanding = {
 // canon:xr00fe — A later administrator needs the endorsement of every existing one
 // canon:t7ttpj — An administrator's proposal is their endorsement
 // canon:2jsg1h — The system names the voter from the session
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const endorseAdministrator: Op<
   { readonly candidate: MemberCandidate | InviteeCandidate },
   AdditionStanding,
@@ -1183,7 +1183,7 @@ export type RemovalStanding = {
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 // canon:xnd1m9 — A removal is recorded with the deciders and a reason
 // canon:2jsg1h — The system names the voter from the session
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const voteAdministratorRemoval: Op<
   { readonly member: Actor; readonly reason: Remark },
   RemovalStanding,
@@ -1204,7 +1204,7 @@ export type LastAdministrator = "last_administrator";
 /** Takes nothing, and steps the caller down from administering; they stay a member. Admitted to an administrator's
  *  session. It asks for the caller's password. */
 // canon:2yqzb2 — Only the last administrator may not step down
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const stepDown: Op<
   Record<never, never>,
   { readonly member: Actor },
@@ -1223,7 +1223,7 @@ export type TermMalformed = "term_malformed";
  *  usable (`null` for seven); creates a website key, replacing any live one, and answers its secret once; it invites
  *  ordinary members only, and an unused invitation it issued can be withdrawn as any other. Admitted to an
  *  administrator's session. It asks for the password, and tells every administrator (rule: giving access). */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:waw3dw — An administrator may create a website key
 // canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
 // canon:xegkes — A website invitation expires after seven days and can be withdrawn
@@ -1251,7 +1251,7 @@ export const withdrawWebsiteKey: Op<
 /** Takes whether the one reusable join link is on, and, when on, its capabilities and daily cap; switches it off, or
  *  on with a new secret replacing any earlier, answered once. Admitted to an administrator's session. Switching it on
  *  asks for the password, and tells every administrator (rule: giving access); switching it off does neither. */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:je0x6v — An administrator may enable one reusable join link
 // canon:rykj8f — The key and the link invite only ordinary members, under a daily cap
 export const setJoinLink: Op<
