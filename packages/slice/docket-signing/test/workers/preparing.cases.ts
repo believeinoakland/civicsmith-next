@@ -60,8 +60,15 @@ const orderOn = (of: string, document: string, over: Partial<OrderAsked> = {}): 
 });
 const naming = (...materials: Sha256Hex[]) =>
   ({ effect: "seal", parts: materials.map((material) => ({ part: "material", material })) }) as never;
-/** The copy that a member made of a document, with something left out, approved for the team. */
-async function redacts(w: World, document: string, bytes: Uint8Array, name: string): Promise<InformationId> {
+/** The copy that a member made of a document, with something left out, approved for the team, or to stay as limited
+ *  as that document. */
+async function redacts(
+  w: World,
+  document: string,
+  bytes: Uint8Array,
+  name: string,
+  copyTo: "team" | "as_original" = "team",
+): Promise<InformationId> {
   const { upload } = await w.done("ann", beginUpload, {
     sha256: sha256(bytes),
     bytes: bytes.length,
@@ -81,7 +88,7 @@ async function redacts(w: World, document: string, bytes: Uint8Array, name: stri
     copy: { made: "by_member", upload },
   });
   await w.settle();
-  const { approved } = await w.done("ann", approveRedaction, { redaction, copyTo: "team", reason: "It may be read." });
+  const { approved } = await w.done("ann", approveRedaction, { redaction, copyTo, reason: "It may be read." });
   await w.settle();
   return approved?.document ?? assert.fail("it was approved");
 }
@@ -223,6 +230,47 @@ export const Cases = casesObject({
       await expunges(covered);
       assert.deepEqual([await of(left, "none"), await of(same, "none")], [true, true]);
     },
+
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  "that a redacted archive held a file never shows that its own original did, once either is expunged": async (
+    s,
+    env,
+  ) => {
+    const w = world(s, env);
+    const one = await aCase(w);
+    const [same, left] = [bytesOf("The lease was signed.\n"), bytesOf("The tenant is ------.\n")];
+    const zip = (tenant: Uint8Array, note: string) =>
+      packed({ "tenant.txt": tenant, "same.txt": same, "note.txt": bytesOf(note) });
+    const limitedTo = [one.about.project];
+    const tenant = bytesOf("The tenant is Joan Marsh.\n");
+    const { document } = await takes(w, zip(tenant, "A note.\n"), "lease.zip", { limitedTo });
+    const first = await redacts(w, document, zip(left, "A note.\n"), "first.zip", "as_original");
+    await w.pass(MINUTE);
+    const second = await redacts(w, first, zip(left, "------\n"), "second.zip");
+    await w.pass(MINUTE);
+    const points = async (bytes: Uint8Array) => {
+      // The open document that was cut from the second copy, apart from the limited one of the same bytes.
+      const its = holdersOf(capturingOf(w), sha256(bytes)).find(({ document: held }) =>
+        arrivalsOf(capturingOf(w), held).every(({ from }) => from === second),
+      );
+      const document = its?.document ?? assert.fail("it was cut from the second copy");
+      const origin = "https://example.org/lease.zip";
+      return (await prepares(w, disclosure(one.case, { document, origin, printed: { is: "none" } }))).told
+        .pointsToOriginal;
+    };
+    for (const [gone, ofSame] of [
+      [document, false],
+      [first, true],
+    ] as const) {
+      await w.done("ann", expungeDocument, {
+        document: gone,
+        ground: { ground: "confidential" },
+        reason: "They asked.",
+      });
+      await w.pass(MINUTE);
+      assert.deepEqual([await points(left), await points(same)], [true, ofSame]);
+    }
+  },
 
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details

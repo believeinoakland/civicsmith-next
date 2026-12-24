@@ -1,6 +1,6 @@
 // Whether what an entry brings may go out, and as what: always asked of `slice/docket`, whose answer is only passed on
 // here.
-import { arrivalsOf, heldDocuments, holdersOf, type InformationId } from "@civicsmith/intake-capture";
+import { type Arrived, arrivalsOf, heldDocuments, holdersOf, type InformationId } from "@civicsmith/intake-capture";
 import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -93,28 +93,34 @@ export function isAddressPublic(state: State, ctx: CallContext, its: Weighed): O
   return accept(now.why.every((one) => "bar" in one && OF_THE_COPY.includes(one.bar)));
 }
 
-/** The archives these documents were cut from, at any depth, as far as they are held. */
-function archivesOf(state: State, documents: readonly InformationId[]): ReadonlySet<InformationId> {
-  const archives = new Set<InformationId>();
-  const add = (one: InformationId) => {
-    for (const { came, from } of arrivalsOf(state.given.capturing, one))
-      if (came === "unpacked" && from !== null) archives.add(from);
-  };
-  documents.forEach(add);
+/** These documents and all that they were made from in these ways, at any depth, as far as each is held. */
+function withOrigins(
+  state: State,
+  documents: readonly InformationId[],
+  ways: readonly Arrived["came"][],
+): readonly InformationId[] {
+  const all = new Set(documents);
   // A set gives what is added to it while it is walked.
-  for (const archive of archives) add(archive);
-  return archives;
+  for (const one of all)
+    for (const { came, from } of arrivalsOf(state.given.capturing, one))
+      if (from !== null && ways.includes(came)) all.add(from);
+  return [...all];
 }
 /** Whether a document was cut from the team's redacted archive, and it isn't known that the original held the same file,
- *  since one of the two is expunged. Once the copy is gone nothing tells which archive was its original, so that another
- *  held the file proves nothing. While the copy is held it names its original, and any document that holds the same bytes
- *  and was cut from that one shows that the file stood there. */
+ *  since one that it was made from is expunged. Once a copy is gone nothing tells which archive was its original, so that
+ *  another held the file proves nothing. While the copy is held it names its original, and any document that holds the
+ *  same bytes and was cut from that one shows that the file stood there: but not where that one was a copy of the team's
+ *  too, whose own original may show what it left out. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 function isOriginalUntold(state: State, document: InformationId, bytes: Sha256Hex | null): boolean {
   const { capturing } = state.given;
   const same = bytes === null ? [] : holdersOf(capturing, bytes).map((one) => one.document);
-  const stoodIn = archivesOf(state, [document, ...same]);
-  return [document, ...archivesOf(state, [document])].some((one) =>
+  const stoodIn = new Set(
+    withOrigins(state, [document, ...same], ["unpacked"]).flatMap((one) =>
+      arrivalsOf(capturing, one).flatMap(({ from, fromCopy }) => (fromCopy === false ? [from] : [])),
+    ),
+  );
+  return withOrigins(state, [document], ["unpacked", "redacted"]).some((one) =>
     arrivalsOf(capturing, one).some(({ came, from, fromCopy }) => {
       if (from === null || arrivalsOf(capturing, from).length > 0) return false;
       return came === "redacted" ? !stoodIn.has(from) : fromCopy === true;
