@@ -17,7 +17,6 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { dropRequestsOf } from "./advance.ts";
-import { entriesHolding } from "./archives.ts";
 import { clearDerived } from "./derive.ts";
 import { keepGradesFrom } from "./grade.ts";
 import { holdersOfBytes } from "./held.ts";
@@ -226,7 +225,7 @@ function notHomes(state: State, digest: Sha256Hex): readonly C.InformationId[] {
   const copies = state
     .rows(sql`SELECT DISTINCT document FROM ${REDACTION} WHERE copy = ${digest}`)
     .map((row) => row.document as C.InformationId);
-  return [...new Set([...inside, ...entriesHolding(state, digest), ...copies])];
+  return [...new Set([...inside, ...copies])];
 }
 
 /** What is kept of one removal while something holds the bytes. */
