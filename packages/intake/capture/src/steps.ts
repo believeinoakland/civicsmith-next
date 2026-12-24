@@ -364,6 +364,7 @@ const fileCame = (job: Job, came: Came, kept: Kept, kind: FileKind, page: PageRe
     const { document, confirmed } = filed.value;
     const isNew = confirmed === null;
     const { digest, observed, rendered } = came;
+    update(tx, REQUEST, { n: row.n }, { arrived: filed.value.at });
     if (rendered !== undefined && digest !== null) {
       // What the source sent is a part of the page it was rendered from; the page's own bytes are the document's.
       intended(tx, [digest]);
@@ -408,13 +409,13 @@ function fileUnchanged(job: Job): Turn {
         fetched: {
           transport: transportOf({ observed }, through),
           validators,
-          unprotected: observed.unprotected,
+          unprotected: cameUnprotected(row.served) === true,
         },
         place: null,
       });
       if (!filed.ok) return filed;
       recordLook(state, tx, ctx, row, { found: document, change: latest === document ? "unchanged" : "changed" });
-      update(tx, REQUEST, { n: row.n }, { served: null, public_only: true });
+      update(tx, REQUEST, { n: row.n }, { served: null, public_only: true, arrived: filed.value.at });
       endRequest(tx, state, row.n, { state: "captured", document }, unattended(ctx, row));
       return filed;
     }),

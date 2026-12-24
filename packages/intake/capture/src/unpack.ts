@@ -21,7 +21,7 @@ import { type Filing, file } from "./filing.ts";
 import { giveUp, type Kept, keepStream, kindOf, RUN_CLAIM, sourceOf } from "./keep.ts";
 import { CAPTURE_LIMITS, LARGEST_FILE, limitFor, overLimit } from "./kinds.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
-import { seenDoc } from "./sight.ts";
+import { arrivalRows, seenDoc } from "./sight.ts";
 import type { State } from "./state.ts";
 import { ARCHIVE, ARRIVAL, type ArchiveRow, DOCUMENT, type DocRow, ENTRY, type EntryRow, OPENING } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -406,7 +406,8 @@ function fileOne(
       // A name taken from the archive's own goes with that when its address is cut.
       nameFromAddress: entry.name === "" && own.name_from_address,
       mediaType: null,
-      by: own.received_by,
+      // Who brought it in is another fact: nobody did where a run or another package's act fetched it for a member.
+      by: arrivalRows(state, own.document)[0]?.by_actor ?? null,
       receivedBy: own.received_by,
       holder: own.holder,
       limitedTo: null,

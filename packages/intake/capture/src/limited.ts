@@ -18,7 +18,7 @@ import { holdersOfBytes } from "./held.ts";
 import { documentId } from "./ids.ts";
 import { dropEdgesTo, dropEdgesUnseen } from "./links.ts";
 import { rowOf, sqlOf, update } from "./rows.ts";
-import { arrivalRows, docRow, isActive, limitsOf, limitsShown, ownSession, seenDoc } from "./sight.ts";
+import { arrivalRows, docRow, hasLeft, isActive, limitsOf, limitsShown, ownSession, seenDoc } from "./sight.ts";
 import {
   armAll,
   changed,
@@ -131,9 +131,9 @@ export const mayOpen = (state: State, ctx: CallContext, document: Doc): boolean 
   (holds(state, ctx, document) &&
     opening(state, document).every((one) => holds(state, ctx, one) && sees(state, ctx, one)));
 
-/** The member who holds it, while they are on the team: nobody stands in once they have left. */
+/** The member who holds it, until they are known to have left the team: nobody stands in for them then. */
 const holderNow = (state: State, { holder }: DocRow): Actor | null =>
-  holder !== null && isActive(state, holder) === true ? holder : null;
+  holder === null || hasLeft(state, holder) ? null : holder;
 
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
@@ -155,14 +155,14 @@ function whomToAsk(state: State, ctx: CallContext, row: DocRow): Actor | null {
   return others.includes(null) ? null : (others[0] ?? holder);
 }
 
-/** Who is told that a document still holds bytes removed elsewhere, with no sight applied. Whether a member is active
- *  that can't be told is taken as that they have left, so that somebody is told. */
+/** Who is told that a document still holds bytes removed elsewhere, with no sight applied: the member,
+ *  until they are known to have left. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function holderTold(state: State, document: Doc): C.HolderTold {
   const row = docRow(state, document);
   const limits = limitsOf(state, document);
   const member = row === null ? null : limits === null ? row.received_by : row.holder;
-  if (member !== null && isActive(state, member) === true) return { member };
+  if (member !== null && !hasLeft(state, member)) return { member };
   return limits === null ? "administrators" : { ownersOf: limits };
 }
 

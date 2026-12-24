@@ -5,15 +5,15 @@ import { declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/k
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { filesLeft, filesMissing } from "./archives.ts";
+import { filesMissing } from "./archives.ts";
 import { heldDocument, retryCaptureRequest, takeOverCaptureRequest } from "./declare.ts";
 import { gradeNote } from "./grade.ts";
-import { isPartial } from "./held.ts";
+import { isPartial, leftOf } from "./held.ts";
 import { ON_DOCUMENT, ON_REQUEST, PACKAGE_NAME } from "./names.ts";
 import { completeness } from "./parts.ts";
 import { pausedRequests } from "./requests.ts";
 import { rowOf } from "./rows.ts";
-import { arrivalRows, purposeTold, seenDoc } from "./sight.ts";
+import { cameBy, purposeTold, seenDoc } from "./sight.ts";
 import { page, type State } from "./state.ts";
 import { REQUEST, type RequestRow } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -60,23 +60,17 @@ export const CAPTURE_ITEMS: typeof C.CAPTURE_ITEMS = Object.freeze([ENDED, PAUSE
 // ---- the captures that ended ----
 
 type Said = Item<C.CaptureEndedCode>["summary"];
-/** What became of a request whose document is in, with its grade note as it is now. The document was held before the
- *  request asked, where another arrival brought it in. */
+/** What became of a request whose document is in, with its grade note as it is now. */
 // canon:j59hcx — A capture's grade note is shown whole, once, when the capture completes
 function saidOf(state: State, ctx: CallContext, row: RequestRow, document: C.InformationId): Said {
   const { letter, rests, lowered, unprotected, coAttested, owed, gap } = gradeNote(state, ctx, document);
   // Whether anything is lacking is judged as a release's caution is; what a page lacks is read on the document.
   const page = completeness(state, document);
   const missing = filesMissing(state, document);
-  const outstanding = (page?.outstanding ?? 0) + filesLeft(state, document);
-  const [first] = arrivalRows(state, document);
-  const mine =
-    first?.asked === row.asked &&
-    (row.cut || first.address_norm === row.address_norm) &&
-    (first.by_actor === row.member || first.by_actor === row.first_member);
+  const wasHeld = (cameBy(state, document, row.request)?.confirmed ?? null) !== null;
   const partial = (page !== null && isPartial(page)) || missing > 0;
   return {
-    code: row.state === "needs_login" ? "needs_login" : partial ? "not_whole" : mine ? "captured" : "already_held",
+    code: row.state === "needs_login" ? "needs_login" : partial ? "not_whole" : wasHeld ? "already_held" : "captured",
     values: {
       address: row.address,
       letter,
@@ -87,7 +81,7 @@ function saidOf(state: State, ctx: CallContext, row: RequestRow, document: C.Inf
       coAttested,
       ...Object.fromEntries(ATTESTED.map((kind) => [`owed_${kind}`, owed.includes(kind)])),
       filesNotHeld: missing,
-      outstanding,
+      outstanding: leftOf(state, document),
     },
   };
 }

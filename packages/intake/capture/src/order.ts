@@ -10,7 +10,7 @@ import { must } from "./values.ts";
 /** The act a request directs its fetches by: itself, for a member's, whether or not they are there, so that the alarm
  *  may go on and file what came; else the run or the other package's act that asked. */
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-export function actOf(row: RequestRow): DirectingAct {
+function actOf(row: RequestRow): DirectingAct {
   const by = (kind: DirectingAct["kind"], act: string | null): DirectingAct => {
     if (act === null) throw new TypeError("capture: a request names no act");
     return { directed: "act", kind, act: act as Id<string> };

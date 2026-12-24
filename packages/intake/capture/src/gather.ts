@@ -44,7 +44,6 @@ import {
   loadsOf,
   loadsUnder,
   NEW_PART,
-  pageArrival,
   partRows,
   partsNamed,
   planHeld,
@@ -54,7 +53,7 @@ import {
   writePlan,
 } from "./plan.ts";
 import { rowOf, update } from "./rows.ts";
-import { docRow } from "./sight.ts";
+import { cameBy, docRow, limitsOf } from "./sight.ts";
 import { runMember } from "./slots.ts";
 import type { State } from "./state.ts";
 import { type ArrivalRow, DOCUMENT, type NewPart, PART, type PartRow, REQUEST, type RequestRow } from "./tables.ts";
@@ -141,7 +140,7 @@ export async function workParts(state: State, ctx: CallContext, row: RequestRow,
     loads,
     html,
     plan: held.plan,
-    page: pageArrival(state, document),
+    page: cameBy(state, document, row.request),
   });
   return work.run();
 }
@@ -162,7 +161,7 @@ class Work {
     readonly plan: CapturePlan;
     /** The page the plan was begun with. */
     readonly html: string;
-    /** The arrival the parts came with. */
+    /** The arrival of the request that is worked, which the parts come with. */
     readonly page: ArrivalRow | null;
   };
   /** Each visit is good for some minutes, so more than one new one for a part is a defect of what gave it. */
@@ -304,7 +303,8 @@ class Work {
     // How it came goes with the bytes.
     const { capture, bytes, media_type, status, fetched_at, fetched_by, unprotected, signed_in } = row;
     const part = { capture, bytes, media_type, status, fetched_at, fetched_by, unprotected, signed_in, reused: true };
-    return this.known(step, row.capture, bytes, known, part);
+    const came_with = this.on.page?.at ?? null;
+    return this.known(step, row.capture, bytes, known, { ...part, came_with });
   }
   /** Settles the step by a file that is held already. Only a stylesheet is read, since it names parts itself. */
   private async known(
@@ -349,6 +349,7 @@ class Work {
       .filter((one) => one.fetched_by?.through.route === "publisher" && one.fetched_at !== null);
     const [row] = rows;
     if (row?.capture == null || row.fetched_at === null || !isHeld(state, row.capture)) return null;
+    if (limitsOf(state, row.document) !== null) return null;
     const documents = new Set(rows.filter((one) => one.capture === row.capture).map((one) => one.document)).size;
     const known = { ...knownAs(row), documents, lastFetched: row.fetched_at, lastFetchedBy: null };
     return reuseDecision(step.reference, known, { now: state.now() }).reuse ? { row, known } : null;
@@ -426,6 +427,7 @@ class Work {
           signed_in: made.signedInAs !== null,
           fetched_at: at,
           fetched_by: { through, observed, made },
+          came_with: this.on.page?.at ?? null,
         },
       }),
     );

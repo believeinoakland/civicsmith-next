@@ -125,7 +125,7 @@ function giveUpOn(tx: Transaction, state: State, ctx: CallContext, row: RequestR
 // ---- one request ----
 
 /** What a call's work on a request came to beside the row: what is told of what it filed, and why the order was refused. */
-export type Worked = Pick<Job, "told" | "refused">;
+type Worked = Pick<Job, "told" | "refused">;
 
 /** Works a request as far as it goes, under its claim; or does nothing where that isn't to be had. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -347,6 +347,7 @@ const NOTHING_KEPT = {
   address: "",
   address_norm: "",
   document: null,
+  arrived: null,
   question: null,
   project: null,
   run_project: null,

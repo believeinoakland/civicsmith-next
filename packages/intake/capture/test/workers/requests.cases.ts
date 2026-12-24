@@ -42,7 +42,7 @@ import {
 import { notCaptured } from "../../src/outcomes.ts";
 import { newRequest, requestReaders } from "../../src/requests.ts";
 import { update } from "../../src/rows.ts";
-import { requestRow } from "../../src/sight.ts";
+import { arrivalRows, requestRow } from "../../src/sight.ts";
 import { REQUEST, type RequestRow } from "../../src/tables.ts";
 import { holdQuestions, question } from "./questions.ts";
 import { bring, capturingOf, outsideOf, stateOf, world } from "./world.ts";
@@ -285,13 +285,15 @@ export const Cases = casesObject({
 
   "a member is told once of a request that ended while they were away": async (storage, env) => {
     const w = world(storage, env);
+    await bring(w, "the minutes");
     const { document } = await bring(w, "the minutes");
+    const arrived = arrivalRows(stateOf(w), document).at(-1)?.at ?? assert.fail("no arrival");
     const captured = await ask(w, "ann", { project: DUES });
     const refused = await ask(w, "ann");
     const inCall = await ask(w, "ann");
     const now = at(w.clock.now());
     const failed = notCaptured("source_refused", { reason: "not_found", status: 404 });
-    comesTo(w, captured.request, { state: "captured", document, ended_unattended: true, ended_at: now });
+    comesTo(w, captured.request, { state: "captured", document, arrived, ended_unattended: true, ended_at: now });
     comesTo(w, refused.request, { state: "refused", refusal: failed, ended_unattended: true, ended_at: now });
     comesTo(w, inCall.request, { state: "refused", refusal: failed, ended_at: now });
 
@@ -303,7 +305,7 @@ export const Cases = casesObject({
           request: refused.request,
           summary: { code: "brought_nothing", values: { why: "source_refused", status: 404 } },
         },
-        // Ann's own upload had brought the same document in before she asked.
+        // The document was held already as what she asked for came.
         {
           request: captured.request,
           summary: { code: "already_held", values: { letter: "B", gap: "no_replayable_archive" } },

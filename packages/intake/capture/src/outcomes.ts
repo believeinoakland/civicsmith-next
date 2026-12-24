@@ -15,10 +15,11 @@ import {
 import type * as C from "../contract.ts";
 import { CAPTURE_PACKAGE } from "./declare.ts";
 import { told } from "./filing.ts";
+import { arrivalsAt, capturedAt } from "./held.ts";
 import { insert, remove, rowOf } from "./rows.ts";
-import { docRow } from "./sight.ts";
+import { cameBy, docRow, limitsOf } from "./sight.ts";
 import { nextNumber, type State } from "./state.ts";
-import { ARRIVAL, DOCUMENT, LOOK_OWED, type RequestRow, type ServedKept } from "./tables.ts";
+import { LOOK_OWED, type RequestRow, type ServedKept } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 // ---- why nothing came ----
@@ -69,7 +70,10 @@ export function outcomeOf(state: State, ctx: CallContext, row: RequestRow): C.Ca
     const held = docRow(state, row.document);
     if (held !== null && held.capture !== null) {
       const { document, capture, entered } = held;
-      return told(state, ctx, { document, capture, at: entered, receipt: true, confirmed: null });
+      // Another call may have landed it, as the alarm does.
+      const arrival = cameBy(state, document, row.request);
+      const { at = entered, receipt = true, confirmed = null } = arrival ?? {};
+      return told(state, ctx, { document, capture, at, receipt, confirmed });
     }
   }
   if (row.state === "refused" && row.refusal !== null && typeof row.refusal !== "string") return row.refusal;
@@ -82,9 +86,9 @@ export function outcomeOf(state: State, ctx: CallContext, row: RequestRow): C.Ca
 // ---- the look ----
 
 /** What was held at an address before a look: whether anything was, and the document last fetched from it. */
-export type HeldBefore = { readonly held: boolean; readonly latest: C.InformationId | null };
+type HeldBefore = { readonly held: boolean; readonly latest: C.InformationId | null };
 /** What the look recorded of a request found: the document and how it stands to what was held, or why there is none. */
-export type LookedAt =
+type LookedAt =
   | { readonly found: C.InformationId; readonly change: LookChange }
   | { readonly found: null; readonly refusal: C.NotCaptured; readonly before: HeldBefore };
 
@@ -92,15 +96,15 @@ export type LookedAt =
  *  anything there, and the document last fetched from it in the same way. A copy that a member said was published there
  *  shows nothing of what the address served, and a limited one is told to nobody. */
 export function heldThere(state: State, row: RequestRow, signedIn: boolean): HeldBefore {
-  const rows = state.rows(
-    sql`SELECT a.document AS document, a.came = 'fetched' AND a.signed_in = ${signedIn ? 1 : 0} AS alike
-        FROM ${ARRIVAL} AS a JOIN ${DOCUMENT} AS d ON d.document = a.document
-        WHERE a.address_norm = ${row.address_norm} AND a.cut = 0 AND d.limited = 0 AND d.capture IS NOT NULL
-        ORDER BY alike DESC, a.n DESC LIMIT 1`,
+  const open = new Set(
+    capturedAt(state, row.address_norm)
+      .map((one) => one.document)
+      .filter((document) => limitsOf(state, document) === null),
   );
-  const [first] = rows;
-  const latest = Number(first?.alike ?? 0) === 1 ? (String(first?.document) as C.InformationId) : null;
-  return { held: first !== undefined, latest };
+  const latest = arrivalsAt(state, row.address_norm).findLast(
+    (one) => open.has(one.document) && one.came === "fetched" && one.signed_in === signedIn,
+  );
+  return { held: open.size > 0, latest: latest?.document ?? null };
 }
 
 type Found = Pick<LookGiven, "state" | "governed" | "condition" | "change" | "result">;

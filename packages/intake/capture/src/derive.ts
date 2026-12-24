@@ -11,7 +11,16 @@ import { makePage } from "./companion.ts";
 import { letGo, RUN_CLAIM, readBytes, wait, waited } from "./keep.ts";
 import { tellLinking, writeEdges, writeVerdicts } from "./links.ts";
 import { insert, remove, rowOf, runIn, update } from "./rows.ts";
-import { arrivalRows, docRow, documentStanding, inUse, limitsOf, partInUse, seenDoc } from "./sight.ts";
+import {
+  arrivalRows,
+  docRow,
+  documentAddress,
+  documentStanding,
+  inUse,
+  partInUse,
+  seenByReadersOf,
+  seenDoc,
+} from "./sight.ts";
 import { claim, keep, page, type Run, release, type Standing, State } from "./state.ts";
 import {
   COMPANION,
@@ -258,7 +267,8 @@ export function servedAs(state: State, { document, media_type }: DocRow) {
   const headers = Object.fromEntries((transport?.headers ?? []).map(({ name, value }) => [name, value]));
   const contentType = media_type ?? headers["content-type"] ?? null;
   const charset = /;\s*charset\s*=\s*"?([^\s";]+)/i.exec(contentType ?? "")?.[1] ?? null;
-  const addressed = arrivals.find((one) => one.address !== null && !one.cut) ?? null;
+  const named = documentAddress(arrivals);
+  const addressed = named?.cut === false ? named : null;
   return { headers, contentType, charset, locator: addressed?.address ?? null, addressed };
 }
 
@@ -361,12 +371,6 @@ function alike(state: State, row: DocRow, which: "before" | "after", from: numbe
               UNION SELECT document FROM ${DIGEST} WHERE method = ${method} AND rendition = ${rendition})
             AND n > ${row.n} AND n < ${from ?? Number.MAX_SAFE_INTEGER} ORDER BY n DESC LIMIT ${most}`;
   return state.rows(rows).map((one) => rowOf(DOCUMENT, one));
-}
-/** Whether whoever may see one document may see the other: it is open, or limited to at least each project the one is. */
-// canon:m3nb22 — A count is a disclosure
-export function seenByReadersOf(state: State, other: C.InformationId, one: C.InformationId): boolean {
-  const theirs = limitsOf(state, other);
-  return theirs === null || (limitsOf(state, one)?.every((project) => theirs.includes(project)) ?? false);
 }
 const usable = (state: State, ctx: CallContext | null, { document, capture }: DocRow): boolean =>
   (ctx === null ? partInUse(state, document, capture) : inUse(state, ctx, document)) === null;

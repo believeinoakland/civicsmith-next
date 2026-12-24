@@ -117,6 +117,8 @@ const arrival = {
   published: flags(),
   /** Nothing where it can't be told. */
   signed_in: orNone(flags()),
+  /** Where a fetch was signed in, which a part of it that is made a document states again. */
+  signed_at: orNone(json<SourcePlace>()),
   unprotected: flags(),
   evidence: words<EvidenceClass>(),
   letter: orNone(words<C.ReceivedLetter>()),
@@ -272,6 +274,8 @@ const request = {
   until_at: orNone(instants()),
   browser: orNone(words<BrowserDown | BrowserFull>()),
   document: orNone(documents()),
+  /** The instant of the arrival by which its document came, or was found held; that document's own. */
+  arrived: orNone(instants()),
   refusal: orNone(json<C.NotCaptured | OrderCode>()),
   expires: orNone(instants()),
   /** Its place in the feed of ends, for one that is no member's. */
@@ -341,6 +345,8 @@ const part = {
   status: orNone(whole()),
   fetched_at: orNone(instants()),
   fetched_by: orNone(json<{ readonly through: Through; readonly observed: Observed; readonly made: Fetch }>()),
+  /** The instant of the page's arrival that a held one came with: a page may come again while its parts are coming. */
+  came_with: orNone(instants()),
 };
 export const PART = table("part", part, {
   ...exported,

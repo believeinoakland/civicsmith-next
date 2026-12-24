@@ -23,7 +23,7 @@ import { fileRow, giveUp, intended, letGo, putWhole, readBytes } from "./keep.ts
 import { NOWHERE } from "./pages.ts";
 import { keepPlan, partsNamed, planHeld } from "./plan.ts";
 import { insert, remove, rowOf, runIn } from "./rows.ts";
-import { arrivalRows, docRow, inUse, partInUse, seenDoc } from "./sight.ts";
+import { docRow, everCut, inUse, partInUse, seenDoc } from "./sight.ts";
 import { State } from "./state.ts";
 import { COMPANION, type CompanionRow, type DocRow, LINK, PAGE_OVER, PART, type PartRow, SWEEP } from "./tables.ts";
 import { accept, digestOf, refuse } from "./values.ts";
@@ -111,8 +111,7 @@ export async function makePage(state: State, ctx: CallContext, row: DocRow): Pro
     insert(tx, COMPANION, companion, "replace");
     intended(tx, [digest], "derived");
     // Of a page whose address was cut back, one read against none names no part as it is held, and is no plan of theirs.
-    const isCut = arrivalRows(state, document).some((one) => one.cut);
-    const isTheirs = servedAs(state, row).addressed !== null || !isCut;
+    const isTheirs = servedAs(state, row).addressed !== null || !everCut(state, document);
     const kept = isTheirs && planHeld(state, document) === null;
     if (plan?.ok && kept) keepPlan(tx, state, document, plan.plan, named, false);
     writeLinks(tx, state, row, made.links);
@@ -200,7 +199,7 @@ const PARTITION = { anchor: "inside", intra: "alongside", deferred: "deferred", 
 // canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
 function writeLinks(tx: Transaction, state: State, row: DocRow, links: readonly LinkRecord[]): void {
   const { document } = row;
-  const own = arrivalRows(state, document).find((one) => one.address_norm !== null && !one.cut)?.address_norm ?? null;
+  const own = servedAs(state, row).addressed?.address_norm ?? null;
   const host = own === null ? null : hostOf(own);
   remove(tx, LINK, { document });
   links.forEach((link, idx) => {

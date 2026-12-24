@@ -14,13 +14,13 @@ import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kerne
 import type * as C from "../contract.ts";
 import { addressOf, normOf } from "./address.ts";
 import { workRequest } from "./advance.ts";
-import { filesLeft } from "./archives.ts";
+import { leftOf } from "./held.ts";
 import { CAPTURE_REQUEST_ID, requestId } from "./ids.ts";
 import { outstanding } from "./parts.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
 import { endRequest, isForAlarm, letLoadsGo, letServedGo, signedIn } from "./settle.ts";
 import {
-  isActive,
+  hasLeft,
   mayContribute,
   ownSession,
   purposeRefused,
@@ -68,9 +68,9 @@ const asksStill = (state: State, row: RequestRow): boolean =>
 /** Whether a request rests because the member behind it has left. It is asked at each use and is in no row, so that it
  *  ends as they are back. For another package's act the word is fetch's, as it last answered. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
-export function isPaused(state: State, row: RequestRow): boolean {
+function isPaused(state: State, row: RequestRow): boolean {
   if (row.asked_by === "act") return row.refusal === "member_gone" && row.state !== "refused" && asksStill(state, row);
-  return row.member !== null && isActive(state, row.member) === false && asksStill(state, row);
+  return row.member !== null && hasLeft(state, row.member) && asksStill(state, row);
 }
 
 const purposeOf = ({ question, project }: RequestRow): C.Purpose => ({ question, project });
@@ -123,7 +123,7 @@ function told(
     until: waits ? row.until_at : null,
     browser: paused ? null : row.browser,
     document,
-    outstanding: document === null ? 0 : outstanding(state, document) + filesLeft(state, document),
+    outstanding: document === null ? 0 : leftOf(state, document),
     // A try that failed and is made again has not failed yet, and what a pause rests on is told by its word.
     refusal: !paused && (row.state === "refused" || row.state === "needs_login") ? row.refusal : null,
     expires: row.expires,
@@ -136,10 +136,10 @@ const toldTo = (state: State, ctx: CallContext, row: RequestRow, paused?: true):
     ...(paused === undefined ? {} : { paused }),
   });
 /** A request as the call is told of it, or `null` where it may not see it. */
-export const requestSeen = (state: State, ctx: CallContext, row: RequestRow): C.CaptureRequest | null =>
+const requestSeen = (state: State, ctx: CallContext, row: RequestRow): C.CaptureRequest | null =>
   maySee(state, ctx, row) ? toldTo(state, ctx, row) : null;
 /** A request with no sight applied, for whoever made it by an act of another package's. */
-export const requestWhole = (state: State, row: RequestRow): C.CaptureRequest =>
+const requestWhole = (state: State, row: RequestRow): C.CaptureRequest =>
   told(state, row, { purpose: purposeOf(row), document: row.document });
 
 // ---- the reads ----
@@ -153,7 +153,7 @@ const leavers = (state: State): readonly Actor[] =>
   state
     .rows(sql`SELECT DISTINCT member FROM ${REQUEST} WHERE asked_by = 'member'`)
     .map((row) => row.member as Actor)
-    .filter((member) => isActive(state, member) === false);
+    .filter((member) => hasLeft(state, member));
 
 const isOpen = (one: C.CaptureRequest): boolean =>
   !ENDED.has(one.state) || (one.state === "captured" && one.outstanding > 0);

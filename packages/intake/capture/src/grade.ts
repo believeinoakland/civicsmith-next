@@ -6,7 +6,7 @@ import { heldAndVisible } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { runIn } from "./rows.ts";
-import { arrivalRows, docRow, limitsOf, seenDoc } from "./sight.ts";
+import { arrivalRows, docRow, seenByReadersOf, seenDoc } from "./sight.ts";
 import { paidOf } from "./slots.ts";
 import { State } from "./state.ts";
 import { ARRIVAL, type ArrivalRow, type DocRow, PART } from "./tables.ts";
@@ -224,13 +224,9 @@ export function attestationsShown(state: State, ctx: CallContext, row: DocRow): 
   if (row.capture === null) return null;
   const homes = registeredHomes(state.given.provenance, row.capture);
   if (homes.home !== "held") return null;
-  const mine = limitsOf(state, row.document);
   const told = homes.documents
     .filter((home) => home !== row.document && heldAndVisible(state.given.record, ctx, home).ok)
-    .every((home) => {
-      const theirs = limitsOf(state, home);
-      return theirs === null || (mine !== null && mine.every((project) => theirs.includes(project)));
-    });
+    .every((home) => seenByReadersOf(state, home, row.document));
   const found = told ? attestationsOf(state.given.fetching, ctx, row.capture) : null;
   return found?.ok ? found.value : null;
 }

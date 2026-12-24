@@ -13,7 +13,8 @@ import { cutBeside } from "./frontier.ts";
 import { cutLinks } from "./links.ts";
 import { closePlan } from "./parts.ts";
 import { rowOf, update } from "./rows.ts";
-import { arrivalRows, docRow, ownSession, seenDoc } from "./sight.ts";
+import { signedIn } from "./settle.ts";
+import { arrivalAt, docRow, ownSession, seenDoc } from "./sight.ts";
 import { paidOf } from "./slots.ts";
 import { changed, State } from "./state.ts";
 import { ACT, ARRIVAL, type ArrivalRow, DOCUMENT, FILE_GIVEN, LOOK_OWED, PART, SUGGESTION, UPLOAD } from "./tables.ts";
@@ -95,8 +96,8 @@ export const cutPaidAddress: typeof C.cutPaidAddress = (capturing, given, hold, 
   if (!ownSession(ctx)) throw new TypeError("capture: an address is cut back in a member's own session alone");
   const row = seenDoc(state, ctx, document);
   if (row === null) return refuse("document_unknown");
-  const arrival = arrivalRows(state, row.document).find((one) => one.at === arrived);
-  if (arrival === undefined) throw new TypeError("capture: the document has no arrival of that instant");
+  const arrival = arrivalAt(state, row.document, arrived);
+  if (arrival === null) throw new TypeError("capture: the document has no arrival of that instant");
   if (arrival.by_actor !== ctx.caller) return refuse("not_the_capturer");
   if (arrival.address === null)
     return keep === null ? accept({ address: null, wholeElsewhere: false }) : refuse("address_not_cut");
@@ -137,8 +138,7 @@ export const cutPaidAddress: typeof C.cutPaidAddress = (capturing, given, hold, 
         cut.is(one.address) &&
         (one.member === ctx.caller ||
           one.first_member === ctx.caller ||
-          one.sign_place !== null ||
-          one.public_only === false ||
+          signedIn(one) ||
           (one.document !== null && theirs.has(one.document))),
     );
   for (const one of documents) {

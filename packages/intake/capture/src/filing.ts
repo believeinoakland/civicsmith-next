@@ -28,21 +28,23 @@ import {
   registeredHomes,
 } from "@civicsmith/kernel-provenance";
 import { judge, promote } from "@civicsmith/kernel-record";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
 import { archiveFiled } from "./archives.ts";
 import { markDue } from "./derive.ts";
 import { giveFile } from "./feed.ts";
 import { gradeNote, keepGradesFrom, keptGrade, keptGradeOfArrival } from "./grade.ts";
+import { capturedAt, holdersOfBytes } from "./held.ts";
 import { INFORMATION } from "./ids.ts";
 import { intended, isHeld, type Kept } from "./keep.ts";
 import type { FileKind } from "./kinds.ts";
 import { completeness } from "./parts.ts";
+import { isOpen } from "./plan.ts";
 import { insert } from "./rows.ts";
-import { arrivalRows, docRow, limitsOf, ownSession, purposeRows, seenDoc } from "./sight.ts";
+import { arrivalAt, arrivalRows, docRow, limitsOf, ownSession, purposeRows, seenDoc } from "./sight.ts";
 import { changed, type Named, nextNumber, type State, writeAct } from "./state.ts";
-import { ARRIVAL, type ArrivalRow, DOCUMENT, type NewArrival, PART, PURPOSE } from "./tables.ts";
+import { ARRIVAL, type ArrivalRow, DOCUMENT, type NewArrival, PURPOSE } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
 export { giveFile } from "./feed.ts";
@@ -134,6 +136,13 @@ type Said = Pick<
 const addressIn = (locator: Locator): string | null => (locator.locator === "address" ? locator.address : null);
 /** Whether an arrival, or any of a document's, came of a public address with nobody signed in. */
 const isPublic = (arrivals: readonly ArrivalRow[]): boolean => arrivals.some((arrival) => arrival.public);
+/** Whether a document came signed in, for what is made from it: not where it ever came with nobody signed in, and `null`
+ *  where it can't be told. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+function signedInOf(arrivals: readonly ArrivalRow[]): boolean | null {
+  const said = arrivals.flatMap((arrival) => arrival.signed_in ?? []);
+  return said.length === 0 ? null : said.every((signedIn) => signedIn);
+}
 
 function saidBy(state: State, ctx: CallContext, given: Filing): Said {
   const { observed, fetched } = given;
@@ -195,12 +204,13 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
     case "register_part": {
       const from = observed.fromDocument as C.InformationId | null;
       const signedIn = observed.fetch === null ? null : observed.fetch.signedInAs !== null;
+      const arrivals = from === null ? null : arrivalRows(state, from);
       return {
         ...received,
         came: "register_part",
         from_document: from,
-        signed_in: signedIn,
-        public: from === null ? signedIn === false : isPublic(arrivalRows(state, from)),
+        signed_in: arrivals === null ? signedIn : signedInOf(arrivals),
+        public: arrivals === null ? signedIn === false : isPublic(arrivals),
         unprotected,
         grade_kept: from === null ? null : keptGrade(state, ctx, from),
       };
@@ -215,7 +225,7 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
         ...received,
         came: "unpacked",
         from_document: from,
-        signed_in: arrivals[0]?.signed_in ?? null,
+        signed_in: signedInOf(arrivals),
         public: isPublic(arrivals),
         unprotected: false,
         grade_kept: keptGrade(state, ctx, from),
@@ -227,8 +237,8 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
     }
     case "with_page": {
       const from = observed.pageDocument as C.InformationId;
-      const page = arrivalRows(state, from).find((one) => one.at === observed.pageArrival.at);
-      if (page === undefined) throw new TypeError("capture: a part names an arrival its page doesn't have");
+      const page = arrivalAt(state, from, observed.pageArrival.at);
+      if (page === null) throw new TypeError("capture: a part names an arrival its page doesn't have");
       const archived = observed.archivedAt !== null;
       return {
         ...received,
@@ -247,11 +257,13 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
     }
     case "redacted": {
       const from = observed.originalDocument as C.InformationId;
+      const arrivals = arrivalRows(state, from);
       return {
         ...received,
         came: "redacted",
         from_document: from,
-        public: isPublic(arrivalRows(state, from)),
+        signed_in: signedInOf(arrivals),
+        public: isPublic(arrivals),
         grade_kept: keptGrade(state, ctx, from),
       };
     }
@@ -309,17 +321,12 @@ function homeFor(
   return accept(fits);
 }
 
-/** The open page that holds these bytes as a part, of which there is no home. It counts against limiting what a member
- *  hands in, as an open document of them does; a file cut from what is limited already is filed all the same. */
+/** The open document that holds these bytes and is no home of them, as a page does by a part, and an original by a
+ *  redacted copy that waits. It counts against limiting what a member hands in, as an open document of them does; a file
+ *  cut from what is limited already is filed all the same. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-function openPageWith(state: State, capture: Sha256Hex): C.InformationId | null {
-  const parts = state.rows(sql`SELECT DISTINCT document FROM ${PART} WHERE capture = ${capture} ORDER BY document`);
-  for (const { document } of parts) {
-    const page = docRow(state, String(document));
-    if (page !== null && limitsOf(state, page.document) === null) return page.document;
-  }
-  return null;
-}
+const openHolder = (state: State, capture: Sha256Hex): C.InformationId | null =>
+  holdersOfBytes(state, capture).find(({ document }) => limitsOf(state, document) === null)?.document ?? null;
 
 const TITLE = "A captured document";
 const PATH = "capture";
@@ -438,8 +445,8 @@ export function file(
   const limits = limitsFor(state, given, from);
   const home = homeFor(state, capture, limits, given.receivedBy);
   if (!home.ok) return home;
-  const page = given.limitedTo === null ? null : openPageWith(state, capture);
-  if (page !== null) return refuse("held_openly", { items: [page] });
+  const open = given.limitedTo === null ? null : openHolder(state, capture);
+  if (open !== null) return refuse("held_openly", { items: [open] });
 
   const held = home.value === null ? [] : arrivalRows(state, home.value);
   const letter = given.letter?.letter ?? null;
@@ -455,7 +462,10 @@ export function file(
     one.address_norm === normed(said.address);
   // Whatever may make the copy worth more, or marks this arrival as another's, is a receipt of its own.
   // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
-  const receipted = home.value === null || given.partsAnew === true || !held.some(same);
+  // Parts of an open page come with this arrival from here on, and a receipt of theirs can name no other.
+  const partsAnew =
+    given.partsAnew === true || (home.value !== null && said.came === "fetched" && isOpen(state, home.value));
+  const receipted = home.value === null || partsAnew || !held.some(same);
 
   let document = home.value;
   if (document === null) {
@@ -521,6 +531,7 @@ export function file(
     letter_by: given.letter?.by ?? null,
     confirmed: home.value === null ? null : "same_bytes",
     note: given.note ?? null,
+    signed_at: given.place,
     transport: transport?.transport ?? null,
     validators: transport?.validators ?? null,
   });
@@ -722,16 +733,8 @@ export function told(state: State, ctx: CallContext, filed: Filed): C.Captured |
 }
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 function earlierOf(state: State, ctx: CallContext, document: C.InformationId): C.InformationId | null {
-  const rows = state.rows(
-    sql`SELECT DISTINCT d.n AS n, d.document AS document FROM ${ARRIVAL} AS mine
-        JOIN ${ARRIVAL} AS other ON other.address_norm = mine.address_norm AND other.cut = 0
-        JOIN ${DOCUMENT} AS d ON d.document = other.document
-        JOIN ${DOCUMENT} AS own ON own.document = mine.document
-        WHERE mine.document = ${document} AND mine.cut = 0 AND d.n < own.n ORDER BY d.n DESC`,
-  );
-  for (const row of rows) {
-    const seen = seenDoc(state, ctx, String(row.document));
-    if (seen !== null) return seen.document;
-  }
-  return null;
+  const own = docRow(state, document)?.n ?? 0;
+  const norms = new Set(arrivalRows(state, document).flatMap((one) => (one.cut ? [] : (one.address_norm ?? []))));
+  const before = [...norms].flatMap((norm) => capturedAt(state, norm)).filter((row) => row.n < own);
+  return before.sort((a, b) => b.n - a.n).find((row) => seenDoc(state, ctx, row.document) !== null)?.document ?? null;
 }

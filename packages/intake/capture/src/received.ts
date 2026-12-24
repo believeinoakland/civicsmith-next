@@ -203,13 +203,13 @@ async function admitStream<B extends string>(
 }
 /** Whether a member has left, whose bringing in the alarm finishes. While that can't be told nothing is done: it throws,
  *  and is asked again when the caller's own work is. */
-function hasLeft(state: State, member: Actor): MemberGone | null {
+function goneFor(state: State, member: Actor): MemberGone | null {
   const active = isActive(state, member);
   if (active === null) throw new Error("capture: whether a member is active could not be read");
   return active ? null : "member_gone";
 }
 /** Whether the fetch the caller made of it, if any, came over a connection anyone on the way could have changed. */
-const cameUnprotected = ({ fetch }: ImportedEdition | PartOfRegister): boolean =>
+const fetchedUnprotected = ({ fetch }: ImportedEdition | PartOfRegister): boolean =>
   fetch !== null && /^http:/i.test(fetch.retrievedFrom);
 
 // canon:rwrmga — Every submission carries its classification and its criticality
@@ -233,7 +233,7 @@ export const admitImported: typeof C.admitImported = async (
         return mayContribute(state, ctx);
       case "scheduler":
         if (member === undefined) throw new TypeError("capture: an import finished later names whose it is");
-        return hasLeft(state, member);
+        return goneFor(state, member);
       case "assistant":
         return "assistant_capture" as const;
       default:
@@ -252,7 +252,7 @@ export const admitImported: typeof C.admitImported = async (
     observed,
     evidence: null,
     letter: { letter: importedLetter(letter), by: null },
-    fetched: { unprotected: cameUnprotected(observed) },
+    fetched: { unprotected: fetchedUnprotected(observed) },
     weighing: { weighing: { classification: "analysis", criticality: "supporting" }, by: null },
     askedFor: [],
     ownAct: ctx.class === "interface",
@@ -286,7 +286,7 @@ export const admitRegisterPart: typeof C.admitRegisterPart = async (capturing, c
     if (ctx.class !== "scheduler" && !ownSession(ctx))
       throw new TypeError("capture: a register's part is brought in by a member's own call, or finished by the alarm");
     const from = observed.fromDocument;
-    return hasLeft(state, member) ?? (from !== null && seenDoc(state, ctx, from) === null ? "document_unknown" : null);
+    return goneFor(state, member) ?? (from !== null && seenDoc(state, ctx, from) === null ? "document_unknown" : null);
   };
   const answer = await admitStream(state, ctx, file, {
     owner: "register",
@@ -300,7 +300,7 @@ export const admitRegisterPart: typeof C.admitRegisterPart = async (capturing, c
     observed,
     evidence: null,
     letter: null,
-    fetched: { unprotected: cameUnprotected(observed) },
+    fetched: { unprotected: fetchedUnprotected(observed) },
     weighing: null,
     askedFor: [],
     ownAct: false,

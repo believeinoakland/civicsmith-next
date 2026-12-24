@@ -20,7 +20,7 @@ import { giveFile } from "./feed.ts";
 import { isHeld } from "./keep.ts";
 import type { Begun } from "./pages.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
-import { arrivalRows, docRow } from "./sight.ts";
+import { arrivalAt, arrivalRows, cameBy, docRow } from "./sight.ts";
 import type { State } from "./state.ts";
 import {
   type ArrivalRow,
@@ -198,8 +198,9 @@ const rowlike = {
   status: null,
   fetched_at: null,
   fetched_by: null,
+  came_with: null,
 } as const;
-export function nextSeq(state: State, document: string): number {
+function nextSeq(state: State, document: string): number {
   const [row] = state.rows(sql`SELECT COALESCE(MAX(seq) + 1, 0) AS seq FROM ${PART} WHERE document = ${document}`);
   return Number(row?.seq ?? 0);
 }
@@ -264,7 +265,7 @@ export const loadsUnder = (request: C.CaptureRequestId) =>
   sql`SELECT * FROM ${LOAD} WHERE request = ${request} ORDER BY seq`;
 /** What is said of a part the browser loaded. How each came is not told apart from how the rendering did. */
 export function loaded(state: State, document: string, load: LoadRow) {
-  const page = pageArrival(state, document);
+  const page = cameBy(state, document, load.request);
   return {
     capture: load.capture,
     bytes: load.bytes,
@@ -275,11 +276,12 @@ export function loaded(state: State, document: string, load: LoadRow) {
     signed_in: page?.signed_in === true,
     fetched_at: page?.at ?? null,
     fetched_by: null,
+    came_with: page?.at ?? null,
   };
 }
-/** The arrival by which the system fetched the page, which its parts came with. */
-export const pageArrival = (state: State, document: string): ArrivalRow | null =>
-  arrivalRows(state, document).find((one) => one.receipt && one.came === "fetched") ?? null;
+/** The arrival of its page that a held part came with: signed in, public or an archive's, and for whom, as that was. */
+export const pageArrival = (state: State, { document, came_with }: PartRow): ArrivalRow | null =>
+  arrivalAt(state, document, came_with);
 
 /** Writes what a rendering loaded beside the parts the page names, once those are all known. */
 function writeOthers(tx: Transaction, state: State, document: C.InformationId, loads: Loads): void {
@@ -328,7 +330,8 @@ function insertOther(
 
 // ---- its beginning and its end ----
 
-/** Begins a page's parts in the transaction that files the page as a new document, right after `file`. It writes the
+/** Begins a page's parts in the transaction that files the page as a new document, right after `file`, and after the
+ *  request's row has the arrival it came by. It writes the
  *  plan, open while anything of it may come, and a row for each part; or the page's `page_over` row. `request` is the
  *  row whose document it is, as it stood before; what its rendering loaded stands in `LOAD` under `row.request`, each
  *  file named there until this package's machine lets the loads go, which it does once `workParts` answers `done` or
@@ -373,6 +376,7 @@ export function beginParts(
       signed_in: served.signedIn,
       status: served.status,
       fetched_at: served.fetchedAt,
+      came_with: request === null ? null : (cameBy(state, document, request.request)?.at ?? null),
     });
   if (!begun.ok) {
     if (!("size" in begun)) throw new TypeError(`capture: a page could not be planned (${begun.code})`);

@@ -9,11 +9,20 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
 import { cutPage, withheld } from "./companion.ts";
-import { seenByReadersOf } from "./derive.ts";
-import { documentsAt } from "./held.ts";
+import { arrivalsAt, capturedAt } from "./held.ts";
 import { INFORMATION } from "./ids.ts";
 import { insert, rowOf, runIn } from "./rows.ts";
-import { arrivalRows, docRow, documentStanding, inUse, limitsOf, seenDoc } from "./sight.ts";
+import {
+  arrivalRows,
+  docRow,
+  documentAddress,
+  documentStanding,
+  inUse,
+  limitsOf,
+  seenByReadersOf,
+  seenDoc,
+  servingsOf,
+} from "./sight.ts";
 import { watchedOf } from "./slots.ts";
 import { nextNumber, page, type Run, type Standing, type State, writeAct } from "./state.ts";
 import {
@@ -22,7 +31,6 @@ import {
   type ActRow,
   ARRIVAL,
   COMPANION,
-  DOCUMENT,
   type DocRow,
   LINK,
   type LinkRow,
@@ -41,8 +49,7 @@ type Doc = C.InformationId;
 // ---- who is at an address ----
 
 /** The captured documents of an address as it stands, the last served first, with no sight applied. */
-const heldThere = (state: State, norm: string): readonly Doc[] =>
-  documentsAt(state as object as C.Capturing, norm).filter((one) => docRow(state, one)?.capture != null);
+const heldThere = (state: State, norm: string): readonly Doc[] => capturedAt(state, norm).map((one) => one.document);
 /** The document a page's own part was filed as, which is what the page itself was served with. */
 function filedPart(state: State, link: LinkRow): Doc | null {
   if (link.partition !== "alongside") return null;
@@ -116,8 +123,8 @@ function carriedBySite(state: State, host: string, norm: string): Instant | null
   for (const { document } of pages) {
     const row = docRow(state, String(document));
     if (row === null || limitsOf(state, row.document) !== null) continue;
-    const at = arrivalRows(state, row.document).find((one) => one.address_norm !== null && !one.cut);
-    if (at?.address_norm == null) continue;
+    const at = documentAddress(arrivalRows(state, row.document));
+    if (at === null || at.cut || at.address_norm === null) continue;
     addresses.add(at.address_norm);
     if (addresses.size === SITE_PAGES) return row.entered;
   }
@@ -267,23 +274,18 @@ const verdictRows = (state: State, { document, idx, written }: LinkRow): readonl
 /** That the address served a document's bytes, or an archive found it doing so, at an instant. */
 type Sighting = { readonly document: Doc; readonly capture: Sha256Hex; readonly at: Instant };
 function sightingsAt(state: State, norm: string): readonly Sighting[] {
-  return state
-    .rows(
-      sql`SELECT a.document AS document, a.served_at AS at, d.capture AS capture FROM ${ARRIVAL} AS a
-          JOIN ${DOCUMENT} AS d ON d.document = a.document
-          WHERE a.address_norm = ${norm} AND a.cut = 0 AND d.capture IS NOT NULL
-          AND a.served_at IS NOT NULL AND a.served_by IN ('publisher', 'archive')`,
-    )
-    .map((row) => row as Sighting)
+  const captures = new Map(capturedAt(state, norm).map((one) => [one.document, one.capture]));
+  return servingsOf(arrivalsAt(state, norm))
+    .flatMap(({ document, at }) => {
+      const capture = captures.get(document) ?? null;
+      return capture === null ? [] : { document, capture, at };
+    })
     .sort((a, b) => compareInstants(a.at, b.at));
 }
 /** When a page was first seen served; `null` where nobody knows, as of one a member brought. */
 function servedAt(state: State, document: Doc): Instant | null {
-  const served = arrivalRows(state, document).flatMap((one) =>
-    one.served_at !== null && (one.served_by === "publisher" || one.served_by === "archive") ? one.served_at : [],
-  );
-  return served.reduce<Instant | null>(
-    (first, one) => (first === null || compareInstants(one, first) < 0 ? one : first),
+  return servingsOf(arrivalRows(state, document)).reduce<Instant | null>(
+    (first, { at }) => (first === null || compareInstants(at, first) < 0 ? at : first),
     null,
   );
 }

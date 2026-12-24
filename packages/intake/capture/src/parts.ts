@@ -67,10 +67,11 @@ function partAsked(
   if (page === null) return refuse("document_unknown");
   const digest = parseSha256(given.part);
   if (!digest.ok) return refuse("part_unknown");
-  // Of two addresses that served the same bytes, the one that is a document already, and then one that came protected.
+  // Of two addresses that served the same bytes, the one that is a document already, and then one that came protected, and
+  // publicly.
   const [found] = state.rows(
     sql`SELECT * FROM ${PART} WHERE document = ${page.document} AND capture = ${digest.value}
-        ORDER BY filed_as IS NULL, unprotected, seq LIMIT 1`,
+        ORDER BY filed_as IS NULL, unprotected, signed_in, seq LIMIT 1`,
   );
   if (found === undefined) return refuse("part_unknown");
   return accept({ page, part: { ...rowOf(PART, found), capture: digest.value } });
@@ -134,7 +135,7 @@ export const fileOnItsOwnRun: Run<typeof C.fileOnItsOwn> = async (state, ctx, gi
         return accept(done);
       }
       const { page, part } = now.value;
-      const arrival = pageArrival(state, page.document);
+      const arrival = pageArrival(state, part);
       if (arrival === null) throw new TypeError("capture: a page that holds parts has no arrival that brought them");
       const answer = file(state, tx, ctx, {
         kept,
@@ -154,7 +155,8 @@ export const fileOnItsOwnRun: Run<typeof C.fileOnItsOwn> = async (state, ctx, gi
         asked: null,
         ownAct: false,
         archiveSave: "team_setting",
-        place: null,
+        // Fetch asks it of whoever was signed in themselves; of any other's it goes by the page's own.
+        place: arrival.by_actor === ctx.caller ? arrival.signed_at : null,
       });
       if (!answer.ok) return answer;
       const { document, confirmed } = answer.value;

@@ -226,16 +226,11 @@ const isWaiting = (state: State, digest: Sha256Hex): boolean =>
 function notHomes(state: State, digest: Sha256Hex): readonly C.InformationId[] {
   const holding = holdersOfBytes(state, digest);
   const homes = new Set(holding.flatMap((one) => (one.as === "capture" ? [one.document] : [])));
-  const copies = state
-    .rows(sql`SELECT DISTINCT document FROM ${REDACTION} WHERE copy = ${digest}`)
-    .map((row) => row.document as C.InformationId);
   const removed = keptBeside(state)
     .map((gone) => remainsOf(state, gone))
     .filter(({ holders, waits }) => waits === digest || holders.some((one) => one.home && homes.has(one.document)))
     .flatMap(({ holders }) => holders.filter((one) => !one.home).map((one) => one.document));
-  return [
-    ...new Set([...holding.flatMap((one) => (one.as === "capture" ? [] : [one.document])), ...copies, ...removed]),
-  ];
+  return [...new Set([...holding.flatMap((one) => (one.as === "capture" ? [] : [one.document])), ...removed])];
 }
 
 /** What is kept of one removal while something holds the bytes. */

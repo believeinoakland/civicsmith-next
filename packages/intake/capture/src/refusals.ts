@@ -147,7 +147,11 @@ export function fetchRefused(job: Job, row: RequestRow, refused: FetchRefusal & 
   if (answer === null) return orderRefused(job, row, refused.code as OrderCode);
   switch (refused.code) {
     case "host_held":
-      if (!signedIn(row) && row.asked_by !== "act") return restTill(job, refused.until);
+      // An act counts its own failures, but this is none: where its own cadence asks, it waits as any other does. A member
+      // who asks for it there is told at once.
+      // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+      if (!signedIn(row) && (row.asked_by !== "act" || job.ctx.class === "scheduler"))
+        return restTill(job, refused.until);
       break;
     case "browser_down":
     case "browser_full": {

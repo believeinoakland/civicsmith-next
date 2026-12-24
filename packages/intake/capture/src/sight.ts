@@ -1,7 +1,7 @@
 // Who may act, and who sees what. Each is asked anew at every use and nothing of it is kept, and what a call may not
 // see answers in every way as what isn't there.
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
-import { type Id, parseId } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, WouldRefuse } from "@civicsmith/kernel-ops";
 import { type FocusReader, heldAndVisible, readBundle, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Actor, sql } from "@civicsmith/kernel-store";
@@ -46,9 +46,32 @@ export function seenDoc(state: State, ctx: CallContext, asked: string): DocRow |
 /** Every arrival of a document, the first first, with no sight applied: who sees the document sees that each was. */
 export const arrivalRows = (state: State, document: string): readonly ArrivalRow[] =>
   state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE document = ${document} ORDER BY n`).map((row) => rowOf(ARRIVAL, row));
+/** A document's arrival of an instant, which names it; `null` for none. */
+export const arrivalAt = (state: State, document: string, at: Instant | null): ArrivalRow | null =>
+  arrivalRows(state, document).find((one) => one.at === at) ?? null;
+/** The arrival whose address a document is of: the first that stands whole, and else the first that was cut back. */
+// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+export function documentAddress(arrivals: readonly ArrivalRow[]): ArrivalRow | null {
+  const named = arrivals.filter((one) => one.address !== null);
+  return named.find((one) => !one.cut) ?? named[0] ?? null;
+}
+/** Whether an address of a document was ever cut back, though it stands whole by another arrival. */
+export const everCut = (state: State, document: string): boolean => arrivalRows(state, document).some((one) => one.cut);
+type Serving = Pick<ArrivalRow, "n" | "document"> & { readonly at: Instant; readonly by: "publisher" | "archive" };
+/** When a source or an archive is known to have served what came. What a member says was published says no instant. */
+export const servingsOf = (arrivals: readonly ArrivalRow[]): readonly Serving[] =>
+  arrivals.flatMap(({ n, document, served_at: at, served_by: by }) =>
+    at !== null && (by === "publisher" || by === "archive") ? { n, document, at, by } : [],
+  );
 /** Every project a document is limited to, `null` for one that is open. It is for judging, and is told to nobody. */
 export const limitsOf = (state: State, document: Id<string>): readonly Id<string>[] | null =>
   wholeRestriction(state.given.record, document);
+/** Whether whoever may see one document may see the other: it is open, or limited to at least each project the one is. */
+// canon:m3nb22 — A count is a disclosure
+export function seenByReadersOf(state: State, other: Id<string>, one: Id<string>): boolean {
+  const theirs = limitsOf(state, other);
+  return theirs === null || (limitsOf(state, one)?.every((project) => theirs.includes(project)) ?? false);
+}
 /** The projects it is limited to that the call sees, which may be shown it; `null` for one that is open. */
 export function limitsShown(state: State, ctx: CallContext, document: Id<string>): readonly Id<string>[] | null {
   const view = readBundle(state.given.record, ctx, document);
@@ -94,6 +117,12 @@ export function documentStanding(
 export function requestRow(state: State, request: string): RequestRow | null {
   const [row] = state.rows(sql`SELECT * FROM ${REQUEST} WHERE request = ${request}`);
   return row === undefined ? null : rowOf(REQUEST, row);
+}
+
+/** The arrival by which a request's document came, or was found held, and which the parts taken up for it come with. */
+export function cameBy(state: State, document: string, request: string): ArrivalRow | null {
+  const at = requestRow(state, request)?.arrived ?? null;
+  return at === null ? null : arrivalAt(state, document, at);
 }
 
 // ---- questions and projects ----
@@ -144,3 +173,5 @@ export const focusReader =
 
 /** Whether a member is active: `null` where it can't be told, which is neither, and is asked again later. */
 export const isActive = (state: State, member: Actor): boolean | null => state.given.activeMember(member);
+/** Whether a member is known to have left. Of one of whom it can't be told, nobody is told so. */
+export const hasLeft = (state: State, member: Actor): boolean => isActive(state, member) === false;

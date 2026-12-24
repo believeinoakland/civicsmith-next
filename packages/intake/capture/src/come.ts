@@ -25,7 +25,7 @@ import {
   tried,
   triesOf,
 } from "./settle.ts";
-import { docRow, limitsOf } from "./sight.ts";
+import { docRow, everCut, limitsOf } from "./sight.ts";
 import type { State } from "./state.ts";
 import { ARRIVAL, type ArrivalRow, REQUEST, type RequestRow, type ServedKept, SPOOL } from "./tables.ts";
 
@@ -71,7 +71,7 @@ export function validatorsOf(state: State, row: RequestRow): { readonly held: Ar
 export function canStand(state: State, document: C.InformationId): boolean {
   const row = docRow(state, document);
   if (row === null || row.capture === null || row.rendered !== null || limitsOf(state, document) !== null) return false;
-  return state.rows(sql`SELECT 1 AS cut FROM ${ARRIVAL} WHERE document = ${document} AND cut = 1 LIMIT 1`).length === 0;
+  return !everCut(state, document);
 }
 /** How much of a body that broke off is held, and by which strong tag the rest may be asked for. */
 function takenUp(state: State, served: ServedKept | null): { readonly offset: number; readonly etag: string } | null {
