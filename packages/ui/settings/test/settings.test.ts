@@ -81,7 +81,7 @@ function drawn<R, M>(
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
-  return { keys, acts, says: (key: string) => keys.filter((one) => one === key).length };
+  return { keys, acts, text: JSON.stringify(view), says: (key: string) => keys.filter((one) => one === key).length };
 }
 
 // canon:rzqj80 — Every use of another package names an item of its contract
@@ -288,6 +288,16 @@ test("a project where a tie was noticed can be told of it once, and nothing noti
   assert.ok(!told.acts.includes(OPS.discloseTie.name));
   assert.equal(told.says("screen.ties.told-already"), 1);
   assert.equal(at([], []).says("screen.ties.met"), 0);
+});
+
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+test("a project told of a tie is called by its name where the member sees it, and nothing leads to one they don't", () => {
+  const told = [{ tie: "LIN-1", project: "PROJ-1", attribution: "team", by: "ana", at: AT }];
+  const shown = (standing: Reading<never>) =>
+    drawn(ties, { readings: { ties: each([TIE], []), told: yes({ given: told, each: [standing] }) } }).text;
+  const seen = shown(yes({ project: "PROJ-1", name: "Harbor lease" }));
+  assert.ok(seen.includes('"Harbor lease"') && seen.includes('"id":"PROJ-1"'));
+  assert.ok(!shown({ is: "refused", refusal: { code: "project_absent" }, op: null }).includes('"id":"PROJ-1"'));
 });
 
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown

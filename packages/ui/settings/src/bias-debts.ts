@@ -17,7 +17,6 @@ import {
   section,
   state,
   strong,
-  thing,
   together,
   undetermined,
   type View,
@@ -26,7 +25,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { BiasView, Debts } from "./bias-seen.ts";
 import { OPS } from "./ops.ts";
-import { asked, line, memberNamed, space, turning } from "./parts.ts";
+import { asked, line, memberNamed, projectNamed, space, turning } from "./parts.ts";
 
 /** The kinds of work that are made under a lens, as a member would call them. */
 const WORK = { ai_run: "screen.bias.work-run", finding: "screen.bias.work-finding" } as const;
@@ -49,13 +48,6 @@ const difference = ({ difference: between }: BiasDebt): View =>
         key: "screen.bias.difference",
         values: { added: between.added.length, removed: between.removed.length, changed: between.changed.length },
       });
-
-const projectOf = ({ given, each }: Debts, project: string): View => {
-  const at = [...new Set(given.items.flatMap((one) => (one.project === null ? [] : [one.project as string])))];
-  const standing = each[at.indexOf(project)];
-  const name = standing?.is === "read" ? called(standing.value.name) : said("screen.held.a-project");
-  return thing({ kind: "project", id: project, name, card: [name] });
-};
 
 /** Who settled it, or what did, each time. */
 // canon:tqsw90 — Three recorded acts settle a bias debt, and none clears it silently
@@ -88,7 +80,7 @@ const debtRow = (view: BiasView, all: Debts, debt: BiasDebt): View => {
   return row({
     key: `${product.kind}-${product.id}`,
     mark: withIcon(open ? "flagged" : "accepted"),
-    words: [strong(workNamed(product)), project === null ? null : [called(" · "), projectOf(all, project)]],
+    words: [strong(workNamed(product)), project === null ? null : [called(" · "), projectNamed(project, all.each)]],
     beneath: line(
       together(said("screen.bias.made-under"), space, lensSaid(debt.then), called(", "), moment(debt.raisedAt)),
       together(said("screen.bias.now"), space, lensSaid(now)),

@@ -36,20 +36,14 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, done, line, pageAt, space, type Turned, turning } from "./parts.ts";
+import { AT, done, line, pageAt, projectNamed, type Standings, space, type Turned, turning } from "./parts.ts";
 
 /** Something the record holds, chosen for a tie. */
 type Chosen = { readonly id: string; readonly name: string };
 type Reads = {
   readonly ties: { readonly given: readonly Line[]; readonly each: readonly Reading<Answer<"labelsOf">>[] };
-  readonly told: {
-    readonly given: Answer<"tieDisclosuresOf">;
-    readonly each: readonly Reading<Answer<"projectStanding">>[];
-  };
-  readonly matches: {
-    readonly given: Answer<"tieMatches">;
-    readonly each: readonly Reading<Answer<"projectStanding">>[];
-  };
+  readonly told: { readonly given: Answer<"tieDisclosuresOf">; readonly each: Standings };
+  readonly matches: { readonly given: Answer<"tieMatches">; readonly each: Standings };
   readonly found?: Answer<"subjectsNamed">;
 };
 type Memory = {
@@ -137,10 +131,6 @@ const tieSaid = (view: Ties, { kind, capacity, to }: Line): View =>
     called(" · "),
     nameOf(view, to.entity),
   );
-const projectNamed = (project: string, standing: Reading<Answer<"projectStanding">> | undefined): View => {
-  const name = standing?.is === "read" ? called(standing.value.name) : said("screen.ties.a-project");
-  return thing({ kind: "project", id: project, name, card: [name] });
-};
 
 // ---- the list ----
 
@@ -408,13 +398,13 @@ function meeting(view: Ties): View | null {
         together(
           layout(
             "sheet",
-            ...items.map(({ project, tie, entity, at }, index) => {
+            ...items.map(({ project, tie, entity, at }) => {
               const name = `tell-${project}-${tie}`;
               const isTold = alreadyTold.some((one) => one.tie === tie && one.project === project);
               return row({
                 key: `${project}-${tie}`,
                 mark: withIcon("noticed"),
-                words: line(projectNamed(project, standings[index]), nameOf(view, entity)),
+                words: line(projectNamed(project, standings), nameOf(view, entity)),
                 beneath: together(said("screen.ties.met-noticed"), space, moment(at)),
                 says: isTold
                   ? said("screen.ties.told-already")
@@ -455,12 +445,12 @@ const disclosed = (view: Ties): View | null => {
     state(told, ({ given, each: standings }) =>
       layout(
         "sheet",
-        ...given.map(({ tie, project, attribution, at }, index) => {
+        ...given.map(({ tie, project, attribution, at }) => {
           const held = all.find(({ id }) => id === tie);
           return row({
             key: `${project}-${tie}`,
             mark: withIcon("project"),
-            words: line(projectNamed(project, standings[index]), held === undefined ? null : tieSaid(view, held)),
+            words: line(projectNamed(project, standings), held === undefined ? null : tieSaid(view, held)),
             beneath: line(said(ATTRIBUTIONS[attribution]), moment(at)),
           });
         }),

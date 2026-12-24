@@ -45,6 +45,7 @@ export const INTAKE = {
 export const FIND = {
   findIn: ["app", "find-in", ":subject", ":within"],
   explore: ["app", "explore", ":subject"],
+  registers: ["app", "registers", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** The way to another file held with a document, by its digest: a part of a page, or a redacted copy not yet approved.

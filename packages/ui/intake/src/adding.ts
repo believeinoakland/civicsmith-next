@@ -59,8 +59,8 @@ export type Memory = {
   readonly save: ArchiveSaveChoice;
   /** What the capture of an address came to, with the address as it was asked for. */
   readonly asked: string;
-  /** The question, or else the project, that it was asked for. */
-  readonly purpose: string | null;
+  /** The question that it was asked for, if any. */
+  readonly question: string | null;
   readonly came: CaptureOutcome | null;
   readonly watch: string | null;
   readonly looked: Looked | null;
@@ -81,7 +81,7 @@ export const UNBEGUN: Memory = {
   page: "as_served",
   save: "team_setting",
   asked: "",
-  purpose: null,
+  question: null,
   came: null,
   watch: null,
   looked: null,

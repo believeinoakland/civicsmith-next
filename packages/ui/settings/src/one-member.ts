@@ -36,7 +36,6 @@ import {
   strong,
   subsection,
   tag,
-  thing,
   together,
   undetermined,
   type View,
@@ -45,17 +44,16 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { done, handed, line, memberNamed, orNull, space } from "./parts.ts";
+import { done, handed, line, memberNamed, orNull, projectNamed, type Standings, space } from "./parts.ts";
 
-type Projects = readonly Reading<Answer<"projectStanding">>[];
 /** What an administrator's screen reads. */
 export type AdministratorReads = {
-  readonly roster: { readonly given: readonly RosterEntry[]; readonly each: Projects };
+  readonly roster: { readonly given: readonly RosterEntry[]; readonly each: Standings };
   readonly keys: readonly KeyEntry[];
   readonly invitations: readonly InvitationEntry[];
   readonly identity: IdentitySettings;
   /** What pauses if the member asked about leaves. */
-  readonly pauses: { readonly given: Answer<"memberPauses">; readonly each: Projects };
+  readonly pauses: { readonly given: Answer<"memberPauses">; readonly each: Standings };
 };
 /** What the acts on a member answered, which no read gives again. */
 export type MemberMemory = {
@@ -255,12 +253,6 @@ function administering({ me, memory, remember }: Administering, one: RosterEntry
 }
 
 // ---- leaving, and coming back ----
-
-const projectNamed = (project: string, standings: Projects): View => {
-  const held = standings.find((one) => one.is === "read" && one.value.project === project);
-  const name = held?.is === "read" ? called(held.value.name) : said("screen.ties.a-project");
-  return thing({ kind: "project", id: project, name, card: [name] });
-};
 
 /** What pauses if a member leaves, and what they alone can open, shown before anybody can deactivate them. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over

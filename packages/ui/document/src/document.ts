@@ -200,14 +200,20 @@ function headed({ readings: { document, text } }: DocumentView): View {
   );
 }
 
-/** The way to looking through it, for whatever the member came from. */
+/** The ways to looking through it, for whatever the member came from, and to the public registers, for the project they
+ *  came from. */
 // canon:a91wgz — Document
-const findInIt = ({ address: { subject, within } }: DocumentView): View =>
+const waysFrom = ({ address: { subject, within } }: DocumentView): View =>
   layout(
     "acts",
     link(screenAddress(FIND.findIn, { subject, within }), withIcon("search", said("screen.find-in.title")), {
       as: "button",
     }),
+    link(
+      screenAddress(FIND.registers, { subject: within !== null && isProject(within) ? within : null }),
+      withIcon("search", said("screen.registers.title")),
+      { as: "button" },
+    ),
   );
 
 // canon:a91wgz — Document
@@ -249,7 +255,7 @@ export const document: Screen<Reads, Memory> = {
           atItsHead(view, held),
           howItStands(view, held),
           senderWrote(held),
-          findInIt(view),
+          waysFrom(view),
           readIt(view, held),
           versions(view, held),
           citations(view),

@@ -128,8 +128,7 @@ function asking(view: Adding): View {
           return "missing" in now ? now : { ...now, signIn: null };
         },
         first: async (args) => {
-          const { question, project } = args.purpose;
-          remember({ asked: args.address, purpose: question ?? project, came: null, watch: null, looked: null });
+          remember({ asked: args.address, question: args.purpose.question, came: null, watch: null, looked: null });
           return args;
         },
         label: "screen.add.capture",
@@ -178,19 +177,19 @@ function watching({ address, memory, remember }: Adding, document: string): View
   );
 }
 
-/** The way to finding the passage that answers, for what the document was captured for. */
-const toCite = (document: string, within: string | null): View =>
+/** The way to finding the passage that answers the question the document was captured for. */
+const toCite = (document: string, question: string): View =>
   layout(
     "sheet",
     row({
       mark: withIcon("search"),
       words: said("screen.add.cite-from-it"),
-      end: link(screenAddress(FIND.findIn, { subject: document, within }), said("screen.add.to-cite")),
+      end: link(screenAddress(FIND.findIn, { subject: document, within: question }), said("screen.add.to-cite")),
     }),
   );
 
 function outcome(view: Adding): View | null {
-  const { came, asked, purpose } = view.memory;
+  const { came, asked, question } = view.memory;
   if (came === null) return null;
   const about = layout("small", said("screen.add.asked-for"), called(" "), strong(called(asked)));
   switch (came.outcome) {
@@ -199,7 +198,7 @@ function outcome(view: Adding): View | null {
       return together(
         about,
         broughtIn(came),
-        toCite(came.document, purpose),
+        question === null ? null : toCite(came.document, question),
         watching(view, came.document),
         another(view),
       );
