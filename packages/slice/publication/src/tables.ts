@@ -165,8 +165,8 @@ export const ENDS = published("ends", ["order_case", "order_entry", "place"], (t
 
 /** What each part of an order reaches in the record as it stood when the order was placed. Nothing published later can
  *  hold what an order withholds, since publishing it is refused, by the document as by its bytes, so the reach is found
- *  once. Only a later order that goes without its copy may state a document an order names, and it states a fingerprint
- *  alone. `reached` says which
+ *  once. Only a court order's entry that goes without its copy may still state a document an order names, and it stays
+ *  shown, as `OrderedPart` says. `reached` says which
  *  columns speak: an `edition` whole; its `text`; a `field` of it, at a path; a `file` by digest, of an edition or of
  *  any, an edition being named where the part withholds nothing else of it; an `entry`; or `words`, by the digest `wordsDigest` gives them. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it

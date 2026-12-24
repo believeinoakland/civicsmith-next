@@ -324,6 +324,26 @@ export const Cases = casesObject({
         ],
       );
       assert.deepEqual(otherForms, [{ material: sealed.material, part: 1, editions: [at(two)], entries: [covered] }]);
+
+      // Two documents of the same bytes stand under one plain fingerprint, and the owner is told of both.
+      const { plain: sent1, sealed: covered1 } = formsOf("alike");
+      const { sealed: covered2 } = formsOf("alike-other");
+      const sent2 = { ...sent1, document: covered2.document };
+      const [alike1, alike2] = [await published(w, sent1, "alike-1"), await published(w, sent2, "alike-2")];
+      const docket = await published(w, formsOf("alike-else").plain, "alike-3");
+      for (const form of [covered1, covered2]) await place(w, docket, bringing(form), {}, facts(form));
+      const alike = entryOf(
+        w,
+        docket,
+        order("seal", [
+          { part: "material", material: covered1.material },
+          { part: "material", material: covered2.material },
+        ]),
+      );
+      const told = foreseeEntry(w.publication, alike, ANA_M, { brings: id("INFO-2026-0043-order"), unlawful: [] });
+      assert.deepEqual(value(told).otherForms, [
+        { material: sent1.material, part: 0, editions: [at(alike1), at(alike2)], entries: [] },
+      ]);
       const both = [...parts, { part: "material", material: sealed.material }] as const;
       refused(
         await clearingEntry(w, entryOf(w, one, order("seal", both))),
@@ -438,7 +458,8 @@ export const Cases = casesObject({
     const old = value(declareTable({ ...ENTRIES, migrations: ENTRIES.migrations.slice(0, 1) }));
     const tables = PUBLICATION_PACKAGE.tables.map((one) => (one === ENTRIES ? old : one));
     const randomness = { fill: (into: Uint8Array) => void crypto.getRandomValues(into) };
-    const store = value(openStore(state.storage, value(parseStoreName("team")), { now: () => Date.now() }, randomness));
+    const opened = () =>
+      value(openStore(state.storage, value(parseStoreName("team")), { now: () => Date.now() }, randomness));
     const { plain } = formsOf("old");
     const before: EntryRef = { case: id("CASE-2026-2k7m2p9qa3xtn6bw"), entry: 1 };
     const row = {
@@ -456,7 +477,7 @@ export const Cases = casesObject({
       captured_sha256: plain.file,
       captured_bytes: 9,
     };
-    const bound = value(bindPackage(store, { ...PUBLICATION_PACKAGE, tables })) as PackageStore;
+    const bound = value(bindPackage(opened(), { ...PUBLICATION_PACKAGE, tables })) as PackageStore;
     value(
       transact(bound, { producedBy: PRODUCED_BY, actor: SYSTEM }, (tx) => {
         value(append(tx, old, row));
@@ -472,5 +493,28 @@ export const Cases = casesObject({
       whereStands(w.publication, plain.document, null, 5).items.map((one) => "at" in one && one.at),
       [at(of)],
     );
+
+    // An order that names the document by a path, or names such an entry, reaches both all the same.
+    const later = value(bindPackage(opened(), PUBLICATION_PACKAGE)) as PackageStore;
+    const own: EntryRef = { case: of, entry: 1 };
+    value(
+      transact(later, { producedBy: PRODUCED_BY, actor: SYSTEM }, (tx) => {
+        value(append(tx, ENTRIES, { ...row, case_id: of, captured_named: null, captured_document: null }));
+        return { ok: true as const, value: true };
+      }),
+    );
+    for (const part of [
+      { part: "file", edition: 1, path: plain.path } as const,
+      { part: "entry", entry: 1 } as const,
+    ]) {
+      const named = entryOf(w, of, order("seal", [part]));
+      const told = foreseeEntry(w.publication, named, ANA_M, { brings: id("INFO-2026-0043-order"), unlawful: [] });
+      assert.deepEqual(new Set(value(told).entries), new Set([before, own]), part.part);
+      assert.deepEqual(value(told).otherForms, [], part.part);
+      assert.ok(
+        value(told).reaches.some((one) => one.case === of),
+        part.part,
+      );
+    }
   },
 });

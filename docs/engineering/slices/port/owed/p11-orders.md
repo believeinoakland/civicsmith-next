@@ -5,6 +5,7 @@
    - `slice/docket-signing`: the act by which an owner lets a document deleted as unlawful in again. It records the reason, with who and when, where members read it, and only then calls `letInAgain`. Until it is built such a refusal can't be lifted, though its words tell the member that an owner can.
    - `slice/docket-signing`: tell an owner, before they sign an order, of the entries and the other forms it reaches (`EntryForeseen`), and that a redacted copy the team keeps as a document of its own is not reached and has to be named by itself: `intake/capture` knows of which document it is, and `slice/publication` can't.
    - `slice/docket-signing`: pass `brings: null` for a receipt, though the filing has a document, since its text states none.
+   - `slice/docket-signing`: a court order's entry that goes without its copy states `archived: null`, or `readDocketEntry` now refuses it. `slice/docket` on `main` does so already, with this change.
    - `slice/case-preparation`: ask `orderOver` and `unlawfulOver` of each document as a case is prepared, and say so then. Until then an owner learns it from `clearEdition`, after signing; nothing wrong is published.
 3. **Owes:**
    - `slice/publication`: the same bytes held as another document are found by digest alone. Where only a sealed form of the ordered document was ever published, its plain digest is not known here, nor the secret it is sealed with, so another document with those bytes is not refused.

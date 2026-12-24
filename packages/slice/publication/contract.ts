@@ -13,10 +13,11 @@
 // the caller's word.
 // No draft, no reference held back and no member's name or handle is ever given to it. The last three of those six are not
 // for readers: an entry's text states no document, and a deletion never says what its cause was. No read for readers
-// gives them, or says that two fingerprints are one document, though what an order withholds can show it, since each
-// edition says which order withholds what of it. So a read here takes no caller: it answers a stranger as it answers a
-// member, and anything not published, whether prepared, hidden, refused or never made, is answered in the one way an id
-// that names nothing is.
+// gives them, so none says of which document an entry's fingerprint is, though what an order withholds can show it, since
+// each edition says which order withholds what of it. An edition does state each document's id beside its fingerprint, so
+// whoever reads two that state one document in two forms sees that it is one. A read here takes no caller: it answers a
+// stranger as it answers a member, and anything not published, whether prepared, hidden, refused or never made, is
+// answered in the one way an id that names nothing is.
 // Every read withholds what a court order withholds, and says so, but ten, which serve the packages that judge by the
 // record, are never shown to a reader as they stand, and have nothing to give of an edition deleted but what is said at
 // each: `nextEdition`, `editionAsSigned`, `findingAt`, `editionsOfFinding`, `editionsNaming`, `restingDocuments`,
@@ -799,7 +800,8 @@ export const linkPublished: (
 // ---- the docket's entries ----
 
 /** The format of a public docket entry. A change to a field or its meaning is a new one, and an earlier one is read as it
- *  was signed: a citing team's copy reads another team's entries by it. */
+ *  was signed: a citing team's copy reads another team's entries by it. That holds from the first entry published: none
+ *  was before `sealed` and `copy` came into this one, which has no earlier form. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 // canon:pmnrez — An older case document is read in the form it was signed in
 export type DocketFormat = "civicsmith-docket/1";
@@ -831,7 +833,7 @@ export type EntryCopy = Extract<Travels, { readonly as: "photo_copy" | "cleaned_
 
 /** The captured copy of what an entry brings from outside the team: its fingerprint; where it came from; the grade of its
  *  capture, or `null` where the way it came earns none; and its copy in a public archive, or `null` where none is held, and
- *  for a court order that goes without its copy, which that one would show.
+ *  always for a court order that goes without its copy, which that one would show: a text that states one is malformed.
  *  `carried` says whether a file is published with the entry: the captured copy, whole, or, where `copy` is not `null`,
  *  that copy made of it, by its own digest, the captured one staying with the team. The fingerprint is the captured
  *  copy's own digest, or, where `sealed`, `slice/case-document`'s `sealedFingerprint` of it, the same that a case states
@@ -872,7 +874,10 @@ export type EntryDay = string;
  *  A part that names a document names it in each form. One document may stand under two fingerprints, sealed where a copy
  *  of it travels and plain where it went as it was sent, and the order withholds both, in every edition and entry that has
  *  it, and refuses both to whatever is published while it stands. It goes on naming the document though the edition or the
- *  copy it was named by is deleted. A redacted copy that the team keeps as a document of its own is named by itself.
+ *  copy it was named by is deleted. A redacted copy that the team keeps as a document of its own is named by itself. One
+ *  entry alone may be placed that states such a document, the order's own or a later order's that goes without its copy
+ *  (`MaterialUnderOrder`), and this one leaves it readable: no order is complied with silently. It shows the document's fingerprint,
+ *  its origin and its grade as that entry gives them, and neither the document nor where a copy of it is.
  *
  *  - `edition`: each edition its entry concerns, whole; and what the next edition says of it, which is its title and
  *    each finding's claim, role and strength again. What another edition carries or says of its own stays there;
@@ -1350,7 +1355,7 @@ export type Stands = { readonly material: Sha256Hex; readonly file: Sha256Hex | 
 /** Takes the handle, the id of a document or observation, a position and a limit, and returns a page of every edition and
  *  every docket entry that states it, under whichever fingerprint and whatever an order withholds, the editions first and
  *  each oldest first. An edition deleted states nothing any more. An entry placed before its document was kept with it is
- *  not among them, and is found by its bytes. Internal: that two fingerprints are one document is told to no reader. */
+ *  not among them, and is found by its bytes. Internal: of which document an entry's fingerprint is, no reader is told. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export const whereStands: (

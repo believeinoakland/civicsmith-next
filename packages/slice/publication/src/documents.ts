@@ -72,10 +72,14 @@ export function documentsNamed(kernel: Kernel, of: Id<"CASE">, part: OrderedPart
       return documentsAt(kernel, { case: of, edition: part.edition }, part.path);
     case "entry": {
       const row = kernel.one(
-        sql`SELECT captured_document FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${part.entry}`,
+        sql`SELECT captured_document, captured_sha256 FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${part.entry}`,
       );
-      const document = row === null ? null : textOrNull(row, "captured_document");
-      return document === null ? [] : [document as DocumentId];
+      if (row === null) return [];
+      const document = textOrNull(row, "captured_document");
+      if (document !== null) return [document as DocumentId];
+      // One placed before its document was kept with it is known by its bytes.
+      const material = textOrNull(row, "captured_sha256") as Sha256Hex | null;
+      return material === null ? [] : documentsNamed(kernel, of, { part: "material", material });
     }
     case "edition":
     case "field":
@@ -91,6 +95,13 @@ export const fingerprintsOf = (kernel: Kernel, documents: readonly DocumentId[])
         sql`SELECT named FROM ${SIGNATURES} WHERE of_kind = 'material' AND id IN (SELECT value FROM json_each(${json})) UNION SELECT captured_named FROM ${ENTRIES} WHERE captured_document IN (SELECT value FROM json_each(${json}))`,
       )
       .map((row) => text(row, "named") as Sha256Hex),
+  );
+
+/** Every entry that brings one of some documents, oldest first, with the fingerprint it states (`named`). One placed before
+ *  its document was kept with it is known by its bytes. */
+export const entriesBringing = (kernel: Kernel, documents: readonly DocumentId[]): readonly Row[] =>
+  kernel.rows(
+    sql`SELECT case_id, entry, text_sha256, captured_sha256, coalesce(captured_named, captured_sha256) AS named FROM ${ENTRIES} WHERE captured_document IN (SELECT value FROM json_each(${JSON.stringify(documents)})) OR (captured_document IS NULL AND captured_sha256 IN (SELECT value FROM json_each(${JSON.stringify(fingerprintsOf(kernel, documents))}))) ORDER BY write_order`,
   );
 
 /** The earliest order that stands and names one of some documents, with the first of them it names, or `null`. */
@@ -123,33 +134,40 @@ export function otherFormsOf(kernel: Kernel, of: Id<"CASE">, parts: readonly Ord
       if (part.part === "file") return fingerprintAt(part.path);
       if (part.part !== "entry") return null;
       const row = kernel.one(
-        sql`SELECT captured_named FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${part.entry}`,
+        sql`SELECT coalesce(captured_named, captured_sha256) AS named FROM ${ENTRIES} WHERE case_id = ${of} AND entry = ${part.entry}`,
       );
-      return row === null ? null : textOrNull(row, "captured_named");
+      return row === null ? null : textOrNull(row, "named");
     }),
   );
-  const forms = new Map<Sha256Hex, OtherForm>();
+  // Two documents of the same bytes share a fingerprint, so what a later part names is added to what an earlier one did.
+  const forms = new Map<
+    Sha256Hex,
+    { readonly part: number; readonly editions: Map<string, EditionRef>; readonly entries: Map<string, EntryRef> }
+  >();
   for (const [place, part] of parts.entries()) {
-    const documents = JSON.stringify(documentsNamed(kernel, of, part));
-    const stated = new Map<Sha256Hex, { editions: EditionRef[]; entries: EntryRef[] }>();
+    const named = documentsNamed(kernel, of, part);
+    const documents = JSON.stringify(named);
     const at = (row: Row) => {
       const material = text(row, "named") as Sha256Hex;
-      const held = stated.get(material) ?? { editions: [], entries: [] };
-      stated.set(material, held);
+      const held = forms.get(material) ?? { part: place, editions: new Map(), entries: new Map() };
+      forms.set(material, held);
       return held;
     };
     for (const row of kernel.rows(
       sql`SELECT s.named, s.case_id, s.edition FROM ${SIGNATURES} s WHERE s.of_kind = 'material' AND s.id IN (SELECT value FROM json_each(${documents})) AND NOT EXISTS (SELECT 1 FROM ${STAMPS} d WHERE d.case_id = s.case_id AND d.edition = s.edition AND d.stamp = 'deleted') ORDER BY s.write_order`,
     ))
-      at(row).editions.push(editionRef(row));
-    for (const row of kernel.rows(
-      sql`SELECT captured_named AS named, case_id, entry FROM ${ENTRIES} WHERE captured_document IN (SELECT value FROM json_each(${documents})) ORDER BY write_order`,
-    ))
-      at(row).entries.push(entryRef(row));
-    for (const [material, held] of stated)
-      if (!given.has(material) && !forms.has(material)) forms.set(material, { material, part: place, ...held });
+      at(row).editions.set(`${text(row, "case_id")} ${whole(row, "edition")}`, editionRef(row));
+    for (const row of entriesBringing(kernel, named))
+      at(row).entries.set(`${text(row, "case_id")} ${whole(row, "entry")}`, entryRef(row));
   }
-  return [...forms.values()];
+  return [...forms]
+    .filter(([material]) => !given.has(material))
+    .map(([material, { part, editions, entries }]) => ({
+      material,
+      part,
+      editions: [...editions.values()],
+      entries: [...entries.values()],
+    }));
 }
 
 // ---- what was unlawful to hold ----
@@ -168,11 +186,11 @@ function documentsOf(kernel: Kernel, { by, cause }: Lawless): readonly DocumentI
     sql`SELECT f.case_id, f.edition, f.path FROM ${STAMPS} s JOIN ${FILES} f ON f.case_id = s.case_id AND f.edition = s.edition WHERE s.by_case = ${by.case} AND s.by_entry = ${by.entry} AND s.stamp = 'deleted' AND f.sha256 = ${cause}`,
   );
   const copy = kernel.one(
-    sql`SELECT n.captured_document FROM ${ENTRIES} d JOIN ${ENTRIES} n ON n.case_id = d.case_id AND n.entry = d.target WHERE d.case_id = ${by.case} AND d.entry = ${by.entry} AND d.kind = 'copy_deletion' AND n.captured_document IS NOT NULL`,
+    sql`SELECT target FROM ${ENTRIES} WHERE case_id = ${by.case} AND entry = ${by.entry} AND kind = 'copy_deletion'`,
   );
   return [
     ...files.flatMap((row) => documentsAt(kernel, editionRef(row), text(row, "path"))),
-    ...(copy === null ? [] : [text(copy, "captured_document") as DocumentId]),
+    ...(copy === null ? [] : documentsNamed(kernel, by.case, { part: "entry", entry: whole(copy, "target") })),
   ];
 }
 

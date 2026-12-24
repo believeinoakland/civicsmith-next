@@ -290,8 +290,9 @@ function ofOrder(
   }
   const captured = captureOf(state, ctx, asked.document, origin, asked.carries);
   if (captured === null) return refuse("text_malformed");
-  // What a sealed copy came to beyond its fingerprint is told no more than the owner says.
-  const copy = held.limitedTo === null ? captured : { ...captured, archived: null };
+  // What a sealed copy came to beyond its fingerprint is told no more than the owner says, and an order that goes without
+  // its copy doesn't point to an archived one.
+  const copy = held.limitedTo === null && asked.carries ? captured : { ...captured, archived: null };
   return accept({
     ...DRAFT,
     edition,

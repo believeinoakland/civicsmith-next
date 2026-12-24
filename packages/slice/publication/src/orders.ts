@@ -6,7 +6,7 @@ import { type CaseDocument, type CaseFileEntry, caseFilePath, readCaseFilePath }
 import type { EditionRef, EditionStanding, OrderedPart, OrderRef, Stamp, Withholding } from "../contract.ts";
 import { figureFilesAt, findingText, givenFrom, inFindingText, namesAFinding, saidOfMaterial } from "./contents.ts";
 import { anyDeleted, deletedBy, deletionAt } from "./deletion.ts";
-import { documentsNamed, fingerprintsOf } from "./documents.ts";
+import { documentsNamed, entriesBringing, fingerprintsOf } from "./documents.ts";
 import { inJson, type Kernel, text, textOrNull, whole, wholeOrNull } from "./kernel.ts";
 import { covers, valueAt } from "./paths.ts";
 import { EDITIONS, ENDS, ENTRIES, FILES, HOLDS, NAMINGS, REACH, SIGNATURES, STAMPS, WORDS } from "./tables.ts";
@@ -122,10 +122,7 @@ export function reachOf(
   const document = (documents: readonly Id<string>[]): void => {
     for (const material of fingerprintsOf(kernel, documents))
       for (const file of filesUnder(kernel, material, documents)) if (IS_IT.has(file.is)) files.add(file.sha256);
-    for (const row of kernel.rows(
-      sql`SELECT case_id, entry, text_sha256, captured_sha256 FROM ${ENTRIES} WHERE captured_document IN (SELECT value FROM json_each(${JSON.stringify(documents)}))`,
-    ))
-      bringing(row);
+    for (const row of entriesBringing(kernel, documents)) bringing(row);
   };
 
   /** The digests of the words that fields of a document hold. */
