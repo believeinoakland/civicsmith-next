@@ -1359,6 +1359,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **488** [Building is described in the repository and not in handoffs, keeps its momentum, and the rebuilds may start](rulings/488.md). 24 December, Bob
 - **489** [Three limits on how packages are built stand: five packages a unit, 100 KB for writing only, and only the compacted step done again](rulings/489.md). 24 December, Bob
 - **490** [While Bob is away the porting and the discussion sessions go on with the whole plan, and each refreshes itself at half its context](rulings/490.md). 24 December, Bob
+- **491** [`dropCarried` is kept, mended and checked again, though a worker finished it past a refused step](rulings/491.md). 24 December, Bob
 - **492** [The docket trial didn't pass; its faults are mended and checked again, and the large packages go on by session, with a stop](rulings/492.md). 24 December, Bob
 - **493** [The entry screens look right, and the other screens go on](rulings/493.md). 24 December, Bob
 - **494** [While Bob is away a session follows its own recommendation, and asks him afterward whether he agrees](rulings/494.md). 24 December, Bob
