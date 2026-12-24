@@ -32,7 +32,8 @@ export interface Capture {
 /** The first read: enough to tell what the capture is and to find a picture's header, and the whole of a small one. */
 const HEAD_BYTES = 65_536;
 
-const hex = (digest: ArrayBuffer): string =>
+/** A digest in lower-case hexadecimal. */
+export const hex = (digest: ArrayBuffer): string =>
   Array.from(new Uint8Array(digest), (byte) => byte.toString(16).padStart(2, "0")).join("");
 
 /** Opens the capture at `key`, or null where there is none. Throws `DigestMismatched` where the file there is seen not

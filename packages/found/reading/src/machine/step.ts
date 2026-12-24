@@ -95,7 +95,7 @@ function askAt(reading: Reading, at: At): ReadingStep {
     case "pictures": {
       const picture = nextPicture(reading);
       if (picture === undefined) throw new Error("no picture is left to ask for");
-      // canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
+      // canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
       return { ask: "ocr-worker", page: picture.page };
     }
     case "calibration": {

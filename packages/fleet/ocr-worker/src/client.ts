@@ -15,7 +15,10 @@ import type {
   PageKind,
   PageReading,
   PageRefusal,
+  PageRequest,
+  PictureAbsentWhy,
   ReadingNote,
+  RequestMalformed,
   RouteUnknown,
   Unanswered,
 } from "../contract.ts";
@@ -69,6 +72,14 @@ const kind = oneOf<PageKind>({ page: true, picture: true });
 const fault = oneOf<EngineFault>({ "core-not-compiled": true, "model-not-measured": true });
 const stage = oneOf<FailedStage>({ capture: true, image: true, engine: true });
 const cap = oneOf<CapLetter>({ A: true, B: true, C: true });
+const absent = oneOf<PictureAbsentWhy>({
+  "no-picture-there": true,
+  "several-there": true,
+  "inline-picture": true,
+  encrypted: true,
+  "pictures-unlisted": true,
+  "holds-no-pictures": true,
+});
 const flag: Check = (v) => typeof v === "boolean";
 const notes = listOf(oneOf<ReadingNote>({ "partly-legible": true, "orientation-undetermined": true }));
 const dropped = object<PageReading["dropped"]>({ blank: count, unanchored: count });
@@ -143,7 +154,10 @@ const lineOf = (page: number): Check =>
     },
   });
 
-const reading = (page: number): Check =>
+/** What an answer is held to of what was asked. */
+type Asked = Pick<PageRequest, "page"> & { readonly picture: PageRequest["picture"] | undefined };
+
+const reading = ({ page, picture }: Asked): Check =>
   object<Omit<PageReading, "ok" | keyof Answerer>>({
     page: (v) => v === page,
     kind,
@@ -153,15 +167,16 @@ const reading = (page: number): Check =>
     image,
     legibility: orNull(legibility),
     notes,
-    cap,
-    measuredBy: filled,
+    // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
+    cap: picture === undefined ? cap : (v) => v === null,
+    measuredBy: picture === undefined ? filled : (v) => v === null,
   });
 
 const REFUSALS: {
   readonly [R in PageRefusal as R["code"]]: Checks<Omit<R, "ok" | "code" | keyof Answerer>>;
 } = {
   "request-malformed": {
-    field: oneOf<"body" | "key" | "digest" | "page">({ body: true, key: true, digest: true, page: true }),
+    field: oneOf<RequestMalformed["field"]>({ body: true, key: true, digest: true, page: true, picture: true }),
   },
   "route-unknown": {},
   "store-not-bound": {},
@@ -171,6 +186,7 @@ const REFUSALS: {
   "capture-too-large": { size: count, bound: count, key: boundKey },
   "neither-pdf-nor-picture": {},
   "no-such-page": { pages: count },
+  "picture-not-taken": { why: absent },
   "page-not-renderable": {
     why: pixelsCode,
     feature: optional(text),
@@ -194,10 +210,17 @@ const refusal: Check = (v) => {
   );
 };
 
-function isPageAnswer(v: unknown, page: number): v is PageReading | PageRefusal {
-  if (!answerer(v)) return false;
+/** Whether an answer is about the picture named, or, where none was, about the page: a Worker of a build that knows no
+ *  such request reads the page in the picture's place. */
+function isAbout(v: unknown, { picture }: Asked): boolean {
+  const { code, kind: read } = v as { readonly code?: unknown; readonly kind?: unknown };
+  return picture === undefined ? code !== "picture-not-taken" : read === undefined || read === "picture";
+}
+
+function isPageAnswer(v: unknown, asked: Asked): v is PageReading | PageRefusal {
+  if (!answerer(v) || !isAbout(v, asked)) return false;
   const ok = (v as { readonly ok?: unknown }).ok;
-  return ok === true ? reading(page)(v) : ok === false && refusal(v);
+  return ok === true ? reading(asked)(v) : ok === false && refusal(v);
 }
 
 const isVersion = (v: unknown): v is OcrVersion | RouteUnknown =>
@@ -230,11 +253,11 @@ export function ocrClient(binding: OcrBinding): OcrClient {
   }
 
   return {
-    readPage: ({ key, digest, page }) =>
-      ask((v) => isPageAnswer(v, page), PAGE_URL, {
+    readPage: ({ key, digest, page, picture }) =>
+      ask((v) => isPageAnswer(v, { page, picture }), PAGE_URL, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key, digest, page }),
+        body: JSON.stringify({ key, digest, page, picture }),
       }),
     version: () => ask(isVersion, VERSION_URL, { method: "GET" }),
   };

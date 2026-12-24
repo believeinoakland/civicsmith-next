@@ -6,7 +6,9 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
 import { picturePixels } from "@civicsmith/found-images";
+import type { PictureNamed } from "../contract.ts";
 import { member } from "../src/member.ts";
+import { office } from "./office.ts";
 import {
   bucketOf,
   clientOver,
@@ -29,7 +31,8 @@ const SCAN = pdf([page]);
 const clear = reads(tenWords(10));
 const none = { blank: 0, unanchored: 0 };
 /** Ruled as print is, so a picture's preparation finds lines of text in it. */
-const PRINTED = png(300, 200, (x, y) => (y % 20 < 8 && x > 20 && x < 280 && x % 9 < 5 ? 20 : 235));
+const ruled = (x: number, y: number): number => (y % 20 < 8 && x > 20 && x < 280 && x % 9 < 5 ? 20 : 235);
+const PRINTED = png(300, 200, ruled);
 
 test("a malformed request names its first malformed part, and the store is not asked", async () => {
   const good = { key: KEY, digest: sha256(SCAN), page: 0 };
@@ -45,6 +48,13 @@ test("a malformed request names its first malformed part, and the store is not a
     [{ page: -1 }, "page"],
     [{ page: 0.5 }, "page"],
     [{ page: "0" }, "page"],
+    [{ picture: null }, "picture"],
+    [{ picture: {} }, "picture"],
+    [{ picture: { rect: [0, 0, 9] } }, "picture"],
+    [{ picture: { rect: [0, 0, 9, "9"] } }, "picture"],
+    [{ picture: { part: "abc" } }, "picture"],
+    [{ picture: { rect: [0, 0, 9, 9], part: sha256(SCAN) } }, "picture"],
+    [{ page: 1, picture: { part: sha256(SCAN) } }, "page"],
   ] as const)
     assert.deepEqual(await client.read({ ...good, ...change }), refused("request-malformed", { field }));
   assert.deepEqual(bucket.asked, []);
@@ -256,7 +266,7 @@ test("a picture whose frame would be too large is made smaller, and the edge it 
   assert.equal((await readingOf(engineOf([clear]), SCAN)).image.maxEdge, null);
 });
 
-// canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
+// canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
 test("reading a page asks the store for that page's ranges, never the file", async () => {
   const large = { width: 2000, height: 1500 };
   const bytes = pdf([large, page, large]);
@@ -480,4 +490,86 @@ test("another route is refused by the build that has none", async () => {
     assert.equal(response.status, 404);
     assert.deepEqual(await response.json(), refused("route-unknown"));
   }
+});
+
+// ---- a picture named beside a document's text ----
+
+const readNamed = (
+  engine: ReturnType<typeof engineOf>,
+  bytes: Uint8Array,
+  picture: PictureNamed,
+  bucket = bucketOf(bytes),
+): ReturnType<typeof readWith> =>
+  clientOver(engine, bucket).readPage({ key: KEY, digest: bucket.digest, page: 0, picture });
+
+const paint = (x: number, y: number): string => `q 150 0 0 100 ${x} ${y} cm /Im Do Q`;
+/** A page of text that paints one picture at two places. */
+const beside = {
+  width: 300,
+  height: 200,
+  samples: Uint8Array.from({ length: 300 * 200 }, (_, i) => ruled(i % 300, Math.floor(i / 300))),
+  folio: true,
+};
+
+// canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
+// canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
+test("a picture is read alone by its place on a page of text or by its digest in an office file, with no letter", async () => {
+  const again = await picturePixels(PRINTED, 0, { maxEdge: 4096, grey: true, prepare: true, turn: 90 });
+  assert.ok(again.ok);
+  const other = png(300, 200);
+  for (const [bytes, picture] of [
+    [pdf([{ ...beside, marks: `${paint(0, 0)} ${paint(10.5, 60.1234)}` }]), { rect: [10.5, 60.123, 160.5, 160.123] }],
+    [
+      office([
+        { name: "word/document.xml", bytes: new Uint8Array(500_000) },
+        { name: "word/media/image1.png", bytes: other },
+        { name: "word/media/image2.png", bytes: PRINTED },
+      ]),
+      { part: sha256(PRINTED) },
+    ],
+  ] as const) {
+    const bucket = bucketOf(bytes);
+    // Not legible as it lies, so it is taken out of the file again to be turned.
+    const answer = await readNamed(engineOf([reads(tenWords(0)), clear]), bytes, picture, bucket);
+    assert.ok(answer.ok, JSON.stringify(answer));
+    assert.deepEqual(
+      [answer.kind, answer.page, answer.cap, answer.measuredBy, answer.image.maxEdge, answer.image.turnedDeg],
+      ["picture", 0, null, null, 4096, 90],
+    );
+    assert.equal(answer.image.pixelsSha256, again.pixelsSha256);
+    if ("part" in picture) assert.ok(bucket.asked.every((range) => range !== null && range.length < 100_000));
+  }
+});
+
+// canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
+test("a picture that can't be taken out of the file is refused with why, and the engine is not asked", async () => {
+  const rect = [0, 0, 150, 100] as const;
+  const part = sha256(PRINTED);
+  const painting = (marks: string): Uint8Array => pdf([{ ...beside, marks }]);
+  const locked = Buffer.from(painting(paint(0, 0)));
+  const root = locked.lastIndexOf("/Root 1 0 R");
+  const encrypted = Buffer.concat([locked.subarray(0, root), Buffer.from("/Encrypt 3 0 R "), locked.subarray(root)]);
+  const media = "word/media/image1.png";
+  for (const [why, bytes, picture] of [
+    ["no-picture-there", painting(paint(0, 0.002)), { rect }],
+    ["no-picture-there", painting(paint(0, 0)), { part }],
+    ["no-picture-there", office([{ name: media, bytes: SCAN }]), { part }],
+    ["no-picture-there", office([{ name: media, bytes: PRINTED }]), { rect }],
+    ["several-there", painting(`${paint(0, 0)} ${paint(0, 0)}`), { rect }],
+    ["inline-picture", painting("q 150 0 0 100 0 0 cm BI /W 1 /H 1 /CS /G /BPC 8 ID 0 EI Q"), { rect }],
+    ["encrypted", new Uint8Array(encrypted), { rect }],
+    ["pictures-unlisted", painting(`${paint(0, 0)} /Missing Do`), { rect }],
+    ["pictures-unlisted", office([{ name: media, bytes: PRINTED, damaged: true }]), { part }],
+    ["holds-no-pictures", PRINTED, { rect }],
+    ["holds-no-pictures", PRINTED, { part }],
+    ["holds-no-pictures", Buffer.from("a text file"), { rect }],
+  ] as const)
+    assert.deepEqual(await readNamed(engineOf([]), bytes, picture), refused("picture-not-taken", { why }), why);
+});
+
+test("a store that fails while a picture is looked for in an office file is told as the store's failure", async () => {
+  const bytes = office([{ name: "word/media/image1.bmp", bytes: new Uint8Array(100_000) }]);
+  const bucket = bucketOf(bytes, { failAfter: 2 });
+  const answer = await readNamed(engineOf([]), bytes, { part: sha256(PRINTED) }, bucket);
+  assert.ok(!answer.ok && answer.code === "reading-failed" && answer.stage === "capture", JSON.stringify(answer));
 });

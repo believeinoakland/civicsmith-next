@@ -1,8 +1,15 @@
-// One page of a capture as pixels: a PDF's page cut from the file by ranges, or a picture file read whole. Nothing of
+// One page of a capture as pixels: a PDF's page cut from the file by ranges, or a picture's file read whole. Nothing of
 // the file is kept once the pixels are made, so the engine's memory never stands beside the capture's.
 
 import { openPdf, type PageFacts, pageFacts, pageSource } from "@civicsmith/found-formats-pdf";
-import { decodePng, type ImagePixels, type PixelsRefusal, pagePixels, picturePixels } from "@civicsmith/found-images";
+import {
+  decodePng,
+  type ImagePixels,
+  type PicturePixels,
+  type PixelsRefusal,
+  pagePixels,
+  picturePixels,
+} from "@civicsmith/found-images";
 import { type BoundRow, boundOf, readBounds, statement } from "@civicsmith/found-runtime-limits";
 import type { Answerer, PageImage, PageKind, PageRefusal } from "../contract.ts";
 import type { Capture } from "./capture.ts";
@@ -40,7 +47,8 @@ function tooLarge(size: number, { standard: bound, key }: BoundRow): Bare<PageRe
   return size <= bound ? null : { ok: false, code: "capture-too-large", size, bound, key };
 }
 
-const notRenderable = (r: PixelsRefusal): Bare<PageRefusal> => ({
+/** The refusal `found/images` gave, as the contract tells it. */
+export const notRenderable = (r: PixelsRefusal): Bare<PageRefusal> => ({
   ok: false,
   code: "page-not-renderable",
   why: r.code,
@@ -53,8 +61,13 @@ const notRenderable = (r: PixelsRefusal): Bare<PageRefusal> => ({
 });
 
 /** The facts of the PDF page at `page`, from a PDF of that page alone cut out of the capture, or, where the file's own
- *  tables do not lead to it, from the whole file. */
-async function factsOf(capture: Capture, page: number): Promise<PageFacts | Bare<PageRefusal>> {
+ *  tables do not lead to it, from the whole file. A document whose tables say that it is encrypted is refused with
+ *  `encrypted`, where given, and not read whole for nothing. */
+export async function factsOf(
+  capture: Capture,
+  page: number,
+  encrypted?: Bare<PageRefusal>,
+): Promise<PageFacts | Bare<PageRefusal>> {
   const cut = await pageSource(capture, page);
   if (cut.ok) {
     const doc = await openPdf(cut.bytes);
@@ -62,6 +75,7 @@ async function factsOf(capture: Capture, page: number): Promise<PageFacts | Bare
     if (facts !== null) return { ...facts, page };
   } else {
     if (capture.failure !== null) throw capture.failure;
+    if (cut.why === "encrypted" && encrypted !== undefined) return encrypted;
     if (cut.why === "not-a-pdf") return { ok: false, code: "neither-pdf-nor-picture" };
   }
   const over = tooLarge(capture.size, readBounds.pdf.worker_bytes);
@@ -104,21 +118,37 @@ async function framed(
   return { ok: true, image, frame: { rgba, width, height } };
 }
 
-async function renderPicture(capture: Capture, page: number, turn: number): Promise<Rendered> {
-  if (page !== 0) return { ok: false, code: "no-such-page", pages: 1 };
-  const over = tooLarge(capture.size, readBounds.image.cover_bytes);
-  if (over !== null) return over;
+/** A picture's file, read again each time it is asked for, so that nobody holds it; or why it can't be given. */
+export type PictureFile = () => Promise<Uint8Array | Bare<PageRefusal>>;
+
+/** The capture itself, a picture file of one page, page 0. */
+const wholePicture =
+  (capture: Capture, page: number): PictureFile =>
+  async () => {
+    if (page !== 0) return { ok: false, code: "no-such-page", pages: 1 };
+    return tooLarge(capture.size, readBounds.image.cover_bytes) ?? capture.readRange(0, capture.size);
+  };
+
+/** The file made ready for the engine. It is let go here, before anything is made of the pixels. */
+async function preparedPixels(
+  file: PictureFile,
+  maxEdge: number,
+  turn: number,
+): Promise<PicturePixels | Bare<PageRefusal>> {
+  const bytes = await file();
+  if (!(bytes instanceof Uint8Array)) return bytes;
+  const pixels = await picturePixels(bytes, 0, { maxEdge, grey: true, prepare: true, ...(turn === 0 ? {} : { turn }) });
+  return pixels.ok ? pixels : notRenderable(pixels);
+}
+
+/** The picture of `file` as pixels, turned clockwise by `turn`. */
+export async function renderPicture(file: PictureFile, turn: number): Promise<Rendered> {
   // Preparation enlarges small print and turns a tilted page level on a larger canvas, so a picture no larger than its
   // edge allows can still make a frame that is too large: it is then made again smaller, until the frame fits.
   // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
   for (let maxEdge = PICTURE_EDGE; ; ) {
-    const pixels = await picturePixels(await capture.readRange(0, capture.size), 0, {
-      maxEdge,
-      grey: true,
-      prepare: true,
-      ...(turn === 0 ? {} : { turn }),
-    });
-    if (!pixels.ok) return notRenderable(pixels);
+    const pixels = await preparedPixels(file, maxEdge, turn);
+    if (!pixels.ok) return pixels;
     const { width, height, source, reducedBy, prepared } = pixels;
     const size = frameBytes(width, height);
     if (size <= FRAME_BYTES)
@@ -151,4 +181,4 @@ async function renderPdfPage(capture: Capture, page: number, turn: number): Prom
 
 /** The page at `page` of the capture as pixels, turned clockwise by `turn` beyond its own rotation. */
 export const renderPage = (capture: Capture, page: number, turn: number): Promise<Rendered> =>
-  kindOf(capture) === "picture" ? renderPicture(capture, page, turn) : renderPdfPage(capture, page, turn);
+  kindOf(capture) === "picture" ? renderPicture(wholePicture(capture, page), turn) : renderPdfPage(capture, page, turn);
