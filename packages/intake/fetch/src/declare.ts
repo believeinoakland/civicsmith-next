@@ -186,6 +186,13 @@ export const mendSourceSignIns: typeof C.mendSourceSignIns = authoredOp({
   parse: parser({ from: text, to: text }),
 });
 
+// Any value enters, as it does where the fetch is begun, so that both refuse one that is no address by the same code.
+export const judgeOwnBrowserAddress: typeof C.judgeOwnBrowserAddress = lookOp({
+  name: "judge_own_browser_address",
+  classes: SESSION,
+  parse: parser<Args<typeof C.judgeOwnBrowserAddress>>({ address: () => true }),
+});
+
 export const beginOwnBrowserFetch: typeof C.beginOwnBrowserFetch = authoredOp({
   name: "begin_own_browser_fetch",
   classes: SESSION,
@@ -194,12 +201,6 @@ export const beginOwnBrowserFetch: typeof C.beginOwnBrowserFetch = authoredOp({
     address: () => true,
     costsShown: list(oneOf(OWN_BROWSER_COSTS)),
   }),
-});
-
-export const judgeOwnBrowserAddress: typeof C.judgeOwnBrowserAddress = lookOp({
-  name: "judge_own_browser_address",
-  classes: SESSION,
-  parse: parser({ address: () => true }),
 });
 
 export const archiveSaving: typeof C.archiveSaving = lookOp({
