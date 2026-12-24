@@ -3,7 +3,8 @@
 
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { heldAndVisible, type RecordHold, readPassage } from "@civicsmith/kernel-record";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible, type RecordHold } from "@civicsmith/kernel-record";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { CitationRefused, DocumentNotInUse, HeldPassage, PassageUnknown } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";

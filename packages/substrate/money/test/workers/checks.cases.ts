@@ -1,6 +1,7 @@
 // A contract's money as `substrate/contracts` reads it, a debt instrument's schedule, and the amount checks.
 import assert from "node:assert/strict";
-import { chooseGoverning, declareProgression, placeInStage, setStatus } from "@civicsmith/substrate-time";
+import { declareProgression, placeInStage } from "@civicsmith/substrate-calendar";
+import { chooseGoverning, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   actInSet,

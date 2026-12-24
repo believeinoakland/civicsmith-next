@@ -40,6 +40,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
       "path": "../../kernel/record"
     },
     {
@@ -56,6 +59,9 @@
     },
     {
       "path": "../money"
+    },
+    {
+      "path": "../norm-binding"
     },
     {
       "path": "../norms"

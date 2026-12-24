@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import type { HiddenReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { type OutsideReader, standsOutside } from "@civicsmith/kernel-record";
+import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { dutiesOutside } from "@civicsmith/substrate-obligations";
 import { eventsOutside } from "@civicsmith/substrate-time";
