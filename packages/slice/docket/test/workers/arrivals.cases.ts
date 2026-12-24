@@ -2,7 +2,7 @@
 // giver's does to the same sent again.
 import assert from "node:assert/strict";
 import { localDay } from "@civicsmith/found-civil-time";
-import { arrivalsOf, expungeDocument } from "@civicsmith/intake-capture";
+import { arrivalsOf, expungeDocument, openToTeam } from "@civicsmith/intake-capture";
 import {
   answerAsSource,
   inboxItem,
@@ -106,8 +106,8 @@ const expunges = async (w: World, document: string) => {
 };
 
 /** What became of a response as it is filed from a document: what is kept of how it came, or why it was refused. */
-const filedBy = async (w: World, of: string, document: string, came: CameNamed | null, over: object) => {
-  const done = await w.ask("ann", fileToDocket, asked(of, document, came, over));
+const filedBy = async (w: World, of: string, document: string, came: CameNamed | null, over: object, who = "ann") => {
+  const done = await w.ask(who, fileToDocket, asked(of, document, came, over));
   return done.ok ? { filing: done.value.filing, kept: cameOf(w, done.value.filing) } : { kept: done.code };
 };
 /** A letter that arrived in one way: the document it is, and the arrival as `Came` has it, `null` for nobody's. */
@@ -309,6 +309,59 @@ const RESTS: Record<
   not_told: async () => ["not_told"],
 };
 
+/** An archive, a document whose bytes it held, and who asks. */
+type Standing = { readonly document: string; readonly archive: string; readonly who?: string };
+/** A limited archive that a member says no one gave. */
+const limitedArchive = async (w: World, text: string) => {
+  const { document } = await bring(w, await zipped(bytesOf(text)), { name: "letter.txt.gz", limitedTo: [TIPS] });
+  await w.settle();
+  await gives(w, document, "no_one");
+  w.clock.advance(MINUTE);
+  return document;
+};
+/** The same archive under another name, which somebody sends. */
+const sentToo = async (w: World, text: string) => {
+  const { document: archive } = await bring(w, await renamed(text), { name: "letter.txt.gz" });
+  await w.settle();
+  await gives(w, archive, "someone_new");
+  w.clock.advance(MINUTE);
+  return { archive, document: await fileOf(w, archive) };
+};
+/** A letter that came by itself, and the team's limited copy of a limited archive that held it, which brought it untold. */
+const untoldCopy = async (w: World, text: string) => {
+  const archive = await limitedArchive(w, text);
+  const document = await brings(w, text);
+  const copy = await redacted(w, archive as never, await renamed(text), "home_address", "as_original");
+  return { archive, document, copy };
+};
+/** For each row of `stood`, archives that are so to a document. */
+const STOOD: Record<keyof typeof ARRIVAL_TABLE.stood, (w: World, text: string) => Promise<readonly Standing[]>> = {
+  followed: async (w, text) => {
+    const archive = await limitedArchive(w, text);
+    const { document } = await sentToo(w, text);
+    await redacted(w, archive as never, await renamed(text));
+    return [{ document, archive }];
+  },
+  past_unseen: async (w, text) => {
+    const { archive, document } = await untoldCopy(w, text);
+    await w.done("ann", openToTeam, { documents: [archive], reason: "It may be seen." } as never);
+    return [{ document, archive, who: "dee" }];
+  },
+  perhaps: async (w, text) => {
+    const archive = await limitedArchive(w, text);
+    const sent = await sentToo(w, text);
+    assert.equal(await redacted(w, archive as never, await renamed(text)), sent.archive);
+    await expunges(w, sent.archive);
+    const untold = await untoldCopy(w, `${text}, untold`);
+    await expunges(w, untold.copy);
+    return [{ document: sent.document, archive }, untold];
+  },
+  apart: async (w, text) => {
+    const archive = await limitedArchive(w, text);
+    return [{ document: (await sentToo(w, text)).document, archive }];
+  },
+};
+
 /** For each row of `sender`, an arrival of a document of these words for which it is so, and what makes it so once
  *  something is filed by it. */
 const SENDERS: Record<
@@ -481,6 +534,22 @@ export const Cases = casesObject({
         for (const came of await RESTS[row](w, copy, original, text)) {
           const { kept } = await filedBy(w, of, copy, came, from("The sender"));
           assert.equal(kept === "copy_not_fitting", !ARRIVAL_TABLE.rests[row], `${row}: ${JSON.stringify(kept)}`);
+        }
+      }
+
+      for (const row of Object.keys(STOOD) as (keyof typeof STOOD)[]) {
+        const counts = ARRIVAL_TABLE.stood[row] !== "never";
+        for (const { document, archive, who = "ann" } of await STOOD[row](w, `Our letter, ${row}`)) {
+          const { name, came } = newestOf(w, archive);
+          const { arrivals: told } = await w.done(who, arrivalsToName, { document });
+          assert.equal(
+            told.some((one) => one.of === archive),
+            counts,
+            row,
+          );
+          const { kept: keeps } = await filedBy(w, of, document, name, from("The sender"), who);
+          if (counts) assert.deepEqual(keeps, came, row);
+          else assert.equal(keeps, "arrival_unknown", row);
         }
       }
 
