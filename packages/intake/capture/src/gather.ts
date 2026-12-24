@@ -225,7 +225,8 @@ class Work {
         gone = true;
         return;
       }
-      const { keep } = settleFetch(plan, outcome);
+      // Of bytes that are held already the plan has nothing to keep.
+      const keep = settleFetch(plan, outcome).keep || outcome.outcome === "reused";
       const { kind } = step.reference;
       const before =
         part.unprotected && !partRows(state, document).some((one) => one.unprotected && one.capture !== null);
