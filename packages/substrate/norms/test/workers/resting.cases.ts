@@ -1,12 +1,11 @@
-// What of the norms rests on a document that is about to be limited to some projects, as seen from outside them.
+// Limiting a document afterward: which norms rest on it outside the projects it is to be limited to.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { normsResting, recordAdoption, recordForce, withdrawFact } from "../../contract.ts";
+import { normsResting, recordForce, recordKnownThrough, withdrawFact } from "../../contract.ts";
 import {
   attestedEvent,
   captured,
-  entity,
   norm,
   on,
   PROJECT_A,
@@ -20,67 +19,67 @@ import {
   wrote,
 } from "./support.ts";
 
-/** What rests on a document about to be limited to Ann's project. */
-const resting = (w: World, document: string) =>
-  normsResting(w.norms)([document as Id<string>], [PROJECT_A], [PROJECT_A])?.toSorted();
+/** What the core says rests on the document from outside Ann's project, in the order of the ids. */
+function resting(w: World, doc: string): readonly string[] | null {
+  const told = normsResting(w.norms)([doc as Id<string>], [PROJECT_A], [PROJECT_A]);
+  return told === null ? null : [...new Set<string>(told)].sort();
+}
 
 export const Cases = casesObject({
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  // canon:j3f7kz — A norm is team-wide, and public law is shared by every project
-  "a norm rests on the document its text or its day is in, and not one kept to the project itself": async (s) => {
+  "a norm seen outside the projects rests on a document its text, a bound or its detail names": async (s) => {
     const w = await world(s);
-    const [doc, dates] = [captured(w), captured(w)];
-    const held = await norm(w, { period: { start: on("2025-01-01", whole(dates)), end: UNSTATED } }, doc);
-    await norm(w, { citation: "P.E.B.L. § 13" });
-    assert.deepEqual(
-      [doc, dates, captured(w)].map((one) => resting(w, one)),
-      [[held.id], [held.id], []],
-    );
-    const secret = captured(w, { restrictedTo: [PROJECT_A] });
-    const open = captured(w);
-    const kept = { kind: "policy", citation: "HSO 4/21", restrictedTo: [PROJECT_A] };
-    await norm(w, kept, open);
-    assert.deepEqual(resting(w, open), [], "a policy nobody outside sees");
-    const told = await released(w, [whole(secret), whole(open)], { citation: "HSO 5/21" });
-    assert.deepEqual(resting(w, open), [told.id], "and one released since");
+    const doc = captured(w);
+    const enacted = await attestedEvent(w, doc);
+    const byText = await norm(w, {}, doc);
+    const byBound = await norm(w, { period: { start: UNSTATED, end: on("2030-01-01", page(doc, 0)) } });
+    const byEvent = await norm(w, { period: { start: { stated: true, event: enacted.id }, end: UNSTATED } });
+    const byDetail = await norm(w, { kind: "policy", citation: "HSO 4/21", detail: { lone: page(doc, 1) } });
+    const byItsEvent = await norm(w, { kind: "policy", citation: "HSO 4/22", detail: { when: enacted.id } });
+    await norm(w);
+    assert.deepEqual(resting(w, doc), [byText, byBound, byEvent, byDetail, byItsEvent].map((one) => one.id).sort());
   },
 
-  "a norm rests on the document of what stands recorded of it, or of an event that names, until that is withdrawn":
-    async (s) => {
-      const w = await world(s);
-      const [doc, adopting] = [captured(w), captured(w)];
-      const law = await norm(w, {}, doc);
-      await portion(w, law, "1");
-      const code = await norm(w, { kind: "standard", citation: "MHS 101", detail: {} });
-      const vote = await attestedEvent(w, adopting, "2025-02-01", "vote");
-      const adopted = await wrote(w, recordAdoption, {
-        norm: code.id,
-        body: await entity(w),
-        act: { event: vote.id },
-        cites: whole(adopting),
-        from: { event: vote.id },
-        detail: null,
-        reason: "Adopted at the February meeting.",
-      });
-      assert.deepEqual(resting(w, adopting), [code.id]);
-      await wrote(w, withdrawFact, { fact: adopted.id, reason: "Read the wrong minutes." });
-      assert.deepEqual(resting(w, adopting), []);
-      const force = {
-        norm: law.id,
-        path: "1",
-        force: "requires",
-        cites: page(doc, 0),
-        detail: null,
-        reason: "It says shall.",
-      };
-      await wrote(w, recordForce, force);
-      assert.deepEqual(resting(w, doc), [law.id], "told once, however often it names it");
-    },
-
-  "a policy's detail rests on the document of each part of it that names one": async (s) => {
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a norm rests on a document by a fact recorded of it, by its row or its detail, until the fact is withdrawn": async (
+    s,
+  ) => {
     const w = await world(s);
-    const [doc, part] = [captured(w), captured(w)];
-    const policy = await norm(w, { kind: "policy", citation: "HSO 6/21", detail: { cites: [whole(part)] } }, doc);
-    assert.deepEqual([resting(w, doc), resting(w, part)], [[policy.id], [policy.id]]);
+    const doc = captured(w);
+    const text = captured(w);
+    const reason = "The clerk's page says so.";
+    const known = await norm(w, {}, text);
+    const through = await wrote(w, recordKnownThrough, {
+      norm: known.id,
+      through: "2026-12-01",
+      source: whole(doc),
+      reason,
+    });
+    const policy = await norm(w, { kind: "policy", citation: "HSO 4/21" }, text);
+    await portion(w, policy, "3");
+    const force = await wrote(w, recordForce, {
+      norm: policy.id,
+      path: "3",
+      force: "requires",
+      cites: whole(text),
+      detail: { list: [page(doc, 1)] },
+      reason,
+    });
+    assert.deepEqual(resting(w, doc), [known.id, policy.id].sort());
+    await wrote(w, withdrawFact, { fact: through.id, reason: "Read wrongly." });
+    assert.deepEqual(resting(w, doc), [policy.id]);
+    await wrote(w, withdrawFact, { fact: force.id, reason: "Read wrongly." });
+    assert.deepEqual(resting(w, doc), []);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+  "a policy kept to the projects leaves nothing behind, and one released to the team does": async (s) => {
+    const w = await world(s);
+    const doc = captured(w);
+    await norm(w, { kind: "policy", citation: "HSO 4/20", restrictedTo: [PROJECT_A] }, doc);
+    assert.deepEqual(resting(w, doc), []);
+    const open = await released(w, whole(doc));
+    assert.deepEqual(resting(w, doc), [open.id]);
   },
 });

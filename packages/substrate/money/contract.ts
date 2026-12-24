@@ -561,7 +561,7 @@ export type TextMalformed = "text_malformed";
  *  Words that name an organization by its address are taken, as are those of a party whose entity, fund or account is
  *  held and is neither a person nor a source. A street is told only by the words of the active profiles' language:
  *  where they name none, no street is looked for. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** The figure is not one `found/calc` reads, or carries no currency; the detail carries its fault. */
 export type FigureMalformed = "figure_malformed";
@@ -819,7 +819,9 @@ export const factOf: (
  *  here rests on documents that are about to be limited to some projects, by no edge of the record. A fact goes with the
  *  document its source is in, so what counts is what is left behind: each trail or attribution a member put such a fact in or
  *  left it out of; each standing fact from elsewhere that adjusts such a fact, or
- *  concerns an event that goes with the documents; and what cites such a fact outside those projects. It answers `null`
+ *  concerns an event that goes with the documents; what cites such a fact outside those projects; and what governs for
+ *  the whole team by a passage of the documents: a fund's type, told by the fund; a check's parameter, by its contract,
+ *  or by the check where it is for every contract; and a detector's current version, by the detector. It answers `null`
  *  where one of these rests on a fact from a table whose binding names no document. The context, which sees the whole
  *  record, only asks what document each table was read from. The composition root gives the reader to `intake/capture`'s
  *  `registerRestingReader`, and names this package among `CaptureStart.resting`. */
