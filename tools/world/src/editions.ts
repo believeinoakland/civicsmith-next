@@ -62,12 +62,14 @@ export function carried(w: World, its: string | Uint8Array): Sha256Hex {
 }
 
 /** A paper the case rests on: a document of the record with its bytes, as `bring` answers one; the paragraph the finding
- *  cites, the first 0; and the words quoted from it. */
+ *  cites, the first 0; the words quoted from it; and how its text was made, as `slice/content`'s `cite` says it, where
+ *  the passage is to be compared with a newer copy. */
 export type Paper = {
   readonly document: Id<string>;
   readonly bytes: Uint8Array;
   readonly para?: number;
   readonly quoted?: string;
+  readonly chain?: string | null;
 };
 /** What a case is about: its project, its one question, and the papers its finding rests on; and whom it names: the office
  *  the finding is against, and persons, by default none. */
@@ -90,15 +92,15 @@ const own = (text: string): Sentence => ({ text, cites: [], as: "own_reason" });
 const quotedFrom = (paper: Paper | undefined): string =>
   paper?.quoted ?? new TextDecoder().decode(paper?.bytes).split("\n\n")[paper?.para ?? 0]?.trim() ?? "";
 function leg(paper: Paper): CaseLeg {
-  const { document, bytes, para = 0 } = paper;
+  const { document, bytes, para = 0, chain = null } = paper;
   const extent = value(readExtentAt(para));
   const capture = sha256(bytes);
-  const address = contentAddress(capture, extent, null, sha256);
+  const address = contentAddress(capture, extent, chain, sha256);
   const target = value(readLegTarget({ kind: "content", document, address }));
   return {
     target,
     version: { capture },
-    passages: [{ capture, extent, chain: null, quoted: quotedFrom(paper), address }],
+    passages: [{ capture, extent, chain, quoted: quotedFrom(paper), address }],
     role: "supports",
     ground: null,
     facts: {

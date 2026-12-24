@@ -136,13 +136,11 @@ export const DELETED_DONE = table("deleted_done", ["placing"], (t) => [
 
 // ---- what members are told ----
 
-/** Which conflicts were heard of since an edition was signed, and when first; never their sides. */
+/** When each conflict was first heard of; never its sides, nor which finding it touches, which is asked at each reading. */
 export const CONFLICT = table(
   "conflict",
-  ["finding", "candidate"],
-  (t) => [
-    sql`CREATE TABLE ${t} (finding TEXT NOT NULL, candidate TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (finding, candidate))`,
-  ],
+  ["candidate"],
+  (t) => [sql`CREATE TABLE ${t} (candidate TEXT PRIMARY KEY, at TEXT NOT NULL)`],
   { exportClass: "never" },
 );
 /** That the owners were told of a cited passage (`passage` is its address) and a newer copy; never how it stands there. */

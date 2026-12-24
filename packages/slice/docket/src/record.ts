@@ -50,9 +50,11 @@ export function newestStanding(state: State, of: CaseHeld): Edition | null {
   return isWithheldWhole(state, { case: of.case, edition }) ? null : of.newest;
 }
 
+/** The zone the team is in. */
+export const zoneOf = (state: State): string => governingZone(state.given.jurisdiction().view.profiles, null) ?? "UTC";
 /** The local day of an instant where the team is. */
 export function dayOf(state: State, instant: Instant): EntryDay {
-  const zone = governingZone(state.given.jurisdiction().view.profiles, null) ?? "UTC";
+  const zone = zoneOf(state);
   const day = localDay(instantAt(Date.parse(instant), "second"), zone);
   if (typeof day !== "string") throw new TypeError(`docket: no local day in ${zone} (${day.refused})`);
   return day;
@@ -95,6 +97,20 @@ export function standingGiven(state: State, of: Id<"CASE">): readonly C.Standing
 export function referred(state: State, of: Id<"CASE">, entry: number): Readonly<Record<string, unknown>> {
   const [row] = state.rows(sql`SELECT refers FROM ${PLACED} WHERE case_id = ${of} AND entry = ${entry}`);
   return JSON.parse(maybe(row?.refers) ?? "{}");
+}
+/** Whether the docket still has to quote an edition: it has one before it, is neither deleted nor withheld whole, and no
+ *  entry that stands quotes it. */
+export function editionOwed(state: State, of: CaseHeld, newer: number): boolean {
+  const place = of.editions.findIndex(({ edition }) => edition === newer);
+  const found = of.editions[place];
+  if (found === undefined || place === 0 || found.standing.deletedBy !== null) return false;
+  if (isWithheldWhole(state, { case: of.case, edition: newer })) return false;
+  return !state
+    .rows(sql`SELECT entry, answers FROM ${PLACED} WHERE case_id = ${of.case} AND place = 'new_edition'`)
+    .some(
+      ({ entry, answers }) =>
+        JSON.parse(String(answers)).newer === newer && entryAt(state, of.case, Number(entry))?.takenBack === null,
+    );
 }
 
 // ---- whom an edition names ----

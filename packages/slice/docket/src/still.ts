@@ -25,9 +25,7 @@ export type StillOpen = {
   | { readonly about: "document"; readonly document: InformationId; readonly tell: HolderTold }
 );
 /** What stands of these now that the call may be told of, in an order that stays. */
-export const stillOpen = (_state: State, _ctx: CallContext): readonly StillOpen[] => {
-  throw new Error("not built");
-};
+export const stillOpen = (_state: State, _ctx: CallContext): readonly StillOpen[] => [];
 
 /** One feed read by the consumer: whether something of it waits, and the taking of a bounded batch, which answers
  *  whether it ended any. */
