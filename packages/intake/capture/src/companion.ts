@@ -8,8 +8,6 @@ import {
   type LinkRecord,
   nextFetch,
   pageBounds,
-  planJson,
-  readPlan,
   settleFetch,
 } from "@civicsmith/found-html-capture";
 import { readPublicAddress } from "@civicsmith/intake-fetch";
@@ -21,20 +19,11 @@ import { normOf } from "./address.ts";
 import { begin, dropPage, finish, markDue, servedAs, takeBack } from "./derive.ts";
 import { fileRow, giveUp, intended, letGo, putWhole, readBytes } from "./keep.ts";
 import { NOWHERE } from "./pages.ts";
+import { keepPlan, planHeld } from "./plan.ts";
 import { insert, remove, rowOf, runIn } from "./rows.ts";
 import { arrivalRows, docRow, inUse, partInUse, seenDoc } from "./sight.ts";
 import { State } from "./state.ts";
-import {
-  COMPANION,
-  type CompanionRow,
-  type DocRow,
-  LINK,
-  PAGE_OVER,
-  PART,
-  type PartRow,
-  PLAN,
-  SWEEP,
-} from "./tables.ts";
+import { COMPANION, type CompanionRow, type DocRow, LINK, PAGE_OVER, PART, type PartRow, SWEEP } from "./tables.ts";
 import { accept, digestOf, refuse } from "./values.ts";
 
 /** Both runtimes have these, and the language's own types name neither. */
@@ -55,7 +44,7 @@ export function withheld(
   const { document } = row;
   const [over] = state.rows(
     sql`SELECT 1 AS held FROM ${PAGE_OVER} WHERE document = ${document}
-        UNION ALL SELECT 1 AS held FROM ${SWEEP} WHERE document = ${document} AND what = 'links' AND over = 1`,
+        UNION ALL SELECT 1 AS held FROM ${SWEEP} WHERE document = ${document} AND what = 'links' AND given_up = 1`,
   );
   if (over !== undefined) return "page_over_bound";
   return companionRow(state, document) === null ? "not_derived_yet" : null;
@@ -68,8 +57,6 @@ const companionRow = (state: State, document: C.InformationId): CompanionRow | n
 // ---- the making ----
 
 const fence = (url: string): boolean => readPublicAddress(url).ok;
-/** The most a plan may take in a row. A larger one is made again whenever it is needed. */
-const PLAN_MOST = 1_500_000;
 /** The most kept of an address as it is written: a whole picture may stand in one, and the page itself has it still. */
 const WRITTEN_MOST = 100_000;
 
@@ -118,7 +105,9 @@ export async function makePage(state: State, ctx: CallContext, row: DocRow): Pro
     const companion = { document, of_capture: primarySha, digest, made: made.generated as Instant, open: begun.open };
     insert(tx, COMPANION, companion, "replace");
     intended(tx, [digest], "derived");
-    if (begun.anew) keepPlan(tx, state, row, begun.plan);
+    // One read against no address names none of the parts as they are held, and is no plan of theirs.
+    const kept = begun.anew && servedAs(state, row).addressed !== null && planHeld(state, document) === null;
+    if (kept) keepPlan(tx, state, document, begun.plan, false);
     writeLinks(tx, state, row, made.links);
     markDue(tx, state, document, ["edges", "verdicts"]);
     written = true;
@@ -128,7 +117,7 @@ export async function makePage(state: State, ctx: CallContext, row: DocRow): Pro
 }
 /** Nothing here decodes the page, or its bytes are lost: no trying again would read it. */
 function unreadable(tx: Transaction, document: C.InformationId): void {
-  runIn(tx, sql`UPDATE ${SWEEP} SET due = NULL, over = 1 WHERE document = ${document} AND what = 'links'`);
+  runIn(tx, sql`UPDATE ${SWEEP} SET due = NULL, given_up = 1 WHERE document = ${document} AND what = 'links'`);
 }
 
 async function textOf(state: State, row: DocRow): Promise<string | null | "away"> {
@@ -146,12 +135,8 @@ type Begun =
  *  page and settled by what is known of each part, with nothing asked of any source. */
 async function planOf(state: State, row: DocRow, html: string): Promise<Begun | "away"> {
   const { document } = row;
-  const [held] = state.rows(sql`SELECT * FROM ${PLAN} WHERE document = ${document}`);
-  if (held !== undefined) {
-    const { plan, open } = rowOf(PLAN, held);
-    const read = readPlan(plan);
-    if (read.ok) return { ok: true, plan: read.plan, open, anew: false };
-  }
+  const held = planHeld(state, document);
+  if (held !== null) return { ok: true, ...held, anew: false };
   const begun = beginCapture({ html, base: baseOf(state, row) }, { platformCeiling: null });
   if (!begun.ok) {
     if ("size" in begun) return begun;
@@ -200,12 +185,6 @@ function baseOf(state: State, row: DocRow): string {
   const served = transport !== null && transport.through.route === "publisher" ? transport.servedFrom : address;
   return served ?? NOWHERE;
 }
-function keepPlan(tx: Transaction, state: State, { document }: DocRow, plan: CapturePlan): void {
-  const kept = planJson(plan);
-  if (JSON.stringify(kept).length <= PLAN_MOST) insert(tx, PLAN, { document, plan: kept, open: false }, "replace");
-  else if (state.rows(sql`SELECT 1 AS held FROM ${PLAN} WHERE document = ${document}`).length > 0)
-    remove(tx, PLAN, { document });
-}
 
 const hostOf = (norm: string): string => norm.replace(/^[a-z]+:\/\/([^/?#]*).*$/s, "$1");
 const PARTITION = { anchor: "inside", intra: "alongside", deferred: "deferred", refused: "refused" } as const;
@@ -246,6 +225,8 @@ export function cutPage(tx: Transaction, state: State, document: C.InformationId
 
 const NAMED = /about:capture#([0-9a-f]{64})/g;
 const UNAVAILABLE = "about:capture#unavailable";
+/** Each place that shows nothing, and not the label at the start, which says what that looks like. */
+const SHOWS_NOTHING = /(?<!unavailable=)about:capture#unavailable/g;
 // canon:ydwpgt — The render companion is derived, labeled and separately hashed, with its scripts removed
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export const companionOf: typeof C.companionOf = async (capturing, ctx, asked) => {
@@ -283,6 +264,6 @@ export const companionOf: typeof C.companionOf = async (capturing, ctx, asked) =
     digest: sha256(utf8(html)),
     html,
     made: made.made,
-    unavailable: html.split(UNAVAILABLE).length - 1,
+    unavailable: html.match(SHOWS_NOTHING)?.length ?? 0,
   });
 };

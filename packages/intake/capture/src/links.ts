@@ -249,10 +249,10 @@ export function tellLinking(tx: Transaction, state: State, norms: readonly strin
     for (const what of ["edges", "verdicts"] as const satisfies readonly SweepWhat[])
       runIn(
         tx,
-        sql`INSERT INTO ${SWEEP} (document, what, since, due, tries, over)
-            SELECT DISTINCT document, ${what}, ${now}, ${now}, 0, 0 FROM ${LINK} WHERE address_norm = ${norm}
-            ON CONFLICT (document, what) DO UPDATE SET due = COALESCE(due, excluded.due), tries = 0, over = 0
-            WHERE over = 1`,
+        sql`INSERT INTO ${SWEEP} (document, what, due, tries, given_up)
+            SELECT DISTINCT document, ${what}, ${now}, 0, 0 FROM ${LINK} WHERE address_norm = ${norm}
+            ON CONFLICT (document, what) DO UPDATE SET due = COALESCE(due, excluded.due), tries = 0, given_up = 0
+            WHERE given_up = 1`,
       );
 }
 

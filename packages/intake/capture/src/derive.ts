@@ -79,9 +79,9 @@ function mark(tx: Transaction, state: State, document: C.InformationId, what: Sw
   const now = state.instant();
   runIn(
     tx,
-    sql`INSERT INTO ${SWEEP} (document, what, since, due, tries, over) VALUES (${document}, ${what}, ${now}, ${now}, 0, 0)
-        ON CONFLICT (document, what) DO UPDATE SET due = COALESCE(due, excluded.due), tries = 0, over = 0
-        WHERE over = 0 OR what <> 'links'`,
+    sql`INSERT INTO ${SWEEP} (document, what, due, tries, given_up) VALUES (${document}, ${what}, ${now}, 0, 0)
+        ON CONFLICT (document, what) DO UPDATE SET due = COALESCE(due, excluded.due), tries = 0, given_up = 0
+        WHERE given_up = 0 OR what <> 'links'`,
   );
 }
 
@@ -162,9 +162,9 @@ function notice(state: State): void {
       const now = state.instant();
       runIn(
         tx,
-        sql`INSERT INTO ${SWEEP} (document, what, since, due, tries, over)
-            SELECT document, 'digests', ${now}, ${now}, 0, 0 FROM ${DOCUMENT} WHERE page = 1
-            ON CONFLICT (document, what) DO UPDATE SET tries = 0, over = 0`,
+        sql`INSERT INTO ${SWEEP} (document, what, due, tries, given_up)
+            SELECT document, 'digests', ${now}, 0, 0 FROM ${DOCUMENT} WHERE page = 1
+            ON CONFLICT (document, what) DO UPDATE SET tries = 0, given_up = 0`,
       );
       keep(tx, METHODS_KEPT, METHODS);
     }
@@ -212,7 +212,7 @@ export function begin(state: State, document: C.InformationId, what: SweepWhat):
     if (found === undefined) return accept(null);
     const row = rowOf(SWEEP, found);
     if (row.tries >= TRIES) {
-      update(tx, SWEEP, { document, what }, { due: null, over: true });
+      update(tx, SWEEP, { document, what }, { due: null, given_up: true });
       return accept(null);
     }
     const tries = row.tries + 1;
