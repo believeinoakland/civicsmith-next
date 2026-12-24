@@ -10,7 +10,6 @@ export const PROGRAMS_HOST = "provider-programs";
 export const PATHS = {
   version: "/version",
   open: "/sign-in/open",
-  openKey: "/sign-in/open-key",
   finish: "/sign-in/finish",
   ask: "/ask",
   standing: "/standing",
@@ -25,8 +24,6 @@ export type Path = (typeof PATHS)[keyof typeof PATHS];
 export const HOST = {
   health: "/health",
   open: "/open",
-  /** Readies the program to be given a key, in place of a sign-in. */
-  openKey: "/open-key",
   finish: "/finish",
   ask: "/ask",
   /** Ends the answer under way, if any, once what the program renewed is with the keyholder. */
@@ -59,11 +56,6 @@ export interface HostHealth {
 export type HostOpened =
   | { readonly ok: true; readonly page: string; readonly codeToType: string | null }
   | { readonly ok: false; readonly code: "no-sign-in-page" };
-
-/** The host is ready to have a key brought. */
-export interface HostKeyOpened {
-  readonly ok: true;
-}
 
 export type HostFinished =
   | { readonly ok: true }
@@ -130,7 +122,6 @@ export const read = {
     }
     return ok === false && code === "no-sign-in-page" ? { ok, code } : null;
   },
-  keyOpened: (v: unknown): HostKeyOpened | null => (isFields(v) && v.ok === true ? { ok: true } : null),
   finished(v: unknown): HostFinished | null {
     if (!isFields(v)) return null;
     const { ok, code } = v;

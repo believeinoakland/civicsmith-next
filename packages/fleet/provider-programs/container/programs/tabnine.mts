@@ -11,7 +11,6 @@ export const adapter: Adapter = {
   keeps: [CREDENTIALS],
   files: { ".tabnine/agent/settings.json": SETTINGS },
   env: { NO_BROWSER: "true" },
-  keyName: "TABNINE_TOKEN",
   signIn: (run) => byPasting(run, { argv: ["tabnine"] }, () => run.settled(CREDENTIALS)),
   answer: (run, ask) =>
     byWhole(

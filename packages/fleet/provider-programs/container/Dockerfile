@@ -6,28 +6,23 @@
 #   docker build --platform linux/amd64 -f container/Dockerfile --target image .
 #   docker build --platform linux/amd64 -f container/Dockerfile --target supplied --build-arg PROGRAM=muse \
 #     --build-context program=<a folder with the provider's own file, under the command's name> .
-# A program whose package asks for a later Node than 22 is given it by `--build-arg NODE=node24`: DeepSeek Harness and
-# Kimi Code are. Its lockfile says so (`engines`); on the other it states no version, and its container is not used.
 # Bases are pinned by digest (each its linux/amd64 manifest) and packages by the hashes in `locks/`. A package's install
 # scripts are not run.
-ARG NODE=node22
-FROM node:22-bookworm-slim@sha256:3f85f6ebae3420802287ac84c5d8f12390b5b594d1348c23940151ea59a2e3e6 AS node22
-FROM node:24-bookworm-slim@sha256:1e2a191da7ef812346099744c3eabe9206ad21fdde53e9c2f5d2eaa76aeb60e0 AS node24
+FROM node:22-bookworm-slim@sha256:3f85f6ebae3420802287ac84c5d8f12390b5b594d1348c23940151ea59a2e3e6 AS node
 
 # Debian's `curl` with the libraries it needs. It carries a sign-in's files to the keyholder and back, so that nothing
 # here opens them.
 FROM buildpack-deps:bookworm-curl@sha256:b1d39bf198981718c83dfda02769a2c6797a98179373bf66f1483602551ae201 AS curl
 RUN mkdir /carried && cp --parents -L /usr/bin/curl $(ldd /usr/bin/curl | grep -o '/lib/[^ ]*/lib[^ ]*' | sed 's#^/lib/#/usr/lib/#') /carried
 
-FROM ${NODE} AS host
+FROM node AS host
 COPY --from=curl /carried/usr /usr
 # The user programs run as, who owns nothing else here; and a command that takes a page to open and opens none, since
-# some programs fail without one. It writes the page's address in the program's working folder, for one that states it
-# nowhere else.
+# some programs fail without one.
 RUN useradd --uid 10001 --no-create-home --shell /usr/sbin/nologin program \
  && install -d -m 0711 /home/program \
  && install -d /opt/program/bin \
- && printf '#!/bin/sh\nprintf "%%s\\n" "$1" > "$HOME/work/opened"\nexit 0\n' > /usr/local/bin/xdg-open && chmod 0755 /usr/local/bin/xdg-open
+ && printf '#!/bin/sh\nexit 0\n' > /usr/local/bin/xdg-open && chmod 0755 /usr/local/bin/xdg-open
 WORKDIR /app
 COPY src/programs.ts src/wire.ts src/
 COPY container/*.mts container/

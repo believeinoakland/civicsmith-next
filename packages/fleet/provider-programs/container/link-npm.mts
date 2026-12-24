@@ -1,5 +1,5 @@
 // Run once while an image is built: puts the installed package's commands in the folder programs run from. The commands
-// of five packages are the provider's own file, which their install scripts, not run here, would put in place.
+// of three packages are the provider's own file, which their install scripts, not run here, would put in place.
 
 import { createReadStream, createWriteStream, existsSync, readdirSync, symlinkSync } from "node:fs";
 import { chmod } from "node:fs/promises";
@@ -14,9 +14,6 @@ const grok = `${app}/node_modules/@xai-official/grok-linux-x64/bin/grok.br`;
 const files = {
   claude: `${app}/node_modules/@anthropic-ai/claude-code-linux-x64/claude`,
   amp: `${app}/node_modules/@ampcode/cli-linux-x64/amp`,
-  // Of its two builds the one that asks nothing of the machine's processor.
-  opencode: `${app}/node_modules/@opencode/cli-linux-x64-baseline/bin/opencode`,
-  droid: `${app}/node_modules/@factory/cli-linux-x64/bin/droid`,
 };
 
 if (existsSync(grok)) {

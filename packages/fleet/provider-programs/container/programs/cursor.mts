@@ -15,8 +15,6 @@ export const adapter: Adapter = {
   files: { ".cursor/cli-config.json": SETTINGS },
   env: { NO_OPEN_BROWSER: "1" },
 
-  keyName: "CURSOR_API_KEY",
-
   signIn: (run) =>
     byCommand(run, { argv: ["cursor-agent", "login"] }, (text) => {
       const page = pageIn(text);

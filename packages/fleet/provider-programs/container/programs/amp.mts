@@ -12,8 +12,6 @@ export const adapter: Adapter = {
   keeps: [".local/share/amp/secrets.json"],
   files: { ".config/amp/settings.json": SETTINGS },
 
-  keyName: "AMP_API_KEY",
-
   signIn: (run) => byPasting(run, { argv: ["amp", "login"] }, null),
 
   async *answer(run, ask) {

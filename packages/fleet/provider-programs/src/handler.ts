@@ -8,7 +8,7 @@ import { isFields, PATHS, parsed, SIGN_IN } from "./wire.ts";
 
 /** What a request comes to in the object of one sign-in. */
 export type HoldRequest =
-  | { readonly act: "open" | "open-key"; readonly signIn: SignInId; readonly program: string; readonly member: string }
+  | { readonly act: "open"; readonly signIn: SignInId; readonly program: string; readonly member: string }
   | { readonly act: "forget"; readonly member: string }
   | ({ readonly member: string; readonly holder: string } & (
       | { readonly act: "finish" }
@@ -47,16 +47,13 @@ function askOf(v: unknown): Ask | null {
   return isText(model, modelBytes) && MODEL.test(model) ? { instructions, prompt, model } : null;
 }
 
-type Asked = HoldRequest | { readonly act: "open" | "open-key"; readonly program: string; readonly member: string };
+type Asked = HoldRequest | { readonly act: "open"; readonly program: string; readonly member: string };
 
 /** The request as it was made, or null when it is not in the contract's shape. */
 function requestOf(path: string, v: Readonly<Record<string, unknown>>): Asked | null {
   const { member } = v;
   if (!isText(member, nameChars)) return null;
-  if (path === PATHS.open || path === PATHS.openKey) {
-    const act = path === PATHS.open ? "open" : "open-key";
-    return isText(v.program, nameChars) ? { act, program: v.program, member } : null;
-  }
+  if (path === PATHS.open) return isText(v.program, nameChars) ? { act: "open", program: v.program, member } : null;
   if (path === PATHS.forget) return { act: "forget", member };
   const { holder } = v;
   if (!isText(holder, nameChars)) return null;
@@ -102,11 +99,11 @@ export async function answerPrograms(deps: ProgramsDoorDeps, request: Request): 
   const asked = isFields(body) ? requestOf(pathname, body) : null;
   if (asked === null || !isFields(body)) return json({ ok: false, code: "request-malformed" });
   const { reach } = deps;
-  if ("program" in asked) {
+  if (asked.act === "open") {
     if (reach === null) return json({ ok: false, code: "keyholder-missing" });
     const signIn = base64url(deps.random(16)) as SignInId;
-    const { act, program, member } = asked;
-    const opened: unknown = await (await reach(signIn, sent({ act, signIn, program, member }))).json();
+    const { program, member } = asked;
+    const opened: unknown = await (await reach(signIn, sent({ act: "open", signIn, program, member }))).json();
     return json(isFields(opened) && opened.ok === true ? { ...opened, signIn } : (opened as object));
   }
   const { signIn } = body;
@@ -133,14 +130,12 @@ export function programRun({ programs, ...deps }: ProgramRunDeps): ProgramRun {
 
 /** What the object of a sign-in answers a request with. */
 export async function answerOf(
-  hold: Pick<Hold, "open" | "openKey" | "finish" | "ask" | "standing" | "update" | "signOut" | "forget">,
+  hold: Pick<Hold, "open" | "finish" | "ask" | "standing" | "update" | "signOut" | "forget">,
   asked: HoldRequest,
 ): Promise<Response> {
   switch (asked.act) {
     case "open":
       return json(await hold.open(asked.signIn, asked.program, asked.member));
-    case "open-key":
-      return json(await hold.openKey(asked.signIn, asked.program, asked.member));
     case "finish":
       return json(await hold.finish(asked));
     case "ask": {
