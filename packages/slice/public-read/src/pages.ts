@@ -73,7 +73,9 @@ export const PUBLIC_FORMAT: PublicFormat = "civicsmith-public/1";
 export const PUBLIC_PAGE_MOST = 100;
 export const PUBLIC_PAGE_BYTES = 8_388_608;
 export const PUBLIC_PAGE_DEPTH = 32;
-export const PUBLIC_CASE_LIMITS = Object.freeze({ bytes: 33_554_432, depth: 36 } as const);
+/** The depth is that of an edition shown in part, since all else on the page nests less: 3 for the page, the edition and
+ *  its document, 32 for the facts, as `CASE_LIMITS` bounds them, and 2 for a `Withholding` in the deepest of them. */
+export const PUBLIC_CASE_LIMITS = Object.freeze({ bytes: 33_554_432, depth: 37 } as const);
 
 // canon:ezdzd5 — Everything public is the team's; its name heads every public page
 const headOf = (kernel: Kernel, target: PageTarget): PageHead => ({

@@ -25,7 +25,7 @@ export const TEXT_OF_USE = use(
   { document },
 );
 export const UNREAD_OF_USE = paging(
-  "Lists everything of a document that was not read, with why. A document with anything listed was read in part.",
+  "Lists everything of a document that was not read, with why, and what else its reader says of its text. A part whose textLost is false costs no words; a document with anything else listed was read in part.",
 );
 export const PICTURES_OF_USE = paging(
   "Lists the pictures that stand beside a document's text, and whether an engine has read the words in each.",

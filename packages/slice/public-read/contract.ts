@@ -755,11 +755,11 @@ export const PUBLIC_PAGE_BYTES: 8388608 = PUBLIC_PAGE_BYTESImpl;
 export const PUBLIC_PAGE_DEPTH: 32 = PUBLIC_PAGE_DEPTHImpl;
 
 /** The same two bounds of a case's page, which holds an edition's whole text and every signature of it: 32 MiB, and as
- *  deep as a case document may nest beneath where the page has it. A page given here is always within the second. It is
- *  given whole where it is past the first, as one of a case of many thousands of documents can be: another copy then
+ *  deep as a case document may nest beneath where the page has it, with an order's `Withholding` in the place of a value
+ *  at its deepest. A page given here is always within the second. It is given whole where it is past the first, as one of a case of many thousands of documents can be: another copy then
  *  refuses it as too large, and that case is brought to it as files. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
-export const PUBLIC_CASE_LIMITS: { readonly bytes: 33554432; readonly depth: 36 } = PUBLIC_CASE_LIMITSImpl;
+export const PUBLIC_CASE_LIMITS: { readonly bytes: 33554432; readonly depth: 37 } = PUBLIC_CASE_LIMITSImpl;
 
 /** The team's own page: who it is, as far as it chose to say, and its signing keys. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names

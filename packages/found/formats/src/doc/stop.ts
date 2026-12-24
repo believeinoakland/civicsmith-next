@@ -2,6 +2,7 @@
 // place that answers it. Nothing here leaves the reader as an exception.
 
 import type { DocumentRefusal, PartRefused } from "../../contract.ts";
+import { MAIN_STREAM } from "./names.ts";
 
 /** A refusal on its way to the reader's answer. */
 class Stopped extends Error {
@@ -26,6 +27,14 @@ export async function answered<T>(read: () => Promise<T>): Promise<T | DocumentR
     throw e;
   }
 }
+
+/** A file its writer locked with a password. */
+export const locked: PartRefused = Object.freeze({
+  ok: false,
+  code: "part-unreadable",
+  part: MAIN_STREAM,
+  detail: "member-encrypted",
+});
 
 /** A part whose bytes are not what its format allows. */
 export const malformed = (part: string): PartRefused => ({ ok: false, code: "part-malformed", part, detail: null });

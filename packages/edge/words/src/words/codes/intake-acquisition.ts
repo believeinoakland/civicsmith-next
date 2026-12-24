@@ -1,6 +1,8 @@
 // The words of `intake/acquisition`'s codes.
 
 import type * as Acquisition from "@civicsmith/intake-acquisition";
+import type * as Interpretation from "@civicsmith/intake-interpretation";
+import type * as Text from "@civicsmith/intake-text";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -10,36 +12,36 @@ type Met = Codes<
   | At<Acquisition.Progress, "of">
   | Acquisition.TextRepair
   | At<Acquisition.Again, "what">
-  | At<Acquisition.DocumentProfile, "kind.why">
-  | Acquisition.NoChain
-  | At<Acquisition.UnreadItem, "of">
-  | At<Acquisition.UnreadItem, "why">
-  | At<Acquisition.UnreadItem, "code">
-  | At<Acquisition.PictureShown, "words.are">
-  | Acquisition.NoOcrWorker
-  | Acquisition.PictureNotReadable
-  | At<Acquisition.PictureTry, "gave.gave">
-  | At<Acquisition.ReadingPast, "complete">
-  | At<Acquisition.UnitShown, "says">
-  | Acquisition.ReadKind
-  | At<Acquisition.BesideItem, "partition">
-  | At<Acquisition.BesideItem, "item">
-  | At<Acquisition.BesideItem, "change">
-  | Acquisition.ContentUnread
-  | Acquisition.InterpretKind
-  | At<Acquisition.InterpretStands, "stands">
-  | At<Acquisition.InterpretStands, "why">
-  | At<Acquisition.InterpretedFor, "how">
-  | At<Acquisition.ReadingContent, "of">
-  | At<Acquisition.PartsToInterpret, "of">
+  | At<Text.DocumentProfile, "kind.why">
+  | Text.NoChain
+  | At<Text.UnreadItem, "of">
+  | At<Text.UnreadItem, "why">
+  | At<Text.UnreadItem, "code">
+  | At<Text.PictureShown, "words.are">
+  | Text.NoOcrWorker
+  | Text.PictureNotReadable
+  | At<Text.PictureTry, "gave.gave">
+  | At<Text.ReadingPast, "complete">
+  | At<Text.UnitShown, "says">
+  | Text.ReadKind
+  | At<Text.BesideItem, "partition">
+  | At<Text.BesideItem, "item">
+  | At<Text.BesideItem, "change">
+  | Interpretation.ContentUnread
+  | Interpretation.InterpretKind
+  | At<Interpretation.InterpretStands, "stands">
+  | At<Interpretation.InterpretStands, "why">
+  | At<Interpretation.InterpretedFor, "how">
+  | At<Interpretation.ReadingContent, "of">
+  | At<Interpretation.PartsToInterpret, "of">
   | At<Acquisition.RereadWhat, "again">
   | At<Acquisition.RereadWhat, "pictures">
   | Acquisition.NothingUnread
   | Acquisition.PicturesMalformed
   | Acquisition.PictureIsPage
-  | Acquisition.NameGrade
-  | At<Acquisition.StatedReading, "holds.of">
-  | At<Acquisition.Stands<{ readonly text: true }>, "on">
+  | Interpretation.NameGrade
+  | At<Interpretation.StatedReading, "holds.of">
+  | At<Interpretation.Stands<{ readonly text: true }>, "on">
   | At<Acquisition.Calibration, "figures">
   | Acquisition.Drift
 >;
@@ -70,6 +72,9 @@ const ELSEWHERE = {
     "list-numbers-unread",
     "symbols-unread",
     "hidden-words-kept",
+    "hidden-words-untold",
+    "styles-untold",
+    "deleted-words-untold",
     "tag-over-limit",
     "markup-unterminated",
     "furniture-kept",
@@ -182,7 +187,7 @@ export const acquisition = vocabulary<Met, Record<never, never>, typeof ELSEWHER
 );
 
 export const acquisitionBesideItemOf = vocabulary<
-  Codes<At<Acquisition.BesideItem, "of">>,
+  Codes<At<Text.BesideItem, "of">>,
   Record<never, never>,
   { acquisition: readonly ["table"] }
 >()(
@@ -197,7 +202,7 @@ export const acquisitionBesideItemOf = vocabulary<
 );
 
 export const acquisitionReadingTakenTaken = vocabulary<
-  Codes<At<Acquisition.ReadingTaken, "taken">>,
+  Codes<At<Interpretation.ReadingTaken, "taken">>,
   Record<never, never>,
   { acquisition: readonly ["parts"] }
 >()(

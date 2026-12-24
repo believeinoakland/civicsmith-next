@@ -94,6 +94,7 @@ export const named = (place: C.Unit["place"]): string => (place.kind === "doc-pa
 
 export const unread = (code: C.UnreadCode, more: Partial<C.Unread> = {}): C.Unread => ({
   code,
+  textLost: true,
   part: "content.xml",
   at: null,
   detail: null,

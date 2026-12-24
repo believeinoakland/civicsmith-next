@@ -33,7 +33,7 @@ function openedOf(sections: readonly (readonly Element[])[], reads: number[] = [
   return {
     ok: true,
     title: null,
-    unread: [unread("links-unread", { part: "a.rels" })],
+    unread: [unread("links-unread", false, { part: "a.rels" })],
     sections: sections.map(
       (elements, k): Section => ({
         bytes: 100 * (k + 1),
@@ -42,7 +42,7 @@ function openedOf(sections: readonly (readonly Element[])[], reads: number[] = [
           return {
             ok: true,
             elements,
-            unread: [unread("picture-unread", { part: `part ${k}` })],
+            unread: [unread("picture-unread", true, { part: `part ${k}` })],
             ...(k === 0 ? { paragraphs: elements.length } : {}),
           };
         },
@@ -141,7 +141,13 @@ test("a section given by stretches is one text, numbered through, each stretch's
       const k = Number(stretch ?? 0);
       const said = (stretches[k] ?? []).map((text, n) => body(10 * k + n, text));
       const next = k + 1 < stretches.length ? { next: k + 1 } : {};
-      return { ok: true, elements: said, unread: [unread("symbols-unread", { count: k })], paragraphs: 1, ...next };
+      return {
+        ok: true,
+        elements: said,
+        unread: [unread("symbols-unread", false, { count: k })],
+        paragraphs: 1,
+        ...next,
+      };
     },
   };
   const of = () => ({ ...openedOf([[body(100, "first")], [body(200, "last")]]) });
@@ -453,7 +459,7 @@ test("a part is read in the encoding it declares, and says what of it could not 
   const damaged = cat("<t>", [0xff, 0xfe, 0xfd, 0xff], "tail</t>");
   assert.deepEqual(await scanPart(await office([], cat(" ", damaged)), MAIN, gather()), {
     ok: true,
-    unread: [unread("part-partly-decoded", { part: MAIN, count: 4 })],
+    unread: [unread("part-partly-decoded", true, { part: MAIN, count: 4 })],
   });
   // A mark the file itself spells was read as it stands, in either width.
   const spelled = "<t>a \uFFFD b</t>";
@@ -462,7 +468,7 @@ test("a part is read in the encoding it declares, and says what of it could not 
     assert.deepEqual(await scanPart(await office([], content), MAIN, gather()), { ok: true, unread: [] });
   assert.deepEqual(await scanPart(await office([], cat(spelled, [0xff])), MAIN, gather()), {
     ok: true,
-    unread: [unread("part-partly-decoded", { part: MAIN, count: 1 })],
+    unread: [unread("part-partly-decoded", true, { part: MAIN, count: 1 })],
   });
   const refusals: [string, string | Uint8Array, C.PartCode][] = [
     ["an encoding not decoded", '<?xml version="1.0" encoding="x-none"?><t/>', "part-undecodable"],
@@ -477,7 +483,10 @@ test("a part is read in the encoding it declares, and says what of it could not 
   const long = `<t>x</t><a b="${"y".repeat(readBounds.xml.tag.standard)}"/><c `;
   assert.deepEqual(await scanPart(await office([], long), MAIN, gather()), {
     ok: true,
-    unread: [unread("tag-over-limit", { part: MAIN, count: 1 }), unread("markup-unterminated", { part: MAIN })],
+    unread: [
+      unread("tag-over-limit", true, { part: MAIN, count: 1 }),
+      unread("markup-unterminated", true, { part: MAIN }),
+    ],
   });
 });
 
@@ -488,8 +497,8 @@ test("a side part that cannot be read is stated and the document goes on; a lost
   assert.equal(await scanSidePart(file, "word/none.xml", gather(), into), false);
   assert.equal(await scanSidePart(file, MAIN, gather(), into), true);
   assert.deepEqual(into, [
-    unread("part-malformed", { part: "word/bad.xml" }),
-    unread("part-unreadable", { part: "word/none.xml", detail: "part-absent" }),
+    unread("part-malformed", true, { part: "word/bad.xml" }),
+    unread("part-unreadable", true, { part: "word/none.xml", detail: "part-absent" }),
   ]);
   const lost = {
     ...file,
@@ -540,7 +549,7 @@ test("what a reading gathers is held to the office limits, and a part's declared
   });
   const into: C.Unread[] = [];
   assert.equal(await scanSidePart(packed, "word/big.xml", gather(), into), false);
-  assert.deepEqual(into, [unread("part-unreadable", { part: "word/big.xml", detail: "over-limit" })]);
+  assert.deepEqual(into, [unread("part-unreadable", true, { part: "word/big.xml", detail: "over-limit" })]);
   const words = new Gathered();
   words.text(chars.standard);
   assert.equal(words.refusal, null);
@@ -764,18 +773,18 @@ test("a file's properties are as it writes them, absent ones null, unreadable on
   assert.deepEqual(await readIn([names]), {
     ok: true,
     properties: null,
-    unread: unread("properties-unread", { part: elsewhere, detail: "part-absent" }),
+    unread: unread("properties-unread", false, { part: elsewhere, detail: "part-absent" }),
   });
   assert.deepEqual(await readIn([{ name: "_rels/.rels", data: "<notRels/>" }]), {
     ok: true,
     properties: null,
-    unread: unread("properties-unread", { part: "_rels/.rels", detail: "rels-unparseable" }),
+    unread: unread("properties-unread", false, { part: "_rels/.rels", detail: "rels-unparseable" }),
   });
   const bad = await readIn([{ name: "docProps/core.xml", data: "<other/>" }]);
   assert.deepEqual(bad, {
     ok: true,
     properties: null,
-    unread: unread("properties-unread", { part: "docProps/core.xml" }),
+    unread: unread("properties-unread", false, { part: "docProps/core.xml" }),
   });
   assert.equal(titleOf("  Agenda\n for   May "), "Agenda for May");
   assert.equal(titleOf(" \u200b "), null);

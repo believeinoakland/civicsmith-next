@@ -1,6 +1,7 @@
 // The words of `slice/case-drafts`'s codes.
 
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
+import type * as ReviewCopies from "@civicsmith/slice-review-copies";
 import { type At, type Codes, type Elsewhere, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -9,17 +10,17 @@ type Met = Codes<
   | CaseDrafts.DraftStatedAs
   | At<CaseDrafts.DraftStands, "as">
   | At<CaseDrafts.LastChange, "what">
-  | At<CaseDrafts.ReviewCopy, "is">
-  | At<CaseDrafts.ReviewCopy, "edition">
-  | At<CaseDrafts.ReviewCopy, "unshown">
-  | CaseDrafts.MissingCheck
-  | At<CaseDrafts.Drawn, "why">
-  | CaseDrafts.Leaves
-  | At<CaseDrafts.ReviewCopyFile, "leftOut">
-  | CaseDrafts.ReviewCopyFormat
-  | At<CaseDrafts.GrantEnded, "how">
-  | At<CaseDrafts.CopyForReader, "leftOut">
-  | CaseDrafts.MayBePublished
+  | At<ReviewCopies.ReviewCopy, "is">
+  | At<ReviewCopies.ReviewCopy, "edition">
+  | At<ReviewCopies.ReviewCopy, "unshown">
+  | ReviewCopies.MissingCheck
+  | At<ReviewCopies.Drawn, "why">
+  | ReviewCopies.Leaves
+  | At<ReviewCopies.ReviewCopyFile, "leftOut">
+  | ReviewCopies.ReviewCopyFormat
+  | At<ReviewCopies.GrantEnded, "how">
+  | At<ReviewCopies.CopyForReader, "leftOut">
+  | ReviewCopies.MayBePublished
   | At<CaseDrafts.Drafting, "is">
   | CaseDrafts.AccountFraming
   | At<CaseDrafts.DraftingAsked, "is">
@@ -168,12 +169,12 @@ export const caseDrafts = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
   ELSEWHERE,
 );
 
-export const caseDraftsReadingSentIs = vocabulary<Codes<At<CaseDrafts.ReadingSent, "is">>>()({
+export const caseDraftsReadingSentIs = vocabulary<Codes<At<ReviewCopies.ReadingSent, "is">>>()({
   comment: "A comment",
   acknowledgment: "Word that they read what the draft leaves out",
 });
 
-export const caseDraftsExpungedPlaceAt = vocabulary<Codes<At<CaseDrafts.ExpungedPlace, "at">>>()({
+export const caseDraftsExpungedPlaceAt = vocabulary<Codes<At<ReviewCopies.ExpungedPlace, "at">>>()({
   part: "A part of the draft",
   comment: "A comment",
   recipient: "Who it was sent to",
@@ -183,7 +184,7 @@ export const caseDraftsExpungedPlaceAt = vocabulary<Codes<At<CaseDrafts.Expunged
 });
 
 export const caseDraftsEvidencePart = vocabulary<
-  Codes<CaseDrafts.EvidencePart>,
+  Codes<ReviewCopies.EvidencePart>,
   Record<never, never>,
   { "case-drafts": readonly ["timeline", "lens"] }
 >()(
@@ -208,7 +209,7 @@ export const caseDraftsEvidencePart = vocabulary<
   { "case-drafts": ["timeline", "lens"] },
 );
 
-export const caseDraftsMissingShownJudged = vocabulary<Codes<At<CaseDrafts.MissingShown, "judged">>>()({
+export const caseDraftsMissingShownJudged = vocabulary<Codes<At<ReviewCopies.MissingShown, "judged">>>()({
   whole: "All of it was checked.",
   undetermined: "Not all of it could be checked.",
 });

@@ -16,9 +16,11 @@ const PLAIN = new Set([
   "title-undecodable",
 ]);
 
-/** One kept note as the contract states it, or null for one it does not know. */
-function toNote(s: string): Note | null {
-  if (PLAIN.has(s)) return { code: s } as Note;
+type Bare<N = Note> = N extends Note ? Omit<N, "textLost"> : never;
+
+/** One kept note as the contract states it, but for `textLost`, or null for one it does not know. */
+function toNote(s: string): Bare | null {
+  if (PLAIN.has(s)) return { code: s } as Bare;
   const [code, a, b, c] = s.split(":");
   if (code === "pages-missing") return { code, missing: Number(a), declared: Number(b) };
   if (code === "flate-trailing-bytes") return { code, bytes: Number(a) };
@@ -27,12 +29,12 @@ function toNote(s: string): Note | null {
   return null;
 }
 
-/** The kept notes, each once, in the order first said. */
-export function toNotes(notes: readonly string[]): Note[] {
+/** The kept notes, each once, in the order first said; `losing` are those that say text may be missing. */
+export function toNotes(notes: readonly string[], losing: ReadonlySet<string>): Note[] {
   const out: Note[] = [];
   for (const s of new Set(notes)) {
     const n = toNote(s);
-    if (n) out.push(n);
+    if (n) out.push({ ...n, textLost: losing.has(s) } as Note);
   }
   return out;
 }

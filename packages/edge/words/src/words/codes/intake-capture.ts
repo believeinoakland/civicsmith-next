@@ -1,11 +1,14 @@
 // The words of `intake/capture`'s codes.
 
 import type * as Capture from "@civicsmith/intake-capture";
+import type * as Gathering from "@civicsmith/intake-gathering";
+import type * as Review from "@civicsmith/intake-review";
+import type * as Withholding from "@civicsmith/intake-withholding";
 import { type At, type Codes, type Elsewhere, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | Capture.PageAs
+  | Gathering.PageAs
   | Capture.Classification
   | Capture.Criticality
   | At<Capture.Captured, "outcome">
@@ -16,30 +19,30 @@ type Met = Codes<
   | Capture.AddressCutBack
   | At<Capture.AlreadyHeld, "outcome">
   | At<Capture.AlreadyHeld, "confirmed">
-  | At<Capture.GoingOn, "outcome">
-  | At<Capture.GoingOn, "doing">
-  | At<Capture.NotCaptured, "outcome">
-  | At<Capture.NotCaptured, "why">
-  | Capture.BrowserStopped
-  | Capture.FormatNotTaken
-  | Capture.RequestState
-  | Capture.NotLimited
-  | Capture.CannotHold
+  | At<Gathering.GoingOn, "outcome">
+  | At<Gathering.GoingOn, "doing">
+  | At<Gathering.NotCaptured, "outcome">
+  | At<Gathering.NotCaptured, "why">
+  | Gathering.BrowserStopped
+  | Gathering.FormatNotTaken
+  | Gathering.RequestState
+  | Withholding.NotLimited
+  | Withholding.CannotHold
   | Capture.InformationState
   | At<Capture.SourceStatus, "status">
   | Capture.RemovalClass
-  | At<Capture.Redaction, "made">
-  | At<Capture.AddressVersion, "by">
-  | At<Capture.EntryState, "what">
-  | At<Capture.ArchiveWaits, "why">
-  | Capture.LinkVerdict
-  | Capture.GradeTooLow
-  | Capture.NeverInABatch
-  | Capture.AttestationsUnverified
-  | Capture.ReleaseCaution
-  | Capture.ShownElsewhere
-  | At<Capture.MayOpen, "ask">
-  | At<Capture.AsideAct, "act">
+  | At<Withholding.Redaction, "made">
+  | At<Review.AddressVersion, "by">
+  | At<Gathering.EntryState, "what">
+  | At<Gathering.ArchiveWaits, "why">
+  | Review.LinkVerdict
+  | Review.GradeTooLow
+  | Review.NeverInABatch
+  | Review.AttestationsUnverified
+  | Review.ReleaseCaution
+  | Withholding.ShownElsewhere
+  | At<Withholding.MayOpen, "ask">
+  | At<Review.AsideAct, "act">
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -163,30 +166,30 @@ export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
   ELSEWHERE,
 );
 
-export const captureAskedByBy = vocabulary<Codes<At<Capture.AskedBy, "by">>>()({
+export const captureAskedByBy = vocabulary<Codes<At<Gathering.AskedBy, "by">>>()({
   member: "A member",
   run: "The assistant, during a task",
   act: "A request, a watch or a regular search",
 });
 
-export const captureArrivalSignedInAs = vocabulary<Codes<At<Capture.Arrival, "signedInAs">>>()({
+export const captureArrivalSignedInAs = vocabulary<Codes<At<Gathering.Arrival, "signedInAs">>>()({
   member: "With a member's own account",
   team: "With the team's account",
 });
 
-export const captureFurnitureBasis = vocabulary<Codes<At<Capture.Furniture, "basis">>>()({
+export const captureFurnitureBasis = vocabulary<Codes<At<Review.Furniture, "basis">>>()({
   pages: "because it stands on many pages alike",
   place: "by where it stands",
   member: "because a member said so",
 });
 
-export const captureArrivalCame = vocabulary<Codes<At<Capture.Arrival, "came">>>()({
+export const captureArrivalCame = vocabulary<Codes<At<Gathering.Arrival, "came">>>()({
   in_person: "Handed over or picked up in person",
   own_browser: "Captured in a member's own browser",
   given: "Given by a person",
 });
 
-export const captureOpeningTells = vocabulary<Codes<Capture.OpeningTells>>()({
+export const captureOpeningTells = vocabulary<Codes<Withholding.OpeningTells>>()({
   name: "the name of the file",
   note: "the words its sender wrote with it",
   container: "the archive it came in",
@@ -200,7 +203,7 @@ export const captureOpeningTells = vocabulary<Codes<Capture.OpeningTells>>()({
   files: "the files inside it",
 });
 
-export const captureRemovalPlaceAt = vocabulary<Codes<At<Capture.RemovalPlace, "at">>>()({
+export const captureRemovalPlaceAt = vocabulary<Codes<At<Withholding.RemovalPlace, "at">>>()({
   page: "A page",
   extent: "A passage",
   area: "An area",
@@ -208,7 +211,7 @@ export const captureRemovalPlaceAt = vocabulary<Codes<At<Capture.RemovalPlace, "
 });
 
 export const captureEntryStateEntry = vocabulary<
-  Codes<At<Capture.EntryState, "entry">>,
+  Codes<At<Gathering.EntryState, "entry">>,
   Record<never, never>,
   { capture: readonly ["waiting"] }
 >()(
@@ -221,7 +224,7 @@ export const captureEntryStateEntry = vocabulary<
   { capture: ["waiting"] },
 );
 
-export const capturePageLinkPartition = vocabulary<Codes<At<Capture.PageLink, "partition">>>()({
+export const capturePageLinkPartition = vocabulary<Codes<At<Review.PageLink, "partition">>>()({
   refused: "To an address Civicsmith does not go to",
   deferred: "Left for later",
   inside: "On this page",
@@ -229,7 +232,7 @@ export const capturePageLinkPartition = vocabulary<Codes<At<Capture.PageLink, "p
 });
 
 export const capturePagePartKind = vocabulary<
-  Codes<At<Capture.PagePart, "kind">>,
+  Codes<At<Gathering.PagePart, "kind">>,
   Record<never, never>,
   { "html-capture": readonly ["image", "font", "media", "stylesheet", "css-asset", "icon", "script"] }
 >()(
@@ -240,14 +243,14 @@ export const capturePagePartKind = vocabulary<
   { "html-capture": ["image", "font", "media", "stylesheet", "css-asset", "icon", "script"] },
 );
 
-export const captureVerdictBasis = vocabulary<Codes<Capture.VerdictBasis>>()({
+export const captureVerdictBasis = vocabulary<Codes<Review.VerdictBasis>>()({
   archive: "by a web archive",
   timestamp: "by a timestamp",
   watched: "because the address was watched all that time",
   both_sides: "because copies from before and after are the same",
 });
 
-export const captureNotInAbatch = vocabulary<Codes<Capture.NotInABatch>>()({
+export const captureNotInAbatch = vocabulary<Codes<Review.NotInABatch>>()({
   crucial: "It is crucial.",
   contested: "It is contested.",
   contested_unread: "It can't be told whether it is contested.",

@@ -9,6 +9,7 @@ import {
   type UnitKind,
   type UnitsCursor,
   type UnitsPiece,
+  type Unread,
   type UnreadCode,
 } from "@civicsmith/found-formats";
 import type { DocumentFacts, Extent } from "@civicsmith/found-passages";
@@ -77,10 +78,13 @@ const headOf = (format: DocumentHead["format"], head: string | null = null): Doc
   head,
 });
 
+/** What a reader stated unread, and whether text may be missing for it. */
+type Stated = Pick<Unread, "code" | "textLost">;
+
 /** A document of these pieces, 100 bytes each. */
 const documentOf = (
   format: DocumentHead["format"],
-  pieces: readonly { readonly units: readonly Unit[]; readonly unread?: readonly UnreadCode[] }[],
+  pieces: readonly { readonly units: readonly Unit[]; readonly unread?: readonly Stated[] }[],
   { head = headOf(format), holds = structure() as PieceAnswer["structure"], totals = {} } = {},
 ): Readers => ({
   format: () => detected(format),
@@ -95,7 +99,7 @@ const documentOf = (
       next: last ? null : (`${at + 1}` as UnitsCursor),
       through: (at + 1) * 100,
       total: pieces.length * 100,
-      unread: unread.map((code) => ({ code, part: null, at: null, detail: null, count: null })),
+      unread: unread.map((one) => ({ ...one, part: null, at: null, detail: null, count: null })),
       totals: last ? { paragraphs: 4, rows: null, words, setAside: 0, ...totals } : null,
     };
     return { ok: true, head: at === 0 ? head : null, structure: at === 0 ? holds : null, piece };
@@ -255,31 +259,21 @@ test("the digest is of the text a recognizer reads, and moves with it alone", as
   );
 });
 
-test("what a reader stated unread is counted: text for good, a picture owed, a link or a menu not at all", async () => {
-  const counted = async (unread: readonly UnreadCode[]) => {
+test("what a reader stated unread is counted by whether text may be missing for it, whatever its code", async () => {
+  const counted = async (codes: readonly UnreadCode[], textLost: boolean) => {
+    const unread = codes.map((code) => ({ code, textLost }));
     const { finished, pieces } = await drive(told(), documentOf("pptx", [{ units: [para(0, "x")], unread }]));
     assert.deepEqual(
       pieces[0]?.unread.map(({ code }) => code),
-      unread,
+      codes,
     );
     const { skipped, owed } = finished.counters;
     return [skipped, owed, finished.completeness, finished.words.total];
   };
-  assert.deepEqual(await counted(["part-unreadable", "part-not-opened", "cells-undetermined"]), [
-    3,
-    0,
-    "partial",
-    null,
-  ]);
-  for (const code of ["symbols-unread", "list-numbers-unread"] as const)
-    assert.deepEqual(await counted([code]), [1, 0, "partial", null]);
-  assert.deepEqual(await counted(["picture-unread"]), [0, 1, "partial", null]);
-  assert.deepEqual(await counted(["links-unread", "properties-unread", "furniture-kept", "hidden-words-kept"]), [
-    0,
-    0,
-    "whole",
-    1,
-  ]);
+  const either = ["part-malformed", "tag-over-limit", "links-unread"] as const;
+  assert.deepEqual(await counted(either, true), [3, 0, "partial", null]);
+  assert.deepEqual(await counted(either, false), [0, 0, "whole", 1]);
+  assert.deepEqual(await counted(["picture-unread"], true), [0, 1, "partial", null]);
 });
 
 test("a structure that cannot be read does not lose the text, and the paragraphs counted at the end stand", async () => {

@@ -3,8 +3,10 @@
 
 import type { Flavour, ImageTypes, OdfFlavour, OpcFlavour } from "@civicsmith/found-formats-container";
 import type { FormatKey, FormatRow, OtherFormat, UnreadFormat } from "../contract.ts";
-import { opensFormer } from "./doc/former.ts";
 import { MAIN_STREAM } from "./doc/names.ts";
+import { beginsAsDos } from "./doc/older/dos.ts";
+import { beginsAsMacintosh } from "./doc/older/macintosh.ts";
+import { beginsAsWindows } from "./doc/older/windows.ts";
 import { OLE_SIGNATURE } from "./ole/index.ts";
 import {
   carries,
@@ -17,7 +19,7 @@ import {
   opensRtf,
   opensXml,
 } from "./openings.ts";
-import { opensWorkbook } from "./xls/older.ts";
+import { beginsAsOlderExcel } from "./xls/older.ts";
 
 const docx = "word/document.xml";
 const xlsx = "xl/workbook.xml";
@@ -445,27 +447,6 @@ export const SIGNATURES: readonly Signature[] = Object.freeze<Signature[]>([
   ...branded("avif", AVIF_BRANDS),
   { unread: "bmp", at: 0, bytes: ascii("BM"), holds: isBitmap },
   { unread: "ico", at: 0, bytes: [0, 0, 1, 0], holds: isIcon },
-  // Excel's own stream with no compound file around it, which is what Excel wrote before 5. Its first record says what it
-  // is of by four numbers.
-  ...[0x00, 0x02, 0x04, 0x08].map(
-    (of): Signature => ({
-      format: "xls",
-      at: 0,
-      bytes: [0x09, of],
-      holds: opensWorkbook,
-    }),
-  ),
-  // Word's own files with no compound file around them, which is what Word wrote before 6: for DOS, for Windows, for OS/2
-  // and for the Macintosh.
-  ...[
-    [0x31, 0xbe],
-    [0x9b, 0xa5],
-    [0x9c, 0xa5],
-    [0xdb, 0xa5],
-    [0xfe, 0x32],
-    [0xfe, 0x34],
-    [0xfe, 0x37],
-  ].map((bytes): Signature => ({ format: "doc", at: 0, bytes, holds: opensFormer })),
   { unread: "gzip", at: 0, bytes: [0x1f, 0x8b] },
   // `BZh` and a digit, then the mark of its first block, or, in one that holds nothing, of its end.
   {
@@ -489,6 +470,19 @@ export const SIGNATURES: readonly Signature[] = Object.freeze<Signature[]>([
   { unread: "sqlite", at: 0, bytes: ascii("SQLite format 3\0") },
   // A ZIP with no members is its end record alone.
   { format: "zip", at: 0, bytes: [0x50, 0x4b, 0x05, 0x06] },
+  // Word for DOS; Write for Windows begins alike.
+  { format: "doc", at: 0, bytes: [0x31, 0xbe, 0, 0, 0, 0xab], holds: beginsAsDos },
+  // Word for Windows 1 and 2.
+  { format: "doc", at: 0, bytes: [0x9b, 0xa5], holds: beginsAsWindows },
+  { format: "doc", at: 0, bytes: [0xdb, 0xa5], holds: beginsAsWindows },
+  // Word 1, 3, and 4 and 5 for the Macintosh.
+  { format: "doc", at: 0, bytes: [0xfe, 0x32, 0], holds: beginsAsMacintosh },
+  { format: "doc", at: 0, bytes: [0xfe, 0x34, 0], holds: beginsAsMacintosh },
+  { format: "doc", at: 0, bytes: [0xfe, 0x37, 0], holds: beginsAsMacintosh },
+  // Excel 2, 3 and 4, before the compound file.
+  { format: "xls", at: 0, bytes: [0x09, 0, 4, 0], holds: beginsAsOlderExcel },
+  { format: "xls", at: 0, bytes: [0x09, 2, 6, 0], holds: beginsAsOlderExcel },
+  { format: "xls", at: 0, bytes: [0x09, 4, 6, 0], holds: beginsAsOlderExcel },
   // The compound file Office wrote before 2007, which mail messages and encrypted office files are too.
   { unread: "legacy-office", at: 0, bytes: OLE_SIGNATURE, kindDeclared: true },
 ]);
@@ -503,7 +497,8 @@ export const OPENINGS: readonly (Named & { readonly opens: (head: Head) => boole
 ]);
 
 /** The leading bytes a delimited file never begins with: a ZIP's, a PDF's, and each signature above that is sure by its
- * leading bytes alone. */
+ * leading bytes alone. Two letters of a table may be how an old Word file begins, so such a row states what else it
+ * `holds`. */
 export const BINARY_SIGNATURES: readonly (readonly number[])[] = Object.freeze([
   [0x50, 0x4b, 0x03, 0x04],
   ascii("%PDF-"),

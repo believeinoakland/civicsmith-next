@@ -130,6 +130,7 @@ export function beginReading(input: ReadingInput): { readonly ok: true; readonly
     totals: null,
     pageCount: null,
     asked: 0,
+    noted: [],
     lost: null,
     layerMaker: null,
     pages: [],

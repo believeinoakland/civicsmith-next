@@ -5,7 +5,6 @@
 // The three methods are MS-OFFCRYPTO's: XOR obfuscation (2.3.7.2), RC4 (2.3.6) and RC4 CryptoAPI (2.3.5). A cipher's
 // stream runs over the whole workbook stream, headers included, though the headers and a few fields are plain.
 
-import { FIRST_RECORDS } from "./older.ts";
 import { ID, u16, u32 } from "./records.ts";
 
 /** Gives a record's bytes as they were before they were encrypted; `at` is where they stand in the stream. */
@@ -18,7 +17,7 @@ const PASSWORD = "VelvetSweatshop";
 const BLOCK = 1024;
 const INTERFACE_HEADER = 0x00e1;
 // The records that are never encrypted, and the position in a sheet's own that is not.
-const PLAIN: ReadonlySet<number> = new Set([...FIRST_RECORDS, ID.filePass, INTERFACE_HEADER]);
+const PLAIN: ReadonlySet<number> = new Set([ID.bof, ID.filePass, INTERFACE_HEADER]);
 const plainPrefix = (id: number): number => (id === ID.boundSheet ? 4 : 0);
 
 // ---- digests ----

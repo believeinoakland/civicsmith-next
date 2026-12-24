@@ -444,16 +444,34 @@ function besideKept(piece: ReadingPiece, hasPages: boolean): BesideKept | null {
   return { properties, looked: LOOKED.filter((one) => !missing.has(one)) };
 }
 
+/** A piece of a web page without its links, said to be not looked for: which it makes, and where they lead, is
+ *  capture's to tell. */
+function withoutLinks(piece: ReadingPiece): ReadingPiece {
+  const { structure } = piece;
+  if (structure === null || !structure.ok) return piece;
+  const { lists, end } = structure;
+  return {
+    ...piece,
+    structure: {
+      ...structure,
+      lists: { ...lists, links: [] },
+      end: end && { ...end, unestablished: [...end.unestablished, "links"] },
+    },
+  };
+}
+
 /** Lands a piece with the state it leaves, in one transaction. */
 // canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
 function land(
   { state, row }: Session,
   work: Claimed,
   reading: ReadingId,
-  piece: ReadingPiece,
+  given: ReadingPiece,
   after: ReadingState,
   beside: WithPiece,
 ): boolean {
+  const format = given.first?.detection.format ?? readingRow(state, reading)?.profile?.format.format;
+  const piece = format === "html" ? withoutLinks(given) : given;
   const isPages = work.what !== null && work.what.what !== "whole";
   // What a document is, judged from its first piece alone, before the transaction that keeps it.
   const profile = piece.first === null ? null : profileOf(state, row, piece.first, piece.classify);
