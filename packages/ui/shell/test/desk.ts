@@ -7,7 +7,7 @@ import { findWord } from "@civicsmith/edge-words";
 import { ownFacts } from "@civicsmith/kernel-authority";
 import { signIn, signOut } from "@civicsmith/kernel-credentials";
 import { chromium, type Tab } from "./chromium.ts";
-import { described, no, program, type Told, yes } from "./program.ts";
+import { type Asked, described, no, program, type Told, yes } from "./program.ts";
 
 export const here = await program();
 export const browser = await chromium();
@@ -37,7 +37,8 @@ beforeEach(() => {
   here.needs = () => yes([]);
   here.pages.clear();
   here.offered = [described("sign_in", "authored", { rung: null, ground: "own_settings" })];
-  const always: Readonly<Record<string, () => Told>> = {
+  let likes: object = { language: null, pace: "promptly", theme: "device", sounds: false };
+  const always: Readonly<Record<string, (asked: Asked) => Told>> = {
     [NAMES.own]: () => (session.stands ? yes(ANA) : no("class_refused")),
     [NAMES.out]: () => {
       session.stands = false;
@@ -47,7 +48,12 @@ beforeEach(() => {
       session.stands = true;
       return receipt({ member: "ana" });
     },
-    team: () => yes({ name: "Harbor <b>Watch</b>", logo: null }),
+    own_settings: () => yes(likes),
+    set_own_settings: ({ args }) => {
+      likes = { ...likes, ...args };
+      return receipt(likes);
+    },
+    team: () => yes({ name: "Harbor <b>Watch</b>", shortName: "harbor", logo: null }),
     zone: () => yes("America/Los_Angeles"),
     open_items: () => yes(3),
     is_test: () => yes(false),

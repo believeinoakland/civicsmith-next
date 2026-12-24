@@ -1,11 +1,19 @@
 // Signing keys: registering a member's own key or, for the operator, a member's; revoking and approving; the roster of
 // keys and whether a signature under a key would be accepted now; and the keys of projects' owners, without names.
-import type { SshPublicKey } from "@civicsmith/found-signatures";
+import { keyKind, type SshPublicKey } from "@civicsmith/found-signatures";
 import type { ProjectReader } from "@civicsmith/kernel-authority";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { CredentialsRoot, KeyEntry, KeyStatus, KeyUnaccepted, OwnerKeyReader, SigningKey } from "../contract.ts";
+import type {
+  CredentialsRoot,
+  KeyEntry,
+  KeyKindOffered,
+  KeyStatus,
+  KeyUnaccepted,
+  OwnerKeyReader,
+  SigningKey,
+} from "../contract.ts";
 import * as args from "./args.ts";
 import { signingKeyOf } from "./args.ts";
 import { Credentials, exec } from "./credentials.ts";
@@ -13,6 +21,12 @@ import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { KEY_APPROVALS, KEYS } from "./tables.ts";
+
+// canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
+export const SIGNING_KEY_KINDS: readonly KeyKindOffered[] = Object.freeze([
+  Object.freeze({ kind: "personal", canBeCopied: true, advised: false }),
+  Object.freeze({ kind: "device", canBeCopied: false, advised: true }),
+]);
 
 // A signature is accepted only under an approved key whose member is active; where it would not be, the key's own
 // standing is named before its member's.
@@ -30,6 +44,7 @@ function entryOf(cr: Credentials, row: Row): KeyEntry {
           : "member_inactive";
   return {
     key: row.signing_key as SigningKey,
+    kind: keyKind(row.signing_key as SshPublicKey),
     member,
     status,
     registeredBy: row.registered_by as Actor,

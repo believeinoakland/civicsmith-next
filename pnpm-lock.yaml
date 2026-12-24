@@ -1811,6 +1811,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../grammar
+      '@civicsmith/kernel-notice':
+        specifier: workspace:*
+        version: link:../notice
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../ops
@@ -5985,6 +5988,61 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/ui/entry:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../intake/fetch
+      '@civicsmith/intake-file-safety':
+        specifier: workspace:*
+        version: link:../../intake/file-safety
+      '@civicsmith/intake-sources':
+        specifier: workspace:*
+        version: link:../../intake/sources
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-instance':
+        specifier: workspace:*
+        version: link:../../kernel/instance
+      '@civicsmith/slice-ai-accounts':
+        specifier: workspace:*
+        version: link:../../slice/ai-accounts
+      '@civicsmith/slice-public-read':
+        specifier: workspace:*
+        version: link:../../slice/public-read
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../../substrate/organisations
+      '@civicsmith/tool-browser-capture':
+        specifier: workspace:*
+        version: link:../../tool/browser-capture
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/ui/feed:
     dependencies:
       '@civicsmith/kernel-authority':
@@ -6030,6 +6088,9 @@ importers:
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../../slice/public-read
+      '@civicsmith/ui-entry':
+        specifier: workspace:*
+        version: link:../entry
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell
@@ -6061,6 +6122,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/tool-browser-capture':
+        specifier: workspace:*
+        version: link:../../tool/browser-capture
       '@civicsmith/ui-assets':
         specifier: workspace:*
         version: link:../assets
@@ -6071,6 +6135,31 @@ importers:
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/ui/signing:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
+      '@civicsmith/kernel-credentials':
+        specifier: workspace:*
+        version: link:../../kernel/credentials
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-store':
+        specifier: workspace:*
+        version: link:../../kernel/store
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
       typescript:
         specifier: 7.1.2
         version: 7.1.2

@@ -1,6 +1,7 @@
 // The interface in a real Chromium, over a program that answers as the main one does.
 import assert from "node:assert/strict";
 import test from "node:test";
+import { TEAM_MARK } from "@civicsmith/tool-browser-capture";
 import {
   ANA,
   browser,
@@ -46,6 +47,16 @@ test("a working screen has a masthead, a band, a rail and the work, and opens wi
   assert.equal(await tab.run(`${q(".cs-band")}.dataset.band`), "review");
   assert.ok(await tab.run(shows("Shared until Friday", ".cs-band")));
   assert.equal(await tab.run("document.title"), `${word("screen.shell.places")} · Harbor <b>Watch</b>`);
+  await done(tab);
+});
+
+test("the head of the page states the team's name for the browser tool, or its short name where it has no other", async () => {
+  const tab = await opened("/app");
+  const mark = `document.head.querySelector('meta[name="${TEAM_MARK}"]')?.content`;
+  await tab.until(`${mark} === "Harbor <b>Watch</b>"`);
+  here.answers.set("team", () => yes({ name: null, shortName: "harbor", logo: null }));
+  await tab.go(`${here.address}/app`);
+  await tab.until(`${mark} === "harbor"`);
   await done(tab);
 });
 

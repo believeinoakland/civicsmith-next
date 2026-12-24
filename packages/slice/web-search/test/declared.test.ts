@@ -55,46 +55,24 @@ test("the gateway that searches pass is to log and keep nothing of what is sent"
 });
 
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-test("a search is a few keywords, and no question as a member wrote it", () => {
-  const taken = (words: string, ...asked: string[]) => {
-    const outcome = searchWords(words, asked);
+test("a search is of any words as they are written, a question and a phrase among them, and refused only as too long or as no text", () => {
+  const taken = (words: string) => {
+    const outcome = searchWords(words);
     return outcome.ok ? outcome.value : outcome.code;
   };
   assert.equal(taken("  Oakland towing \n services  contract "), "Oakland towing services contract");
-  assert.equal(taken(Array(SEARCH_WORDS.words).fill("w").join(" ")).split(" ").length, SEARCH_WORDS.words);
-  assert.equal(taken("é".repeat(SEARCH_WORDS.characters)).length, SEARCH_WORDS.characters);
   for (const words of [
-    "",
-    "   ",
-    "“”",
     "Who has the contract to tow cars for the City of Oakland?",
-    "“Who was indicted?”",
-    "من يدير المدينة؟",
-    "Who tows cars in Oakland?!",
-    "Who tows cars in Oakland? Thanks",
-    "Who tows cars in Oakland?\u200b",
-    "¿Quién remolca los coches?»",
+    "“Agreement for towing services” Oakland 2024",
     "オークランド市の車を牽引するのは誰ですか。",
-    Array(SEARCH_WORDS.words + 1)
-      .fill("w")
-      .join(" "),
-    "é".repeat(SEARCH_WORDS.characters + 1),
-    `half a pair ${"\ud83d"}`,
-    `a\u0000b`,
+    Array(SEARCH_WORDS.words).fill("w").join(" "),
+    "é".repeat(SEARCH_WORDS.characters),
   ])
-    assert.equal(taken(words), "words_not_keywords", JSON.stringify(words));
-  const question =
-    "Hello. Who has the contract to tow cars for the City of Oakland? I read of the A.B. Towing Co. of Oakland!";
-  for (const words of [
-    "who has the contract to tow cars for the city of Oakland",
-    "contract to tow cars for the city",
-    "I read of the A.B. Towing Co. of Oakland",
-  ])
-    assert.equal(taken(words, "An earlier message", question), "words_not_keywords", words);
-  assert.equal(taken("誰が車を牽引しますか", "誰が車を牽引しますか？"), "words_not_keywords");
-  // What names a thing is no question, though the member wrote it so.
-  for (const words of ["City of Oakland", "A.B. Towing Co. of Oakland", "Oakland tow cars contract holder"])
-    assert.equal(taken(words, question), words);
+    assert.equal(taken(words), words);
+  for (const words of ["é".repeat(SEARCH_WORDS.characters + 1), "w ".repeat(SEARCH_WORDS.words + 1)])
+    assert.equal(taken(words), "words_too_long");
+  for (const words of ["", "   ", "“”", `half a pair ${"\ud83d"}`, "a\u0000b"])
+    assert.equal(taken(words), "arguments_malformed", JSON.stringify(words));
 });
 
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another

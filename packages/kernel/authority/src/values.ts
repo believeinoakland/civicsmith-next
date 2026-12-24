@@ -110,6 +110,17 @@ export function stakeOf(value: unknown): Stake | null {
 export const sightOf = (value: unknown): ProjectSight | null =>
   value === "discoverable" || value === "hidden" ? value : null;
 
+/** Takes a value from outside and returns it as one language's tag in its canonical form, or `null`. The platform judges
+ *  the form, as `found/jurisdictions` has it do, which is not imported for this alone: it brings every profile held. */
+export function languageOf(value: unknown): string | null {
+  if (typeof value !== "string" || value.length > 100) return null;
+  try {
+    return Intl.getCanonicalLocales(value)[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Takes a value from outside and returns it as a whole number of at least 1, or `null`. */
 export const positiveOf = (value: unknown): number | null =>
   typeof value === "number" && Number.isSafeInteger(value) && value >= 1 ? value : null;

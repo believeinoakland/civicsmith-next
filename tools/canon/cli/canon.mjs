@@ -17,7 +17,9 @@ const FOUND_AT_ONCE = 20;
 
 const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] [--json]
   ls [key]                 a group's children (the top branches without a key)
-  show <key>[,<key>...]    an entry with its path, preamble, properties, overlays, links and last change
+  show <key>[,<key>...] [--under] [--full]   entries as a builder needs them, each group's path and preamble once:
+                           ask for many in one call. --under: with every entry beneath them; --full: with their
+                           overlays, links, assets and last change too
   why <key>                its reasons, upward to the principles
   find <words...>          full-text search
   history <key>            the record for a key
@@ -42,8 +44,10 @@ const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] 
                            checkout's, for an unmerged branch)
   uses <package> [<item>]  who uses the package's contract items, or one of them, and where
   merged --base <sha> --head <sha> [--dry-run]   after a merge to main (CI, after sync-cites): notices for
-                           entries it newly cites that changed after its branch left main, and for the
-                           users of contract items it changed
+                           entries it newly cites that changed after its branch left main, and for the packages
+                           that the unit's page says must act on a contract change
+  merged --dry-run         on a branch, once committed: the contract items it changed with the packages that use
+                           each, and the contract notices that its merge would raise as its page now stands
   notices [package] [--take]   a package's open notices with their diffs (--take: take them all);
                            without a package, the packages that have open notices, lowest tier first
   notices --below <package>[,<package>...]   before a unit's code merges: the open notices that stand in its way, on
@@ -94,6 +98,8 @@ function parseArgs(argv) {
     else if (a === "--all") out.all = true;
     else if (a === "--dry-run") out["dry-run"] = true;
     else if (a === "--unclaimed") out.unclaimed = true;
+    else if (a === "--under") out.under = true;
+    else if (a === "--full") out.full = true;
     else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
     else out._.push(a);
   }
@@ -139,13 +145,44 @@ async function call(send, base, token, who, method, path, body) {
 
 const line = (e) => `${e.key}  ${e.kind.padEnd(11)} ${(e.standing || "").padEnd(11)} ${e.title}${e.children ? `  (${e.children})` : ""}`;
 
-function printShow(s) {
-  const out = [`${s.key}  ${s.kind} · ${s.standing}${s.status === "retired" ? " · RETIRED" : ""}   ${s.title}`];
-  if (s.path.length) out.push(`  in: ${s.path.map((x) => x.title).join(" › ")}`);
-  if (s.why) out.push(`  why: ${s.why}`);
+// Entries for whoever builds to them: what they ask, and the groups they stand in, told once a call. The overlays are the
+// same few groups for nearly every entry, so they too are named once.
+function printEntries(all) {
+  const told = new Set(), overlays = new Map();
+  const group = (g, path) => {
+    const first = !told.has(g.key), said = [g.why, g.body?.replace(/\n/g, " ")].filter(Boolean).join(" ");
+    told.add(g.key);
+    return first ? `  in: ${path.map((x) => x.title).join(" › ")} (${g.key})${said ? `: ${said}` : ""}` : `  in: ${g.title}`;
+  };
+  const out = all.map((s) => {
+    for (const o of s.overlays) overlays.set(o.key, o.title);
+    const lines = [head(s)];
+    if (s.preamble) lines.push(group(s.preamble, s.path));
+    if (s.kind === "group") told.add(s.key);
+    lines.push(...substance(s));
+    for (const c of s.children) if (!all.some((e) => e.key === c.key)) lines.push(`    ${line(c)}`);
+    if (s.open_questions) lines.push(`  open questions: ${s.open_questions}`);
+    return lines.join("\n");
+  });
+  if (overlays.size) out.push(`These hold for them too: ${[...overlays].map(([k, t]) => `${k} ${t}`).join("; ")}`);
+  return out.join("\n\n");
+}
+
+const head = (s) => `${s.key}  ${s.kind} · ${s.standing}${s.status === "retired" ? " · RETIRED" : ""}   ${s.title}`;
+
+// `guarded` concerns only whoever changes the canon, so a builder isn't told it.
+function substance(s, all) {
+  const out = s.why ? [`  why: ${s.why}`] : [];
   if (s.body) out.push(...s.body.split("\n").map((l) => `  | ${l}`));
-  const props = Object.entries(s.properties).map(([n, v]) => `${n}=${v.value}${v.from ? ` (from ${v.from})` : ""}`);
+  const props = Object.entries(s.properties).filter(([n]) => all || n !== "guarded").map(([n, v]) => `${n}=${v.value}${v.from ? ` (from ${v.from})` : ""}`);
   if (props.length) out.push(`  properties: ${props.join("; ")}`);
+  return out;
+}
+
+function printShow(s) {
+  const out = [head(s)];
+  if (s.path.length) out.push(`  in: ${s.path.map((x) => x.title).join(" › ")}`);
+  out.push(...substance(s, true));
   for (const o of s.overlays) out.push(`  overlay: ${o.key} ${o.title}`);
   for (const l of s.links) out.push(`  ${l.rel} → ${l.key} ${l.title}`);
   for (const l of s.linked_from) out.push(`  ${l.rel} ← ${l.key} ${l.title}`);
@@ -228,6 +265,7 @@ const git = (...a) => execFileSync("git", a, { encoding: "utf8", maxBuffer: 1 <<
 const extraction = () => import("./extract.mjs");
 const checks = () => import("./checks.mjs");
 const contracts = () => import("./contracts.mjs");
+const stated = () => import("./stated.mjs");
 const checkout = async () => (await extraction()).fsSource(git("rev-parse", "--show-toplevel"));
 
 // The folder of a package entry in the checkout, and a package entry's name, from its title.
@@ -253,6 +291,20 @@ function departure(base, head) {
   const from = parents.length > 1 ? git("merge-base", "--octopus", ...parents) : base;
   return new Date(git("show", "-s", "--format=%cI", from)).toISOString();
 }
+
+// The lines on who must act that a range of commits brought: those of the units' pages it changed, but for the ones that
+// already stood there.
+async function statedLines(base, head) {
+  const { PAGES, linesOf } = await stated();
+  const pages = (sha) => git("diff", "--name-only", "--no-renames", `--diff-filter=${sha === head ? "AM" : "DM"}`, base, head, "--", `:/${PAGES}`).split("\n")
+    .filter((f) => f.endsWith(".md") && f !== `${PAGES}/README.md`).flatMap((f) => linesOf(git("show", `${sha}:${f}`)));
+  const before = new Set(pages(base));
+  return [...new Set(pages(head))].filter((l) => !before.has(l));
+}
+
+// Whether only an item's doc comment changed.
+const bare = (s) => s.replace(/\/\*\*[\s\S]*?\*\//g, "").replace(/\s+/g, " ").trim();
+const sameCode = (c) => c.change === "changed" && bare(c.before) === bare(c.after);
 
 // A package named by its entry's key, its name (`tier/name`) or its folder. One the canon does not have is refused:
 // asked by a name it does not know, the server would answer that there is nothing.
@@ -343,7 +395,18 @@ async function main() {
   const enc = encodeURIComponent;
   switch (cmd) {
     case "ls": return print(await api("GET", `/api/ls${rest[0] ? `?key=${enc(rest[0])}` : ""}`), (d) => d.map(line).join("\n") || "(empty)");
-    case "show": return print(await api("GET", `/api/show?key=${enc(rest.join(","))}`), (d) => d.map(printShow).join("\n\n"));
+    case "show": {
+      const show = async (keys) => {
+        const got = [];
+        // A few at a time: the database refuses a hundred entries read at once.
+        for (let i = 0; i < keys.length; i += SHOWN_AT_ONCE) got.push(...await api("GET", `/api/show?key=${enc(keys.slice(i, i + SHOWN_AT_ONCE).join(","))}`));
+        if (!args.under) return got;
+        const under = [];
+        for (const s of got) under.push(s, ...(s.children.length ? await show(s.children.map((c) => c.key)) : []));
+        return under;
+      };
+      return print(await show(rest.join(",").split(",").filter(Boolean)), args.full ? (d) => d.map(printShow).join("\n\n") : printEntries);
+    }
     case "why": return print(await api("GET", `/api/why?key=${enc(rest[0])}`), (d) => d.map((r) => `${"  ".repeat(r.depth - 1)}${r.rel} → ${r.key} ${r.kind} ${r.title}`).join("\n") || "(no linked reasons)");
     case "find": return print(await api("GET", `/api/find?q=${enc(rest.join(" "))}`), (d) => d.map((r) => `${line(r)}\n      in: ${r.path}`).join("\n") || "(nothing found)");
     case "history": return print(await api("GET", `/api/history?key=${enc(rest[0])}`), (d) => d.map((h) => `${h.at.slice(0, 19)} ${h.id} ${h.state} ${h.authority} ${h.role} ${h.op} ${h.target}: ${h.reason}`).join("\n") || "(no history)");
@@ -422,14 +485,38 @@ async function main() {
     }
     case "merged": {
       // Item 184, without a halt (item 191): run by CI on a push to main, after sync-cites.
-      if (!args.base || !args.head) throw new Error("give --base <sha> and --head <sha>");
-      const { mergeEffects, gitSource } = await extraction();
+      if (!args["dry-run"] && (!args.base || !args.head)) throw new Error("give --base <sha> and --head <sha>");
+      const tip = args.head ?? "HEAD", from = args.base ?? git("merge-base", "origin/main", tip);
+      const { mergeEffects, gitSource } = await extraction(), { statedNotices } = await stated();
       const root = git("rev-parse", "--show-toplevel"), pkgs = await api("GET", "/api/packages");
-      const dirs = await changedDirs(args.base, args.head);
-      const fx = mergeEffects(gitSource(root, args.base), gitSource(root, args.head), (p) => packageOf(p, pkgs), dirs);
-      const body = { source: `merge ${git("rev-parse", "--short=12", args.head)}`, departed_at: departure(args.base, args.head), ...fx };
-      if (args["dry-run"]) return print(body, (d) => JSON.stringify(d, null, 2));
-      return print(await api("POST", "/api/merged", body), (d) => d.raised.map((r) => `${r.kind} notice on ${r.package}: ${r.subject}`).join("\n") || "no notices to raise");
+      const dirs = await changedDirs(from, tip), keyFor = (p) => packageOf(p, pkgs);
+      const { cited, contract } = mergeEffects(gitSource(root, from), gitSource(root, tip), keyFor, dirs);
+      const users = new Map();
+      for (const p of new Set(contract.map((c) => c.provider))) users.set(p, (await api("GET", `/api/uses?package=${enc(p)}`)).filter((u) => u.package !== p));
+      for (const c of contract) c.users = [...new Set(users.get(c.provider).filter((u) => u.item === c.item || u.item === "*").map((u) => u.package))];
+      const source = `merge ${git("rev-parse", "--short=12", tip)}`, named = (key) => nameOf(pkgs.find((e) => e.key === key)) ?? key;
+      const { notices, unread } = statedNotices({ contract, lines: await statedLines(from, tip), keyOf: (name) => keyFor(`packages/${name}/`), nameOf: named, source });
+      const body = { source, departed_at: departure(from, tip), cited };
+      const told = (list) => [...list.flatMap((n) => n.packages.map((p) => `contract notice on ${p} ${named(p)}: ${n.subject}`)), ...unread.map((l) => `can't be read, and names no package: ${l}`)];
+      if (args["dry-run"]) {
+        const here = new Set(dirs.map((d) => keyFor(`${d}/`)));
+        return print({ ...body, contract, notices }, () => [
+          ...contract.map((c) => `${named(c.provider)} ${c.item}  ${c.change}${sameCode(c) ? ", its comment alone" : ""}  ← ${c.users.map((u) => `${named(u)}${here.has(u) ? " (changed here)" : ""}`).join(", ") || "(no other package)"}`),
+          "", ...(notices.length || unread.length ? ["The merge would raise:", ...told(notices)] : ["The merge would raise no contract notice."])].join("\n").trim());
+      }
+      const r = await api("POST", "/api/merged", body), sent = [];
+      for (const n of notices) {
+        // A rerun raises nothing new: a notice that already tells of this merge, open or closed, stands for it.
+        const packages = [];
+        for (const p of n.packages) {
+          const { notices: had } = await api("GET", `/api/notices?limit=100&kind=contract&package=${enc(p)}`);
+          if (!had.some((h) => h.subject === n.subject && h.detail.includes(`(${source})`))) packages.push(p);
+        }
+        if (!packages.length) continue;
+        await api("POST", "/api/notice", { ...n, kind: "contract", packages });
+        sent.push({ ...n, packages });
+      }
+      return print({ raised: r.raised, contract: sent }, () => [...r.raised.map((n) => `${n.kind} notice on ${n.package}: ${n.subject}`), ...told(sent)].join("\n") || "no notices to raise");
     }
     case "notices": {
       if ("below" in args) {

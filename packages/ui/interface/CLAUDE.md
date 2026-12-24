@@ -28,6 +28,7 @@ In that package's own pull request:
 ## Rules
 
 - Only types are imported from a package below the edges. A value would bring that package's whole program to every browser.
+- The test runs the code of every screen package, since that is where a screen's address is: `turbo.json` names it, so a screen that moves runs it again.
 - **A stranger's page may load less.** What is brought in by `import()` is written by `dist/bundler` as a file of its own, which a browser fetches only when it is asked for. So `src/start.ts` is the place to look at the address first, and to bring in either the screens for a stranger or all of them. That saves little until `edge/words`, whose words come whole with `ui/shell`, is divided. Neither is done.
 
 ## Dependencies

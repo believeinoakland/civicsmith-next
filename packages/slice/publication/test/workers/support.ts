@@ -4,7 +4,10 @@
 import assert from "node:assert/strict";
 import { contentAddress, readExtent } from "@civicsmith/found-passages";
 import {
+  armorDeviceAnswer,
   caseRatifyStatement,
+  deviceChallenge,
+  deviceKeyOf,
   docketStatement,
   NS_DOCKET,
   NS_RATIFY,
@@ -12,6 +15,7 @@ import {
   ratifyStatement,
   type SshPublicKey,
   sha256Hex,
+  stateTogether,
 } from "@civicsmith/found-signatures";
 import { CREDENTIALS_PACKAGE, type KeyUnaccepted, keyStanding } from "@civicsmith/kernel-credentials";
 import {
@@ -157,6 +161,41 @@ export async function sign(by: Key, namespace: string, message: Uint8Array): Pro
     field(joined(field("ssh-ed25519"), field(signature))),
   );
   return `-----BEGIN SSH SIGNATURE-----\n${base64(blob).replace(/(.{70})/g, "$1\n")}\n-----END SSH SIGNATURE-----\n`;
+}
+
+/** A device whose key was made for an address, answering in the browser as Web Authentication says. */
+export async function device(address: string) {
+  const algorithm = { name: "ECDSA", namedCurve: "P-256" };
+  const pair = (await crypto.subtle.generateKey(algorithm, true, ["sign", "verify"])) as CryptoKeyPair;
+  const key = deviceKeyOf(
+    new Uint8Array((await crypto.subtle.exportKey("spki", pair.publicKey)) as ArrayBuffer),
+    address,
+  );
+  assert.ok(key !== null);
+  const digestOf = async (its: Uint8Array) => new Uint8Array(await crypto.subtle.digest("SHA-256", its));
+  const once = async (message: Uint8Array): Promise<string> => {
+    const challenge = base64(await deviceChallenge(message, NS_RATIFY))
+      .replace(/\+/g, "-")
+      .replace(/\//g, "_");
+    const clientDataJSON = bytes(
+      `{"type":"webauthn.get","challenge":"${challenge.replace(/=/g, "")}","origin":"https://${address}"}`,
+    );
+    const authenticatorData = joined(await digestOf(bytes(address)), Uint8Array.of(1), u32(0));
+    const over = joined(authenticatorData, await digestOf(clientDataJSON));
+    const raw = new Uint8Array(await crypto.subtle.sign({ name: "ECDSA", hash: "SHA-256" }, pair.privateKey, over));
+    // A device answers in DER, whose numbers have no zeros before them but one that keeps a number positive.
+    const integer = (its: Uint8Array): Uint8Array => {
+      const plain = its.slice(its.findIndex((byte) => byte !== 0));
+      const whole = (plain[0] ?? 0) > 127 ? joined(new Uint8Array(1), plain) : plain;
+      return joined(Uint8Array.of(2, whole.length), whole);
+    };
+    const numbers = joined(integer(raw.slice(0, 32)), integer(raw.slice(32)));
+    const signature = joined(Uint8Array.of(0x30, numbers.length), numbers);
+    const made = armorDeviceAnswer(key, NS_RATIFY, { clientDataJSON, authenticatorData, signature });
+    assert.ok(made.ok);
+    return made.armored;
+  };
+  return { key, sign: once };
 }
 
 const overDigest = (digest: string) => {
@@ -409,7 +448,7 @@ export type World = {
   readonly ctx: CallContext;
   readonly stranger: CallContext;
   /** The key each member signs with. */
-  readonly keys: ReadonlyMap<Actor, Key>;
+  readonly keys: Map<Actor, Key>;
   /** What is true now, which a case may change. */
   readonly now: {
     team: TeamSlug | null;
@@ -560,6 +599,31 @@ export async function signed(w: World, doc: CaseDocument, by: Actor = ANA_M): Pr
     });
   const statement = caseRatifyStatement(doc.case, doc.edition, overDigest(sha256(text)));
   return { text, signature: await sign(key, NS_RATIFY, statement), findings, evidence };
+}
+
+/** Every signature of an edition, made by one confirmation over all of it together. */
+export async function signedOnce(
+  doc: CaseDocument,
+  once: (message: Uint8Array) => Promise<string>,
+): Promise<SignedEdition> {
+  const text = writeCaseDocument(doc);
+  const together = await stateTogether([
+    caseRatifyStatement(doc.case, doc.edition, overDigest(sha256(text))),
+    ...doc.chain.map((one) => ratifyStatement(one.inquiry, overDigest(sha256(writeFinding(one, doc.format))))),
+    ...doc.materials.map((one) => ratifyStatement(one.document, overDigest(one.sha256))),
+  ]);
+  assert.ok(together.ok);
+  const signature = await once(together.statement);
+  const [whole = "", ...parts] = together.after.map((after) => signature + after);
+  return {
+    text,
+    signature: whole,
+    findings: doc.chain.map((one, i) => ({ finding: one.key, signature: parts[i] ?? "" })),
+    evidence: doc.materials.map((one, i) => ({
+      material: one.sha256,
+      signature: parts[doc.chain.length + i] ?? "",
+    })),
+  };
 }
 
 export const now = (w: World): Instant => instantAt(w.clock.now(), "millisecond");

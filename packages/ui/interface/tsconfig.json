@@ -6,5 +6,10 @@
     "lib": ["es2023", "dom", "dom.iterable"]
   },
   "include": ["contract.ts", "src"],
-  "references": [{ "path": "../../kernel/instance" }, { "path": "../../slice/public-read" }, { "path": "../shell" }]
+  "references": [
+    { "path": "../../kernel/instance" },
+    { "path": "../../slice/public-read" },
+    { "path": "../entry" },
+    { "path": "../shell" }
+  ]
 }

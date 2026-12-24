@@ -49,6 +49,7 @@ import {
   clearing,
   contentLeg,
   DREDGING_Q,
+  device,
   document,
   everyRow,
   file,
@@ -73,6 +74,7 @@ import {
   revised,
   sign,
   signed,
+  signedOnce,
   value,
   type World,
   world,
@@ -233,6 +235,20 @@ export const Cases = casesObject({
     });
     const given = { text: writeCaseDocument(doc), signature: "", findings: [], evidence: [] };
     refused(await verify(w, given), "case_too_large", { at: "manifestFiles" });
+  },
+
+  // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+  // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
+  "an edition a device signed once for all of it is verified in each of its parts": async (state, env) => {
+    const w = await world(state, env);
+    const doc = caseOf(newCase(w));
+    const { key, sign: once } = await device("oversight.example.org");
+    w.keys.set(ANA_M, { ...keyOf(w, ANA_M), key });
+    const given = await signedOnce(doc, once);
+    value(await verify(w, given));
+    const [first] = given.findings;
+    assert.ok(first !== undefined);
+    refused(await verify(w, { ...given, signature: first.signature }), "signature_refused", { why: "does_not_verify" });
   },
 
   // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's

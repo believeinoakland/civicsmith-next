@@ -247,8 +247,10 @@ export function recordReceipt(
   );
   if (withheld.giver !== null) must(append(own, GIVERS, { seq, document, ...withheld.giver }), "a giver's row");
   if (withheld.direction !== null) {
-    const { kind, act } = withheld.direction;
-    must(append(own, DIRECTIONS, { seq, document, kind, act }), "a directing act's row");
+    const { direction } = withheld;
+    const varied = "varied" in direction ? canonicalJson(direction.varied) : null;
+    const { kind, act } = direction;
+    must(append(own, DIRECTIONS, { seq, document, kind, act, varied }), "a directing act's row");
   }
   if (receipt.authority.status === "undetermined") {
     must(append(own, RAISED, { position: seq, capture, document, project: seen.project, at }), "a raised row");

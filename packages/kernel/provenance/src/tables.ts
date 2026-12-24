@@ -142,17 +142,22 @@ export const GIVERS = table(
   ]),
 );
 
-/** The act that directed a receipt's fetch, by the receipt's number: its kind and its id. A fetch no act directed has
- *  no row. An export carries it for administrators only. */
+/** The act that directed a receipt's fetch, by the receipt's number: its kind and its id; and, where a run made the
+ *  address from one it had found, from which and what it changed, as JSON (`null` for any other, for one whose address
+ *  was cut back since, and in a row written before the second step). A fetch no act directed has no row. An export
+ *  carries it for administrators only. */
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 export const DIRECTIONS = table(
   "directions",
   "administrators_only",
   ["seq"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, document TEXT NOT NULL, kind TEXT NOT NULL, act TEXT NOT NULL)`,
-  ]),
+  [
+    ...created((t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER NOT NULL, document TEXT NOT NULL, kind TEXT NOT NULL, act TEXT NOT NULL)`,
+    ]),
+    { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN varied TEXT`] },
+  ],
 );
 
 // The last number given of one kind, which no purge clears and, declaring no key, no expunging reaches. It travels, for

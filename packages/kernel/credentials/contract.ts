@@ -3,7 +3,7 @@
 // only as a digest, and answers a secret once, when it is issued. It also keeps outside secrets for the packages that
 // must present them again: those it holds only encrypted, and opens only to the package that keeps them.
 
-import type { SshPublicKey } from "@civicsmith/found-signatures";
+import type { KeyKind, SshPublicKey } from "@civicsmith/found-signatures";
 import type {
   CustodyReader,
   MemberAbsent,
@@ -75,7 +75,7 @@ import {
   signOut as signOutImpl,
   withdrawResetLink as withdrawResetLinkImpl,
 } from "./src/handles.ts";
-import { ownerKeyReader as ownerKeyReaderImpl } from "./src/keys.ts";
+import { ownerKeyReader as ownerKeyReaderImpl, SIGNING_KEY_KINDS as SIGNING_KEY_KINDSImpl } from "./src/keys.ts";
 import {
   bindSecretsPackage as bindSecretsPackageImpl,
   declareSecretPurpose as declareSecretPurposeImpl,
@@ -146,8 +146,8 @@ export type AwayCredential = Branded<object, "AwayCredential">;
 /** A run's id. */
 export type RunId = Branded<string, "RunId">;
 
-/** A signing key as its member registers it: the bare base64 of an ssh-ed25519 public key's wire form, as
- *  `found/signatures` reads it. */
+/** A signing key as its member registers it: the bare base64 of a public key's wire form, of either kind (`KeyKind` of
+ *  `found/signatures`), as `normalizeKey` there reads it. */
 export type SigningKey = Branded<string, "SigningKey">;
 
 // ---- credentials read from the environment ----
@@ -680,17 +680,32 @@ export const registerSecurityItems: (
 
 // ---- signing keys ----
 
+/** What is told of a kind of key where a member registers one, as facts for the screen that says it: whether another
+ *  program where the member signs could copy the key once it is opened, and sign elsewhere as them; and whether
+ *  Civicsmith advises the kind. */
+// canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
+export type KeyKindOffered = { readonly kind: KeyKind; readonly canBeCopied: boolean; readonly advised: boolean };
+
+/** The kinds of key a member may register, in the order they are offered: a personal key first, which is the ordinary
+ *  way and asks for no device, and then a device's. This is the one place the advice is kept. A screen says it once,
+ *  where a key is registered, and nowhere else: a key's kind changes nothing that its member may do, and neither
+ *  `keyRoster` nor `keyStanding` advises or warns. */
+// canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
+// canon:yj3j5p — The member is respected
+export const SIGNING_KEY_KINDS: readonly KeyKindOffered[] = SIGNING_KEY_KINDSImpl;
+
 /** A key's standing: waiting for an administrator's approval, approved, or revoked. */
 export type KeyStatus = "pending" | "approved" | "revoked";
 
 /** Why a signature under a key would not be accepted now. */
 export type KeyUnaccepted = "key_pending" | "key_revoked" | "member_inactive";
 
-/** One key on the roster of keys: its member, its status, when it was registered and by whom, and whether a signature
+/** One key on the roster of keys: which kind it is, its member, its status, when it was registered and by whom, and whether a signature
  *  under it would be accepted now, with why not where it would not. */
 // canon:a2zz5p — The roster of keys says whether each key's signature would be accepted now
 export type KeyEntry = {
   readonly key: SigningKey;
+  readonly kind: KeyKind;
   readonly member: Actor;
   readonly status: KeyStatus;
   readonly registeredBy: Actor;
@@ -699,7 +714,7 @@ export type KeyEntry = {
   readonly why: KeyUnaccepted | null;
 };
 
-/** The value given is not an ssh-ed25519 public key. */
+/** The value given is not a public key of either kind. */
 export type KeyMalformed = "key_malformed";
 /** The key is already registered, to this member or another. */
 export type KeyHeld = "key_held";
@@ -709,7 +724,8 @@ export type KeyAbsent = "key_absent";
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 export type MemberNotActive = "member_not_active";
 
-/** Takes a public key and registers it to the caller, pending an administrator's approval. Every administrator is
+/** Takes a public key of either kind (for a device's, what `deviceKeyOf` of `found/signatures` makes of the browser's
+ *  answer) and registers it to the caller, pending an administrator's approval. Every administrator is
  *  told by the task feed, which reads the pending keys on `keyRoster`; credentials records the key as pending, and
  *  tells no one itself. Admitted to a session. */
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member

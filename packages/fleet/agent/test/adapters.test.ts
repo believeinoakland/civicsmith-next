@@ -425,7 +425,7 @@ test("a search of the AI's own is offered only where searches are allowed, to th
 });
 
 const GOV = "https://city.example.gov/minutes";
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 test("a search is told with its words and the results handed over, and never an address out of what the AI wrote", () => {
   const written = "See https://composed.example/page for more.";
   const cases: readonly [Form, unknown, string | null, string][] = [

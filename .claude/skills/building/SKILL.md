@@ -5,8 +5,8 @@ description: Building or changing one Civicsmith package: writing code to its co
 # Building a package
 
 ## Start
-- Read the Foundation and the Common ground: the values and the rules every part of Civicsmith keeps.
-- Read the package's `CLAUDE.md`, its contract (`contract.ts`, the interface), and in full every canon entry it implements (`canon show`). Those entries are the requirements.
+- Read the values, principles, design requirements and rules of the record that bind every package: `canon show 7njecs,jxeg92,kzpkr3,gje7x7,vzfjfn,4ygd6e,v2dfzs,4v51mg,hh252g,v8g3y7 --under`. The rest of the Common ground binds each package that touches its subject: `canon show 338g2k,hy0e10` names its groups; read those (`--under`) that yours touches.
+- Read the package's `CLAUDE.md`, its contract (`contract.ts`, the interface), and in full every canon entry it implements (`canon show <key>,<key>...`, all in one call). Those entries are the requirements.
 - The standards are canon entries: `canon ls` Engineering (the coding standard, the commenting and citation standard, tests). Follow them; they are not repeated here.
 - Look up what you use of another package, and don't read its contract whole: contracts average 16,000 tokens, and a slice rests on twenty or more. These read your own checkout and need no network:
   - `canon outline --for <your package> <words>` finds items by words in the contracts of the packages yours declares. `canon outline <package>` lists one contract's items, for a package you use much of.
@@ -26,7 +26,8 @@ description: Building or changing one Civicsmith package: writing code to its co
 
 ## Notices
 - `canon notices <package>` lists what the package must update, each with its before and after and the sites that cite it. Read those sites; take all the notices in one change.
-- A changed contract item raises notices for its users when merged. Do not edit their packages.
+- Whoever changes a contract says in the same pull request which packages must still act on it, and how: under "Must act" in the unit's page (`docs/engineering/slices/port/owed/README.md` gives the form). `canon merged --dry-run` prints the changed items with who uses each. The merge raises notices to the packages named and to no other. Read what each user does with the item where only its comment changed: no type check finds a promise that changed there. Do not edit their packages.
+- Whoever finds a package that such a statement missed raises its notice then: `canon notice <package> <item> <file> --kind contract --packages <the package missed>`, the file saying what changed and what it must do.
 - No unit's code merges while a notice that asks something of the code is open on a package it changes, or on an item it uses of another package, whenever it was raised (harvest map §6 item 440). `canon notices --below <package>,<package>` names those that stand in the way, and exits 1 if there is one. Run it before turning on auto-merge.
 
 ## Tests
@@ -35,4 +36,4 @@ Every test, check, measurement and deployment must be worth its cost, by somethi
 Run a test only when code it covers has changed since it last ran and its result is not already known (Bob, 22 December 2026: "DO NOT run tests unnecessarily. Ever."). Once the change is finished, run the changed package by `pnpm check <folder>`, which goes through the cache every machine and `ci` share (`tools/build-cache/README.md`). The package's own `test` script is `node ../../../tools/build-cache/src/suite.ts`, and its `turbo.json` declares what its tests read or start outside the package: the command's totals say when either is missing. A package's tests rest on its own files and on the items it uses of the contracts beneath it, comments too, and not on the rest of those contracts or the code behind them (item 447). `ci` runs what else is affected before the merge, so don't run it here, and never rerun work already merged. The walk of the whole program is no part of a change: it is made once everything is built and every notice settled, or when Bob asks.
 
 ## Done
-A change is done when it builds, its affected tests pass, and what it touched follows the standard. Open a pull request, and merge it once `ci` passes, as the root CLAUDE.md allows. Its description is the record of the work, beside the page of what is owed (`docs/engineering/slices/port/owed/`) and a ruling where something was decided: no other report is written (item 440).
+A change is done when it builds, its affected tests pass, and what it touched follows the standard. Open a pull request with auto-merge on, as the root CLAUDE.md allows, and stop: never sleep or poll for `ci`, a merge, a notice or another unit for more than a few minutes. Its description is the record of the work, beside the page of what is owed (`docs/engineering/slices/port/owed/`) and a ruling where something was decided: no other report is written (item 440).

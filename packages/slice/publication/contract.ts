@@ -353,7 +353,9 @@ export type Delivered = "by_signer" | "by_another_member";
  *  `caseRatifyStatement` of the case, the edition and the text's digest; for each finding of the document's chain, by its
  *  key, a member of the case or a question one rests on, that finding's own signature, over `ratifyStatement` of its
  *  question and the digest of `writeFinding`; and for each document and observation, by the fingerprint the text states
- *  of it, its own, over `ratifyStatement` of its id and that fingerprint. All are armored, in `NS_RATIFY` and by one key. */
+ *  of it, its own, over `ratifyStatement` of its id and that fingerprint. All are armored, in `NS_RATIFY` and by one key of
+ *  either kind. Each may be the one signature made over all of these statements together, followed by what makes it that
+ *  statement's own (`stateTogether` of `found/signatures`), and is kept and served as it is given. */
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
