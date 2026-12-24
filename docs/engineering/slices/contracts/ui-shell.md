@@ -49,6 +49,20 @@ Carried from the design as it last stood in the old repository, which is a littl
 
 **The frames outside the work** (24 December 2026, item 471): the public and setup pages are the design's `mk-plain`, one column of 720 pixels on the ground, with the path, then who heads the page (`Screen.head`), then the screen. Only a published case has the clean sheet with its head and foot. The credit stands as the last line of a public page, where the design has "<team> uses Civicsmith." (`vd97x0`, `ezdzd5`).
 
+**The working frame** (24 December 2026, item 471) is the design's, at both widths and in both themes, with these differences:
+
+| Differs | Because |
+| --- | --- |
+| A button's weight says "Reasoned", "Terminal", "Signed", where the drawing has "Asks for a reason", "Ends something", "You sign this" | `w872jp` |
+| The panel's head has "Other side" and "Close" beside "Wider", and so its words stand under its name on a desktop | the dock's side is the member's to choose, and a panel has to be closed where it is |
+| On a phone the panel takes up to 45% of the height, not 300 pixels | with the field to ask by always in view, 300 left no room to read an answer |
+| The strip of what can't wait has four readings at most, not five | `zmnsc2` |
+| The menu has light or dark | `va8h7j` |
+| A graph is as big as what stands in it, and scrolls | its letters would be under 13 pixels (`xf3h5z`) |
+| On a phone, until there is a screen for More, the places it would hold are tabs too | they would be out of reach |
+
+A question's or a document's heading is 26 pixels in the serif, as drawn; `xf3h5z` has 26 for a page's title, and its 21 pixels are for such a title among others on a page.
+
 None changes what Bob approved in a way he would have to be asked about: each brings the files to a rule he has. **`q5wym0` says that the wizard's ring is the only movement,** while a button that is working turns a ring too (`3y9hax`, and his ruling DEC-280 of 15 October). Both are kept; the entry should name the second.
 
 ## What other packages must change

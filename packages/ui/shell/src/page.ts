@@ -1,7 +1,7 @@
 // The page the interface runs in, as it is served.
 
 import { findWord, say, type WordKey } from "@civicsmith/edge-words";
-import { ASSETS } from "@civicsmith/ui-assets";
+import { ASSETS, addressOf } from "@civicsmith/ui-assets";
 
 /** The id of the element the interface draws in, and of the box its explanations open in. */
 export const ROOT = "civicsmith";
@@ -20,6 +20,7 @@ export const pageHtml = (script: string): string => `<!DOCTYPE html>
 ${ASSETS.filter(({ type }) => type === "text/css")
   .map(({ address }) => `<link rel="stylesheet" href="${escaped(address)}">`)
   .join("\n")}
+<link rel="icon" type="image/svg+xml" href="${escaped(addressOf("mark.svg"))}">
 <script type="module" src="${escaped(script)}"></script>
 </head>
 <body>

@@ -14,16 +14,18 @@ import {
   parts,
   placed,
   sayIt,
+  several,
 } from "../view.ts";
 
 const CLASSES: Readonly<Record<LayoutName, string>> = {
   acts: "mk-acts",
-  areas: "mk-areas",
+  areas: "mk-ablocks",
   beside: "mk-frontgrid",
   cards: "mk-cards",
   card: "mk-card",
   columns: "mk-grid2",
   doors: "mk-doors",
+  links: "mk-links",
   note: "mk-note",
   panel: "mk-signin",
   parts: "mk-parts",
@@ -33,6 +35,8 @@ const CLASSES: Readonly<Record<LayoutName, string>> = {
   stack: "mk-stack",
   tiles: "mk-tiles",
   top: "mk-top",
+  usage: "mk-usage",
+  versions: "mk-versions",
   welcome: "mk-welcome",
 };
 
@@ -59,6 +63,9 @@ export const facts = (rows: readonly (readonly [Phrase, ViewPart])[]): View =>
     ),
   );
 
+export const quiet = (...given: readonly ViewPart[]): View =>
+  made(element("span", { class: "muted" }, given.flatMap(parts)));
+
 export const strong = (...given: readonly ViewPart[]): View => made(element("b", {}, given.flatMap(parts)));
 
 export const checked = (good: boolean, ...given: readonly ViewPart[]): View =>
@@ -72,11 +79,13 @@ export const checked = (good: boolean, ...given: readonly ViewPart[]): View =>
 /** A screen's heading with the line under it, where there is one. */
 const headed = (heading: Content, says: ViewPart | undefined): View => {
   const under = parts(says);
-  return made(
-    under.length === 0
-      ? heading
-      : element("div", { class: "mk-h" }, [heading, element("p", { class: "mk-sub" }, under)]),
-  );
+  return made({
+    is: "headed",
+    heading:
+      under.length === 0
+        ? heading
+        : element("div", { class: "mk-h" }, [heading, element("p", { class: "mk-sub" }, under)]),
+  });
 };
 // canon:7nyfjr — A heading that names a thing explains that thing first; one element carries one explanation
 export const heading = (
@@ -86,7 +95,7 @@ export const heading = (
 ): View =>
   headed(
     typeof named === "object" && "thing" in named
-      ? element("h1", { class: "t-title t-record" }, parts(named.thing), {
+      ? element("h1", { class: "t-title" }, parts(named.thing), {
           key: "heading",
           tip: mark(...named.card.flatMap(parts), sayIt(purpose)),
         })
@@ -135,11 +144,25 @@ export const walked = ({ purpose, where, title, says, ways }: StepWalked): View 
     ]),
   );
 
-export const section = (title: Phrase, body: ViewPart, options: { readonly means?: Phrase } = {}): View =>
+export const section = (
+  title: Phrase | { readonly thing: View },
+  body: ViewPart,
+  options: { readonly means?: Phrase } = {},
+): View =>
   made(
     element("section", { class: "cs-section mk-sec" }, [
-      element("h2", {}, [sayIt(title)], { tip: options.means === undefined ? null : guidance(sayIt(options.means)) }),
+      element("h2", {}, typeof title === "object" && "thing" in title ? parts(title.thing) : [sayIt(title)], {
+        tip: options.means === undefined ? null : guidance(sayIt(options.means)),
+      }),
       ...parts(body),
+    ]),
+  );
+
+export const subsection = (title: Phrase, ...body: readonly ViewPart[]): View =>
+  made(
+    element("section", { class: "cs-section" }, [
+      element("h3", { class: "mk-h3" }, [sayIt(title)]),
+      ...body.flatMap(parts),
     ]),
   );
 
@@ -158,9 +181,9 @@ export const row = (given: RowParts): View => {
     [
       ...(marked.length === 0 ? [] : [element("span", {}, marked)]),
       element("span", {}, parts(given.words)),
-      ...(given.end === undefined ? [] : [element("span", {}, parts(given.end))]),
       ...(beneath.length === 0 ? [] : [element("span", { class: "meta" }, beneath)]),
       ...(says.length === 0 ? [] : [element("span", { class: "mk-small" }, says)]),
+      ...(given.end === undefined ? [] : [element("span", { class: "end" }, parts(given.end))]),
     ],
     { key: given.key },
   );
@@ -240,13 +263,17 @@ export const thing = (given: ThingShown): View =>
     card: mark(...given.card.flatMap(parts)),
   });
 
-export const link = (address: string, words: ViewPart, options: { readonly as?: "button" | "primary" } = {}): View =>
+export const link = (
+  address: string,
+  words: ViewPart,
+  options: { readonly as?: "button" | "primary" | "door" } = {},
+): View =>
   made(
     element(
       "a",
       {
         href: address,
-        class: options.as === undefined ? null : "cs-btn",
+        class: options.as === undefined ? null : options.as === "door" ? "mk-door" : "cs-btn",
         "data-tone": options.as === "primary" ? "primary" : null,
       },
       parts(words),
@@ -255,3 +282,28 @@ export const link = (address: string, words: ViewPart, options: { readonly as?: 
 
 export const withIcon = (name: IconName, ...given: readonly ViewPart[]): View =>
   made(element("span", { class: given.length === 0 ? null : "mk-iconed" }, [icon(name), ...given.flatMap(parts)]));
+
+export const picture = (address: string, says: Phrase, options: { readonly small?: true } = {}): View =>
+  made(
+    element("img", {
+      class: options.small === true ? "mk-thumb" : "mk-image",
+      src: address,
+      alt: { words: [sayIt(says)] },
+      loading: "lazy",
+    }),
+  );
+
+// canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
+export const docked = (given: {
+  readonly beside?: ViewPart;
+  readonly body: ViewPart;
+  readonly foot?: ViewPart;
+}): View => {
+  const foot = parts(given.foot);
+  return made({
+    is: "docked",
+    beside: several(...parts(given.beside)),
+    body: several(...parts(given.body)),
+    foot: foot.length === 0 ? null : several(...foot),
+  });
+};

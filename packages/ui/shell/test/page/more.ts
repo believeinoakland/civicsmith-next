@@ -13,15 +13,20 @@ import {
   fold,
   form,
   forWidth,
+  graph,
   heading,
   look,
   type OpRef,
   opRef,
   paragraph,
   part,
+  rows as pickable,
+  press,
   row,
   said,
+  searchBox,
   state,
+  tabs as tabbed,
   table,
   taken,
   thing,
@@ -253,7 +258,91 @@ const handed = defineScreen<Nothing, Nothing>({
     ),
 });
 
+type Kept = {
+  readonly tab: string;
+  readonly trail: readonly [string, ...string[]];
+  readonly sought: string;
+  readonly left: boolean;
+  readonly saved: number;
+};
+/** What a press that takes time waits for, let go by a test. */
+let letGo: () => void = () => {};
+const kit = defineScreen<Nothing, Kept>({
+  ...usual,
+  id: "kit",
+  at: ["app", "kit"],
+  memory: { tab: "one", trail: ["a"], sought: "", left: false, saved: 0 },
+  draw: ({ memory, remember }) =>
+    together(
+      heading("screen.shell.path", "screen.shell.path"),
+      searchBox(
+        { name: "sought", label: "screen.shell.search" },
+        press({
+          label: "screen.shell.search",
+          means: "screen.shell.search-holds",
+          tone: "primary",
+          does: ({ typed }) => remember({ sought: typed("sought") }),
+        }),
+      ),
+      paragraph(called(`Sought ${memory.sought}, saved ${memory.saved}`)),
+      press({
+        label: "screen.shell.save-file",
+        means: "screen.shell.sorts",
+        does: async () => {
+          await new Promise<void>((resolve) => {
+            letGo = resolve;
+          });
+          remember({ saved: memory.saved + 1 });
+        },
+      }),
+      press({
+        label: "screen.shell.close",
+        means: "screen.shell.sorts",
+        does: () => (memory.left ? letGo() : remember({ left: true })),
+      }),
+      pickable({
+        name: "list",
+        rows: [
+          ...(memory.left ? [] : [{ key: "x", pick: called("X"), words: called("Row X") }]),
+          { key: "y", pick: called("Y"), words: called("Row Y") },
+          { key: "z", words: called("Row Z") },
+        ],
+        hold: { acts: () => act(eachRow, { args: ({ picked, reason }) => ({ row: picked("list").join(), reason }) }) },
+      }),
+      tabbed({
+        name: "views",
+        label: "screen.shell.places",
+        tabs: [
+          { value: "one", words: "screen.shell.place-find" },
+          { value: "two", words: "screen.shell.place-add" },
+        ],
+        stands: memory.tab,
+        choose: (tab) => remember({ tab }),
+        body: called(`View ${memory.tab}`),
+      }),
+      graph({
+        trail: memory.trail,
+        choose: (trail) => remember({ trail }),
+        things: (["a", "b", "c", "far"] as const).map((key) => ({ key, name: `Thing ${key}`, is: "person", card: [] })),
+        steps: [
+          ["a", "b"],
+          ["b", "c"],
+          ["c", "far"],
+        ].map(([from = "", to = ""]) => ({
+          key: from + to,
+          from,
+          to,
+          kind: "part",
+          word: called("voted for"),
+          grade: "B",
+          card: [],
+        })),
+      }),
+    ),
+});
+
 export const MORE: readonly AnyScreen[] = [
+  kit,
   handed,
   pressing,
   heavy,

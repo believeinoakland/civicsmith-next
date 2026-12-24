@@ -8,6 +8,7 @@ import {
   activity,
   actsIn,
   called,
+  cannotWait,
   changed,
   defineScreen,
   due,
@@ -15,6 +16,7 @@ import {
   fileAddress,
   gap,
   grade,
+  graph,
   hint,
   hunch,
   itemClass,
@@ -22,6 +24,7 @@ import {
   ladder,
   look,
   machineWork,
+  meter,
   misnamed,
   nextSteps,
   opRef,
@@ -85,6 +88,28 @@ test("a grade names its scale and what its letter means, and a strength says its
   const whole = strength({ grades: [one], phrase: said("screen.shell.met"), weakest: said("screen.shell.no-answer") });
   assert.ok(keysIn(whole).includes("mark.strength.means"));
   assert.ok(keysIn(whole).includes("screen.shell.no-answer"));
+});
+
+// canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+test("what can't wait is said in four readings at most, none of them at zero", () => {
+  const some = (many: number, count: number) =>
+    Array.from({ length: many }, () => ({ count, words: said("screen.shell.overdue"), to: "/app" }));
+  assert.throws(() => cannotWait(some(5, 1), "/app/queue"));
+  assert.deepEqual(keysIn(cannotWait(some(5, 0), "/app/queue")), []);
+  const shown = keysIn(cannotWait([...some(4, 1), ...some(1, 0)], "/app/queue"));
+  assert.equal(shown.filter((key) => key === "screen.shell.overdue").length, 4);
+});
+
+// canon:rv0aqz — What reads at a glance on a dashboard
+test("a limit is close from four fifths of it, and in words too", () => {
+  const near = (used: number, limit: number | null) =>
+    keysIn(meter({ says: null, used, limit })).includes("screen.shell.meter-near");
+  assert.deepEqual([near(79, 100), near(80, 100), near(1, 0), near(80, null)], [false, true, true, false]);
+});
+
+test("a graph's center is among its things", () => {
+  assert.throws(() => graph({ trail: ["gone"], things: [], steps: [], choose: () => {} }));
 });
 
 // canon:4y3mhy — Machine work has a dotted edge and another team's work a double rule, and the words always say it too

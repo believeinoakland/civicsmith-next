@@ -10,6 +10,7 @@ import {
   type Browser,
   called,
   defineScreen,
+  docked,
   field,
   fold,
   type Guide,
@@ -239,7 +240,12 @@ const panelled = (id: string, leads: { readonly place: "queue"; readonly opensPl
     ...leads,
     memory: {},
     asks: () => ({}),
-    draw: ({ beside, address }) => paragraph(called(`Panel ${id} beside ${beside} ${address.subject}`)),
+    draw: ({ beside, address }) =>
+      docked({
+        beside: called("Left today"),
+        body: paragraph(called(`Panel ${id} beside ${beside} ${address.subject}`)),
+        foot: called("Ask here"),
+      }),
   });
 
 declare global {
@@ -256,6 +262,10 @@ declare global {
 
 const guide: Guide = {
   screen: panelled("guide"),
+  walks: {
+    through: (screen) => (screen === "home" ? [called("First steps"), called("Look around")] : []),
+    offer: (screen) => window.toldGuide.push(`offered ${screen}`),
+  },
   begin(desk) {
     window.guideDesk = desk;
     window.toldGuide = [];

@@ -397,15 +397,15 @@
   color: var(--c-muted);
 }
 .mk-graph .gwrap {
+  display: flex;
   overflow-x: auto;
   border: var(--hair);
   background: var(--c-surface);
 }
 .mk-graph svg.g {
-  width: 100%;
-  height: auto;
-  max-height: 520px;
   display: block;
+  flex: none;
+  margin: auto;
 }
 .mk-graph .node {
   cursor: pointer;
@@ -428,7 +428,7 @@
   stroke-dasharray: 3 3;
   stroke: var(--c-ink-2);
 }
-.mk-graph .node .lim,
+.mk-graph .node circle.lim,
 .mk-glegend .node-lim {
   fill: none;
   stroke: var(--c-ink-2);
@@ -453,6 +453,7 @@
 .mk-graph text.lim {
   font: italic 13px var(--f-sans);
 }
+.mk-graph .node text,
 .mk-graph text.w {
   paint-order: stroke;
   stroke: var(--c-surface);
@@ -551,7 +552,7 @@
 }
 .mk-glegend svg {
   width: 36px;
-  height: 12px;
+  height: 16px;
   flex: none;
   overflow: visible;
 }
@@ -980,6 +981,9 @@ fieldset.mk-checks label > span {
   grid-template-columns: 1fr 1fr;
   gap: 6px 14px;
 }
+.mk-lanes > [role="row"] {
+  display: contents;
+}
 .mk-lanehead {
   font: 700 var(--t-xs) var(--f-sans);
   letter-spacing: var(--track-caps);
@@ -1212,8 +1216,16 @@ button.mk-avatar {
   gap: 8px;
   align-items: center;
 }
-.mk-search .cs-input {
+.mk-search > .cs-field {
   flex: 1;
+}
+.mk-search > .cs-field > label {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
 }
 .cs-hold.mk-hold {
   box-shadow: none;
@@ -1228,10 +1240,12 @@ button.mk-avatar {
   overflow: hidden;
   cursor: pointer;
 }
-.mk-thumb svg {
+img.mk-thumb {
+  float: none;
   display: block;
-  width: 64px;
-  height: 48px;
+  margin: 0;
+  object-fit: cover;
+  cursor: auto;
 }
 .cs-frame .row {
   display: flex;
@@ -1292,14 +1306,19 @@ button.mk-avatar {
   gap: 0;
   border-bottom: var(--hair);
 }
-.mk-tabs2 span {
+.mk-tabs2 button {
   white-space: nowrap;
   padding: 8px 12px;
+  min-height: 40px;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  font-family: var(--f-sans);
   font-weight: 600;
   font-size: var(--t-sm);
   color: var(--c-muted);
 }
-.mk-tabs2 span[aria-selected] {
+.mk-tabs2 button[aria-selected="true"] {
   color: var(--c-ink);
   box-shadow: inset 0 -3px 0 var(--c-accent);
 }
@@ -1979,10 +1998,6 @@ div > .cs-part:last-child {
   :root:root .mk-usage {
     grid-template-columns: minmax(0, 1fr);
   }
-  :root:root .mk-graph svg.g {
-    width: 720px;
-    max-width: none;
-  }
   :root:root .mk-rows,
   :root:root .mk-rows tbody {
     display: block;
@@ -2094,12 +2109,14 @@ div > .cs-part:last-child {
     grid-row: 4;
     border-left: 0;
     border-top: 3px solid var(--c-ink);
-    max-height: 300px;
+    max-height: max(300px, 45vh);
   }
   :root:root .cs-tabs {
     display: grid;
     grid-row: 5;
-    grid-template-columns: repeat(5, 1fr);
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
     border-top: var(--hair);
     background: var(--c-ground-2);
   }
@@ -2232,6 +2249,12 @@ div > .cs-part:last-child {
   }
   :root:root .mk-lanes {
     grid-template-columns: 1fr;
+  }
+  :root:root .mk-noev {
+    display: none;
+  }
+  :root:root .mk-tabs2 button {
+    min-height: 44px;
   }
   :root:root .mk-grid2 {
     grid-template-columns: 1fr;
@@ -2373,5 +2396,115 @@ body {
     flex: none;
     justify-content: center;
     width: 44px;
+  }
+}
+
+/* The working frame's own parts, and the kit's, as the shell draws them. */
+.cs-mast .mk-grp {
+  font-size: var(--t-lg);
+  line-height: 1.2;
+}
+.cs a.mk-grp,
+.cs a.cs-kind,
+.cs a.mk-door {
+  color: inherit;
+  text-decoration: none;
+}
+.cs-mast a.mk-grp:hover {
+  text-decoration: underline;
+}
+.cs-dock > header .cs-btn {
+  justify-content: center;
+  min-width: 40px;
+}
+.mk-dockname {
+  display: flex;
+  flex: 1;
+  flex-wrap: wrap;
+  gap: 0 var(--s-2);
+  align-items: baseline;
+  justify-content: space-between;
+}
+.mk-beside {
+  font-size: var(--t-xs);
+  font-weight: 600;
+  color: var(--c-muted);
+}
+.mk-beside:empty {
+  display: none;
+}
+.mk-titlerow > :first-child {
+  flex: 1 1 240px;
+  min-width: 0;
+}
+.mk-ablock > .mk-list {
+  font-size: var(--t-xs);
+}
+.mk-ablock a.cs-ref:hover {
+  text-decoration: underline;
+}
+.cs-row[data-lead="none"] {
+  grid-template-columns: 1fr auto;
+}
+.cs-row[data-lead="none"] > .meta {
+  grid-column: 1;
+}
+/* What stands at a row's end stands beside all of its words, so that a tall button leaves no gap between them. */
+.cs-row > .end {
+  grid-row: 1;
+  grid-column: -2 / -1;
+}
+.cs-row:has(> .meta, > .mk-small) > .end:has(.cs-btn) {
+  grid-row: 1 / span 2;
+}
+.cs-row:has(> .meta ~ .mk-small) > .end:has(.cs-btn) {
+  grid-row: 1 / span 3;
+}
+.cs-row:has(> .end .cs-btn) > :is(.meta, .mk-small) {
+  grid-column-end: span 1;
+}
+.cs-row > span > .mk-pick {
+  display: block;
+  width: 18px;
+  height: 18px;
+  margin: 2px 0 0;
+}
+.mk-steps a {
+  color: inherit;
+}
+.cs .cs-btn:is([aria-pressed="true"], [aria-checked="true"]) {
+  background: var(--c-accent-tint);
+  box-shadow: inset 0 0 0 1.5px var(--c-accent);
+}
+.mk-door {
+  align-content: start;
+}
+.mk-rd b {
+  margin-right: 5px;
+}
+@media (max-width: 760px) {
+  :root:root .cs-mast .mk-grp {
+    flex: 1 1 0;
+    overflow-wrap: break-word;
+  }
+  :root:root .cs-mast .spacer {
+    display: none;
+  }
+  :root:root .cs-row > .end.end {
+    grid-row: auto;
+    grid-column: 2;
+  }
+  :root:root .cs-mast .mk-hide-phone {
+    display: none;
+  }
+  :root:root .cs-row[data-lead="none"],
+  :root:root .cs-row[data-lead="none"] > * {
+    grid-template-columns: minmax(0, 1fr);
+    grid-column: 1;
+  }
+  :root:root .cs-row > span > .mk-pick {
+    width: 24px;
+    height: 24px;
+    margin: 10px;
   }
 }

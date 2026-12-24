@@ -9,6 +9,7 @@ import {
   confirms,
   done,
   here,
+  key,
   later,
   MADE,
   NAMES,
@@ -87,6 +88,7 @@ test("the rail is as wide as the member draws it, by pointer or by key, and beco
   }
   assert.ok(await tab.run("document.querySelector('.cs-shell').classList.contains('rail-icons')"));
   await tab.go(`${here.address}/app`);
+  await tab.until(q(".cs-rail"));
   await tab.until(`${wide} === 104`);
   await tab.run(`${q(".cs-rail .cs-grip")}.dispatchEvent(new MouseEvent("dblclick", { bubbles: true }))`);
   await tab.until(`${wide} === 184`);
@@ -99,12 +101,16 @@ test("the assistant is absent where no account serves the member, and docks besi
   const label = word("screen.shell.assistant");
   const absent = await opened("/app");
   await absent.until(shows("Harbor", ".cs-mast"));
-  assert.equal(await absent.run(`document.body.innerText.includes(${JSON.stringify(label)})`), false);
+  const button = `button[aria-label=${JSON.stringify(label)}]`;
+  assert.equal(
+    await absent.run(`${q(button)} === null && !(${shows(word("screen.shell.assistant-short"), "body")})`),
+    true,
+  );
   await done(absent);
 
   here.answers.set("serves", () => yes(true));
   const tab = await opened("/app");
-  const opens = `[...document.querySelectorAll(".cs-mast button")].find((one) => one.innerText.includes(${JSON.stringify(label)}))`;
+  const opens = `[...document.querySelectorAll(".cs-mast button")].find((one) => one.getAttribute("aria-label") === ${JSON.stringify(label)})`;
   await tab.until(opens);
   await tab.run(`${opens}.click()`);
   await tab.until(shows("Panel assistant", ".cs-dock"));
@@ -113,7 +119,7 @@ test("the assistant is absent where no account serves the member, and docks besi
   );
   assert.ok(work < dock);
   const act = (key: string): string =>
-    `[...document.querySelectorAll(".cs-dock header button")].find((one) => one.innerText.includes(${JSON.stringify(word(key))})).click()`;
+    `[...document.querySelectorAll(".cs-dock header button")].find((one) => one.getAttribute("aria-label") === ${JSON.stringify(word(key))}).click()`;
   await tab.run(act("screen.shell.dock-side"));
   await tab.until(
     "document.querySelector('.cs-dock').getBoundingClientRect().left < document.querySelector('.cs-main').getBoundingClientRect().left",
@@ -121,6 +127,92 @@ test("the assistant is absent where no account serves the member, and docks besi
   await tab.run(act("screen.shell.dock-wider"));
   await tab.until("document.querySelector('.cs-dock').getBoundingClientRect().width > 400");
   assert.ok((await tab.run<number>("document.querySelector('.cs-main').getBoundingClientRect().width")) > 300);
+  await done(tab);
+});
+
+test("a panel's foot stays in view while what it holds scrolls, and a few words stand beside its name", async () => {
+  here.answers.set("serves", () => yes(true));
+  const tab = await opened("/app");
+  const opens = `button[aria-label=${JSON.stringify(word("screen.shell.assistant"))}]`;
+  await tab.until(q(opens));
+  await tab.run(press(opens));
+  await tab.until(shows("Ask here", ".cs-dock > footer"));
+  assert.ok(await tab.run(shows("Left today", ".cs-dock > header")));
+  assert.equal(await tab.run(shows("Ask here", ".cs-dock > .body")), false);
+  await done(tab);
+});
+
+// canon:126044 — The wizard mark is a walked path, never a gear
+test("the wizard's mark stands beside the heading of a screen a wizard walks through, and nowhere else", async () => {
+  const tab = await opened("/app");
+  await tab.until(q(".cs-wizmark"));
+  await tab.run(press(".cs-wizmark"));
+  assert.equal(await tab.run("window.toldGuide.at(-1)"), "offered home");
+  await tab.go(`${here.address}/app/kit`);
+  await tab.until(q("[data-screen=kit]"));
+  assert.equal(await tab.run(`${q("[data-screen=kit] .cs-wizmark")} === null`), true);
+  await done(tab);
+});
+
+// canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
+test("a button that is no act is told what was typed, and works until what it does is done", async () => {
+  const tab = await opened("/app/kit");
+  await tab.run(type("#field-sought", "lease"));
+  await tab.run(
+    `${q("#field-sought")}.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))`,
+  );
+  await tab.until(shows("Sought lease, saved 0"));
+  const named = (key: string): string =>
+    `[...document.querySelectorAll("main button")].find((one) => one.innerText === ${JSON.stringify(word(key))})`;
+  const save = named("screen.shell.save-file");
+  await tab.run(`${save}.click()`);
+  await tab.until(`${save}.getAttribute("aria-busy") === "true"`);
+  await tab.run(`${save}.click()`);
+  await tab.run(`${named("screen.shell.close")}.click()`);
+  await tab.until("!document.querySelector('main').innerText.includes('Row X')");
+  await tab.run(`${named("screen.shell.close")}.click()`);
+  await tab.until(shows("saved 1"));
+  assert.equal(await tab.run(`${save}.getAttribute("aria-busy")`), null);
+  await done(tab);
+});
+
+// canon:q1egev — The hold strip: how many, until when, and what changed since they were picked
+// canon:1eemvj — An action lands on the set the member saw; a selection is never updated automatically
+test("rows of a list are picked and acted on together, and one that is gone is no longer picked", async () => {
+  here.offered.push(described("set_aside_documents", "authored", { rung: "reversible" }));
+  here.answers.set("set_aside_documents", () => receipt({ name: "made" }));
+  const tab = await opened("/app/kit");
+  assert.equal(await tab.run("document.querySelectorAll('main .mk-pick').length"), 2);
+  await tab.run("for (const one of document.querySelectorAll('main .mk-pick')) one.click()");
+  await tab.until(shows("2", ".cs-hold .n"));
+  await tab.run(
+    `[...document.querySelectorAll("main button")].find((one) => one.innerText === ${JSON.stringify(word("screen.shell.close"))}).click()`,
+  );
+  await tab.until(shows("1", ".cs-hold .n"));
+  await tab.run(press(button("set_aside_documents")));
+  await tab.until(q(".cs-hold [data-state=done]"));
+  assert.equal(sent("set_aside_documents")[0]?.args?.row, "y");
+  await done(tab);
+});
+
+// canon:zngj89 — Anything explained on hover is also reachable by keyboard and by touch
+test("tabs and a graph are worked by the keyboard, and keep it", async () => {
+  const tab = await opened("/app/kit");
+  await tab.run(`${q("[role=tab][aria-selected=true]")}.focus()`);
+  await key(tab, "ArrowRight", 39);
+  await tab.until(shows("View two"));
+  assert.equal(await tab.run("document.activeElement.getAttribute('aria-selected')"), "true");
+
+  const thing = (name: string): string =>
+    `[...document.querySelectorAll("main .node")].find((one) => one.getAttribute("aria-label").startsWith("Thing ${name},"))`;
+  assert.equal(await tab.run(`${thing("far")} === undefined`), true);
+  await tab.run(`${thing("b")}.focus()`);
+  await key(tab, "Enter", 13);
+  await tab.until(`${thing("far")} !== undefined`);
+  assert.equal(await tab.run(`document.activeElement === ${thing("b")}`), true);
+  await tab.run("document.querySelector('.mk-trailbtn').click()");
+  await tab.until(`${thing("far")} === undefined`);
+  assert.equal(await tab.run("document.querySelectorAll('.mk-trailbtn').length"), 1);
   await done(tab);
 });
 
@@ -574,7 +666,7 @@ test("on a longer pause guidance waits longer and marks do not, and the choice i
   const tab = await opened("/app/thing/one");
   await tab.until(q(".cs-gap b"));
   await tab.run(press(".mk-lvlbtn"));
-  await tab.until(shows(word("screen.shell.pace-longer"), ".cs-mast"));
+  await tab.until(shows(word("screen.shell.pace-now-longer"), ".cs-mast"));
   await pointer(tab, ".cs-gap b");
   await tab.until(TIP);
   await tab.run("window.from = performance.now()");
@@ -582,7 +674,7 @@ test("on a longer pause guidance waits longer and marks do not, and the choice i
   await tab.until(shows(word("screen.shell.place-home-holds"), ".cs-tip"));
   assert.ok((await tab.run<number>("performance.now() - window.from")) >= 1_400);
   await tab.go(`${here.address}/app`);
-  await tab.until(shows(word("screen.shell.pace-longer"), ".cs-mast"));
+  await tab.until(shows(word("screen.shell.pace-now-longer"), ".cs-mast"));
   await done(tab);
 });
 
@@ -772,8 +864,9 @@ test("light or dark is the device's until the member chooses, and the choice is 
     `[...document.querySelectorAll(".mk-menu [role=radio]")].find((one) => one.innerText === ${JSON.stringify(word("screen.shell.theme-dark"))}).click()`,
   );
   assert.equal(await tab.run("document.documentElement.dataset.theme"), "dark");
+  // This device is not said to be the member's own, so it keeps nothing of the choice: the program answers it again.
   await tab.go(`${here.address}/app`);
-  assert.equal(await tab.run("document.documentElement.dataset.theme"), "dark");
+  await tab.until("document.documentElement.dataset.theme === 'dark'");
   await done(tab);
 });
 

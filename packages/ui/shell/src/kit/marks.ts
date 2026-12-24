@@ -9,8 +9,10 @@ import type {
   LadderName,
   LadderStep,
   Origin,
+  PublicationStep,
   Recreation,
   StrengthShown,
+  TagShown,
   View,
   ViewPart,
 } from "../../contract.ts";
@@ -291,6 +293,68 @@ const stepOf = ({ word, state, how }: LadderStep): Content => {
 // canon:a3z71f — Clicking a reached ladder step shows how it was reached; clicking a grade opens its scale's full ladder
 export const ladder = (name: LadderName, steps: readonly LadderStep[]): View =>
   made(element("ol", { class: "cs-ladder", "data-ladder": LADDERS[name] }, steps.map(stepOf)));
+
+const PATH: Readonly<Record<PublicationStep, readonly [name: MarkKey, means: MarkKey]>> = {
+  working: ["mark.path.working.name", "mark.path.working.means"],
+  shared: ["mark.path.shared-for-review.name", "mark.path.shared-for-review.means"],
+  published: ["mark.path.published.name", "mark.path.published.means"],
+};
+// canon:amc56w — Each document and case carries a small marker showing where it stands on the way to publication
+export const whereItStands = (
+  stands: PublicationStep,
+  leads: { readonly [K in PublicationStep]?: string } = {},
+): View =>
+  made(
+    element(
+      "span",
+      { class: "cs-path" },
+      (Object.keys(PATH) as PublicationStep[]).flatMap((step, at) => {
+        const [name, means] = PATH[step];
+        const to = leads[step];
+        const tip = mark(says(means));
+        return [
+          ...(at === 0 ? [] : [element("i", { "aria-hidden": "true" }, [text("→")])]),
+          element(
+            "span",
+            { "aria-current": step === stands ? "step" : null },
+            [to === undefined ? says(name) : element("a", { class: "cs-ref", href: to }, [says(name)], { tip })],
+            { tip: to === undefined ? tip : null },
+          ),
+        ];
+      }),
+    ),
+  );
+
+export const tag = (word: Phrase, given: TagShown = {}): View =>
+  made(
+    element(
+      "span",
+      { class: given.as === undefined ? "mk-tag" : given.as === "strong" ? "mk-chip" : "mk-chip them" },
+      [says(word)],
+      { tip: given.means === undefined ? null : mark(says(given.means)) },
+    ),
+  );
+
+// canon:ycrvsg — Rust is attention, and only attention
+export const level = (stands: "ordinary" | "raised" | "high", word: Phrase, means: Phrase): View =>
+  made(
+    element("span", { class: "cs-risk", "data-risk": stands === "ordinary" ? null : stands }, [says(word)], {
+      tip: mark(says(means)),
+    }),
+  );
+
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+export const outward: View = made(
+  element("span", { class: "cs-tag-outward" }, [icon("outward"), says("mark.outward.name")], {
+    tip: mark(says("mark.outward.means")),
+  }),
+);
+
+export const expunged: View = made(
+  element("span", { class: "muted" }, [says("screen.shell.expunged")], {
+    tip: mark(says("screen.shell.expunged-means")),
+  }),
+);
 
 /** An act's weight, for its button: the dots and the rung's name, or nothing for an act a member can undo. */
 // canon:w872jp — Only an act heavier than reversible shows a weight mark: Reasoned, Terminal, Signed or Irreversible

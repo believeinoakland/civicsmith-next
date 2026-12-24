@@ -4,7 +4,16 @@
 import type { Said, WordKey } from "@civicsmith/edge-words";
 import type { OpDescription } from "@civicsmith/kernel-ops";
 import type { IconName } from "@civicsmith/ui-assets";
-import type { ActOptions, FieldOptions, TableOptions, ToKeep, View, ViewPart } from "../contract.ts";
+import type {
+  ActOptions,
+  FieldOptions,
+  PressOptions,
+  RowsOptions,
+  TableOptions,
+  ToKeep,
+  View,
+  ViewPart,
+} from "../contract.ts";
 import type { Drawn } from "./drawn.ts";
 
 /** A word of Civicsmith's, or one with its values. */
@@ -42,7 +51,15 @@ export type Content =
   | { readonly is: "act"; readonly op: string; readonly options: AnyActOptions }
   | { readonly is: "field"; readonly options: FieldOptions }
   | { readonly is: "table"; readonly options: TableOptions<unknown> }
+  | { readonly is: "rows"; readonly options: RowsOptions }
+  | { readonly is: "press"; readonly options: PressOptions }
   | { readonly is: "keep"; readonly given: ToKeep }
+  /** A screen's heading, beside which stands the wizard's mark where a wizard walks through the screen. */
+  | { readonly is: "headed"; readonly heading: Content }
+  /** A panel of the dock: what stands beside its name, what it holds, and what stays at its foot. */
+  | { readonly is: "docked"; readonly beside: Content; readonly body: Content; readonly foot: Content | null }
+  /** The words of something alone, for a drawing's lines of text, which hold nothing else: at most that many letters. */
+  | { readonly is: "letters"; readonly of: Content; readonly most: number }
   | { readonly is: "thing"; readonly kind: string; readonly id: string; readonly name: Content; readonly card: Tip }
   | { readonly is: "narrow"; readonly wide: Content; readonly phone: Content }
   | { readonly is: "several"; readonly parts: readonly Content[] }
@@ -115,6 +132,8 @@ export function saysNothing(content: Content): boolean {
       return saysNothing(content.content);
     case "narrow":
       return saysNothing(content.wide) || saysNothing(content.phone);
+    case "letters":
+      return saysNothing(content.of);
     case "element":
       return content.children.every(saysNothing);
     default:

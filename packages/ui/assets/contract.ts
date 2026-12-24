@@ -14,10 +14,18 @@ import { COLORS as COLORSImpl, PAIRS as PAIRSImpl } from "./src/palette.ts";
 
 /** A file of the look, by the name it has in this package. `look.css` holds the tokens (colors, type, space) in both
  *  themes and the parts every screen is made of; `screens.css`, linked after it, the arrangements of whole screens;
- *  `faces.css` the typefaces, by which part of which alphabet each file holds; `icons.svg` one symbol for each icon. */
+ *  `faces.css` the typefaces, by which part of which alphabet each file holds; `icons.svg` one symbol for each icon;
+ *  `mark.svg` the mark of Civicsmith alone, for the browser's tab. */
 // canon:zhzqjs — One look for every screen and the published case
+// canon:rjceq5 — The mark: the wordmark with a plumb bob
 export type AssetName =
-  "look.css" | "screens.css" | "faces.css" | "icons.svg" | `fonts/${string}.woff2` | `fonts/OFL-${string}.txt`;
+  | "look.css"
+  | "screens.css"
+  | "faces.css"
+  | "icons.svg"
+  | "mark.svg"
+  | `fonts/${string}.woff2`
+  | `fonts/OFL-${string}.txt`;
 
 /** A file as it is served: its name; its address on the team's own Civicsmith, from the first slash; and its media type.
  *  The licenses of the typefaces are among them, since each asks to travel with its face. */

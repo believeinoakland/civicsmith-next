@@ -44,6 +44,8 @@ import {
   contentOf,
   type Element as Drawn,
   element,
+  guidance,
+  icon,
   type Offers,
   type Phrase,
   sayIt,
@@ -850,6 +852,12 @@ class Running {
             return instance.given.field(content.options);
           case "table":
             return instance.given.table(content.options, this.#narrow.matches);
+          case "rows":
+            return instance.given.rows(content.options);
+          case "press":
+            return instance.given.press(content.options, place);
+          case "headed":
+            return this.#headed(instance, content.heading);
           case "keep":
             return instance.given.keep(content.given);
           case "thing": {
@@ -869,6 +877,34 @@ class Running {
         }
       },
     };
+  }
+
+  /** A screen's heading, with the wizard's mark beside it where a wizard walks through the screen. */
+  // canon:126044 — The wizard mark is a walked path, never a gear
+  #headed(instance: Instance, heading: Content): Content {
+    const walks = instance === this.#here ? this.#parts.guide?.walks : undefined;
+    const names = walks?.through(instance.screen.id) ?? [];
+    if (walks === undefined || names.length === 0) return heading;
+    return element("div", { class: "mk-titlerow" }, [
+      heading,
+      element(
+        "button",
+        { type: "button", class: "cs-wizmark" },
+        [
+          icon("wizard"),
+          sayIt(
+            names.length === 1
+              ? "screen.shell.show-me-how"
+              : { key: "screen.shell.show-me-how-several", values: { count: names.length } },
+          ),
+        ],
+        {
+          key: "wizard",
+          tip: guidance(...names.map(contentOf), sayIt("screen.shell.show-me-how-means")),
+          on: { click: () => walks.offer(instance.screen.id) },
+        },
+      ),
+    ]);
   }
 
   #ringing(op: string, act: Content): Content {
@@ -921,7 +957,7 @@ class Running {
             ? this.#nothingThere()
             : content;
     const title = screen === null ? null : sayIt(screen.title);
-    const panel = this.#panel(inner);
+    const panel = this.#panel();
     const state: FrameState = {
       frame: screen?.frame ?? (this.#me === null ? "public" : "working"),
       body,
@@ -1045,12 +1081,18 @@ class Running {
     this.#redraw();
   }
 
-  #panel(inner: (instance: Instance | null) => { readonly content: Content }): Panelled | null {
+  #panel(): Panelled | null {
     if (this.#me === null) return null;
-    if (this.#guideShown && this.#panels.guide !== null)
-      return { which: "guide", body: inner(this.#panels.guide).content };
+    const drawn = (which: Panelled["which"], instance: Instance): Panelled => {
+      const content = instance.draw(instance.view);
+      const settled = (one: Content): Content => this.#settledIn(instance, one);
+      if (content.is !== "docked") return { which, beside: several(), body: settled(content), foot: null };
+      const { beside, body, foot } = content;
+      return { which, beside: settled(beside), body: settled(body), foot: foot === null ? null : settled(foot) };
+    };
+    if (this.#guideShown && this.#panels.guide !== null) return drawn("guide", this.#panels.guide);
     if (this.#assistantOpen && this.#known.get("assistant") === true && this.#panels.assistant !== null)
-      return { which: "assistant", body: inner(this.#panels.assistant).content };
+      return drawn("assistant", this.#panels.assistant);
     return null;
   }
 

@@ -32,6 +32,22 @@ function see(content: Content, seen: Seen): void {
       return see(content.wide, seen);
     case "thing":
       return all([content.name, ...content.card.lines]);
+    case "headed":
+      return see(content.heading, seen);
+    case "docked":
+      return all([content.beside, content.body, ...(content.foot === null ? [] : [content.foot])]);
+    case "letters":
+      return see(content.of, seen);
+    case "press":
+      seen.keys.push(...keysOf(content.options.label), ...keysOf(content.options.means));
+      return;
+    case "rows": {
+      const { rows, hold, empty } = content.options;
+      for (const { mark, words, end, beneath, says } of rows) all([mark, words, end, beneath, says].flatMap(parts));
+      all([...parts(hold.until), ...parts(hold.changed), ...parts(hold.acts([]))]);
+      if (rows.length === 0) all(parts(empty));
+      return;
+    }
     case "act":
       seen.acts.push(content.op);
       if (content.options.label !== undefined) seen.keys.push(...keysOf(content.options.label));

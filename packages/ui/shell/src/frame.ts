@@ -7,6 +7,7 @@ import type { Band, FrameName, Landmark, PathStep, Place, TeamShown } from "../c
 import { DOCK, type Pace, RAIL, type Theme } from "./device.ts";
 import { teamHead } from "./kit/layout.ts";
 import {
+  type Attribute,
   type Content,
   contentOf,
   element,
@@ -20,7 +21,13 @@ import {
   several,
 } from "./view.ts";
 
-export type Panelled = { readonly which: "assistant" | "guide"; readonly body: Content };
+/** A panel of the dock: which, what stands beside its name, what it holds, and what stays at its foot. */
+export type Panelled = {
+  readonly which: "assistant" | "guide";
+  readonly beside: Content;
+  readonly body: Content;
+  readonly foot: Content | null;
+};
 
 /** All a frame is drawn from. */
 export type FrameState = {
@@ -86,7 +93,7 @@ const PLACES: Readonly<Record<Place, readonly [IconName, name: Phrase, holds: Ph
 
 const text = (value: string): Content => ({ is: "text", text: value });
 const button = (
-  attributes: Readonly<Record<string, string | boolean | null>>,
+  attributes: Readonly<Record<string, Attribute>>,
   children: readonly Content[],
   click: () => void,
   tip: ReturnType<typeof guidance> | null = null,
@@ -160,8 +167,7 @@ function grip(
 
 // canon:0wgzgq — The frames differ at a glance by ground, masthead and band
 const testBand = (): Content =>
-  element("div", { class: "cs-band", "data-band": "test", role: "note" }, [
-    icon("machine"),
+  element("div", { class: "cs-testband", "data-band": "test", role: "note" }, [
     element("b", {}, [sayIt("screen.shell.test")]),
     text(" "),
     element("span", {}, [sayIt("screen.shell.test-says")]),
@@ -187,7 +193,7 @@ function masthead(at: FrameState): Content {
   const { does, look, phone } = at;
   const handle = at.me?.member ?? "";
   const wide = (word: Phrase): readonly Content[] => (phone ? [] : [sayIt(word)]);
-  const pace: Phrase = look.pace === "longer" ? "screen.shell.pace-longer" : "screen.shell.pace-promptly";
+  const pace: Phrase = look.pace === "longer" ? "screen.shell.pace-now-longer" : "screen.shell.pace-now-promptly";
   const find = at.placeAddress("find");
   const queue = at.placeAddress("queue");
   const account = at.landmarkAddress("account");
@@ -244,7 +250,7 @@ function masthead(at: FrameState): Content {
               "aria-expanded": at.assistant.open ? "true" : "false",
               "aria-label": { words: [sayIt("screen.shell.assistant")] },
             },
-            [icon("machine"), ...wide("screen.shell.assistant")],
+            [icon("machine"), ...wide("screen.shell.assistant-short")],
             {
               key: "assistant",
               tip: guidance(sayIt("screen.shell.assistant-holds")),
@@ -258,7 +264,7 @@ function masthead(at: FrameState): Content {
       : [
           element(
             "a",
-            { class: "cs-kind", "data-kind": "todo", href: queue },
+            { class: "cs-kind mk-hide-phone", "data-kind": "todo", href: queue },
             [
               icon("queue"),
               { is: "figure", value: at.openItems },
@@ -391,27 +397,31 @@ function dock(at: FrameState, panel: Panelled, most: number): Content {
   const guide = panel.which === "guide";
   const name: Phrase = guide ? "screen.shell.guide" : "screen.shell.assistant";
   const wider = at.look.dock > DOCK.usual;
+  /** A button of the panel's head is its icon alone, named on hover and focus. */
+  const headed = (drawn: IconName, says: Phrase, click: () => void): Content =>
+    button({ "aria-label": { words: [sayIt(says)] } }, [icon(drawn)], click, mark(sayIt(says)));
   return element(
     "aside",
     { class: "cs-dock", "aria-label": { words: [sayIt(name)] }, "data-panel": panel.which },
     [
       element("header", {}, [
         icon(guide ? "wizard" : "machine"),
-        sayIt(name),
-        element("span", { class: "spacer" }),
+        element("span", { class: "mk-dockname" }, [
+          element("span", {}, [sayIt(name)]),
+          element("span", { class: "mk-beside" }, [panel.beside], { key: "beside" }),
+        ]),
         ...(at.phone
           ? []
           : [
-              button(
-                { "aria-label": null },
-                [icon("expand"), sayIt(wider ? "screen.shell.dock-usual" : "screen.shell.dock-wider")],
-                () => at.does.dock(wider ? DOCK.usual : most),
+              headed("expand", wider ? "screen.shell.dock-usual" : "screen.shell.dock-wider", () =>
+                at.does.dock(wider ? DOCK.usual : most),
               ),
-              button({}, [icon("dock"), sayIt("screen.shell.dock-side")], at.does.dockSide),
+              headed("dock", "screen.shell.dock-side", at.does.dockSide),
             ]),
-        ...(guide ? [] : [button({}, [icon("close"), sayIt("screen.shell.close")], at.does.assistant)]),
+        ...(guide ? [] : [headed("close", "screen.shell.close", at.does.assistant)]),
       ]),
       element("div", { class: "body" }, [panel.body], { key: "body" }),
+      ...(panel.foot === null ? [] : [element("footer", {}, [panel.foot], { key: "foot" })]),
       ...(at.phone
         ? []
         : [
@@ -469,7 +479,8 @@ function working(at: FrameState, width: number): Content {
           tab !== "more"
             ? [placeLink(at, tab, "tabs")]
             : more === null
-              ? []
+              ? // Until there is a screen that holds the other places, each is a tab, so that none is out of reach.
+                MORE.map((place) => placeLink(at, place, "tabs"))
               : [
                   element(
                     "a",

@@ -1,7 +1,17 @@
 // What reads at a glance on a dashboard, each drawn once.
 
-import type { BriefEvent, NextStep, ReadingShown, View, ViewPart } from "../../contract.ts";
-import { type Content, contentOf, element, made, type Phrase, parts, sayIt } from "../view.ts";
+import type {
+  AreaShown,
+  BriefEvent,
+  DaysShown,
+  MeterShown,
+  NextStep,
+  ReadingShown,
+  Urgent,
+  View,
+  ViewPart,
+} from "../../contract.ts";
+import { type Content, contentOf, element, icon, made, mark, type Phrase, parts, sayIt } from "../view.ts";
 
 const count = (value: number): Content => ({ is: "figure", value });
 
@@ -104,10 +114,144 @@ export const strip = (readings: readonly ReadingShown[]): View => {
   );
 };
 
+const urgentOf = ({ count: many, words, to }: Urgent): Content =>
+  element("a", { class: "cs-ref", href: to }, [element("b", {}, [count(many)]), ...parts(words)]);
+// canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+export const cannotWait = (readings: readonly Urgent[], all: string): View => {
+  const drawn = readings.filter((one) => one.count !== 0);
+  if (drawn.length > STRIP_MOST) throw new Error("a strip of more than four readings");
+  if (drawn.length === 0) return made({ is: "several", parts: [] });
+  const summed = drawn.reduce((sum, one) => sum + one.count, 0);
+  return made(
+    element(
+      "div",
+      { class: "mk-strip", role: "region", "aria-label": { words: [sayIt("screen.shell.cannot-wait")] } },
+      [
+        {
+          is: "narrow",
+          wide: { is: "several", parts: drawn.map(urgentOf) },
+          phone: element("span", { class: "mk-strip-sum" }, [
+            urgentOf({ count: summed, words: made(sayIt("screen.shell.cannot-wait-all")), to: all }),
+          ]),
+        },
+      ],
+    ),
+  );
+};
+
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+export const area = ({ title, to, needs, readings = [], body }: AreaShown): View => {
+  const name = element("b", {}, [sayIt(title)]);
+  const shown = readings.filter(({ value }) => value !== 0);
+  const under = parts(body);
+  return made(
+    element("div", { class: "mk-ablock" }, [
+      element("div", { class: "h" }, [
+        to === undefined ? name : element("a", { class: "cs-ref", href: to }, [name]),
+        ...(needs === undefined
+          ? []
+          : needs === null
+            ? [element("span", { class: "need quiet" }, [sayIt("screen.shell.block-quiet")])]
+            : [element("span", { class: "need" }, parts(needs))]),
+      ]),
+      ...(shown.length === 0
+        ? []
+        : [
+            element(
+              "div",
+              { class: "rd" },
+              shown.map(({ value, words }) =>
+                element("span", { class: "mk-rd" }, [
+                  element("b", {}, typeof value === "number" ? [count(value)] : parts(value)),
+                  ...parts(words),
+                ]),
+              ),
+            ),
+          ]),
+      ...under,
+    ]),
+  );
+};
+
+/** From which part of a limit its use is close to it. */
+const NEAR = 80;
+// canon:rv0aqz — What reads at a glance on a dashboard
+export const meter = ({ says, used, limit, small }: MeterShown): View => {
+  const percent = limit === null ? 0 : limit <= 0 ? 100 : Math.min(100, Math.round((100 * used) / limit));
+  const near = percent >= NEAR;
+  return made(
+    element(
+      "div",
+      { class: small === true ? "mk-meter small" : "mk-meter", "data-near": near },
+      [
+        element("div", { class: "l" }, [
+          element("span", {}, parts(says)),
+          ...(limit === null
+            ? []
+            : [
+                element("span", { class: "pct" }, [
+                  sayIt({ key: near ? "screen.shell.meter-near" : "screen.shell.percent", values: { percent } }),
+                ]),
+              ]),
+        ]),
+        limit === null
+          ? element("div", { class: "track", "aria-hidden": "true" })
+          : element(
+              "div",
+              {
+                class: "track",
+                role: "img",
+                "aria-label": { words: [sayIt({ key: "screen.shell.meter", values: { percent } })] },
+              },
+              [element("i", { "data-share": percent }), element("b", { "data-from": NEAR })],
+            ),
+      ],
+      { tip: mark(sayIt(limit === null ? "screen.shell.meter-unlimited-means" : "screen.shell.meter-means")) },
+    ),
+  );
+};
+
+/** How tall the busiest day stands, and the least a day with nothing does, in pixels. */
+const [DAY_TALL, DAY_LEAST] = [44, 2];
+// canon:rv0aqz — What reads at a glance on a dashboard
+// canon:0rsab6 — Every chart and badge has a text equivalent a screen reader can speak
+export const days = ({ label, bars: shown, from, until, says }: DaysShown): View => {
+  const most = Math.max(0, ...shown.map(({ value }) => value));
+  const under = parts(says);
+  return made(
+    element("div", { class: "mk-bars" }, [
+      element("span", { class: "k" }, [sayIt(label)]),
+      element(
+        "div",
+        { class: "run", role: "group", "aria-label": { words: [sayIt(label)] } },
+        shown.map((day, at) =>
+          element(
+            "i",
+            {
+              class: at === shown.length - 1 ? "now" : null,
+              role: "img",
+              "aria-label": { words: parts(day.says) },
+              "data-tall": Math.max(DAY_LEAST, most === 0 ? 0 : Math.round((DAY_TALL * day.value) / most)),
+            },
+            [],
+            { tip: mark(...parts(day.says)) },
+          ),
+        ),
+      ),
+      element("div", { class: "ax" }, [element("span", {}, parts(from)), element("span", {}, parts(until))]),
+      ...(under.length === 0 ? [] : [element("span", { class: "mk-small muted" }, under)]),
+    ]),
+  );
+};
+
 export const machineWork = (by: ViewPart, ...body: readonly ViewPart[]): View =>
   made(
     element("div", { class: "cs-machinework" }, [
-      element("span", { class: "by" }, [sayIt("mark.origin.machine.name"), { is: "text", text: ". " }, ...parts(by)]),
       ...body.flatMap(parts),
+      element("span", { class: "by" }, [
+        icon("machine"),
+        element("span", {}, [sayIt("mark.origin.machine.name"), { is: "text", text: " · " }, ...parts(by)]),
+      ]),
     ]),
   );

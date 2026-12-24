@@ -931,6 +931,85 @@ export const SCREEN_WORDS = {
   "screen.shell.failed-next": {
     en: "Look at what this page shows now before you try again. If it happens again, tell an administrator of your team.",
   },
+  // What the frame and the kit say of the design's own parts.
+  "screen.shell.assistant-short": { en: "Assistant" },
+  "screen.shell.block-quiet": { en: "nothing needs you here" },
+  "screen.shell.cannot-wait": { en: "What can't wait" },
+  "screen.shell.cannot-wait-all": { en: "can't wait" },
+  "screen.shell.expunged": { en: "Removed for good" },
+  "screen.shell.expunged-means": {
+    en: "These words were removed for good. What was done, by whom and when still stands.",
+  },
+  "screen.shell.graph": { en: "Connections from {name}: {count} joined to it, by {steps} steps" },
+  "screen.shell.graph-center": {
+    en: "The center: everything drawn is joined to it, directly or one step further out.",
+  },
+  "screen.shell.graph-click": { en: "Press to make it the center and follow its connections." },
+  "screen.shell.graph-document": { en: "a document or decision" },
+  "screen.shell.graph-event": { en: "an event" },
+  "screen.shell.graph-fund": { en: "a fund" },
+  "screen.shell.graph-grade": { en: "The step's grade" },
+  "screen.shell.graph-grade-means": {
+    en: "The letter on a line is how easily someone else could check that step. A is easiest; D rests on a person's word.",
+  },
+  "screen.shell.graph-lead": { en: "Declared or hunch · a lead" },
+  "screen.shell.graph-lead-means": {
+    en: "A step a member declared or suspects, with no source attached: a lead, never evidence. A dashed gray line.",
+  },
+  "screen.shell.graph-legend": { en: "What the lines mean" },
+  "screen.shell.graph-limit": { en: "Stopped at the limit" },
+  "screen.shell.graph-limit-means": {
+    en: "Exploring went as far as its limit and stopped here. What lies beyond is undetermined, not absent. Make it the center to go on from here.",
+  },
+  "screen.shell.graph-mention": { en: "Mentioned together" },
+  "screen.shell.graph-mention-means": {
+    en: "Named in the same document, and nothing more: the weakest tie the record holds. A line of dashes and dots.",
+  },
+  "screen.shell.graph-money": { en: "Money" },
+  "screen.shell.graph-money-means": {
+    en: "Money moved: who paid whom, with the amount and the period the source gives. A double line.",
+  },
+  "screen.shell.graph-office": { en: "an office" },
+  "screen.shell.graph-organization": { en: "an organization" },
+  "screen.shell.graph-part": { en: "Took part" },
+  "screen.shell.graph-part-means": {
+    en: "Voted, signed, decided, presented or was party to a recorded event or decision. A dotted line.",
+  },
+  "screen.shell.graph-payment": { en: "a payment" },
+  "screen.shell.graph-person": { en: "a person" },
+  "screen.shell.graph-position": { en: "Position or membership" },
+  "screen.shell.graph-position-means": {
+    en: "Holds or held an office, a post or a membership of a body. A plain line.",
+  },
+  "screen.shell.graph-same": { en: "Same person?" },
+  "screen.shell.graph-same-means": {
+    en: "A member's claim that two records are one person, graded as a subject match. The records are linked, never merged. A thin line.",
+  },
+  "screen.shell.graph-source": { en: "Stated in a source" },
+  "screen.shell.graph-source-means": {
+    en: "A declared step that a member has backed with a passage that states it, graded like that document. A bold line.",
+  },
+  "screen.shell.graph-trail": { en: "Trail" },
+  "screen.shell.graph-trail-back": { en: "Press to make it the center again." },
+  "screen.shell.graph-trail-means": { en: "Where you started, and each thing you made the center since." },
+  "screen.shell.graph-unstated": { en: "not stated by the source" },
+  "screen.shell.meter": { en: "{percent}% of the limit used" },
+  "screen.shell.meter-means": {
+    en: "How much of the limit is used so far. It turns rust from four fifths of the limit, where the line stands.",
+  },
+  "screen.shell.meter-near": { en: "{percent}% · near the limit" },
+  "screen.shell.meter-unlimited-means": { en: "What is used so far. No limit is set." },
+  "screen.shell.pace-now-longer": { en: "Explanations: on a pause" },
+  "screen.shell.pace-now-promptly": { en: "Explanations: prompt" },
+  "screen.shell.percent": { en: "{percent}%" },
+  "screen.shell.show-me-how": { en: "Show me how" },
+  "screen.shell.show-me-how-means": {
+    en: "A wizard walks you through this page step by step. It points at the real button and never presses it.",
+  },
+  "screen.shell.show-me-how-several": { en: "Show me how ({count})" },
+  "screen.shell.walked-ahead": { en: "Still to do. You can leave and come back; nothing is lost." },
+  "screen.shell.walked-done": { en: "Done." },
+  "screen.shell.walked-here": { en: "You are here." },
 } as const satisfies Record<string, ScreenWord>;
 
 /** The words of refusals in general: that nothing was written, and what is said of a code this list has no words for. */

@@ -2,7 +2,7 @@
 // drawn for this member and this width, and each explanation on one element.
 
 import { addressOf } from "@civicsmith/ui-assets";
-import type { Attribute, Content, Element, Listener, Phrase, Tip } from "./view.ts";
+import { type Attribute, type Content, type Element, type Listener, type Phrase, several, type Tip } from "./view.ts";
 
 /** An element as the page is to hold it. */
 export type Drawn = {
@@ -25,7 +25,10 @@ export type Drawing = {
   readonly place: string;
   /** What an act, a field, a table or a name is drawn as, as things stand. */
   readonly made: (
-    content: Extract<Content, { readonly is: "act" | "field" | "table" | "thing" | "keep" }>,
+    content: Extract<
+      Content,
+      { readonly is: "act" | "field" | "table" | "rows" | "press" | "thing" | "keep" | "headed" }
+    >,
     place: string,
   ) => Content;
   /** A part or a fold, open or closed as the member left it. */
@@ -74,9 +77,18 @@ function drawOne(given: Content, drawing: Drawing, within: Within): readonly (Dr
       return drawOne(content.content, { ...drawing, place: `${drawing.place}/${content.place}` }, within);
     case "narrow":
       return drawOne(drawing.phone ? content.phone : content.wide, drawing, within);
+    case "docked":
+      return drawEach([content.beside, content.body, content.foot ?? several()], drawing, within);
+    case "letters": {
+      const letters = [...textOf(drawOne(content.of, drawing, { lines: [] }))];
+      return [letters.length > content.most ? `${letters.slice(0, content.most - 1).join("")}…` : letters.join("")];
+    }
     case "act":
     case "field":
     case "table":
+    case "rows":
+    case "press":
+    case "headed":
     case "thing":
     case "keep":
       return drawOne(drawing.made(content, drawing.place), drawing, within);

@@ -23,20 +23,30 @@ import {
   act as actImpl,
   field as fieldImpl,
   form as formImpl,
+  press as pressImpl,
+  rows as rowsImpl,
+  searchBox as searchBoxImpl,
   table as tableImpl,
+  tabs as tabsImpl,
   toKeep as toKeepImpl,
 } from "./src/kit/forms.ts";
 import {
   activity as activityImpl,
+  area as areaImpl,
+  cannotWait as cannotWaitImpl,
+  days as daysImpl,
   machineWork as machineWorkImpl,
+  meter as meterImpl,
   nextSteps as nextStepsImpl,
   people as peopleImpl,
   reading as readingImpl,
   storyInBrief as storyInBriefImpl,
   strip as stripImpl,
 } from "./src/kit/glance.ts";
+import { graph as graphImpl } from "./src/kit/graph.ts";
 import {
   checked as checkedImpl,
+  docked as dockedImpl,
   facts as factsImpl,
   fold as foldImpl,
   heading as headingImpl,
@@ -45,9 +55,12 @@ import {
   list as listImpl,
   paragraph as paragraphImpl,
   part as partImpl,
+  picture as pictureImpl,
+  quiet as quietImpl,
   row as rowImpl,
   section as sectionImpl,
   strong as strongImpl,
+  subsection as subsectionImpl,
   teamHead as teamHeadImpl,
   thing as thingImpl,
   walked as walkedImpl,
@@ -56,18 +69,23 @@ import {
 import {
   changed as changedImpl,
   due as dueImpl,
+  expunged as expungedImpl,
   gap as gapImpl,
   grade as gradeImpl,
   hint as hintImpl,
   hunch as hunchImpl,
   itemClass as itemClassImpl,
   ladder as ladderImpl,
+  level as levelImpl,
   madeBy as madeByImpl,
   origin as originImpl,
+  outward as outwardImpl,
   recreated as recreatedImpl,
   strength as strengthImpl,
+  tag as tagImpl,
   tension as tensionImpl,
   undetermined as undeterminedImpl,
+  whereItStands as whereItStandsImpl,
 } from "./src/kit/marks.ts";
 import {
   empty as emptyImpl,
@@ -76,6 +94,12 @@ import {
   state as stateImpl,
   wait as waitImpl,
 } from "./src/kit/states.ts";
+import {
+  event as eventImpl,
+  lanes as lanesImpl,
+  sideBySide as sideBySideImpl,
+  steps as stepsImpl,
+} from "./src/kit/story.ts";
 import {
   called as calledImpl,
   day as dayImpl,
@@ -137,12 +161,14 @@ export const forWidth: (wide: View, phone: View) => View = forWidthImpl;
 
 // ---- layout ----
 
-/** An arrangement of the design: `acts`, buttons beside each other; `areas`, a dashboard's blocks; `beside`, a wide part
- *  and a narrow one next to it, given as two `stack`s or a `stack` and a `panel`; `cards` and one `card`; `columns`, two
- *  side by side; `doors`, ways to start; `note`, a quiet line; `panel`, a sheet of its own for what somebody fills in
+/** An arrangement of the design: `acts`, buttons beside each other; `areas`, blocks side by side, each an `area`; `beside`,
+ *  a wide part and a narrow one next to it, given as two `stack`s or a `stack` and a `panel`; `cards` and one `card`;
+ *  `columns`, two side by side; `doors`, ways to start, each a `link` drawn as a door; `links`, the ways on from a screen,
+ *  a line for each, its icon before its words; `note`, a quiet line; `panel`, a sheet of its own for what somebody fills in
  *  beside something else; `parts`, the numbered parts of a long task; `passage`, words quoted from a document; `sheet`, a
  *  surface rows lie on; `small`, a line of small print; `stack`, parts one under another; `tiles`; `top`, a link at the
- *  right above a page's head; and `welcome`. */
+ *  right above a page's head; `usage`, a table with its `days` and `meter` beside it; `versions`, an `event` under
+ *  another; and `welcome`. */
 export type LayoutName =
   | "acts"
   | "areas"
@@ -151,6 +177,7 @@ export type LayoutName =
   | "card"
   | "columns"
   | "doors"
+  | "links"
   | "note"
   | "panel"
   | "parts"
@@ -160,6 +187,8 @@ export type LayoutName =
   | "stack"
   | "tiles"
   | "top"
+  | "usage"
+  | "versions"
   | "welcome";
 /** Arranges what is given. An arrangement the design lacks is added here, never drawn by a screen. */
 // canon:zhzqjs — One look for every screen and the published case
@@ -172,13 +201,17 @@ export const list: (items: readonly ViewPart[], options?: { readonly numbered?: 
 /** Names with their values, a line for each. */
 export const facts: (rows: readonly (readonly [Phrase, ViewPart])[]) => View = factsImpl;
 
+/** Says something in a quieter color: what goes with the words beside it, and could be left out. */
+export const quiet: (...given: readonly ViewPart[]) => View = quietImpl;
 /** Says something in bold, as the first words of a row do that say what it is. */
 export const strong: (...given: readonly ViewPart[]) => View = strongImpl;
 /** Says beside a field what came of checking what is typed in it: that it can be used, or that it can't. */
 export const checked: (good: boolean, ...given: readonly ViewPart[]) => View = checkedImpl;
 
 /** The one heading of a screen. Takes what the screen is for, and its name; or the particular thing it is about, with
- *  what its card says, and then the heading explains the thing first. `says` is the one line under it that every screen
+ *  what its card says, and then the heading explains the thing first. Words people wrote (`written`) stand in it in their
+ *  own face, and a name (`called`) in Civicsmith's. Where a wizard walks through the screen (`Guide`), its mark stands at
+ *  the right of the heading by itself. `says` is the one line under it that every screen
  *  of the design begins with: what the reader finds here, or how the thing stands. */
 // canon:7nyfjr — A heading that names a thing explains that thing first; one element carries one explanation
 export const heading: (
@@ -209,9 +242,16 @@ export type StepWalked = {
 /** Draws it. */
 export const walked: (given: StepWalked) => View = walkedImpl;
 
-/** A section under a heading. `means` explains a heading that names a method or an idea. */
+/** A section under a heading: a word, or the thing the section is about, such as the project that a part of a list
+ *  belongs to. `means` explains a heading that names a method or an idea. */
 // canon:95p2xs — What explains itself on a working screen, and what does not
-export const section: (title: Phrase, body: ViewPart, options?: { readonly means?: Phrase }) => View = sectionImpl;
+export const section: (
+  title: Phrase | { readonly thing: View },
+  body: ViewPart,
+  options?: { readonly means?: Phrase },
+) => View = sectionImpl;
+/** A part of a section, under a smaller heading. */
+export const subsection: (title: Phrase, ...body: readonly ViewPart[]) => View = subsectionImpl;
 
 /** A row's parts, in the three columns every list has: its mark, its words, and its date or act; and what stands beneath
  *  them: the facts of it, one beside another (`beneath`), and then a sentence it says (`says`). `key` tells it from its
@@ -263,9 +303,17 @@ export type ThingShown = {
 export const thing: (given: ThingShown) => View = thingImpl;
 
 /** Leads to an address: of this interface, or a page or file the program gives. `as` draws it as a button, the screen's
- *  one main one or another. A name of something the record holds is a `thing`, and never this. */
-export const link: (address: string, words: ViewPart, options?: { readonly as?: "button" | "primary" }) => View =
-  linkImpl;
+ *  one main one or another; or as a door, one of several ways to start: `strong` words, and under them `quiet` ones that
+ *  say what it is for. A name of something the record holds is a `thing`, and never this. */
+export const link: (
+  address: string,
+  words: ViewPart,
+  options?: { readonly as?: "button" | "primary" | "door" },
+) => View = linkImpl;
+
+/** Shows a picture the program gives (`fileAddress`), with what it is in words for whoever can't see it; as wide as it
+ *  is, or `small`, at the head of a row. */
+export const picture: (address: string, says: Phrase, options?: { readonly small?: true }) => View = pictureImpl;
 
 /** Stands an icon beside its word. */
 // canon:p3tjv1 — One icon set, drawn for Civicsmith, each icon with one meaning and always beside its word
@@ -324,7 +372,7 @@ export const origin: (given: Origin) => View = originImpl;
 // canon:4y3mhy — Machine work has a dotted edge and another team's work a double rule, and the words always say it too
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export const madeBy: (given: Origin, ...body: readonly ViewPart[]) => View = madeByImpl;
-/** A tray of machine work: whose request it was made at and how, then what it made. */
+/** A tray of machine work: whose request it was made at and how, which stands beneath the rest; then what it made. */
 export const machineWork: (by: ViewPart, ...body: readonly ViewPart[]) => View = machineWorkImpl;
 
 /** How far an imported finding was recreated from its case file. */
@@ -353,6 +401,33 @@ export const due: (
   state: "ahead" | "near" | "overdue" | "met",
   basis?: ViewPart,
 ) => View = dueImpl;
+
+/** A step of the way to publication. */
+export type PublicationStep = "working" | "shared" | "published";
+/** The small marker of where a document or a case stands on that way, all three steps named. `leads` gives the address a
+ *  step leads to, where there is one. */
+// canon:amc56w — Each document and case carries a small marker showing where it stands on the way to publication
+export const whereItStands: (stands: PublicationStep, leads?: { readonly [K in PublicationStep]?: string }) => View =
+  whereItStandsImpl;
+
+/** How a tag is drawn: small and gray, where nothing is said; or, for a state the reader looks for down a list, `strong`,
+ *  as our move is, or `faint`, as theirs is; and what it means, where its word doesn't say it all. */
+export type TagShown = { readonly as?: "strong" | "faint"; readonly means?: Phrase };
+/** A word that says what state or kind a thing is of, for which there is no mark of its own among these. */
+export const tag: (word: Phrase, given?: TagShown) => View = tagImpl;
+
+/** How far something is above the ordinary (how hard the team is being tried, how risky a file is), always in a word, and
+ *  what that means. It is rust only where it is raised, and filled where it is high. */
+// canon:ycrvsg — Rust is attention, and only attention
+export const level: (stands: "ordinary" | "raised" | "high", word: Phrase, means: Phrase) => View = levelImpl;
+
+/** The mark of what leaves the team's Civicsmith and will be seen outside, for the part of a screen that does it. An
+ *  act's own button says so by itself. */
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+export const outward: View = outwardImpl;
+/** Says, in place of words that were expunged, that they were removed for good (`words` of `kernel/authority`, where it
+ *  is `"expunged"`). */
+export const expunged: View = expungedImpl;
 
 /** A ladder of progress: a project's stage, a case's readiness, or how far a source is known. */
 export type LadderName = "stage" | "readiness" | "identity";
@@ -386,6 +461,55 @@ export const reading: (given: ReadingShown) => View = readingImpl;
 // canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
 // canon:97p86s — The home never shows a reading at zero or a block with nothing in it
 export const strip: (readings: readonly ReadingShown[]) => View = stripImpl;
+/** One of the things that can't wait: how many, in what words, and the address where they are. */
+export type Urgent = { readonly count: number; readonly words: ViewPart; readonly to: string };
+/** The strip above the heading of the home and of every dashboard, that says what can't wait: at most four, those at zero
+ *  left out, and nothing where none is left. More than four throws. On a phone it is their sum alone, which leads to
+ *  `all`. */
+// canon:zmnsc2 — Every dashboard has three tiers, keeps the rail, and passes two tests
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+export const cannotWait: (readings: readonly Urgent[], all: string) => View = cannotWaitImpl;
+
+/** A block of `areas`: its name, and the address its name leads to; what needs the member in it, `null` where nothing
+ *  does, left out where that isn't asked; its readings, each a number or a word with what it counts, those at zero left
+ *  out; and what else it holds. Whether there is anything to show in it is the caller's to see: an empty one is not to
+ *  be drawn. */
+export type AreaShown = {
+  readonly title: Phrase;
+  readonly to?: string;
+  readonly needs?: ViewPart;
+  readonly readings?: readonly { readonly value: number | View; readonly words: ViewPart }[];
+  readonly body?: ViewPart;
+};
+/** One. */
+// canon:97p86s — The home never shows a reading at zero or a block with nothing in it
+export const area: (given: AreaShown) => View = areaImpl;
+
+/** How much of a limit is used: what it is of, with both amounts, in the caller's words; and the two as numbers of one
+ *  unit, the limit `null` where none is set. `small` stands inside something else. */
+export type MeterShown = {
+  readonly says: ViewPart;
+  readonly used: number;
+  readonly limit: number | null;
+  readonly small?: true;
+};
+/** A bar of it, with its part in percent. It turns rust at four fifths of the limit, and says so in words. */
+// canon:rv0aqz — What reads at a glance on a dashboard
+export const meter: (given: MeterShown) => View = meterImpl;
+/** A run of days as bars: what they count; for each day, the oldest first, its amount and what it says of itself (its
+ *  date, and the amounts in words); the first and the last date, for under the bars; and a line about the whole. */
+export type DaysShown = {
+  readonly label: Phrase;
+  readonly bars: readonly { readonly value: number; readonly says: ViewPart }[];
+  readonly from: ViewPart;
+  readonly until: ViewPart;
+  readonly says?: ViewPart;
+};
+/** Draws them, the newest darker. */
+// canon:rv0aqz — What reads at a glance on a dashboard
+// canon:0rsab6 — Every chart and badge has a text equivalent a screen reader can speak
+export const days: (given: DaysShown) => View = daysImpl;
+
 /** Weeks of activity as bars, with the word they say. */
 // canon:0rsab6 — Every chart and badge has a text equivalent a screen reader can speak
 export const activity: (weeks: readonly number[], word: Phrase) => View = activityImpl;
@@ -399,6 +523,73 @@ export const nextSteps: (steps: readonly NextStep[]) => View = nextStepsImpl;
 export type BriefEvent = { readonly day: string; readonly did: "they" | "we"; readonly words: ViewPart };
 /** A timeline in brief: what they did above the line, what the team did below it. */
 export const storyInBrief: (events: readonly BriefEvent[]) => View = storyInBriefImpl;
+
+/** Something that happened, or a version of something, in its box: its key among the others; when it was, as it is known;
+ *  what it was; what more there is to say; and whether the team did it, or stands on it. */
+export type EventShown = {
+  readonly key: string;
+  readonly when?: ViewPart;
+  readonly what?: ViewPart;
+  readonly says?: ViewPart;
+  readonly ours?: boolean;
+};
+/** One, for the layout `versions`. */
+export const event: (given: EventShown) => View = eventImpl;
+/** Two lanes of events in one order, theirs and the team's, each under its heading. */
+export type LanesShown = {
+  readonly theirs: Phrase;
+  readonly ours: Phrase;
+  readonly events: readonly EventShown[];
+};
+/** Draws them. What has no place in the order is no part of them, and is listed apart. */
+export const lanes: (given: LanesShown) => View = lanesImpl;
+
+/** A step of something done in an order: its word; whether it is done, is the one the reader is at, or lies ahead; and
+ *  the address it leads to. */
+export type WalkStep = { readonly word: Phrase; readonly stands: "done" | "here" | "ahead"; readonly to?: string };
+/** The steps of one, such as a ceremony, in a line. A ladder of progress is a `ladder`, and a list of acts `nextSteps`. */
+export const steps: (given: readonly WalkStep[]) => View = stepsImpl;
+
+/** A fact of several that are read side by side: its name, what it is, and a line about it. */
+export type FactShown = { readonly name: Phrase; readonly value: ViewPart; readonly says?: ViewPart };
+/** Shows two to four of them in one box, a column for each. Names with their values under each other are `facts`. */
+export const sideBySide: (facts: readonly FactShown[]) => View = sideBySideImpl;
+
+/** A thing in a graph of connections: its key; its name, as the record has it; what it is, `unstated` where a source says
+ *  that there was one and not which; what its card says; and whether exploring stopped at it by its limit. */
+export type GraphThing = {
+  readonly key: string;
+  readonly name: string;
+  readonly is: "person" | "office" | "organization" | "fund" | "document" | "payment" | "event" | "unstated";
+  readonly card: readonly ViewPart[];
+  readonly stopped?: boolean;
+};
+/** A step between two things of a graph, by their keys: its own key; what kind it is, `source` where a member backed a
+ *  declared step with a passage, and `lead` where it is declared or a hunch and nothing backs it; its word; its grade,
+ *  on the subject-match scale for `same` and on that of connections for every other; and what its card says, its citation
+ *  among it. */
+export type Connection = {
+  readonly key: string;
+  readonly from: string;
+  readonly to: string;
+  readonly kind: "position" | "part" | "money" | "mention" | "same" | "source" | "lead";
+  readonly word: View;
+  readonly grade: GradeLetter;
+  readonly card: readonly ViewPart[];
+};
+/** A graph: the trail of what was its center, by their keys, the last being the center now; what there is to draw; and
+ *  what is called with the new trail when the member makes something the center. The screen keeps the trail in its memory
+ *  and may read more for the new center. */
+export type GraphShown = {
+  readonly trail: readonly [string, ...string[]];
+  readonly things: readonly GraphThing[];
+  readonly steps: readonly Connection[];
+  readonly choose: (trail: readonly [string, ...string[]]) => void;
+};
+/** Draws the center, what is joined to it, and what is joined to those; what lies further out is not drawn until something
+ *  nearer to it is the center. A center that is not among the things throws. */
+// canon:rv0aqz — What reads at a glance on a dashboard
+export const graph: (given: GraphShown) => View = graphImpl;
 
 // ---- asking the program ----
 
@@ -606,6 +797,46 @@ export const field: (options: FieldOptions) => View = fieldImpl;
 /** Fields and the act they are for: Enter in one of them presses the primary act among what is given. */
 export const form: (...given: readonly ViewPart[]) => View = formImpl;
 
+/** Takes a line to search by and what searches (an `act`, or a `press`, with the tone `primary`), and draws them beside
+ *  each other. Enter in the line presses it. The line's label is read out, and not drawn: the button beside it says what
+ *  the line is for. */
+export const searchBox: (options: Omit<FieldOptions, "takes" | "help">, go: View) => View = searchBoxImpl;
+
+/** A button for what is no act of the program's: it changes what the screen shows, or something in the member's own
+ *  browser, such as the file of their signing key. Its label; what it does, which explains it; its icon and tone; `on`,
+ *  for one that is switched on and off, whether it is on now; `key`, what tells it from another with the same label in
+ *  the same place; and what a press does, told what the member has given (never a reason or a password). Where that takes
+ *  time it returns a promise, and until it settles the button says that it is working and a second press does nothing.
+ *  What came of it, good or bad, the screen says by its memory: a promise that is refused is a defect.
+ *
+ *  What asks the program to change anything is an `act`, and never this. */
+export type PressOptions = {
+  readonly label: Phrase;
+  readonly means: Phrase;
+  readonly icon?: IconName;
+  readonly tone?: "primary" | "quiet";
+  readonly on?: boolean;
+  readonly key?: string;
+  readonly does: (given: Given) => void | Promise<void>;
+};
+/** One. */
+// canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
+export const press: (options: PressOptions) => View = pressImpl;
+
+/** Several views of one thing, of which one is shown at a time: its name on this screen; what the tabs are of, which is
+ *  read out; each tab's value and word; which is shown now, and what choosing another does (the screen's memory holds
+ *  it); and what is shown under it. */
+export type TabsShown = {
+  readonly name: string;
+  readonly label: Phrase;
+  readonly tabs: readonly { readonly value: string; readonly words: Phrase }[];
+  readonly stands: string;
+  readonly choose: (value: string) => void;
+  readonly body: ViewPart;
+};
+/** Draws them. */
+export const tabs: (given: TabsShown) => View = tabsImpl;
+
 /** Text somebody is to take away with them: codes shown once, a receipt, a link to pass on, a file to put elsewhere. It is
  *  shown as it is, or not again where the screen says it better (`shown`), with a button that copies it and, where `file`
  *  names one, another that saves it. */
@@ -759,6 +990,19 @@ export type TableOptions<Row> = {
 // canon:q1egev — The hold strip: how many, until when, and what changed since they were picked
 export const table: <Row>(options: TableOptions<Row>) => View = tableImpl;
 
+/** Rows of a list that may be picked and acted on together: the list's name on this screen, by which an act takes what is
+ *  picked (`Given.picked`); its rows, each with its key and, where it can be picked, what names it (`pick`), when the box
+ *  stands in place of its mark; what is held when some are; and what is said where there is no row. */
+export type RowsOptions = {
+  readonly name: string;
+  readonly rows: readonly (RowParts & { readonly key: string; readonly pick?: ViewPart })[];
+  readonly hold: HoldParts;
+  readonly empty?: View;
+};
+/** Such a list, on its `sheet`, with the strip of what is held beneath it. What has columns is a `table`. */
+// canon:q1egev — The hold strip: how many, until when, and what changed since they were picked
+export const rows: (options: RowsOptions) => View = rowsImpl;
+
 // ---- a screen ----
 
 /** The rail's places, in its order. */
@@ -911,9 +1155,18 @@ export const defineScreen: <R, M>(screen: Screen<R, M>) => AnyScreen = defineScr
 export const screenAddress: (at: readonly string[], about?: Partial<Address>) => string = screenAddressImpl;
 
 /** What the dock holds beside the work: the assistant's panel, or a wizard's guide. `asks` and `draw` are a screen's, and
- *  are told which screen it stands beside and what that is about. */
+ *  are told which screen it stands beside and what that is about. The frame gives it its name and what widens, moves and
+ *  closes it; `docked` gives it the rest. */
 // canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
 export type Panel = { readonly screen: AnyScreen; readonly serves: Ask<boolean> };
+/** What a panel of the dock draws: beside its name, a few words or one button, such as what is left of the day's limit;
+ *  what it holds, which scrolls; and what always stays in view at its foot, such as the field to ask by. It is the whole
+ *  of what the panel's `draw` returns, and stands inside nothing. */
+export const docked: (given: {
+  readonly beside?: ViewPart;
+  readonly body: ViewPart;
+  readonly foot?: ViewPart;
+}) => View = dockedImpl;
 
 /** What a wizard's guide is told and may do: which screen is drawn, and each act pressed, never a value; it may open the
  *  dock, and ring the button of an act on the screen, once, or again when the member asks. */
@@ -925,8 +1178,16 @@ export type GuideDesk = {
   readonly show: (shown: boolean) => void;
   readonly ring: (op: string | null, again?: boolean) => void;
 };
-/** A wizard's guide: its panel, and what it does with its desk. */
-export type Guide = { readonly screen: AnyScreen; readonly begin: (desk: GuideDesk) => void };
+/** Which wizards walk through a screen, by its id: `through` returns the name of each, none where there is none, and
+ *  `offer` is called when the member presses the mark beside the screen's heading, "Show me how". */
+export type Walks = { readonly through: (screen: string) => readonly View[]; readonly offer: (screen: string) => void };
+/** A wizard's guide: its panel, what it does with its desk, and the screens where a wizard starts. */
+// canon:126044 — The wizard mark is a walked path, never a gear
+export type Guide = {
+  readonly screen: AnyScreen;
+  readonly begin: (desk: GuideDesk) => void;
+  readonly walks?: Walks;
+};
 
 // ---- the whole ----
 
