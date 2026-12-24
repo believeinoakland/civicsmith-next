@@ -10,7 +10,10 @@
 - `substrate/obligations` or `substrate/time`, for `substrate/analysis`: neither `HeldUse` nor `Event` says an act's stated reason or its outcome, so a frozen table of uses holds both as undetermined (`not_looked_for`), and the measures of `9pqt3j` over them can't be made. `main` has neither.
 - Nobody's yet, for `substrate/analysis`: the class of an act's subject, and what relationship the record holds between its decider and its subject. A frozen table of uses holds both as undetermined in the same way; the relationship's cell reads "none held" (`b0fwqj`) though none was looked for.
 
-**Owes:** nothing.
+**Owes:**
+
+- `substrate/analysis`: the lint `number_as_text`, once pull request 398's `numberAsText` is on `main`; whichever of the two lands second does it.
+- `substrate/analysis`: the lint `error_value` goes by the writing, so a cell holding the text `#N/A` is reported as an error too. It should go by the kind the file gives the cell.
 
 ## Must act
 
