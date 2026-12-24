@@ -1,4 +1,5 @@
-// The one sealed key this device keeps for each member.
+// The one key this browser keeps for each member, as its text: a personal key's, which is sealed, or a device's, which
+// holds nothing that signs.
 
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { Actor } from "@civicsmith/kernel-store";
