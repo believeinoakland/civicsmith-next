@@ -19,8 +19,13 @@ export const meta = {
 //     request's), task (optional: replaces the port task), land (optional notes for whoever lands it),
 //     check: 'blind' where it writes a new package or changes what a package promises: one worker builds, another checks
 //       blind, a third fixes, a fourth lands (probes says what to try);
+//     check: 'halves' for the same where the package is large (README.md, "A large package"), with
+//       halves: [text, text]: which sections of contract.ts each of two blind checkers takes, named by their section lines;
+//     parts: [text, ...] for a large package not yet written: the sections of contract.ts each of two or three writers takes,
+//       one after another on the one branch;
 //     check: 'none' for a tool, a small fix or notices: one worker builds and lands;
-//     from: how a unit goes on that ended waiting (README.md, "Waiting"): 'build', 'land', or 'mend' with pr, its number } }
+//     from: how a unit goes on that ended waiting (README.md, "Waiting"): 'build' (with part, its number, where the writing is divided), 'check', 'land',
+//       or 'mend' with pr, its number } }
 
 const opts = { model: 'opus', effort: 'medium' }
 const CANON = 'NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs'
@@ -46,30 +51,43 @@ A test is written only when it proves something nothing else proves (canon 2nzkz
 Tests are run by his rule of 22 December 2026 ("DO NOT run tests unnecessarily. Ever."): run a test only when code it covers has changed since it last ran and its result is not already known. While working, run the one test file you are on (\`node --test <file>\` in the package's folder). When the change is finished, run the changed package whole, once, from ${p.wt}, by the one command for it: \`pnpm check ${p.dir}\` (name each changed package's folder where there are several). It type-checks and tests through the cache that every machine and \`ci\` share (tools/build-cache), so what has passed anywhere isn't run again; it writes everything to a file and prints only the failures and the totals: read those, and open the file only for a failure they don't explain. After a failure, mend it and run the failing file alone until it passes, then the command once more. Never edit code while it runs. Then \`pnpm exec biome check\` on the changed folders. Never run the whole suite, nor dependents' tests (typecheck them only if a contract item changed): \`ci\` runs what is affected before the merge. A package's tests rest on its own files and on the items it uses of the contracts beneath it, comments too (item 447): change a contract only where you must. Never run the walk of the whole program (\`pnpm walk\`) or every test (\`pnpm test:all\`): those are asked for by Bob or a release.
 `
 
-// `ending`: what the builder does last, by whether another worker lands the unit.
-const port = (p, ending) => `${common(p)}
+// Which part of a divided package its writer has: n counts from 1.
+const share = (p, n) => `The package is large, so ${p.parts.length} writers build it one after another on this branch, each a part of contract.ts, by its section lines. Yours is part ${n}: ${p.parts[n - 1]}. The parts:
+${p.parts.map((t, i) => `${i + 1}. ${t}`).join('\n')}
+Read contract.ts whole, but of the canon entries, the items of other packages, the old code and the tests only what your part needs, and implement and bind your part alone: an item of a later part stays declared. This holds over the steps below. The first writer takes the open notices and lays out the storage for every part; the last does what the package needs as a whole, its start in app/plane among it. Stay under about 500K tokens of context: if your part proves too large, stop at a section line, commit, push ${p.branch}, and say in left.md where you stopped; return "WAITS: " with that.
+`
+
+// `ending`: what the builder does last, by whether another worker lands the unit. `n`: its part, where the writing is divided.
+const port = (p, ending, n) => `${common(p)}
 Your task: ${p.task || `write ${p.name}'s implementation to its contract, as the building and porting skills say.`}
-${p.from === 'build' ? `Another worker began this and had to wait: read ${args.scratch}/${p.short}/left.md first, merge origin/main in once, and do what is left.
+${n ? share(p, n) : ''}${p.from === 'build' ? `Another worker began this and had to wait: read ${args.scratch}/${p.short}/left.md first, merge origin/main in once, and do what is left.
+` : n > 1 ? `Read ${args.scratch}/${p.short}/left.md first, which the writer before you left.
 ` : ''}1. Read the package's CLAUDE.md and contract.ts, every canon entry they cite (those cited inline in contract.ts too; one canon show for all), the four standards groups, ${p.read}. Of what is owed, read only your rows, never OWED.md whole: \`grep -hwE '${owed(p)}|Every (unit|package)' docs/engineering/slices/port/OWED.md docs/engineering/slices/port/owed/*.md\`. Look up the items it uses of its dependencies' contracts, and read its open notices (\`canon notices\` lists packages; \`canon notices <package-key>\` gives each with its before and after): take them in this change.
 2. Read the old code and its tests for how it was done: edge cases, failures, the platform's limits. The canon and the contract decide what.
 3. Implement under src/, bind every declared item in contract.ts without changing a signature or weakening a doc comment's promise unless your task says so. Comment to the commenting standard; cite canon keys in the one form where a change to the entry would require a change to the code.
 4. Tests: triage the old tests (keep those that prove behaviour seen through the contract; drop those testing internals or old process). Do not run them on the old code, where they already passed, unless a ported one fails here and the cause is unclear. Port them, and add only what the rule above calls for. Never weaken an assertion.
 What this unit met, owes or is owed goes in a file of its own, ${p.wt}/docs/engineering/slices/port/owed/${p.short}.md (the README.md beside it says how); never edit OWED.md, which the records worker alone does.
 5. If the contract proves wrong (a promise that cannot be kept, a missing item, a type that cannot be implemented), change it minimally and list each change with its reason. Wherever you change an item that others use, by your task or for this, say under "Must act" in the unit's page which packages must still act on it, and how, or that none must (the README.md beside it gives the form; \`canon merged --dry-run\`, once you have committed, prints each changed item with its users and the notices the merge would raise): the merge raises a notice to those and to no other. A requirement unclear or contradicted in the canon: list it in your account as a question with its entry key, which kind it is (technical, or one for Bob), and your recommendation; whoever lands the unit raises what is truly Bob's; follow the recommendation meanwhile. Technical choices the canon leaves open: decide them and list each with its tradeoff.
-6. Finish as the tests rule above says. Commit on the branch (message ends with: ${args.trailer}).
+6. ${n < p.parts?.length ? 'Run the test files of your part and type-check the package; the last writer runs it whole.' : 'Finish as the tests rule above says.'} Commit on the branch (message ends with: ${args.trailer}).
 ${ending}`
 
 // Nothing reads a report file any more: what the next worker needs of this one is what it returns.
 const ACCOUNT = `Write no report. Return your account, under 60 lines, which goes to whoever comes after you and not to the coordinator: what was done, contract changes with their users, notices taken (ids), each technical decision with its tradeoff, and possible questions for Bob.`
 
-const verify = (p) => `${common(p)}
-Your task: verify ${p.name} blind${p.task ? ' (the change just made to it: see `git log origin/main..HEAD` and its diff)' : ''}. You are read-only for code: do not edit any file. You are not told how the builder reasoned; judge the code only against the sources, and leave docs/engineering/slices/port/owed/${p.short}.md, which the builder wrote, until your findings are made.
-Read every canon entry the package implements (CLAUDE.md's keys and those cited in contract.ts; one canon show for all), contract.ts, the items it uses of its dependencies' contracts, the four standards groups, ${p.task ? `the task it was given ("${p.task.slice(0, 1500)}"), ` : ''}then src/ and test/. Do not run the package's tests: the builder ran them on this same code. Run only probes of your own, small scripts kept out of the repository, where reading leaves a doubt.
-Find, with file and line: behaviour that breaks a canon entry or a contract promise (try edge cases in ${args.scratch}/${p.short}; ${p.probes}); Workers safety (no state between requests, no lost promises, clock and randomness passed in);${p.dir.startsWith('packages/ui/') ? ' a screen that departs from its drawing where neither the canon nor a ruling asks it;' : ''} departures from the coding, commenting, test and words-as-codes standards; anything brought that the contract excludes (old ids, old comments, TODOs, foreign SQL). A test that is lacking is no finding: a promise that is broken is.
-Write no report. Return the findings in the schema, each with an id V1, V2..., severity (defect, gap, standard), file:line, what is wrong with the evidence, and the source it breaks.`
+// What a writer who isn't the last does at the end.
+const HAND_ON = (p) => `Push ${p.branch}. Write ${args.scratch}/${p.short}/left.md for the next writer, under 60 lines, keeping what still holds of the one before: what is built and where, what the next must know, contract changes with their users, notices taken (ids), each technical decision with its tradeoff, and possible questions for Bob. Return one line.`
 
-const fix = (p, built, findings) => `${common(p)}
-Your task: fix ${p.name} from the blind verifier's findings, listed below.
+// `h`: the half a checker has, where the check is divided: { id, text, across (it also checks what crosses the halves) }.
+const verify = (p, h) => `${common(p)}
+Your task: verify ${p.name} blind${p.task ? ' (the change just made to it: see `git log origin/main..HEAD` and its diff)' : ''}. You are read-only for code: do not edit any file. You are not told how the builder reasoned; judge the code only against the sources, and leave docs/engineering/slices/port/owed/${p.short}.md, which the builder wrote, until your findings are made${h ? `, and ${args.scratch}/${p.short}/left.md and any other checker's folder unread throughout` : ''}.
+${h ? `The package is large, so its check is divided by the section lines of contract.ts. Yours: ${h.text}. Go through every promise there, one by one: each op, type, refusal and rule in a comment, and each canon entry they cite, and find the code that meets it. A promise with no code, or with code that does otherwise, is a finding. ${h.across ? 'You also check what crosses the parts: what one section writes and another reads, an act of one that must hold or undo what another did, and the keys of CLAUDE.md that contract.ts doesn\'t cite. ' : ''}Stay under about 500K tokens of context: if your part proves too large, stop at a section line and name in \`uncovered\` the sections you didn't check; otherwise leave it empty. Set \`compacted\` to true if your context was ever compacted (it then opens with a summary of your own work).
+Read the canon entries your part cites (one canon show for all), your part of contract.ts and what it uses of the rest,` : `Read every canon entry the package implements (CLAUDE.md's keys and those cited in contract.ts; one canon show for all), contract.ts,`} the items it uses of its dependencies' contracts, the four standards groups, ${p.task ? `the task it was given ("${p.task.slice(0, 1500)}"), ` : ''}then ${h ? 'the code in src/ and test/ that serves your part' : 'src/ and test/'}. Do not run the package's tests: the builder ran them on this same code. Run only probes of your own, small scripts kept out of the repository, where reading leaves a doubt.
+Find, with file and line: behaviour that breaks a canon entry or a contract promise (try edge cases in ${args.scratch}/${p.short}${h ? `/check-${h.id}` : ''}; ${p.probes}); Workers safety (no state between requests, no lost promises, clock and randomness passed in);${p.dir.startsWith('packages/ui/') ? ' a screen that departs from its drawing where neither the canon nor a ruling asks it;' : ''} departures from the coding, commenting, test and words-as-codes standards; anything brought that the contract excludes (old ids, old comments, TODOs, foreign SQL). A test that is lacking is no finding: a promise that is broken is.
+Write no report. Return the findings in the schema, each with an id ${h ? `${h.id}-1, ${h.id}-2...` : 'V1, V2...'}, severity (defect, gap, standard), file:line, what is wrong with the evidence, and the source it breaks.`
+
+// `turn`: said where two fixers divide the findings.
+const fix = (p, built, findings, turn = '') => `${common(p)}
+Your task: fix ${p.name} from the blind verifier's findings, listed below.${turn}
 For each finding, check it against the sources yourself. Fix it if real, or reject it with a reason grounded in the canon or contract. Add a test only where a promise of the contract was really broken, one that would have caught it. Never weaken an assertion. A contract change: minimal, listed with its reason, and with who must act on it under "Must act" in the unit's page. Run the tests that cover what you changed, as the tests rule above says. Keep docs/engineering/slices/port/owed/${p.short}.md true. Commit everything (message ends with: ${args.trailer}), then push ${p.branch} (never force; retry network errors only).
 Write no report. Return the unit's account as it now stands, under 60 lines, which goes to whoever lands it: the builder's below, with what you changed of it; each finding by its id, fixed or rejected, and why in a line; and any possible question for Bob.
 
@@ -79,6 +97,9 @@ ${built}
 Findings:
 ${JSON.stringify(findings, null, 1)}`
 
+// Findings that are much for one fixer, by the 50 to 55 that the first four halved checks found in a package.
+const MANY = 30
+
 const FINDINGS = {
   type: 'object',
   properties: {
@@ -87,6 +108,54 @@ const FINDINGS = {
       required: ['id', 'severity', 'where', 'what'] } },
   },
   required: ['findings'],
+}
+const HALF = {
+  type: 'object',
+  properties: { ...FINDINGS.properties, uncovered: { type: 'string' }, compacted: { type: 'boolean' } },
+  required: ['findings', 'uncovered', 'compacted'],
+}
+
+// One half's findings, or null if some of it stayed unchecked. A checker that was compacted doesn't count (item 472): its
+// half is divided again, once. What a checker left goes to another.
+const checkHalf = async (p, h, again = true) => {
+  const r = await agent(verify(p, h), { ...opts, label: `verify ${p.short} ${h.id}`, phase: 'Verify', schema: HALF })
+  if (!r) return null
+  const left = r.uncovered.trim().replace(/^(none|nothing)\W*$/i, '')
+  if (!r.compacted && !left) return r.findings
+  if (!again) return null
+  const rest = r.compacted
+    ? ['first', 'second'].map((w, i) => ({ id: `${h.id}${'ab'[i]}`, across: h.across && i === 0,
+      text: `of these sections, the ${w} part: ${h.text}. The parts meet at the section line nearest the middle of those lines` }))
+    : [{ id: `${h.id}c`, across: h.across, text: `what another checker left of its part (${h.text}): ${left}` }]
+  const more = await parallel(rest.map((x) => () => checkHalf(p, x, false)))
+  return more.includes(null) ? null : [...(r.compacted ? [] : r.findings), ...more.flat()]
+}
+
+const check = async (p) => {
+  if (p.check !== 'halves') return (await agent(verify(p), { ...opts, label: `verify ${p.short}`, phase: 'Verify', schema: FINDINGS }))?.findings
+  const both = await parallel(p.halves.map((text, i) => () => checkHalf(p, { id: `H${i + 1}`, text, across: i === 0 })))
+  return both.includes(null) ? null : both.flat()
+}
+
+// The unit's account after the writing: one writer, or one for each part in line.
+const write = async (p) => {
+  const last = p.parts?.length
+  for (let n = p.part || 1; n < last; n++) {
+    const said = await agent(port(n === p.part ? p : { ...p, from: undefined }, HAND_ON(p), n), { ...opts, label: `port ${p.short} ${n}/${last}`, phase: 'Port' })
+    if (!said || waits(said)) return said && `${said} (part ${n})`
+  }
+  const own = !last || p.part === last ? p : { ...p, from: undefined }
+  const said = await agent(port(own, `${ACCOUNT}${last ? ' It covers every part: take in what left.md says of the others.' : ''}`, last), { ...opts, label: `port ${p.short}${last ? ` ${last}/${last}` : ''}`, phase: 'Port' })
+  return last && said && waits(said) ? `${said} (part ${last})` : said
+}
+
+const mendFindings = async (p, built, findings) => {
+  const run = (account, some, turn, n) => agent(fix(p, account, some, turn), { ...opts, label: `fix ${p.short}${n}`, phase: 'Fix' })
+  if (p.check !== 'halves' || findings.length <= MANY) return run(built, findings, '', '')
+  const mid = Math.ceil(findings.length / 2)
+  const first = await run(built, findings.slice(0, mid), ' They are many: another fixer takes the rest after you, on this branch.', ' 1/2')
+  if (!first || waits(first)) return first
+  return run(first, findings.slice(mid), ' Another fixer has mended the first of them on this branch, and its account stands below as the builder\'s: keep what it says of its findings in yours.', ' 2/2')
 }
 
 // The steps by which a unit lands, whoever takes them.
@@ -124,21 +193,25 @@ const one = async (p) => {
 ${landing(p)}`), { ...opts, label: `build and land ${p.short}`, phase: 'Port' })
     return waits(landed) ? { name: p.name, waits: landed } : { name: p.name, landed: landed || 'failed' }
   }
-  const built = await agent(port(p, ACCOUNT), { ...opts, label: `port ${p.short}`, phase: 'Port' })
+  const built = p.from === 'check' ? `read ${args.scratch}/${p.short}/left.md, which the worker before you left.` : await write(p)
   if (!built) return { name: p.name, failed: 'port' }
   if (waits(built)) return { name: p.name, waits: built }
-  const v = await agent(verify(p), { ...opts, label: `verify ${p.short}`, phase: 'Verify', schema: FINDINGS })
+  const findings = await check(p)
   // A check that never ran is not a clean one: the unit must not land on it.
-  if (!v) return { name: p.name, failed: 'verify' }
-  const account = await agent(fix(p, built, v.findings), { ...opts, label: `fix ${p.short}`, phase: 'Fix' })
+  if (!findings) return { name: p.name, failed: 'verify' }
+  const account = await mendFindings(p, built, findings)
   if (!account) return { name: p.name, failed: 'fix' }
   if (waits(account)) return { name: p.name, waits: account }
   const landed = await land(p, account)
-  return { name: p.name, findings: v.findings.length, landed: landed || 'failed' }
+  return { name: p.name, findings: findings.length, landed: landed || 'failed' }
 }
 
-for (const { short, check } of args.chains.flat())
-  if (check !== 'blind' && check !== 'none') throw new Error(`${short}: say check: 'blind' or 'none'`)
+for (const { short, check, halves, parts, part, from } of args.chains.flat()) {
+  if (!['blind', 'halves', 'none'].includes(check)) throw new Error(`${short}: say check: 'blind', 'halves' or 'none'`)
+  if (check === 'halves' && halves?.length !== 2) throw new Error(`${short}: say its two halves`)
+  if (parts && check === 'none') throw new Error(`${short}: parts go with a blind check`)
+  if (parts && from === 'build' && !parts[part - 1]) throw new Error(`${short}: say which part goes on`)
+}
 
 return parallel(args.chains.map((chain) => async () => {
   const out = []
