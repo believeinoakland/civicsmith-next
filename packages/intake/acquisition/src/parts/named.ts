@@ -81,7 +81,7 @@ export async function giveNames(job: Job): Promise<Went> {
   const none = (why: string): Went => land(job, null, (tx) => settle(job, tx, "names", notDone(why)));
   if (!isReadAt(job, part.place))
     return land(job, null, (tx) => {
-      givesOnly(state, tx, part, "names", giver, []);
+      givesOnly(state, tx, part, "names", giver, givenPast(job, "names", giver));
       settle(job, tx, "names", notDone("no_text"));
     });
   // The words of a picture beside the text are given to no reader.

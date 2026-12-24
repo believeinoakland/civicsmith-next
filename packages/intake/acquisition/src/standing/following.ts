@@ -4,7 +4,7 @@ import { type SafetyFeedPosition, type UseChange, useChangesAfter } from "@civic
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import { bytesOf } from "../bytes.ts";
-import { documentRow, takeUp } from "../documents.ts";
+import { documentRow, hasEnded, standingText, takeUp } from "../documents.ts";
 import { fileCame } from "../parts/index.ts";
 import { disownAll, owe, wakeDocument } from "../queue.ts";
 import { workOf } from "../requests.ts";
@@ -67,10 +67,9 @@ export function cameBack(
     return;
   }
   if (row === null) takeUp(tx, document, file);
-  const isBegun = row !== null && row.body !== null && row.reading !== null;
-  if (isBegun) searched(state, tx, document, row.reading);
-  if (row === null || row.state === "waiting" || row.state === "reading")
-    owe(state, tx, { document, kind: workOf(state, document), since: now.since });
+  const text = standingText(row);
+  if (text !== null) searched(state, tx, document, text.reading);
+  if (!hasEnded(row)) owe(state, tx, { document, kind: workOf(state, document), since: now.since });
   // A request to read it again, and the parts that waited with it, go on.
   wakeDocument(state, tx, document);
   fileCame(state, tx, document);

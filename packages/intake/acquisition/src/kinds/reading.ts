@@ -1,14 +1,15 @@
 // The end of a reading: the kind judged over the whole, its reader run, and what that found landed and told in the log.
 import { formatRows } from "@civicsmith/found-formats";
 import { languageWords } from "@civicsmith/found-jurisdictions";
+import type { Stretch } from "@civicsmith/found-recognisers";
 import { stateContentHash } from "@civicsmith/intake-capture";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import { appendLook, type LookGiven } from "@civicsmith/slice-looks";
 import type * as C from "../../contract.ts";
-import { missingOf } from "../body.ts";
 import { contactsIn } from "../contacts.ts";
+import { coverageAt } from "../coverage.ts";
 import { documentRow, lookStands, readingRow } from "../documents.ts";
 import { mayLand } from "../landing.ts";
 import {
@@ -17,9 +18,12 @@ import {
   contentRow,
   contentStanding,
   landNames,
+  type NameFound,
+  type NameStretch,
   putContent,
   putFactsFound,
 } from "../names.ts";
+import { WHOLE } from "../places.ts";
 import { type Held, owe } from "../queue.ts";
 import type { State } from "../state.ts";
 import type { BodyOf, UnitOrder } from "../units.ts";
@@ -35,7 +39,7 @@ import {
   WITHOUT_PDF_WORKER,
 } from "./judging.ts";
 import { cleaner, type Facts, type Found, type Kind, type Read, type Thing } from "./kind.ts";
-import { digestsOf, hasMachineText, type Source } from "./source.ts";
+import { digestsOf, hasMachineText, type Source, unitAt } from "./source.ts";
 
 /** What the end of a reading keeps of its kind: the row to write, the digest to state of the document, and what is said of
  *  the reader's run in the log. */
@@ -79,7 +83,7 @@ function whyUnread(state: State, { profile, broke }: JudgedKind): C.ContentUnrea
 
 /** Judges the kind again over the whole body, runs the kind's reader over it, and lands what it names in batches of its
  *  own under the body's next run, each asking `mayLand` as every landing does. It alone writes `ofPart`: the body has
- *  text missing that is no picture's (`missingOf`, `others`), or is more than the reader takes. `null` where the claim or
+ *  text missing that is no picture's (`coverageAt`), or is more than the reader takes. `null` where the claim or
  *  the use was lost, and the reading stops where it stands: nothing is moved here, and whoever called stands down, naming
  *  the step (`standDown`). `unreachable` where the document's file can't be got for now: the try failed, and another may
  *  pass. It may be run again after a stop, and then comes to the same.
@@ -97,7 +101,7 @@ export async function readKind(
   const run = (before?.run ?? 0) + 1;
   const profile = before?.profile ?? profileRefused(state, { why: "format-undetermined", detail: "" }, null);
   const digest = digestsOf(state, of, profile.format.format).own;
-  const { others } = missingOf(state, of);
+  const { others } = coverageAt(state, of, WHOLE, true).missing;
   // What an attempt that was cut off landed under this run goes first, since this one may name fewer.
   for (;;) {
     const cleared = lands(state, ctx, held, (tx) => clearNames(state, tx, of, run, BATCH_UNITS));
@@ -151,8 +155,8 @@ function lands<T>(state: State, ctx: CallContext, held: Held, write: (tx: Transa
   );
   return done.ok ? done.value : null;
 }
-function* batches(names: readonly C.Named[]): Generator<readonly C.Named[]> {
-  let batch: C.Named[] = [];
+function* batches(names: readonly NameFound[]): Generator<readonly NameFound[]> {
+  let batch: NameFound[] = [];
   let bytes = 0;
   for (const one of names) {
     const size = bytesIn(JSON.stringify(one));
@@ -169,7 +173,7 @@ function* batches(names: readonly C.Named[]): Generator<readonly C.Named[]> {
 
 // ---- what a reader found, as it is kept ----
 
-type Kept = { readonly names: readonly C.Named[]; readonly facts: Facts };
+type Kept = { readonly names: readonly NameFound[]; readonly facts: Facts };
 /** What a reading tells, without telephone numbers and streets, each thing with its places and whether a machine read any
  *  of it from a picture. `null` where the reading can't be told, which is the reader's failure too. */
 export function foundIn(state: State, kind: Kind, reading: unknown, source: Source): Kept | null {
@@ -182,7 +186,7 @@ export function foundIn(state: State, kind: Kind, reading: unknown, source: Sour
   const contacts = contactsIn(state);
   const clean = cleaner(contacts, kind.mayName, source.origin.address);
   const places = placesOf(told.things, source);
-  const names = told.things.map((one, i): C.Named => {
+  const names = told.things.map((one, i): NameFound => {
     clean.leftOut();
     const key = clean.key(one.key);
     const label = one.label === null ? null : clean.text(one.label);
@@ -199,6 +203,7 @@ export function foundIn(state: State, kind: Kind, reading: unknown, source: Sour
       ...{ kind: one.kind, key, label: label === "" ? null : label, facts: withLeftOut(facts, left) },
       places: places[i]?.places ?? [],
       machineRead: places[i]?.machineRead ?? false,
+      ...(one.stretches === undefined ? {} : { stretches: one.stretches.map((each) => stretchIn(source, each)) }),
     };
   });
   const facts = clean.value(told.facts) as Facts;
@@ -210,6 +215,19 @@ function lineOf({ own }: Source, { units, label }: Thing): string | null {
   if (unit === undefined || label === null) return null;
   const lines = own.text.slice(own.from[unit], own.to[unit]).split("\n");
   return lines.find((line) => line.includes(label)) ?? (lines.length === 1 ? (lines[0] ?? null) : null);
+}
+/** A stretch by the units its lines begin in, since those keep their numbers for as long as the text stands. */
+function stretchIn({ own }: Source, { opens, keyed, ends }: Stretch): NameStretch {
+  const at = (offset: number): NameStretch["keyed"] => {
+    const i = unitAt(own, offset);
+    const unit = i === null ? undefined : own.units[i];
+    return i === null || unit === undefined ? null : { unit: unit.unit, at: offset - (own.from[i] ?? 0) };
+  };
+  return {
+    opens: opens === null ? null : at(opens),
+    keyed: at(keyed),
+    ...(ends === undefined ? {} : { ends: at(ends) }),
+  };
 }
 const withLeftOut = (facts: Facts, left: readonly string[]): Facts =>
   left.length === 0 ? facts : { ...facts, leftOut: [...new Set(left)] };

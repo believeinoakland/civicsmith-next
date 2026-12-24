@@ -15,7 +15,6 @@ import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import {
   clearPages,
-  judgeComplete,
   linesOfPage,
   type PageRow,
   pageHas,
@@ -26,6 +25,7 @@ import {
   putPage,
   putUnread,
 } from "../body.ts";
+import { judgeComplete } from "../coverage.ts";
 import {
   chainOf,
   changeReading,
@@ -34,6 +34,7 @@ import {
   putReadingLong,
   readingLong,
   readingRow,
+  standingText,
 } from "../documents.ts";
 import { judgeProfile } from "../kinds/index.ts";
 import { putContent } from "../names.ts";
@@ -52,7 +53,7 @@ import {
 } from "../units.ts";
 import { BATCH_BYTES, BATCH_UNITS, bytesIn } from "../values.ts";
 import { isWorkbook } from "./hidden.ts";
-import { besideOf, itemsOf, losesText, partUnread, picturesBeside, restUnread } from "./pages.ts";
+import { besideOf, itemsOf, losesText, lostUnread, partUnread, picturesBeside } from "./pages.ts";
 import { landing, type Run } from "./run.ts";
 import { readied, saveLadder } from "./saved.ts";
 import { keepState, moveTo, returnable, settleStep } from "./steps.ts";
@@ -195,14 +196,14 @@ function laidOut(run: Run, piece: ReadingPiece): readonly Lands[] {
       putUnread(
         tx,
         of,
-        these.map((one) => ({ seq: seqOf(state, of, one.at), ...partUnread(one, isWeb) })),
+        these.map((one) => ({ seq: seqOf(state, of, one.at), ...partUnread(one) })),
       ),
     ),
   );
   const codes = notedIn(piece).filter((code) => !ladder.carried.noted.includes(code));
   if (structure !== null && !structure.ok) codes.push(structure.code);
   if (codes.length > 0)
-    lands.push(...some([...new Set(codes)], (tx, these) => putUnread(tx, of, these.map(restUnread))));
+    lands.push(...some([...new Set(codes)], (tx, these) => putUnread(tx, of, these.map(lostUnread))));
   // A web page's links are capture's to tell of, and are said to be not looked for here.
   const beside = [
     ...ladder.carried.painted,
@@ -320,8 +321,8 @@ export const standingNow = (
   state: State,
   document: string,
 ): { reading: C.ReadingId; chain: ReturnType<typeof chainOf> } | null => {
-  const reading = documentRow(state, document)?.reading ?? null;
-  return reading === null ? null : { reading, chain: chainOf(state, document, reading) };
+  const text = standingText(documentRow(state, document));
+  return text && { reading: text.reading, chain: chainOf(state, document, text.reading) };
 };
 function putBatch(
   run: Run,

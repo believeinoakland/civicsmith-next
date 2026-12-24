@@ -152,7 +152,7 @@ const locked = (from: number, counted: number | null): PdfRangeReading => ({
     undetermined: [{ page: null, reason: "encrypted", font: null, codes: "", count: 0 }],
     counts: { chars: 0, undetermined: 1 },
   },
-  notes: [{ code: "encrypted" }],
+  notes: [{ code: "encrypted", textLost: false }],
   metadata: null,
   pageBoxes: null,
   links: [],

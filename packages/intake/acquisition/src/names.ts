@@ -1,4 +1,5 @@
 // What a body is held to be and what it names, and the words that names are found by.
+import type { Extent } from "@civicsmith/found-passages";
 import { arrivalsOf } from "@civicsmith/intake-capture";
 import { type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -92,6 +93,16 @@ function nameIn(state: State, row: Row): NameRow {
     machineRead: flagIn(row.machine_read),
   };
 }
+/** Where an agenda's item stands, as `found/recognisers` tells it (`Stretch`), each place by the unit it is in and the
+ *  character there; `null` where nothing tells it. */
+export type NameStretch = {
+  readonly opens: UnitCharacter | null;
+  readonly keyed: UnitCharacter | null;
+  readonly ends?: UnitCharacter | null;
+};
+type UnitCharacter = { readonly unit: C.UnitNumber; readonly at: number };
+/** A name as it lands. Its stretches are no part of what any answer gives (`stretchesIn`). */
+export type NameFound = C.Named & { readonly stretches?: readonly NameStretch[] };
 /** Lands a batch of names under a run, the first of them being the `from`th, with the words they are found by. They are
  *  found once the document's content says that the run stands. */
 export function landNames(
@@ -99,7 +110,7 @@ export function landNames(
   tx: Transaction,
   of: BodyOf & { readonly run: number },
   from: number,
-  names: readonly C.Named[],
+  names: readonly NameFound[],
 ): void {
   const { document, body, run } = of;
   const newest = newestOf(state, document);
@@ -108,9 +119,10 @@ export function landNames(
     const owned = { document, body, owner: ownerOf(body, run, at) };
     const facts = heldJson(state, tx, LONG, owned, "facts", one.facts as JsonValue);
     const places = heldJson(state, tx, LONG, owned, "places", one.places as unknown as JsonValue);
+    const stretches = one.stretches === undefined ? null : asJson(one.stretches);
     runIn(
       tx,
-      sql`INSERT OR REPLACE INTO ${NAME} (document, body, run, at, kind, key, label, facts, places, machine_read) VALUES (${document}, ${body}, ${run}, ${at}, ${one.kind}, ${one.key}, ${one.label}, ${facts}, ${places}, ${asFlag(one.machineRead)})`,
+      sql`INSERT OR REPLACE INTO ${NAME} (document, body, run, at, kind, key, label, facts, places, stretches, machine_read) VALUES (${document}, ${body}, ${run}, ${at}, ${one.kind}, ${one.key}, ${one.label}, ${facts}, ${places}, ${stretches}, ${asFlag(one.machineRead)})`,
     );
     findable(tx, { document, source: "read", rowOf: `${body}:${run}`, at, newest, key: one.key, label: one.label });
   }
@@ -127,6 +139,20 @@ export const namesAfter = (
       sql`SELECT * FROM ${NAME} WHERE document = ${document} AND body = ${body} AND run = ${run} AND at > ${after} ORDER BY at LIMIT ${most}`,
     )
     .map((row) => nameIn(state, row));
+/** Where the items of an agenda stand, those of each with the first place the item was read at, `null` for none known. */
+export const stretchesIn = (
+  state: State,
+  { document, body }: BodyOf,
+  run: number,
+): readonly { readonly place: Extent | null; readonly stretches: readonly NameStretch[] }[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${NAME} WHERE document = ${document} AND body = ${body} AND run = ${run} AND stretches IS NOT NULL ORDER BY at`,
+    )
+    .map((row) => ({
+      place: (nameIn(state, row).places[0] as Extent | undefined) ?? null,
+      stretches: JSON.parse(String(row.stretches)) as readonly NameStretch[],
+    }));
 /** Removes a batch of the names of a run that doesn't stand, and answers whether more are left. */
 export function clearNames(state: State, tx: Transaction, of: BodyOf, run: number, most: number): boolean {
   const { document, body } = of;

@@ -301,12 +301,3 @@ function withinOf(place: Extent): readonly [number, number] {
       return [0, 0];
   }
 }
-/** Which of two places in a list comes first. */
-export function compareOrders(one: Order, other: Order): number {
-  for (const [i, own] of one.entries()) {
-    const against = other[i];
-    if (against === undefined || own === against) continue;
-    return own < against ? -1 : 1;
-  }
-  return 0;
-}

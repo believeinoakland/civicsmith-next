@@ -3,6 +3,7 @@ import { citedAs, type Extent } from "@civicsmith/found-passages";
 import { arrivalsOf } from "@civicsmith/intake-capture";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type * as C from "../../contract.ts";
+import { coverageAt } from "../coverage.ts";
 import { chainOf, documentRow } from "../documents.ts";
 import { roomOf } from "../pages.ts";
 import { pictureAt, picturesRead } from "../pictures.ts";
@@ -77,6 +78,7 @@ export const passageText: typeof C.passageText = (acquiring, ctx, document, give
   return accept({
     reading: held.reading,
     parts,
+    read: coverageAt(state, held, place).read,
     cap: capAt(state, held, place),
     machineRead: parts.some(({ machineRead }) => machineRead),
   });
@@ -88,6 +90,7 @@ export const passageParts: typeof C.passageParts = (acquiring, ctx, document, gi
   if (!passage.ok) return passage;
   const { held, place } = passage.value;
   return accept({
+    read: coverageAt(state, held, place).read,
     *[Symbol.iterator]() {
       for (const piece of textAt(state, held, place)) yield { ...partOf(piece), hidden: piece.unit.hidden };
     },
@@ -100,6 +103,5 @@ export const textReader: typeof C.textReader = (acquiring) => async (ctx, docume
   const held = textInUse(state, ctx, document);
   if (!held.ok || !/[^\s\p{Cc}\p{Cf}]/u.test(value)) return null;
   if (wordsStand(state, held.value, WHOLE, value, true) !== null) return true;
-  const { complete } = held.value.row;
-  return firstEnded(state, document) && (complete === "whole" || complete === "none") ? false : null;
+  return coverageAt(state, held.value, WHOLE).read === "whole" ? false : null;
 };

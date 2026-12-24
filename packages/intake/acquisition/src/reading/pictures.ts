@@ -10,6 +10,7 @@ import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import { pageHas, pageRow, putLines, settlePicture } from "../body.ts";
 import { bytesOf, failAsked, HOLDS_FOR_ALL } from "../bytes.ts";
+import { judgeComplete } from "../coverage.ts";
 import { chainOf } from "../documents.ts";
 import { mayLand, standDown } from "../landing.ts";
 import { partsAfterPicture } from "../parts/index.ts";
@@ -314,6 +315,7 @@ function settle(
   });
   const words = { producer, chain: read.chain, partlyLegible: read.partlyLegible, digestChecked, asked };
   settlePicture(state, tx, text, { ...one, unit, words, wordsTry, unread: null, triedSince: null });
+  judgeComplete(state, tx, document);
   partsAfterPicture(state, tx, document, one.picture);
   const reading = { reading: text.reading, chain };
   state.listener?.(tx, {

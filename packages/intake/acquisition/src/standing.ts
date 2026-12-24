@@ -14,7 +14,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
 import { bytesOf } from "./bytes.ts";
-import { type DocumentRow, documentRow } from "./documents.ts";
+import { type DocumentRow, documentRow, standingText } from "./documents.ts";
 import { requestOf } from "./requests.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
@@ -114,8 +114,9 @@ export function textHeld(state: State, document: string): Outcome<HeldText, C.No
   const phase = phaseOf(state, document);
   if (phase === "register" || phase === "not_read") return refuse("text_not_read");
   const row = documentRow(state, document);
-  if (phase === "waiting" || row === null || row.body === null || row.reading === null) return refuse("text_waiting");
-  return accept({ document: row.document, row, body: row.body, reading: row.reading });
+  const text = standingText(row);
+  if (phase === "waiting" || row === null || text === null) return refuse("text_waiting");
+  return accept({ document: row.document, row, ...text });
 }
 /** The text of a document in use, with the releases that whoever shows it shows beside it; or why there is none. */
 export function textInUse(

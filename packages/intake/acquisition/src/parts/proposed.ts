@@ -7,11 +7,11 @@ import type * as C from "../../contract.ts";
 import type { Handler } from "../ops.ts";
 import type { proposedParts as op } from "../ops-parts.ts";
 import { pageOf } from "../pages.ts";
-import type { Order } from "../positions.ts";
+import { compareOrders, type Order } from "../positions.ts";
 import { purposeSeen, sessionRefused, textInUse } from "../standing.ts";
 import { unitsWalked } from "../units.ts";
 import { foldedWords, refuse } from "../values.ts";
-import { compareOrders, isInterpreted } from "./held.ts";
+import { isInterpreted } from "./held.ts";
 
 /** The words of a language that say nothing of what a text is about. */
 const JOINING = ["articles", "conjunctions", "connectors", "sentence_words"] as const;

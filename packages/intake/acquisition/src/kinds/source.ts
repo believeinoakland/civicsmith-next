@@ -63,7 +63,7 @@ const charsetOf = (mediaType: string | null): string | null =>
  *  to `to[i]`. */
 export type OwnText = {
   readonly text: string;
-  readonly units: readonly Pick<UnitRow, "place" | "machineRead" | "kind">[];
+  readonly units: readonly Pick<UnitRow, "unit" | "place" | "machineRead" | "kind">[];
   readonly from: readonly number[];
   readonly to: readonly number[];
   /** It is more than a reader takes, and ends early, at a unit's end. */
@@ -75,7 +75,7 @@ export const isOwn = (one: UnitRow): boolean => one.says === "document" && one.o
 /** The units given, as one text of at most `KIND_CHARACTERS`. */
 export function ownText(units: Iterable<UnitRow>): OwnText {
   const parts: string[] = [];
-  const kept: Pick<UnitRow, "place" | "machineRead" | "kind">[] = [];
+  const kept: Pick<UnitRow, "unit" | "place" | "machineRead" | "kind">[] = [];
   const from: number[] = [];
   const to: number[] = [];
   let length = 0;
@@ -94,7 +94,7 @@ export function ownText(units: Iterable<UnitRow>): OwnText {
     from.push(length + between.length);
     length += between.length + one.text.length;
     to.push(length);
-    kept.push({ place: one.place, machineRead: one.machineRead, kind: one.kind });
+    kept.push({ unit: one.unit, place: one.place, machineRead: one.machineRead, kind: one.kind });
     last = seq;
     through = one.order;
   }

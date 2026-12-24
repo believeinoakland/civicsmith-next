@@ -66,8 +66,9 @@ const builtIn = (type: ContentType, source: Source): Kind => {
       const { entities, why: _, leftOut, at: __, alsoSatisfies: ___, ...facts } = reading;
       const names = type.key === DIRECTORY ? namesBeside(entities, given.own, jurisdiction) : null;
       const things = entities.map((one, i): Thing => {
-        const { kind, key, label } = one;
-        return { kind, key, label, facts: { ...factsOf(one.facts), ...names?.[i] }, units: unitsOf(one) };
+        const { kind, key, label, stretch, stretchesAgain = [] } = one;
+        const said = { kind, key, label, facts: { ...factsOf(one.facts), ...names?.[i] }, units: unitsOf(one) };
+        return stretch === undefined ? said : { ...said, stretches: [stretch, ...stretchesAgain] };
       });
       return { things, facts: factsOf(facts), ...(leftOut === undefined ? {} : { leftOut }) };
     },

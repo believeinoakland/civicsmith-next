@@ -53,6 +53,13 @@ export function documentRow(state: State, document: string): DocumentRow | null 
   const row = state.row(sql`SELECT * FROM ${DOCUMENT} WHERE document = ${document}`);
   return row === null ? null : documentIn(row);
 }
+/** The text that stands for a document, by its row alone: neither a reading that goes on beside it nor one that failed says
+ *  anything of it. `null` where nothing has landed, or it was refused whole. Whether it may be told is `textHeld`'s to say. */
+export type StandingText = { readonly reading: C.ReadingId; readonly body: number };
+export const standingText = (row: DocumentRow | null): StandingText | null =>
+  row === null || row.body === null || row.reading === null ? null : { reading: row.reading, body: row.body };
+/** Whether the reading that a document's row tells of has ended, whatever was asked for since (`firstEnded`). */
+export const hasEnded = (row: DocumentRow | null): boolean => row?.state === "read" || row?.state === "not_read";
 /** Takes a document up, once: a second time changes nothing. */
 export const takeUp = (tx: Transaction, document: string, capture: Sha256Hex): void =>
   void runIn(

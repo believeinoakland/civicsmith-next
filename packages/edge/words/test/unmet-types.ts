@@ -582,6 +582,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "KindTold",
       "PagePicture",
       "PassageOver",
+      "PassageText",
       "PlaceNotText",
       "ReadingReplaced",
       "TextLookDetail",

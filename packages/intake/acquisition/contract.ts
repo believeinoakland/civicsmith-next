@@ -430,9 +430,11 @@ export type AlwaysRead = "profile" | "text" | "content";
  *  of a sheet or a table. `names`: each name resolved to an entity the team knows, where one is. `dates`: the
  *  document's own dates drawn out, for a part a finding cites or a member asked for, and never for one only opened.
  *  `agenda_files`: which of an agenda's files belong to which of its items, read from where their links stand: on a
- *  page, or, of an office file or a web page, in which paragraph. A link that two items may hold, or that stands between
- *  two, is tied to neither, as one that stands between two places that repeat an item's subject before its number; nor is one that stands after the line that carries the number of a web page's last item,
- *  since nothing says where that item ends. */
+ *  page, or, of an office file or a web page, in which paragraph. An item begins at the line of its subject, where one
+ *  such line alone stands before its number, else at the line of its number, and goes on to where the next one begins.
+ *  A link that two items may hold is tied to neither: one that stands between two numbers with no such line, or two, or
+ *  where text between that line and the number, or before the link, was not read. Nor is one that stands after the line
+ *  that carries the number of a web page's last item, since nothing says where that item ends. */
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
 // canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
 // canon:9h9mg8 — From readings to entities
@@ -764,7 +766,10 @@ export const textStatesOf: (
  *  text was read, and what is told is something else: that a list's numbers, its properties, a symbol's sign or its
  *  slides' order could not be read; that a web page's menus stand among its text, or may, a tag being too long to
  *  tell; that links may be missing; or that words the file hides stand among those that show, or may; or that words
- *  struck out, which are in the text, may be deleted ones. Every other item means text missing. */
+ *  struck out, which are in the text, may be deleted ones. The part's reader says which it is, and one `code` may come
+ *  with either, so nobody judges it by the code. Every other item means text missing, or that some may be; `rest` is told
+ *  too of what a damaged file lost, which may stand anywhere in the document. `passageText` says of one place whether
+ *  any is missing there. */
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
 // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
 // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
@@ -1170,10 +1175,11 @@ export type BesideItem =
   | { readonly of: "active"; readonly kind: string; readonly part: string | null; readonly unread: boolean };
 
 /** Takes a document, which kind of thing to list, a position (or `null`) and a limit, and answers what the file says
- *  of itself, `null` where it says nothing or that was not looked at; whether things of that kind were looked for,
- *  `false` meaning not looked and never none present, as always of a web page's links; and the things, in the document's
- *  order. Where `unreadOf` says that hidden or deleted words could not be told, none listed here does not say that there
- *  are none. Admitted to a member's session and to the assistant. */
+ *  of itself, `null` where it says nothing or that was not looked at; whether things of that kind were looked for in all
+ *  of it, `false` meaning not looked and never none present, as always of a web page's links, and of every kind where a
+ *  page or a part of the document was never opened, or was lost; and the things, in the document's order. Where
+ *  `unreadOf` says that hidden or deleted words could not be told, none listed here does not say that there are none.
+ *  Admitted to a member's session and to the assistant. */
 // canon:8k2bkb — The forms content takes
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 // canon:2j973e — A container's extents have three states, and are never zero
@@ -1340,9 +1346,9 @@ export const PART_ASK_ID: IdKind<"PART"> = PART_ASK_IDImpl;
  *  agenda's files, the reader of the document's kind gave nothing to go by, with the code `contentOf` gives (`why`),
  *  or none looks for such a thing in documents of that kind (`no_reader`); some of an agenda's links were not read,
  *  or, of a web page's, one that may belong to an item cannot be placed at it (`links-unread`), those that can being
- *  given all the same; the reader of the document's kind was given only part of the text, and not all of this part
- *  (`text_given_in_part`), what it found being given all the same; the document no longer has that place since it
- *  was read again (`place_gone`); the program ended at every try (`reader-ended`); or the code of the package that
+ *  given all the same; the reader of the document's kind was given only part of the text (`contentOf`'s `ofPart`), and not
+ *  all of this part, whose text is over what it takes or is missing (`text_given_in_part`), what it found being given
+ *  all the same; the document no longer has that place since it was read again (`place_gone`); the program ended at every try (`reader-ended`); or the code of the package that
  *  said so. One not done is tried again whenever somebody opens, cites or asks for the part again. While the
  *  document is out of use, or its text was not read, it waits, and until its first reading has ended all but its
  *  cells does. */
@@ -1394,7 +1400,8 @@ export type InterpretedFor =
  *  read again, each part interpreted is interpreted once more from the new reading, for the reasons it already has, on
  *  the pages that were read again; meanwhile it reads `waiting`. What was drawn from the earlier reading stays where it
  *  is held, at the passage it was drawn from, and is moved nowhere; each name, date and membership the new reading no
- *  longer gives is marked so by the package that holds it, which this one tells. */
+ *  longer gives is marked so by the package that holds it, which this one tells, but for one at a place whose text the
+ *  document's reader was not given whole this time, which says nothing of whether it still stands there. */
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
 // canon:fycvfs — A project's interest in material is a property of the project
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
@@ -2320,10 +2327,22 @@ export type PassageOver = "passage_over";
 export type PlaceNotText = "place_not_text";
 
 /** The text of a passage: its text, from the units it covers, in order; whether each is the document's own or the
- *  envelope's; the cap its chain computes there; and whether a machine read any of it. */
+ *  envelope's; how much of what stands at the place was read; the cap its chain computes there; and whether a machine
+ *  read any of it.
+ *
+ *  `read` is judged as `TextComplete` is, for the place alone. `whole`: nothing that stands there is missing, so that where
+ *  there are no `parts` the place holds no text. `in_part`: there is text, and more is missing there, or may be: some was
+ *  over a limit, was not legible or not decoded; a picture shown there has words nobody read; or the document lost text
+ *  that nobody can place. `not_read`: no text was read there, and some is missing or may be, as on a page nobody opened,
+ *  so that nothing says whether it holds any. It says nothing against the words given, which are as they were read.
+ *  While a document is read for the first time no place is `whole`. A picture that the file ties to no place is told of
+ *  the document, and of a place without text, and of no other. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type PassageText = {
   readonly reading: ReadingId;
   readonly parts: readonly Pick<UnitShown, "kind" | "says" | "place" | "text" | "machineRead">[];
+  readonly read: "whole" | "in_part" | "not_read";
   readonly cap: Cap | null;
   readonly machineRead: boolean;
 };
@@ -2333,9 +2352,9 @@ export type PassageText = {
  *  it places none, the whole page's text, which `parts` says by its place. The words an engine read in a picture
  *  beside the text are given at the picture's own place, cited as text, and at no other: not at a page or a rectangle
  *  of one, a slide, a paragraph or a cell that shows it, nor at the whole document. So reading a picture changes the
- *  words, the cap and `machineRead` of no place but its own. Where nothing stands there, `parts` is empty, and that says
- *  not whether the place holds no text or was not read: `unreadOf` says that, and whoever shows or keeps the passage
- *  tells the two apart by it. */
+ *  words, the cap and `machineRead` of no place but its own; of a place that shows it, it may change `read` alone. Where
+ *  no text stands there `parts` is empty, and `read` tells a place that holds none from one that was not read: whoever
+ *  shows or keeps the passage says which. */
 // canon:yvq76s — The content address is computed from the capture, the canonical extent and the chain
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
 // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
@@ -2355,10 +2374,10 @@ export const passageText: (
 /** One piece of the text at a place, as `PassageText` gives it, and whether the file hides it, as `UnitShown` says. */
 export type PassagePart = PassageText["parts"][number] & { readonly hidden: boolean };
 /** Takes what `passageText` takes, and returns the pieces of the text there, however long it is, read one after another
- *  as they are walked; or refuses. A picture whose words were not read has none, and is not refused; nor is any other
- *  place where nothing was read, which `unreadOf` tells from one that holds no text. They are walked at
- *  once, with no waiting between them, since a reading may be replaced meanwhile. It is for the package that keeps the
- *  words of a passage with it, and compares them with another document's. */
+ *  as they are walked, with how much of what stands there was `read`, as `PassageText` says; or refuses. A picture whose
+ *  words were not read has none, and is not refused, but `not_read`, as any other place where nothing was read is. They
+ *  are walked at once, with no waiting between them, since a reading may be replaced meanwhile. It is for the package that
+ *  keeps the words of a passage with it, and compares them with another document's. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
 export const passageParts: (
@@ -2367,7 +2386,7 @@ export const passageParts: (
   document: Id<string>,
   place: Extent,
 ) => Outcome<
-  Iterable<PassagePart>,
+  Iterable<PassagePart> & Pick<PassageText, "read">,
   DocumentUnknown | DocumentNotInUse | NoText | PlaceOutside | PlaceNotText,
   Partial<PlaceFinding>
 > = passagePartsImpl;

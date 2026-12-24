@@ -28,14 +28,15 @@ import {
   stateReading,
 } from "../../contract.ts";
 import { putUnread } from "../../src/body.ts";
-import { landNames, putContent, putFactsFound } from "../../src/names.ts";
+import { judgeComplete } from "../../src/coverage.ts";
+import { contentRow, landNames, putContent, putFactsFound } from "../../src/names.ts";
 import { partsOf } from "../../src/parts/held.ts";
 import { isResolved, partsAfterReading } from "../../src/parts/index.ts";
-import { factsHeld } from "../../src/places.ts";
+import { factsHeld, unitsAt } from "../../src/places.ts";
 import { owe } from "../../src/queue.ts";
 import { textHeld } from "../../src/standing.ts";
 import { runIn, State } from "../../src/state.ts";
-import { GIVEN, GIVEN_BY, PART_KIND, PART_REASON, WORK } from "../../src/tables.ts";
+import { GIVEN, GIVEN_BY, NAME, PART_KIND, PART_REASON, UNIT, WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { world as begin, came, landed, type Own, paragraph } from "./world.ts";
 
@@ -71,24 +72,17 @@ function read(
     readonly facts?: Record<string, JsonValue>;
     /** The last line the reader was given, where it was not given all of them. */
     readonly through?: number;
-    /** A line that nobody read, before the one that has its number. */
+    /** A line of which some was not read. */
     readonly unread?: number;
   } = {},
   format = "text",
 ): void {
   const state = State.of(w.acquiring);
-  const onPage = (line: string, page: number) =>
-    paragraph(page, line, { place: { kind: "pdf-page", ref: `p. ${page + 1}`, page } });
-  if (format === "pdf")
-    landed(w, document, lines.map(onPage), {
-      facts: { container: "pdf", pages: lines.length, paragraphs: null },
-    });
-  else
-    landed(
-      w,
-      document,
-      lines.map((line, i) => paragraph(i, line)),
-    );
+  landed(
+    w,
+    document,
+    lines.map((line, i) => paragraph(i, line)),
+  );
   const text = value(textHeld(state, document));
   const type = found.type ?? "meeting_minutes";
   value(
@@ -106,10 +100,7 @@ function read(
       });
       landNames(state, tx, { ...text, run: 1 }, 0, found.names ?? []);
       putFactsFound(state, tx, text, 1, found.facts ?? {});
-      if (found.unread !== undefined) {
-        const item = { of: "part", code: "part-unreadable", part: null, at: null, detail: null, count: null } as const;
-        putUnread(tx, text, [{ seq: found.unread, item: { ...item, textLost: true }, overLimit: false }]);
-      }
+      if (found.unread !== undefined) putUnread(tx, text, [lostAt(found.unread, found.unread)]);
       partsAfterReading(state, tx, document, null);
       return accept(true);
     }),
@@ -241,25 +232,31 @@ function docxOf(paragraphs: readonly Written[]): Uint8Array {
   });
 }
 
-/** A PDF of one page, a line below another; a line with an address is a link. Its font states its widths and its
- *  characters, without which no reader tells what stands under a link. */
-function pdfOf(lines: readonly { readonly text: string; readonly to?: string }[]): Uint8Array {
+/** A PDF of these pages, a line below another; a line with an address is a link, and `null` a page whose content the file
+ *  doesn't hold. Its font states its widths and its characters, without which no reader tells what stands under a link. */
+function pdfOf(pages: readonly (readonly { readonly text: string; readonly to?: string }[] | null)[]): Uint8Array {
   const top = (i: number) => 700 - 30 * i;
-  const shown = lines.map(({ text }, i) => `BT /F 12 Tf 72 ${top(i)} Td (${text}) Tj ET`).join("\n");
-  const links = lines.flatMap(({ to }, i) =>
-    to === undefined
-      ? []
-      : [`<</Type/Annot/Subtype/Link/Rect[70 ${top(i) - 5} 400 ${top(i) + 14}]/A<</S/URI/URI(${to})>>>>`],
-  );
   const characters = "1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfrange <20> <7E> <0020> endbfrange";
   const map = `/CIDInit /ProcSet findresource begin begincmap ${characters} endcmap end`;
+  const pageAt = (i: number) => 5 + 2 * i;
   const objects = [
     "<</Type/Catalog/Pages 2 0 R>>",
-    "<</Type/Pages/Kids[3 0 R]/Count 1>>",
-    `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F 4 0 R>>>>/Contents 5 0 R/Annots[${links.join("")}]>>`,
-    `<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding/FirstChar 32/LastChar 126/Widths[${Array.from({ length: 95 }, () => 500).join(" ")}]/ToUnicode 6 0 R>>`,
-    `<</Length ${shown.length}>>stream\n${shown}\nendstream`,
+    `<</Type/Pages/Kids[${pages.map((_, i) => `${pageAt(i)} 0 R`).join(" ")}]/Count ${pages.length}>>`,
+    `<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding/FirstChar 32/LastChar 126/Widths[${Array.from({ length: 95 }, () => 500).join(" ")}]/ToUnicode 4 0 R>>`,
     `<</Length ${map.length}>>stream\n${map}\nendstream`,
+    ...pages.flatMap((lines, page) => {
+      const shown = (lines ?? []).map(({ text }, i) => `BT /F 12 Tf 72 ${top(i)} Td (${text}) Tj ET`).join("\n");
+      const links = (lines ?? []).flatMap(({ to }, i) =>
+        to === undefined
+          ? []
+          : [`<</Type/Annot/Subtype/Link/Rect[70 ${top(i) - 5} 400 ${top(i) + 14}]/A<</S/URI/URI(${to})>>>>`],
+      );
+      const content = lines === null ? 999 : pageAt(page) + 1;
+      return [
+        `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F 3 0 R>>>>/Contents ${content} 0 R/Annots[${links.join("")}]>>`,
+        `<</Length ${shown.length}>>stream\n${shown}\nendstream`,
+      ];
+    }),
   ];
   let file = "%PDF-1.7\n";
   const offsets = objects.map((object, i) => {
@@ -267,9 +264,61 @@ function pdfOf(lines: readonly { readonly text: string; readonly to?: string }[]
     file += `${i + 1} 0 obj${object}endobj\n`;
     return `${String(at).padStart(10, "0")} 00000 n \n`;
   });
-  const listed = `xref\n0 7\n0000000000 65535 f \n${offsets.join("")}trailer<</Size 7/Root 1 0 R>>`;
+  const size = objects.length + 1;
+  const listed = `xref\n0 ${size}\n0000000000 65535 f \n${offsets.join("")}trailer<</Size ${size}/Root 1 0 R>>`;
   return new Uint8Array(Buffer.from(`${file}${listed}\nstartxref\n${file.length}\n%%EOF`, "latin1"));
 }
+
+// ---- an agenda, read by its own reader ----
+
+/** What an agenda begins with, by which it is told as one. */
+const HEAD = ["Order Paper", "Attendance Check"] as const;
+const addressOf = (name: string) => `https://port.example/files/${name}`;
+const link = (name: string, text = `The ${name} report`) => ({ text, to: addressOf(name) });
+/** Brings in the files that an agenda's links lead to, and answers the name of each by its document. */
+async function filesOf(w: Own, names: readonly string[]): Promise<Map<string, string>> {
+  const files = new Map<string, string>();
+  for (const name of names) {
+    const arrival = { came: "given", from: "a clerk", where: { address: addressOf(name) } } as const;
+    files.set(await came(w, `The ${name}.\n`, "text/plain", { arrival }), name);
+  }
+  return files;
+}
+/** Which files stand as given at which paragraphs or pages. */
+const tiedIn = (w: Own, document: string, files: ReadonlyMap<string, string>) =>
+  givenOf(w, document, "agenda_files")
+    .filter(({ state }) => state === "given")
+    .map(({ value: { file, basis } }) => [files.get(file), basis.extent.para ?? basis.extent.page])
+    .sort();
+/** Has a document stand as one whose reader was given its paragraphs up to one, and named nothing after it, and as one of which a paragraph was not
+ *  read; `null` for neither. Its parts are then interpreted once more. */
+function givenTo(w: Own, document: Id<string>, through: number | null, lost: number | null = null): void {
+  const state = State.of(w.acquiring);
+  const text = value(textHeld(state, document));
+  const orderOf = (at: number) =>
+    [...unitsAt(state, text, para(at))].at(-1)?.order ?? assert.fail("no text stands there");
+  state.transact(null, (tx) => {
+    const row = contentRow(state, text);
+    if (row === null || row.content === null) return assert.fail("no reader ran");
+    const { through: _, ...content } = row.content;
+    const cut = through === null ? {} : { through: orderOf(through) };
+    if (through !== null)
+      runIn(
+        tx,
+        sql`DELETE FROM ${NAME} WHERE document = ${document} AND json_extract(places, '$[0].para') > ${through}`,
+      );
+    if (lost !== null) putUnread(tx, text, [lostAt(lost, orderOf(lost)[0])]);
+    putContent(tx, text, { ...row, content: { ...content, ofPart: through !== null || lost !== null, ...cut } });
+    judgeComplete(state, tx, document);
+    partsAfterReading(state, tx, document, null);
+    return accept(true);
+  });
+}
+/** That a paragraph was not read. */
+const lostAt = (at: number, seq: number) => {
+  const item = { of: "part", code: "part-unreadable", part: null, at: para(at), detail: null, count: null } as const;
+  return { seq, item: { ...item, textLost: true }, overLimit: false, isAnywhere: false } as never;
+};
 
 export const Cases = casesObject({
   "a part opened has its names resolved, and nothing tells that it was opened or by whom": async (state, env) => {
@@ -518,102 +567,88 @@ export const Cases = casesObject({
 
   "an agenda's files are tied to the items they stand under, one that comes later too": async (state, env) => {
     const w = world(state, env);
-    const address = (name: string) => `https://port.example/${name}.pdf`;
-    const link = (name: string) => ({ text: "View Report", to: address(name) });
     const lines = [
-      ...["Meeting Agenda", "Subject: Lease", "26-0001", link("lease")],
-      ...["Subject: Paving", "26-0002", link("paving"), link("never-captured")],
+      ...[...HEAD, "Matter: Lease", "M120/27", link("lease")],
+      ...["Matter: Paving", "M121/27", link("paving"), link("never-captured")],
     ];
+    const lease = await filesOf(w, ["lease"]);
     const agenda = await came(w, docxOf(lines), DOCX);
-    const names = [
-      named("legislation", "26-0001", "Lease", 2, { subject: "Lease" }),
-      named("legislation", "26-0002", "Paving", 5, { subject: "Paving" }),
-    ];
-    const texts = lines.map((line) => (typeof line === "string" ? line : line.text));
-    read(w, agenda, texts, { type: "meeting_agenda", names }, "docx");
-    const from = (name: string) => ({
-      arrival: { came: "given" as const, from: "a clerk", where: { address: address(name) } },
-    });
-    const lease = await came(w, "The lease.\n", "text/plain", from("lease"));
     await w.done("ann", openPart, { document: agenda, part: WHOLE });
     await w.settle();
     const files = { stands: "done", found: 3, resolved: null };
     assert.deepEqual(standsOf((await partsIn(w, agenda, "bo"))[0], "agenda_files"), files);
-    const tied = () =>
-      givenOf(w, agenda, "agenda_files")
-        .map(({ value: one }) => [one.file, one.basis.extent.para])
-        .sort();
-    assert.deepEqual(tied(), [[lease, 2]]);
-    const paving = await came(w, "The paving.\n", "text/plain", from("paving"));
-    assert.deepEqual(
-      tied(),
-      [
-        [lease, 2],
-        [paving, 5],
-      ].sort(),
-    );
+    assert.deepEqual(tiedIn(w, agenda, lease), [["lease", 3]]);
+    const all = new Map([...lease, ...(await filesOf(w, ["paving"]))]);
+    assert.deepEqual(tiedIn(w, agenda, all), [
+      ["lease", 3],
+      ["paving", 6],
+    ]);
     // How many are held is told to nobody.
     assert.deepEqual(standsOf((await partsIn(w, agenda, "bo"))[0], "agenda_files"), files);
   },
 
   // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
-  "text that the reader of its kind never had is told as such, and ties no file to an item and no name to none": async (
+  "a name at a place that the reader of its kind was not given whole is told as such, and never as gone": async (
     state,
     env,
   ) => {
     const w = world(state, env);
-    const address = (name: string) => `https://port.example/${name}.pdf`;
-    const link = (name: string) => ({ text: "View Report", to: address(name) });
-    const lines = ["Subject: Lease", "26-0001", link("lease"), link("lost"), "Harbor Trust spoke.", link("past")];
-    const agenda = await came(w, docxOf(lines), DOCX);
-    const texts = lines.map((line) => (typeof line === "string" ? line : line.text));
-    const lease = named("legislation", "26-0001", "Lease", 1, { subject: "Lease" });
-    const trust = named("legislation", "26-0002", "Harbor Trust", 4, { subject: "Harbor Trust" });
-    for (const name of ["lease", "lost", "past"]) {
-      const arrival = { came: "given", from: "a clerk", where: { address: address(name) } } as const;
-      await came(w, `The ${name}.\n`, "text/plain", { arrival });
+    const lines = ["Pier Trust spoke.", "The Board met.", "Harbor Trust spoke."];
+    const document = await came(w, lines.join("\n\n"), "text/plain");
+    const [pier, harbor] = [named("body", null, "Pier Trust", 0), named("body", null, "Harbor Trust", 2)];
+    read(w, document, lines, { names: [pier, harbor] });
+    for (const part of [para(0), para(2), WHOLE]) await w.done("ann", openPart, { document, part });
+    await w.settle();
+    const told = async () => {
+      const stands = new Map((await partsIn(w, document)).map((one) => [one.part.ref, standsOf(one, "names")]));
+      const stale = (await w.done("ann", resolutionsFor, { document }))
+        .filter(isStale)
+        .map(({ reference }) => reference.name);
+      return [...[para(0), para(2), WHOLE].map(({ ref }) => stands.get(ref)), stale];
+    };
+    const done = (found: number) => ({ stands: "done", found, resolved: 0 });
+    const why = { stands: "not_done", why: "text_given_in_part" };
+    assert.deepEqual(await told(), [done(1), done(1), done(2), []]);
+    for (const less of [{ through: 1 }, { unread: 2 }]) {
+      read(w, document, lines, { names: [pier], ...less });
+      await w.settle();
+      assert.deepEqual(await told(), [done(1), why, why, []]);
     }
-    read(w, agenda, texts, { type: "meeting_agenda", names: [lease, trust] }, "docx");
-    await w.done("ann", openPart, { document: agenda, part: para(4) });
+    read(w, document, lines, { names: [pier] });
+    await w.settle();
+    assert.deepEqual(await told(), [done(1), done(0), done(1), ["Harbor Trust"]]);
+  },
+
+  // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
+  "text that an agenda's reader never had ties no file to an item, and unties none": async (state, env) => {
+    const w = world(state, env);
+    const lines = [
+      ...[...HEAD, "Matter: Lease", "M120/27", link("lease"), link("lost")],
+      ...["Matter: Paving", "M121/27", link("paving")],
+    ];
+    const files = await filesOf(w, ["lease", "lost", "paving"]);
+    const agenda = await came(w, docxOf(lines), DOCX);
     await w.done("ann", openPart, { document: agenda, part: WHOLE });
     await w.settle();
-    const tied = () => givenOf(w, agenda, "agenda_files").filter((one) => one.state === "given").length;
-    assert.equal(tied(), 3);
-    const stale = async () =>
-      (await w.done("ann", resolutionsFor, { document: agenda }))
-        .map((each) => [each.reference.name, isStale(each)])
-        .sort();
-    read(w, agenda, texts, { type: "meeting_agenda", names: [lease], through: 3, unread: 3 }, "docx");
+    const all = [
+      ["lease", 3],
+      ["lost", 3],
+      ["paving", 7],
+    ];
+    assert.deepEqual(tiedIn(w, agenda, files), all);
+    givenTo(w, agenda, 6, 5);
     await w.settle();
-    // What stands past what the reader had is still given, and a link among words nobody read is not.
-    assert.equal(tied(), 2);
+    // An item past what the reader had keeps what it was given, and a link among words nobody read is no item's.
+    assert.deepEqual(tiedIn(w, agenda, files), [all[0], all[2]]);
     const why = { stands: "not_done", why: "text_given_in_part" };
-    for (const part of await partsIn(w, agenda)) assert.deepEqual(standsOf(part, "names"), why);
-    assert.deepEqual(await stale(), [
-      ["Harbor Trust", false],
-      ["Lease", false],
-    ]);
-    read(w, agenda, texts, { type: "meeting_agenda", names: [lease] }, "docx");
-    await w.settle();
-    assert.equal(tied(), 3);
-    assert.deepEqual(await stale(), [
-      ["Harbor Trust", true],
-      ["Lease", false],
-    ]);
-
-    // Of an agenda read in part, a file that comes later is given too.
-    const partly = await came(w, docxOf(["Subject: Lease", "26-0001", link("later"), "Harbor Trust spoke."]), DOCX);
-    const had = ["Subject: Lease", "26-0001", "View Report", "Harbor Trust spoke."];
-    read(w, partly, had, { type: "meeting_agenda", names: [lease], through: 2 }, "docx");
+    assert.deepEqual(standsOf((await partsIn(w, agenda))[0], "agenda_files"), why);
+    // A file that comes later is tied all the same.
+    const partly = await came(w, docxOf([...HEAD, "Matter: Lease", "M120/27", link("later"), "It is urgent."]), DOCX);
+    givenTo(w, partly, 4);
     await w.done("ann", openPart, { document: partly, part: WHOLE });
     await w.settle();
     assert.deepEqual(standsOf((await partsIn(w, partly))[0], "agenda_files"), why);
-    const arrival = { came: "given", from: "a clerk", where: { address: address("later") } } as const;
-    const later = await came(w, "The later.\n", "text/plain", { arrival });
-    assert.deepEqual(
-      givenOf(w, partly, "agenda_files").map(({ value: one }) => one.file),
-      [later],
-    );
+    assert.deepEqual(tiedIn(w, partly, await filesOf(w, ["later"])), [["later", 3]]);
   },
 
   "on a page of several items a link is given to the one whose words it stands among, or to none": async (
@@ -621,127 +656,84 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    const address = (name: string) => `https://port.example/${name}.pdf`;
     const lines = [
-      ...[{ text: "Subject: Lease" }, { text: "26-0001" }, { text: "Lease Report", to: address("lease") }],
-      ...[{ text: "Subject: Paving" }, { text: "26-0002" }, { text: "View Report", to: address("paving") }],
-      ...[{ text: "Subject: Dredging" }, { text: "26-0003" }, { text: "View Report", to: address("dredging") }],
+      ...[...HEAD.map((text) => ({ text })), { text: "Matter: Lease" }, { text: "M120/27" }],
+      ...[link("lease", "Lease Report"), { text: "Matter: Paving" }, { text: "M121/27" }],
+      ...[link("paving", "View Report"), { text: "Matter: Dredging" }, { text: "M122/27" }],
+      link("dredging", "View Report"),
     ];
-    const agenda = await came(w, pdfOf(lines), "application/pdf");
-    const page = { places: [{ kind: "pdf-page", ref: "p. 1", page: 0 }] };
-    const names = ["Lease", "Paving", "Dredging"].map(
-      (subject, i) => ({ ...named("legislation", `26-000${i + 1}`, subject, 0, { subject }), ...page }) as C.Named,
-    );
-    const files = new Map<string, string>();
-    for (const name of ["lease", "paving", "dredging"]) {
-      const arrival = { came: "given", from: "a clerk", where: { address: address(name) } } as const;
-      files.set(await came(w, `The ${name}.\n`, "text/plain", { arrival }), name);
-    }
+    const files = await filesOf(w, ["lease", "paving", "dredging"]);
+    const agenda = await came(w, pdfOf([lines]), "application/pdf");
     // Another reader of the page may end a line within the link's words.
-    const page_ = lines.map(({ text }) => text.replace("Lease Report", "Lease\nReport")).join("\n");
-    read(w, agenda, [page_], { type: "meeting_agenda", names }, "pdf");
+    State.of(w.acquiring).transact(null, (tx) =>
+      accept(
+        runIn(
+          tx,
+          sql`UPDATE ${UNIT} SET text = replace(text, 'Lease Report', ${"Lease\nReport"}) WHERE document = ${agenda}`,
+        ),
+      ),
+    );
     await w.done("ann", openPart, { document: agenda, part: WHOLE });
     await w.settle();
-    assert.deepEqual(standsOf((await partsIn(w, agenda))[0], "agenda_files"), {
-      stands: "done",
-      found: 3,
-      resolved: null,
-    });
-    assert.deepEqual(
-      givenOf(w, agenda, "agenda_files").map(({ value: one }) => files.get(one.file)),
-      ["lease"],
-    );
+    const done = { stands: "done", found: 3, resolved: null };
+    assert.deepEqual(standsOf((await partsIn(w, agenda))[0], "agenda_files"), done);
+    assert.deepEqual(tiedIn(w, agenda, files), [["lease", 0]]);
   },
 
-  "an item whose number stands twice on its page is given no link, nor is one that may be its own given to another":
+  // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+  "items whose number or title stands twice keep their own files, and what stands by a page nobody read is no item's":
     async (state, env) => {
       const w = world(state, env);
-      const address = (name: string) => `https://port.example/${name}.pdf`;
-      const link = (name: string) => ({ text: `The ${name} report`, to: address(name) });
-      const lines = [
-        ...[link("running"), { text: "Subject: Contract amending file 26-0001" }, { text: "26-0001" }, link("staff")],
-        ...[{ text: "Subject: Paving" }, { text: "26-0002" }, link("paving")],
-      ];
-      const agenda = await came(w, pdfOf(lines), "application/pdf");
-      const page = { places: [{ kind: "pdf-page", ref: "p. 1", page: 0 }] };
-      const names = ["Contract amending file 26-0001", "Paving"].map(
-        (subject, i) => ({ ...named("legislation", `26-000${i + 1}`, subject, 0, { subject }), ...page }) as C.Named,
+      const files = await filesOf(w, ["running", "staff", "shed", "orphan", "dredging", "second"]);
+      const text = (one: string) => ({ text: one });
+      const agenda = await came(
+        w,
+        pdfOf([
+          [
+            ...[...HEAD.map(text), link("running"), text("Matter: Contract amending M120/27"), text("M120/27")],
+            ...[link("staff"), text("Matter: Lease of the Shed"), text("Proposal: Approve the Lease of the Shed")],
+            ...[text("M121/27"), link("shed")],
+          ],
+          null,
+          [
+            ...[link("orphan"), text("Matter: Dredging"), text("M122/27"), link("dredging")],
+            ...[text("Matter: Lease of the Shed"), text("M120/27"), link("second")],
+          ],
+        ]),
+        "application/pdf",
       );
-      const files = new Map<string, string>();
-      for (const name of ["running", "staff", "paving"]) {
-        const arrival = { came: "given", from: "a clerk", where: { address: address(name) } } as const;
-        files.set(await came(w, `The ${name}.\n`, "text/plain", { arrival }), name);
-      }
-      read(w, agenda, [lines.map(({ text }) => text).join("\n")], { type: "meeting_agenda", names }, "pdf");
       await w.done("ann", openPart, { document: agenda, part: WHOLE });
       await w.settle();
-      assert.deepEqual(
-        givenOf(w, agenda, "agenda_files").map(({ value: one }) => files.get(one.file)),
-        ["paving"],
-      );
-      // One that is listed twice may have either of the files after its second line, and the item before that none.
-      const twice = [
-        "Subject: Lease",
-        "26-0001",
-        link("running"),
-        "Subject: Paving",
-        "26-0002",
-        "26-0001",
-        link("staff"),
-      ];
-      const order = await came(w, docxOf(twice), DOCX);
-      const lease = named("legislation", "26-0001", "Lease", 1, { subject: "Lease" });
-      const texts = twice.map((line) => (typeof line === "string" ? line : line.text));
-      const both = [
-        { ...lease, places: [para(1), para(5)] } as C.Named,
-        named("legislation", "26-0002", "Paving", 4, { subject: "Paving" }),
-      ];
-      read(w, order, texts, { type: "meeting_agenda", names: both }, "docx");
-      await w.done("ann", openPart, { document: order, part: WHOLE });
-      await w.settle();
-      assert.deepEqual(
-        givenOf(w, order, "agenda_files").map(({ value: one }) => [files.get(one.file), one.basis.extent.para]),
-        [["running", 1]],
-      );
+      // One that is listed twice is the item it was first listed as.
+      assert.deepEqual(tiedIn(w, agenda, files), [
+        ["dredging", 2],
+        ["second", 0],
+        ["shed", 0],
+        ["staff", 0],
+      ]);
+      const why = { stands: "not_done", why: "text_given_in_part" };
+      assert.deepEqual(standsOf((await partsIn(w, agenda))[0], "agenda_files"), why);
     },
 
   // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
-  "a link at a subject that its item's recommendation repeats is given to neither that item nor the one before": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const address = (name: string) => `https://port.example/${name}.pdf`;
-    const link = (text: string, name: string) => ({ text, to: address(name) });
-    // The second title runs over two paragraphs where it stands first.
-    const lines = [
-      ...["Subject: Paving", "26-0001", link("View Report", "paving"), link("Subject: Lease of", "lease"), "the Shed"],
-      ...["Recommendation: Approve the Lease of the Shed", "26-0002", link("View Report", "shed")],
-    ];
-    const files = new Map<string, string>();
-    for (const name of ["paving", "lease", "shed"]) {
-      const arrival = { came: "given", from: "a clerk", where: { address: address(name) } } as const;
-      files.set(await came(w, `The ${name}.\n`, "text/plain", { arrival }), name);
-    }
-    const agenda = await came(w, docxOf(lines), DOCX);
-    const names = [
-      named("legislation", "26-0001", "Paving", 1, { subject: "Paving" }),
-      named("legislation", "26-0002", "Lease of the Shed", 6, { subject: "Lease of the Shed" }),
-    ];
-    const texts = lines.map((line) => (typeof line === "string" ? line : line.text));
-    read(w, agenda, texts, { type: "meeting_agenda", names }, "docx");
-    await w.done("ann", openPart, { document: agenda, part: WHOLE });
-    await w.settle();
-    assert.deepEqual(
-      givenOf(w, agenda, "agenda_files")
-        .map(({ value: one }) => [files.get(one.file), one.basis.extent.para])
-        .sort(),
-      [
-        ["paving", 1],
-        ["shed", 6],
-      ],
-    );
-  },
+  "a link at an item's subject is that item's though its recommendation repeats it, and one between two numbers with no subject is neither's":
+    async (state, env) => {
+      const w = world(state, env);
+      const files = await filesOf(w, ["paving", "lease", "shed", "between", "last"]);
+      const lines = [
+        ...[...HEAD, "Matter: Paving", "M120/27", link("paving"), link("lease", "Matter: Lease of"), "the Shed"],
+        ...["Proposal: Approve the Lease of the Shed", "M121/27", link("shed"), "M120/27", link("last")],
+      ];
+      const agenda = await came(w, docxOf(lines), DOCX);
+      await w.done("ann", openPart, { document: agenda, part: WHOLE });
+      await w.settle();
+      // The number that is listed again has no subject of its own, so the file before it may be either's.
+      assert.deepEqual(tiedIn(w, agenda, files), [
+        ["last", 3],
+        ["lease", 8],
+        ["paving", 3],
+      ]);
+    },
 
   // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
   // canon:07z5wt — Site furniture is a classification on a link, never a deletion
@@ -750,62 +742,34 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(state, env);
-    const link = (name: string) => `<a href="/files/${name}">${name} report</a>`;
-    const page = (after: string) =>
+    const a = (name: string) => `<a href="/files/${name}">${name} report</a>`;
+    const page = [
+      `<html><body><nav>${a("menu")}</nav><main><h1>Order Paper</h1><p>Attendance Check</p><p>Call in by ${a("phone")}</p>`,
+      `<p>Matter: Lease</p><p>M120/27</p><p>See the ${a("lease")}</p><p>${a("alone")}</p><p>It is urgent.</p>`,
+      `<p>${a("between")}</p><p>Matter: Paving</p><p>M121/27</p><p>See the ${a("last")}</p></main></body></html>`,
+    ].join("");
+    const files = await filesOf(w, ["menu", "phone", "alone", "between", "last"]);
+    const arrival = { came: "given", from: "a clerk", where: { address: "https://port.example/agenda" } } as const;
+    const document = await came(w, page, "text/html", { arrival });
+    const { items } = await w.done("ann", readText, { document, from: null, limit: 50 });
+    assert.deepEqual(
+      items.map(({ text }) => text),
       [
-        `<html><body><nav>${link("menu")}</nav><main><h1>Meeting Agenda</h1><p>Call in by ${link("phone")}</p>`,
-        `<p>Subject: Lease</p><p>26-0001</p><p>See the ${link("lease")}</p><p>${link("alone")}</p><p>It is urgent.</p>`,
-        `<p>${link("between")}</p><p>Subject: Paving</p><p>26-0002 ${link("paving")}</p>${after}</main></body></html>`,
-      ].join("");
-    const files = new Map<string, string>();
-    const names = ["menu", "phone", "lease", "alone", "between", "paving", "last"];
-    const brought = async (name: string) => {
-      const arrival = { came: "given", from: "a clerk", where: { address: `https://port.example/files/${name}` } };
-      files.set(await came(w, `The ${name}.\n`, "text/plain", { arrival } as never), name);
-    };
-    for (const name of names.filter((one) => one !== "paving")) await brought(name);
-    const lines = [
-      ...["Meeting Agenda", "Call in by phone report", "Subject: Lease", "26-0001", "See the lease report"],
-      ...["It is urgent.", "Subject: Paving", "26-0002 paving report"],
-    ];
-    const items = [
-      named("legislation", "26-0001", "Lease", 3, { subject: "Lease" }),
-      named("legislation", "26-0002", "Paving", 7, { subject: "Paving" }),
-    ];
-    const agenda = async (at: string, after: string) => {
-      const arrival = { came: "given", from: "a clerk", where: { address: `https://port.example/${at}` } };
-      const document = await came(w, page(after), "text/html", { arrival } as never);
-      const units = (await w.done("ann", readText, { document, from: null, limit: 50 })).items;
-      assert.deepEqual(
-        units.slice(0, lines.length).map(({ text }) => text),
-        lines,
-      );
-      read(
-        w,
-        document,
-        units.map(({ text }) => text),
-        { type: "meeting_agenda", names: items },
-        "html",
-      );
-      await w.done("ann", openPart, { document, part: WHOLE });
-      await w.settle();
-      return document;
-    };
-    const tied = (document: string) =>
-      givenOf(w, document, "agenda_files")
-        .map(({ value: one }) => [files.get(one.file), one.basis.extent.para])
-        .sort();
+        ...["Order Paper", "Attendance Check", "Call in by phone report", "Matter: Lease", "M120/27"],
+        ...["See the lease report", "It is urgent.", "Matter: Paving", "M121/27", "See the last report"],
+      ],
+    );
+    await w.done("ann", openPart, { document, part: WHOLE });
+    await w.settle();
     // The last item has no known end, so what follows its number is said to be unplaced.
     const why = { stands: "not_done", why: "links-unread" };
-    const document = await agenda("agenda", `<p>See the ${link("last")}</p>`);
     assert.deepEqual(standsOf((await partsIn(w, document))[0], "agenda_files"), why);
-    const placed = [
-      ["alone", 3],
-      ["lease", 3],
-    ];
-    assert.deepEqual(tied(document), placed);
-    await brought("paving");
-    assert.deepEqual(tied(document), [...placed, ["paving", 7]], "one that comes later is tied too");
+    assert.deepEqual(tiedIn(w, document, files), [["alone", 4]]);
+    const all = new Map([...files, ...(await filesOf(w, ["lease"]))]);
+    assert.deepEqual(tiedIn(w, document, all), [
+      ["alone", 4],
+      ["lease", 4],
+    ]);
   },
 
   "a sheet's cells are read from the file, with their formulas, where the part was opened": async (state, env) => {

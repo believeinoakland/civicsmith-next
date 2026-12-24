@@ -11,11 +11,11 @@ import type { Handler } from "../ops.ts";
 import type { PARTS_OPS } from "../ops-parts.ts";
 import { pageOf } from "../pages.ts";
 import { factsHeld, placeIn } from "../places.ts";
-import type { Order } from "../positions.ts";
+import { compareOrders, type Order } from "../positions.ts";
 import { actRefused, documentInUse, purposeSeen, sessionRefused, standing, textHeld, textInUse } from "../standing.ts";
 import { State } from "../state.ts";
 import { accept, refuse } from "../values.ts";
-import { compareOrders, orderOf, partShown, partsOf, reasonAsked, reasonSeen, want } from "./held.ts";
+import { orderOf, partShown, partsOf, reasonAsked, reasonSeen, want } from "./held.ts";
 
 type Does<Name extends keyof typeof PARTS_OPS> = Handler<(typeof PARTS_OPS)[Name]["op"]>;
 

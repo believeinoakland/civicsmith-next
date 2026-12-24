@@ -3,7 +3,7 @@
 
 import type { ContactPlace } from "@civicsmith/found-jurisdictions";
 import type { Jurisdiction } from "@civicsmith/found-readers-civic";
-import type { AssessmentWhy, Change, Confirmed, Connection, ContentType } from "@civicsmith/found-recognisers";
+import type { AssessmentWhy, Change, Confirmed, Connection, ContentType, Stretch } from "@civicsmith/found-recognisers";
 import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import type * as C from "../../contract.ts";
 import type { Contacts } from "../contacts.ts";
@@ -19,6 +19,8 @@ export type Thing = {
   readonly label: string | null;
   readonly facts: Facts;
   readonly units: readonly number[] | null;
+  /** Of an agenda's item, each place that gives its number, as offsets in the text its reader was given. */
+  readonly stretches?: readonly Stretch[];
 };
 /** What a reader found: the things, in the order read; the facts of the document whole; and what it left out itself. */
 export type Found = {

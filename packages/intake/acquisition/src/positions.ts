@@ -8,6 +8,15 @@ import { accept, digestOf, refuse } from "./values.ts";
 
 /** Where a thing stands in a list: what its rows are ordered by, first to last. */
 export type Order = readonly (number | string)[];
+/** Which of two places in a list comes first. */
+export function compareOrders(one: Order, other: Order): number {
+  for (const [i, own] of one.entries()) {
+    const against = other[i];
+    if (against === undefined || own === against) continue;
+    return own < against ? -1 : 1;
+  }
+  return 0;
+}
 /** Which list a position is of: the op, and whatever the list was asked by, so that one is good in no other. */
 export type List = readonly (string | number | null)[];
 

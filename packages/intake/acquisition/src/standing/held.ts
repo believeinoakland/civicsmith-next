@@ -4,7 +4,7 @@ import { type Id, type Instant, parseId } from "@civicsmith/kernel-grammar";
 import { type OwnerRebuild, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import { restOn } from "../calibrating/index.ts";
-import { chainOf, type DocumentRow, documentRow, takeUp } from "../documents.ts";
+import { chainOf, type DocumentRow, documentRow, hasEnded, takeUp } from "../documents.ts";
 import { putEnded } from "../endings.ts";
 import { isLanding } from "../landing.ts";
 import { contentRow, findable, namesAfter, newestOf, runsHeld } from "../names.ts";
@@ -104,9 +104,8 @@ const bodiesOf = (state: State, document: string): readonly number[] =>
  *  before its end, it ended with the copy, and the feed says so. */
 function documentAgain(state: State, tx: Transaction, row: DocumentRow): void {
   const { document, reading, body, capture } = row;
-  const hasEnded = row.state === "read" || row.state === "not_read";
   // One not in use is read as it comes into use, which the consumer follows.
-  if (!hasEnded && !isRegister(state, document) && isReleased(state, document, capture))
+  if (!hasEnded(row) && !isRegister(state, document) && isReleased(state, document, capture))
     owe(state, tx, { document, kind: "first" });
   restOn(state, tx, document, reading === null ? null : chainOf(state, document, reading));
   const ladder = ladderRow(state, document);

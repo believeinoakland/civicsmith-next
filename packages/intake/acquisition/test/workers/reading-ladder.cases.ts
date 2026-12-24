@@ -1,9 +1,12 @@
 import assert from "node:assert/strict";
+import { checkExtentBounds, type Extent } from "@civicsmith/found-passages";
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { registerPassageReader } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
+import { value } from "@civicsmith/world";
 import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import type * as C from "../../contract.ts";
 import {
@@ -12,16 +15,25 @@ import {
   citedFacts,
   compareCaptures,
   contentOf,
+  interpretedParts,
+  kindsTold,
+  openPart,
+  passageParts,
+  passageText,
   picturesOf,
   readingsOf,
   readText,
   registerRegisterFiles,
   registerTranscriber,
   textOf,
+  textReader,
   unreadOf,
 } from "../../contract.ts";
 import { pageRow } from "../../src/body.ts";
+import { contentRow, putContent } from "../../src/names.ts";
+import { partsAfterReading } from "../../src/parts/index.ts";
 import { picturesUnread } from "../../src/pictures.ts";
+import { factsHeld } from "../../src/places.ts";
 import { isOwed } from "../../src/queue.ts";
 import { judgeReread } from "../../src/reading/index.ts";
 import { ladderRow, putRequest, type RequestRow, requestOf } from "../../src/requests.ts";
@@ -75,6 +87,11 @@ const ended =
   };
 /** A page of text, a scan, and a scan that shows its page number as text. */
 const MIXED = pdf([{ lines: [AGENDA] }, { scan: true }, { scan: true, lines: ["3"] }]);
+
+const OFFICERS = [
+  ...["List of Officers", "Ann Ash, Town Reeve", "Bo Birch, Harbour Master", "Cy Cole, Deputy Clerk"],
+  ...["Dee Dale, Harbour Master", "Eve Elm, Deputy Clerk", "Fay Fir, Deputy Clerk", "Gus Gum, Harbour Master"],
+];
 
 const stateOf = (w: Own): State => State.of(w.acquiring);
 const textIn = (w: Own, document: string) => must(textHeld(stateOf(w), document), "the text");
@@ -621,6 +638,102 @@ export const Cases = casesObject({
     assert.equal(state.text === "read" && state.complete, "partial");
     const { verdict, pages } = await w.done("ann", compareCaptures, { before, after });
     assert.deepEqual([verdict, pages], ["changed", null]);
+  },
+
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:602wa6 — A list whose entries cannot be read falls back to a substance check and says it is degraded
+  "what is missing of a document is told alike by every answer that rests on it, at the place it is missing": async (
+    it,
+    env,
+  ) => {
+    const w = world(it, env);
+    const reader = ({ document, extent }: { readonly document: string; readonly extent: Extent }) =>
+      checkExtentBounds(extent, factsHeld(stateOf(w), textIn(w, document)));
+    value(registerPassageReader(w.recordKernel, reader as never));
+    const arrival = { came: "given", from: "a clerk", where: { address: "https://port.example/officers" } } as const;
+    const file = pdf([{ lines: OFFICERS }, { lines: ["Two"] }, { lines: ["Three"] }]);
+    const changed = (from: RegExp, to: string) => new TextDecoder().decode(file).replace(from, to);
+    const pageAt = (page: number) => ({ kind: "pdf-page", ref: `page ${page + 1}`, page }) as const;
+    const first = await came(w, file, PDF, { arrival });
+    const told = async (document: Id<string>) => {
+      const { state } = await shown(w, document);
+      const { ofPart } = await w.done("ann", contentOf, { document, after: null, limit: 1 });
+      const [kind] = kindsTold(w.acquiring, await w.as("ann"), [document]);
+      const passages: (string | null)[] = [];
+      for (const page of [0, 1, 2]) {
+        const [text, parts] = [passageText, passageParts].map((ask) => ask(w.acquiring, own, document, pageAt(page)));
+        assert.equal(text?.ok && text.value.read, parts?.ok && parts.value.read);
+        passages.push(text?.ok === true ? text.value.read : null);
+      }
+      const parts: (string | undefined)[] = [];
+      for (const part of [pageAt(0), { kind: "document", ref: "the document" } as const]) {
+        await w.done("ann", openPart, { document, part });
+        await w.settle();
+        const { items } = await w.done("ann", interpretedParts, { document, after: null, limit: 9 });
+        const interpreted = items.find((one) => one.part.kind === part.kind);
+        const names = interpreted?.kinds.find((one) => one.kind === "names")?.state;
+        parts.push(names?.stands === "not_done" ? names.why : names?.stands);
+      }
+      const { lookedFor } = await w.done("ann", besideText, { document, what: "link", after: null, limit: 1 });
+      const holds = await textReader(w.acquiring)(own, document as never, "Nowhere");
+      const { pages, verdict } = await w.done("ann", compareCaptures, { before: first, after: document });
+      return {
+        complete: state.text === "read" && state.complete,
+        inPart: [ofPart, typeof kind === "object" && kind?.entries],
+        passages,
+        parts,
+        lookedFor,
+        holds,
+        compared: [verdict, pages],
+      };
+    };
+    const own = await w.as("ann");
+    const whole = {
+      ...{ complete: "whole", inPart: [false, "read"], passages: ["whole", "whole", "whole"] },
+      ...{ parts: ["done", "done"], lookedFor: true, holds: false, compared: ["unchanged", []] },
+    };
+    // Its index is damaged and was made again, and no text is lost by that.
+    const mended = await came(w, changed(/startxref\n\d+/, "startxref\n7"), PDF, { arrival });
+    assert.deepEqual(await told(mended), whole);
+    // Its kind's reader is given the first page alone, though all of it was read.
+    const state = stateOf(w);
+    state.transact(null, (tx) => {
+      const text = textIn(w, mended);
+      const row = must(accept(contentRow(state, text)), "what its reader found");
+      if (row?.content == null) return assert.fail("no reader ran");
+      putContent(tx, text, { ...row, content: { ...row.content, ofPart: true, through: [0, 0, 1] } });
+      partsAfterReading(state, tx, mended, null);
+      return accept(true);
+    });
+    const cut = { inPart: [true, "in_part"], parts: ["done", "text_given_in_part"] };
+    assert.deepEqual(await told(mended), { ...whole, ...cut });
+
+    const unopened = await came(w, changed(/%%EOF\n$/, "%%EOF\n\n"), PDF, { arrival });
+    const halved = [100, 50, 25, 12, 6, 3].map((count) => `pages 0 ${count}`);
+    await ask(w, unopened, "whole", [], ended(w, unopened, [...halved, "pages 1 2", "pages 1 1"]));
+    const lacking = { ...whole, ...cut, complete: "partial", lookedFor: false, holds: null };
+    // The two don't read alike, and that is all that can be said of them.
+    const compared = ["changed", null];
+    assert.deepEqual(await told(unopened), { ...lacking, passages: ["whole", "not_read", "whole"], compared });
+
+    // Which pages it has lost nothing tells, so any place may be without some of its text.
+    const lost = await came(w, changed(/(Kids \[\d+ 0 R) \d+ 0 R \d+ 0 R/, "$1 90 0 R 91 0 R"), PDF, { arrival });
+    const anywhere = { passages: ["in_part", null, null], parts: ["text_given_in_part", "text_given_in_part"] };
+    assert.deepEqual(await told(lost), { ...lacking, ...anywhere, compared });
+
+    // A slide that shows a picture alone isn't told as one that holds nothing, nor a slide beside it as read in part.
+    const slides = [{ text: "First" }, { text: null, shows: true }, { text: null }];
+    const deck = await came(w, pptx(slides), PPTX);
+    const reads = [1, 2, 3].map((slide) => {
+      const at = passageText(w.acquiring, own, deck, { kind: "slide-shape", ref: `slide ${slide}`, slide });
+      return at.ok && [at.value.parts.length, at.value.read];
+    });
+    assert.deepEqual(reads, [
+      [1, "whole"],
+      [0, "not_read"],
+      [0, "whole"],
+    ]);
   },
 
   "read again whole, the new text takes the old one's place at its end with what was read of its pictures": async (

@@ -23,7 +23,8 @@ import {
   unitsNamed,
   unreadOf,
 } from "../../contract.ts";
-import { judgeComplete, putPage, putUnread } from "../../src/body.ts";
+import { putPage, putUnread } from "../../src/body.ts";
+import { judgeComplete } from "../../src/coverage.ts";
 import { documentRow } from "../../src/documents.ts";
 import { addPictureTry, pictureName, putPicture } from "../../src/pictures.ts";
 import { requestOf } from "../../src/requests.ts";
@@ -84,7 +85,7 @@ function pdf(
       putPage(state, tx, of, { record, units: 1, words: 1, ownText: null, digestChecked: null });
       if (text === null) {
         const item = { of: "page", page, why: "not-reached", refusal: null, owed: true } as const;
-        putUnread(tx, of, [{ seq: page, item, overLimit: false }]);
+        putUnread(tx, of, [{ seq: page, item, overLimit: false, isAnywhere: false }]);
       }
       const words = pictures[page];
       if (words === undefined) continue;
@@ -109,7 +110,7 @@ function pdf(
           partlyLegible: false,
           undecoded: false,
         } as const;
-        putUnread(tx, of, [{ seq: page, item, overLimit: false }]);
+        putUnread(tx, of, [{ seq: page, item, overLimit: false, isAnywhere: false }]);
         continue;
       }
       const made = { order: [page, 1, 0], kind: "picture-words", place: at, anchor: pageAt(page) } as const;

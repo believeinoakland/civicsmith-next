@@ -5,12 +5,13 @@ import type { Chain } from "@civicsmith/found-text-chain";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type * as C from "../../contract.ts";
 import { aboutOf, besideAfter, linesAfter, pagesAfter, unreadAfter } from "../body.ts";
+import { coverageAt } from "../coverage.ts";
 import { chainOf, completeOf, type ReadingRow, readingLong, readingsBefore } from "../documents.ts";
 import type { Handlers } from "../ops.ts";
 import type { SHOWING_OPS } from "../ops-showing.ts";
 import { pageOf } from "../pages.ts";
 import { askable, type PictureRow, pictureAt, picturesAfter, pictureTriesBefore } from "../pictures.ts";
-import { capAt, placeIn } from "../places.ts";
+import { capAt, placeIn, WHOLE } from "../places.ts";
 import type { Order } from "../positions.ts";
 import { documentInUse, type HeldText, isRegister, textInUse } from "../standing.ts";
 import type { State } from "../state.ts";
@@ -220,6 +221,9 @@ export const lists: Pick<Handlers<typeof SHOWING_OPS>, Lists> = {
       (from, most) => besideAfter(state, held.value, what, numberAt(from, -1), most),
       ({ at, item }) => ({ order: [at], item }),
     );
-    return page.ok ? accept({ ...page.value, properties, lookedFor: lookedFor.includes(what) }) : page;
+    if (!page.ok) return page;
+    // What stands on a page or in a part that nobody opened was looked for by none.
+    const { unopened } = coverageAt(state, held.value, WHOLE).missing;
+    return accept({ ...page.value, properties, lookedFor: lookedFor.includes(what) && !unopened });
   },
 };

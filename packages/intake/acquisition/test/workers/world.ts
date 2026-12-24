@@ -34,7 +34,7 @@ import {
   textOf,
   textReader,
 } from "../../contract.ts";
-import { judgeComplete } from "../../src/body.ts";
+import { judgeComplete } from "../../src/coverage.ts";
 import { addReading, changeReading, newBody, putChain, takeUp } from "../../src/documents.ts";
 import { putContent } from "../../src/names.ts";
 import { putFacts } from "../../src/places.ts";

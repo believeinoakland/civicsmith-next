@@ -3,7 +3,17 @@
 import { beginReading, localReader, type ReadingInput, type ReadingState } from "@civicsmith/found-reading";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bytesOf } from "../bytes.ts";
-import { addReading, chainOf, changeReading, type DocumentRow, documentRow, lastPast, newBody } from "../documents.ts";
+import {
+  addReading,
+  chainOf,
+  changeReading,
+  type DocumentRow,
+  documentRow,
+  hasEnded,
+  lastPast,
+  newBody,
+  standingText,
+} from "../documents.ts";
 import { mayLand, standDown } from "../landing.ts";
 import { finish, goOn, type Held, isOwed, owe, putOff } from "../queue.ts";
 import { ladderRow, requestItems, requestOf, WORK_OF } from "../requests.ts";
@@ -26,15 +36,15 @@ export function owedOf(state: State, ctx: CallContext, held: Held): Owed | null 
     const row = documentRow(state, held.document);
     const isFirst = held.kind === "first";
     const request = isFirst ? null : requestOf(state, held.document);
-    const hasEnded = row?.state === "read" || row?.state === "not_read";
-    const isDue = isFirst ? !hasEnded : request !== null && WORK_OF[request.what] === held.kind;
+    const isEnded = hasEnded(row);
+    const isDue = isFirst ? !isEnded : request !== null && WORK_OF[request.what] === held.kind;
     if (row === null || !isDue) {
       finish(state, tx, held);
       return accept<Owed | null>(null);
     }
     // A request waits for the first reading, whose end wakes it; and both wait where it is being judged whether the bytes
     // are those captured, whose end wakes them.
-    const isBehind = !isFirst && !hasEnded && ladderRow(state, held.document) === null;
+    const isBehind = !isFirst && !isEnded && ladderRow(state, held.document) === null;
     if ((isBehind && isOwed(state, held.document, "first")) || bytesOf(state, held.document).doubted) {
       putOff(state, tx, held, null);
       return accept<Owed | null>(null);
@@ -45,10 +55,10 @@ export function owedOf(state: State, ctx: CallContext, held: Held): Owed | null 
 }
 
 /** The text whose pages a reading keeps: the one that stands, or as much of a first one as had landed. */
-const textOf = (row: DocumentRow): HeldText | null =>
-  row.body === null || row.reading === null
-    ? null
-    : { document: row.document, row, body: row.body, reading: row.reading };
+const textOf = (row: DocumentRow): HeldText | null => {
+  const text = standingText(row);
+  return text && { document: row.document, row, ...text };
+};
 
 /** The reading a turn goes on with. `ended` says that the machine has nothing to be asked, by a code, that of one given
  *  up among them, or by `null` where every page asked for was done before the state was lost; `null` that nothing may

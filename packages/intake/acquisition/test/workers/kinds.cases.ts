@@ -11,7 +11,8 @@ import { capturingOf, limit } from "@civicsmith/world/intake-capture";
 import { pagesOf } from "@civicsmith/world/intake-fetch";
 import type * as C from "../../contract.ts";
 import { compareCaptures, contentOf, contentRead, kindsTold } from "../../contract.ts";
-import { judgeComplete, partItem, putUnread } from "../../src/body.ts";
+import { partItem, putUnread } from "../../src/body.ts";
+import { judgeComplete } from "../../src/coverage.ts";
 import { judgeProfile, kindEnded, readersNewer, readKind } from "../../src/kinds/index.ts";
 import { judge, jurisdictionOf, kindsOf, sourceOf } from "../../src/kinds/judging.ts";
 import { isMembersAct, type Source } from "../../src/kinds/source.ts";
@@ -71,8 +72,8 @@ async function readWhole(
   const profile = await judgeProfile(state, ctx, of.document, first(more.format ?? "text"), { text, scope: null });
   state.transact(null, (tx) => {
     putContent(tx, of, { profile, content: null, run: 0, madeBy: null });
-    const item = partItem({ code: "part-unreadable", part: null, at: null, detail: null, count: null } as never, false);
-    if (more.lost === true) putUnread(tx, of, [{ seq: 99, item, overLimit: false }]);
+    const item = partItem({ code: "part-unreadable", textLost: true, part: null, at: null, detail: null, count: null });
+    if (more.lost === true) putUnread(tx, of, [{ seq: 99, item, overLimit: false, isAnywhere: false }]);
     judgeComplete(state, tx, document);
     return accept(true);
   });

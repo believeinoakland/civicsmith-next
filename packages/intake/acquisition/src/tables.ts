@@ -95,12 +95,14 @@ export const PAGE = table(
   ],
   { key: ["document", "body", "page"] },
 );
-/** What was not read. `pictures` is said of an item that tells of pictures, `others` of one that tells of anything else;
- *  an item may do both, and one that tells of neither means no text missing. */
+/** What was not read. `pictures` is said of an item that tells of pictures, `others` of one that tells of anything else,
+ *  and `unopened` of one of those that tells of a page or a part nobody opened, or that was lost; an item may tell of
+ *  pictures and of others, and one that tells of neither means no text missing. `anywhere` is said of a loss that no place
+ *  is known of. */
 export const UNREAD = table(
   "unread",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, body INTEGER NOT NULL, seq INTEGER NOT NULL, page INTEGER, item TEXT NOT NULL, owed INTEGER NOT NULL, pictures INTEGER NOT NULL, others INTEGER NOT NULL, over_limit INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, body INTEGER NOT NULL, seq INTEGER NOT NULL, page INTEGER, item TEXT NOT NULL, owed INTEGER NOT NULL, pictures INTEGER NOT NULL, others INTEGER NOT NULL, unopened INTEGER NOT NULL, over_limit INTEGER NOT NULL, anywhere INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_in_order ON ${t} (document, body, seq, n)`,
   ],
   { key: ["document", "n"] },
@@ -160,11 +162,12 @@ export const CONTENT = table(
   ],
   { key: ["document", "body"] },
 );
-/** What the reader found, in the order read. Facts and places that are long stand in `long`, "" being here. */
+/** What the reader found, in the order read. Facts and places that are long stand in `long`, "" being here. `stretches`
+ *  is of an agenda's item: where it stands in the text, which no answer tells. */
 export const NAME = table(
   "name",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, body INTEGER NOT NULL, run INTEGER NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL, key TEXT, label TEXT, facts TEXT NOT NULL, places TEXT NOT NULL, machine_read INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, body INTEGER NOT NULL, run INTEGER NOT NULL, at INTEGER NOT NULL, kind TEXT NOT NULL, key TEXT, label TEXT, facts TEXT NOT NULL, places TEXT NOT NULL, stretches TEXT, machine_read INTEGER NOT NULL)`,
     sql`CREATE UNIQUE INDEX ${t}_in_order ON ${t} (document, body, run, at)`,
   ],
   { key: ["document", "n"] },

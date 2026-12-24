@@ -26,10 +26,11 @@ import type { JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { FilesUnavailable } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
-import { missingOf } from "../body.ts";
 import { contactsIn } from "../contacts.ts";
+import { type Coverage, coverageAt } from "../coverage.ts";
 import { documentRow, readingLong } from "../documents.ts";
 import { type ContentRow, contentStanding } from "../names.ts";
+import { WHOLE } from "../places.ts";
 import { documentInUse, type HeldText, phaseOf, textHeld } from "../standing.ts";
 import type { State } from "../state.ts";
 import { accept, isObject, must, plain, refuse } from "../values.ts";
@@ -219,8 +220,10 @@ function sameBytes({ capture, origin }: Side, isShell: boolean): Said {
   };
 }
 
-/** Whether a document has text missing, a picture nobody read among it. */
-const lacksText = ({ text }: ReadSide): boolean => text.row.complete === "partial";
+const coverageOf = (state: State, { text }: ReadSide): Coverage => coverageAt(state, text, WHOLE);
+/** Whether either document has text missing, a picture nobody read among it. */
+const lackText = (state: State, { before, after }: Read): boolean =>
+  [before, after].some((one) => coverageOf(state, one).read !== "whole");
 
 /** Two web pages, by their markup. No kind is asked there, since most are read by a page's own words and not by its
  *  markup: where the substance differs, what of it changed is told as for any other document. */
@@ -250,7 +253,7 @@ async function pagesAssessed(
   const trail = told.trail.map(({ layer, note, ...detail }) => step(layer, note, detailOf(detail)));
   if (told.typeWhy === "substance_changed_undescribed") {
     const reached = trail.filter(({ layer }) => layer === "stack" || layer === "bytes" || layer === "noteworthy");
-    const rests = { machineRead: false, isLacking: lacksText(before) || lacksText(after) };
+    const rests = { machineRead: false, isLacking: lackText(state, { before, after }) };
     return describedNow(state, ctx, { before, after }, reached, rests);
   }
   const { verdict, meaningful, why, stoppedAt, connections, confirmation, typeWhy = null } = told;
@@ -263,7 +266,7 @@ async function pagesAssessed(
   };
   // What is missing of either may differ, so sameness is not told.
   const isSame = verdict === "unchanged" || verdict === "restyled" || verdict === "routine";
-  if (!isSame || (!lacksText(before) && !lacksText(after))) return said;
+  if (!isSame || !lackText(state, { before, after })) return said;
   return undetermined("not_compared", stoppedAt, [...trail, step(stoppedAt, "not_compared")]);
 }
 const detailOf = (detail: object): Facts => {
@@ -285,12 +288,12 @@ async function wordsAssessed(
   if (was.own?.digest !== now.own?.digest || was.own?.of !== now.own?.of) {
     // No reader of a kind is given what an engine read in the pictures of both, so a difference there is told by none.
     const isUntold = was.pictures !== null && now.pictures !== null && was.pictures !== now.pictures;
-    const rests = { machineRead, isLacking: isUntold || lacksText(before) || lacksText(after) };
+    const rests = { machineRead, isLacking: isUntold || lackText(state, { before, after }) };
     return describedNow(state, ctx, { before, after }, [...trail, step("noteworthy", "substance_differs")], rests);
   }
   // Alike in its own words is the same document only where nothing is missing of either, and nothing else they hold, as
   // a comment or the words of a picture, differs.
-  const isSame = now.own !== null && was.all === now.all && !lacksText(before) && !lacksText(after);
+  const isSame = now.own !== null && was.all === now.all && !lackText(state, { before, after });
   if (now.own === null || !isSame)
     return undetermined("not_compared", "noteworthy", [...trail, step("noteworthy", "not_compared")]);
   const detail = { digest: now.own.digest, at: after.origin.servedAt };
@@ -312,7 +315,9 @@ async function describedNow(
   { machineRead, isLacking }: { readonly machineRead: boolean; readonly isLacking: boolean },
 ): Promise<Said | "unreachable" | null> {
   const [was, now] = [before.content?.content, after.content?.content];
-  const isWhole = [was, now].every((one) => one?.why === null && one.ofPart === false);
+  const isWhole = [before, after].every(
+    (one) => one.content?.content?.why === null && coverageOf(state, one).given() === "whole",
+  );
   const key = was?.type === now?.type ? (now?.type ?? null) : null;
   if (key === null || !isWhole) return differing(trail, step("content_type", "type_undecided"), machineRead);
 
@@ -427,7 +432,7 @@ function pagesDiffering(state: State, { before, after }: Sides): readonly number
   if (before.text === null || after.text === null) return null;
   const [was, now] = [pageRecords(state, before.text), pageRecords(state, after.text)];
   if (was.length === 0 || now.length === 0) return null;
-  if (missingOf(state, before.text).others || missingOf(state, after.text).others) return null;
+  if ([before.text, after.text].some((text) => coverageAt(state, text, WHOLE).missing.others)) return null;
   const texts = new Map(was.map(({ page, textSha256 }) => [page, textSha256]));
   const differ = now.filter(({ page, textSha256 }) => !texts.has(page) || texts.get(page) !== textSha256);
   const last = now.at(-1)?.page ?? -1;

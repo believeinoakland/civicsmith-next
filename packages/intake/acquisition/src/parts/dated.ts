@@ -79,7 +79,7 @@ export async function giveDates(job: Job): Promise<Went> {
   const giver = giverOf(part.part);
   if (!isReadAt(job, part.place))
     return land(job, null, (tx) => {
-      givesOnly(state, tx, part, "dates", giver, []);
+      givesOnly(state, tx, part, "dates", giver, givenPast(job, "dates", giver));
       settle(job, tx, "dates", notDone("no_text"));
     });
   const none = (why: string): Went => land(job, null, (tx) => settle(job, tx, "dates", notDone(why)));

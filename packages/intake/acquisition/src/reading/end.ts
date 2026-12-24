@@ -16,7 +16,6 @@ import type * as C from "../../contract.ts";
 import {
   aboutOf,
   hiddenPlaces,
-  judgeComplete,
   linesAfter,
   pagesAfter,
   putAbout,
@@ -26,6 +25,7 @@ import {
   settlePicture,
   unreadAfter,
 } from "../body.ts";
+import { judgeComplete } from "../coverage.ts";
 import {
   chainOf,
   changeReading,
@@ -34,6 +34,7 @@ import {
   putReadingLong,
   readingLong,
   readingRow,
+  standingText,
 } from "../documents.ts";
 import { type KindRead, kindEnded, profileRefused, readKind, WITHOUT_PDF_WORKER } from "../kinds/index.ts";
 import { OF_NO_BODY, putContent } from "../names.ts";
@@ -114,9 +115,9 @@ function failedBeside(run: Ends, why: StatedWhy): { readonly run: Ends; readonly
   if (ladder.input.lands !== "first") return null;
   const code = why.why === "reader-ended" ? why.why : why.code;
   const back = landing(run, null, (tx) => {
-    const row = documentRow(state, document);
-    if (row === null || row.body === null || row.reading === null || row.body === ladder.body) return "none";
-    const { reading, body } = row;
+    const text = standingText(documentRow(state, document));
+    if (text === null || text.body === ladder.body) return "none";
+    const { reading, body } = text;
     changeReading(state, tx, ladder.reading, { stands: "failed", body: null });
     const { input, carried, progress } = ladder;
     const began = readingRow(state, reading)?.began ?? ladder.began;
@@ -338,10 +339,8 @@ function complete(run: Ends, tx: Transaction, of: BodyOf, done: Finish, kind: Ki
 /** What the end tells of the document whole takes the place of what its first window did. */
 function aboutAtEnd({ state, ladder }: Ends, tx: Transaction, of: BodyOf, { totals, facts, cut }: Finish): void {
   const about = aboutOf(state, of);
-  // Of a PDF no list says that it was read whole, but each range did; and a page that no range gave was not looked at.
-  const { looked, missed } = ladder.carried;
-  const isWhole = looked === facts?.pages;
-  const listed = (["image", "link"] as const).filter((kind) => isWhole && !missed.includes(kind));
+  // Of a PDF no list says that it was read whole, but each range did; of a page that none gave, `coverageAt` tells.
+  const listed = (["image", "link"] as const).filter((kind) => !ladder.carried.missed.includes(kind));
   putAbout(state, tx, of, {
     pages: facts?.pages ?? about.pages,
     encoding: totals?.encoding ?? about.encoding,
