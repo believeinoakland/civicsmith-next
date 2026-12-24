@@ -2,7 +2,7 @@
 
 1. **Met:**
    - `p10-capture.md`: `documentsGone` -> `slice/docket`: in the contract of `slice/docket-signing` (`DOCKET_SIGNING_ITEMS`), whose code it is.
-   - `p10-capture.md` and `p11-arrivals.md`, "Must act": `Arrived.fromCopy` and `ArrivalGiven.fromCopy` are asked, so a file cut from the team's redacted archive is never what somebody sent by the original's arrival, also once that archive is expunged.
+   - `p10-capture.md` and `p11-arrivals.md`, "Must act": `Arrived.fromCopy` and `ArrivalGiven.fromCopy` are asked, so a file cut from the team's redacted archive is never what somebody sent by the original's arrival, also once that archive is expunged; and `arrivalsUntold`, so a file that a limited archive brought once more counts as sent for whoever may see that archive.
    - `p11-arrivals.md`: `fileItem`, `ItemFiled`, `arrivalsGiven`: the arrival is kept with every response, and chosen or asked for.
    - `p11-arrivals.md`, "Must act": `withdrawnOf` is asked of a response by its own arrival alone, and holds it on `stands` and on `waits`; `unstated` is said (`senderUntold`) and holds nothing.
    - `p11-orders.md`: the third reason of `mayPublish` is built (`unlawful`); the acts and warnings owed by `slice/docket-signing` are in its contract.
