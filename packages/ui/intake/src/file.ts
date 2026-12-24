@@ -1,7 +1,6 @@
 // Opening a file: how risky it is and why, its safe view, its checks, the ways to its original, and what holds it back.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
 import type {
   DeeperCheck,
   FileSafetyShown,
@@ -15,6 +14,7 @@ import type {
   VerdictNote,
   ViewShown,
 } from "@civicsmith/intake-file-safety";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   type Ask,
   act,

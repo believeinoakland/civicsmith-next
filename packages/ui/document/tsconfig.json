@@ -20,13 +20,31 @@
       "path": "../../intake/acquisition"
     },
     {
+      "path": "../../intake/attestations"
+    },
+    {
       "path": "../../intake/capture"
     },
     {
       "path": "../../intake/fetch"
     },
     {
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/interpretation"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
       "path": "../../intake/sources"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
     },
     {
       "path": "../../kernel/authority"
@@ -38,13 +56,19 @@
       "path": "../../kernel/store"
     },
     {
-      "path": "../../slice/ai-accounts"
+      "path": "../../slice/ai-use"
+    },
+    {
+      "path": "../../slice/citing"
     },
     {
       "path": "../../slice/content"
     },
     {
       "path": "../../slice/contradiction"
+    },
+    {
+      "path": "../../slice/contradiction-acts"
     },
     {
       "path": "../../slice/find"
@@ -54,6 +78,12 @@
     },
     {
       "path": "../../slice/operations"
+    },
+    {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/renditions"
     },
     {
       "path": "../../substrate/entities"

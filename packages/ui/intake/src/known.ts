@@ -1,7 +1,8 @@
 // How far a source is known, as the ladder every screen draws of it.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { EntryId, Source, SourceEntry, SourceRung } from "@civicsmith/intake-sources";
+import type { EntryId } from "@civicsmith/intake-inbox";
+import type { Source, SourceEntry, SourceRung } from "@civicsmith/intake-sources";
 import {
   called,
   fold,

@@ -2,8 +2,8 @@
 // this one; and how its source stands beside the copy held.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   act,
   called,
