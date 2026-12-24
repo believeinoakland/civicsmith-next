@@ -413,9 +413,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
         value(bindRecordPackage(record, scopes[declaration.scope] as never, declaration, types)),
       ),
       work: once((kinds: readonly unknown[]) => value(bindWorkPackage(work, declaration.name, kinds as never))),
-      items: once((kinds: readonly unknown[]) =>
-        value(bindItemPackage(catalog, declaration.name, kinds as never)),
-      ),
+      items: once((kinds: readonly unknown[]) => value(bindItemPackage(catalog, declaration.name, kinds as never))),
     };
     held.set(declaration.name, made as unknown as Holds<Scope>);
     return made;
