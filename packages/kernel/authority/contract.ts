@@ -69,6 +69,7 @@ import {
   memberPauses as memberPausesImpl,
   membersWithExpertise as membersWithExpertiseImpl,
   ownFacts as ownFactsImpl,
+  ownSettings as ownSettingsImpl,
   participants as participantsImpl,
   projectHistory as projectHistoryImpl,
   projectMarks as projectMarksImpl,
@@ -76,6 +77,7 @@ import {
   proposeAdministrator as proposeAdministratorImpl,
   reactivateMember as reactivateMemberImpl,
   reactivateProject as reactivateProjectImpl,
+  readInvitation as readInvitationImpl,
   recordHostingHolder as recordHostingHolderImpl,
   removeParticipant as removeParticipantImpl,
   requestToJoin as requestToJoinImpl,
@@ -84,6 +86,7 @@ import {
   setCapabilities as setCapabilitiesImpl,
   setCounselMatter as setCounselMatterImpl,
   setJoinLink as setJoinLinkImpl,
+  setOwnSettings as setOwnSettingsImpl,
   setPairingPublished as setPairingPublishedImpl,
   setProjectSight as setProjectSightImpl,
   stepDown as stepDownImpl,
@@ -893,6 +896,24 @@ export const invitations: Op<
   "look"
 > = invitationsImpl;
 
+/** What a live invitation offers whoever holds its link: the capabilities they would have as a member, every working one
+ *  where it makes an administrator, whether it does, and when it lapses. It names nobody: neither who invited, nor the
+ *  cover the invitee was given, nor any member. */
+// canon:f726xp — A used or leaked invitation link reveals nothing
+export type InvitationOffer = {
+  readonly capabilities: readonly WorkingCapability[];
+  readonly administrator: boolean;
+  readonly expiresAt: Instant;
+};
+
+/** Takes an invitation's secret, and answers what a live invitation offers; one used, withdrawn, lapsed or never made is
+ *  refused alike. Reading it changes nothing and is not recorded: the invitation stays open, and `enroll` judges it
+ *  again. Admitted to a caller with no credential. */
+// canon:cvq9k8 — Your invitation
+// canon:f726xp — A used or leaked invitation link reveals nothing
+export const readInvitation: Op<{ readonly invitation: unknown }, InvitationOffer, InvitationUnusable, "look"> =
+  readInvitationImpl;
+
 /** The handle can be used. */
 export type HandleFree = "free";
 /** The handle is held. */
@@ -1317,6 +1338,45 @@ export const memberFacts: Op<
  *  to a member's session. */
 // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
 export const ownFacts: Op<Record<never, never>, MemberFacts, NotASession, "look"> = ownFactsImpl;
+
+// ---- a member's own settings ----
+
+/** How a member likes the interface, on every device they use: their language, as a language tag in its canonical form
+ *  (`es`, `zh-Hant`), or `null` while they have chosen none, when the device's own serves; how soon explanations open,
+ *  `promptly` or on a `longer` pause; light or dark, or as the `device` is set; and whether it makes sounds. A member who
+ *  has chosen nothing has explanations open promptly, the device's setting and no sounds. */
+// canon:5eypw9 — Your account
+// canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
+// canon:75ds8y — On a longer pause, guidance waits a second and a half instead of hiding
+// canon:va8h7j — Member screens follow the device's light or dark setting, with a choice in settings; the public case follows the reader's
+// canon:4v1g1z — Sounds are each member's own choice and are off to start
+export type MemberSettings = {
+  readonly language: string | null;
+  readonly pace: "promptly" | "longer";
+  readonly theme: "device" | "light" | "dark";
+  readonly sounds: boolean;
+};
+
+/** Takes nothing, and answers the caller's own settings. Nobody reads another member's, and no export carries them, so
+ *  in a copy put back from one a member has chosen nothing. Admitted to a member's session. */
+export const ownSettings: Op<Record<never, never>, MemberSettings, NotASession, "look"> = ownSettingsImpl;
+
+/** The language given is not one well-formed language tag of at most 100 characters. */
+export type LanguageMalformed = "language_malformed";
+
+/** Takes one or more of the caller's own settings, and keeps them; one left out stays as it was, so that two devices
+ *  that change different ones don't undo each other. `null` for the language takes the choice back. Answers the settings
+ *  as they then stand. Any language may be chosen, whether or not a translation is held or the team names it among its
+ *  own. A language chosen before joining is kept only once this act is made with it: `enroll` takes no language, so
+ *  until the new member's first session makes the act, nothing but their device holds the choice. Nobody sets another
+ *  member's. Admitted to a member's session. */
+// canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
+export const setOwnSettings: Op<
+  Partial<MemberSettings>,
+  MemberSettings,
+  ArgumentsMalformed | NotASession | LanguageMalformed,
+  "authored"
+> = setOwnSettingsImpl;
 
 /** One member on the administrators' roster: their facts with the cover, who invited them and how, and the projects
  *  the reading administrator can see in full. */

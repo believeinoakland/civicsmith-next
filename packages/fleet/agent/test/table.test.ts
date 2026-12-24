@@ -79,7 +79,7 @@ test("a look cut off goes on with what it found, and an answer nobody could read
 
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 test("every part has a figure for every bound, and is never usually allowed more than its most", () => {
-  assert.equal(new Set(BOUNDS).size, 11);
+  assert.equal(new Set(BOUNDS).size, 10);
   for (const part of AI_PARTS) {
     const { usual, most } = PART_BOUNDS[part];
     assert.deepEqual(Object.keys(usual).sort(), [...BOUNDS].sort());

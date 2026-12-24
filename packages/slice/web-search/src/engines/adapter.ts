@@ -62,7 +62,7 @@ export function jsonOf(text: string): unknown {
 /** The results of a list, or no answer at all where it is not the list documented. One whose address is not public is
  *  left out, since a result counts as found and may be captured. An address is taken as it stands and never mended,
  *  since it counts as found only word for word. */
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export function resultsOf(items: unknown): Came {
   if (!Array.isArray(items)) return UNREACHED;
   const text = (value: unknown): string => (typeof value === "string" ? value : "");

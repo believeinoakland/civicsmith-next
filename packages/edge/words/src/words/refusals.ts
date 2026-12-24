@@ -118,7 +118,7 @@ type OfOthers = Codes<
   | FileSafety.WarningsUnconfirmed
   | FileSafety.ScanPending
   | FileSafety.NotMade
-  | WebSearch.WordsNotKeywords
+  | WebSearch.WordsTooLong
   | WebSearch.SearchNoCredit
   | WebSearch.SearchRefused
   | WebSearch.SearchUnreached
@@ -843,6 +843,23 @@ export const REFUSALS = {
   fiscal_year_malformed: [
     "The first day of the fiscal year can't be read, or it isn't said which year it is named after.",
     "Give its first month and day, and whether it is named after the year it begins or ends in.",
+  ],
+  court_notice_off: [
+    "Your team no longer tells its members this, so there is nothing to record.",
+    "You can go on with what you were doing.",
+  ],
+  language_repeated: ["One of the languages is named twice.", "Name each once."],
+  languages_over: [
+    "More languages are named than your team can list.",
+    "Take some away. A member may still choose any.",
+  ],
+  occasion_malformed: [
+    "It can't be told what you were about to do when you were shown this.",
+    "Go on with what you were doing. You may be shown it again.",
+  ],
+  place_name_malformed: [
+    "The name of the place is empty, too long, or more than one line.",
+    "Write its name on one line, in 200 characters or fewer.",
   ],
   profile_repeated: ["One of the places is named twice.", "Name each once."],
   profile_unknown: ["Civicsmith has no profile for one of those places.", "Choose from the places offered."],
@@ -2808,7 +2825,7 @@ export const REFUSALS = {
   ],
   scan_pending: ["The file is being checked once more before it opens.", "Try again in a moment."],
   not_made: ["There is no such view or copy.", "Ask for one first."],
-  words_not_keywords: ["These words can't be searched for.", "Use a few plain words."],
+  words_too_long: ["The search is too long.", "Use fewer words."],
   search_no_credit: [
     "What pays for this search engine is used up.",
     "Choose another search engine, or ask an administrator.",

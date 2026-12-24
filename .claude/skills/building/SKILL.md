@@ -26,7 +26,8 @@ description: Building or changing one Civicsmith package: writing code to its co
 
 ## Notices
 - `canon notices <package>` lists what the package must update, each with its before and after and the sites that cite it. Read those sites; take all the notices in one change.
-- A changed contract item raises notices for its users when merged. Do not edit their packages.
+- Whoever changes a contract says in the same pull request which packages must still act on it, and how: under "Must act" in the unit's page (`docs/engineering/slices/port/owed/README.md` gives the form). `canon merged --dry-run` prints the changed items with who uses each. The merge raises notices to the packages named and to no other. Read what each user does with the item where only its comment changed: no type check finds a promise that changed there. Do not edit their packages.
+- Whoever finds a package that such a statement missed raises its notice then: `canon notice <package> <item> <file> --kind contract --packages <the package missed>`, the file saying what changed and what it must do.
 - No unit's code merges while a notice that asks something of the code is open on a package it changes, or on an item it uses of another package, whenever it was raised (harvest map §6 item 440). `canon notices --below <package>,<package>` names those that stand in the way, and exits 1 if there is one. Run it before turning on auto-merge.
 
 ## Tests

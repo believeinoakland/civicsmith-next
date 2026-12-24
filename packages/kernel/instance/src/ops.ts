@@ -27,23 +27,23 @@ import type {
 import { listOfStrings } from "./checks.ts";
 import { INSTANCE_NAME, settled } from "./declaration.ts";
 
-type Nothing = Record<never, never>;
+export type Nothing = Record<never, never>;
 
-const EVERY_CLASS: readonly CallerClass[] = ["interface", "assistant", "stranger", "scheduler", "operator"];
+export const EVERY_CLASS: readonly CallerClass[] = ["interface", "assistant", "stranger", "scheduler", "operator"];
 const ALL_BUT_STRANGER: readonly CallerClass[] = ["interface", "assistant", "scheduler", "operator"];
 // A member acts only through their own signed-in session; whether the session administers is read from its sight in
 // the handler.
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
-const SESSION: readonly CallerClass[] = ["interface"];
+export const SESSION: readonly CallerClass[] = ["interface"];
 
 // What a look that takes no arguments tells a model.
-const tells = (purpose: string): ModelUse => ({ purpose, args: shapes.record("Nothing.", {}) });
+export const tells = (purpose: string): ModelUse => ({ purpose, args: shapes.record("Nothing.", {}) });
 
 // A look takes no arguments, so whatever is sent is ignored.
-const takesNothing = (): Outcome<Nothing, never> => ({ ok: true, value: {} });
+export const takesNothing = (): Outcome<Nothing, never> => ({ ok: true, value: {} });
 
 /** Reads the named member of an object sent from outside, or `undefined` when the value is not an object. */
-function memberOf(input: unknown, name: string): unknown {
+export function memberOf(input: unknown, name: string): unknown {
   return typeof input === "object" && input !== null && !Array.isArray(input)
     ? (input as Record<string, unknown>)[name]
     : undefined;

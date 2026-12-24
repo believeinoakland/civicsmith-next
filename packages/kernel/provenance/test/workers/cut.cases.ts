@@ -12,6 +12,7 @@ import {
   type Receipt,
   receiptsAt,
   receiptsOf,
+  registerActReader,
 } from "../../contract.ts";
 import {
   ANNS,
@@ -21,6 +22,7 @@ import {
   direct,
   earlyFromBrowser,
   fetchOf,
+  id,
   inTx,
   receive,
   refusedWith,
@@ -50,6 +52,20 @@ const rowsHeld = (w: World): string =>
   );
 
 export const Cases = casesObject({
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "the address a run made a longer one from goes with it, and the run stays said": async (s) => {
+    const w = await world(s);
+    value(registerActReader(w.provenance, "run", () => true));
+    const act = { directed: "act", kind: "run", act: id("run-1") } as const;
+    const varied = { from: `${PAID}&page=1`, changed: [{ was: "1", now: "2" }] };
+    const fetched = direct(`${PAID}&page=2`, "paid.example.org", { directedBy: { ...act, varied } });
+    const { receipt } = capture(w, digest("page two"), fetched);
+    value(await cutting(w, [receipt]));
+    const [cut] = reading(w, receipt.capture);
+    assert.deepEqual(cut?.fetch?.directedBy, act);
+    assert.equal(rowsHeld(w).includes("jane"), false);
+  },
+
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "the shorter address stands wherever a receipt stated the longer, by each route, and all else it said stays": async (
     s,

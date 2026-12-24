@@ -779,7 +779,7 @@ export type RunSignIn = Extract<SignIn, { readonly opening: unknown }>;
  *  and what is still to be fetched or rendered then waits for the member to go on with it (`needs_login`). What needs
  *  no more of the source, such as an archive's files, goes on by itself. Admitted to a session of a member who holds
  *  contribute; its effect outside the record cannot be taken back. */
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 // canon:229tgk — What limits the system's own fetching limits nothing about what the store may contain
 // canon:vf1q2f — Material that serves no request and no live investigation is still admissible
@@ -854,7 +854,7 @@ export type CaptureRequestId = Id<"CREQ">;
 
 /** Who asked: a member, in their own session; an assistant's run, for the member it works for; or an act that another
  *  package keeps, by a standing order (`captureUnder`). */
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 export type AskedBy =
   | { readonly by: "member"; readonly member: Actor }
   | { readonly by: "run"; readonly run: RunId }
@@ -936,14 +936,15 @@ export const askForCapture: Op<
 > = askForCaptureImpl;
 
 /** The assistant's credential is for no run. */
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type RunMissing = "run_missing";
 
 /** Takes an address, how a page is captured and how the fetch is signed in (`null` for not), and records the request
  *  for the call's own run, answering it, or the request the run already made of that address. It is judged at once by
  *  the run's owner, through fetch, and is refused `address_not_covered` unless the address stands word for word in what
- *  the system fetched during the run, or in a document of the record that the run read and that is not confidential. The
- *  system then captures it in a call of its own: the assistant captures nothing,
+ *  the system fetched during the run, or in a document of the record that the run read and that is not confidential, or
+ *  is one of the few made from such an address by changing only a date or a short number, of which the receipt then says
+ *  from which and what was changed. The system then captures it in a call of its own: the assistant captures nothing,
  *  whether an archive is asked to save the address follows the team's setting, no member's weighing is given, and the
  *  document enters at `collected`. It expires a day on, and never waits for a member's approval.
  *
@@ -953,7 +954,7 @@ export type RunMissing = "run_missing";
  *  anew where it was coming publicly; but a page that is held already as it came publicly gets its parts publicly too.
  *  What is left when the call ends waits for the login again (`needs_login`). Admitted to the assistant alone. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 // canon:5h729s — Let the assistant request captures while it works
 // canon:9hp1m2 — The assistant never touches the provenance chain and never performs a capture
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it

@@ -143,6 +143,34 @@ export const Cases = casesObject({
     assert.deepEqual(shown, [WITHHELD, actOf("sweep"), WITHHELD, WITHHELD, WITHHELD]);
   },
 
+  // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+  // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
+  "an address a run made from one it found says from which and what was changed, to whoever may see the run": async (
+    s,
+  ) => {
+    const w = await world(s);
+    value(registerActReader(w.provenance, "run", forAnnsProject));
+    const varied = {
+      from: "https://clerk.example.gov/budget2025.pdf",
+      changed: [{ was: "2025", now: "2024" }],
+    };
+    const made = direct("https://clerk.example.gov/budget2024.pdf", HOST, {
+      directedBy: { directed: "act", kind: "run", act: id("run-1"), varied },
+    });
+    const { document } = capture(w, digest("budget"), made);
+    assert.deepEqual(directions(receiptsOf(w.provenance, w.ctx.ann, digest("budget"))), [{ ...actOf("run"), varied }]);
+    assert.deepEqual(directions(receiptsOf(w.provenance, w.ctx.bo, digest("budget"))), [WITHHELD]);
+    for (const directedBy of [
+      { ...actOf("sweep"), varied },
+      { ...actOf("run"), varied: { ...varied, changed: [] } },
+      { ...actOf("run"), varied: { ...varied, changed: [{ was: "2025", now: "2025" }] } },
+    ])
+      refusedWith(
+        receive(w, digest("budget"), document, direct(PAGE, HOST, { directedBy: directedBy as never })),
+        "observation_malformed",
+      );
+  },
+
   // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
   "the address fetched is kept beside the document's, and the document's versions are read at its own": async (s) => {
     const w = await world(s);
@@ -260,7 +288,7 @@ export const Cases = casesObject({
   },
 
   // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-  // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+  // canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
   "a fetch is made for a member always: none, a package or a caller that is no member is refused": async (s) => {
     const w = await world(s);
     const held = capture(w, digest("minutes"));
@@ -291,7 +319,7 @@ export const Cases = casesObject({
     }
   },
 
-  // canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+  // canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
   "a fetch no act directed is the calling member's own, and is refused for anyone else": async (s) => {
     const w = await world(s);
     const held = capture(w, digest("minutes"));

@@ -330,6 +330,9 @@
     },
     {
       "path": "packages/ui/shell/test"
+    },
+    {
+      "path": "packages/ui/signing/test"
     }
   ]
 }
