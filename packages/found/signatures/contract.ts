@@ -46,7 +46,7 @@ export type Namespace =
 
 /** The input is not what it must be: not a version-1 SSHSIG by a key of either kind with a sha512 or sha256 inner
  * hash; by a device's key, one whose answer does not say that somebody was there, was made at another address than the
- * key's or inside another site's page, or carries more of the device than is needed to check it; one followed by a
+ * key's or inside another site's page, or carries more of the device than is needed to check it, or a key that is no point of its curve; one followed by a
  * damaged account of what it was signed together with; no statement at all where some must be; a message that is not bytes, a timestamp response that is not DER of a TimeStampResp, or a token that is not
  * DER of signed data over a version-1 TSTInfo or, where its instant is asked for, states no UTC instant that
  * exists. */
@@ -77,7 +77,7 @@ export interface BadSignature {
   readonly key: SshPublicKey;
 }
 
-/** The runtime refused the Ed25519 key operation. */
+/** The runtime refused the operation the key needs, which says nothing of the signature. */
 export interface CryptoUnavailable {
   readonly ok: false;
   readonly code: "crypto-unavailable";

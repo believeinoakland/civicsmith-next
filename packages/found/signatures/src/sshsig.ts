@@ -167,7 +167,7 @@ async function verify(
   const signed = await signedBytes(p.namespace, p.reserved, p.hashAlg, await signedOver(asUint8(message), steps));
   const good = "answered" in p.by ? await isAnswerTo(signed, p.by.answered, p.by.key) : await isSigned(signed, p.by);
   if (good === "unavailable") return { ok: false, code: "crypto-unavailable" };
-  if (good === null) return { ok: false, code: "malformed" };
+  if (good === "not_a_key") return { ok: false, code: "malformed" };
   return good
     ? { ok: true, key: p.key, namespace: p.namespace as Namespace }
     : { ok: false, code: "bad-signature", key: p.key };

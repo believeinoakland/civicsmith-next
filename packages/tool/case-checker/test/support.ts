@@ -1,17 +1,21 @@
 // A sound case with real bytes and real signatures, the parts it is packed in, and what the tests change in it.
 import assert from "node:assert/strict";
-import { webcrypto } from "node:crypto";
+import { createHash, generateKeyPairSync, sign as signBytes, webcrypto } from "node:crypto";
 import { crc32, deflateSync } from "node:zlib";
 import { evaluate, type Figure, type Recipe, type TableInput } from "@civicsmith/found-calc";
 import { writeSpreadsheet } from "@civicsmith/found-formats";
 import { contentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
 import {
+  armorDeviceAnswer,
   captureAccountStatement,
   caseRatifyStatement,
+  deviceChallenge,
+  deviceKeyOf,
   NS_RATIFY,
   normalizeKey,
   ratifyStatement,
   type SshPublicKey,
+  stateTogether,
 } from "@civicsmith/found-signatures";
 import {
   canonicalJson,
@@ -114,6 +118,26 @@ export async function signer(): Promise<Signer> {
       ]);
       const lines = whole.toString("base64").replace(/(.{70})/g, "$1\n");
       return `-----BEGIN SSH SIGNATURE-----\n${lines}\n-----END SSH SIGNATURE-----\n`;
+    },
+  };
+}
+/** A device with a throwaway key made for a team's address, which answers as a browser gives its answer. */
+export function device(address: string): Signer {
+  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const key = deviceKeyOf(new Uint8Array(publicKey.export({ type: "spki", format: "der" })), address);
+  assert.ok(key);
+  const sha = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest();
+  return {
+    key,
+    sign: async (statement) => {
+      const challenge = Buffer.from(await deviceChallenge(statement, NS_RATIFY)).toString("base64url");
+      const origin = `https://${address}`;
+      const clientDataJSON = utf8(JSON.stringify({ type: "webauthn.get", challenge, origin, crossOrigin: false }));
+      const authenticatorData = Buffer.concat([sha(utf8(address)), Uint8Array.of(0x05), u32(1)]);
+      const signature = signBytes("sha256", Buffer.concat([authenticatorData, sha(clientDataJSON)]), privateKey);
+      const made = armorDeviceAnswer(key, NS_RATIFY, { clientDataJSON, authenticatorData, signature });
+      assert.ok(made.ok);
+      return made.armored;
     },
   };
 }
@@ -835,6 +859,8 @@ export const calculated = (...all: readonly (RecipeCalculation | WorkbookCalcula
 export type Packing = {
   /** Who signs, by the thing signed; the owner where none is named. */
   readonly signedBy?: (entry: CaseFileEntry) => Signer;
+  /** Who signs everything together, by one signature. */
+  readonly signedOnceBy?: Signer;
   /** The manifest's keys, those that sign where not given. */
   readonly keys?: readonly SshPublicKey[];
   /** What else the case has besides what the sound case does. */
@@ -859,7 +885,14 @@ export async function pack(document: CaseDocument, packing: Packing = {}): Promi
   const text = writeCaseDocument(document);
   const files = new Map<string, Uint8Array>([[at({ is: "case_document" }), utf8(text)]]);
   const signing = new Set<SshPublicKey>();
+  const once = packing.signedOnceBy;
+  const calledFor: { readonly entry: CaseFileEntry; readonly over: Uint8Array }[] = [];
   const sign = async (entry: CaseFileEntry, over: Uint8Array): Promise<void> => {
+    if (once !== undefined) {
+      signing.add(once.key);
+      calledFor.push({ entry, over });
+      return;
+    }
     const one = by(entry);
     signing.add(one.key);
     files.set(at(entry), utf8(await one.sign(over)));
@@ -888,6 +921,12 @@ export async function pack(document: CaseDocument, packing: Packing = {}): Promi
       if (one.by === "timestamp") put({ is: "attestation", material: sha, sha256: one.token }, one.token);
       if (one.by === "member" && one.signed !== null) signing.add(ANA_KEY.key);
     }
+  }
+  if (once !== undefined) {
+    const together = await stateTogether(calledFor.map(({ over }) => over));
+    assert.ok(together.ok);
+    const signature = await once.sign(together.statement);
+    for (const [i, { entry }] of calledFor.entries()) files.set(at(entry), utf8(`${signature}${together.after[i]}`));
   }
   for (const one of document.calculations) {
     for (const input of one.inputs)

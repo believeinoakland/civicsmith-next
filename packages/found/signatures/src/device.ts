@@ -13,7 +13,7 @@
 
 import type { DeviceAnswer } from "../contract.ts";
 import { concat, latin1, toBase64Url, utf8 } from "./bytes.ts";
-import { ES256, P256, subtle } from "./web-crypto.ts";
+import { ES256, P256, type PlatformKey, subtle } from "./web-crypto.ts";
 import { reading, WireReader, wireNumber, wireString } from "./wire.ts";
 
 const ANSWER_TYPE = "webauthn-sk-ecdsa-sha2-nistp256@openssh.com";
@@ -126,13 +126,13 @@ export function writeAnswer(answer: DeviceAnswer): Uint8Array | null {
   );
 }
 
-/** Whether a device's answer verifies over the bytes an SSHSIG's signature covers, or null when its key is no point of
- *  the curve. */
+/** Whether a device's answer verifies over the bytes an SSHSIG's signature covers; `not_a_key` when its key is no point
+ *  of the curve, and `unavailable` when the runtime can't judge it. */
 export async function isAnswerTo(
   signed: Uint8Array,
   answered: Answered,
   key: { readonly raw: Uint8Array; readonly application: string },
-): Promise<boolean | null> {
+): Promise<boolean | "not_a_key" | "unavailable"> {
   if (answered.challenge !== toBase64Url(signed)) return false;
   const digest = async (bytes: Uint8Array) => new Uint8Array(await subtle().digest("SHA-256", bytes));
   const covered = concat(
@@ -141,8 +141,11 @@ export async function isAnswerTo(
     wireNumber(answered.counter),
     await digest(answered.clientData),
   );
-  const imported = await subtle()
-    .importKey("raw", key.raw, P256, false, ["verify"])
-    .catch(() => null);
-  return imported === null ? null : subtle().verify(ES256, imported, answered.signature, covered);
+  let imported: PlatformKey;
+  try {
+    imported = await subtle().importKey("raw", key.raw, P256, false, ["verify"]);
+  } catch (e) {
+    return e instanceof Error && e.name === "DataError" ? "not_a_key" : "unavailable";
+  }
+  return subtle().verify(ES256, imported, answered.signature, covered);
 }
