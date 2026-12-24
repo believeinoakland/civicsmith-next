@@ -69,6 +69,9 @@
   .pill-open { color:var(--warn); border-color:#e8c999; } .pill-taken { color:var(--accent); border-color:#b8cde3; } .pill-done { color:#1d5b2a; border-color:#b5dcbc; }
   button.more { margin:.3rem 0 .6rem; }
   .card { overflow-wrap:anywhere; }
+  .qh { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.1rem .9rem; }
+  .qh a { flex:1 1 16rem; font-weight:600; color:var(--accent); text-decoration:none; } .qh a:hover { text-decoration:underline; }
+  #qf { width:100%; max-width:24rem; margin:.6rem 0 0; padding:.35rem .6rem; border:1px solid var(--line); border-radius:6px; font:inherit; }
   /* At phone width the tree sits above the panel rather than beside it. */
   @media (max-width: 640px) {
     header { flex-wrap:wrap; gap:.4rem; padding:.5rem; } #q { flex-basis:100%; order:5; }
@@ -225,11 +228,13 @@ function showPanel(p) {
     if (p.startsWith("entry:")) { const key = p.slice(6); const row = expandTo(key); if (row) row.scrollIntoView({ block: "center" }); select(key); }
     else if (p === "pending") $("bp").click();
     else if (p.startsWith("questions:")) showQuestions(p.slice(10));
+    else if (p.startsWith("question:")) showQuestion(p.slice(9));
     else if (p === "notices") showNotices().catch((e) => alert(e.message));
   } finally { restoring = false; }
 }
 addEventListener("popstate", (ev) => {
-  if (!ev.state || typeof ev.state.panel !== "string") return;
+  if (!ev.state) return arrive(navAt + 1); // a link to a view's address was followed, or the address typed
+  if (typeof ev.state.panel !== "string") return;
   navAt = ev.state.at; navButtons();
   showPanel(ev.state.panel);
 });
@@ -261,6 +266,7 @@ async function afterOwnChange() {
 }
 // Every 15 seconds while the page is visible: if anything changed, redraw what is on screen, unless
 // you are writing an answer or a question (what you type is never thrown away).
+const typing = () => [...document.querySelectorAll("#detail textarea")].some((t) => t.value.trim() || t === document.activeElement);
 const VIEWER_VERSION = "__VIEWER_VERSION__";
 async function poll() {
   if (document.hidden || !token) return;
@@ -275,10 +281,10 @@ async function poll() {
   if (!treeChanged && !changesChanged && !qChanged && !nChanged) return;
   showCache.clear();
   if (treeChanged || qChanged) await load(); else await refreshCounts(st); // the tree carries each entry's open questions
-  const typing = [...document.querySelectorAll("#detail textarea")].some((t) => t.value.trim() || t === document.activeElement);
-  if (!typing && panel) {
+  if (!typing() && panel) {
     if (panel === "pending" && (changesChanged || treeChanged)) $("bp").click();
-    else if (panel.startsWith("questions:") && (qChanged || treeChanged)) showQuestions(panel.slice(10));
+    else if (panel.startsWith("questions:") && (qChanged || treeChanged)) showQuestions(panel.slice(10), true);
+    else if (panel.startsWith("question:") && (qChanged || treeChanged)) showQuestion(panel.slice(9), true);
     else if (panel.startsWith("entry:") && treeChanged) select(panel.slice(6));
   }
   const n = $("updated"); n.hidden = false; clearTimeout(n._t); n._t = setTimeout(() => (n.hidden = true), 4000);
@@ -513,21 +519,32 @@ function richText(t) {
     return el("p", null, lines.map((l, i) => [i ? el("br") : null, inline(l)]));
   }));
 }
+// A question is named by its first sentence, which links to its own address, #question:<id> (Bob, 24 December 2026:
+// its id alone is no use to him).
+function firstSentence(t) {
+  const first = String(t || "").replace(/\*\*/g, "").split("\n").map((l) => l.replace(/^\s*[-*] /, "").trim()).find(Boolean) || "";
+  return (/^.*?[.?!]["')\]]*(?=\s+["'(]?[A-Z]|$)/.exec(first) || [first])[0];
+}
+const localWhen = (t) => (t ? new Date(t).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "");
+// What is typed in each answer box and not yet sent, by question, so that redrawing the panel loses none of it.
+const drafts = new Map();
 async function questionCard(x, state) {
   const e = x.key ? await getShow(x.key).catch(() => null) : null;
   const card = el("div", { class: "card" },
-    el("div", null, el("b", null, KIND_WORD[x.kind] || x.kind)),
-    el("div", { class: "meta" }, "Raised by " + x.by + " · " + x.at.slice(0, 16).replace("T", " ")),
+    el("div", { class: "qh" }, el("a", { href: "#question:" + x.id }, firstSentence(x.text) || "A question without text"), el("time", { class: "meta", datetime: x.at }, localWhen(x.at))),
+    el("div", { class: "meta" }, (KIND_WORD[x.kind] || x.kind) + " · raised by " + x.by),
     e ? el("div", { class: "why" }, el("div", { class: "meta" }, "About this entry, in " + (e.path.map((p) => p.title).join(" › ") || "the top of the tree") + " · ", keyLink(e.key, "open it")),
       el("div", null, kindBadge(e.kind), " ", el("b", null, e.title), " ", el("span", { class: "meta" }, "(" + e.standing + ")")),
       el("div", { class: "body", style: "margin:.3rem 0 0" }, e.body)) : el("div", { class: "meta" }, "About the canon as a whole."),
     el("h3", null, "The question"), richText(x.text));
   if (state === "open") {
     const box = el("textarea", { placeholder: "Your answer, in your own words (or use the button for the recommendation)." });
+    box.value = drafts.get(x.id) || "";
+    box.addEventListener("input", () => drafts.set(x.id, box.value));
     const send = async (text) => {
       if (!text.trim()) return;
       card.querySelectorAll("button").forEach((b) => (b.disabled = true));
-      try { await api("/api/answer", { id: x.id, answer: text.trim() }); await afterOwnChange(); $("bq").click(); }
+      try { await api("/api/answer", { id: x.id, answer: text.trim() }); drafts.delete(x.id); const at = panel; await afterOwnChange(); if (panel === at) showPanel(at); }
       catch (err) { alert(err.message); card.querySelectorAll("button").forEach((b) => (b.disabled = false)); }
     };
     card.append(el("h3", null, "Your answer"),
@@ -537,19 +554,56 @@ async function questionCard(x, state) {
         el("button", { onclick: () => send(box.value) }, "Send my answer")));
   } else {
     card.append(el("h3", null, "Answer"), el("div", { class: "body" }, x.answer || ""),
-      el("div", { class: "meta" }, "Answered by " + (x.answered_by || "?") + (x.answered_at ? " · " + x.answered_at.slice(0, 16).replace("T", " ") : "") + (state === "folded" ? " · applied to the canon" : " · not yet applied")));
+      el("div", { class: "meta" }, "Answered by " + (x.answered_by || "?") + (x.answered_at ? " · " + localWhen(x.answered_at) : "") + (state === "folded" ? " · applied to the canon" : " · not yet applied")));
   }
   return card;
 }
-async function showQuestions(state) {
-  setPanel("questions:" + state);
-  const list = await api("/api/questions?state=" + state);
+// The box that narrows the list to the questions holding every word typed, in their text or as their id. It is one
+// element for the page's life, so a redraw of the panel keeps what it holds.
+const qFind = el("input", { id: "qf", type: "search", placeholder: "Find a question by its words", "aria-label": "Find a question by its words", oninput: () => findQuestions() });
+let qShown = []; // the questions listed: { text, card }
+function findQuestions() {
+  const words = qFind.value.toLowerCase().split(/\s+/).filter(Boolean);
+  let n = 0;
+  for (const q of qShown) { q.card.hidden = !words.every((w) => q.text.includes(w)); if (!q.card.hidden) n++; }
+  $("qnone").hidden = n > 0;
+  $("qnone").textContent = qShown.length ? "None of these questions holds those words." : "None.";
+}
+// `refresh`: the 15-second refresh redraws the view, which it gives up if an answer was begun meanwhile.
+async function showQuestions(state, refresh) {
+  const from = panel, p = "questions:" + state;
+  setPanel(p);
+  const list = (await api("/api/questions?state=" + state)).sort((a, b) => b.at.localeCompare(a.at));
   const cards = await Promise.all(list.map((x) => questionCard(x, state)));
+  if (panel !== p || (refresh && typing())) return;
   const tab = (s, label) => el("button", { "aria-pressed": String(s === state), onclick: () => showQuestions(s) }, label);
+  const finding = document.activeElement === qFind;
   $("detail").replaceChildren(el("div", null, el("h2", null, "Questions and challenges"),
     el("div", null, tab("open", "Open"), " ", tab("answered", "Answered, not yet applied"), " ", tab("folded", "Applied")),
+    qFind,
     state === "open" ? el("p", { class: "meta" }, "Sessions raise these where the sources disagree and the most recent entry does not settle it, or where they need your word. Each shows the entry it is about, both sides, and a recommendation.") : null,
-    cards.length ? cards : el("p", { class: "meta" }, "None.")));
+    cards, el("p", { class: "meta", id: "qnone" })));
+  qShown = list.map((x, i) => ({ text: (x.text + " " + x.id).toLowerCase(), card: cards[i] }));
+  findQuestions();
+  if (finding) qFind.focus();
+  // Back from one question: the list stands where that question is.
+  const i = from?.startsWith("question:") ? list.findIndex((x) => x.id === from.slice(9)) : -1;
+  if (i >= 0) cards[i].querySelector(".qh").scrollIntoView({ block: "center" });
+}
+// One question by its id, whatever its state.
+async function showQuestion(id, refresh) {
+  const p = "question:" + id;
+  setPanel(p);
+  const lists = await Promise.all(["open", "answered", "folded"].map((s) => api("/api/questions?state=" + s)));
+  const x = lists.flat().find((q) => q.id === id);
+  const card = x ? await questionCard(x, x.state) : el("p", null, "No question has the id “" + id + "”. The link may be mistyped.");
+  if (panel !== p || (refresh && typing())) return;
+  const LIST = { open: "All open questions", answered: "All questions answered, not yet applied", folded: "All questions applied" };
+  const state = x ? x.state : "open";
+  $("detail").replaceChildren(el("div", null, el("p", null, el("a", { class: "k", href: "#questions:" + state }, "← " + LIST[state])), card));
+  if (refresh) return;
+  $("detail").scrollTop = 0;
+  if (matchMedia("(max-width: 640px)").matches) scrollTo(0, $("detail").offsetTop - document.querySelector("header").offsetHeight);
 }
 $("bq").addEventListener("click", () => showQuestions("open"));
 // Update notices (Bob, 21 December 2026): grouped by a field of his choice, each group a collapsible header with
@@ -728,14 +782,14 @@ $("tree").addEventListener("mouseleave", hideTip);
 }
 $("back").addEventListener("click", () => history.back());
 $("fwd").addEventListener("click", () => history.forward());
-// A view's address reopens it once the tree is loaded.
-const opening = () => {
+// A view's address reopens it once the tree is loaded; followed as a link, it is the next step of the history.
+const arrive = (at) => {
   const p = decodeURIComponent(location.hash.slice(1));
-  if (!/^(entry:[a-z0-9]+|pending|questions:[a-z]+|notices)$/.test(p)) return;
-  navAt = 0; navTop = 0; history.replaceState({ panel: p, at: 0 }, "", location.hash); navButtons();
+  if (!/^(entry:[a-z0-9]+|pending|questions:[a-z]+|question:[\w-]+|notices)$/.test(p)) return;
+  navAt = at; navTop = at; history.replaceState({ panel: p, at }, "", location.hash); navButtons();
   showPanel(p);
 };
-const start = () => load().then(opening).catch((e) => { $("detail").replaceChildren(el("p", null, e.message)); });
+const start = () => load().then(() => arrive(0)).catch((e) => { $("detail").replaceChildren(el("p", null, e.message)); });
 $("bk").onclick = async () => { try { await signIn(false); showCache.clear(); $("detail").replaceChildren(el("p", { class: "meta" }, "Choose an entry, or search. Hover over an entry for its reason.")); await start(); } catch (e) { $("detail").replaceChildren(el("p", null, e.message)); } };
 start();
 </script>
