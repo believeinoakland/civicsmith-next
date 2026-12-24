@@ -105,9 +105,16 @@ export const Cases = casesObject({
       const { document: page } = await capture(w, "https://port.example.org/answer", "Our public answer.");
       const fetched = await w.done("bo", fileToDocket, asked(of, page));
       assert.equal(cameOf(w, fetched.filing), null);
+      // Fetched before the day a response came, it isn't what that one came by; and that the member can't tell is kept.
+      await w.pass(2 * DAY);
+      const since = { ...NEIGHBOR, received: today(w) };
+      assert.equal(await w.refused("bo", fileToDocket, asked(of, page, null, since)), "arrival_unclear");
+      const unsaid = await w.done("bo", fileToDocket, asked(of, page, "not_told", since));
+      assert.equal((await w.done("bo", readFiling, { filing: unsaid.filing })).senderUntold, true);
       // Once somebody brings the same, it may have come so too, whoever says that no one gave it.
       await brings(w, "Our public answer.");
-      assert.equal(await w.refused("bo", fileToDocket, asked(of, page, null, NEIGHBOR)), "arrival_unclear");
+      const other = { from: { who: "other", name: "Another neighbor" } };
+      assert.equal(await w.refused("bo", fileToDocket, asked(of, page, null, other)), "arrival_unclear");
       const { arrivals: ways } = await w.done("bo", arrivalsToName, { document: page });
       assert.deepEqual(
         ways.map(({ gave }) => gave),
@@ -226,30 +233,60 @@ export const Cases = casesObject({
 
   // canon:m99y27 — A source's disclosures, details, read log and marks are never exported
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
-  "in a team's copy put back, an arrival whose day isn't known may fit any, so the member is asked": async (s, env) => {
+  "in a team's copy put back, an arrival whose day isn't known is never taken for the one, and is none where it entered the record before that day":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const { receipt } = await w.done(STRANGER, knock, {
+        material: { text: "We disagree." },
+        note: null,
+        contact: null,
+        secret: null,
+      });
+      const stated = { ...STATED, purpose: { question: null, project: null }, limitedTo: null };
+      await w.pass(2 * DAY);
+      const { filed } = await w.done("dee", pullItem, {
+        item: receipt,
+        stated,
+        reason: "It answers the case.",
+      } as never);
+      const files = asked(of, filed.document, null, { received: today(w) });
+      forgetsItems(s);
+      assert.equal(await w.refused("bo", fileToDocket, files), "arrival_unclear");
+      const letter = await brings(w, "We disagree.");
+      const told = (await w.done("bo", arrivalsToName, { document: letter })).arrivals;
+      assert.deepEqual(
+        told.map(({ reached, throughInbox }) => [reached === null, throughInbox]),
+        [
+          [true, true],
+          [false, false],
+        ],
+      );
+      assert.equal(await w.refused("bo", fileToDocket, files), "arrival_unclear");
+      await w.pass(2 * DAY);
+      await brings(w, "We disagree.");
+      const late = await w.done("bo", fileToDocket, asked(of, letter, null, { received: today(w) }));
+      assert.deepEqual(cameOf(w, late.filing), nthOf(w, letter, 2));
+    },
+
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  "an item that a member says no one gave is not taken for a response's that came after it": async (s, env) => {
     const w = world(s, env);
     const { case: of } = await aCase(w);
-    const { receipt } = await w.done(STRANGER, knock, {
-      material: { text: "We disagree." },
-      note: null,
-      contact: null,
-      secret: null,
-    });
-    const stated = { ...STATED, purpose: { question: null, project: null }, limitedTo: null };
-    await w.done("dee", pullItem, { item: receipt, stated, reason: "It answers the case." } as never);
+    const handed = { text: "We disagree." };
+    const sent = { case: of, edition: 1, as: "other", name: "A neighbor", handed, contact: null };
+    const { receipt: item } = await w.done(STRANGER, sendToDocket, sent as never);
     await w.pass(2 * DAY);
-    const letter = await brings(w, "We disagree.");
-    const files = asked(of, letter, null, { received: today(w) });
-    forgetsItems(s);
-    const told = (await w.done("bo", arrivalsToName, { document: letter })).arrivals;
-    assert.deepEqual(
-      told.map(({ reached, throughInbox }) => [reached === null, throughInbox]),
-      [
-        [true, true],
-        [false, false],
-      ],
-    );
-    assert.equal(await w.refused("bo", fileToDocket, files), "arrival_unclear");
+    const rests = { item, stated: STATED };
+    const { filing } = await w.done("bo", fileToDocket, { states: response(of, NEIGHBOR), rests });
+    const { seen, document } = await w.done("bo", readFiling, { filing });
+    await w.done("bo", takeBackFiling, { filing, seen, reason: "It is no response." });
+    const letter = document ?? assert.fail("it rests on one");
+    const { at: arrived } = arrivals(w, letter)[0] ?? assert.fail("it arrived");
+    const none = { document: letter, arrived, giver: "no_one", reason: "It lay on the counter." } as const;
+    await w.done("bo", recordGiver, none);
+    const subjects = asked(of, letter, null, { received: today(w) });
+    assert.equal(await w.refused("bo", fileToDocket, subjects), "arrival_unclear");
   },
 
   // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
