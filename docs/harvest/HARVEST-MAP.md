@@ -1396,6 +1396,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **525** [A package with known flaws isn't merged, and the question is why its builder can't produce one without them](rulings/525.md). 24 December, Bob
 - **526** [Workers get enough context and not too much: a map of the package and what the item at hand cites; and nothing is held true without its ground](rulings/526.md). 24 December, Bob
 - **527** [No further trial until the design of the process is believed to meet every requirement; the canon is cleaned where packages are built, and the folding is measured once on a sample](rulings/527.md). 24 December, Bob
+- **528** [Every package whose contract passes 100 KB is split until the standard workflow can build it without compaction; the other way of building is dropped](rulings/528.md). 24 December, Bob
 
 ### Leaning, not yet firm
 
