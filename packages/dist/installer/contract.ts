@@ -169,7 +169,7 @@ export type Copy = {
 };
 
 /** What the permission shows: the accounts, each with the copies in it; the release this installer holds; and what an
- *  install is offered. Read as it is asked, and kept nowhere. */
+ *  install is offered, its AI providers' programs at an update too. Read as it is asked, and kept nowhere. */
 // canon:j1cn7z — An account that already holds a Civicsmith is a supported install situation
 export type Looked = {
   readonly accounts: readonly { readonly account: Account; readonly copies: readonly Copy[] }[];
@@ -204,6 +204,7 @@ export type Place = { readonly near: LocationHint } | { readonly kept_in: "eu" |
 // canon:aw62az — A team chooses its level when it installs, and a copy can start at Institution, or at Enterprise once it is built, from day one
 // canon:atr5ve — A team's record is placed near the team, chosen at install from the founder's location, and a team with a legal requirement can pick a region
 // canon:c9jebq — Where the founder's location cannot be read, no region is guessed
+// canon:mynezt — The install offers AI providers' programs by name, none preselected, and an update offers them again
 export type Offers = {
   readonly levels: readonly { readonly level: Level; readonly available: boolean }[];
   readonly near: LocationHint | null;
@@ -226,6 +227,7 @@ export type Offers = {
  *  differs only in the AI providers' programs is taken, and an update to a newer release than the one begun. */
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
 // canon:hz5wpf — An update installs exactly the release an administrator chose in the instance's settings, and no other
+// canon:mynezt — The install offers AI providers' programs by name, none preselected, and an update offers them again
 export type Plan = { readonly account: string; readonly name: TeamSlug; readonly aiPrograms: readonly string[] } & (
   | {
       readonly do: "install";

@@ -39,7 +39,6 @@ import {
 import { LIST_FILE } from "../../src/issue.ts";
 import { AiListService } from "../../src/service.ts";
 import { listKeyOf } from "../../src/sign.ts";
-import type { Told } from "../../src/state.ts";
 
 export const from = <T extends string>(id: string): T => id as T;
 export const BOB = "bob-credential-drawn-at-random";
@@ -231,12 +230,8 @@ export type Bench = {
   readonly bob: ListActs;
   readonly keeper: ListActs;
   readonly line: string;
-  readonly told: Told[];
-  /** What the platform's parts do: whether Bob can be told, of which marks, and what a message waits for; whether the
-   *  files answer; and what happens while the next file is written or removed. */
+  /** What the platform's parts do: whether the files answer; and what happens while the next file is written or removed. */
   readonly world: {
-    hears: boolean | ((mark: Told) => boolean);
-    onTell: (() => Promise<void>) | null;
     holds: boolean;
     now: number;
     onPut: (() => Promise<void>) | null;
@@ -257,15 +252,12 @@ export async function bench(
   const key = await listKeyOf(await keyFile());
   assert.ok(key !== null);
   const world: Bench["world"] = {
-    hears: true,
-    onTell: null,
     holds: true,
     now: Date.UTC(2026, 11, 22, 9),
     onPut: null,
     onDelete: null,
   };
   const files = new Map<string, string>();
-  const told: Told[] = [];
   const reached = async <T>(answer: () => T): Promise<T> => {
     if (!world.holds) throw new Error("the file store is out of reach");
     return answer();
@@ -294,14 +286,6 @@ export async function bench(
     key: given.hasKey === false ? "list_key_absent" : key,
     shippedKeys: given.isShipped === true ? [`${key.line} list`] : [],
     marks: given.marks ?? MARKS,
-    tellBob: async (mark) => {
-      const { onTell, hears } = world;
-      world.onTell = null;
-      await onTell?.();
-      const isHeard = typeof hears === "function" ? hears(mark) : hears;
-      if (isHeard) told.push(mark);
-      return isHeard;
-    },
     credentials: { bob: sha256(BOB), keeper: sha256(KEEPER) },
     clock: { now: () => world.now },
     randomness: { fill: (bytes) => void crypto.getRandomValues(bytes) },
@@ -330,7 +314,6 @@ export async function bench(
     bob: listActs(reach, BOB),
     keeper: listActs(reach, KEEPER),
     line: key.line,
-    told,
     world,
     files,
     signed,
