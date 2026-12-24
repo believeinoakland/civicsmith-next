@@ -8,6 +8,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import { appendLook, type LookGiven } from "@civicsmith/slice-looks";
 import type * as C from "../../contract.ts";
+import { isUnreadFor } from "../body.ts";
 import { contactsIn } from "../contacts.ts";
 import { coverageAt } from "../coverage.ts";
 import { documentRow, lookStands, readingRow } from "../documents.ts";
@@ -22,6 +23,7 @@ import {
   type NameStretch,
   putContent,
   putFactsFound,
+  type WordsAt,
 } from "../names.ts";
 import { WHOLE } from "../places.ts";
 import { type Held, owe } from "../queue.ts";
@@ -204,6 +206,7 @@ export function foundIn(state: State, kind: Kind, reading: unknown, source: Sour
       places: places[i]?.places ?? [],
       machineRead: places[i]?.machineRead ?? false,
       ...(one.stretches === undefined ? {} : { stretches: one.stretches.map((each) => stretchIn(source, each)) }),
+      ...(one.label === null || label === one.label ? {} : uncutIn(source, one.label, places[i]?.units ?? [])),
     };
   });
   const facts = clean.value(told.facts) as Facts;
@@ -215,6 +218,24 @@ function lineOf({ own }: Source, { units, label }: Thing): string | null {
   if (unit === undefined || label === null) return null;
   const lines = own.text.slice(own.from[unit], own.to[unit]).split("\n");
   return lines.find((line) => line.includes(label)) ?? (lines.length === 1 ? (lines[0] ?? null) : null);
+}
+/** Where a label stands in the text as its reader gave it, in one of the units it was read in or running over it; nothing
+ *  where it doesn't stand there word for word. */
+function uncutIn({ own }: Source, label: string, units: readonly number[]): Pick<NameFound, "uncut"> {
+  for (const one of units) {
+    const from = Math.max(0, (own.from[one] ?? 0) - label.length);
+    const found = own.text.slice(from, (own.to[one] ?? 0) + label.length).indexOf(label);
+    const first = found < 0 ? null : unitAt(own, from + found);
+    if (first === null) continue;
+    const [begins, ends] = [from + found, from + found + label.length];
+    const uncut: WordsAt[number][] = [];
+    for (let i = first; (own.from[i] ?? ends) < ends; i += 1) {
+      const [unit, start, end] = [own.units[i]?.unit, own.from[i] ?? 0, own.to[i] ?? 0];
+      if (unit !== undefined) uncut.push({ unit, from: Math.max(0, begins - start), to: Math.min(ends, end) - start });
+    }
+    return { uncut };
+  }
+  return {};
 }
 /** A stretch by the units its lines begin in, since those keep their numbers for as long as the text stands. */
 function stretchIn({ own }: Source, { opens, keyed, ends }: Stretch): NameStretch {
@@ -240,7 +261,11 @@ const SEARCHED_MOST = 200_000_000;
 function placesOf(
   things: readonly Thing[],
   { own }: Source,
-): readonly { readonly places: C.Named["places"]; readonly machineRead: boolean }[] {
+): readonly {
+  readonly places: C.Named["places"];
+  readonly machineRead: boolean;
+  readonly units: readonly number[];
+}[] {
   const isMachine = hasMachineText(own);
   let searched = 0;
   const standing = (label: string | null): readonly number[] => {
@@ -267,7 +292,7 @@ function placesOf(
     const distinct = new Map(places.map((place) => [JSON.stringify(place), place]));
     const stretch = first === undefined ? isMachine : (read[nextAfter.get(first) ?? first] ?? 0) > (read[first] ?? 0);
     const machineRead = isMachine && (stretch || others.some((unit) => own.units[unit]?.machineRead === true));
-    return { places: [...distinct.values()], machineRead };
+    return { places: [...distinct.values()], machineRead, units: some };
   });
 }
 /** The unit that holds a stretch of the text whole, `null` for one that runs over several. */
@@ -329,13 +354,17 @@ function lookOf(state: State, row: NonNullable<ReturnType<typeof documentRow>>, 
   };
 }
 
-/** Whether this copy's readers would judge or read a document otherwise than it was: made by earlier versions, or refused
- *  for want of a reader that is here now. */
+/** Whether this copy's readers would judge or read a document otherwise than it was: made by earlier versions, or refused,
+ *  or its rest left unread, for want of a reader that is here now. */
 export function readersNewer(state: State, document: string): boolean {
   const row = documentRow(state, document);
   const held = row === null ? null : contentStanding(state, row);
   if (row === null || held === null) return false;
-  if (row.state !== "not_read") return isOlder(held);
+  if (row.state !== "not_read") {
+    const { body } = row;
+    const isShort = body !== null && isUnreadFor(state, { document: row.document, body }, "no-pdf-worker");
+    return isOlder(held) || (state.given.pdf !== null && isShort);
+  }
   const why = row.reading === null ? null : (readingRow(state, row.reading)?.why ?? null);
   if (why?.why === "encrypted")
     return state.given.pdf !== null && held.madeBy?.pdf_worker === WITHOUT_PDF_WORKER.pdf_worker;

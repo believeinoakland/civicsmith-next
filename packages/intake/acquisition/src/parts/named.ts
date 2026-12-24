@@ -7,9 +7,8 @@ import type { Transaction } from "@civicsmith/kernel-store";
 import { appendLook } from "@civicsmith/slice-looks";
 import { type Reference, resolve } from "@civicsmith/substrate-entities";
 import type * as C from "../../contract.ts";
-import { contactsIn, isLeftOf } from "../contacts.ts";
-import { contentRow, lookedUpAs, namesAfter, referencesOf } from "../names.ts";
-import { elementsAt, placeIn, unitsAt, wordsStand } from "../places.ts";
+import { contentRow, lookedUpAs, type NameRow, namesAfter, referencesOf, uncutOf } from "../names.ts";
+import { placeIn, unitsAt, wordsStand } from "../places.ts";
 import { statedNames } from "../proposing/index.ts";
 import { finish } from "../queue.ts";
 import { covers } from "../regions.ts";
@@ -32,9 +31,9 @@ import {
 import { send } from "./sending.ts";
 
 /** What tells which of the places a thing was read at lie in a part. A thing read at a place wider than the part, as on a
- *  page of which the part is a rectangle, is in it where its words stand in the part's own text, or what they were before
- *  a telephone number or a street was left out of them. */
-function placesIn(job: Job): (name: C.Named) => readonly Extent[] {
+ *  page of which the part is a rectangle, is in it where its words stand in the part's own text: those it was read as,
+ *  where its label was cut. */
+function placesIn(job: Job, run: number): (name: NameRow) => readonly Extent[] {
   const { state, text, part } = job;
   if (part.place.kind === "document") return ({ places }) => places as readonly Extent[];
   const inside = new Set<string>();
@@ -43,28 +42,22 @@ function placesIn(job: Job): (name: C.Named) => readonly Extent[] {
     const isInside = covers(part.place, unit.place) || (unit.cell !== null && covers(part.place, unit.cell));
     (isInside ? inside : across).add(canonicalExtent(unit.place));
   }
-  const judge = contactsIn(state);
-  const isThere = (words: string, isCut: boolean): boolean => {
-    if (wordsStand(state, text, part.place, words) !== null) return true;
-    if (isCut) for (const own of elementsAt(state, text, part.place)) if (isLeftOf(words, own, judge)) return true;
-    return false;
-  };
-  return ({ places, label, key, facts }) => {
-    const words = label ?? key;
-    return (places as readonly Extent[]).filter((place) => {
+  return ({ at, places, label, key }) =>
+    (places as readonly Extent[]).filter((place) => {
       const canonical = canonicalExtent(place);
       if (inside.has(canonical) || covers(part.place, place)) return true;
       const isAcross = across.has(canonical) || extentRelation(place, part.place) === "narrower";
-      return isAcross && words !== null && isThere(words, facts.leftOut !== undefined);
+      if (!isAcross) return false;
+      const words = uncutOf(state, text, run, at) ?? label ?? key;
+      return words !== null && wordsStand(state, text, part.place, words) !== null;
     });
-  };
 }
 
 /** The names a part holds, each as it is given to entities. One read at no place of its own belongs to the document
  *  whole, and to no part of it. */
 function namesIn(job: Job, run: number): readonly (readonly Reference[])[] {
   const { state, text, part } = job;
-  const isIn = placesIn(job);
+  const isIn = placesIn(job, run);
   const names: (readonly Reference[])[] = [];
   for (let after = -1; ; ) {
     const rows = namesAfter(state, text, run, after, ACQUISITION_PAGE_MAX);

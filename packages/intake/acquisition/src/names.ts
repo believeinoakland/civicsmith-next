@@ -21,7 +21,7 @@ import {
   textIn,
 } from "./state.ts";
 import { CONTENT, DOCUMENT, FOUND_BY, FOUND_WORD, LONG, NAME } from "./tables.ts";
-import type { BodyOf, UnitOrder } from "./units.ts";
+import { type BodyOf, type UnitOrder, unitHeld } from "./units.ts";
 import { foldedWords } from "./values.ts";
 
 // ---- what it is, and what its kind's reader found ----
@@ -111,8 +111,11 @@ export type NameStretch = {
   readonly ends?: UnitCharacter | null;
 };
 type UnitCharacter = { readonly unit: C.UnitNumber; readonly at: number };
-/** A name as it lands. Its stretches are no part of what any answer gives (`stretchesIn`). */
-export type NameFound = C.Named & { readonly stretches?: readonly NameStretch[] };
+/** Words by where they stand: in each unit that holds some of them, in order, from one character up to another. */
+export type WordsAt = readonly { readonly unit: C.UnitNumber; readonly from: number; readonly to: number }[];
+/** A name as it lands. Neither its stretches nor where its label stands uncut is any part of what an answer gives
+ *  (`stretchesIn`, `uncutOf`). */
+export type NameFound = C.Named & { readonly stretches?: readonly NameStretch[]; readonly uncut?: WordsAt };
 /** Lands a batch of names under a run, the first of them being the `from`th, with the words they are found by. They are
  *  found once the document's content says that the run stands. */
 export function landNames(
@@ -130,9 +133,10 @@ export function landNames(
     const facts = heldJson(state, tx, LONG, owned, "facts", one.facts as JsonValue);
     const places = heldJson(state, tx, LONG, owned, "places", one.places as unknown as JsonValue);
     const stretches = one.stretches === undefined ? null : asJson(one.stretches);
+    const uncut = one.uncut === undefined ? null : asJson(one.uncut);
     runIn(
       tx,
-      sql`INSERT OR REPLACE INTO ${NAME} (document, body, run, at, kind, key, label, facts, places, stretches, machine_read) VALUES (${document}, ${body}, ${run}, ${at}, ${one.kind}, ${one.key}, ${one.label}, ${facts}, ${places}, ${stretches}, ${asFlag(one.machineRead)})`,
+      sql`INSERT OR REPLACE INTO ${NAME} (document, body, run, at, kind, key, label, facts, places, stretches, uncut, machine_read) VALUES (${document}, ${body}, ${run}, ${at}, ${one.kind}, ${one.key}, ${one.label}, ${facts}, ${places}, ${stretches}, ${uncut}, ${asFlag(one.machineRead)})`,
     );
     findable(tx, { document, source: "read", rowOf: `${body}:${run}`, at, newest, key: one.key, label: one.label });
   }
@@ -163,6 +167,26 @@ export const stretchesIn = (
       place: (nameIn(state, row).places[0] as Extent | undefined) ?? null,
       stretches: JSON.parse(String(row.stretches)) as readonly NameStretch[],
     }));
+/** The words of the text that a name was read as, where its label was cut: read from the text each time, since the row
+ *  says only where they stand. `null` for one that was not cut, or whose words the text doesn't have as they are. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+export function uncutOf(state: State, of: BodyOf, run: number, at: number): string | null {
+  const row = state.row(
+    sql`SELECT uncut FROM ${NAME} WHERE document = ${of.document} AND body = ${of.body} AND run = ${run} AND at = ${at}`,
+  );
+  const stands = jsonIn<WordsAt>(row?.uncut ?? null);
+  if (stands === null) return null;
+  let words = "";
+  let element: number | null = null;
+  for (const { unit, from, to } of stands) {
+    const held = unitHeld(state, of, unit);
+    if (held === null) return null;
+    const [seq] = held.order;
+    words += `${element === null || element === seq ? "" : "\n"}${held.text.slice(from, to)}`;
+    element = seq;
+  }
+  return words;
+}
 /** Removes a batch of the names of a run that doesn't stand, and answers whether more are left. */
 export function clearNames(state: State, tx: Transaction, of: BodyOf, run: number, most: number): boolean {
   const { document, body } = of;

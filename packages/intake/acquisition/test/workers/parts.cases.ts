@@ -27,7 +27,7 @@ import {
   statedReadings,
   stateReading,
 } from "../../contract.ts";
-import { putUnread } from "../../src/body.ts";
+import { putLines, putUnread } from "../../src/body.ts";
 import { judgeComplete } from "../../src/coverage.ts";
 import { contentRow, landNames, putContent, putFactsFound } from "../../src/names.ts";
 import { partsOf } from "../../src/parts/held.ts";
@@ -688,21 +688,43 @@ export const Cases = casesObject({
   },
 
   // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
-  "an item is found at a part of its page though a street or a number was left out of its title": async (
-    state,
-    env,
-  ) => {
-    const w = world(state, env);
-    const long = `Repairs ${"and repairs ".repeat(11)}at 100 Quay Street, Suite 5`;
-    const titles = ["Fence at 100 Quay Street, for Bo Birch, 510-555-0107, by May", long, "Lease"];
-    const lines = [...HEAD, ...titles.flatMap((title, i) => [`Matter: ${title}`, `M12${i}/27`])];
-    const agenda = await came(w, pdfOf([lines.map((text) => ({ text }))]), "application/pdf");
-    const part = { kind: "pdf-page", ref: "there", page: 0, rect: [60, 500, 500, 720] } as const;
-    await w.done("ann", openPart, { document: agenda, part: part as never });
-    await w.settle();
-    assert.deepEqual(standsOf((await partsIn(w, agenda))[0], "names"), { stands: "done", found: 3, resolved: 0 });
-    assert.doesNotMatch(JSON.stringify(givenOf(w, agenda, "names")), /Quay|0107/);
-  },
+  "an item whose title lacks a street, a number or the document's address is found at a part that has its words, and at no other":
+    async (state, env) => {
+      const w = world(state, env);
+      const address = addressOf("agenda");
+      const long = `Repairs ${"and repairs ".repeat(11)}at 100 Quay Street, Suite 5`;
+      const appeal = (street: number) => `Appeal of denial at ${street} Quay Street, by May`;
+      const titles = ["Fence, for Bo Birch, 510-555-0107, by May", long, `Notice at ${address} on fees`];
+      const lines = [
+        ...HEAD,
+        ...[...titles, appeal(100), appeal(200)].flatMap((title, i) => [`Matter: ${title}`, `M12${i}/27`]),
+      ];
+      const arrival = { came: "given", from: "a clerk", where: { address } } as const;
+      const file = pdfOf([lines.map((text) => ({ text }))]);
+      const agenda = await came(w, file, "application/pdf", { arrival });
+      const own = State.of(w.acquiring);
+      const text = value(textHeld(own, agenda));
+      // As where an engine read the page, which places its lines.
+      const rectOf = (i: number) => [72, 700 - 30 * i, 500, 712 - 30 * i] as const;
+      const placed = lines.map((line, page) => ({
+        ...{ text: line, confidence: null },
+        source: { kind: "pdf-page", page: 0, rect: rectOf(page), space: "user" },
+      }));
+      own.transact(null, (tx) => accept(putLines(tx, text, { page: 0 }, placed as never)));
+      const found = async (first: number, last: number) => {
+        const rect = [60, rectOf(last)[1] - 5, 510, rectOf(first)[3] + 5] as const;
+        const part = { kind: "pdf-page", ref: `lines ${first}`, page: 0, rect } as const;
+        await w.done("ann", openPart, { document: agenda, part: part as never });
+        await w.settle();
+        const one = (await partsIn(w, agenda)).find((each) => (each.part as typeof part).ref === part.ref);
+        return standsOf(one, "names");
+      };
+      assert.deepEqual(await found(2, 7), { stands: "done", found: 3, resolved: 0 });
+      assert.deepEqual(await found(10, 11), { stands: "done", found: 1, resolved: 0 });
+      const given = givenOf(w, agenda, "names").map(({ value: one }) => one.key);
+      assert.deepEqual(given.sort(), ["M120/27", "M121/27", "M122/27", "M124/27"]);
+      assert.doesNotMatch(JSON.stringify(givenOf(w, agenda, "names")), /Quay|0107|port\.example/);
+    },
 
   // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
   "items whose number or title stands twice keep their own files, and what stands by a page nobody read is no item's":

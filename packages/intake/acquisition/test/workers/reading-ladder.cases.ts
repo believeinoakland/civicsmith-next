@@ -440,43 +440,56 @@ export const Cases = casesObject({
       assert.deepEqual((await shown(w, document)).better, []);
     },
 
-  "a document refused whole once its first reading was begun again leaves nothing of what had landed": async (
-    it,
-    env,
-  ) => {
-    let given = 0;
-    const w = world(it, env, {
-      pdf: ({ from = 0, count = 1 }) => {
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
+  "a first reading begun again leaves nothing where its file is refused whole, and what had come furthest where the PDF worker is gone":
+    async (it, env) => {
+      let given = 0;
+      const pages: NonNullable<Fleet["pdf"]> = ({ from = 0, count = 1 }) => {
         if (from >= given) throw new Error("the program was ended");
-        const pages = Array.from({ length: count }, (_, i) => ({
+        const some = Array.from({ length: Math.min(count, given - from) }, (_, i) => ({
           ...{ page: from + i, text: `Page ${from + i}`, unread: null, undetermined: 0 },
         }));
-        return { ok: true, build: "pdf-1", pageCount: 300, from, pages, cutShort: false };
-      },
-    });
-    const file = pdf(
-      Array.from({ length: 300 }, () => ({ lines: ["A page"] })),
-      { locked: true },
-    );
-    const loses = (document: string) =>
-      stateOf(w).transact(null, (tx) =>
-        accept(runIn(tx, sql`DELETE FROM ${LADDER_PART} WHERE document = ${document}`)),
-      );
-    // The first comes furthest, so it is held while the second, which came less far, stands.
-    given = 200;
-    await came(w, file, PDF).catch(() => undefined);
-    const [row] = stateOf(w).rows(sql`SELECT document FROM ${DOCUMENT}`);
-    const document = String(row?.document) as Id<string>;
-    loses(document);
-    given = 100;
-    await w.pass(6 * MINUTE).catch(() => undefined);
-    assert.equal(heldBodies(w, document).length, 2);
-    loses(document);
-    Object.assign(stateOf(w), { given: { ...stateOf(w).given, pdf: null } });
-    await w.pass(HOUR);
-    assert.deepEqual((await shown(w, document)).state, { text: "not_read", why: { why: "encrypted" } });
-    assert.deepEqual(heldBodies(w, document), []);
-  },
+        return { ok: true, build: "pdf-1", pageCount: 300, from, pages: some, cutShort: false };
+      };
+      const w = world(it, env, { pdf: pages });
+      const loses = (document: string) =>
+        stateOf(w).transact(null, (tx) =>
+          accept(runIn(tx, sql`DELETE FROM ${LADDER_PART} WHERE document = ${document}`)),
+        );
+      const begunTwice = async (name: string): Promise<Id<string>> => {
+        const lines = Array.from({ length: 300 }, () => ({ lines: [name] }));
+        w.fleet.pdf = pages;
+        // The first comes furthest, so it is held while the second, which came less far, stands.
+        given = 200;
+        await came(w, pdf(lines, { locked: true }), PDF).catch(() => undefined);
+        const [row] = stateOf(w).rows(sql`SELECT document FROM ${DOCUMENT} ORDER BY rowid DESC LIMIT 1`);
+        const document = String(row?.document) as Id<string>;
+        loses(document);
+        given = 100;
+        await w.pass(6 * MINUTE).catch(() => undefined);
+        assert.equal(heldBodies(w, document).length, 2);
+        loses(document);
+        return document;
+      };
+      const refused = await begunTwice("A page");
+      w.fleet.pdf = () => ({ ok: false, code: "password-required", build: "pdf-1" }) as never;
+      await w.pass(HOUR);
+      assert.deepEqual((await shown(w, refused)).state, { text: "not_read", why: { why: "encrypted" } });
+      assert.deepEqual(heldBodies(w, refused), []);
+
+      const document = await begunTwice("Another page");
+      const whole = stateOf(w).given;
+      Object.assign(stateOf(w), { given: { ...whole, pdf: null } });
+      await w.pass(HOUR);
+      const { state, better } = await shown(w, document);
+      assert.deepEqual([state.text === "read" && state.complete, better], ["partial", []]);
+      assert.equal(searchedIn(w.told, document).length, 200);
+      assert.deepEqual(heldBodies(w, document), [textIn(w, document).body]);
+      // The rest was left for want of the worker, so with one it is listed to be read.
+      Object.assign(stateOf(w), { given: whole });
+      assert.deepEqual((await shown(w, document)).better, ["readers_newer"]);
+    },
 
   "scans are read one after another into their places, and what landed before a stop isn't asked for again": async (
     it,

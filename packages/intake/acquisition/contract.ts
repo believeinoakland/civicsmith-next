@@ -378,9 +378,9 @@ export const startAcquisition: (
 /** Why a document's text could be read better than it was: it owes pages this copy can now read; it shows pictures
  *  beside its text that nobody read, and asking may read one of them (`PictureShown`'s `owed` and `askable`), so that
  *  a photograph an engine found no text in keeps no document here; it was read by an earlier version of its readers,
- *  or refused for want of a reader this copy now has, the PDF worker for an encrypted file among them; or it rests on a
- *  calibration since found worse. The log's reader
- *  of repairs answers these at the content level. */
+ *  or refused, or its rest left unread, for want of a reader this copy now has, the PDF worker for an encrypted file
+ *  among them; or it rests on a calibration since found worse. The log's reader of repairs answers these at the content
+ *  level. */
 // canon:wcnrqy — The frontier is the list of the next repairs
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 // canon:twvbj2 — On the content axis, the engine version is what makes a held result out of date
@@ -472,10 +472,10 @@ export const WHAT_IS_READ: {
 //                 after a change of this program           new piece lands, and goes in that same step, but for
 //                                                          what an engine read of its pages, which is kept however
 //                                                          often this happens
-//   reading       the last piece lands, or its reader      read; of one begun again whose reader fails, or can't read
-//                 fails for good after a piece landed,     a page that the text before it had words of, the text
-//                 one of before its state was lost too     that had come further
-//   reading       its reader refuses it whole              not_read, and pieces landed are removed
+//   reading       the last piece lands, or its reader      read; of one begun again whose reader fails, is no longer
+//                 fails for good after a piece landed,     there, or can't read a page that the text before it had
+//                 one of before its state was lost too     words of, the text that had come further
+//   reading       its reader refuses the file whole        not_read, and pieces landed are removed
 //   read          a member asks for it again               read, with `again` beside it
 //   read          the saved state of a reading again no    read, `again` begun from its start, but for a model that was
 //                 longer reads                             asked (`transcribePages`); the reading held stands
@@ -1844,10 +1844,11 @@ export const transcriptionCost: Op<
  *  a saved state that no longer reads before all of it landed, is not asked again by itself, since it may have been
  *  paid for. The request then ends: pages whose text was kept stand, and each other stays unread for the reason it had
  *  (`unreadOf`), but one of whose words only some were kept, which is `reader-ended`. `again` is `null`, `readingsOf`
- *  tells the attempt with who asked and `reader-ended`, and the member who asked is told that it stopped short; but a
- *  copy put back after the cut holds nothing of the request, so `readingsOf` tells no attempt there, and the pages are
- *  told as they stand. A member may ask again, for a cost shown anew. No answer here names the project; the reason is
- *  told to whoever sees the document. Admitted to a session of a member who holds contribute, at the reasoned rung. */
+ *  tells the attempt with who asked and `reader-ended`, and the member who asked is told that it stopped short. Of a
+ *  copy made before the request ended, the pages are told as they stand once it is put back: `readingsOf` tells the
+ *  reading, with who asked, as one that ended with what it had given, where text of any page had landed, and no attempt
+ *  where none had. A member may ask again, for a cost shown anew. No answer here names the project; the reason is told
+ *  to whoever sees the document. Admitted to a session of a member who holds contribute, at the reasoned rung. */
 // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
 // canon:bfr9fv — A conversion step or an AI transcription step carries a letter only with a calibration behind it
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown

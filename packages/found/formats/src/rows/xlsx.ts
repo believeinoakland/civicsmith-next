@@ -419,7 +419,7 @@ export async function openXlsx(file: OfficeFile): Promise<OfficeOpened | Documen
   const formats = stylesReader();
   let dateStyle: XlsxSupport["dateStyle"] = () => false;
   if (overStructural(file, stylesPart) !== null)
-    opening.push(unread("part-unreadable", true, { part: stylesPart, detail: "over-limit", apart: false }));
+    opening.push(restedOn(unread("part-unreadable", true, { part: stylesPart, detail: "over-limit" })));
   else if (hasPart(file, stylesPart)) {
     const notes: Unread[] = [];
     const read = await scanSide(file, stylesPart, lenient(formats.reader), notes);

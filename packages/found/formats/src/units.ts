@@ -503,9 +503,9 @@ export const unreadOf = (refusal: PartRefused | OverLimit, part: string): Unread
 export const ofNoText = (notes: readonly Unread[], misses: Unread["misses"] | null = null): readonly Unread[] =>
   notes.map((one) => ({ ...one, textLost: false, apart: false, misses: misses ?? one.misses }));
 
-/** What was not read of a part by which the text that is given was read, as the strings or the styles of its cells: so
- * any of that text may be wrong or lack words for it. */
-export const restedOn = (one: Unread): Unread => ({ ...one, apart: false });
+/** What was not read of a part by which the text that is given was read, and nothing else, as the strings or the styles of
+ * its cells: so any of that text may be wrong or lack words for it, and nothing beside the text does. */
+export const restedOn = (one: Unread): Unread => ({ ...one, apart: false, misses: NONE });
 
 /** How many things not read for one reason are stated one by one. */
 export const STATED = readBounds.reading.piece_units.standard;

@@ -122,16 +122,20 @@ function shortOf({ state, row, ladder }: Ends, { stated, cut }: Finish): StatedW
   return isWhole || isFurther(comeOf(state, before), comeOf(state, now)) ? cut : null;
 }
 /** Turns a first reading that was begun again, and can't take the place of the text it was begun again from, back to that
- *  text, which then ends as one stopped there; `null` where there is none, or where the document was refused whole and not
- *  only failed at, and `stopped` where nothing may land. */
+ *  text, which then ends as one stopped there; `null` where there is none, or where the file was refused whole and not only
+ *  failed at, and `stopped` where nothing may land. An encrypted file refused because the PDF worker that read it is no
+ *  longer there was not refused for what it is. */
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+// canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
 function turnedBack(run: Ends, why: StatedWhy): { readonly run: Ends; readonly code: string } | "stopped" | null {
-  if (why.why !== "reader-failed" && why.why !== "reader-ended") return null;
   const { state, held, ladder } = run;
+  const isGone = why.why === "encrypted" && state.given.pdf === null;
+  if (why.why !== "reader-failed" && why.why !== "reader-ended" && !isGone) return null;
   const { document } = held;
   const { input } = ladder;
   const { held: text } = input;
   if (input.lands !== "first" || text === null) return null;
-  const code = why.why === "reader-ended" ? why.why : why.code;
+  const code = why.why === "reader-failed" ? why.code : isGone ? "no-pdf-worker" : "reader-ended";
   const back = landing(run, null, (tx) => {
     const { reading, body } = text;
     const stood = documentRow(state, document)?.body ?? null;

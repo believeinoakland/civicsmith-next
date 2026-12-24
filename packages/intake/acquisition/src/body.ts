@@ -187,8 +187,12 @@ export const lacksRest = (state: State, { document, body }: BodyOf): boolean =>
   state.row(
     sql`SELECT 1 FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND json_extract(item, '$.of') = 'rest' LIMIT 1`,
   ) !== null;
-/** Whether a part of a body's document is said to be unread for a reason. */
-export const isUnreadFor = (state: State, { document, body }: BodyOf, code: Unread["code"]): boolean =>
+/** Whether a part of a body's document, or the rest of it, is said to be unread for a reason. */
+export const isUnreadFor = (
+  state: State,
+  { document, body }: BodyOf,
+  code: Unread["code"] | "no-pdf-worker",
+): boolean =>
   state.row(
     sql`SELECT 1 FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND json_extract(item, '$.code') = ${code} LIMIT 1`,
   ) !== null;
