@@ -2578,8 +2578,8 @@ export const versionStanding: (
  *  the live basis; whether it is hidden from the list, a matter of display alone; its claim, `null` where it states
  *  none and for the live basis; who wrote it, and when, which for the live basis is the newest act on it that
  *  `questionHistory` answers this call, or the question's opening where that is none; and its legs in order, each
- *  with what it rests on, its role, whether it is a hunch, how a question it rests on read when it was written
- *  (`LegShown.cited`), and whether the call may see what it names. */
+ *  with what it rests on, its role, whether it is a hunch, when it was cited or changed last, how a question it rests
+ *  on read when it was written (`LegShown.cited`), and whether the call may see what it names. */
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
 export type BasisHeld = {
   readonly version: string | null;
@@ -2593,6 +2593,7 @@ export type BasisHeld = {
     readonly target: LegTarget;
     readonly role: LegRole;
     readonly hunch: boolean;
+    readonly at: Instant;
     readonly cited: CitedReading | null;
     readonly seen: boolean;
   }[];

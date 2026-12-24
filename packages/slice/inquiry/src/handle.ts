@@ -157,6 +157,7 @@ export function basesHeld(
         target,
         role,
         hunch,
+        at: leg.at as Instant,
         cited: was?.cited ?? null,
         seen: eyes.seesTarget(target, was?.event ?? null),
       };

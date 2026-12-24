@@ -35,6 +35,7 @@ import type {
   StageReading,
   StageTiming,
   StageUndetermined,
+  Time,
 } from "../contract.ts";
 import { mayCite, notInUse } from "./citing.ts";
 import { order } from "./dates.ts";
@@ -75,7 +76,7 @@ import {
   text,
   uncheckedAt,
 } from "./shapes.ts";
-import { runIn, type TimeState } from "./state.ts";
+import { runIn, TimeState } from "./state.ts";
 import { DECISION, DEFINITION, DISCHARGE, PLACEMENT } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -791,6 +792,12 @@ export async function instancesForRun(
     next: pairs.length > page.length && last !== undefined ? last.key : null,
   });
 }
+
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+export const progressionsHolding = (time: Time, item: Id<string>): readonly ProgressionKey[] =>
+  TimeState.of(time)
+    .rows(sql`SELECT DISTINCT progression FROM ${PLACEMENT} WHERE item = ${item} ORDER BY progression`)
+    .map((row) => text(row.progression) as ProgressionKey);
 
 /** Every instance any placement makes, for the overdue scan. */
 export function everyInstance(

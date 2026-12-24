@@ -14,7 +14,7 @@
 // not see is left out whole. In every item that takes a context, what the call may not see answers exactly as what does
 // not exist, and is in no list and no count. A private note is its author's alone.
 
-import type { Capturing } from "@civicsmith/intake-capture";
+import type { Capturing, RestingReader } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type {
   ActiveMemberReader,
@@ -22,6 +22,7 @@ import type {
   CapabilityMissing,
   ContributeReader,
   CustodyReader,
+  HiddenReader,
   JoinedReader,
   NotAnAdministrator,
   NotASession,
@@ -56,6 +57,7 @@ import type {
   HoldUnknown,
   MeaningScope,
   OwnerReadings,
+  OwnerRebuild,
   PackageDeclaration,
   PackageStore,
   Randomness,
@@ -101,6 +103,94 @@ import type { Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";
 import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { ProgressionKey, Time } from "@civicsmith/substrate-time";
+import { adoptedInto as adoptedIntoImpl } from "./src/deciding.ts";
+import {
+  askForHypotheses as askForHypothesesImpl,
+  askOfNoticed as askOfNoticedImpl,
+  aspirations as aspirationsImpl,
+  closeGoal as closeGoalImpl,
+  contacts as contactsImpl,
+  decideNoticed as decideNoticedImpl,
+  declareAspiration as declareAspirationImpl,
+  declareGoal as declareGoalImpl,
+  deleteNote as deleteNoteImpl,
+  departFromAspiration as departFromAspirationImpl,
+  expungeWords as expungeWordsImpl,
+  goals as goalsImpl,
+  HYPOTHESIS_WORK as HYPOTHESIS_WORKImpl,
+  holdHypothesis as holdHypothesisImpl,
+  hypotheses as hypothesesImpl,
+  judgeContact as judgeContactImpl,
+  linkObjective as linkObjectiveImpl,
+  noteBecame as noteBecameImpl,
+  notes as notesImpl,
+  noticedDecisions as noticedDecisionsImpl,
+  noticedFindings as noticedFindingsImpl,
+  openHypothesisProposals as openHypothesisProposalsImpl,
+  proposeHypothesis as proposeHypothesisImpl,
+  pursuit as pursuitImpl,
+  reachedFrom as reachedFromImpl,
+  readAspiration as readAspirationImpl,
+  readGoal as readGoalImpl,
+  readHypothesis as readHypothesisImpl,
+  readHypothesisProposal as readHypothesisProposalImpl,
+  readNoticed as readNoticedImpl,
+  recordDeadEnd as recordDeadEndImpl,
+  recordReevaluation as recordReevaluationImpl,
+  reevaluationOf as reevaluationOfImpl,
+  reevaluations as reevaluationsImpl,
+  retireAspiration as retireAspirationImpl,
+  reviseAspiration as reviseAspirationImpl,
+  reviseGoal as reviseGoalImpl,
+  reviseHypothesis as reviseHypothesisImpl,
+  reviseNote as reviseNoteImpl,
+  sayBearing as sayBearingImpl,
+  setHypothesisAside as setHypothesisAsideImpl,
+  surfaceNoticed as surfaceNoticedImpl,
+  takeUpHypothesisForTeam as takeUpHypothesisForTeamImpl,
+  takeUpHypothesis as takeUpHypothesisImpl,
+  UNDERSTANDING_PACKAGE as UNDERSTANDING_PACKAGEImpl,
+  weighSideBySide as weighSideBySideImpl,
+  withdrawHypothesis as withdrawHypothesisImpl,
+  wordsKept as wordsKeptImpl,
+  writeNote as writeNoteImpl,
+} from "./src/declare.ts";
+import { HYPOTHESIS_FIND_FIELDS as HYPOTHESIS_FIND_FIELDSImpl } from "./src/dimension.ts";
+import { understandingExpungedUnderHold as understandingExpungedUnderHoldImpl } from "./src/expunge.ts";
+import { understandingChangedAfter as understandingChangedAfterImpl } from "./src/feeds.ts";
+import { goalOf as goalOfImpl } from "./src/goals.ts";
+import { hypothesisOf as hypothesisOfImpl } from "./src/hypotheses.ts";
+import {
+  ASPIRATION_ID as ASPIRATION_IDImpl,
+  GOAL_ID as GOAL_IDImpl,
+  HYPOTHESIS_ID as HYPOTHESIS_IDImpl,
+  isHypothesis as isHypothesisImpl,
+} from "./src/ids.ts";
+import { UNDERSTANDING_ITEMS as UNDERSTANDING_ITEMSImpl } from "./src/items.ts";
+import {
+  ABOUT_MAX as ABOUT_MAXImpl,
+  AIMS_MAX as AIMS_MAXImpl,
+  FALSE_ALARMS_MAX as FALSE_ALARMS_MAXImpl,
+  SIDE_BY_SIDE_MAX as SIDE_BY_SIDE_MAXImpl,
+  TEXT_MAX as TEXT_MAXImpl,
+  UNDERSTANDING_PAGE_MAX as UNDERSTANDING_PAGE_MAXImpl,
+  UNJUDGED_DAYS as UNJUDGED_DAYSImpl,
+} from "./src/limits.ts";
+import { noteToShare as noteToShareImpl } from "./src/notes.ts";
+import {
+  UNDERSTANDING_READINGS as UNDERSTANDING_READINGSImpl,
+  UNDERSTANDING_REBUILD as UNDERSTANDING_REBUILDImpl,
+} from "./src/readings.ts";
+import { causesOn as causesOnImpl } from "./src/reevaluating.ts";
+import { restingReader as restingReaderImpl } from "./src/resting.ts";
+import { servesMine as servesMineImpl, workServes as workServesImpl } from "./src/serving.ts";
+import {
+  registerFalseAlarms as registerFalseAlarmsImpl,
+  registerNoticedSource as registerNoticedSourceImpl,
+  registerOpenGaps as registerOpenGapsImpl,
+  registerPursuitSource as registerPursuitSourceImpl,
+  startUnderstanding as startUnderstandingImpl,
+} from "./src/start.ts";
 
 // ---- binding ----
 
@@ -110,29 +200,33 @@ import type { ProgressionKey, Time } from "@civicsmith/substrate-time";
  *  in a project that was purged is seen by nobody from then on, and `understanding-orphans` removes it. */
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
-export declare const UNDERSTANDING_PACKAGE: PackageDeclaration<MeaningScope>;
+export const UNDERSTANDING_PACKAGE: PackageDeclaration<MeaningScope> = UNDERSTANDING_PACKAGEImpl;
 /** What this package's rows name, for an export. Hypotheses, bearings, re-evaluations, aspirations, goals and
  *  decisions are exported, a hidden project's marked with it. Private notes, proposals not yet taken up, and the run
  *  a proposal came from never are. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const UNDERSTANDING_READINGS: OwnerReadings;
+export const UNDERSTANDING_READINGS: OwnerReadings = UNDERSTANDING_READINGSImpl;
+
+/** What is done over this package's tables once a team's copy is put back: nothing, since how far each feed was read
+ *  never leaves, so that `understanding-moves` works its own tables out again from the start of each. */
+export const UNDERSTANDING_REBUILD: OwnerRebuild = UNDERSTANDING_REBUILDImpl;
 
 /** A hypothesis' id kind: prefix `HYP`, opaque, so that no gap tells of one held in a hidden project. It is
  *  registered with the record as a kind of row. It is no kind a leg may name, and every package that keeps facts
  *  refuses it by its form (`isHypothesis`). */
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:gy0ky6 — A hypothesis, a lead, a theme and an opinion are never legs, each refused by name
-export declare const HYPOTHESIS_ID: IdKind<"HYP">;
+export const HYPOTHESIS_ID: IdKind<"HYP"> = HYPOTHESIS_IDImpl;
 /** A hypothesis' id. */
 export type HypothesisId = Id<"HYP">;
 /** An aspiration's id kind: prefix `ASP`, opaque, registered with the record as a kind of row. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const ASPIRATION_ID: IdKind<"ASP">;
+export const ASPIRATION_ID: IdKind<"ASP"> = ASPIRATION_IDImpl;
 /** An aspiration's id. */
 export type AspirationId = Id<"ASP">;
 /** A goal's id kind: prefix `GOAL`, opaque, registered with the record as a kind of row. */
 // canon:dcw5xt — An id carries no count and is never issued again
-export declare const GOAL_ID: IdKind<"GOAL">;
+export const GOAL_ID: IdKind<"GOAL"> = GOAL_IDImpl;
 /** A goal's id. */
 export type GoalId = Id<"GOAL">;
 
@@ -147,8 +241,10 @@ export type DemandKindReader = () => readonly string[];
 
 /** What this package is given at startup: its store handle; its holds on ops, the record, the scheduler, work, bound
  *  with `HYPOTHESIS_WORK`, items, bound with `UNDERSTANDING_ITEMS`, and the registry of dimensions; its hold on the
- *  questions it opens; the handles of the packages it reads; authority's readers; the kinds of lawful demand; the
- *  clock and the randomness. What the substrate noticed is read through its ops. */
+ *  questions it opens; the handles of the packages it reads; authority's readers, with whether a project is hidden; the
+ *  kinds of lawful demand; the team's zone, in which a day asked of a search is read, `null` where none is stated; a
+ *  context that sees the whole record, under which nothing is written and what is read is shown to nobody who may not
+ *  see it; the clock and the randomness. What the substrate noticed is read through its ops. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export type UnderstandingStart = {
   readonly store: PackageStore;
@@ -178,10 +274,13 @@ export type UnderstandingStart = {
   readonly position: PositionReader;
   readonly joined: JoinedReader;
   readonly fence: ProjectFence;
+  readonly hidden: HiddenReader;
   readonly owners: ProjectReader;
   readonly custody: CustodyReader;
   readonly activeMember: ActiveMemberReader;
   readonly demandKinds: DemandKindReader;
+  readonly zone: () => string | null;
+  readonly whole: () => CallContext;
   readonly clock: Clock;
   readonly randomness: Randomness;
 };
@@ -236,17 +335,17 @@ export type RegistrationRefused = "registration_refused";
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 // canon:aqe6nw — What a consumer costs a team
-export declare const startUnderstanding: (
+export const startUnderstanding: (
   start: UnderstandingStart,
 ) => Outcome<
   Understanding,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startUnderstandingImpl;
 
 /** The most items one page of a read holds. A larger limit is read as this one, and one that is no positive whole
  *  number as 1. */
-export declare const UNDERSTANDING_PAGE_MAX: 200;
+export const UNDERSTANDING_PAGE_MAX: 200 = UNDERSTANDING_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more that
  *  the call may see follows. It says nothing of what it passed over. In every list here told by date, newest or oldest
  *  first, what has no date comes before all that has one, in an order that is the same at every reading. */
@@ -261,7 +360,7 @@ export type PositionMalformed = "position_malformed";
 export type TextMalformed = "text_malformed";
 /** The longest texts, in characters: what a hypothesis, an aspiration or a goal says; why, and any other note a
  *  member adds to an act; and a private note. */
-export declare const TEXT_MAX: { readonly statement: 4000; readonly reason: 2000; readonly note: 100000 };
+export const TEXT_MAX: { readonly statement: 4000; readonly reason: 2000; readonly note: 100000 } = TEXT_MAXImpl;
 
 /** The id of one act, opaque. Every text a member wrote here, but for a private note, was written by an act, and is
  *  named by it. */
@@ -300,7 +399,7 @@ export type HypothesisKind = "cause" | "identity" | "relation" | "flow" | "other
 // canon:3ms3r3 — While open, a hunch links the evidence it joins
 export type Joined<M> = { readonly from: M; readonly to: M };
 /** The most other things one hypothesis is about. */
-export declare const ABOUT_MAX: 50;
+export const ABOUT_MAX: 50 = ABOUT_MAXImpl;
 
 /** Where a hypothesis stands: it is held; or it was withdrawn, and stays readable as that. */
 export type HypothesisState = "held" | "withdrawn";
@@ -367,7 +466,7 @@ export type HypothesisSaid = {
 // canon:wtjztg — The evidence stays shared, with named exceptions
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 // canon:s51edd — Members pose questions, take steps, hold hunches, follow leads, decide what becomes evidence, conclude, publish, determine and act
-export declare const holdHypothesis: Op<
+export const holdHypothesis: Op<
   HypothesisSaid & {
     readonly question: string;
     readonly project: string | null;
@@ -385,7 +484,7 @@ export declare const holdHypothesis: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = holdHypothesisImpl;
 
 /** The hypothesis is another member's. A member who thinks otherwise holds one of their own. */
 // canon:46z4a8 — A hypothesis is held inside an inquiry, labeled as a hypothesis and as the member's, with no grade
@@ -398,7 +497,7 @@ export type HypothesisWithdrawn = "hypothesis_withdrawn";
  *  said before the change. A revision that drops what somebody may not see does not open it to them: one like it is
  *  held anew. Rung: reversible. */
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
-export declare const reviseHypothesis: Op<
+export const reviseHypothesis: Op<
   HypothesisSaid & {
     readonly hypothesis: string;
     readonly reason: Wording;
@@ -416,28 +515,28 @@ export declare const reviseHypothesis: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = reviseHypothesisImpl;
 /** Takes a hypothesis and why, and withdraws it: it stays readable, joins nothing any more, and says who withdrew it.
  *  It is its holder's act; once the holder has left the team, that of any contributing member who sees it. Rung:
  *  reversible. */
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
-export declare const withdrawHypothesis: Op<
+export const withdrawHypothesis: Op<
   { readonly hypothesis: string; readonly reason: Wording },
   { readonly hypothesis: Hypothesis },
   ActRefused | HypothesisUnknown | NotTheHolder | HypothesisWithdrawn | TextMalformed,
   "authored"
->;
+> = withdrawHypothesisImpl;
 
 /** Takes a question, whether those withdrawn are asked for too, a position (or `null`) and a limit, and answers the
  *  hypotheses members hold in it, the oldest first. The system's are never among them (`openHypothesisProposals`). */
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 // canon:0d4fj5 — Only a member holds a hypothesis
-export declare const hypotheses: Op<
+export const hypotheses: Op<
   { readonly question: string; readonly withdrawn: boolean; readonly after: string | null; readonly limit: number },
   UnderstandingPage<Hypothesis>,
   ArgumentsMalformed | QuestionUnknown | PositionMalformed,
   "look"
->;
+> = hypothesesImpl;
 /** One thing done on a hypothesis: which; by whom; when; why, which for its first holding is why it was opened to the
  *  team (`takeUpHypothesisForTeam`), or `null`; and what it said from then on, `null` where the act changed none of
  *  it. */
@@ -458,18 +557,18 @@ export type HypothesisAct = {
  *  it named. */
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
-export declare const readHypothesis: Op<
+export const readHypothesis: Op<
   { readonly hypothesis: string; readonly after: string | null; readonly limit: number },
   { readonly hypothesis: Hypothesis; readonly history: UnderstandingPage<HypothesisAct> },
   ArgumentsMalformed | HypothesisUnknown | PositionMalformed,
   "look"
->;
+> = readHypothesisImpl;
 
 /** The fields a search may ask of a hypothesis: its `kind`; its `state`; who it is `held_by`; when it was `held`; and
  *  the `question` it is held in. The text searched is what it says. Every answer says that it is a hypothesis. */
 // canon:3ms3r3 — While open, a hunch links the evidence it joins
 // canon:v2aghh — A dimension answers a search by a typed read under its own sight, and find keeps no copy of its rows
-export declare const HYPOTHESIS_FIND_FIELDS: readonly FindField[];
+export const HYPOTHESIS_FIND_FIELDS: readonly FindField[] = HYPOTHESIS_FIND_FIELDSImpl;
 
 // ---- what bears for and against ----
 
@@ -500,7 +599,7 @@ export type LegUnknown = "leg_unknown";
  *  strength. Rung: reversible. */
 // canon:hdf862 — Hunches and hypotheses have a place, but are never facts and never influence findings
 // canon:7016j9 — Six forms present a contradiction, one per purpose
-export declare const sayBearing: Op<
+export const sayBearing: Op<
   {
     readonly hypothesis: string;
     readonly weighed: WeighedAsked;
@@ -510,9 +609,9 @@ export declare const sayBearing: Op<
   { readonly bearing: Bearing | null },
   ActRefused | HypothesisUnknown | HypothesisWithdrawn | LegUnknown | MatterUnknown | TextMalformed,
   "authored"
->;
+> = sayBearingImpl;
 /** The most hypotheses set side by side at once. */
-export declare const SIDE_BY_SIDE_MAX: 20;
+export const SIDE_BY_SIDE_MAX: 20 = SIDE_BY_SIDE_MAXImpl;
 /** More hypotheses are named than `SIDE_BY_SIDE_MAX`, or fewer than one. */
 export type SideBySideMiscounted = "side_by_side_miscounted";
 /** Takes hypotheses of one question, a position (or `null`) and a limit, and answers them side by side: the
@@ -527,7 +626,7 @@ export type SideBySideMiscounted = "side_by_side_miscounted";
 // canon:1vfvys — A leg that cuts against travels every path a supporting leg does, and is never part of a ground
 // canon:7016j9 — Six forms present a contradiction, one per purpose
 // canon:hdf862 — Hunches and hypotheses have a place, but are never facts and never influence findings
-export declare const weighSideBySide: Op<
+export const weighSideBySide: Op<
   {
     readonly question: string;
     readonly hypotheses: readonly string[];
@@ -541,7 +640,7 @@ export declare const weighSideBySide: Op<
   }>,
   ArgumentsMalformed | QuestionUnknown | HypothesisUnknown | SideBySideMiscounted | PositionMalformed,
   "look"
->;
+> = weighSideBySideImpl;
 
 // ---- the system's own hypotheses ----
 
@@ -562,7 +661,7 @@ export type HypothesisProposal = {
 };
 /** The largest share of false alarms an AI may have been measured at for its hypotheses to be held. */
 // canon:gws219 — The beta offers every built part of the assistant and three more, with investigating, exploring and extracting behind their bars
-export declare const FALSE_ALARMS_MAX: "0.20";
+export const FALSE_ALARMS_MAX: "0.20" = FALSE_ALARMS_MAXImpl;
 /** Answers the share of false alarms measured for the AI of a run at proposing hypotheses, as an exact decimal, or
  *  `null` where it was not measured or cannot be told. */
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
@@ -573,10 +672,10 @@ export type FalseAlarmsRegistered = "false_alarms_registered";
 /** Takes the handle and the reader the package that runs the assistant offers (`slice/assistant`), and registers it;
  *  there is one. Until it is, no hypothesis of the assistant's is held. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
-export declare const registerFalseAlarms: (
+export const registerFalseAlarms: (
   understanding: Understanding,
   reader: FalseAlarmReader,
-) => Outcome<true, FalseAlarmsRegistered>;
+) => Outcome<true, FalseAlarmsRegistered> = registerFalseAlarmsImpl;
 /** The AI of the run was not measured at this, or was above `FALSE_ALARMS_MAX`, or the assistant calls outside any run,
  *  so that it cannot be told. Nothing is held. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
@@ -592,7 +691,7 @@ export type Unmeasured = "unmeasured";
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const proposeHypothesis: Op<
+export const proposeHypothesis: Op<
   Proposed<HypothesisProposal>,
   ProposalHeld,
   | ArgumentsMalformed
@@ -605,19 +704,19 @@ export declare const proposeHypothesis: Op<
   | TextMalformed
   | Unmeasured,
   "propose"
->;
+> = proposeHypothesisImpl;
 /** The kind of work by which hypotheses on a question are asked for. Taking one up vouches for nothing. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const HYPOTHESIS_WORK: WorkKind<{ readonly question: string }, HypothesisProposal>;
+export const HYPOTHESIS_WORK: WorkKind<{ readonly question: string }, HypothesisProposal> = HYPOTHESIS_WORKImpl;
 /** Takes a question, and asks what might explain what it holds: the request goes to the member, who may do it or hand
  *  it to the assistant by starting a run. Rung: reversible. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
-export declare const askForHypotheses: Op<
+export const askForHypotheses: Op<
   { readonly question: string },
   { readonly request: string },
   ActRefused | QuestionUnknown | QuestionDivided | ForeignCode,
   "authored"
->;
+> = askForHypothesesImpl;
 /** A proposed hypothesis as it is shown, under a heading of its own: as it was proposed; for the assistant's, the share
  *  of false alarms measured when it was held, `null` for a member's; and the project it is kept to because that is
  *  hidden now, or `null`. */
@@ -634,12 +733,12 @@ export type HypothesisProposed = OpenProposal<HypothesisProposal> & {
  *  that it was decided on would tell of the project. */
 // canon:m3nb22 — A count is a disclosure
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
-export declare const openHypothesisProposals: Op<
+export const openHypothesisProposals: Op<
   OpenProposalsAsked & { readonly question: string | null },
   readonly HypothesisProposed[],
   ArgumentsMalformed | QuestionUnknown,
   "look"
->;
+> = openHypothesisProposalsImpl;
 /** The proposal is not held, or names something the call may not see; or, to an act, was decided on already, as far as
  *  the call may see; all alike. */
 export type ProposalUnknown = "proposal_unknown";
@@ -661,12 +760,12 @@ export type ProposalDecided =
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const readHypothesisProposal: Op<
+export const readHypothesisProposal: Op<
   { readonly proposal: string },
   { readonly proposed: HypothesisProposed | null; readonly decided: readonly ProposalDecided[] },
   ArgumentsMalformed | ProposalUnknown,
   "look"
->;
+> = readHypothesisProposalImpl;
 /** What a member states in place of a proposal's words, edited or their own: its kind and words; the two things it
  *  joins, or `null`; and what else it is about. The question stays the proposal's, as does how it was worked out. */
 export type HypothesisTaken = {
@@ -686,7 +785,7 @@ export type ProposalNotKept = "proposal_not_kept";
  *  from the system where it did. Rung: reversible. */
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const takeUpHypothesis: Op<
+export const takeUpHypothesis: Op<
   Acceptance<HypothesisTaken> & { readonly project: string | null; readonly acknowledged: readonly string[] },
   { readonly hypothesis: Hypothesis },
   | ActRefused
@@ -700,14 +799,14 @@ export declare const takeUpHypothesis: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = takeUpHypothesisImpl;
 /** Takes a proposal kept to a hidden project, how it is taken up, why, and the persons in no public role the member
  *  means to name; and holds it as the member's own, seen by whoever sees the question and everything it names, and
  *  saying nothing of the project. Who may see the proposal may. Rung: reasoned; it can never be undone. */
 // canon:wtjztg — The evidence stays shared, with named exceptions
 // canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
 // canon:rz2ym0 — The system's hunches are kept apart from members', and one taken up is the member's own
-export declare const takeUpHypothesisForTeam: Op<
+export const takeUpHypothesisForTeam: Op<
   Acceptance<HypothesisTaken> & { readonly reason: Wording; readonly acknowledged: readonly string[] },
   { readonly hypothesis: Hypothesis },
   | ActRefused
@@ -720,11 +819,12 @@ export declare const takeUpHypothesisForTeam: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = takeUpHypothesisForTeamImpl;
 /** Takes a proposal and why, or `null`, and sets it aside for good. It is kept, with the reason
  *  (`readHypothesisProposal`). Rung: terminal. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
-export declare const setHypothesisAside: Op<SettingAside, ProposalSetAside, ActRefused | ProposalUnknown, "authored">;
+export const setHypothesisAside: Op<SettingAside, ProposalSetAside, ActRefused | ProposalUnknown, "authored"> =
+  setHypothesisAsideImpl;
 
 // ---- a member's private notes ----
 
@@ -751,56 +851,56 @@ export type NoteUnknown = "note_unknown";
 // canon:nrsqcw — A member may keep their own notes, seen only by them, never cited or published
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
-export declare const writeNote: Op<
+export const writeNote: Op<
   { readonly text: string },
   { readonly note: Note },
   ArgumentsMalformed | NotASession | TextMalformed,
   "authored"
->;
+> = writeNoteImpl;
 /** Takes one of the caller's notes, its new text and the instant of the change they read, and replaces the text. The
  *  earlier text is kept nowhere. Rung: reversible. */
-export declare const reviseNote: Op<
+export const reviseNote: Op<
   { readonly note: string; readonly text: string; readonly was: string },
   { readonly note: Note },
   ArgumentsMalformed | NotASession | NoteUnknown | Moved | TextMalformed,
   "authored"
->;
+> = reviseNoteImpl;
 /** Takes one of the caller's notes and removes it for good, leaving no sign that it was kept. What was made from it
  *  stays. Rung: terminal. */
-export declare const deleteNote: Op<
+export const deleteNote: Op<
   { readonly note: string },
   { readonly deleted: true },
   ArgumentsMalformed | NotASession | NoteUnknown,
   "authored"
->;
+> = deleteNoteImpl;
 /** What is said to have been made is not held, or the call may not see it. */
 export type MadeUnknown = "made_unknown";
 /** Takes one of the caller's notes and something they made from it by its owner's own act (an observation, a
  *  hypothesis, a question), and keeps on the note that they did. The thing made says nothing of a note. Rung:
  *  reversible. */
-export declare const noteBecame: Op<
+export const noteBecame: Op<
   { readonly note: string; readonly made: string },
   { readonly note: Note },
   ArgumentsMalformed | NotASession | NoteUnknown | MadeUnknown,
   "authored"
->;
+> = noteBecameImpl;
 /** Takes a position (or `null`) and a limit, and answers the caller's own notes, newest first. */
-export declare const notes: Op<
+export const notes: Op<
   { readonly after: string | null; readonly limit: number },
   UnderstandingPage<Note>,
   ArgumentsMalformed | NotASession | PositionMalformed,
   "look"
->;
+> = notesImpl;
 /** Takes the handle, the context of the author's own session and a note, and returns its text as it stands, or
  *  refuses. It is for `slice/projects`, which copies a note into a project at its author's act; the copy is the
  *  project's, and what becomes of it is that package's. */
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
 // canon:11mkkm — The record says a private note was shared and withdrawn, and a note naming a person in no public role brings a warning
-export declare const noteToShare: (
+export const noteToShare: (
   understanding: Understanding,
   ctx: CallContext,
   note: unknown,
-) => Outcome<{ readonly text: string }, NoteUnknown>;
+) => Outcome<{ readonly text: string }, NoteUnknown> = noteToShareImpl;
 
 // ---- what a finding rests on has moved ----
 
@@ -958,34 +1058,34 @@ export type Reevaluation = {
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:d2jny2 — Re-evaluate findings when what they rest on changes
-export declare const reevaluationOf: Op<
+export const reevaluationOf: Op<
   { readonly question: string },
   Reevaluation & { readonly closed: readonly CauseClosed[] },
   ArgumentsMalformed | QuestionUnknown | QuestionDivided,
   "look"
->;
+> = reevaluationOfImpl;
 /** Takes a project whose drawings are asked for, or `null` for any, a position (or `null`) and a limit, and answers
  *  the findings with a cause that stands or something unread, the newest move first. A finding here is a question
  *  concluded on its own, one published, or one that a project the call may learn of has concluded on. A project it may
  *  not learn of is refused as one that names nothing, never answered as one where nothing moved. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
-export declare const reevaluations: Op<
+export const reevaluations: Op<
   { readonly project: string | null; readonly after: string | null; readonly limit: number },
   UnderstandingPage<Reevaluation>,
   ArgumentsMalformed | ProjectAbsent | PositionMalformed,
   "look"
->;
+> = reevaluationsImpl;
 /** Takes the id of anything a leg may rest on, a position (or `null`) and a limit, and answers the questions that
  *  rest on it, each with the causes that come from it alone: which findings its moves reach, and how. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
-export declare const reachedFrom: Op<
+export const reachedFrom: Op<
   { readonly target: string; readonly after: string | null; readonly limit: number },
   UnderstandingPage<Reevaluation>,
   ArgumentsMalformed | PositionMalformed,
   "look"
->;
+> = reachedFromImpl;
 
 /** A cause named does not stand on the question: it never did, it was closed, what it is about moved again since, or
  *  the call may not see it. The items name each. */
@@ -998,12 +1098,12 @@ export type CauseUnknown = "cause_unknown";
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-export declare const recordReevaluation: Op<
+export const recordReevaluation: Op<
   { readonly question: string; readonly causes: readonly string[]; readonly note: Wording },
   { readonly closed: readonly CauseId[] },
   ActRefused | QuestionUnknown | QuestionDivided | CauseUnknown | TextMalformed,
   "authored"
->;
+> = recordReevaluationImpl;
 
 // ---- aspirations ----
 
@@ -1048,7 +1148,7 @@ export type NotYourAspiration = "not_your_aspiration";
 /** An entry or a progression named is not held; the items name each. */
 export type AimUnknown = "aim_unknown";
 /** The most entries, and the most progressions, one aspiration names. */
-export declare const AIMS_MAX: 50;
+export const AIMS_MAX: 50 = AIMS_MAXImpl;
 /** More are named than `AIMS_MAX`. */
 export type AimsOver = "aims_over";
 
@@ -1065,7 +1165,7 @@ export type NotTheirsToDeclare = NotAnAdministrator | CapabilityMissing | Positi
 // canon:3b7er9 — Who may declare, revise or retire an aspiration, and a machine never
 // canon:h0msnz — An aspiration is scoped to the team, a project or a member
 // canon:vzyb13 — Aspirations set priority and never filter evidence
-export declare const declareAspiration: Op<
+export const declareAspiration: Op<
   {
     readonly scope:
       | { readonly of: "team" }
@@ -1079,12 +1179,12 @@ export declare const declareAspiration: Op<
   { readonly aspiration: Aspiration },
   ArgumentsMalformed | NotASession | NotTheirsToDeclare | AimUnknown | AimsOver | PersonUnacknowledged | TextMalformed,
   "authored"
->;
+> = declareAspirationImpl;
 /** Takes an aspiration, what it says and directs work at now, why, the persons they mean to name, and the act that
  *  wrote the words they read; and revises it, the earlier ones staying in the pursuit record. Rung: reversible. */
 // canon:3b7er9 — Who may declare, revise or retire an aspiration, and a machine never
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
-export declare const reviseAspiration: Op<
+export const reviseAspiration: Op<
   {
     readonly aspiration: string;
     readonly statement: Wording;
@@ -1106,18 +1206,18 @@ export declare const reviseAspiration: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = reviseAspirationImpl;
 /** Takes an aspiration and what pursuing it taught, and retires it for good. It and its pursuit record stay readable,
  *  and its goals stay as they are. Rung: terminal. */
 // canon:3dvba9 — Retiring an aspiration states what it taught; a dead end carries the member's note
 // canon:vtmew6 — An aspiration moves only from held to retired, a goal only from open to closed
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
-export declare const retireAspiration: Op<
+export const retireAspiration: Op<
   { readonly aspiration: string; readonly taught: Wording },
   { readonly aspiration: Aspiration },
   ArgumentsMalformed | NotASession | NotTheirsToDeclare | AspirationUnknown | AspirationRetired | TextMalformed,
   "authored"
->;
+> = retireAspirationImpl;
 
 /** A project's departure from an aspiration of the team's: which; why; by whom and when. It is a statement about the
  *  project's work, shown wherever its aspirations are. */
@@ -1138,12 +1238,12 @@ export type DepartureUnchanged = "departure_unchanged";
  *  reasoned. */
 // canon:3b7er9 — Who may declare, revise or retire an aspiration, and a machine never
 // canon:h0msnz — An aspiration is scoped to the team, a project or a member
-export declare const departFromAspiration: Op<
+export const departFromAspiration: Op<
   { readonly project: string; readonly aspiration: string; readonly departs: boolean; readonly reason: Wording },
   { readonly departs: boolean },
   ActRefused | PositionCode | AspirationUnknown | AspirationRetired | NotTheTeams | DepartureUnchanged | TextMalformed,
   "authored"
->;
+> = departFromAspirationImpl;
 
 /** Takes a project the call may learn of, or `null`, whether those retired are asked for too, a position (or `null`)
  *  and a limit, and answers what is in force: the team's, less what the project departs from; the project's own; and
@@ -1151,7 +1251,7 @@ export declare const departFromAspiration: Op<
  *  in the order declared, which says nothing of precedence: none overrides another. */
 // canon:h0msnz — An aspiration is scoped to the team, a project or a member
 // canon:9f1kdg — There is no arbiter and no precedence among aspirations
-export declare const aspirations: Op<
+export const aspirations: Op<
   {
     readonly project: string | null;
     readonly members: boolean;
@@ -1162,16 +1262,16 @@ export declare const aspirations: Op<
   UnderstandingPage<Aspiration> & { readonly departures: readonly Departure[] },
   ArgumentsMalformed | ProjectAbsent | PositionMalformed,
   "look"
->;
+> = aspirationsImpl;
 
 /** Takes an aspiration, held or retired, and answers it. What it said before is in its pursuit record. */
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
-export declare const readAspiration: Op<
+export const readAspiration: Op<
   { readonly aspiration: string },
   { readonly aspiration: Aspiration },
   ArgumentsMalformed | AspirationUnknown,
   "look"
->;
+> = readAspirationImpl;
 
 /** Two aspirations in force that meet: which; what they share, that is, the entries and the progressions both direct
  *  work at, and the projects, of those the call may see, in which they put different questions first; and each
@@ -1194,24 +1294,24 @@ export type Contact = {
 /** Takes an aspiration or `null` for any, a position (or `null`) and a limit, and answers the pairs that meet and
  *  that the call may see both of. */
 // canon:rjpqyc — Contact between aspirations is detected and shown; whether it is a contradiction is a member's judgment
-export declare const contacts: Op<
+export const contacts: Op<
   { readonly aspiration: string | null; readonly after: string | null; readonly limit: number },
   UnderstandingPage<Contact>,
   ArgumentsMalformed | AspirationUnknown | PositionMalformed,
   "look"
->;
+> = contactsImpl;
 /** The two do not meet, or not any more. */
 export type NoContact = "no_contact";
 /** Takes two aspirations that meet, whether they contradict, or `null` to take the member's own judgment back, and
  *  why, or `null`; and records it as theirs, beside any other member's. It changes neither. Rung: reversible. */
 // canon:rjpqyc — Contact between aspirations is detected and shown; whether it is a contradiction is a member's judgment
 // canon:yhmvfc — A contradiction between aspirations is a different construct, and its rule is never carried over to claims
-export declare const judgeContact: Op<
+export const judgeContact: Op<
   { readonly a: string; readonly b: string; readonly contradict: boolean | null; readonly why: Wording | null },
   { readonly contact: Contact },
   ActRefused | AspirationUnknown | NoContact | TextMalformed,
   "authored"
->;
+> = judgeContactImpl;
 
 // ---- goals ----
 
@@ -1255,7 +1355,7 @@ export type GoalClosed = "goal_closed";
  *  public role the member means to name; and declares it, for every member to see. Rung: reversible. */
 // canon:rzh4br — A member declares a goal
 // canon:jhz2m3 — Aspirations, goals and objectives are three different things, never conflated
-export declare const declareGoal: Op<
+export const declareGoal: Op<
   {
     readonly statement: Wording;
     readonly bounds: Wording;
@@ -1265,11 +1365,11 @@ export declare const declareGoal: Op<
   { readonly goal: Goal },
   ActRefused | AspirationUnknown | AspirationRetired | PersonUnacknowledged | TextMalformed,
   "authored"
->;
+> = declareGoalImpl;
 /** Takes a goal, what it is and what bounds it now, why, the persons they mean to name, and the act that wrote the
  *  statement they read; and revises it, the earlier words staying in the record (`wordsKept`). Any contributing
  *  member may. Rung: reversible. */
-export declare const reviseGoal: Op<
+export const reviseGoal: Op<
   {
     readonly goal: string;
     readonly statement: Wording;
@@ -1281,39 +1381,39 @@ export declare const reviseGoal: Op<
   { readonly goal: Goal },
   ActRefused | GoalUnknown | GoalClosed | Moved | PersonUnacknowledged | TextMalformed,
   "authored"
->;
+> = reviseGoalImpl;
 /** The project's objective already serves the goal, or, to take it off, does not. */
 export type LinkUnchanged = "link_unchanged";
 /** Takes an open goal, a project the member has joined, whether its objective serves the goal or no longer does, and
  *  why, or `null`; and records it as their claim, with the date. A project that is hidden is named on the goal only
  *  to those who may learn of it. Rung: reversible. */
 // canon:aq8yn5 — Breaking a goal into objectives is a member's claim, authored and dated
-export declare const linkObjective: Op<
+export const linkObjective: Op<
   { readonly goal: string; readonly project: string; readonly serves: boolean; readonly why: Wording | null },
   { readonly goal: Goal },
   ActRefused | PositionCode | GoalUnknown | GoalClosed | LinkUnchanged | TextMalformed,
   "authored"
->;
+> = linkObjectiveImpl;
 /** Takes a goal and why, and closes it for good. It stays readable, with its objectives. Any contributing member may.
  *  Rung: terminal. */
 // canon:vtmew6 — An aspiration moves only from held to retired, a goal only from open to closed
-export declare const closeGoal: Op<
+export const closeGoal: Op<
   { readonly goal: string; readonly reason: Wording },
   { readonly goal: Goal },
   ActRefused | GoalUnknown | GoalClosed | TextMalformed,
   "authored"
->;
+> = closeGoalImpl;
 /** Takes a goal, open or closed, and answers it. What it said before is in `wordsKept`. */
 // canon:2ymgp9 — Goal
-export declare const readGoal: Op<
+export const readGoal: Op<
   { readonly goal: string },
   { readonly goal: Goal },
   ArgumentsMalformed | GoalUnknown,
   "look"
->;
+> = readGoalImpl;
 /** Takes an aspiration they are pursued under or `null` for any, a state or `null` for either, a position (or `null`)
  *  and a limit, and answers the goals, newest first. */
-export declare const goals: Op<
+export const goals: Op<
   {
     readonly under: string | null;
     readonly state: GoalState | null;
@@ -1323,7 +1423,7 @@ export declare const goals: Op<
   UnderstandingPage<Goal>,
   ArgumentsMalformed | AspirationUnknown | PositionMalformed,
   "look"
->;
+> = goalsImpl;
 
 // ---- what pursuing an aspiration left ----
 
@@ -1333,12 +1433,12 @@ export declare const goals: Op<
  *  Rung: reversible. */
 // canon:3dvba9 — Retiring an aspiration states what it taught; a dead end carries the member's note
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
-export declare const recordDeadEnd: Op<
+export const recordDeadEnd: Op<
   { readonly aspiration: string; readonly project: string | null; readonly note: Wording },
   { readonly entry: PursuitEntry },
   ActRefused | PositionCode | AspirationUnknown | NotYourAspiration | TextMalformed,
   "authored"
->;
+> = recordDeadEndImpl;
 /** One thing an aspiration's pursuit left: what; when; by whom, `null` for the system; in which project, `null` for
  *  one done outside any and never for one that is withheld; and the words or the thing it is about. The first kinds
  *  are this package's; the rest are told by the packages that keep them (`registerPursuitSource`). */
@@ -1367,12 +1467,12 @@ export type PursuitEntry = {
 // canon:m3nb22 — A count is a disclosure
 // canon:7wj7d7 — An aspiration keeps a pursuit record, dead ends included, that survives its retirement
 // canon:z0917b — Pursuit record
-export declare const pursuit: Op<
+export const pursuit: Op<
   { readonly aspiration: string; readonly after: string | null; readonly limit: number },
   UnderstandingPage<PursuitEntry> & { readonly unread: readonly string[] },
   ArgumentsMalformed | AspirationUnknown | PositionMalformed,
   "look"
->;
+> = pursuitImpl;
 /** Answers what a package keeps of the pursuit of an aspiration: requests made or measurements taken, by projects
  *  whose objectives serve its goals, under the call's own sight, newest first; or `null` where it cannot be read. */
 // canon:z0917b — Pursuit record
@@ -1390,11 +1490,11 @@ export type SourceTaken = "source_taken";
 /** Takes the handle, a name and a source, and registers it: `slice/action` for the requests, `slice/projects` for the
  *  measurements. Until one is, its entries are absent, and `pursuit` names it nowhere. */
 // canon:z0917b — Pursuit record
-export declare const registerPursuitSource: (
+export const registerPursuitSource: (
   understanding: Understanding,
   name: string,
   source: PursuitSource,
-) => Outcome<true, SourceTaken>;
+) => Outcome<true, SourceTaken> = registerPursuitSourceImpl;
 
 // ---- what the system noticed and nobody asked for ----
 
@@ -1476,7 +1576,7 @@ export type NoticedState = "open" | NoticedDecision["did"];
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 // canon:153tbg — A closed gate never stops a consumer from running; it only keeps the results from being shown
-export declare const noticedFindings: Op<
+export const noticedFindings: Op<
   {
     readonly project: string | null;
     readonly states: readonly NoticedState[] | null;
@@ -1486,7 +1586,7 @@ export declare const noticedFindings: Op<
   UnderstandingPage<NoticedFinding> & { readonly unread: readonly NoticedSource[] },
   ArgumentsMalformed | PositionCode | PositionMalformed,
   "look"
->;
+> = noticedFindingsImpl;
 
 /** The source could not be read, so that whether anything noticed has the key is not known. */
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
@@ -1496,7 +1596,7 @@ export type NoticedUnread = "noticed_unread";
  *  `null`) and a limit; and answers the finding, and all its instances, a page at a time, the newest first. */
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:a3vyxk — A finding nobody asked for is first-class, and arrives as a proposal with its grade and basis
-export declare const readNoticed: Op<
+export const readNoticed: Op<
   {
     readonly finding: string;
     readonly project: string | null;
@@ -1506,7 +1606,7 @@ export declare const readNoticed: Op<
   { readonly finding: NoticedFinding; readonly instances: UnderstandingPage<NoticedInstance> },
   ArgumentsMalformed | PositionCode | NoticedUnknown | NoticedUnread | PositionMalformed,
   "look"
->;
+> = readNoticedImpl;
 /** One decision on something noticed, as it is kept: the finding's key, source, check and version, and the project
  *  it was noticed for, or `null`; what it said when it was decided on, `null` once a document it rested on was
  *  removed, and while its check may not be shown at its measured false-alarm rate; whether it is noticed now, is no
@@ -1528,7 +1628,7 @@ export type NoticedDecided = Pick<NoticedFinding, "finding" | "source" | "check"
  *  or replaced by a new version. A key nothing was decided on answers none. */
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-export declare const noticedDecisions: Op<
+export const noticedDecisions: Op<
   {
     readonly project: string | null;
     readonly finding: string | null;
@@ -1538,7 +1638,7 @@ export declare const noticedDecisions: Op<
   UnderstandingPage<NoticedDecided>,
   ArgumentsMalformed | PositionCode | PositionMalformed,
   "look"
->;
+> = noticedDecisionsImpl;
 
 /** The finding is adopted, which is into a project's objective, and no project is named. */
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
@@ -1556,7 +1656,7 @@ export type ReasonMissing = "reason_missing";
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
-export declare const decideNoticed: Op<
+export const decideNoticed: Op<
   {
     readonly finding: string;
     readonly project: string | null;
@@ -1566,7 +1666,7 @@ export declare const decideNoticed: Op<
   { readonly decision: NoticedDecision },
   ActRefused | PositionCode | NoticedUnknown | ProjectMissing | ForAnotherProject | ReasonMissing | TextMalformed,
   "authored"
->;
+> = decideNoticedImpl;
 /** Takes a noticed finding, the question's words, what it is about, the project deciding, or `null` outside any, and
  *  the persons in no public role they mean to name; and opens the question, asked in that project, as
  *  `slice/inquiry`'s `openQuestion` does, with no leg. The finding is then decided as `asked`, by that project or
@@ -1582,7 +1682,7 @@ export declare const decideNoticed: Op<
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:cfwc8v — One project's deferral or dismissal of a question never affects another project
-export declare const askOfNoticed: Op<
+export const askOfNoticed: Op<
   {
     readonly finding: string;
     readonly words: Wording;
@@ -1599,7 +1699,7 @@ export declare const askOfNoticed: Op<
   | PersonUnacknowledged
   | TextMalformed,
   "authored"
->;
+> = askOfNoticedImpl;
 /** The assistant calls outside any run. */
 export type OutsideARun = "outside_a_run";
 /** Takes a finding noticed for the project the run is over, or for none, a question in the assistant's words and
@@ -1610,12 +1710,12 @@ export type OutsideARun = "outside_a_run";
 // canon:w4t96y — Machine-surfaced questions are aggregated, not multiplied
 // canon:0m0wv0 — A machine-surfaced question looks like one wherever it is shown
 // canon:3b8zze — A question the assistant surfaced in a run over a hidden project is seen only there until a member's act opens it to the team
-export declare const surfaceNoticed: Op<
+export const surfaceNoticed: Op<
   { readonly finding: string; readonly words: string; readonly about: readonly SubjectAsked[] },
   { readonly question: QuestionId; readonly already: boolean },
   ArgumentsMalformed | OutsideARun | NoticedUnknown | SubjectUnknown | TextMalformed,
   "propose"
->;
+> = surfaceNoticedImpl;
 
 /** What a package above offers as noticed, each answer under the call's own sight, and `null` where it cannot be read:
  *  what its checks found for a project, or for none, that the call may see all of, each check once, or one check at one
@@ -1644,11 +1744,11 @@ export type NoticedReader = {
 /** Takes the handle, a name and a reader, and registers a further source of what was noticed, for a package above
  *  this one. */
 // canon:a3vyxk — A finding nobody asked for is first-class, and arrives as a proposal with its grade and basis
-export declare const registerNoticedSource: (
+export const registerNoticedSource: (
   understanding: Understanding,
   name: string,
   reader: NoticedReader,
-) => Outcome<true, SourceTaken>;
+) => Outcome<true, SourceTaken> = registerNoticedSourceImpl;
 
 // ---- what members are told ----
 
@@ -1657,7 +1757,7 @@ export declare const registerNoticedSource: (
 export type FindingMovedCode = CauseCode | "nobody_looked";
 /** After how many days a cause nobody closed says that nobody has looked. */
 // canon:92rbqw — A flag older than the policy age is a surfaced finding
-export declare const UNJUDGED_DAYS: 30;
+export const UNJUDGED_DAYS: 30 = UNJUDGED_DAYSImpl;
 /** What an item about something noticed says: from what kind of source it comes; and how it was derived. */
 export type NoticedCode =
   | "money_detector"
@@ -1711,12 +1811,12 @@ export type HypothesisOfferedCode = HypothesisKind | "worked_out_from";
 // canon:csg1xb — Noticed item, To-do and Status item
 // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-export declare const UNDERSTANDING_ITEMS: readonly [
+export const UNDERSTANDING_ITEMS: readonly [
   findingMoved: ItemKind<FindingMovedCode>,
   publishedMoved: ItemKind<FindingMovedCode>,
   noticed: ItemKind<NoticedCode>,
   hypothesisOffered: ItemKind<HypothesisOfferedCode>,
-];
+] = UNDERSTANDING_ITEMSImpl;
 
 // ---- every text kept, and removing what may not be held ----
 
@@ -1751,12 +1851,12 @@ export type ThingUnknown = "thing_unknown";
  *  `noticedDecisions`, and those of a proposal in `readHypothesisProposal`. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-export declare const wordsKept: Op<
+export const wordsKept: Op<
   { readonly of: string; readonly after: string | null; readonly limit: number },
   UnderstandingPage<WordsKept>,
   ArgumentsMalformed | ThingUnknown | PositionMalformed,
   "look"
->;
+> = wordsKeptImpl;
 
 /** An act or a proposal named wrote no words that are still held, or the call may not see them; the items name each. */
 export type NothingThere = "nothing_there";
@@ -1774,7 +1874,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungeWords: Op<
+export const expungeWords: Op<
   {
     readonly acts: readonly string[];
     readonly proposals: readonly string[];
@@ -1784,7 +1884,7 @@ export declare const expungeWords: Op<
   { readonly expunged: true },
   ActRefused | NothingThere | GroundIncomplete | DemandKindUnlisted | HoldInPlace | HoldUnknown | TextMalformed,
   "authored"
->;
+> = expungeWordsImpl;
 
 // ---- for the packages below ----
 
@@ -1796,7 +1896,14 @@ export declare const expungeWords: Op<
 // canon:7rr71v — A hypothesis is never a leg, and a chain through one is a lead
 // canon:zz9akh — No hypothesis appears in a money fact, or in a check or detector
 // canon:ygbqxy — No input and no threshold of a calculation may name a hypothesis
-export declare const isHypothesis: (id: Id<string>) => boolean;
+export const isHypothesis: (id: Id<string>) => boolean = isHypothesisImpl;
+
+/** Takes the handle, and returns the reader `intake/capture` asks what rests on documents about to be limited to some
+ *  projects (`registerRestingReader`): the hypotheses held that name one, or a passage of one, and that somebody outside
+ *  every one of those projects may see. A fact read from a document, or a question that cites it, is told of by its own
+ *  owner. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const restingReader: (understanding: Understanding) => RestingReader = restingReaderImpl;
 
 /** Answers whether work on a question, a document or anything else serves an open gap of a project's objective: of the
  *  project named, or, for `null`, of any. An act or a follow named by its own id is over nothing it can judge, and
@@ -1807,10 +1914,10 @@ export type OpenGapsRegistered = "open_gaps_registered";
 /** Takes the handle and the reader the package that keeps objectives offers (`slice/projects`), and registers it;
  *  there is one. Until it is, no work serves a gap. */
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
-export declare const registerOpenGaps: (
+export const registerOpenGaps: (
   understanding: Understanding,
   reader: OpenGapReader,
-) => Outcome<true, OpenGapsRegistered>;
+) => Outcome<true, OpenGapsRegistered> = registerOpenGapsImpl;
 /** Takes the handle, what work is over and the project it is for, or `null` where the asker names none, and returns
  *  what it serves now: an open gap first; else an aspiration in force, where the work is over an entry it names, a
  *  question about one, or a document placed in a progression it names; else neither. With a project, the gaps are
@@ -1826,55 +1933,53 @@ export declare const registerOpenGaps: (
 // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
 // canon:vzyb13 — Aspirations set priority and never filter evidence
 // canon:9f1kdg — There is no arbiter and no precedence among aspirations
-export declare const workServes: (understanding: Understanding, over: Id<string>, project: Id<string> | null) => Serves;
+export const workServes: (understanding: Understanding, over: Id<string>, project: Id<string> | null) => Serves =
+  workServesImpl;
 /** Takes the handle, the call's context and ids, and returns those over which work serves the caller's own
  *  aspirations, for whoever orders that member's own list. It moves things up and leaves nothing out. */
 // canon:vzyb13 — Aspirations set priority and never filter evidence
 // canon:h0msnz — An aspiration is scoped to the team, a project or a member
-export declare const servesMine: (
+export const servesMine: (
   understanding: Understanding,
   ctx: CallContext,
   over: readonly Id<string>[],
-) => ReadonlySet<Id<string>>;
+) => ReadonlySet<Id<string>> = servesMineImpl;
 
 // ---- for the packages above ----
 
 /** Takes the handle, the call's context and an id from outside, and returns the hypothesis, or refuses. */
-export declare const hypothesisOf: (
+export const hypothesisOf: (
   understanding: Understanding,
   ctx: CallContext,
   id: unknown,
-) => Outcome<Hypothesis, HypothesisUnknown>;
+) => Outcome<Hypothesis, HypothesisUnknown> = hypothesisOfImpl;
 /** Takes the handle, the call's context and an id from outside, and returns the goal, or refuses. */
-export declare const goalOf: (
-  understanding: Understanding,
-  ctx: CallContext,
-  id: unknown,
-) => Outcome<Goal, GoalUnknown>;
+export const goalOf: (understanding: Understanding, ctx: CallContext, id: unknown) => Outcome<Goal, GoalUnknown> =
+  goalOfImpl;
 /** Takes the handle, the call's context, a question and one of its versions, or `null` for its live basis, and
  *  returns what of that alone is to be looked at again, as `reevaluationOf` answers it. It is for `slice/projects`,
  *  whose stance is on one version, and for whoever prepares a case or acts on a finding. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 // canon:rmtb4v — Silence is earned, and only a member re-points a reference
-export declare const causesOn: (
+export const causesOn: (
   understanding: Understanding,
   ctx: CallContext,
   question: Id<string>,
   version: string | null,
-) => Promise<Outcome<Reevaluation, QuestionUnknown | QuestionDivided>>;
+) => Promise<Outcome<Reevaluation, QuestionUnknown | QuestionDivided>> = causesOnImpl;
 /** Takes the handle, the call's context, a project from outside, a position (or `null`) and a limit, and returns
  *  what was adopted into its objective and stands adopted, each as `noticedDecisions` answers it, so that one whose
  *  source is silent or cannot be read is here and says so; or refuses, for a caller who has not joined it as that op
  *  does. It is for `slice/projects` to show beside its gaps. */
 // canon:t2phg0 — From aspiration to finding
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
-export declare const adoptedInto: (
+export const adoptedInto: (
   understanding: Understanding,
   ctx: CallContext,
   project: unknown,
   after: string | null,
   limit: number,
-) => Promise<Outcome<UnderstandingPage<NoticedDecided>, PositionCode | PositionMalformed>>;
+) => Promise<Outcome<UnderstandingPage<NoticedDecided>, PositionCode | PositionMalformed>> = adoptedIntoImpl;
 
 /** A position in the feed of what was done here. Positions only increase. */
 export type UnderstandingPosition = Branded<number, "UnderstandingPosition">;
@@ -1905,16 +2010,17 @@ export type UnderstandingChanged = {
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
-export declare const understandingChangedAfter: (
+export const understandingChangedAfter: (
   understanding: Understanding,
   after: UnderstandingPosition | null,
   limit: number,
-) => { readonly changes: readonly UnderstandingChanged[]; readonly next: UnderstandingPosition | null };
+) => { readonly changes: readonly UnderstandingChanged[]; readonly next: UnderstandingPosition | null } =
+  understandingChangedAfterImpl;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the expungings here
  *  that went on while a litigation hold stood, or could not be asked, in order, for the package that keeps the holds,
  *  which tells the hold's placer and the administrators. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const understandingExpungedUnderHold: (
+export const understandingExpungedUnderHold: (
   understanding: Understanding,
   after: UnderstandingPosition | null,
   limit: number,
@@ -1927,4 +2033,4 @@ export declare const understandingExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: UnderstandingPosition | null;
-};
+} = understandingExpungedUnderHoldImpl;

@@ -148,6 +148,7 @@ import {
 } from "./src/handle.ts";
 import { registerTimeItems as registerTimeItemsImpl, TIME_ITEMS as TIME_ITEMSImpl } from "./src/items.ts";
 import { LATE_STAGE as LATE_STAGEImpl } from "./src/lateness.ts";
+import { progressionsHolding as progressionsHoldingImpl } from "./src/progressions.ts";
 import { timeRebuild as timeRebuildImpl } from "./src/put-back.ts";
 import { TIME_READINGS as TIME_READINGSImpl } from "./src/readings.ts";
 import { eventsOutside as eventsOutsideImpl, eventsResting as eventsRestingImpl } from "./src/resting.ts";
@@ -1492,6 +1493,12 @@ export const instancesFor: Op<
 
 /** The kind of measure `lateStage` computes, as the package that keeps members' declared leanings registers it. */
 export const LATE_STAGE: "late_stage" = LATE_STAGEImpl;
+
+/** Takes the handle and an event's or a document's id, and returns the progressions in a stage of which a member placed
+ *  it, each once. Internal: it applies no sight, and serves to order work by what it is over; whoever holds the answer
+ *  tells it to nobody. */
+// canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+export const progressionsHolding: (time: Time, item: Id<string>) => readonly ProgressionKey[] = progressionsHoldingImpl;
 
 /** What a measure of lateness is asked over: a progression, by its key, and the one entity whose instance is read, or
  *  `null` for every instance; the first local day counted from, or `null` for all that is held; and two things and no
