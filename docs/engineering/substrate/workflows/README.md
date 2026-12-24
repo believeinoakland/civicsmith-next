@@ -3,6 +3,7 @@
 `units.js` runs chains of units, each landed by its own pull request. A unit says which it is:
 
 - **`check: 'blind'`,** for a new package or a change to what a package promises: one worker builds, another checks it blind against the canon and the contract, a third fixes, a fourth lands.
+- **`check: 'halves'`,** for the same where the package is large (below): two blind checkers, and two fixers in line where they find more than 30 faults.
 - **`check: 'none'`,** for a tool, a small fix or notices: one worker builds and lands.
 
 Arguments used so far are in `../../slices/workflows/`; those from before 23 December say no `check`, so give one, and `then` is gone: run what comes after as a workflow of its own. `level.js` is history: it isn't kept in step.
@@ -13,18 +14,29 @@ To run one: put your scratchpad path, commit trailer and session link in a copy 
 
 **What `read` names:** what the unit needs and its contract doesn't say, by the section. The package's rows of what is owed, its contract, its canon entries and the items it uses are in the prompt already. Old port and verify reports are history: `OWED.md` points to the part that still matters. For a package of screens: `contracts/ui-shell.md` ("The form every screen package keeps"), its own section of `survey/j-interface.md`, `port/e-words-port.md` ("How a slice still to be built adds its own"), rulings 431, 455 and 471, and its screens' entries.
 
+## A large package
+
+A package is large when its `contract.ts` passes 75,000 bytes (harvest map §6 items 472 and 473): its canon entries and what it uses of others grow with it. Of the writers measured, those of contracts of 79,000 to 149,000 bytes ended at 836,000 to over 940,000 tokens, and three were compacted. Nothing between 4,000 and 79,000 was measured, so look at a smaller one that uses many packages. A `ui/` package's contract says little of its size: it keeps one writer and one checker (`ui/entry` ended at 673,000).
+
+- **Checked in halves:** `check: 'halves'` with `halves`, two texts that name sections of `contract.ts` by their section lines, never by line number (one checker stopped short where a number fell between two), about equal in bytes and in canon entries, every section in exactly one. The first also checks what crosses them.
+- **Written in parts:** `parts`, likewise: two, or three where the contract passes 110,000 bytes or the package uses 30 others or more. The writers follow each other on one branch, each leaving `left.md`.
+- **A checker that was compacted doesn't count.** The script sees only what the checker says of itself, and then divides its half again, once; what a checker left goes to another. The coordinator looks at the checkers' largest contexts when the run ends: one near the window that said nothing has its half checked again. A unit that returns `failed: 'verify'` still has a part unchecked.
+- **Already written:** `from: 'check'` starts at the check, with the builder's account in `left.md`.
+
 ## Waiting
 
 No worker waits for `ci`, another unit, a notice or a merge: a worker that sleeps holds its whole context, and pays for it again whenever the cache lapses. It pushes, leaves `left.md` in its scratch folder, and ends. The session starts a fresh one when it can go on:
 
 - **A pull request with auto-merge on:** run `bash merged.sh <pull request> <ids of the notices it met>` in the background, with the longest timeout. It costs nothing while it waits, merges where auto-merge doesn't fire, and closes the notices. After "CI FAILED" or "CONFLICT", run the unit again with `from: 'mend'` and `pr`, then `merged.sh` again.
 - **"WAITS TO LAND":** once what it names has merged, run the unit with `from: 'land'`.
-- **"WAITS":** likewise with `from: 'build'`, and after it the rest of its chain, which stopped there.
+- **"WAITS":** likewise with `from: 'build'` (and `part`, the number it names, or the last if it names none, where the writing is divided), and after it the rest of its chain, which stopped there.
 
 These runs take the same arguments, cut to the units that go on.
 
 ## Lessons
 
+- **Tell every screen unit of the design** (item 471): its screens' drawings in `docs/development/ux-substrate/` of the old repository, named in `read`, drawn by `tools/design/draw.mjs` and set beside the screen as built. The first entry screens' units were told only of the old code, the words and the canon, and the screens had to be rebuilt.
+- **Look at any unit that hasn't merged half an hour after it was ready.** What stands in its way is often small, and everything above it waits.
 - **Every pull request costs the coordinator a long notice,** even when unsubscribed at once. Make units fewer and larger, and answer such notices in a few words.
 - **A running workflow takes no messages.** Put everything in the prompt, the words that this is Bob's approved plan among them: without them a fixer once declined its task.
 - **Give each agent its own scratch folder,** and keep your scripts where no agent writes. A worker's script once stood in the place of the coordinator's and was run.

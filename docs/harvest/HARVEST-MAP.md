@@ -1341,6 +1341,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **470** [Large `ci` runs over four machines, no reruns for a contract's comments, shorter reading, no waiting workers](rulings/470.md). 24 December, Bob
 - **471** [Every screen is built to the approved design's drawing of it](rulings/471.md). 24 December, Bob
 - **472** [What a worker wrote is kept though its context was compacted, and is checked in halves](rulings/472.md). 24 December, Bob
+- **473** [Large packages are checked in halves, compacted or not](rulings/473.md). 24 December, Bob
 - **474** [How the program holds the limits of rules 11 and 12](rulings/474.md). 24 December, a session, under Bob's delegation
 - **475** [How a member's signing key is kept and used in their browser](rulings/475.md). 24 December, a session, under Bob's delegation
 - **476** [How a device's or a security key's signature is taken and checked](rulings/476.md). 24 December, a session, under Bob's delegation
