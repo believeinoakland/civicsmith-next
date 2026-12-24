@@ -1,7 +1,7 @@
 // The workflow of `ci`: the step that decides which suites it looks at, run as the runner runs it, and what may fail it.
 
 import assert from "node:assert/strict";
-import { execFileSync } from "node:child_process";
+import { execFileSync, spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
@@ -48,8 +48,24 @@ test("the packages are looked at when a package changes, or a file that one decl
 
 test("a file of the output that can't be sent doesn't fail the check", () => {
   const steps = WORKFLOW.split(/^ {6}- /m).filter((each) => each.startsWith("uses: actions/upload-artifact@"));
-  assert.equal(steps.length, 1);
-  assert.match(steps[0] ?? "", /^ {8}continue-on-error: true$/m);
+  assert.equal(steps.length, 2);
+  for (const each of steps) assert.match(each, /^ {8}continue-on-error: true$/m);
+});
+
+test("the required check runs whatever became of the other jobs, and is green only where all the work was done and passed", () => {
+  const job = WORKFLOW.split(/^ {2}(?=\w+:$)/m).find((each) => each.startsWith("ci:\n")) ?? "";
+  assert.match(job, /^ {4}name: ci\n {4}needs: \[work, share\]\n {4}if: always\(\)$/m);
+  const script = (job.match(/ {8}run: \|\n(.*)/s)?.[1] ?? "").replace(/^ {10}/gm, "");
+  const results = ["success", "failure", "cancelled", "skipped"];
+  const green = results.flatMap((WORK) =>
+    ["true", "false", ""].flatMap((SPLIT) =>
+      results.flatMap((SHARES) => {
+        const env = { PATH: process.env.PATH, WORK, SPLIT, SHARES };
+        return spawnSync("bash", ["-e", "-c", script], { env }).status === 0 ? [`${WORK} ${SPLIT} ${SHARES}`] : [];
+      }),
+    ),
+  );
+  assert.deepEqual(green, ["success true success", "success false skipped"]);
 });
 
 // canon:z0v3vz — Each package is tested alone; one end-to-end package proves only the wiring

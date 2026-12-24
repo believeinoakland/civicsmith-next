@@ -2,14 +2,12 @@
 
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { cpSync, existsSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
 import { carryOver, commitsBefore } from "../src/carry.ts";
-import { checkout, storeIn, TURBO, write } from "./support.ts";
+import { checkout, ownCode, storeIn, TURBO, write } from "./support.ts";
 
-const SOURCE = fileURLToPath(new URL("../src", import.meta.url));
 const INPUTS = ["$TURBO_DEFAULT$", "!CLAUDE.md", "!README.md", "!biome.json"];
 const OLD = {
   globalEnv: ["CHECK_TOOLCHAIN"],
@@ -29,21 +27,29 @@ test("a pass is carried where the package and the items it uses are the same, an
     git("-c", "user.name=t", "-c", "user.email=t@example.org", "commit", "-qm", "y");
     return git("rev-parse", "HEAD");
   };
-  cpSync(SOURCE, join(root, "tools/build-cache/src"), { recursive: true });
-  // Whatever it counted, the old form said it by these two.
-  const said = "export const beneathOf = () => new Map();\nexport const writeBeneath = () => () => true;\n";
+  ownCode(root);
+  // Whatever it counted, the old form said it by these two, and read contracts by the canon tool's code.
+  const said =
+    'await import(new URL("../../canon/cli/contracts.mjs", import.meta.url).href);\nexport const beneathOf = () => new Map();\nexport const writeBeneath = () => () => true;\n';
   write(root, "tools/build-cache/src/beneath.ts", said);
-  write(root, "tools/build-cache/src/values.ts", "");
+  rmSync(join(root, "tools/build-cache/src/uncommented.ts"));
   write(root, "turbo.json", JSON.stringify(OLD));
   write(root, ".node-version", process.version.slice(1));
   const old = commit();
-  rmSync(join(root, "tools/build-cache/src/values.ts"));
+  write(root, "tools/build-cache/src/uncommented.ts", "");
   write(root, "packages/x/low/src/a.ts", "export const a = 1;");
   write(root, "packages/x/top/test/top.test.ts", "// other\n");
   assert.deepEqual(commitsBefore(root, old), [old]);
   const now = commit();
   assert.deepEqual(commitsBefore(root, old), [old]);
   assert.deepEqual(commitsBefore(root, now), []);
+  // Main has the present form, and the branch's last commit was made before it did.
+  git("checkout", "-q", "-b", "branch", old);
+  write(root, "docs/a.md", "a");
+  const tip = commit();
+  git("-c", "user.name=t", "-c", "user.email=t@example.org", "merge", "-q", "--no-edit", now);
+  assert.deepEqual(commitsBefore(root, now), [tip]);
+  git("checkout", "-q", "--detach", now);
 
   const planned = ["low", "mid", "top"].map((name, at) => ({
     package: `@civicsmith/${name}`,

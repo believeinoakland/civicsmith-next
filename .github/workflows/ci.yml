@@ -1,6 +1,8 @@
-# The one required check (harvest map §6 items 192-193). It always runs and always reports, so a pull
-# request that changes only documents passes in seconds. A suite runs only when its inputs changed
+# The one required check is the last job, `ci` (harvest map §6 items 192-193). It always runs and always reports, so a
+# pull request that changes only documents passes in seconds. A suite runs only when its inputs changed
 # (items 128 and 447): Turborepo decides that for the packages, with the cache of passes in tools/build-cache.
+# The job `work` does everything, unless the packages have much to run: then it shares that out over up to four machines,
+# the jobs `share` (item 470).
 name: ci
 on:
   pull_request:
@@ -16,9 +18,12 @@ concurrency:
   group: ci-${{ github.event.pull_request.number || github.sha }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 jobs:
-  ci:
-    name: ci
+  work:
+    name: work
     runs-on: ubuntu-latest
+    outputs:
+      split: ${{ steps.packages.outcome == 'skipped' && 'false' || steps.packages.outputs.split }}
+      shares: ${{ steps.packages.outputs.shares }}
     steps:
       - uses: actions/checkout@v4
         with:
@@ -92,7 +97,9 @@ jobs:
       # run of every test on all the code as it stands are never made here: they are asked for (pnpm walk, pnpm test:all).
       # Nothing runs after a merge, and a branch needn't be up to date to merge, so two pull requests that each passed
       # may meet on main untested together: what breaks there shows in the next pull request that touches it, or in those.
+      # Where much is left to run, it runs nothing here and says what each share is.
       - name: The packages
+        id: packages
         if: github.event_name == 'pull_request' && steps.changed.outputs.packages == 'true'
         run: |
           pnpm install --frozen-lockfile
@@ -140,3 +147,55 @@ jobs:
           if [ -n "$BASE" ] && git cat-file -e "$BASE^{commit}" 2>/dev/null; then
             canon merged --base "$BASE" --head HEAD
           fi
+  # One share of the tests and type checks, each of which is in one share alone. A failure stops no other share, and
+  # what has passed by then is in the cache.
+  share:
+    name: share ${{ matrix.share }}
+    needs: work
+    if: needs.work.outputs.split == 'true'
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix: ${{ fromJSON(needs.work.outputs.shares) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .node-version
+      - name: The packages
+        env:
+          TASKS: ${{ matrix.tasks }}
+        run: |
+          pnpm install --frozen-lockfile
+          read -ra tasks <<< "$TASKS"
+          node --no-warnings tools/build-cache/src/cli.ts these "${tasks[@]}"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        continue-on-error: true
+        with:
+          name: output-${{ matrix.share }}
+          path: .turbo/check-*.log
+          include-hidden-files: true
+          if-no-files-found: ignore
+          retention-days: 7
+  # Green only where all the work was done and passed. It runs whatever became of the others, since GitHub takes a
+  # required check that was skipped for one that passed.
+  ci:
+    name: ci
+    needs: [work, share]
+    if: always()
+    runs-on: ubuntu-latest
+    permissions: {}
+    steps:
+      - name: All of it passed
+        env:
+          WORK: ${{ needs.work.result }}
+          SPLIT: ${{ needs.work.outputs.split }}
+          SHARES: ${{ needs.share.result }}
+        run: |
+          echo "The work: $WORK. Shared out: $SPLIT. The shares: $SHARES."
+          case "$WORK $SPLIT $SHARES" in
+            "success false skipped" | "success true success") ;;
+            *) exit 1 ;;
+          esac
