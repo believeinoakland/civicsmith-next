@@ -476,8 +476,8 @@ export const WHAT_IS_READ: {
 //                 one of before its state was lost too
 //   reading       its reader refuses it whole              not_read, and pieces landed are removed
 //   read          a member asks for it again               read, with `again` beside it
-//   read          the saved state of a reading again no    read, `again` begun from its start; the reading held stands
-//                 longer reads
+//   read          the saved state of a reading again no    read, `again` begun from its start, but for a model that was
+//                 longer reads                             asked (`transcribePages`); the reading held stands
 //   read          the reading again ends, or fails         read, `again` gone; one that failed changes nothing else
 //   not_read      a member asks for it again               waiting, with `again` beside it
 //   not_read      (then as `waiting`; refused once more)   not_read, `again` gone
@@ -1589,7 +1589,8 @@ export const cellsIn: Op<
  *  that stand beside its text, each by its place as `picturesOf` gives it, or every one of them that none has read and
  *  asking may read (`unread`), by the OCR worker, one call each; what an engine read of one before is replaced once
  *  words are read there again, and stands otherwise.
- *  `whole`: all of it, by today's readers, keeping what an engine or a model read of its pictures. */
+ *  `whole`: all of it, by today's readers, keeping what an engine or a model read of its pictures; a page of whose words
+ *  only some have landed (`reader-ended`) is asked of the OCR worker anew, and keeps them where that gives none. */
 // canon:r1hpby — Pages the OCR worker did not reach are read on a later request, which asks only for those
 // canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
@@ -1793,7 +1794,7 @@ export const registerTranscriber: (
 /** No transcriber is registered: this copy has no assistant. */
 export type NoTranscriber = "no_transcriber";
 /** A page asked for has text already, its own or an engine's or a model's; the OCR worker reads first where there is
- *  one. */
+ *  one. One of whose words only some have landed (`reader-ended`) is not refused so. */
 // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
 export type PageHasText = "page_has_text";
 /** The project is not one the caller has joined: one that does not exist and one they may not see answer alike. */
@@ -1831,8 +1832,9 @@ export const transcriptionCost: Op<
  *  back. The text is searched and cited as any page's, labeled as a model's, with a cap that is undetermined until that
  *  model's accuracy is measured. A page the model gave nothing for stays unread, and so does one that another model,
  *  or another version, answered for than the pages sent just before it, whose text is then not kept. A transcription
- *  cut off when its pictures may already have gone to the model, and before the answer was kept, is not asked again
- *  by itself, since it may have been paid for. The request then ends: pages whose text was kept stand, and each
+ *  cut off when its pictures may already have gone to the model, and before the answer was kept, or whose answer went
+ *  with a saved state that no longer reads before all of it landed, is not asked again by itself, since it may have
+ *  been paid for. The request then ends: pages whose text was kept stand, and each
  *  other stays unread for the reason it had (`unreadOf`). `again` is `null`, `readingsOf` tells the attempt with who
  *  asked and `reader-ended`, and the member who asked is told that it stopped short. A member may ask again, for a
  *  cost shown anew. No answer here names the project; the reason is told to whoever sees the document. Admitted to a

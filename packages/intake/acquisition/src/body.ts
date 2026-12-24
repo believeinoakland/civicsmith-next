@@ -80,10 +80,9 @@ const pageIn = (state: State, row: Row): PageRow => ({
   digestChecked: orNull(row.digest_checked, flagIn),
 });
 /** What text a page has: its own, a machine's, or none. One that shows only its page number beside a picture nobody read
- *  has none, and one whose picture was read has a machine's, though only some of its words landed. Whether a page is a picture to be read, `found/reading`
- *  judges as a reading begins. */
+ *  has none, nor has one of whose words only some landed, so that a reader may be asked for them; one whose picture was
+ *  read has a machine's. Whether a page is a picture to be read, `found/reading` judges as a reading begins. */
 export function pageHas({ record }: PageRow): "own" | "machine" | "none" {
-  if (isHalfTranscribed(record)) return "machine";
   if (record.unread !== null || record.glyphs === 0) return "none";
   return readByMachine(record.producers) ? "machine" : "own";
 }
@@ -184,12 +183,21 @@ export const missingRows = (
       sql`SELECT * FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND (pictures = 1 OR others = 1) AND (page IS NULL OR page = ${of === "all" ? null : of.page} OR ${asFlag(of === "all")}) ORDER BY seq, n`,
     )
     .map(unreadIn);
+/** Whether links alone may be missing from what a body's document is said to hold beside its text. */
+export const lacksLinks = (state: State, { document, body }: BodyOf): boolean =>
+  state
+    .rows(
+      sql`SELECT item FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND json_extract(item, '$.of') = 'part'`,
+    )
+    .some((row) => missesOf(JSON.parse(String(row.item)) as PartItem) === "links");
 /** Whether a part of a body's document is said to be unread for a reason. */
 export const isUnreadFor = (state: State, { document, body }: BodyOf, code: Unread["code"]): boolean =>
   state.row(
     sql`SELECT 1 FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND json_extract(item, '$.code') = ${code} LIMIT 1`,
   ) !== null;
-/** Whether a page that is unread for a reason was opened all the same, so that its links and pictures were looked for. */
+/** Whether a page that is unread for a reason was opened all the same, so that its links and pictures were looked for.
+ *  One whose reader was ended was not where that reader's code stands beside it; without one, it was read, and only some
+ *  of its words have landed. */
 const OPENED: Readonly<Record<Extract<C.UnreadItem, { readonly of: "page" }>["why"], boolean>> = {
   "no-ocr-worker": true,
   "not-reached": true,
@@ -206,25 +214,25 @@ const OPENED: Readonly<Record<Extract<C.UnreadItem, { readonly of: "page" }>["wh
   "reader-ended": false,
   encrypted: false,
 };
+/** What may stand beside the text somewhere, that nobody looked for. */
+type Misses = "nothing" | "links" | "anything";
 /** Of what a reader states of a part, by its code: `isApart`, that the part was not read at all, so that no text that was
- *  read is of it; and `misses`, what the document may hold there beside its text that nobody looked for: nothing, the words
- *  alone being missing; `links` alone, where no text is missing for it (`textLost`), and else anything; or anything,
- *  text missing or none, since a part without words may hold the names and links of others. */
-export const PARTS: Readonly<
-  Record<Unread["code"], { readonly isApart: boolean; readonly misses: "nothing" | "links" | "anything" }>
-> = {
+ *  read is of it; and `misses`, what the document may hold there beside its text that nobody looked for, as `missesOf`
+ *  judges it of one item: nothing, the words alone being missing; its links alone; or anything, text missing or none,
+ *  since a part without words may hold the names and links of others. */
+export const PARTS: Readonly<Record<Unread["code"], { readonly isApart: boolean; readonly misses: Misses }>> = {
   "part-unreadable": { isApart: true, misses: "anything" },
   "part-undecodable": { isApart: true, misses: "anything" },
   "part-malformed": { isApart: false, misses: "anything" },
   "part-partly-decoded": { isApart: false, misses: "nothing" },
-  // Another program's object is a document of its own, whatever it holds.
-  "part-not-opened": { isApart: true, misses: "nothing" },
+  // Another program's object, a sheet kept in another file or a document's comments: nothing tells which.
+  "part-not-opened": { isApart: true, misses: "anything" },
   "list-numbers-unread": { isApart: false, misses: "nothing" },
   "symbols-unread": { isApart: false, misses: "nothing" },
   "hidden-words-kept": { isApart: false, misses: "nothing" },
   "hidden-words-untold": { isApart: false, misses: "nothing" },
   "deleted-words-untold": { isApart: false, misses: "nothing" },
-  "tag-over-limit": { isApart: false, misses: "links" },
+  "tag-over-limit": { isApart: false, misses: "anything" },
   "markup-unterminated": { isApart: false, misses: "anything" },
   "furniture-kept": { isApart: false, misses: "nothing" },
   "picture-unread": { isApart: false, misses: "nothing" },
@@ -233,6 +241,23 @@ export const PARTS: Readonly<
   "properties-unread": { isApart: false, misses: "nothing" },
   "cells-undetermined": { isApart: false, misses: "nothing" },
 };
+type PartItem = Extract<C.UnreadItem, { readonly of: "part" }>;
+/** What may stand beside the text where an item of a part is, that nobody looked for. */
+// canon:2j973e — A container's extents have three states, and are never zero
+function missesOf({ code, textLost, part, at }: PartItem): Misses {
+  const { misses } = PARTS[code];
+  // What named a part's links names its notes and charts too, whose words may be missing then.
+  if (textLost) return misses === "links" ? "anything" : misses;
+  // Of a web page, which has no parts, a long tag is read but for an address that stands past its limit.
+  if (code === "tag-over-limit" && part === null) return "links";
+  if (code === "markup-unterminated" && at !== null) {
+    // A quote that a delimited file never closes is text, and opens nothing.
+    if (part === null) return "nothing";
+    // So is a field that nothing ends in a word-processing document, but the link it may make is not listed.
+    if (at.kind.startsWith("doc-")) return "links";
+  }
+  return misses;
+}
 /** What an item tells of: pictures nobody read; anything else of the text that is missing; and a page or a part that
  *  nobody opened, or that was lost, so that what the document holds beside its text was not looked for there. One that
  *  loses no text tells of the last alone, where a part that holds no words was not read. */
@@ -240,7 +265,11 @@ export type Tells = { readonly pictures: boolean; readonly others: boolean; read
 export function tellsOf(item: C.UnreadItem): Tells {
   switch (item.of) {
     case "page":
-      return { pictures: false, others: true, unopened: !OPENED[item.why] };
+      return {
+        pictures: false,
+        others: true,
+        unopened: !OPENED[item.why] && !(item.why === "reader-ended" && item.refusal === null),
+      };
     case "page_in_part": {
       const { unreadPictures, picturesUndetermined, partlyLegible, undecoded } = item;
       return {
@@ -251,8 +280,7 @@ export function tellsOf(item: C.UnreadItem): Tells {
     }
     case "part": {
       const isPicture = item.code === "picture-unread";
-      const { misses } = PARTS[item.code];
-      const unopened = misses === "anything" || (misses === "links" && item.textLost);
+      const unopened = missesOf(item) === "anything";
       return { pictures: item.textLost && isPicture, others: item.textLost && !isPicture, unopened };
     }
     case "rest":

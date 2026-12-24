@@ -95,7 +95,8 @@ interface Settled {
 }
 
 /** Lands pages, and goes on at `from`. A page an earlier reading transcribed keeps that reading unless it now shows text
- *  of its own, more than a page number: one that is still a picture, or that this reading could not read; a picture the OCR worker is to be asked for waits for its turn. */
+ *  of its own, more than a page number: one that is still a picture, or that this reading could not read. A picture the
+ *  OCR worker is to be asked for waits for its turn, one of which the earlier reading has a part standing until then. */
 async function landPages(
   reading: Reading,
   { pages, tier2, regions, unread, refusal, noPdfWorker = false, notes = [] }: Settled,
@@ -132,18 +133,26 @@ async function landPages(
   for (const page of pages) {
     const why = unread(page);
     const isPicture = picturePages([page]).length > 0;
-    const held = keptLines.get(page.page);
-    // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-    if (held !== undefined && (isPicture || glyphs(page.text) === 0)) {
-      kept.push(page.page);
-      lines.push(held);
-      continue;
-    }
     const at2 = tier2?.pages.has(page.page) ?? false;
     const by = [at2 ? of2 : main.at];
     const at = [at2 ? way2 : own.at];
     const listed = regions?.[page.page - first];
     const painted = regions === null || listed === null ? null : (listed ?? []);
+    const opens = (hasText: boolean, standing: boolean): void =>
+      void pictures.push({
+        ...openPicture(page, painted, room),
+        by: hasText ? by : [],
+        ways: hasText ? at : [],
+        standing,
+      });
+    const held = keptLines.get(page.page);
+    // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+    if (held !== undefined && (isPicture || glyphs(page.text) === 0)) {
+      kept.push(page.page);
+      lines.push(held);
+      if (isPicture && ocr && held.unread !== null) opens(glyphs(page.text) > 0, true);
+      continue;
+    }
     const read = await readPage({
       page,
       producers: producersAt(producers, by),
@@ -157,15 +166,7 @@ async function landPages(
     });
     reads.push(read);
     lines.push(read.line);
-    if (isPicture && ocr && why === "not-reached") {
-      const hasText = read.line.glyphs > 0;
-      pictures.push({
-        ...openPicture(page, painted, room),
-        by: hasText ? by : [],
-        ways: hasText ? at : [],
-        standing: false,
-      });
-    }
+    if (isPicture && ocr && why === "not-reached") opens(read.line.glyphs > 0, false);
   }
   const to = first + pages.length;
   return landed(

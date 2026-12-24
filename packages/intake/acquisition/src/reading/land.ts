@@ -71,7 +71,7 @@ type Lands = {
 type LandsPage = { readonly page: number; readonly hasNewText: boolean; readonly producers: PageRecord["producers"] };
 
 /** A page as it stands once all of it has landed, with the pictures shown beside its text. */
-type PageWhole = { readonly row: PageRow; readonly pictures: readonly PictureRow[] };
+type PageWhole = { readonly row: PageRow; readonly pictures: readonly PictureRow[]; readonly hasNewText: boolean };
 
 /** Lands the piece the reading is at, and answers whether the turn may go on. What of it landed before a stop is not
  *  landed again: it is laid out the same way each time, and the row says how many batches have. */
@@ -315,7 +315,7 @@ function pageLands(run: Run, of: BodyOf, piece: ReadingPiece, one: PageIn): read
       for (const picture of these) if (pictureNamed(state, of, picture.picture) === null) putPicture(tx, of, picture);
     }),
   ];
-  const whole: PageWhole = { row, pictures };
+  const whole: PageWhole = { row, pictures, hasNewText };
   return lands.map((land) => ({ ...land, of: whole }));
 }
 /** Has a page stand as what of it has landed, in the same commit: with all of it, by its account; with less, as unread, so
@@ -348,6 +348,8 @@ function asLanded(state: State, of: BodyOf, { record, ...row }: PageRow): PageRo
       glyphs: glyphs(text),
       textSha256: null,
       unread: record.unread ?? "reader-ended",
+      // Why a worker gave less of a page that was read is no reason for what has not landed.
+      refusal: record.unread === null ? null : record.refusal,
     },
   };
 }
@@ -399,7 +401,8 @@ function putBatch(
   const under = isPages ? (documentRow(state, document)?.reading ?? reading) : reading;
   landAll(state, tx, { ...of, reading: under }, batch);
   const goesOn = batches[n + 1]?.[0]?.of;
-  for (const page of new Set(batch.flatMap((one) => one.of ?? []))) putPageLanded(state, tx, of, page, page !== goesOn);
+  const landed = [...new Set(batch.flatMap((one) => one.of ?? []))];
+  for (const page of landed) putPageLanded(state, tx, of, page, page !== goesOn);
   if (under === reading && (isFirst || before !== null)) putChain(state, tx, document, reading, piece.chain);
   if (under === reading) {
     const words = batch.reduce((sum, one) => sum + ("unit" in one ? one.unit.words : 0), 0);
@@ -410,9 +413,13 @@ function putBatch(
   putReadSince(state, tx, of, gave);
   if (under === reading) saysSoFar(run, tx, pages, isTaking ? before.reading : null);
   judgeComplete(state, tx, document);
-  const spoken = new Set([...pages.map(({ page }) => page), ...(isLast ? piece.kept : [])]);
-  for (const { at, page, gave: done } of requestItems(state, document))
-    if (page !== null && done === null && spoken.has(page)) itemDone(tx, document, at, gave.includes(page));
+  // A page is done with the last of it: while it lands it is still asked for, whatever becomes of the state meanwhile.
+  const done = new Map(isLast ? piece.kept.map((page) => [page, false]) : []);
+  for (const page of landed) if (page !== goesOn) done.set(page.row.record.page, page.hasNewText);
+  for (const item of requestItems(state, document)) {
+    const hasText = item.page === null || item.gave !== null ? undefined : done.get(item.page);
+    if (hasText !== undefined) itemDone(tx, document, item.at, hasText);
+  }
   if (before === null) return;
   state.listener?.(tx, {
     document,

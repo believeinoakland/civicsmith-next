@@ -243,10 +243,10 @@ export const Cases = casesObject({
       putAbout(held, tx, of, { lookedFor: ["name", "link"] });
       return accept(true);
     });
-    const lacks = (code: string, part: string) =>
+    const lacks = (code: string, part: string | null, at: Extent | null = null) =>
       held.transact(null, (tx) => {
         const of = { document: document as never, body: documentRow(held, document)?.body ?? 0 };
-        const item = { of: "part", code, textLost: false, part, at: null, detail: null, count: null } as never;
+        const item = { of: "part", code, textLost: false, part, at, detail: null, count: null } as never;
         putUnread(tx, of, [{ seq: 0, item, overLimit: false, isAnywhere: false }]);
         judgeComplete(held, tx, document);
         return accept(true);
@@ -257,11 +257,21 @@ export const Cases = casesObject({
       );
       return (await Promise.all(each)).map(({ lookedFor }) => lookedFor);
     };
+    // A delimited file's quote that never closes is text, and opens nothing.
+    lacks("markup-unterminated", null, { kind: "sheet-range", ref: "csv!A3:B3", sheet: "csv", range: "A3:B3" });
+    assert.deepEqual(await looked(), [true, true]);
     // More links than are held leaves only these untold; a part that holds a table's name, any of it.
     lacks("links-unread", "slide1.xml");
     assert.deepEqual(await looked(), [true, false]);
-    lacks("part-unreadable", "xl/tables/table1.xml");
-    assert.deepEqual(await looked(), [false, false]);
+    const tables = state.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .toArray()
+      .map(({ name }) => String(name));
+    for (const code of ["part-unreadable", "part-not-opened"]) {
+      state.storage.sql.exec(`DELETE FROM "${tables.find((name) => name.endsWith("__unread"))}"`);
+      lacks(code, "xl/tables/table1.xml");
+      assert.deepEqual(await looked(), [false, false]);
+    }
     const { state: stands } = await w.done("ann", textOf, { document });
     assert.equal(stands.text === "read" && stands.complete, "whole");
   },

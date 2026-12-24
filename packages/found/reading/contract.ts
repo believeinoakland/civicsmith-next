@@ -177,14 +177,17 @@ export interface HeldReading {
 /** What a reading is for. */
 export type ReadingPurpose =
   /** The document whole, from its bytes. Of `held`, the pages an OCR engine or a model transcribed are kept under the
-   *  chain they were read by, and not asked for again; `null` for a first reading, or one that keeps nothing. */
+   *  chain they were read by, and not asked for again, but for one told as unread, of whose text the caller holds only a
+   *  part: its picture is asked for anew, and it stands as held where that gives nothing. `null` for a first reading, or
+   *  one that keeps nothing. */
   | { readonly read: "whole"; readonly held: HeldReading | null }
   /** Only these pages, by the OCR worker, at a member's request; everything else stands as held. A page an engine or a
    *  model read before is read again and its text replaced, or stands as held where it is not read now. */
   // canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
   // canon:s4czbj — A re-read writes a new chain, marks content on the old chain stale without moving it, and records who asked, when and under which engine
   | { readonly read: "ocr-pages"; readonly pages: readonly number[]; readonly held: HeldReading }
-  /** Only these pages, transcribed from their pictures by a model, at a member's request: those no engine read. */
+  /** Only these pages, transcribed from their pictures by a model, at a member's request: those no engine or model read,
+   *  or that are told as unread though some of their text is held. */
   // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
   | { readonly read: "transcribe-pages"; readonly pages: readonly number[]; readonly held: HeldReading };
 

@@ -2,7 +2,6 @@
 // the body its units land in.
 import { beginReading, localReader, type ReadingInput, type ReadingState } from "@civicsmith/found-reading";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { isHalfTranscribed } from "../body.ts";
 import { bytesOf } from "../bytes.ts";
 import {
   addReading,
@@ -127,7 +126,7 @@ function begun(
   const input: Input = previous === null ? made : { ...made, before: previous.input.before };
   const text = textOf(row);
   const reading = text === null ? null : heldReading(state, text);
-  const purpose = purposeOf(input, reading, state.given.ocr !== null);
+  const purpose = purposeOf(input, reading);
   if (input.lands === "pages" && input.pages.length === 0) return { ended: null };
   const { pdf, ocr, build } = state.given;
   const chain = text === null ? null : chainOf(state, document, text.reading);
@@ -149,20 +148,15 @@ function begun(
   const ladder = put(state, ctx, held, owed, previous, input, began.state);
   return ladder && { ...ladder, machine: began.state };
 }
-/** Of the document whole, a page is kept as an engine or a model read it, but not one that they read and whose words
- *  landed in part, where there is an engine to read it anew. */
-function purposeOf(
-  input: Input,
-  held: ReturnType<typeof heldReading> | null,
-  hasOcr: boolean,
-): ReadingInput["purpose"] {
-  if (input.lands !== "pages") {
-    const pages = held?.pages.filter((page) => !hasOcr || !isHalfTranscribed(page)) ?? [];
-    return { read: "whole", held: held && { ...held, pages } };
-  }
+function purposeOf(input: Input, held: ReturnType<typeof heldReading> | null): ReadingInput["purpose"] {
+  if (input.lands !== "pages") return { read: "whole", held };
   if (held === null) throw new TypeError("acquisition: pages were to be read again of no text");
   return { read: input.what === "transcription" ? "transcribe-pages" : "ocr-pages", pages: input.pages, held };
 }
+/** Whether a reading whose state is lost had asked a model, whose answer may have been paid for and went with it: so it
+ *  is not asked again, and what had not landed stays unread. A transcription keeps nothing before its first answer. */
+const wasPaid = ({ input, revision, carried }: Found): boolean =>
+  carried.isCutOff || (input.what === "transcription" && revision > 1);
 function put(
   state: State,
   ctx: CallContext,
@@ -198,7 +192,7 @@ function put(
       body,
       began,
       input,
-      carried: { ...carriedNothing, isCutOff: previous?.carried.isCutOff === true },
+      carried: { ...carriedNothing, isCutOff: previous !== null && wasPaid(previous) },
       progress: { of: null, read: 0, total: null },
     };
     const ladder = putLadder(state, tx, one, ready);

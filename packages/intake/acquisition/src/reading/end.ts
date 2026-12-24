@@ -16,7 +16,9 @@ import type * as C from "../../contract.ts";
 import {
   aboutOf,
   hiddenPlaces,
+  isHalfTranscribed,
   linesAfter,
+  pageRow,
   pagesAfter,
   putAbout,
   putLines,
@@ -280,7 +282,12 @@ function complete(run: Ends, tx: Transaction, of: BodyOf, done: Finish, kind: Ki
   const { chain, provenance, facts } = done;
   const isPages = input.lands === "pages";
   const items = requestItems(state, document);
-  const gave = items.flatMap(({ page, gave: did }) => (page !== null && did === true ? [page] : []));
+  // One whose words landed in part differs too, though it is not done.
+  const isChanged = (page: number, did: boolean | null): boolean => {
+    const row = did === true ? null : pageRow(state, of, page);
+    return did === true || (row !== null && isHalfTranscribed(row.record));
+  };
+  const gave = items.flatMap(({ page, gave: did }) => (page !== null && isChanged(page, did) ? [page] : []));
   const before =
     input.before === null ? null : { reading: input.before, chain: chainOf(state, document, input.before) };
   const told = chainOf(state, document, reading);

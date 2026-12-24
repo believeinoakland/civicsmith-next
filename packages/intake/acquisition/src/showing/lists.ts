@@ -4,7 +4,7 @@ import type { Extent } from "@civicsmith/found-passages";
 import type { Chain } from "@civicsmith/found-text-chain";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type * as C from "../../contract.ts";
-import { aboutOf, besideAfter, isUnreadFor, linesAfter, pagesAfter, unreadAfter } from "../body.ts";
+import { aboutOf, besideAfter, lacksLinks, linesAfter, pagesAfter, unreadAfter } from "../body.ts";
 import { coverageAt } from "../coverage.ts";
 import { chainOf, completeOf, type ReadingRow, readingLong, readingsBefore } from "../documents.ts";
 import type { Handlers } from "../ops.ts";
@@ -223,9 +223,9 @@ export const lists: Pick<Handlers<typeof SHOWING_OPS>, Lists> = {
     );
     if (!page.ok) return page;
     // What stands on a page or in a part that nobody opened was looked for by none, whether or not text is missing there,
-    // and a reader may state of links alone that not all of them are held.
+    // and of links alone some may be missing.
     const { unopened } = coverageAt(state, held.value, WHOLE).missing;
-    const isPart = unopened || (what === "link" && isUnreadFor(state, held.value, "links-unread"));
+    const isPart = unopened || (what === "link" && lacksLinks(state, held.value));
     return accept({ ...page.value, properties, lookedFor: lookedFor.includes(what) && !isPart });
   },
 };
