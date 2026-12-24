@@ -28,7 +28,8 @@ export function copyCarried(state: DocketState, of: string, entry: number): Sha2
   // What an order withholds of an entry is not read, and is told all the same by who placed it.
   if ("entry" in read.says) {
     const { body } = read.says.entry;
-    return "captured" in body && body.captured?.carried === true ? body.captured.sha256 : null;
+    const captured = "captured" in body ? body.captured : null;
+    return captured?.carried === true ? (captured.copy?.copy ?? captured.sha256) : null;
   }
   const row = state.row(sql`SELECT copy, carried FROM ${PLACED} WHERE case_id = ${of} AND entry = ${entry}`);
   return row !== null && Number(row.carried) === 1 ? (String(row.copy) as Sha256Hex) : null;

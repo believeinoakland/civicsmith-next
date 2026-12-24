@@ -310,6 +310,8 @@ export const seal = (w: World, of: Id<"CASE">, parts: readonly [OrderedPart, ...
     shelf: "listed",
     captured: {
       sha256: file("the order"),
+      sealed: false,
+      copy: null,
       origin: "a letter to the team",
       grade: null,
       archived: null,

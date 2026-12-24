@@ -1,6 +1,6 @@
 # `slice/public-docket`
 
-The contract is `contract.ts`; it is this package's only export. For now it is a name alone: it passes on 61 items of `slice/publication`, and that package's handle as `PublicDocket`. It has no code, keeps nothing and starts nothing. Why the two are parted, and what each will hold, is in `docs/engineering/slices/splits/publication.md`.
+The contract is `contract.ts`; it is this package's only export. For now it is a name alone: it passes on 63 items of `slice/publication`, and that package's handle as `PublicDocket`. It has no code, keeps nothing and starts nothing. Why the two are parted, and what each will hold, is in `docs/engineering/slices/splits/publication.md`.
 
 ## Keys this package implements
 
@@ -27,7 +27,7 @@ Two rules a change must keep, while it is a name:
 1. An item is changed in `slice/publication`, where it is declared, and never here.
 2. The contract holds nothing but items passed on. By that the tests of `app/plane` know that there is nothing here to start.
 
-An edition, its findings, its files and the case file are taken from `slice/publication`; so are the steps between clearing an entry and making it ready, which an edition and an entry share: `filesOwed`, `carryFile`, `beginCarrying`, `carryPart`, `finishCarrying` and `dropCarried`. So are the items that will be divided: `PUBLICATION_PACKAGE`, `PUBLICATION_READINGS`, `publicationRebuild`, `PublicationStart`, `startPublication`, and `readPosition` with `PublishedList` (which read a position in the docket too). What the drawing gives this package and `slice/publication` doesn't have is not here yet: `MaterialUnlawful`, `EntryCopy`, `CapturedAsSent`, `CauseUnknown`, `EntryFacts`, `OtherForm`, `letInAgain`, `orderOver` and `unlawfulOver`, which come with that package's next contract.
+An edition, its findings, its files and the case file are taken from `slice/publication`; so are the steps between clearing an entry and making it ready, which an edition and an entry share: `filesOwed`, `carryFile`, `beginCarrying`, `carryPart`, `finishCarrying` and `dropCarried`. So are the items that will be divided: `PUBLICATION_PACKAGE`, `PUBLICATION_READINGS`, `publicationRebuild`, `PublicationStart`, `startPublication`, and `readPosition` with `PublishedList` (which read a position in the docket too). What the drawing gives this package and `slice/publication` doesn't have is not here yet: `MaterialUnlawful`, `CauseUnknown`, `EntryFacts`, `OtherForm`, `letInAgain`, `orderOver` and `unlawfulOver`, which come with that package's next contract.
 
 ## Dependencies
 

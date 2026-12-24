@@ -19,6 +19,7 @@ type Met = Codes<
   | At<Publication.CourtOrder, "effect">
   | Publication.DocketFormat
   | At<Publication.FilePlace, "as">
+  | At<Publication.EntryCopy, "as">
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -60,7 +61,9 @@ export const publication = vocabulary<Met, typeof UNMET>()({
   holder: "From somebody the team gave the right to have their responses listed",
   other: "From somebody else",
   unseal: "Unseal",
-  captured_copy: "A captured copy",
+  captured_copy: "The copy an entry of the docket carries",
+  photo_copy: "A copy of the photo, without the camera's details",
+  cleaned_copy: "A copy cleaned of hidden details",
 });
 
 export const publicationEntryBodyKind = vocabulary<Codes<At<Publication.EntryBody, "kind">>>()({

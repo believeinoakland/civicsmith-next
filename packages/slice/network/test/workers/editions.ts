@@ -310,6 +310,8 @@ export async function seal(w: World, of: Id<"CASE">, parts: readonly [OrderedPar
       shelf: "listed",
       captured: {
         sha256: file("the order"),
+        sealed: false,
+        copy: null,
         origin: "a letter to the team",
         grade: null,
         archived: null,
