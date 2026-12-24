@@ -38,12 +38,12 @@ const NEVER_LEFT = [
   "head__kernel_credentials__sessions",
   "meaning__slice_bias__position_key",
 ];
-/** How far work on the clock had come, which begins again: a document of capture's is marked due, and what is made of it
- *  is made again. */
+/** How far work on the clock had come, which begins again: each document of capture's is marked due, and what is made of
+ *  it is made again. */
 const BEGUN_AGAIN = [
   "corpus__intake_capture__companion",
   "corpus__intake_capture__digest",
-  "corpus__intake_capture__document",
+  "corpus__intake_capture__kept",
   "corpus__intake_capture__link",
   "corpus__intake_capture__sweep",
   "head__slice_network__positions",
@@ -56,6 +56,9 @@ const GIVEN_AGAIN = [
   "corpus__intake_capture__file_given",
   "corpus__intake_capture__last_number",
 ];
+/** How a page's parts were asked for. Of one brought with no address, as here, it is not made again: nothing is left to
+ *  ask for, and each part's own row says what became of it. */
+const NOT_MADE_AGAIN = ["corpus__intake_capture__plan"];
 /** When a timestamp service was last asked, which the new copy asks for itself. */
 const ASKED_AGAIN = ["corpus__intake_fetch__allowance"];
 /** What tells of the export and of the restoration themselves. */
@@ -99,11 +102,11 @@ export const Cases = casesObject({
         const now = holding(s);
         return Object.keys(held).filter((name) => held[name]?.join("\n") !== now[name]?.join("\n"));
       };
-      assert.deepEqual(others(), [...NEVER_LEFT, ...BEGUN_AGAIN, ...GIVEN_AGAIN, ...ITS_OWN].sort());
+      assert.deepEqual(others(), [...NEVER_LEFT, ...BEGUN_AGAIN, ...GIVEN_AGAIN, ...NOT_MADE_AGAIN, ...ITS_OWN].sort());
       await w.fired();
       assert.deepEqual(
         others(),
-        [...NEVER_LEFT, ...GIVEN_AGAIN, ...ASKED_AGAIN, ...ITS_OWN].sort(),
+        [...NEVER_LEFT, ...GIVEN_AGAIN, ...NOT_MADE_AGAIN, ...ASKED_AGAIN, ...ITS_OWN].sort(),
         "each piece of work came to where it stood",
       );
       for (const owner of REBUILDING)
