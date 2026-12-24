@@ -210,6 +210,7 @@ export const ABOVE: PackageDeclaration<"meaning"> = {
   tables: [],
   idKinds: [],
   dependsOn: [
+    AUTHORITY_PACKAGE,
     C.PROJECTS_PACKAGE,
     CASE_DRAFTS_PACKAGE,
     FIND_PACKAGE,
