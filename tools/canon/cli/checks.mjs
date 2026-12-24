@@ -120,6 +120,13 @@ export function standing(notices) {
 
 // ---------- the key list of a package's CLAUDE.md ----------
 
+// Whether a contract holds nothing but items passed on from others' contracts. Read as text, since `ci` compares the key
+// lists before anything is installed, the parser included.
+export function onlyPassesOn(contract) {
+  const said = contract.replace(/\/\*[^]*?\*\/|\/\/.*/g, "").trim();
+  return said !== "" && said.replace(/export (?:type )?\{[^}]*\} from "@civicsmith\/[^"]+";/g, "").trim() === "";
+}
+
 const KEYS = /(<!-- canon:keys -->\n)[\s\S]*?(<!-- \/canon:keys -->)/;
 
 // CLAUDE.md with the list between its markers made anew: the package's own entry and what it implements, each with its

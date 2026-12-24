@@ -751,6 +751,9 @@ importers:
       '@civicsmith/slice-case-signing':
         specifier: workspace:*
         version: link:../../slice/case-signing
+      '@civicsmith/slice-contradiction-acts':
+        specifier: workspace:*
+        version: link:../../slice/contradiction-acts
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../../slice/docket
@@ -2931,6 +2934,16 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/contradiction-acts:
+    dependencies:
+      '@civicsmith/slice-contradiction':
+        specifier: workspace:*
+        version: link:../contradiction
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2

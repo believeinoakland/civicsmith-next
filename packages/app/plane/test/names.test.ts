@@ -1,5 +1,5 @@
 // What holds over all the contracts together, and is seen nowhere else: that every package with code is started here, and
-// that no op's name is held by two.
+// that no two ops have one name.
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
@@ -20,6 +20,12 @@ const all = TIERS.flatMap((tier) =>
   }),
 );
 
+/** Whether a contract holds nothing but items passed on from others' contracts: its package has no code to start. */
+function onlyPassesOn(contract: string): boolean {
+  const said = contract.replace(/\/\*[^]*?\*\/|\/\/.*/g, "").trim();
+  return said !== "" && said.replace(/export (?:type )?\{[^}]*\} from "@civicsmith\/[^"]+";/g, "").trim() === "";
+}
+
 /** The functions of a package's contract that begin with one of the words given. */
 const functionsOf = (contract: string, words: string): readonly string[] =>
   [...contract.matchAll(new RegExp(`^export const ((?:${words})[A-Z]\\w*)`, "gmu"))].flatMap(([, name]) => name ?? []);
@@ -37,31 +43,39 @@ function calls(source: string, path: string, name: string): boolean {
 const own = new URL("../src/", import.meta.url);
 const root = readdirSync(own).map((file) => readFileSync(new URL(file, own), "utf8"));
 
-/** The names of the ops a package's contract holds. */
-async function opsOf(path: string): Promise<readonly string[]> {
+/** The ops a package's contract holds, each with its name. */
+async function opsOf(path: string): Promise<readonly { readonly name: string; readonly op: unknown }[]> {
   const items = (await import(new URL(`${path}/contract.ts`, PACKAGES).href)) as Readonly<Record<string, unknown>>;
   return Object.values(items).flatMap((held) => {
     const { description } = (held ?? {}) as {
       readonly description?: { readonly name?: unknown; readonly nature?: unknown };
     };
-    return typeof description?.name === "string" && typeof description.nature === "string" ? [description.name] : [];
+    return typeof description?.name === "string" && typeof description.nature === "string"
+      ? [{ name: description.name, op: held }]
+      : [];
   });
 }
 
 // canon:rzqj80 — Every use of another package names an item of its contract
-test("no op's name is held by two packages", async () => {
-  const holders = new Map<string, Set<string>>();
-  const hold = (name: string, path: string) => holders.set(name, (holders.get(name) ?? new Set()).add(path));
-  for (const { path, isBuilt } of all) if (isBuilt) for (const name of await opsOf(path)) hold(name, path);
+test("no two ops have one name, one that a package passes on being the same op", async () => {
+  const holders = new Map<string, Map<unknown, string>>();
+  for (const { path, isBuilt } of all)
+    if (isBuilt)
+      for (const { name, op } of await opsOf(path)) {
+        const held = holders.get(name) ?? new Map<unknown, string>();
+        holders.set(name, held.set(op, path));
+      }
   const named = holders.size;
   assert.ok(named > 500, `only ${named} ops were found`);
-  const twice = [...holders].filter(([, by]) => by.size > 1).map(([name, by]) => `${name}: ${[...by].join(", ")}`);
+  const twice = [...holders]
+    .filter(([, by]) => by.size > 1)
+    .map(([name, by]) => `${name}: ${[...by.values()].join(", ")}`);
   assert.deepEqual(twice, []);
 });
 
-test("every package that has code is started here, or is a library that keeps nothing", () => {
+test("every package that has code of its own is started here, or is a library that keeps nothing", () => {
   const missing = all
-    .filter(({ path, isBuilt }) => isBuilt && !LIBRARIES.includes(path))
+    .filter(({ path, isBuilt, contract }) => isBuilt && !onlyPassesOn(contract) && !LIBRARIES.includes(path))
     .filter(({ path, contract }) => {
       const starts = functionsOf(contract, "start|create|bind|open");
       return !root.some((source) => starts.some((name) => calls(source, path, name)));
