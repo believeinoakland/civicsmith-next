@@ -1,6 +1,6 @@
 # Build cache
 
-One record of the checks that have passed, shared by `ci` and every worker's machine, so that a test that has passed is not run again while nothing it rests on has changed (canon `6arkxn`; harvest map §6 items 121, 123, 128, 416, 438 and 447). Turborepo keeps it, in the R2 bucket `civicsmith-build-cache` of the Cloudflare account harvest map §6 item 97 names.
+One record of the checks that have passed, shared by `ci` and every worker's machine, so that a test that has passed is not run again while nothing it rests on has changed (canon `6arkxn`; harvest map §6 items 121, 123, 128, 416, 438, 447 and 470). Turborepo keeps it, in the R2 bucket `civicsmith-build-cache` of the Cloudflare account harvest map §6 item 97 names.
 
 ## Using it
 
@@ -36,14 +36,14 @@ A type check rests on more: the package and all the code beneath it. Turborepo c
 
 Neither the code behind a contract counts nor the items of it that a package doesn't use (harvest map §6 item 447, which narrows item 438): where an item is as it was and its package's own tests pass, whoever uses it is proven too. What counts is, for every item that a file of the package takes of another's contract:
 
-- **The item as its reader gets it from `canon item`:** its comment and its declaration, without what binds it to code, and the rules of the contract's head and the prose of its section that it rests on.
+- **The item's declaration,** without what binds it to code, and without comments, line breaks and spaces (harvest map §6 item 470). TypeScript's own parser tells these from the code, so that what stands in quotes counts as it is written (`src/uncommented.ts`). A contract that is only reworded reruns nobody's tests but its own package's, whose files count whole.
 - **What it refers to,** in the same contract, in another, or in a file of its package that a type is taken from, at any depth.
 
-`usesOf` in `tools/canon/cli/contracts.mjs` finds them, and `canon notices --below` asks the same, so that both mean the same by what a package uses. Where it can't tell which items are used, the whole contract counts: one handed on whole (`import * as ops`, then `ops` and not `ops.serve`), one taken by `import()` without names, one named by its path. Everything is found anew at each run, so there is no list to keep.
+`usesOf` in `tools/canon/cli/contracts.mjs` finds them, and `canon notices --below` asks the same, so that both mean the same by what a package uses. Where it can't tell which items are used, the whole contract counts, without its comments too but in the last case: one handed on whole (`import * as ops`, then `ops` and not `ops.serve`), one taken by `import()` without names, one named by its path. Everything is found anew at each run, so there is no list to keep.
 
 The package is the smallest unit. A part of a slow package's tests rests on what the whole package uses, and not on what its own test file does, which mostly reaches the items through the package's code.
 
-**What this leaves open:** a change of behavior that no used item's type or comment states, such as the order of an answer, a value or a jurisdiction's data that its type doesn't tell, or a shared tool's own code, is met when the package itself next changes, when every test is run, or when the program is walked.
+**What this leaves open:** a change of behavior that no used item's type states, such as a promise that only its comment makes, the order of an answer, a value or a jurisdiction's data that its type doesn't tell, or a shared tool's own code, is met when the package itself next changes, when every test is run, or when the program is walked.
 
 ## Everything, and the walk
 
@@ -51,7 +51,7 @@ The package is the smallest unit. A part of a slow package's tests rests on what
 
 ## Passes from before this form
 
-Until item 447 a hash counted every contract beneath whole. `src/carry.ts` finds what the same test's hash was at an earlier commit and, where the package, the items it uses, the lockfile's part and the settings of the whole repository are the same here, keeps that commit's pass under the hash of now. A note at the end of the entry says which hash and which commit it was taken from (`tail -c 400` shows it); the totals count them. It happens by itself while a branch's base is from before; `node tools/build-cache/src/cli.ts carry [commit ...]` does it for the commits named and runs nothing. Once no branch in use began before item 447 merged, the file can go.
+Until item 470 a hash counted the comments of the items a package uses. `src/carry.ts` finds what the same test's hash was at an earlier commit, by that commit's own rules, and, where the package, the items it uses but for their comments, the lockfile's part and the settings of the whole repository are the same here, keeps that commit's pass under the hash of now. A note at the end of the entry says which hash and which commit it was taken from (`tail -c 400` shows it); the totals count them. It happens by itself while a branch's base, or its own last commit before main brought it this form, is from before; `node tools/build-cache/src/cli.ts carry [commit ...]` does it for the commits named and runs nothing. Once no branch in use began before item 470 merged, the file can go. Passes from before item 447 are no longer carried.
 
 ## What a package must declare
 
@@ -71,9 +71,15 @@ A part counts the whole package but the tests of the other parts, named in its `
 
 To make a part: move its cases to a test file of their own, add the script and the task (copy another's), and name it in the exclusions of `test` and of the other parts.
 
+## A large run of `ci`, over several machines
+
+`ci`'s first job, `work`, looks up what has passed and runs the rest itself. Where that is worth more than one machine, at about four minutes of suites each, it runs none of it and shares it out over up to four, the jobs `share 1` to `share 4` (`src/shares.ts`; harvest map §6 item 470). Each task is named in one share, and a share runs the tasks named to it and no other. The type checks are all in one share, since each takes what those beneath it write. What a suite will take isn't known, so the size of its tests' code stands for it. The canon tool's tests, the built files, the key lists and the lint are `work`'s alone.
+
+The required check is the last job, `ci`: green only where `work` passed and either shared nothing out or every share passed. Running the failed jobs again on GitHub runs that share alone, and of it only what hadn't passed.
+
 ## What a run prints
 
-`ci` prints a line for each suite as it ends, and at the end the failures and the totals. Every test's own line is in the run's file `output`, kept for seven days.
+`ci` prints a line for each suite as it ends, and at the end the failures and the totals. Every test's own line is in the run's file `output`, or `output-1` to `output-4` for the shares, kept for seven days.
 
 ## How it reaches the bucket
 
@@ -84,7 +90,7 @@ Turborepo's own cache is off. It talks to a relay on its machine (`src/relay.ts`
 
 No pass expires by its age, in the bucket or on a machine: one stands until what it rests on changes. A pass may be deleted only when no live version of its package, on main or on an open branch, has the hash it was stored under (harvest map §6 item 449). Nothing deletes any yet: that is built when their size makes it worth its cost.
 
-Nothing secret is stored anywhere. Only passes are kept, each as soon as it is made, and the first one under a hash stands. Cloudflare's API can't promise that by itself, so a worker's machine looks before it writes; two machines that write the same hash at the same moment may still both do so. If the cache can't be reached, fails often or is slow, it is left alone for the rest of the run, the tests run, and the totals say so.
+Nothing secret is stored anywhere. Only passes are kept, each as soon as it is made, and the first one under a hash stands. Cloudflare's API can't promise that by itself, so a worker's machine looks before it writes; two machines that write the same hash at the same moment may still both do so. A request that gets no answer is made once more. If the cache can't be reached, fails often or is slow, it is left alone for the rest of the run, the tests run, and the totals say so.
 
 **What this leaves open:** Turborepo can sign what it keeps with a shared key, which `ci` can't be given without a stored secret. So whoever may push a branch here, or holds the account, could keep a false pass. That is no more than they can do by changing a test.
 
