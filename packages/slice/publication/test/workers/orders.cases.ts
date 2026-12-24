@@ -840,6 +840,18 @@ export const Cases = casesObject({
       await place(w, one, unseal(by.entry));
       const again = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: cleaned }])) };
       refused(whereIs(w.publication, cleaned), "file_withheld", { order: again });
+
+      // By the copy an entry carries, what the editions say of the same document goes too.
+      const copy = { as: "cleaned_copy", copy: file("the minutes, cleaned"), nothingToClean: false };
+      await place(w, two, disclosure({ sha256: MINUTES, copy }));
+      assert.ok((await shown(w)).includes(QUOTED));
+      const last = {
+        case: two,
+        entry: await place(w, two, order("seal", [{ part: "material", material: copy.copy }])),
+      };
+      const during = await shown(w);
+      for (const words of [QUOTED, SECRET_TITLE, HEARD]) assert.ok(!during.includes(words), words);
+      refused(whereIs(w.publication, MINUTES_TEXT), "file_withheld", { order: last });
     },
   // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
   "an order over an entry withholds its text, its captured copy and the reason it put on a stamp": async (

@@ -787,7 +787,8 @@ export type EntryFrom =
 export type EntryCopy = Extract<Travels, { readonly as: "photo_copy" | "cleaned_copy" }>;
 
 /** The captured copy of what an entry brings from outside the team: its fingerprint; where it came from; the grade of its
- *  capture, or `null` where the way it came earns none; and its copy in a public archive, or `null` where none is held.
+ *  capture, or `null` where the way it came earns none; and its copy in a public archive, or `null` where none is held, and
+ *  for a court order that goes without its copy, which that one would show.
  *  `carried` says whether a file is published with the entry: the captured copy, whole, or, where `copy` is not `null`,
  *  that copy made of it, by its own digest, the captured one staying with the team. The fingerprint is the captured
  *  copy's own digest, or, where `sealed`, `slice/case-document`'s `sealedFingerprint` of it, the same that a case states
@@ -822,13 +823,15 @@ export type CapturedAsSent = EntryCapture & {
 export type EntryDay = string;
 
 /** A part of a case or of its docket that a court order names, by where it is and never by what it says. The order
- *  withholds it, from its own commit until it is ended, wherever the published record has it, in other editions and
- *  other cases too:
+ *  withholds it, from its own commit until it is ended, wherever the published record has it under what the part names,
+ *  in other editions and other cases too:
  *
  *  - `edition`: each edition its entry concerns, whole; and what the next edition says of it, which is its title and
  *    each finding's claim, role and strength again. What another edition carries or says of its own stays there;
  *  - `material`: one document or observation, by the fingerprint the text states of it, or, of what a docket entry
- *    brings, by the digest of the file it carries too: every file of it; and in every signed text all
+ *    brings, by the digest of the file it carries too, which names each fingerprint stated with that file. One
+ *    document may stand under two, sealed where a copy of it travels and plain where it went as it was sent; nothing
+ *    in public joins them, so each is named by a part of its own. It is every file of it; and in every signed text all
  *    that is said of it but its id and digest, the passages quoted from it, the timeline's items and a contradiction's
  *    side taken from it, each sentence that cites it, or a leg on it, and quotes it, and what a determination or an
  *    outcome states that is shown by it, or by a leg on it, and by nothing else the case carries, or that quotes it;

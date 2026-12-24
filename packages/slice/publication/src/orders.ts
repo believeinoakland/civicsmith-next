@@ -183,21 +183,31 @@ export function reachOf(
       }
       break;
     case "material": {
-      const { material } = part;
-      const named = kernel.rows(sql`SELECT case_id, edition FROM ${NAMINGS} WHERE name = ${material}`);
+      // Named by the file an entry carries, it is looked for by each fingerprint stated with that file too.
+      const carried = kernel.rows(
+        sql`SELECT DISTINCT captured_named FROM ${ENTRIES} WHERE captured_sha256 = ${part.material}`,
+      );
+      const materials = new Set([part.material, ...carried.map((row) => text(row, "captured_named") as Sha256Hex)]);
+      const names = JSON.stringify([...materials]);
+      const named = kernel.rows(
+        sql`SELECT case_id, edition, name FROM ${NAMINGS} WHERE name IN (SELECT value FROM json_each(${names}))`,
+      );
       const placed = kernel.rows(
-        sql`SELECT case_id, entry, text_sha256, captured_named, captured_sha256 FROM ${ENTRIES} WHERE captured_named = ${material} OR captured_sha256 = ${material}`,
+        sql`SELECT case_id, entry, text_sha256, captured_named, captured_sha256 FROM ${ENTRIES} WHERE captured_named IN (SELECT value FROM json_each(${names})) OR captured_sha256 IN (SELECT value FROM json_each(${names}))`,
       );
       if (![...named, ...placed].some((row) => row["case_id"] === of)) return null;
-      files.add(material);
-      const folder = caseFilePath({ is: "original", material }).replace(/[^/]*$/, "");
-      for (const row of kernel.rows(
-        sql`SELECT DISTINCT f.sha256 FROM ${FILES} f JOIN ${NAMINGS} n ON n.case_id = f.case_id AND n.edition = f.edition WHERE n.name = ${material} AND f.path >= ${folder} AND f.path < ${`${folder}~`}`,
-      ))
-        files.add(text(row, "sha256") as Sha256Hex);
+      for (const material of materials) {
+        files.add(material);
+        const folder = caseFilePath({ is: "original", material }).replace(/[^/]*$/, "");
+        for (const row of kernel.rows(
+          sql`SELECT DISTINCT f.sha256 FROM ${FILES} f JOIN ${NAMINGS} n ON n.case_id = f.case_id AND n.edition = f.edition WHERE n.name = ${material} AND f.path >= ${folder} AND f.path < ${`${folder}~`}`,
+        ))
+          files.add(text(row, "sha256") as Sha256Hex);
+      }
       const words = new Set<Sha256Hex>();
       for (const row of named) {
         const ref = { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") };
+        const material = text(row, "name") as Sha256Hex;
         const document = documentOf(ref);
         const paths = saidOfMaterial(document, material);
         for (const at of paths) field(ref, at);
