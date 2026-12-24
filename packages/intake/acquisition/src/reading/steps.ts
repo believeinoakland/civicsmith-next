@@ -18,9 +18,10 @@ import {
 import { objectForUse } from "@civicsmith/intake-file-safety";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
+import { failAsked, HOLDS_FOR_ALL, NOT_CAPTURED } from "../bytes.ts";
 import { liveCalibration } from "../calibrating/index.ts";
 import type { MayNot } from "../landing.ts";
-import { beginTry, failTry, passTry } from "../queue.ts";
+import { beginTry, passTry } from "../queue.ts";
 import { type Measured, putSpeed } from "../requests.ts";
 import { asJson } from "../state.ts";
 import { digestOf } from "../values.ts";
@@ -122,7 +123,7 @@ async function tried<T>(run: Run, step: AskedStep, ask: () => Promise<Gave<T>>):
   const got = await ask();
   if ("stopped" in got) return giveBack(run, name);
   if ("failed" in got && got.again) {
-    const then = landing(run, isPaid ? null : name, (tx) => failTry(state, tx, held, name, got.failed));
+    const then = landing(run, isPaid ? null : name, (tx) => failAsked(state, tx, held, name, got.failed));
     if (then !== "spent") return null;
     run.open = { step: name, isPaid, took: null };
     return spent(run, got.failed, false);
@@ -244,20 +245,19 @@ const program = (tier: 2 | 3 | 4, name: PageProducer["program"], of: Partial<Pag
   ...of,
 });
 
-/** What the PDF worker answers that is about itself or the whole file, and so of every page: it takes the file's digest
- *  anew at each request, and would answer the same. */
+/** What the PDF worker answers that is about itself or the whole file, and so of every page. */
 const PDF_WORKER_UNFIT: readonly string[] = [
   "over-worker-bound",
   "password-required",
   "document-unreadable",
   "file-not-found",
-  "digest-mismatch",
   "part-not-found",
   "request-malformed",
   "route-unknown",
   "answer-unreadable",
   "store-not-bound",
 ];
+const PDF_WORKER_MAY_PASS: readonly string[] = ["worker-unreachable", "file-unreadable", NOT_CAPTURED];
 async function fromPdfWorker(run: Run, step: PdfWorkerStep): Promise<ReadingAnswer | null> {
   const { state, ctx, held } = run;
   const { pdf, safety } = state.given;
@@ -276,14 +276,14 @@ async function fromPdfWorker(run: Run, step: PdfWorkerStep): Promise<ReadingAnsw
     const answer = await pdf.readText({ key, digest, from, count });
     if (answer.ok) return { gave: { ok: true, build: answer.build, pages: answer.pages } };
     const { code } = answer;
-    return { failed: code, again: code === "worker-unreachable" || code === "file-unreadable" };
+    return { failed: code, again: PDF_WORKER_MAY_PASS.includes(code) };
   });
   if (got === null) return null;
   asked(run, program(2, "pdf-worker", "gave" in got && got.gave.ok ? { build: got.gave.build } : {}));
   if ("gave" in got) return { to: "pdf-worker", answer: got.gave };
   const answer = failed(got.failed);
-  const isUnreachable = got.isSpent && got.failed === "worker-unreachable";
-  if (isUnreachable || PDF_WORKER_UNFIT.includes(got.failed)) carry(run, { pdfDown: answer });
+  if ((got.isSpent && HOLDS_FOR_ALL.includes(got.failed)) || PDF_WORKER_UNFIT.includes(got.failed))
+    carry(run, { pdfDown: answer });
   return { to: "pdf-worker", answer };
 }
 
@@ -306,7 +306,7 @@ async function fromOcrWorker(run: Run, step: OcrWorkerStep): Promise<ReadingAnsw
   if ("failed" in got) {
     asked(run, program(3, "ocr-worker"));
     const answer = failed(got.failed);
-    if (isDown || (got.isSpent && got.failed === "worker-unreachable")) carry(run, { ocrDown: answer });
+    if (isDown || (got.isSpent && HOLDS_FOR_ALL.includes(got.failed))) carry(run, { ocrDown: answer });
     return { to: "ocr-worker", answer };
   }
   const { answer, digestChecked } = got.gave;

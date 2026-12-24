@@ -127,13 +127,13 @@ export const Cases = casesObject({
 
     const page = await came(
       w,
-      "<html><head><title>Notices</title></head><body><p>Hearing on Monday</p></body></html>",
+      "<html><head><title>Notices</title></head><body><p>Hearing on <a href='https://port.example/when'>Monday</a></p></body></html>",
       "text/html",
     );
     assert.equal((await shown(w, page)).reading?.title, "Notices");
     // Nobody looked for a page's links here: that is said, and never that it has none.
     const links = await w.done("ann", besideText, { document: page, what: "link", after: null, limit: 10 });
-    assert.equal(links.lookedFor, false);
+    assert.deepEqual([links.items, links.lookedFor], [[], false]);
 
     const letter = await came(w, docx(["Dear Clerk", "Please find the seal"], ["held"]), DOCX);
     assert.deepEqual(await textsOf(w, letter), ["Dear Clerk", "Please find the seal"]);
@@ -446,6 +446,28 @@ export const Cases = casesObject({
     );
     assert.deepEqual((await shown(w, without)).better, []);
   },
+
+  "a worker that says the bytes are others than those captured, which they are, is asked again and takes nothing away":
+    async (it, env) => {
+      const reads: NonNullable<Fleet["pdf"]> = ({ from = 0 }) => ({
+        ...{ ok: true, build: "pdf-1", pageCount: 1, from, cutShort: false },
+        pages: [{ page: from, text: AGENDA, unread: null, undetermined: 0 }],
+      });
+      const errs: NonNullable<Fleet["pdf"]> = () => ({ ok: false, code: "digest-mismatch", build: "pdf-1" }) as never;
+      const w = world(it, env, { pdf: errs });
+      const once = await came(w, pdf([{ lines: [AGENDA], coded: true }]), PDF);
+      assert.notEqual((await shown(w, once)).state.text, "held");
+      w.fleet.pdf = reads;
+      await w.pass(HOUR);
+      assert.deepEqual(await textsOf(w, once), [AGENDA]);
+      assert.equal(w.fleet.pdfAsked.length, 2);
+      w.fleet.pdf = errs;
+      const always = await came(w, pdf([{ lines: [AGENDA, "Again"], coded: true }]), PDF);
+      await w.pass(HOUR);
+      const { state } = await shown(w, always);
+      assert.deepEqual(state.text === "read" && state.complete, "partial");
+      assert.equal(w.fleet.pdfAsked.length, 5);
+    },
 
   "a worker that never answers is waited for once, and its pages stay owed": async (it, env) => {
     const w = world(it, env, { ocr: () => UNREACHABLE });

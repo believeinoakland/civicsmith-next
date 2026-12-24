@@ -7,7 +7,7 @@
 
 ## Must act
 
-- `found/formats` `DocumentLink`, `DocumentStructure`, `StructurePiece`, `openDocument` -> `intake/acquisition`: a web page's `links` are listed now, where they were `null`, each with its paragraph (`from`), or with the last paragraph before it (`after`) where it stands in none. `BesideItem` says that a web page's links are capture's: until they are used, keep them out of `besideText`, whose `lookedFor` would else be `true` for them. To tie an agenda's file to its item, match a link's address to `written` of `PageLink` (`linksOf` of `intake/capture`; an `anchor`'s `name` stands after its `#`), which has the address resolved, says whether it is furniture and names the document held for it; a link with `from: null` is only somewhere after the paragraph `after` names, so tie it to that one's item only where `PageLink` doesn't call it furniture.
+- `found/formats` `DocumentLink`, `DocumentStructure`, `StructurePiece`, `openDocument` -> none: a web page's `links` are listed now, where they were `null`; `intake/acquisition` is in step.
 - `found/formats` `DocumentStructure`, `StructurePiece` -> `found/redaction`: a web page's links are listed now, where they were `null`: decide whether their addresses are looked through for what was removed, as an office file's are, and whether a link kept elsewhere in the page then refuses a copy that was given before.
 - `found/formats` `StructureEnd` -> none: a web page's `unestablished` no longer names `links`; the shape is the same.
 - `found/formats` `Unread`, `UnreadCode` -> none: the comment of `tag-over-limit` now says that a link whose address is not read is not listed; the shape is the same.

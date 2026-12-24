@@ -6,19 +6,22 @@
 // everybody sees. The addresses are read from the file each time and kept nowhere.
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 // canon:m3nb22 — A count is a disclosure
-import { type DocumentFormat, openDocument, type StructureCursor } from "@civicsmith/found-formats";
+import { type DocumentFormat, type DocumentLink, openDocument, type StructureCursor } from "@civicsmith/found-formats";
 import { openPdfRange } from "@civicsmith/found-formats-pdf";
-import { classifyReference, normalizeAddress } from "@civicsmith/found-html-capture";
+import { classifyReference, type ListingEntry, normalizeAddress, readListing } from "@civicsmith/found-html-capture";
 import type { Extent } from "@civicsmith/found-passages";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import { documentFacts, documentsAt } from "@civicsmith/intake-capture";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { recordFileMemberships } from "@civicsmith/substrate-ties";
-import { lostAnywhere, tellsOf, unreadAfter } from "../body.ts";
+import { isUnreadFor, lostAnywhere, tellsOf, unreadAfter } from "../body.ts";
+import { areUnitsOlder } from "../kinds/judging.ts";
+import { fileOf, markupOf } from "../kinds/source.ts";
 import { contentRow, namesAfter } from "../names.ts";
 import { textAt, WHOLE } from "../places.ts";
 import { passTry } from "../queue.ts";
+import { declaredOf } from "../reading/file.ts";
 import { covers } from "../regions.ts";
 import { standing } from "../standing.ts";
 import type { UnitRow } from "../units.ts";
@@ -42,9 +45,14 @@ import {
 } from "./job.ts";
 import { send } from "./sending.ts";
 
-/** A link as the file has it: its address as written, where it stands, and the words it is under where its place says
- *  only its page. */
-type Link = { readonly url: string; readonly at: Extent; readonly words: string | null };
+/** A link as the file has it: its address as written, and in the one form, `null` where that can't be told or leads nowhere
+ *  on the web; where it stands; and the words it is under where its place says only its page. One of a web page that
+ *  stands in no paragraph read (`isAfter`) has for its place the last one before it, `null` for none. */
+type Link = {
+  readonly url: string;
+  readonly address: string | null;
+  readonly words: string | null;
+} & ({ readonly at: Extent; readonly isAfter: false } | { readonly at: Extent | null; readonly isAfter: true });
 type Links = {
   readonly links: readonly Link[];
   /** Whether the reader said that it may have missed some. */
@@ -56,33 +64,92 @@ const UNREAD = "links-unread";
 async function linksOf(job: Job): Promise<Outcome<Links, string>> {
   const { state, ctx, text } = job;
   const format = formatOf(state, text);
-  // No reader gives where on a web page a link stands, nor whether the words it is listed by show there.
-  if (format === "html") return refuse(UNREAD);
   if (format === null || format === "jpeg" || format === "png" || format === "zip")
     return accept({ links: [], isPart: false });
+  // The paragraphs a link is found in now are held against those that were read, which must be counted alike.
+  const read = contentRow(state, text);
+  if (format !== "pdf" && read !== null && areUnitsOlder(read)) return refuse(UNREAD);
   const file = await ownFile(state, ctx, text.document);
   if (!file.ok) return file;
-  return format === "pdf" ? linksOfPdf(file.value) : linksOfOffice(file.value, format);
+  const [own] = documentFacts(state.given.capturing, [text.document]);
+  // What is left of an address that was cut back names no one document, and no relative address resolves against it.
+  const base = own?.addressCut === false ? own.address : null;
+  if (format === "pdf") return linksOfPdf(file.value, base);
+  return format === "html" ? linksOfWeb(job, file.value, base) : linksOfOffice(file.value, format, base);
 }
 type File = Extract<Awaited<ReturnType<typeof ownFile>>, { readonly ok: true }>["value"];
-async function linksOfOffice(file: File, format: DocumentFormat): Promise<Outcome<Links, string>> {
-  const opened = await openDocument(file.source, format);
+/** The links of a document that lead to a web address, each with its place, and whether some may be missing. */
+async function linksIn(
+  file: File,
+  format: DocumentFormat,
+  charset: string | null,
+): Promise<Outcome<{ readonly links: readonly WebLink[]; readonly isPart: boolean }, string>> {
+  const opened = await openDocument(file.source, format, { charset });
   if (!opened.ok) return refuse(whyRefused(file, opened));
-  const links: Link[] = [];
+  const links: WebLink[] = [];
   let isPart = false;
   for (let cursor: StructureCursor | null = null; ; ) {
     const piece = await opened.structurePiece(cursor);
     if (!piece.ok) return refuse(whyRefused(file, piece));
-    for (const link of piece.lists.links)
-      if (link.partition === "deferred" && link.from !== null)
-        links.push({ url: link.url, at: link.from, words: null });
+    for (const link of piece.lists.links) if (link.partition === "deferred") links.push(link);
     isPart ||= piece.lists.unread.some(({ code }) => code === UNREAD);
     if (piece.end?.unestablished.includes("links")) return refuse(UNREAD);
     if (piece.next === null) return accept({ links, isPart });
     cursor = piece.next;
   }
 }
-async function linksOfPdf(file: File): Promise<Outcome<Links, string>> {
+type WebLink = Extract<DocumentLink, { readonly partition: "deferred" | "refused" }>;
+async function linksOfOffice(file: File, format: DocumentFormat, base: string | null): Promise<Outcome<Links, string>> {
+  const read = await linksIn(file, format, null);
+  if (!read.ok) return read;
+  const links = read.value.links.flatMap(({ url, from }): readonly Link[] =>
+    from === null ? [] : [{ url, address: addressOf(url, base), at: from, isAfter: false, words: null }],
+  );
+  return accept({ links, isPart: read.value.isPart });
+}
+/** A web page's links but for those of the site's own menus. The page itself may say what its relative addresses are
+ *  resolved against, so an address is told only where what the page lists has it too. */
+// canon:07z5wt — Site furniture is a classification on a link, never a deletion
+async function linksOfWeb({ state, ctx, text }: Job, file: File, base: string | null): Promise<Outcome<Links, string>> {
+  const declared = declaredOf(state, ctx, text.document);
+  if (declared === null) return refuse("file_not_in_use");
+  const { charset } = declared;
+  const read = await linksIn(file, "html", charset);
+  if (!read.ok) return read;
+  const page = await fileOf(state, ctx, text.document);
+  if (page === null) return refuse("file_not_in_use");
+  if (page === "unreachable") return refuse("files_unavailable");
+  const markup = page.isCut ? null : markupOf(page, charset);
+  const listed = markup === null ? null : regionsIn(markup, base);
+  const links = read.value.links.flatMap(({ url, from, after = null }): readonly Link[] => {
+    const resolved = addressOf(url, listed === null ? null : base);
+    const regions = resolved === null ? undefined : listed?.get(resolved);
+    if (regions !== undefined && !regions.has("body")) return [];
+    const isListed = regions !== undefined;
+    if (from !== null) {
+      const address = isListed || listed === null ? resolved : null;
+      return [{ url, address, at: from, isAfter: false, words: null }];
+    }
+    // Where one of the site's menus has the same address, nothing tells which of the two this is.
+    const address = isListed && regions.size === 1 ? resolved : null;
+    return [{ url, address, at: after, isAfter: true, words: null }];
+  });
+  return accept({ links, isPart: read.value.isPart || isUnreadFor(state, text, "tag-over-limit") });
+}
+/** Where on a page each address it lists stands; `null` where the page can't be listed. */
+function regionsIn(text: string, base: string | null): ReadonlyMap<string, ReadonlySet<Region>> | null {
+  const listing = base === null ? null : readListing({ text, base });
+  if (listing === null || !listing.ok) return null;
+  const regions = new Map<string, Set<Region>>();
+  for (const { url, region } of listing.entries) {
+    const address = normalizeAddress(url);
+    regions.set(address, (regions.get(address) ?? new Set()).add(region));
+  }
+  return regions;
+}
+type Region = ListingEntry["region"];
+
+async function linksOfPdf(file: File, base: string | null): Promise<Outcome<Links, string>> {
   const held = await pdfHeld(file);
   if (!held.ok) return held;
   const opened = await openPdfRange(held.value.bytes);
@@ -102,7 +169,8 @@ async function linksOfPdf(file: File): Promise<Outcome<Links, string>> {
       const page = { kind: "pdf-page", ref: `p. ${source.page + 1}`, page: source.page } as const;
       const at: Extent = source.rect === null ? page : { ...page, rect: source.rect };
       // Words of which some could not be told may stand elsewhere, as another link's, and say nothing.
-      links.push({ url: target.url, at, words: anchor.why === null ? anchor.text : null });
+      const words = anchor.why === null ? anchor.text : null;
+      links.push({ url: target.url, address: addressOf(target.url, base), at, isAfter: false, words });
     }
     from += Math.max(pages.count, 1);
   }
@@ -110,7 +178,7 @@ async function linksOfPdf(file: File): Promise<Outcome<Links, string>> {
 }
 
 /** The address a link leads to, in the one form; `null` for one that leads nowhere on the web, as a relative one of a
- *  document that came from no address. */
+ *  document that came from no address that is known whole. */
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
 function addressOf(url: string, base: string | null): string | null {
   const address = classifyReference(url, base ?? url, () => true);
@@ -121,7 +189,11 @@ function addressOf(url: string, base: string | null): string | null {
 type Stretch = { readonly from: number; readonly to: number };
 /** Offsets of one unit stand between its number times this and the next's: a unit's text is far shorter. */
 const UNIT = 2 ** 24;
-type Items = readonly { readonly place: Extent; readonly holds: Stretch }[];
+type Items = {
+  readonly each: readonly { readonly place: Extent; readonly holds: Stretch }[];
+  /** Where the first begins: nothing before it is of any. */
+  readonly from: number;
+};
 /** A unit's text, with the same without its spaces, by which words are looked for: a line's end that falls among them, or
  *  a space that one reader of a page puts between two runs and another doesn't, tells no two texts apart. */
 type Text = readonly (Pick<UnitRow, "place" | "text" | "order"> & { readonly close: string })[];
@@ -178,7 +250,8 @@ function unreadIn(job: Job, text: Text): readonly Stretch[] {
 /** The agenda's items, each with the stretch of the text that is its own and no other's. An item is read at the line that
  *  carries its number, and its subject stands before that; so it begins at its subject, and goes on to the next one's.
  *  Where the subject of the next isn't found, what stands between the two may be of either, and is neither's; nor does a
- *  stretch go on over text that nobody read, which may hold another item. */
+ *  stretch go on over text that nobody read, which may hold another item. Of a web page nothing says where the last item
+ *  ends and what the site puts under every page begins, so it ends with the line of its number. */
 function itemsOf(job: Job, text: Text): Items {
   const { state, text: of } = job;
   const run = contentRow(state, of)?.run ?? 0;
@@ -203,13 +276,17 @@ function itemsOf(job: Job, text: Text): Items {
   }
   read.sort((a, b) => a.key.from - b.key.from);
   const gaps = unreadIn(job, text);
-  return read.map(({ place, key, subject, label }, i) => {
+  const [first] = read;
+  const from = Math.min(first?.subject ?? 0, ...gaps.map((gap) => gap.from));
+  const isWeb = formatOf(state, of) === "html";
+  const each = read.map(({ place, key, subject, label }, i) => {
     const previous = read[i - 1]?.key.to ?? 0;
     const since = [subject, label].find((at) => at !== null && at >= previous) ?? key.from;
     const next = read[i + 1];
     // Only a subject opens an item: other words of it found before its number may stand after some that are its own too.
     const isNextKnown = next !== undefined && next.subject !== null && next.subject >= key.to;
-    const to = next === undefined ? Number.POSITIVE_INFINITY : isNextKnown ? (next.subject ?? key.to) : key.to;
+    const isOpen = next === undefined && !isWeb;
+    const to = isOpen ? Number.POSITIVE_INFINITY : isNextKnown ? (next.subject ?? key.to) : key.to;
     const holds = { from: since, to };
     for (const gap of gaps) {
       if (gap.to >= key.to && gap.from < holds.to) holds.to = Math.max(key.to, gap.from);
@@ -217,6 +294,7 @@ function itemsOf(job: Job, text: Text): Items {
     }
     return { place, holds };
   });
+  return { each, from };
 }
 /** Where words last stand before a line's end, or, on a page, before the number itself; of a paragraph, its beginning. */
 function lastBefore(text: Text, at: Stretch, said: string, byLine: boolean): number | null {
@@ -234,15 +312,24 @@ function lastBefore(text: Text, at: Stretch, said: string, byLine: boolean): num
 }
 /** How many paragraphs or pages before its number an item's subject is looked for in. */
 const LOOKED_BACK = 100;
-/** The place of the one item that can hold a link; `null` where none can, or more than one. */
-function itemOf(items: Items, text: Text, { at, words }: Link): Extent | null {
+/** Where in the text a link stands: in its paragraph, or among its words where those stand there once; for one that stands
+ *  after a paragraph, from that one to the end of the next, since it may be of either. */
+function stretchOf(text: Text, { at, isAfter, words }: Link): Stretch | null {
+  const endOf = (unit: number): number =>
+    unit < text.length ? unit * UNIT + (text[unit]?.text.length ?? 0) : Number.POSITIVE_INFINITY;
+  if (at === null) return { from: 0, to: endOf(0) };
   const units = unitsOf(text, at);
   const [first] = units;
   const last = units.at(-1);
   if (first === undefined || last === undefined) return null;
-  const line = { from: first * UNIT, to: last * UNIT + (text[last]?.text.length ?? 0) };
-  const stands = (words === null || first !== last ? null : onceIn(text, first, words)) ?? line;
-  const holding = items.filter(({ holds }) => holds.from <= stands.from && holds.to >= stands.to);
+  if (isAfter) return { from: last * UNIT, to: endOf(last + 1) };
+  const line = { from: first * UNIT, to: endOf(last) };
+  return (words === null || first !== last ? null : onceIn(text, first, words)) ?? line;
+}
+/** The place of the one item that can hold what stands in a stretch; `null` where none can, or more than one. */
+function itemAt({ each }: Items, stands: Stretch | null): Extent | null {
+  if (stands === null) return null;
+  const holding = each.filter(({ holds }) => holds.from <= stands.from && holds.to >= stands.to);
   return holding.length === 1 ? (holding[0]?.place ?? null) : null;
 }
 
@@ -253,18 +340,26 @@ async function filesIn(job: Job): Promise<Outcome<Files, string>> {
   const read = await linksOf(job);
   if (!read.ok) return read;
   const { document } = text;
-  const links = read.value.links.filter(({ at }) => part.place.kind === "document" || covers(part.place, at));
-  const [own] = documentFacts(state.given.capturing, [document]);
-  const linked = links.map((link) => ({ link, address: addressOf(link.url, own?.address ?? null) }));
-  const found = new Set(linked.map(({ link, address }) => address ?? link.url)).size;
-  if (links.length === 0) return accept({ found, things: [], isPart: read.value.isPart });
+  const links = read.value.links.filter(
+    ({ at, isAfter }) => part.place.kind === "document" || (!isAfter && covers(part.place, at)),
+  );
+  if (links.length === 0) return accept({ found: 0, things: [], isPart: read.value.isPart });
   const words: Text = [...textAt(state, text, WHOLE)]
     .filter(({ unit }) => unit.says === "document")
     .map(({ unit }) => ({ place: unit.place, text: unit.text, order: unit.order, close: closed(unit.text) }));
   const items = itemsOf(job, words);
+  // A web page has links besides its items' files, so only those at an item are counted, and one that may be of an item
+  // and can't be placed at it is said to be.
+  const isWeb = formatOf(state, text) === "html";
+  const found = new Set<string>();
+  let isPart = read.value.isPart;
   const things = new Map<string, Thing>();
-  for (const { link, address } of linked) {
-    const item = address === null ? null : itemOf(items, words, link);
+  for (const link of links) {
+    const { url, address } = link;
+    const stands = stretchOf(words, link);
+    const item = address === null ? null : itemAt(items, stands);
+    if (item !== null || !isWeb) found.add(address ?? url);
+    else if (stands === null || stands.to > items.from) isPart = true;
     if (address === null || item === null) continue;
     for (const file of versionsAt(job, address, item)) {
       const digest = digestOfFile(item, file);
@@ -272,7 +367,7 @@ async function filesIn(job: Job): Promise<Outcome<Files, string>> {
       things.set(digest, { digest, value: { item: document, file, basis } });
     }
   }
-  return accept({ found, things: [...things.values()], isPart: read.value.isPart });
+  return accept({ found: found.size, things: [...things.values()], isPart });
 }
 /** The documents of an address that an item is given: those it was given already; and the newest open one in use, or,
  *  where none is open, the newest that is limited to some projects, since a tie to that one is seen by those alone who see

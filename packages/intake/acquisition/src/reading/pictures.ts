@@ -9,6 +9,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import { pageHas, pageRow, putLines, settlePicture } from "../body.ts";
+import { bytesOf, failAsked, HOLDS_FOR_ALL } from "../bytes.ts";
 import { chainOf } from "../documents.ts";
 import { mayLand, standDown } from "../landing.ts";
 import {
@@ -23,11 +24,11 @@ import {
 import {
   beginTry,
   ENDED_BY_PLATFORM,
-  failTry,
   finish,
   goOn,
   type Held,
   passTry,
+  putOff,
   takeBackTry,
   type Worker,
 } from "../queue.ts";
@@ -152,7 +153,7 @@ export const picturesWorker: Worker = {
     const go = beginTry(state, held, step);
     if (!go.go) {
       if (go.why === "spent")
-        land(state, ctx, held, next, step, { answer: failure(go.code), ...NOT_ASKED }, null, true);
+        land(state, ctx, held, next, step, { answer: failure(go.code), ...notAsked(go.code) }, null, true);
       return;
     }
     const began = state.now();
@@ -185,7 +186,7 @@ const withDetail = (now: Request, more: RequestRow["detail"]): Request => ({
   ...now,
   request: { ...now.request, detail: { ...now.request.detail, ...more } },
 });
-const NOT_ASKED = { digestChecked: null, isDown: false } as const;
+const notAsked = (code: string) => ({ digestChecked: null, isDown: HOLDS_FOR_ALL.includes(code) });
 const failure = (code: string): OcrGave["answer"] => ({
   ok: false,
   code,
@@ -206,6 +207,11 @@ function nextOf(state: State, ctx: CallContext, held: Held): Next | null {
   const next = state.transact(null, (tx) => {
     const now = mayGoOn(state, tx, ctx, held);
     if (now === null) return accept<Next | null>(null);
+    // Whether the bytes are those captured is being judged, whose end wakes this.
+    if (bytesOf(state, held.document).doubted) {
+      putOff(state, tx, held, null);
+      return accept<Next | null>(null);
+    }
     const [item] = now.waiting;
     const down: Given | null = state.given.ocr === null ? "no_worker" : (now.request.detail.down ?? null);
     const one = item === undefined ? null : pictureNamed(state, now.text, item.picture ?? "");
@@ -233,7 +239,7 @@ function land(
     const found = mayGoOn(state, tx, ctx, held, step);
     if (found === null) return accept(false);
     const isFailed = !answer.ok && "again" in answer;
-    if (isFailed && answer.again && failTry(state, tx, held, step, answer.code) === "again") return accept(false);
+    if (isFailed && answer.again && failAsked(state, tx, held, step, answer.code) === "again") return accept(false);
     const given = isFailed ? { ...answer, again: false } : answer;
     const isSpent = wasSpent || (isFailed && answer.again);
     const now = withDetail(found, {

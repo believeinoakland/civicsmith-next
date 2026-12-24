@@ -129,11 +129,12 @@ export function fileCame(state: State, tx: Transaction, document: Id<string>): v
   if (agendasAfter(state, "", 1).length > 0) owe(state, tx, { document, kind: "part", about: AGENDAS });
 }
 const AGENDAS_AT_ONCE = 20;
-/** The parts of agendas whose files were given and that link to more than they gave, by their place in one list. */
+/** The parts of agendas whose files were given and that link to more than they gave, or some of whose links could not be
+ *  placed, by their place in one list. */
 const agendasAfter = (state: State, after: string, most: number): readonly PartRow[] =>
   state
     .rows(
-      sql`SELECT k.document, k.part FROM ${PART_KIND} k WHERE k.kind = 'agenda_files' AND k.stands = 'done' AND k.document || ' ' || k.part > ${after} AND k.found > (SELECT count(*) FROM ${GIVEN_BY} b WHERE b.document = k.document AND b.kind = 'agenda_files' AND b.giver = 'part:' || k.part) ORDER BY k.document || ' ' || k.part LIMIT ${most}`,
+      sql`SELECT k.document, k.part FROM ${PART_KIND} k WHERE k.kind = 'agenda_files' AND k.document || ' ' || k.part > ${after} AND (k.why = 'links-unread' OR (k.stands = 'done' AND k.found > (SELECT count(*) FROM ${GIVEN_BY} b WHERE b.document = k.document AND b.kind = 'agenda_files' AND b.giver = 'part:' || k.part))) ORDER BY k.document || ' ' || k.part LIMIT ${most}`,
     )
     .flatMap((row) => partRow(state, String(row.document), String(row.part)) ?? []);
 function oweAgendas(state: State, ctx: CallContext, held: Held): void {
@@ -159,7 +160,9 @@ async function lookAgain(state: State, ctx: CallContext, held: Held, until: numb
     const part = partRow(state, held.document, held.about.slice(AGAIN.length));
     const files = part === null ? undefined : kindsHeld(state, part).find(({ kind }) => kind === "agenda_files");
     // One that waits is given all its files anew, this one among them.
-    if (part !== null && files?.state.stands === "done" && isAgenda(state, held.document)) return { ...turn, part };
+    const stands = files?.state;
+    const isGiven = stands?.stands === "done" || (stands?.stands === "not_done" && stands.why === "links-unread");
+    if (part !== null && isGiven && isAgenda(state, held.document)) return { ...turn, part };
     finish(state, tx, held);
     return null;
   });

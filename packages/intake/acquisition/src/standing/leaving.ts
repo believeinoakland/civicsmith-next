@@ -114,7 +114,7 @@ function giveUp(state: State, tx: Transaction, document: Id<string>): void {
   dropRequest(tx, document);
   const owed = state.rows(sql`SELECT kind, about FROM ${WORK} WHERE document = ${document}`);
   for (const { kind, about } of owed)
-    if (kind !== "leaving" && kind !== "stated" && kind !== "stale")
+    if (kind !== "leaving" && kind !== "bytes" && kind !== "stated" && kind !== "stale")
       disown(state, tx, document, String(kind) as TaskKind, String(about));
   partsLeft(state, tx, document);
 }
@@ -140,7 +140,7 @@ function takeText(state: State, tx: Transaction, document: Id<string>): boolean 
 /** `clearing`: rows of a body or of names that no longer stand, a batch a turn. `leaving`: the text of a register's kept
  *  file leaves the index and these tables, with its request and its ladder. Neither lands anything, so neither asks for
  *  use. */
-export const standingWorkers: Pick<Workers, "clearing" | "leaving"> = {
+export const leavingWorkers: Pick<Workers, "clearing" | "leaving"> = {
   clearing: {
     turn: async (state, _ctx, held, until) => inBatches(state, held, until, (tx) => clearBatch(state, tx, held)),
     end,

@@ -2,6 +2,7 @@
 // at each call, and the acts that ask for a reading answer by it inside their own transaction.
 import type { Counters } from "@civicsmith/found-reading";
 import { heldDocuments } from "@civicsmith/intake-capture";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
@@ -28,8 +29,10 @@ function there<T>(value: T | null, what: string): T {
   return value;
 }
 
+const laterOf = (one: Instant, other: Instant): Instant => (Date.parse(one) > Date.parse(other) ? one : other);
+
 /** Where the text of a document a call sees stands, by `phaseOf` for one in use. Its `since`, while it waits, is the
- *  request's where one is open, else the instant it came into use; `stalled` is of the work `workOf` names. `textShown`
+ *  request's where one is open and was made since, else the instant it came into use; `stalled` is of the work `workOf` names. `textShown`
  *  and `textStatesOf` both take it. */
 export function textStateOf(state: State, one: Seen): C.TextState {
   if (one.is === "no_capture") return { text: "no_capture" };
@@ -42,7 +45,11 @@ export function textStateOf(state: State, one: Seen): C.TextState {
   if (phase === "register") return { text: "register_rows" };
   const stalled = () => stalledOf(state, document, workOf(state, document));
   if (phase === "waiting")
-    return { text: "waiting", since: requestOf(state, document)?.asked.at ?? one.since, stalled: stalled() };
+    return {
+      text: "waiting",
+      since: laterOf(requestOf(state, document)?.asked.at ?? one.since, one.since),
+      stalled: stalled(),
+    };
   const row = there(documentRow(state, document), "row");
   if (phase === "read") {
     const { picturesUnread, onlyPictures, overLimit } = row;

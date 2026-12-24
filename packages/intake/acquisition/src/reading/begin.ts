@@ -2,9 +2,10 @@
 // the body its units land in.
 import { beginReading, localReader, type ReadingInput, type ReadingState } from "@civicsmith/found-reading";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { addReading, chainOf, changeReading, type DocumentRow, documentRow, newBody } from "../documents.ts";
+import { bytesOf } from "../bytes.ts";
+import { addReading, chainOf, changeReading, type DocumentRow, documentRow, lastPast, newBody } from "../documents.ts";
 import { mayLand, standDown } from "../landing.ts";
-import { finish, goOn, type Held, owe, putOff } from "../queue.ts";
+import { finish, goOn, type Held, isOwed, owe, putOff } from "../queue.ts";
 import { ladderRow, requestItems, requestOf, WORK_OF } from "../requests.ts";
 import type { HeldText } from "../standing.ts";
 import type { State } from "../state.ts";
@@ -26,13 +27,15 @@ export function owedOf(state: State, ctx: CallContext, held: Held): Owed | null 
     const isFirst = held.kind === "first";
     const request = isFirst ? null : requestOf(state, held.document);
     const hasEnded = row?.state === "read" || row?.state === "not_read";
-    const isOwed = isFirst ? !hasEnded : request !== null && WORK_OF[request.what] === held.kind;
-    if (row === null || !isOwed) {
+    const isDue = isFirst ? !hasEnded : request !== null && WORK_OF[request.what] === held.kind;
+    if (row === null || !isDue) {
       finish(state, tx, held);
       return accept<Owed | null>(null);
     }
-    // A request waits for the first reading, whose end wakes it.
-    if (!isFirst && !hasEnded && ladderRow(state, held.document) === null) {
+    // A request waits for the first reading, whose end wakes it; and both wait where it is being judged whether the bytes
+    // are those captured, whose end wakes them.
+    const isBehind = !isFirst && !hasEnded && ladderRow(state, held.document) === null;
+    if ((isBehind && isOwed(state, held.document, "first")) || bytesOf(state, held.document).doubted) {
       putOff(state, tx, held, null);
       return accept<Owed | null>(null);
     }
@@ -84,10 +87,12 @@ function leave(state: State, ctx: CallContext, held: Held): null {
 function inputOf(state: State, { row, request }: Owed): Input {
   const text = textOf(row);
   const held = text && { reading: text.reading, body: text.body };
-  if (request === null) return { lands: "first", what: "first", pages: [], held, before: null };
+  // Of a document whose bytes had been altered (`startAnew`), the reading that was given up; `null` for any other.
+  const before = lastPast(state, row.document);
+  if (request === null) return { lands: "first", what: "first", pages: [], held, before };
   if (request.what === "pictures") throw new TypeError("acquisition: pictures are read by themselves");
   // One refused whole has nothing that a new reading could wait beside; nor has one begun again after that.
-  if (row.state !== "read") return { lands: "first", what: request.what, pages: [], held, before: null };
+  if (row.state !== "read") return { lands: "first", what: request.what, pages: [], held, before };
   if (request.what === "whole")
     return { lands: "beside", what: "whole", pages: [], held, before: held?.reading ?? null };
   const pages = requestItems(state, row.document).flatMap(({ page, gave }) =>

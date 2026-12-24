@@ -13,6 +13,7 @@ import { type Id, type Instant, type Outcome, parseId, type Sha256Hex } from "@c
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
+import { bytesOf } from "./bytes.ts";
 import { type DocumentRow, documentRow } from "./documents.ts";
 import { requestOf } from "./requests.ts";
 import type { State } from "./state.ts";
@@ -29,7 +30,8 @@ export type Standing =
   | ({ readonly is: "held"; readonly document: InformationId } & Omit<Held, "use">)
   | ({ readonly is: "in_use"; readonly document: InformationId } & Pick<Released, "since" | "releases">);
 
-/** The one judge of a document. In the scheduler's call `unknown` means that it is gone, since that call sees all. */
+/** The one judge of a document: held where file safety holds it, or where its bytes are known to be altered
+ *  (`bytes.ts`). In the scheduler's call `unknown` means that it is gone, since that call sees all. */
 export function standing(state: State, ctx: CallContext, asked: string): Standing {
   const id = parseId(INFORMATION_ID, asked);
   if (!id.ok) return { is: "unknown" };
@@ -40,16 +42,24 @@ export function standing(state: State, ctx: CallContext, asked: string): Standin
     const { use: _, ...held } = use.value;
     return { is: "held", document, ...held };
   }
-  return { is: "in_use", document, since: use.value.since, releases: use.value.releases };
+  const { altered, mended } = bytesOf(state, document);
+  if (altered !== null) return { is: "held", document, ...ALTERED, since: altered };
+  const { since, releases } = use.value;
+  const isLater = mended !== null && Date.parse(mended) > Date.parse(since);
+  return { is: "in_use", document, since: isLater ? mended : since, releases };
 }
+/** How a document is held whose stored bytes this package found to be others than those captured. Bringing in the same
+ *  file again may put nothing in their place, so only whoever keeps the team's storage is named. */
+const ALTERED = { why: "file_altered", limit: null, next: ["tell_administrator"] } as const satisfies Partial<Held>;
 /** Whether a document's rows may be given in a list: held, seen and in use. */
 export const inUse = (state: State, ctx: CallContext, document: string): boolean =>
   standing(state, ctx, document).is === "in_use";
 
-/** Whether a document's own file is released, where there is no call: for a rebuild, the index and a feed's follower. It
+/** Whether a document's own file is in use, where there is no call: for a rebuild, the index and a feed's follower. It
  *  applies no sight, so nobody is answered by it. */
 export const isReleased = (state: State, document: string, capture: Sha256Hex): boolean =>
-  useReader(state.given.safety)(document as Id<string>, [capture]).use === "released";
+  useReader(state.given.safety)(document as Id<string>, [capture]).use === "released" &&
+  bytesOf(state, document).altered === null;
 /** Whether a document is a public register's kept file, whose rows are held elsewhere. */
 export const isRegister = (state: State, document: string): boolean =>
   state.registerFiles?.(document as Id<string>) === true;

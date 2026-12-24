@@ -83,12 +83,13 @@ function gaveOf(answer: Awaited<ReturnType<OcrClient["readPage"]>>): OcrGave {
     case "picture-not-taken":
       return refused(code, false);
     case "neither-pdf-nor-picture":
-    case "digest-mismatch":
       return refused(code, true);
     // What the worker says besides of such a failure is for whoever runs it, and is kept nowhere.
     case "reading-failed":
       return failed(code, true, false);
     case "worker-unreachable":
+    // Whether the worker erred is judged before it is asked again (`failAsked`).
+    case "digest-mismatch":
       return failed(code, true, true);
     case "file-not-found":
       return failed(code, false, false);

@@ -6,17 +6,20 @@
 
 ## Owed by others
 - `slice/looks`: the log keeps the words of each name looked up (`ReferenceSubject.reference`), and expunging the document doesn't reach them, nor are they withheld while it is out of use; a forgetter there.
-- `found/formats`: a web page's links with the paragraph each stands in, as for Word (`lists.links`, `null` for html); without it a web agenda's files are tied to no item. Also which of several pictures stands where in an office file.
+- `found/formats`: which of several pictures stands where in an office file.
 - `found/formats-pdf`: a link's words where its font states no widths or no `/ToUnicode`; without them links on a page of several items are tied to none.
 - `slice/assistant`: `registerTranscriber`; whoever keeps objectives: `registerWorkOrder`. Nothing fills either yet.
 - `slice/inquiry`: after a copy is put back, hand its citations over again (`interpretCited`), or dates still owed then are never drawn.
 - `found/reading`: a letter for a transcribed page whose model is calibrated; pages the PDF worker failed on read as settled though a later try may read them.
 - `found/runtime-limits`: a figure for the OCR confidence floor, once the canon has one; every call here passes none, so a line the engine is least sure of is text, searched and cited.
-- `intake/file-safety`: a way for a reader to say that stored bytes are no longer those captured. The PDF worker answers `digest-mismatch`, and nothing takes it, so this program's own text of those bytes still stands. Possibly serious.
+- `intake/file-safety`: an act by which a reader that was told by a worker that stored bytes are no longer those captured has the file judged and held (`file_altered`) at once: `judgeBytes(safety, ctx, document, file)`, answering `captured`, `altered` or `under_way`; its design isn't read yet. Until it is there `intake/acquisition` judges by itself and holds back its own text, while `fileSafetyOf`, `captureReader` (`substrate/analysis`) and what cites the document learn of it only by the next scan. Possibly serious.
+- `intake/capture`: how altered bytes are put back in storage. No contract says that bringing the same file again replaces them, so a member is told to tell an administrator (`tell_administrator`).
 - `found/readers-civic`: "Bo Birch, Harbour Master" is read as "Bo Birch," with the comma, and goes to entities so.
 
 ## Owes
 - `intake/acquisition`: a PDF still over 24 MiB without its pictures ends `not_read` if its index is lost, or if it is encrypted and its page count can't be read; the links of an agenda that large end `over-limit`.
+- `intake/acquisition`: what a member had an engine read of a picture beside the text, or a model of a page, is given up with the rest once stored bytes were altered, though an engine's reading of a file held to its digest was sound; it is asked for again.
+- `intake/acquisition`: a web agenda's links after the line of its last item's number are tied to nothing and told as `links-unread`, since nothing says where that item ends; most web agendas read so.
 - `intake/acquisition`: after a copy put back in the midst of pages read again, what the kind's reader named is still from before those pages.
 
 ## For the canon
@@ -33,8 +36,10 @@
 - `intake/acquisition` `compareCaptures` -> `slice/following`, `slice/operations`: versions that read alike, but where text is missing or a picture's words differ, are no longer told as unchanged but as `undetermined`; take that as not settled, never as a confirmation, and see that it doesn't flag what cites the document at every look.
 - `intake/acquisition` `interpretCited`, `acquisitionRebuild` -> `slice/inquiry`: hand your citations over again after a copy is put back.
 - `intake/acquisition` `passageText`, `passageParts` -> `slice/content`, `slice/find`, `slice/contradiction`: where a place gives no text, ask `unreadOf` before saying that it holds none; it may be a page nobody read.
-- `intake/acquisition` `startAcquisition`, `BesideItem`, `besideText`, `TextRepair` -> none: how a PDF over 24 MiB is read, an encrypted one too, and that of a file attached to one its name alone is told; every shape is the same.
-- `intake/acquisition` `InterpretStands` -> none: `text_given_in_part` is new, and has its words in `edge/words`.
+- `intake/acquisition` `TextRepair` -> none: how a PDF over 24 MiB is read, an encrypted one too, and that of a file attached to one its name alone is told; every shape is the same.
+- `intake/acquisition` `InterpretKind`, `InterpretStands` -> `edge/words`: a web agenda's files are tied now, and `links-unread` is also told where some links could not be placed at one item though others were: "The links could not be read." must cover that. `text_given_in_part` has its words.
+- `intake/acquisition` `TextState`, `TextShown`, `textStatesOf`, `startAcquisition` -> `slice/find`, `slice/content`: a document that was `read` may go `held` (`file_altered`) with no change in file safety's feed, and then `waiting`, its text read from its start: ask `textStatesOf` at each use, and don't take a document once read to stay so.
+- `intake/acquisition` `UnreadItem`, `UnitShown`, `BesideItem`, `besideText` -> none: `deleted-words-untold` leaves a document whole and is listed, as `hidden-words-untold` is, both with words in `edge/words`; a web page's links are said not to be looked for, as before; every shape is the same.
 - `intake/acquisition` `cellsIn`, `ASSISTANT_READS`, `RestsOnWorse`, `CalibratedEngine` -> none: words alone.
 - `found/formats-pdf` `pageSource` -> none: it also answers who made the text layer, and how many pages an encrypted file has.
 - `intake/acquisition` * -> none: no other package need change for the rest.

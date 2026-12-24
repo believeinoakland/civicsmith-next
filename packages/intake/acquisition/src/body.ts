@@ -133,9 +133,10 @@ export function clearPages(state: State, tx: Transaction, of: BodyOf, pages: rea
 
 // ---- what was not read ----
 
-/** What a reader states of a document whose text it read whole: words among the others that no page shows, or numbers,
- *  names, signs or an order that could not be read beside them. Every other code means text missing. */
-const LOSES_NO_TEXT: ReadonlySet<Unread["code"] | "hidden-words-untold"> = new Set([
+/** What a reader states of a document whose text it read whole: words among the others that no page shows or that may be
+ *  deleted ones, or numbers, names, signs or an order that could not be read beside them. Every other code means text missing. */
+const LOSES_NO_TEXT: ReadonlySet<Unread["code"]> = new Set([
+  "deleted-words-untold",
   "furniture-kept",
   "hidden-words-kept",
   "hidden-words-untold",
@@ -184,6 +185,11 @@ export const unreadAfter = (
       overLimit: flagIn(row.over_limit),
     }));
 };
+/** Whether a part of a body's document is said to be unread for a reason. */
+export const isUnreadFor = (state: State, { document, body }: BodyOf, code: Unread["code"]): boolean =>
+  state.row(
+    sql`SELECT 1 FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND json_extract(item, '$.code') = ${code} LIMIT 1`,
+  ) !== null;
 /** Whether an item tells of pictures nobody read, and whether of anything else that is missing: what `TextState` tells
  *  apart. One that loses no text tells of neither. */
 export function tellsOf(item: C.UnreadItem): { readonly pictures: boolean; readonly others: boolean } {

@@ -291,6 +291,7 @@ function complete(run: Ends, tx: Transaction, of: BodyOf, done: Finish, kind: Ki
     picturesRead: null,
     why: null,
     bound: boundOf(run, null),
+    isShort: request?.detail.isShort === true,
   });
 }
 /** What the end tells of the document whole takes the place of what its first window did. */
@@ -326,6 +327,8 @@ function endWithout(run: Ends, why: StatedWhy, done: Finish): void {
     const stands = isRefused ? null : standingNow(state, document);
     const items = requestItems(state, document).flatMap(({ page }) => page ?? []);
     const counts = input.lands === "pages" ? { read: 0, unread: items.length } : null;
+    // Of a document whose bytes had been altered, the reading that was given up.
+    const before = input.before && { reading: input.before, chain: chainOf(state, document, input.before) };
     const asked = request?.asked ?? null;
     changeReading(state, tx, reading, {
       stands: "failed",
@@ -355,7 +358,7 @@ function endWithout(run: Ends, why: StatedWhy, done: Finish): void {
       what: input.what,
       began,
       asked,
-      before: stands,
+      before: stands ?? before,
       now: stands,
       pages: [],
       counts,

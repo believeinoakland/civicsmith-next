@@ -42,6 +42,8 @@ export type Ending = {
   readonly why: StatedWhy | null;
   /** What stopped it short, with its figure; `null` for nothing. */
   readonly bound: { readonly bound: C.TextLookBound; readonly limit: number } | null;
+  /** Whether it leaves undone what was asked for, though it gave a text (`stopRequest`). */
+  readonly isShort?: boolean;
 };
 /** Tells everybody that an attempt ended, in the transaction that ends it, after the document's row says how it stands
  *  and `judgeComplete` how whole it is: the two looks of the text and its indexing (`lookStands`), the feed (`putEnded`,
@@ -134,7 +136,7 @@ function tell(state: State, tx: Transaction, row: DocumentRow, ending: Ending): 
   const told = (member: Actor, detail: C.ReadingItemCode) =>
     putTold(state, tx, { member, document, at, summary: summaryOf(row), detail });
   // One that gave nothing stopped, however whole the text beside it is; one that a bound cut off, where text is missing.
-  const isCut = ending.why !== null || (ending.bound !== null && row.complete === "partial");
+  const isCut = ending.why !== null || ending.isShort === true || (ending.bound !== null && row.complete === "partial");
   if (asked !== null) return told(asked.by, isCut ? "stopped_short" : "asked");
   if (what !== "first") return;
   const isShort = stoppedShort(state, row, ending);

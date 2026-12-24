@@ -21,6 +21,8 @@ export type RequestRow = {
     readonly down?: OcrWorkerRefused | StepFailed;
     /** A picture of it was tried as often as a step may be. */
     readonly isSpent?: boolean;
+    /** It asked for what the reading that ends it will not have done (`stopRequest`). */
+    readonly isShort?: boolean;
     readonly project?: Id<string> | null;
     readonly account?: string;
   };
@@ -90,6 +92,19 @@ export const itemDone = (tx: Transaction, document: string, at: number, gave: bo
 export function dropRequest(tx: Transaction, document: string): void {
   runIn(tx, sql`DELETE FROM ${REQUEST_ITEM} WHERE document = ${document}`);
   runIn(tx, sql`DELETE FROM ${REQUEST} WHERE document = ${document}`);
+}
+
+/** The text a request was to change was read of bytes that were not those captured, and is given up: the document is read
+ *  from its start under the request, whatever of it was asked for. That reads a page that is a picture, and neither a
+ *  picture beside the text nor anything by a model, so whoever asked for those is told that it stopped short. */
+export function stopRequest(state: State, tx: Transaction, document: Id<string>): void {
+  const request = requestOf(state, document);
+  if (request === null) return;
+  const isShort = request.detail.isShort === true || request.what === "pictures" || request.what === "transcription";
+  runIn(tx, sql`DELETE FROM ${REQUEST_ITEM} WHERE document = ${document}`);
+  runIn(tx, sql`UPDATE ${REQUEST} SET what = 'whole' WHERE document = ${document}`);
+  putRequestDetail(tx, document, isShort ? { isShort } : {});
+  owe(state, tx, { document, kind: WORK_OF.whole, asker: request.asked.by, since: request.asked.at });
 }
 
 // ---- a reading in progress ----

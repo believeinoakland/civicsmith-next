@@ -111,7 +111,7 @@ export type JudgedKind = {
 export type MadeBy = Readonly<Record<string, string>>;
 /** The version of the readers that turn files into units, those of the packages beneath: it goes up when any of them
  *  may read a file otherwise. */
-const UNITS_VERSION = 1;
+const UNITS_VERSION = 2;
 const VERSIONS: readonly { readonly key: string; readonly version: number }[] = [
   ...contentTypes.filter(({ fallback }) => fallback !== true),
   ...civicVersions,
@@ -240,11 +240,15 @@ export function profileRefused(state: State, why: StatedWhy, first: FirstFacts |
 
 /** What a document refused whole in a copy with no PDF worker was judged with. */
 export const WITHOUT_PDF_WORKER: MadeBy = { pdf_worker: "none" };
+/** Whether a text was made into units by earlier readers of files than this copy has, so that a paragraph those have now
+ *  may stand there under another number. */
+export const areUnitsOlder = ({ madeBy }: Pick<ContentRow, "madeBy">): boolean =>
+  madeBy !== null && Number(madeBy.units ?? 0) < UNITS_VERSION;
 /** Whether what a judgment and a reading were made with is older than what this copy has. A kind that this copy no longer
  *  knows is not. */
 export function isOlder({ madeBy }: ContentRow): boolean {
   if (madeBy === null) return false;
-  if (Number(madeBy.units ?? 0) < UNITS_VERSION) return true;
+  if (areUnitsOlder({ madeBy })) return true;
   const older = (name: string, now: readonly { readonly key: string; readonly version: number }[]): boolean => {
     const [key, version] = (madeBy[name] ?? "").split(":");
     const one = now.find((now_) => now_.key === key);

@@ -3,9 +3,18 @@ import type { Extent, Rect } from "@civicsmith/found-passages";
 import type { PageRecord } from "@civicsmith/found-reading";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
+import { fileKey } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import type * as C from "../../contract.ts";
-import { ACQUISITION_PACKAGE, registerTranscriber } from "../../contract.ts";
+import {
+  ACQUISITION_PACKAGE,
+  openPart,
+  readingsOf,
+  readText,
+  registerTranscriber,
+  textOf,
+  unitsHeld,
+} from "../../contract.ts";
 import { type PageRow, putPage, putUnread, unreadAfter } from "../../src/body.ts";
 import { documentRow } from "../../src/documents.ts";
 import { type PictureRow, pictureAt, pictureName, pictureTriesBefore, putPicture } from "../../src/pictures.ts";
@@ -15,7 +24,7 @@ import { transcribed } from "../../src/reading/transcription.ts";
 import { putRequest, type RequestRow, requestOf } from "../../src/requests.ts";
 import { type InUse, standing, textHeld } from "../../src/standing.ts";
 import { State } from "../../src/state.ts";
-import { accept, must } from "../../src/values.ts";
+import { accept, DAY, must } from "../../src/values.ts";
 import { pdf } from "./reading-ladder.files.ts";
 import { came, type Fleet, landed, type Own, paragraph, searchedIn, UNREACHABLE, world } from "./world.ts";
 
@@ -213,6 +222,50 @@ export const Cases = casesObject({
       [["pictures_unread", "stopped_short"]],
     );
   },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a document whose stored bytes are altered gives no text until they are back, and is then read from its start":
+    async (it, env) => {
+      const w = world(it, env, { ocr: () => ({ ok: false, code: "digest-mismatch" }) as never });
+      const { document } = await report(w);
+      const before = await w.done("ann", textOf, { document });
+      const key = fileKey(w.filesName, "captured", before.capture ?? assert.fail("it was captured"));
+      const captured = (await (await env.FILES.get(key))?.arrayBuffer()) ?? assert.fail("its file is held");
+      const altered = new Uint8Array(captured.slice(0));
+      altered[altered.length - 1] = 0;
+      await env.FILES.put(key, altered);
+      await w.done("ann", openPart, { document, part: { kind: "document", ref: "all" } });
+      await ask(w, State.of(w.acquiring), document, [FIGURE]);
+      const held = await w.done("ann", textOf, { document });
+      assert.deepEqual([held.state.text === "held" && held.state.why, held.reading], ["file_altered", null]);
+      assert.equal(await w.refused("ann", readText, { document, from: null, limit: 1 }), "document_not_in_use");
+      const index = unitsHeld(w.acquiring, document, null, 10);
+      assert.equal(index.ok ? null : index.code, "document_not_in_use");
+      assert.deepEqual(searchedIn(w.told, document), []);
+      await w.pass(DAY);
+      assert.equal((await w.done("ann", textOf, { document })).state.text, "held");
+      assert.deepEqual(w.keeps(ACQUISITION_PACKAGE, "Budget report"), []);
+
+      await env.FILES.put(key, captured);
+      w.fleet.ocr = words("Parks 40%");
+      await w.pass(DAY);
+      assert.deepEqual(searchedIn(w.told, document), ["Budget report", "Parks 40%"]);
+      const readings = (await w.done("ann", readingsOf, { document, after: null, limit: 10 })).items;
+      assert.deepEqual(
+        readings.map(({ reading, current, asked: by }) => [reading === before.reading?.reading, current, by?.by]),
+        [
+          [false, true, "ann"],
+          [true, false, undefined],
+        ],
+      );
+      assert.equal(w.told.changes.at(-1)?.before?.reading, before.reading?.reading, "what cites the old one is told");
+      const items = await w.items("ann", ACQUISITION_PACKAGE);
+      assert.deepEqual(
+        items.map(({ detail }) => detail.code),
+        ["stopped_short"],
+        "a picture beside the text was asked for, and is still unread",
+      );
+    },
 
   "what a worker read of a document whose work went meanwhile lands nowhere": async (it, env) => {
     const w = world(it, env, { ocr: words("Parks 40%") });

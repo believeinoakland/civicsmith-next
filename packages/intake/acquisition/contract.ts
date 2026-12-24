@@ -292,8 +292,8 @@ export type RegistrationRefused = "registration_refused";
  *  so (`Stalled`).
  *
  *  `text-reading` follows `useChangesAfter`. A document's own capture that came into use is read, once, and one that
- *  returned to use has its text searched again without being read again; one that went out of use leaves the index in
- *  that run. It drives each reading a step at a time, keeping the ladder's state between steps, so one cut short goes
+ *  returned to use has its text searched again without being read again, but for one whose bytes had been altered; one
+ *  that went out of use leaves the index in that run. It drives each reading a step at a time, keeping the ladder's state between steps, so one cut short goes
  *  on where it stood, or, where that state no longer reads, from its start. `text-asked` does what a member asked for:
  *  a reading again, a picture's reading, a page's transcription, a part's interpretation. It is a consumer of its own,
  *  so that what somebody waits for is not held up by a long backlog of first readings; and of what one member asked
@@ -310,6 +310,14 @@ export type RegistrationRefused = "registration_refused";
  *  platform ended counts as a try. A model asked for a transcription is not asked again after such an end
  *  (`transcribePages`). A worker that does not answer is waited for once, not page by page. What a finished reading
  *  still owes is read only when a member asks.
+ *
+ *  A worker's answer that the file is not the bytes captured is judged by reading the file whole. Where they are the
+ *  captured ones, the worker erred, and the step is tried again as any that may pass. Where they are not, the document is
+ *  out of use here (`file_altered`), its bytes being read again each day and whenever file safety releases them, until
+ *  they are the captured ones again. It is then read from its start, as it is after file safety found the same, and
+ *  nothing read before is given, since nobody can tell which bytes that was read from; what a member had an engine or a
+ *  model read of it is asked for again. A request to read it again that was open goes on as one for the whole of it, and
+ *  whoever asked for pictures beside its text, or for a transcription, is told that it stopped short.
  *
  *  Each consumer takes a claim, which expires by itself, before it begins; lands each piece in a transaction of its
  *  own, a piece landed twice being one; and writes what completes a reading last. Where more is due than a batch, each
@@ -346,6 +354,7 @@ export type RegistrationRefused = "registration_refused";
 // canon:vxxwb2 — A recognizer's version changes whenever its judgment could change
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
 // canon:djfzcv — Structured content travels as a normalized dataset with that dataset's content hash
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
 // canon:amzw46 — A claim carries its time and expires by itself
@@ -418,9 +427,10 @@ export type AlwaysRead = "profile" | "text" | "content";
 /** What is done for a part of a document only once a member opens it, cites it or asks for it. `cells`: the typed cells
  *  of a sheet or a table. `names`: each name resolved to an entity the team knows, where one is. `dates`: the
  *  document's own dates drawn out, for a part a finding cites or a member asked for, and never for one only opened.
- *  `agenda_files`: which of an agenda's files belong to which of its items, read from where they stand on the page; of
- *  an agenda served as a web page this is `not_done` (`links-unread`), since no reader says where in its text a link
- *  stands. */
+ *  `agenda_files`: which of an agenda's files belong to which of its items, read from where their links stand: on a
+ *  page, or, of an office file or a web page, in which paragraph. A link that two items may hold, or that stands between
+ *  two, is tied to neither; nor is one that stands after the line that carries the number of a web page's last item,
+ *  since nothing says where that item ends. */
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
 // canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
 // canon:9h9mg8 — From readings to entities
@@ -447,6 +457,8 @@ export const WHAT_IS_READ: {
 //   held          released, no reading begun               waiting
 //   held          released, a first reading was stopped    reading, going on from the last piece landed
 //   held          released, read or refused before         as it stood before, a reading again going on
+//   held          its bytes, altered (`file_altered`),     waiting, whatever it stood at before, and read from its
+//                 are those captured again                 start: nothing read before is given
 //   waiting       a step before the first piece fails      waiting, with `stalled`
 //   waiting       refused before any piece lands           not_read
 //   waiting       a run takes it up; first piece lands     reading, or read where it is the only piece
@@ -503,7 +515,9 @@ export type TextComplete = Exclude<Completeness, "stated">;
 
 /** Where a document's text stands. Exactly one holds.
  *
- *  `held`: it is out of use, awaiting its safety check or by it: why, since when, and what could be done next. Some
+ *  `held`: it is out of use, awaiting its safety check or by it, or because this package read its file whole and found
+ *  other bytes than those captured (`file_altered`), which `fileSafetyOf` may not say until its next scan: why, since
+ *  when, and what could be done next. Some
  *  causes last for good; `limit` is the limit reached or the kind that could not be opened, `null` for neither. No
  *  other field of any answer then says anything of its text. `waiting`: it is released and nothing of it is read yet,
  *  since when, and what holds it up, `null` for nothing but its turn. `reading`: it is being read; what has landed is
@@ -527,6 +541,7 @@ export type TextComplete = Exclude<Completeness, "stated">;
 // canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
 // canon:ve4433 — A container with no indexed unit says so on the capture
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export type TextState =
   | {
       readonly text: "held";
@@ -741,7 +756,7 @@ export const textStatesOf: (
  *  document whose reader failed part way. Not every part listed means text missing: where `textLost` is `false` all its
  *  text was read, and what is told is something else: that a list's numbers, its properties, a symbol's sign or its
  *  slides' order could not be read; that a web page's menus stand among its text; or that words the file hides stand
- *  among those that show, or may. Every other item means text missing. */
+ *  among those that show, or may; or that words struck out, which are in the text, may be deleted ones. Every other item means text missing. */
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
 // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
 // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
@@ -976,8 +991,9 @@ export type ReadKind = UnitKind | "picture-words";
  *  are not in it either, absent where it has none; whether the file hides it, by a hidden slide, one the deck's order
  *  leaves out, a hidden shape or sheet, or words formatted as hidden (a sheet's hidden rows and columns, which stand
  *  among others that show, are told by `BesideItem`), where `false` says only that the file was not seen to hide it,
- *  never that all its words show: `unreadOf` tells of hidden words among others and of a deck whose order was not read,
- *  and of a web page nobody looks; a heading's level; the table cell it stands in; where in the body a unit outside it
+ *  never that all its words show: `unreadOf` tells of hidden words among others, of a document of which it can't be
+ *  told whether any are hidden, of struck out words that may be deleted, and of a deck whose order was not read, and of
+ *  a web page nobody looks; a heading's level; the table cell it stands in; where in the body a unit outside it
  *  hangs; the row numbers of a sheet's lines; who produced it, this program where it read text as text; and whether a
  *  machine read it from a picture, as it did too where the file says that an OCR program made its text layer.
  *
@@ -1092,7 +1108,7 @@ export const linesOf: Op<
 
 /** One thing a document holds beside its text. `table`: a word-processing table, with its grid. `image`: a picture of
  *  the file, by its hash and part, or painted on a page. `name`: a workbook's defined name or table, and its range.
- *  `link`: a link the document makes, never followed; a web page's are capture's (`linksOf`); a file attached to a PDF
+ *  `link`: a link the document makes, never followed; a web page's are capture's (`linksOf`) and are never listed here; a file attached to a PDF
  *  is one, told by its name, and of a PDF larger than is read inline it isn't said whether that file's data can be
  *  read. `envelope`: a tracked change, a comment, a hidden slide, which one the deck's order leaves out is too, a hidden
  *  shape, or a slide's notes, with its author and date as the file states them; or a workbook's hidden sheet, rows or
@@ -1143,8 +1159,9 @@ export type BesideItem =
 
 /** Takes a document, which kind of thing to list, a position (or `null`) and a limit, and answers what the file says
  *  of itself, `null` where it says nothing or that was not looked at; whether things of that kind were looked for,
- *  `false` meaning not looked and never none present; and the things, in the document's order. Admitted to a member's
- *  session and to the assistant. */
+ *  `false` meaning not looked and never none present, as always of a web page's links; and the things, in the document's
+ *  order. Where `unreadOf` says that hidden or deleted words could not be told, none listed here does not say that there
+ *  are none. Admitted to a member's session and to the assistant. */
 // canon:8k2bkb — The forms content takes
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 // canon:2j973e — A container's extents have three states, and are never zero
@@ -1302,16 +1319,19 @@ export const documentsNaming: Op<
 // canon:dcw5xt — An id carries no count and is never issued again
 export const PART_ASK_ID: IdKind<"PART"> = PART_ASK_IDImpl;
 
-/** How one kind of interpretation of a part stands: it waits its turn; it is done, with how many cells, names, dates or
- *  files it found and of how many names it resolved (`null` for the other kinds), which may be none; or it could not be
- *  done, with why: no text was read at that place (`no_text`), which is never told as none found; for names, dates and
- *  an agenda's files, the reader of the document's kind gave nothing to go by, with the code `contentOf` gives (`why`),
- *  or none looks for such a thing in documents of that kind (`no_reader`); an agenda's links cannot be placed in its
- *  text (`links-unread`); the reader of the document's kind was given only part of the text, and not all of this part
- *  (`text_given_in_part`), what it found being given all the same; the document no longer has that place since it was
- *  read again (`place_gone`); the program ended at every try (`reader-ended`); or the code of the package that said so. One not done is tried again whenever
- *  somebody opens, cites or asks for the part again. While the document is out of use, or its text was not read, it
- *  waits, and until its first reading has ended all but its cells does. */
+/** How one kind of interpretation of a part stands: it waits its turn; it is done, with how many cells, names, dates
+ *  or files it found (of a web page's, only files linked from one of its items, and none of the site's own menus)
+ *  and of how many names it resolved (`null` for the other kinds), which may be none; or it could not be done, with
+ *  why: no text was read at that place (`no_text`), which is never told as none found; for names, dates and an
+ *  agenda's files, the reader of the document's kind gave nothing to go by, with the code `contentOf` gives (`why`),
+ *  or none looks for such a thing in documents of that kind (`no_reader`); some of an agenda's links were not read,
+ *  or, of a web page's, one that may belong to an item cannot be placed at it (`links-unread`), those that can being
+ *  given all the same; the reader of the document's kind was given only part of the text, and not all of this part
+ *  (`text_given_in_part`), what it found being given all the same; the document no longer has that place since it
+ *  was read again (`place_gone`); the program ended at every try (`reader-ended`); or the code of the package that
+ *  said so. One not done is tried again whenever somebody opens, cites or asks for the part again. While the
+ *  document is out of use, or its text was not read, it waits, and until its first reading has ended all but its
+ *  cells does. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
 export type InterpretStands =

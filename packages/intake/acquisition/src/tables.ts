@@ -212,6 +212,15 @@ export const TRY = table(
   ],
   { key: ["work", "step"], ...STAYS },
 );
+/** Whether the bytes the storage holds for a document are those captured, where that was ever doubted (`bytes.ts`). A copy
+ *  put back judges its own anew. */
+export const BYTES = table(
+  "bytes",
+  (t) => [
+    sql`CREATE TABLE ${t} (document TEXT PRIMARY KEY, doubted INTEGER NOT NULL, altered TEXT, mended TEXT, read INTEGER NOT NULL, hash TEXT)`,
+  ],
+  { key: ["document"], ...STAYS },
+);
 /** A member's request to read a document again that is not finished: one for each document at most. `detail` holds what
  *  its kind needs besides, such as the project and account of a transcription, which no answer names. */
 export const REQUEST = table(
@@ -420,7 +429,7 @@ export const KEPT = table("kept", (t) => [sql`CREATE TABLE ${t} (name TEXT PRIMA
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...[DOCUMENT, READING, LONG, UNIT, PAGE, UNREAD, BESIDE, LINE, PICTURE, PICTURE_TRY],
   ...[CONTENT, NAME, FOUND_BY, FOUND_WORD],
-  ...[WORK, TRY, REQUEST, REQUEST_ITEM, LADDER, LADDER_PART],
+  ...[WORK, TRY, BYTES, REQUEST, REQUEST_ITEM, LADDER, LADDER_PART],
   ...[PART, PART_KIND, PART_REASON, GIVEN, GIVEN_BY],
   ...[WORK_REQUEST, PROPOSAL, PROPOSAL_PART, STATED, STATED_NAME],
   ...[CALIBRATION, ENGINE, SIGNAL, RESTS_ON],

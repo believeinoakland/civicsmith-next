@@ -202,16 +202,21 @@ function laidOut(run: Run, piece: ReadingPiece): readonly Lands[] {
   if (structure !== null && !structure.ok) codes.push(structure.code);
   if (codes.length > 0)
     lands.push(...some([...new Set(codes)], (tx, these) => putUnread(tx, of, these.map(restUnread))));
+  // A web page's links are capture's to tell of, and are said to be not looked for here.
+  const isWeb = ladder.carried.detection?.format === "html";
   const beside = [
     ...ladder.carried.painted,
     ...ladder.carried.links,
-    ...(structure !== null && structure.ok ? besideOf(structure.lists) : []),
+    ...(structure !== null && structure.ok
+      ? besideOf(isWeb ? { ...structure.lists, links: [] } : structure.lists)
+      : []),
   ];
   lands.push(...some(beside, (tx, these) => putBeside(state, tx, of, these)));
   if (structure !== null && structure.ok && structure.end !== null) {
     const { properties, imagesWhy, unestablished } = structure.end;
     const missed = new Set<string>(unestablished.map((list) => NAMED[list]));
     if (imagesWhy !== null) missed.add("image");
+    if (isWeb) missed.add("link");
     // What a workbook hides is of this kind, and is looked for as the reading ends.
     if (isWorkbook(ladder)) missed.add("envelope");
     const lookedFor = KINDS.filter((kind) => !missed.has(kind));

@@ -59,8 +59,8 @@ export const takeUp = (tx: Transaction, document: string, capture: Sha256Hex): v
     tx,
     sql`INSERT INTO ${DOCUMENT} (document, capture, state) VALUES (${document}, ${capture}, 'waiting') ON CONFLICT (document) DO NOTHING`,
   );
-/** Writes where a document's text stands. `standsNow` (`units.ts`) alone calls it, and what gives up the text of a
- *  register's kept file (`standing/leaving.ts`). */
+/** Writes where a document's text stands. `standsNow` (`units.ts`) alone calls it, and what gives a text up: that
+ *  of a register's kept file (`standing/leaving.ts`), and one read of altered bytes (`standing/anew.ts`). */
 export const writeStands = (
   tx: Transaction,
   document: string,
@@ -71,7 +71,7 @@ export const writeStands = (
     sql`UPDATE ${DOCUMENT} SET state = ${now.state}, reading = ${now.reading}, body = ${now.body} WHERE document = ${document}`,
   );
 /** Writes how whole a document's text is, `null` where it has none. `judgeComplete` and `standsNow` alone call it, and
- *  `standing/leaving.ts`. */
+ *  what gives a text up. */
 export const writeComplete = (
   tx: Transaction,
   document: string,
@@ -155,6 +155,13 @@ export const readingsBefore = (state: State, document: string, before: number, m
       sql`SELECT * FROM ${READING} WHERE document = ${document} AND ended IS NOT NULL AND n < ${before} ORDER BY n DESC LIMIT ${most}`,
     )
     .map(readingIn);
+/** The last reading that stood for a document and stands no longer, `null` for none. */
+export function lastPast(state: State, document: string): C.ReadingId | null {
+  const row = state.row(
+    sql`SELECT reading FROM ${READING} WHERE document = ${document} AND stands = 'past' AND ended IS NOT NULL ORDER BY n DESC LIMIT 1`,
+  );
+  return textIn(row?.reading) as C.ReadingId | null;
+}
 /** How whole a reading that ended was: the current one's as the document's row says it now, a picture read since among
  *  it; a past one's as that stood when another took its place; `stated` for an attempt that ended in nothing. */
 export function completeOf(state: State, one: ReadingRow): C.TextComplete | "stated" {

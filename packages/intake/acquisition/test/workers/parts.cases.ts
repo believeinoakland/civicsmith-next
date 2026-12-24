@@ -21,6 +21,7 @@ import {
   interpretPart,
   openPart,
   proposedParts,
+  readText,
   registerPurposeWords,
   registerRegisterFiles,
   statedReadings,
@@ -638,14 +639,69 @@ export const Cases = casesObject({
     );
   },
 
-  "of an agenda that is a web page the files are not done, and never none": async (state, env) => {
+  // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+  // canon:07z5wt — Site furniture is a classification on a link, never a deletion
+  "a web agenda's files are tied to the items they stand at, and what may be another's or the site's to none": async (
+    state,
+    env,
+  ) => {
     const w = world(state, env);
-    const document = await came(w, "<html><body><p>Meeting Agenda</p></body></html>", "text/html");
-    read(w, document, ["Meeting Agenda"], { type: "meeting_agenda" }, "html");
-    await w.done("ann", openPart, { document, part: WHOLE });
-    await w.settle();
+    const link = (name: string) => `<a href="/files/${name}">${name} report</a>`;
+    const page = (after: string) =>
+      [
+        `<html><body><nav>${link("menu")}</nav><main><h1>Meeting Agenda</h1><p>Call in by ${link("phone")}</p>`,
+        `<p>Subject: Lease</p><p>26-0001</p><p>See the ${link("lease")}</p><p>${link("alone")}</p><p>It is urgent.</p>`,
+        `<p>${link("between")}</p><p>Subject: Paving</p><p>26-0002 ${link("paving")}</p>${after}</main></body></html>`,
+      ].join("");
+    const files = new Map<string, string>();
+    const names = ["menu", "phone", "lease", "alone", "between", "paving", "last"];
+    const brought = async (name: string) => {
+      const arrival = { came: "given", from: "a clerk", where: { address: `https://port.example/files/${name}` } };
+      files.set(await came(w, `The ${name}.\n`, "text/plain", { arrival } as never), name);
+    };
+    for (const name of names.filter((one) => one !== "paving")) await brought(name);
+    const lines = [
+      ...["Meeting Agenda", "Call in by phone report", "Subject: Lease", "26-0001", "See the lease report"],
+      ...["It is urgent.", "Subject: Paving", "26-0002 paving report"],
+    ];
+    const items = [
+      named("legislation", "26-0001", "Lease", 3, { subject: "Lease" }),
+      named("legislation", "26-0002", "Paving", 7, { subject: "Paving" }),
+    ];
+    const agenda = async (at: string, after: string) => {
+      const arrival = { came: "given", from: "a clerk", where: { address: `https://port.example/${at}` } };
+      const document = await came(w, page(after), "text/html", { arrival } as never);
+      const units = (await w.done("ann", readText, { document, from: null, limit: 50 })).items;
+      assert.deepEqual(
+        units.slice(0, lines.length).map(({ text }) => text),
+        lines,
+      );
+      read(
+        w,
+        document,
+        units.map(({ text }) => text),
+        { type: "meeting_agenda", names: items },
+        "html",
+      );
+      await w.done("ann", openPart, { document, part: WHOLE });
+      await w.settle();
+      return document;
+    };
+    const tied = (document: string) =>
+      givenOf(w, document, "agenda_files")
+        .map(({ value: one }) => [files.get(one.file), one.basis.extent.para])
+        .sort();
+    // The last item has no known end, so what follows its number is said to be unplaced.
     const why = { stands: "not_done", why: "links-unread" };
+    const document = await agenda("agenda", `<p>See the ${link("last")}</p>`);
     assert.deepEqual(standsOf((await partsIn(w, document))[0], "agenda_files"), why);
+    const placed = [
+      ["alone", 3],
+      ["lease", 3],
+    ];
+    assert.deepEqual(tied(document), placed);
+    await brought("paving");
+    assert.deepEqual(tied(document), [...placed, ["paving", 7]], "one that comes later is tied too");
   },
 
   "a sheet's cells are read from the file, with their formulas, where the part was opened": async (state, env) => {

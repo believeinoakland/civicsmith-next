@@ -27,7 +27,7 @@ export { askForParts, partAskSeen } from "./asked.ts";
 /** Whether a name a document's reading gives, or a member stated of it, was resolved to an entity here: whether any of
  *  the references it is given by (`referencesOf`) was, as exactly that was given. */
 export { isResolved } from "./given.ts";
-export { partsLeft } from "./held.ts";
+export { partsLeft, partsWait } from "./held.ts";
 /** `part`: what a part still owes of its kinds, or an agenda to be looked through again. `stated`: the names of a stated
  *  reading (`statedNames`), given to entities as a part's are. `stale`: what nothing gives any longer, told to who holds
  *  it. */
