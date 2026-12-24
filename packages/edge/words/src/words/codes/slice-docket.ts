@@ -41,7 +41,7 @@ export const docket = vocabulary<Met>()({
   private_person:
     "If your response names a private person, it is listed as received, with its date, your name and the reason, and without its text. You can send it again without that name.",
   home_details:
-    "If your own home address is in your response, everyone can read it. If somebody else's home address is in it, or anybody's phone number, yours too, it is listed as received, without its text. You can send it again without that.",
+    "If your own home address is in your response, everyone can read it. If somebody else's home address is in it, or anybody's personal phone number, yours too, it is listed as received, without its text. An office's number is fine. You can send it again without that.",
   contact_stays: "How to reach you is seen by the team's members and never published.",
   not_evidence: "A response changes no finding by itself.",
   not_from_them: "It is not from the person it says it is from.",
@@ -106,10 +106,10 @@ export const docket = vocabulary<Met>()({
 });
 
 export const docketHomeDetails = vocabulary<Codes<Docket.HomeDetails>>()({
-  none: "Nobody's home address or phone number",
+  none: "Nobody's home address or personal phone number (an office's number is fine)",
   own_agreed: "The sender's own home address, and they know that it will be public",
   own_unasked: "The sender's own home address, and nobody has asked them yet",
-  not_to_show: "Somebody else's home address, anybody's phone number, or an address its sender does not want public",
+  not_to_show: "Somebody else's home address, anybody's personal phone number, or an address its sender does not want public",
 });
 export const docketPressureKind = vocabulary<Codes<Docket.PressureKind>>()({
   legal: "A legal threat",
