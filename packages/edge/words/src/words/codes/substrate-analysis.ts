@@ -97,7 +97,7 @@ export const analysis = vocabulary<Met>()({
   no: "No",
   could_not_tell: "Could not tell",
   simple_random_draw: "It is worked out as for a sample in which everything had the same chance to be drawn.",
-  partial: "Agrees in part",
+  partial: "Checked in part",
   not_recomputed_here: "Not worked out again here",
   no_worker: "because your team's Civicsmith has no program that works out workbooks",
   worker_refused: "because the program that works out workbooks could not take it",
