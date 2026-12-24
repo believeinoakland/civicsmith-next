@@ -523,6 +523,9 @@ export type FieldKind =
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 // canon:g0dss1 — In descriptive own-words fields a labeled draft may be offered, and is the member's only when kept or edited
 //
+// `suggests` is what a line may be filled with, each with its words, offered as the member types and bound to none of them,
+// such as the time zones.
+//
 // `paused` is told what stands in a line once the member has stopped typing for a moment, for a field that says whether
 // what is in it can be used; the screen asks by its memory. It is never told a password.
 export type FieldOptions = {
@@ -537,6 +540,7 @@ export type FieldOptions = {
   readonly autocomplete?: string;
   readonly atOnce?: { readonly stands: string; readonly choose: (value: string) => void };
   readonly paused?: (value: string) => void;
+  readonly suggests?: readonly { readonly value: string; readonly words: View }[];
 };
 /** A field. What is in it, a file included, is kept through redraws and a lock, and goes when the member leaves the
  *  screen. A draft that comes once the member has written something is not put in its place. */
@@ -546,8 +550,9 @@ export const field: (options: FieldOptions) => View = fieldImpl;
 export const form: (...given: readonly ViewPart[]) => View = formImpl;
 
 /** Text somebody is to take away with them: codes shown once, a receipt, a link to pass on, a file to put elsewhere. It is
- *  shown as it is, with a button that copies it and, where `file` names one, another that saves it. */
-export type ToKeep = { readonly text: string; readonly file?: string };
+ *  shown as it is, or not again where the screen says it better (`shown`), with a button that copies it and, where `file`
+ *  names one, another that saves it. */
+export type ToKeep = { readonly text: string; readonly file?: string; readonly shown?: false };
 /** Shows it. */
 export const toKeep: (given: ToKeep) => View = toKeepImpl;
 

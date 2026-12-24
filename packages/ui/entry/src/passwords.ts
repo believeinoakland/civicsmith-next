@@ -29,7 +29,7 @@ type Nothing = Record<never, never>;
 type Memory = { readonly set: boolean };
 
 const isSet = (says: "screen.forgot.set" | "screen.new-password.set"): View =>
-  layout("panel", paragraph(said(says)), toSignIn);
+  layout("panel", paragraph(said(says)), toSignIn());
 
 // canon:4bdaaa — Forgot your password
 export const forgot: Screen<Nothing, Memory> = {

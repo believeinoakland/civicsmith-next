@@ -2,6 +2,7 @@
 // told once, as they come in.
 
 import type { HandleCheck } from "@civicsmith/kernel-authority";
+import type { RecoveryCode } from "@civicsmith/kernel-credentials";
 import {
   act,
   type Ask,
@@ -24,12 +25,12 @@ import {
   together,
   type View,
 } from "@civicsmith/ui-shell";
+import { type CodesLeft, recoveryCodes } from "./codes.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
   alreadyIn,
   type Computer,
-  codesShown,
   computerField,
   handleTyped,
   newPassword,
@@ -43,7 +44,7 @@ import { stepsInBrief } from "./tour.ts";
 const TEAM_LINK = "team";
 const JOIN = "/join";
 
-type Reads = { readonly handle?: HandleCheck };
+type Reads = { readonly handle?: HandleCheck; readonly left?: CodesLeft };
 type Memory = {
   readonly computer: Computer | null;
   /** The handle that was asked about last. */
@@ -52,7 +53,7 @@ type Memory = {
   readonly invitation: string | null;
   /** The handle somebody has joined under, though they could not be signed in. */
   readonly joined: string | null;
-  readonly codes: readonly string[] | null;
+  readonly codes: readonly RecoveryCode[] | null;
 };
 type Join = ScreenView<Reads, Memory>;
 
@@ -101,7 +102,7 @@ function byTeamLink({ address, remember }: Join): View {
 const noLink: View = together(
   paragraph(said("screen.join.no-link")),
   layout("note", said("screen.join.member-already")),
-  toSignIn,
+  toSignIn(),
 );
 
 function choosing(view: Join, invitation: string): View {
@@ -158,23 +159,10 @@ function choosing(view: Join, invitation: string): View {
 }
 
 /** What somebody is told as they come in, and their way back in. */
-function welcome({ me, memory, remember }: Join): View {
+function welcome({ me, memory, readings, remember }: Join): View {
   return together(
     paragraph(said({ key: "screen.join.welcome-as", values: { handle: me?.member ?? "" } })),
-    section(
-      "screen.entry.codes",
-      memory.codes === null
-        ? together(
-            paragraph(said("screen.entry.codes-why")),
-            act(OPS.issueRecoveryCodes, {
-              args: () => ({}),
-              label: "screen.entry.codes-show",
-              tone: "primary",
-              then: ({ written }) => remember({ codes: written.codes }),
-            }),
-          )
-        : codesShown(memory.codes),
-    ),
+    recoveryCodes(readings.left as Reading<CodesLeft> | undefined, memory.codes, (codes) => remember({ codes })),
     // canon:mbss81 — Membership is not a security boundary
     section("screen.join.add-ons", paragraph(said("screen.add-ons.warning"))),
     layout("acts", link("/", said("screen.join.home"), { as: "button" })),
@@ -188,9 +176,10 @@ export const join: Screen<Reads, Memory> = {
   frame: "setup",
   title: "screen.join.title",
   memory: { computer: null, asked: "", invitation: null, joined: null, codes: null },
-  asks: (address, memory, me): { readonly handle?: Ask<HandleCheck> } => {
+  asks: (address, memory, me): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
+    if (me !== null) return address.secret === null ? { left: look(OPS.recoveryCodesLeft, {}) } : {};
     const invitation = invitationIn(address, memory);
-    return me !== null || invitation === null || memory.asked === "" || memory.joined !== null
+    return invitation === null || memory.asked === "" || memory.joined !== null
       ? {}
       : { handle: look(OPS.checkHandle, { invitation, handle: memory.asked }) };
   },

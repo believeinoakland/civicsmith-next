@@ -144,7 +144,7 @@ function received(receipt: KnockReceipt): View {
             ? []
             : [["screen.doorbell.receipt-pseudonym", identifier(receipt.pseudonym)] as const]),
         ]),
-        toKeep({ text: JSON.stringify(kept, null, 2), file: "receipt.json" }),
+        toKeep({ text: JSON.stringify(kept, null, 2), file: "receipt.json", shown: false }),
         secret === null
           ? null
           : together(paragraph(said("screen.doorbell.secret-once")), toKeep({ text: secret })),

@@ -1,7 +1,7 @@
 // What a member has typed, chosen, ticked and picked on the screen before them, and the fields and tables drawn from it.
 // It lives in the page's memory alone, and goes when the member leaves the screen.
 
-import type { Choice, Column, FieldOptions, Given, TableOptions } from "../contract.ts";
+import type { Choice, Column, FieldOptions, Given, TableOptions, ToKeep } from "../contract.ts";
 import { undetermined as undeterminedMark } from "./kit/marks.ts";
 import { empty } from "./kit/states.ts";
 import {
@@ -152,6 +152,7 @@ export class GivenHere {
       "aria-describedby": [helped, drafted ? `${id}-draft` : null].filter((one) => one !== null).join(" ") || null,
       "data-home": true,
       maxlength: most ?? null,
+      list: options.suggests === undefined ? null : `${id}-list`,
       autocomplete: options.autocomplete ?? null,
     };
     const file = typeof takes === "object" || takes === "photo";
@@ -193,6 +194,18 @@ export class GivenHere {
       [
         ...words,
         input,
+        ...(options.suggests === undefined
+          ? []
+          : [
+              element(
+                "datalist",
+                { id: `${id}-list` },
+                options.suggests.map(({ value, words: shown }) =>
+                  element("option", { value }, [contentOf(shown)], { key: value }),
+                ),
+                { key: "list" },
+              ),
+            ]),
         ...(drafted
           ? [
               element("span", { class: "cs-draftlabel", id: `${id}-draft` }, [icon("machine"), ...parts(draft)]),
@@ -262,7 +275,7 @@ export class GivenHere {
 
   // ---- what is taken away ----
 
-  keep(text: string, file: string | undefined): Content {
+  keep({ text, file, shown }: ToKeep): Content {
     const say = (copied: boolean) => (): void => {
       this.#copied = copied ? text : null;
       this.#redraw();
@@ -285,9 +298,9 @@ export class GivenHere {
     const copied = this.#copied === text;
     return element(
       "div",
-      { class: "mk-keep" },
+      { class: shown === false ? null : "mk-keep" },
       [
-        element("pre", { class: "id", tabindex: "0" }, [{ is: "text", text }]),
+        ...(shown === false ? [] : [element("pre", { class: "id", tabindex: "0" }, [{ is: "text", text }])]),
         element("div", { class: "mk-acts" }, [
           element(
             "button",

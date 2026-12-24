@@ -12,8 +12,6 @@ import {
   type SignsIn,
   said,
   screenAddress,
-  together,
-  toKeep,
   type View,
 } from "@civicsmith/ui-shell";
 
@@ -97,19 +95,10 @@ export const alreadyIn = ({ member }: { readonly member: string }, why: Phrase):
     paragraph(said(why)),
   );
 
-/** A set of recovery codes, shown the one time they are answered. */
-export const codesShown = (codes: readonly string[]): View =>
-  together(
-    paragraph(said("screen.entry.codes-once")),
-    toKeep({ text: codes.join("\n"), file: "civicsmith-recovery-codes.txt" }),
-  );
-
 /** What a new password loses where the old one was forgotten, said before it is set. */
 // canon:91cyry — Choose a new password
 // canon:4bdaaa — Forgot your password
 export const forgottenLoses: View = layout("note", said("screen.entry.forgotten-loses"));
 
-export const toSignIn: View = layout(
-  "acts",
-  link(screenAddress(AT.front), said("screen.entry.to-sign-in"), { as: "primary" }),
-);
+export const toSignIn = (as: "button" | "primary" = "primary"): View =>
+  layout("acts", link(screenAddress(AT.front), said("screen.entry.to-sign-in"), { as }));

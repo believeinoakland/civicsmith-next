@@ -129,7 +129,7 @@ export const fold = (
     element(
       "details",
       { class: "mk-more", "data-opens": false, "data-first-visit": options.firstVisit === true ? name : null },
-      [element("summary", {}, [sayIt(title)]), ...parts(body)],
+      [element("summary", {}, [sayIt(title)]), element("div", { class: "mk-stack" }, parts(body))],
       { key: `fold-${name}` },
     ),
   );

@@ -792,7 +792,7 @@ class Running {
           case "table":
             return instance.given.table(content.options, this.#narrow.matches);
           case "keep":
-            return instance.given.keep(content.text, content.file);
+            return instance.given.keep(content.given);
           case "thing": {
             const screen = this.#map.opening(content.kind);
             const lines = { tip: content.card };

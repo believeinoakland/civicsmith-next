@@ -1616,6 +1616,10 @@ button.mk-avatar {
   margin: 0;
   max-width: 68ch;
 }
+.cs-choice > .help {
+  font-size: var(--t-sm);
+  color: var(--c-muted);
+}
 .mk-pubmain > .mk-signin,
 .mk-pubmain > .cs-wizard {
   max-width: 640px;
@@ -1629,6 +1633,11 @@ button.mk-avatar {
 }
 .mk-signin .mk-stack {
   gap: 10px;
+}
+.mk-more > .mk-stack {
+  gap: 10px;
+  margin-top: 8px;
+  font-weight: 400;
 }
 .cs-page > .cs-frame > .cs-pubhead,
 .cs-page > .cs-frame > .cs-pubfoot {
@@ -2180,6 +2189,10 @@ div > .cs-part:last-child {
     align-items: center;
     box-sizing: border-box;
     min-height: 44px;
+  }
+  /* A part's number, words, state and mark keep their places on a phone. */
+  :root:root .cs-part > summary {
+    display: grid;
   }
   :root:root .cs-dock:not(:has(.body > *)),
   :root:root .cs-band:empty {

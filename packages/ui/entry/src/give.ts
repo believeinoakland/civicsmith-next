@@ -63,7 +63,7 @@ const LEFT_FOR = 10_000;
 
 function begins(desk: ScreenDesk<Memory>): () => void {
   const { window } = desk;
-  const key = window.document;
+  const key = window;
   const before = RECEIVING.get(key);
   const held: Held = before ?? { desk, last: { at: "waiting" }, receiving: { signedInNow: () => {}, stop: () => {} } };
   held.desk = desk;

@@ -42,4 +42,4 @@ export const form = (...given: readonly ViewPart[]): View =>
     }),
   );
 
-export const toKeep = (given: ToKeep): View => made({ is: "keep", ...given });
+export const toKeep = (given: ToKeep): View => made({ is: "keep", given });
