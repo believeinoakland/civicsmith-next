@@ -9,25 +9,34 @@ import {
   docketEntryAt,
   type EntryBody,
   editionsNaming,
+  orderOver,
   PUBLICATION_PACKAGE,
   publicationRebuild,
   publishedEdition,
   restingDocuments,
+  unlawfulOver,
   whereIs,
 } from "../../contract.ts";
 import {
   at,
   CLAIM,
   caseOf,
+  contentLeg,
   DAY,
+  DREDGING_Q,
   deletion,
+  document,
+  documentOfFile,
+  file,
   LEASE,
   LEASE_ID,
   MINUTES,
   newCase,
   order,
+  own as ownReason,
   place,
   publish,
+  REPLY,
   response,
   revised,
   runCaseFiles,
@@ -46,23 +55,40 @@ export const Cases = casesObject({
   "a copy put back finds again what every standing edition names, rests on and says, and does the work still owed":
     async (state, env) => {
       const old = await world(state, env);
-      const [one, two, gone] = [newCase(old), newCase(old), newCase(old)];
+      const [one, two, gone, odd] = [newCase(old), newCase(old), newCase(old), newCase(old)];
       await publish(old, caseOf(one));
       await publish(old, revised(old, one));
       await publish(old, caseOf(gone));
       await runCaseFiles(old);
       await publish(old, caseOf(two));
-      await place(old, one, response());
+      const reply = await place(old, one, response());
+      const [paper, its] = [file("a paper a court has deleted"), "INFO-2026-0042-paper"];
+      const [first] = caseOf(odd).chain;
+      assert.ok(first !== undefined);
+      const chain = [{ ...first, inquiry: DREDGING_Q, legs: [contentLeg(paper, its, "Skip the vote.")] }];
+      const materials = [document(paper, its, { text: file("the paper, as text") })];
+      const statements = { ...caseOf(odd).statements, says: [ownReason("We looked at one paper.")] };
+      await publish(old, caseOf(odd, { chain, materials, statements, account: [] }));
+      const ordered = {
+        case: odd,
+        entry: await place(old, odd, order("delete", [{ part: "material", material: paper }])),
+      };
       const said: EntryBody = { kind: "disclosure", shelf: "listed", says: CLAIM, captured: null };
       const quoting = await place(old, two, said);
       await place(old, gone, deletion());
+      await place(old, odd, deletion({ is: "court_order", order: ordered }, "A judge ordered it."));
+      const ground = { is: "unlawful_to_hold" } as const;
+      await place(old, one, { kind: "copy_deletion", shelf: "listed", entry: reply, ground, reason: "Nobody may." });
       const found = (w: World) => ({
         naming: editionsNaming(w.publication, { id: LEASE_ID as never }, null, 50).items,
         resting: restingDocuments(w.publication, null, 50).items,
         where: [MINUTES, LEASE].map((digest) => whereIs(w.publication, digest)),
+        order: orderOver(w.publication, its as never),
+        unlawful: unlawfulOver(w.publication, documentOfFile(file(REPLY))),
       });
       const before = found(old);
       assert.equal(before.naming.length, 3);
+      assert.deepEqual([before.order, before.unlawful?.cause], [ordered, file(REPLY)]);
       const copy = takeCopy(kernelStore, state, old.store, BY);
 
       await state.storage.deleteAll();
@@ -74,7 +100,7 @@ export const Cases = casesObject({
           await ((await env.FILES.get(key)) as R2ObjectBody).arrayBuffer(),
         );
       assert.deepEqual(differing(state, copy), [own("namings"), own("rests"), own("words")]);
-      assert.equal(rebuilt(publicationRebuild(w.publication)), 6, "an edition a call, then the entries");
+      assert.equal(rebuilt(publicationRebuild(w.publication)), 7, "an edition a call, then the entries");
       assert.deepEqual(differing(state, copy), []);
       rebuilt(publicationRebuild(w.publication));
       assert.deepEqual(differing(state, copy), [], "done again, it comes to the same");
@@ -88,9 +114,9 @@ export const Cases = casesObject({
       w.clock.advance(DAY);
       await runCaseFiles(w);
       assert.equal(value(caseFileOf(w.publication, at(two))).archives.state, "written");
-      const { document } = value(publishedEdition(w.publication, at(gone)));
-      assert.equal(document.shown, "deleted");
+      const { document: deleted } = value(publishedEdition(w.publication, at(gone)));
+      assert.equal(deleted.shown, "deleted");
       const destroyed = state.storage.sql.exec("SELECT case_id FROM published__slice_publication__destroyed").toArray();
-      assert.deepEqual(destroyed, [{ case_id: gone }]);
+      assert.deepEqual(new Set(destroyed.map((row) => row["case_id"])), new Set([gone, odd]));
     },
 });

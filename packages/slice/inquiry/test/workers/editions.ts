@@ -39,6 +39,7 @@ import {
   type DocketEntry,
   drawCaseId,
   type EditionRef,
+  editionsOf,
   filesOwed,
   findingEdition,
   nextDocketEntry,
@@ -301,6 +302,8 @@ export const seal = (w: World, of: Id<"CASE">, parts: readonly [OrderedPart, ...
     shelf: "listed",
     captured: {
       sha256: file("the order"),
+      sealed: false,
+      copy: null,
       origin: "a letter to the team",
       grade: null,
       archived: null,
@@ -328,7 +331,15 @@ export async function place(w: World, of: Id<"CASE">, body: DocketEntry["body"])
   assert.ok(statement.ok);
   const signed = { text, signature: await sign(w.key, NS_DOCKET, statement.bytes) };
   const verified = value(await verifyDocketEntry(w.publication, await w.as("ann"), signed, ana()));
-  const cleared = value(clearEntry(w.publication, verified, "by_signer"));
+  // What an order's entry states is a document of its own; a deletion's cause is the edition's own text.
+  const facts = {
+    brings: "captured" in body && body.captured !== null ? ("INFO-2026-0099-order" as Id<string>) : null,
+    unlawful:
+      "ground" in body && body.ground.is === "unlawful_to_hold"
+        ? editionsOf(w.publication, of).flatMap((one) => (one.edition === 1 ? [one.sha256] : []))
+        : [],
+  };
+  const cleared = value(clearEntry(w.publication, verified, "by_signer", facts));
   await carry(w, cleared);
   value(appendDocketEntry(w.publication, value(await readyEntry(w.publication, await w.as("ann"), cleared))));
 }

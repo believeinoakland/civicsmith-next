@@ -79,6 +79,7 @@ import {
 import type { Network, OpeningMade, OpeningPosition } from "@civicsmith/slice-network";
 import {
   appendDocketEntry,
+  type CapturedAsSent,
   type ClearedEdition,
   type ClearedEntry,
   carryFile,
@@ -89,6 +90,7 @@ import {
   drawCaseId,
   type EntryBody,
   type EntryCapture,
+  editionsOf,
   filesOwed,
   nextDocketEntry,
   nextEdition,
@@ -857,15 +859,17 @@ export function revised(
 // ---- the docket ----
 
 export const today = (w: World): string => now(w).slice(0, 10);
-export const captured = (text: string, over: Partial<EntryCapture> = {}): EntryCapture & { readonly carried: true } =>
+export const captured = (text: string, over: Partial<EntryCapture> = {}): CapturedAsSent =>
   ({
     sha256: held(text),
+    sealed: false,
+    copy: null,
     origin: "a letter to the team",
     grade: null,
     archived: null,
     carried: true,
     ...over,
-  }) as EntryCapture & { readonly carried: true };
+  }) as CapturedAsSent;
 
 export const REPLY = "We put it to a vote in committee.";
 export const response = (text = REPLY, name = "The Port of Oakland"): EntryBody => ({
@@ -940,7 +944,16 @@ export async function signedEntry(w: World, entry: DocketEntry, by: Actor = ANA_
 /** Verifies an entry and answers what clearing it does. */
 export async function clearingEntry(w: World, entry: DocketEntry, by: Actor = ANA_M) {
   const verified = await verifyDocketEntry(w.publication, w.ctx, await signedEntry(w, entry, by), by);
-  return clearEntry(w.publication, value(verified), "by_signer");
+  const { case: of, body } = entry;
+  const captured = "captured" in body ? body.captured : null;
+  return clearEntry(w.publication, value(verified), "by_signer", {
+    brings: captured === null ? null : id(`INFO-2026-0099-${captured.sha256.slice(0, 12)}`),
+    // A deletion here is for the edition's own text, which no other act brings.
+    unlawful:
+      "ground" in body && body.ground.is === "unlawful_to_hold"
+        ? editionsOf(w.publication, of).flatMap((one) => (one.edition === entry.edition ? [one.sha256] : []))
+        : [],
+  });
 }
 
 /** Takes an entry through every step, and returns its number. */

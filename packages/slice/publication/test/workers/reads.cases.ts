@@ -1,12 +1,13 @@
 // The reads over many cases: lists and their positions, findings, what is named and rested on, links and the feed.
 import assert from "node:assert/strict";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { openFiles, parseStoreName } from "@civicsmith/kernel-store";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   casesResting,
+  type EntryBody,
   editionAsSigned,
   editionsNaming,
   editionsOf,
@@ -31,6 +32,7 @@ import {
   at,
   BO_M,
   CLAIM,
+  captured,
   caseOf,
   contentLeg,
   DREDGING_Q,
@@ -346,6 +348,12 @@ export const Cases = casesObject({
       assert.deepEqual(resting(reply, id("INFO-2026-0013-unused")), []);
       const entry = await place(w, two, response());
       assert.deepEqual(resting(reply), [two]);
+      // One that states a sealed fingerprint and carries nothing is known by its document's id alone.
+      const unshown = id<string>("INFO-2026-0014-unshown");
+      const sealed = { ...captured("unused"), sha256: sha256("a sealed line"), sealed: true, carried: false };
+      const stating = { kind: "disclosure", shelf: "listed", says: "We learned more.", captured: sealed } as const;
+      await place(w, one, stating as EntryBody, {}, { brings: unshown });
+      assert.deepEqual(resting(unshown), [one]);
       const reason = "It showed something nobody may hold.";
       const ground = { is: "unlawful_to_hold" } as const;
       await place(w, two, { kind: "copy_deletion", shelf: "listed", entry, ground, reason });

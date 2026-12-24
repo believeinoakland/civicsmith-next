@@ -63,6 +63,7 @@ import {
   document,
   entryOf,
   everyRow,
+  factsOf,
   file,
   finding,
   json,
@@ -647,14 +648,17 @@ export const Cases = casesObject({
     const [one, two] = [newCase(w), newCase(w)];
     await publish(w, caseOf(one));
     await publish(w, caseOf(two, { title: "The same lease again" }));
-    const foreseen = (body: EntryBody, over: object = {}) =>
-      foreseeEntry(w.publication, entryOf(w, one, body, over), ANA_M);
-    assert.deepEqual(value(foreseen(response())), { stamps: [], reaches: [] });
+    const foreseen = (body: EntryBody, over: object = {}) => {
+      const entry = entryOf(w, one, body, over);
+      return foreseeEntry(w.publication, entry, ANA_M, factsOf(w, entry));
+    };
+    const nothing = { stamps: [], reaches: [], entries: [], otherForms: [] };
+    assert.deepEqual(value(foreseen(response())), nothing);
     const minutes = [{ part: "material", material: MINUTES }] as const;
     const { stamps, reaches } = value(foreseen(order("seal", minutes)));
     assert.deepEqual(stamps, [at(one)]);
     assert.deepEqual(new Set(reaches.map(({ case: of }) => of)), new Set([one, two]));
-    assert.deepEqual(value(foreseen(deletion())), { stamps: [at(one)], reaches: [] });
+    assert.deepEqual(value(foreseen(deletion())), { ...nothing, stamps: [at(one)] });
     refused(foreseen(deletion({ is: "court_order", order: { case: one, entry: 1 } })), "order_unmatched");
     refused(foreseen(response(), { edition: 2 }), "edition_unknown");
     refused(foreseen(response(), { team: "another-team" }), "team_differs");

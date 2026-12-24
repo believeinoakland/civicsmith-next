@@ -15,6 +15,7 @@ import type {
   ClearedEdition,
   ClearedEntry,
   Delivered,
+  EntryFacts,
   FileNotCarried,
   OwedFile,
   ReadyEdition,
@@ -34,7 +35,7 @@ import {
   verifiedEntry,
 } from "./crossing.ts";
 import { removalsOf } from "./deletion.ts";
-import { askDrawn, judgeEdition, judgeEntry } from "./judge.ts";
+import { askDrawn, fittingFacts, judgeEdition, judgeEntry } from "./judge.ts";
 import { Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { keyAccepted } from "./verify.ts";
@@ -54,13 +55,19 @@ export const clearEdition: typeof Contract.clearEdition = (publication, edition:
 };
 
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
-export const clearEntry: typeof Contract.clearEntry = (publication, entry: VerifiedEntry, delivered: Delivered) => {
+export const clearEntry: typeof Contract.clearEntry = (
+  publication,
+  entry: VerifiedEntry,
+  delivered: Delivered,
+  given: EntryFacts,
+) => {
   const kernel = Kernel.of(publication);
   const { act } = verifiedEntry(kernel, entry);
-  const { judged } = judgeEntry(kernel, act);
+  const facts = fittingFacts(act.entry, given);
+  const { judged } = judgeEntry(kernel, act, facts);
   return typeof judged === "object"
     ? judged
-    : accept(new Crossing(kernel, "cleared", act, { delivered }) as unknown as ClearedEntry);
+    : accept(new Crossing(kernel, "cleared", act, { delivered, facts }) as unknown as ClearedEntry);
 };
 
 // ---- carrying ----
@@ -147,7 +154,7 @@ export const readyEdition: typeof Contract.readyEdition = async (publication, ct
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 export const readyEntry: typeof Contract.readyEntry = async (publication, ctx, entry) => {
   const kernel = Kernel.of(publication);
-  const { act, delivered }: Crossing<EntryAct> = clearedEntry(kernel, entry);
+  const { act, delivered, facts }: Crossing<EntryAct> = clearedEntry(kernel, entry);
   const removals = removalsOf(
     kernel,
     act.owed.map((one) => one.sha256),
@@ -157,6 +164,6 @@ export const readyEntry: typeof Contract.readyEntry = async (publication, ctx, e
   const standing = await keyAccepted(kernel, ctx, act.signer, act.key);
   if (!standing.ok) return standing;
   return accept(
-    new Crossing(kernel, "ready", act, { delivered, sizes: sizes.value, removals }) as unknown as ReadyEntry,
+    new Crossing(kernel, "ready", act, { delivered, facts, sizes: sizes.value, removals }) as unknown as ReadyEntry,
   );
 };

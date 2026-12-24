@@ -9,6 +9,7 @@ import type {
   ClearedEntry,
   Delivered,
   DocketEntry,
+  EntryFacts,
   OwedFile,
   ReadyEdition,
   ReadyEntry,
@@ -61,6 +62,7 @@ export class Crossing<A extends EditionAct | EntryAct> {
   readonly act: A;
   readonly signedAct: SignedAct | null;
   readonly delivered: Delivered | null;
+  readonly facts: EntryFacts | null;
   readonly sizes: ReadonlyMap<Sha256Hex, number>;
   readonly removals: readonly number[];
 
@@ -71,6 +73,7 @@ export class Crossing<A extends EditionAct | EntryAct> {
     said: {
       readonly signedAct?: SignedAct | null;
       readonly delivered?: Delivered | null;
+      readonly facts?: EntryFacts | null;
       readonly sizes?: ReadonlyMap<Sha256Hex, number>;
       readonly removals?: readonly number[];
     } = {},
@@ -80,6 +83,7 @@ export class Crossing<A extends EditionAct | EntryAct> {
     this.act = act;
     this.signedAct = said.signedAct ?? null;
     this.delivered = said.delivered ?? null;
+    this.facts = said.facts ?? null;
     this.sizes = said.sizes ?? new Map();
     this.removals = said.removals ?? [];
     Object.freeze(this);

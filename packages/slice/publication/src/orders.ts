@@ -2,13 +2,14 @@
 // stands under it.
 import { canonicalJson, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type CaseDocument, caseFilePath, readCaseFilePath } from "@civicsmith/slice-case-document";
+import { type CaseDocument, type CaseFileEntry, caseFilePath, readCaseFilePath } from "@civicsmith/slice-case-document";
 import type { EditionRef, EditionStanding, OrderedPart, OrderRef, Stamp, Withholding } from "../contract.ts";
 import { figureFilesAt, findingText, givenFrom, inFindingText, namesAFinding, saidOfMaterial } from "./contents.ts";
 import { anyDeleted, deletedBy, deletionAt } from "./deletion.ts";
+import { documentsNamed, fingerprintsOf } from "./documents.ts";
 import { inJson, type Kernel, text, textOrNull, whole, wholeOrNull } from "./kernel.ts";
 import { covers, valueAt } from "./paths.ts";
-import { EDITIONS, ENDS, ENTRIES, FILES, HOLDS, NAMINGS, REACH, STAMPS, WORDS } from "./tables.ts";
+import { EDITIONS, ENDS, ENTRIES, FILES, HOLDS, NAMINGS, REACH, SIGNATURES, STAMPS, WORDS } from "./tables.ts";
 import { factsOf, textOf } from "./texts.ts";
 import { wordsDigest, wordsOfDocument } from "./words.ts";
 
@@ -38,6 +39,26 @@ export type Reached = { readonly place: number; readonly namesFinding: boolean }
 );
 
 type Found = Reached extends infer R ? (R extends unknown ? Omit<R, "place" | "namesFinding"> : never) : never;
+
+/** Every file that anything published keeps beside a fingerprint, or beside it as one of some documents. */
+function filesUnder(
+  kernel: Kernel,
+  material: Sha256Hex,
+  documents: readonly Id<string>[] | null = null,
+): readonly { readonly sha256: Sha256Hex; readonly is: CaseFileEntry["is"] }[] {
+  const folder = caseFilePath({ is: "original", material }).replace(/[^/]*$/, "");
+  const ids = documents === null ? null : JSON.stringify(documents);
+  return kernel
+    .rows(
+      sql`SELECT DISTINCT f.sha256, f.path FROM ${FILES} f JOIN ${SIGNATURES} s ON s.case_id = f.case_id AND s.edition = f.edition WHERE s.of_kind = 'material' AND s.named = ${material} AND (${ids} IS NULL OR s.id IN (SELECT value FROM json_each(${ids}))) AND f.path >= ${folder} AND f.path < ${`${folder}~`}`,
+    )
+    .flatMap((row) => {
+      const entry = readCaseFilePath(text(row, "path"));
+      return entry === null ? [] : [{ sha256: text(row, "sha256") as Sha256Hex, is: entry.is }];
+    });
+}
+/** The files that hold a document whole, or its words. */
+const IS_IT: ReadonlySet<CaseFileEntry["is"]> = new Set(["original", "copy", "extracted_text", "container"]);
 
 /** Finds what one part of an order reaches, wherever the published record has it, or `null` for a part that the case,
  *  the editions its entry concerns or the docket does not have. */
@@ -89,6 +110,22 @@ export function reachOf(
   const entryOf = (given: Id<"CASE">, row: Row): void => {
     reach({ reached: "entry", case: given, entry: whole(row, "entry") });
     files.add(text(row, "text_sha256") as Sha256Hex);
+  };
+
+  /** An entry that brings a document. It has no part of its own that could be left out, so it is withheld whole. */
+  const bringing = (row: Row): void => {
+    entryOf(text(row, "case_id") as Id<"CASE">, row);
+    files.add(text(row, "captured_sha256") as Sha256Hex);
+  };
+
+  /** The files that some documents are, in each form, and what a docket entry brings of them. */
+  const document = (documents: readonly Id<string>[]): void => {
+    for (const material of fingerprintsOf(kernel, documents))
+      for (const file of filesUnder(kernel, material, documents)) if (IS_IT.has(file.is)) files.add(file.sha256);
+    for (const row of kernel.rows(
+      sql`SELECT case_id, entry, text_sha256, captured_sha256 FROM ${ENTRIES} WHERE captured_document IN (SELECT value FROM json_each(${JSON.stringify(documents)}))`,
+    ))
+      bringing(row);
   };
 
   /** The digests of the words that fields of a document hold. */
@@ -183,35 +220,37 @@ export function reachOf(
       }
       break;
     case "material": {
-      const { material } = part;
-      const named = kernel.rows(sql`SELECT case_id, edition FROM ${NAMINGS} WHERE name = ${material}`);
-      const placed = kernel.rows(
-        sql`SELECT case_id, entry, text_sha256 FROM ${ENTRIES} WHERE captured_sha256 = ${material}`,
+      const { material: given } = part;
+      const own = kernel.one(
+        sql`SELECT 1 AS held FROM ${NAMINGS} WHERE name = ${given} AND case_id = ${of} UNION SELECT 1 FROM ${ENTRIES} WHERE case_id = ${of} AND (captured_named = ${given} OR captured_sha256 = ${given}) LIMIT 1`,
       );
-      if (![...named, ...placed].some((row) => row["case_id"] === of)) return null;
-      files.add(material);
-      const folder = caseFilePath({ is: "original", material }).replace(/[^/]*$/, "");
-      for (const row of kernel.rows(
-        sql`SELECT DISTINCT f.sha256 FROM ${FILES} f JOIN ${NAMINGS} n ON n.case_id = f.case_id AND n.edition = f.edition WHERE n.name = ${material} AND f.path >= ${folder} AND f.path < ${`${folder}~`}`,
-      ))
-        files.add(text(row, "sha256") as Sha256Hex);
+      if (own === null) return null;
+      const documents = documentsNamed(kernel, of, part);
+      const materials = new Set([given, ...fingerprintsOf(kernel, documents)]);
       const words = new Set<Sha256Hex>();
-      for (const row of named) {
-        const ref = { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") };
-        const document = documentOf(ref);
-        const paths = saidOfMaterial(document, material);
-        for (const at of paths) field(ref, at);
-        for (const digest of givenFrom(document, material)) files.add(digest);
-        // What the list of documents says of it, such as who had it, may be said as truly of another.
-        for (const digest of wordsAt(
-          document,
-          paths.filter((at) => !covers("materials", at)),
-        ))
-          words.add(digest);
+      for (const material of materials) {
+        files.add(material);
+        for (const file of filesUnder(kernel, material)) files.add(file.sha256);
+        for (const row of kernel.rows(sql`SELECT case_id, edition FROM ${NAMINGS} WHERE name = ${material}`)) {
+          const ref = { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") };
+          const document = documentOf(ref);
+          const paths = saidOfMaterial(document, material);
+          for (const at of paths) field(ref, at);
+          for (const digest of givenFrom(document, material)) files.add(digest);
+          // What the list of documents says of it, such as who had it, may be said as truly of another.
+          for (const digest of wordsAt(
+            document,
+            paths.filter((at) => !covers("materials", at)),
+          ))
+            words.add(digest);
+        }
       }
       sameWords(words);
-      // An entry has no part of its own that could be left out, so one that brings the document is withheld whole.
-      for (const row of placed) entryOf(text(row, "case_id") as Id<"CASE">, row);
+      const [names, ids] = [JSON.stringify([...materials]), JSON.stringify(documents)];
+      for (const row of kernel.rows(
+        sql`SELECT case_id, entry, text_sha256, captured_sha256 FROM ${ENTRIES} WHERE captured_document IN (SELECT value FROM json_each(${ids})) OR captured_named IN (SELECT value FROM json_each(${names})) OR captured_sha256 IN (SELECT value FROM json_each(${names}))`,
+      ))
+        bringing(row);
       break;
     }
     case "file": {
@@ -227,6 +266,11 @@ export function reachOf(
         saidByTheNext(part.edition);
         break;
       }
+      const documents = documentsNamed(kernel, of, part);
+      if (documents.length > 0) {
+        document(documents);
+        break;
+      }
       const digest = text(file, "sha256") as Sha256Hex;
       for (const row of kernel.rows(sql`SELECT case_id, edition FROM ${FILES} WHERE sha256 = ${digest}`)) {
         const carrier = { case: text(row, "case_id") as Id<"CASE">, edition: whole(row, "edition") };
@@ -234,11 +278,11 @@ export function reachOf(
       }
       if (entry.is === "finding") {
         // A finding's own text is stated in the case's text too, field by field.
-        const document = documentOf(ref);
-        const place = document.chain.findIndex(({ key }) => key === entry.finding);
-        const fieldsOfIt = wordsOfDocument(document)
+        const its = documentOf(ref);
+        const place = its.chain.findIndex(({ key }) => key === entry.finding);
+        const fieldsOfIt = wordsOfDocument(its)
           .map(({ at }) => at)
-          .filter((at) => covers(`chain[${place}]`, at) && inFindingText(document, at).length > 0);
+          .filter((at) => covers(`chain[${place}]`, at) && inFindingText(its, at).length > 0);
         fields(part.edition, fieldsOfIt);
       }
       break;
@@ -255,6 +299,7 @@ export function reachOf(
       if (row === null) return null;
       entryOf(of, row);
       if (row["captured_bytes"] !== null) files.add(text(row, "captured_sha256") as Sha256Hex);
+      document(documentsNamed(kernel, of, part));
     }
   }
   // An edition that carries such a file is told of it, where the part has told it of nothing else.

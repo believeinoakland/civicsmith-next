@@ -14,6 +14,7 @@ import {
   type DocketEntry,
   type EntryBody,
   type EntryCapture,
+  type EntryFacts,
   type EntryForeseen,
   type EntryFrom,
   foreseeEntry,
@@ -85,12 +86,14 @@ function captureOf<Carried extends boolean>(
   document: string,
   origin: string | null,
   carried: Carried,
-): (EntryCapture & { readonly carried: Carried }) | null {
+): (EntryCapture & { readonly sealed: false; readonly copy: null; readonly carried: Carried }) | null {
   const held = heldNow(state, ctx, document);
   const from = origin ?? held?.address ?? null;
   if (held === null || held.capture === null || from === null) return null;
   return {
     sha256: held.capture,
+    sealed: false,
+    copy: null,
     origin: from,
     grade: gradeOf(held),
     archived: archivedCopy(state, ctx, held),
@@ -408,6 +411,17 @@ function caseAsked(
   return one === null ? refuse("filing_unknown") : accept(one);
 }
 
+/** What the public record is told of an entry that its text doesn't say: the document whose copy it states, and the files
+ *  a deletion for unlawful material is for. */
+export const factsOf = (
+  { body }: DocketEntry,
+  document: string | null,
+  unlawful: readonly Sha256Hex[],
+): EntryFacts => ({
+  brings: "captured" in body && body.captured !== null ? (document as Id<string> | null) : null,
+  unlawful: "ground" in body && body.ground.is === "unlawful_to_hold" ? unlawful : [],
+});
+
 /** Whether another placing on the case is still carrying its file. */
 export const isCarrying = (state: DocketState, of: string): boolean =>
   state.row(sql`SELECT 1 AS held FROM ${UNDER_WAY} WHERE case_id = ${of} AND stopped_at IS NULL LIMIT 1`) !== null;
@@ -442,7 +456,13 @@ export async function prepare(
   const { edition, body } = draft.value;
   const stated = { format: DOCKET_FORMAT, team, case: one.id, entry: number, previous, date, edition, body };
   const entry = stated as DocketEntry;
-  const foreseen = foreseeEntry(state.given.publication, entry, ctx.caller);
+  const { ground = null } = asked.place === "deletion" ? asked : {};
+  const foreseen = foreseeEntry(
+    state.given.publication,
+    entry,
+    ctx.caller,
+    factsOf(entry, draft.value.document, ground !== null && "unlawful" in ground ? (ground.unlawful as never) : []),
+  );
   if (!foreseen.ok) {
     const { code } = foreseen;
     if (code === "entry_malformed")

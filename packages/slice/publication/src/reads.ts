@@ -365,7 +365,7 @@ export const restingDocuments: typeof Contract.restingDocuments = (publication, 
 };
 
 /** The cases of which anything published names one of the documents or their bytes. An edition deleted has no names left,
- *  and an entry whose copy was deleted carries none. */
+ *  and an entry whose copy was deleted is told no more. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const casesResting: typeof Contract.casesResting = (publication, captures) => {
   const kernel = Kernel.of(publication);
@@ -374,7 +374,7 @@ export const casesResting: typeof Contract.casesResting = (publication, captures
     const cases = new Set<string>();
     for (const json of inJson([...documents, ...bytes]))
       for (const row of kernel.rows(
-        sql`SELECT case_id FROM ${NAMINGS} WHERE name IN (SELECT value FROM json_each(${json})) UNION SELECT c.case_id FROM ${ENTRIES} c WHERE c.captured_sha256 IN (SELECT value FROM json_each(${json})) AND NOT EXISTS (SELECT 1 FROM ${ENTRIES} d WHERE d.case_id = c.case_id AND d.target = c.entry AND d.kind = 'copy_deletion')`,
+        sql`SELECT case_id FROM ${NAMINGS} WHERE name IN (SELECT value FROM json_each(${json})) UNION SELECT c.case_id FROM ${ENTRIES} c WHERE (c.captured_document IN (SELECT value FROM json_each(${json})) OR c.captured_named IN (SELECT value FROM json_each(${json})) OR c.captured_sha256 IN (SELECT value FROM json_each(${json}))) AND NOT EXISTS (SELECT 1 FROM ${ENTRIES} d WHERE d.case_id = c.case_id AND d.target = c.entry AND d.kind = 'copy_deletion')`,
       ))
         cases.add(text(row, "case_id"));
     return [...cases].sort() as Id<"CASE">[];

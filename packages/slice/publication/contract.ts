@@ -4,18 +4,23 @@
 // added to, but for an edition deleted for cause: a court orders it, or its material is unlawful to hold. An owner's
 // signed entry deletes it. From that commit no read gives anything it said, and its texts and files are then destroyed,
 // save what another edition or entry still carries. What stays is its number, its fingerprint, its stamps, one saying
-// that it was deleted and why, its signing key among the team's, and that each file it had was published in it. What enters is verified here again, whatever its caller judged, and each step takes only what the one before
-// it made: an act verified, then cleared of every refusal that can be known, then its files carried, then found ready,
-// then committed. So nothing is stored, a file's bytes included, but under a signed act. Three things no signature
-// covers: when an act was signed, whose session delivered it, and that a link joins the two it joins. They are the
-// caller's word.
-// Nothing private is ever given to it: no draft, no reference held back, no member's name or handle. So a read here
-// takes no caller: it answers a stranger as it answers a member, and anything not published, whether prepared, hidden,
-// refused or never made, is answered in the one way an id that names nothing is.
-// Every read withholds what a court order withholds, and says so, but six, which serve the packages that judge by the
+// that it was deleted and why, its signing key among the team's, that each file it had was published in it, and, for judging
+// what is brought later, which documents it had. What enters is verified here again, whatever its caller judged, and each
+// step takes only what the one before it made: an act verified, then cleared of every refusal that can be known, then its files carried, then found ready,
+// then committed. So nothing is stored, a file's bytes included, but under a signed act. Six things no signature covers:
+// when an act was signed, whose session delivered it, that a link joins the two it joins, which document an entry
+// brings, which files made an edition or a copy unlawful to hold, and that an owner lets such a file in again. They are
+// the caller's word.
+// No draft, no reference held back and no member's name or handle is ever given to it. The last three of those six are not
+// for readers: an entry's text states no document, and a deletion never says what its cause was. No read for readers
+// gives them, or says that two fingerprints are one document, though what an order withholds can show it, since each
+// edition says which order withholds what of it. So a read here takes no caller: it answers a stranger as it answers a
+// member, and anything not published, whether prepared, hidden, refused or never made, is answered in the one way an id
+// that names nothing is.
+// Every read withholds what a court order withholds, and says so, but ten, which serve the packages that judge by the
 // record, are never shown to a reader as they stand, and have nothing to give of an edition deleted but what is said at
-// each: `nextEdition`, `editionAsSigned`, `findingAt`,
-// `editionsOfFinding`, `editionsNaming` and `restingDocuments`.
+// each: `nextEdition`, `editionAsSigned`, `findingAt`, `editionsOfFinding`, `editionsNaming`, `restingDocuments`,
+// `placesCarrying`, `orderOver`, `unlawfulOver` and `whereStands`.
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { KeyAbsent, KeyUnaccepted } from "@civicsmith/kernel-credentials";
@@ -67,6 +72,7 @@ import type {
   Manifest,
   PreviousEdition,
   RecordNamed,
+  Travels,
 } from "@civicsmith/slice-case-document";
 import {
   abandonCarrying as abandonCarryingImpl,
@@ -89,6 +95,12 @@ import {
   foreseeEntry as foreseeEntryImpl,
   nextDocketEntry as nextDocketEntryImpl,
 } from "./src/docket.ts";
+import {
+  letInAgain as letInAgainImpl,
+  orderOver as orderOverImpl,
+  unlawfulOver as unlawfulOverImpl,
+  whereStands as whereStandsImpl,
+} from "./src/documents.ts";
 import {
   DOCKET_ENTRY_MAX as DOCKET_ENTRY_MAXImpl,
   DOCKET_FORMAT as DOCKET_FORMATImpl,
@@ -185,7 +197,9 @@ export type PublicationStart = {
 export type Publication = Branded<object, "Publication">;
 
 /** Takes publication's handle, and returns what publication does over its own tables once a team's copy is put back: what
- *  each edition names and rests on, and every word a later order may look for, are read again from the signed texts. The
+ *  each edition names and rests on, and every word a later order may look for, are read again from the signed texts. Which
+ *  document an entry brings, which files were unlawful to hold and what was let in again no text says, and those rows
+ *  travel. The
  *  archives of an edition not yet written, and the destruction of one deleted and not yet destroyed, begin again. The
  *  composition root registers it with the package that puts a copy back. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
@@ -255,7 +269,8 @@ export type PublishedList =
   | { readonly of: "restingDocuments" }
   | { readonly of: "docketOf"; readonly case: Id<"CASE"> }
   | { readonly of: "movesAfter" }
-  | { readonly of: "publishedRemovedUnderHold" };
+  | { readonly of: "publishedRemovedUnderHold" }
+  | { readonly of: "whereStands"; readonly document: Id<string> };
 
 /** The text is not a position in that list. */
 export type PositionUnknown = "position_unknown";
@@ -462,10 +477,19 @@ export type CaseOtherProject = "case_other_project";
  *  of it since this one was prepared, which is prepared and signed again. */
 // canon:6cn64k — A finding serves many cases, and a project may span several
 export type FindingEditionDiffers = "finding_edition_differs";
-/** A document or observation the edition names, or a file the act would carry, is withheld by a court order that stands;
- *  the detail names the digest and the order. */
+/** The act brings a document that a court order that stands names, by whichever part and under whichever fingerprint, or a
+ *  file or a fingerprint that such an order withholds. The detail names the fingerprint or the file as the act states it
+ *  (`file`), and the order. An entry that states a document without carrying it is refused too, but for a court order that
+ *  goes without its copy, which waits for no other. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type MaterialUnderOrder = "material_under_order";
+/** The act brings a document, under whichever fingerprint, or a file, that made an edition or an entry's copy unlawful to
+ *  hold, and no owner has let it in again (`letInAgain`). The detail names it as the act states it (`file`), the entry
+ *  that deleted for it (`order`) and the file then given as the cause (`cause`). A court order that goes without its copy
+ *  is not refused so. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export type MaterialUnlawful = "material_unlawful";
 /** The act says again words that a court order withholds, the order it places itself included; the detail gives the path
  *  of the first field that does, and the order. Words are matched as `OrderedPart` says. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
@@ -490,6 +514,7 @@ export type EditionRefusal =
   | CaseOtherProject
   | FindingEditionDiffers
   | MaterialUnderOrder
+  | MaterialUnlawful
   | WordsUnderOrder
   | SignerNotOwner
   | SigningMisdated;
@@ -501,6 +526,7 @@ export type RefusalDetail = {
   readonly at?: string;
   readonly part?: number;
   readonly order?: OrderRef;
+  readonly cause?: Sha256Hex;
 };
 
 /** A verified edition that nothing now published stands against. Made only by `clearEdition`, and good only in the run
@@ -522,7 +548,7 @@ export const clearEdition: (
 // ---- the files that cross ----
 
 /** One file a signed act carries: the digest its text states, and, for an edition, what the file is in the case file. An
- *  entry's one file is the captured copy it carries. */
+ *  entry's one file is the captured copy it carries, or the copy made of it. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 export type OwedFile = { readonly sha256: Sha256Hex; readonly as: CaseFileEntry | "captured_copy" };
@@ -796,19 +822,43 @@ export type EntryFrom =
   | { readonly who: "holder"; readonly name: string; readonly grant: number }
   | { readonly who: "other"; readonly name: string };
 
-/** The captured copy of what an entry brings from outside the team: its digest; where it came from; the grade of its
- *  capture, or `null` where the way it came earns none; and its copy in a public archive, or `null` where none is held.
- *  `carried` says whether the copy itself is published with the entry, whole. An entry that brings nothing from outside
+/** The copy an entry carries in the place of a captured one, stated as a case states how its material travels: of a photo,
+ *  or of a document a member supplied, cleaned of its hidden details. Only a cleaned copy with `nothingToClean` is the
+ *  captured file itself. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
+export type EntryCopy = Extract<Travels, { readonly as: "photo_copy" | "cleaned_copy" }>;
+
+/** The captured copy of what an entry brings from outside the team: its fingerprint; where it came from; the grade of its
+ *  capture, or `null` where the way it came earns none; and its copy in a public archive, or `null` where none is held, and
+ *  for a court order that goes without its copy, which that one would show.
+ *  `carried` says whether a file is published with the entry: the captured copy, whole, or, where `copy` is not `null`,
+ *  that copy made of it, by its own digest, the captured one staying with the team. The fingerprint is the captured
+ *  copy's own digest, or, where `sealed`, `slice/case-document`'s `sealedFingerprint` of it, the same that a case states
+ *  of the same document. It is sealed where the copy carried is another file, and may be where nothing is carried, since
+ *  the plain one would let what a copy leaves out be found by trying; where the captured copy itself is carried it is
+ *  plain. An entry that brings nothing from outside
  *  has none: its own signed text is what is captured, and its origin the team. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:yz1ber — There are no confidential docket entries
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export type EntryCapture = {
   readonly sha256: Sha256Hex;
+  readonly sealed: boolean;
+  readonly copy: EntryCopy | null;
   readonly origin: string;
   readonly grade: GradeLetter | null;
   readonly archived: string | null;
   readonly carried: boolean;
+};
+
+/** What somebody outside the team sent, or said in public: it goes as it came, and no copy is made of it. */
+// canon:yq4kcs — Only the submitter redacts its own material
+export type CapturedAsSent = EntryCapture & {
+  readonly sealed: false;
+  readonly copy: null;
+  readonly carried: true;
 };
 
 /** A day of the calendar, `YYYY-MM-DD`. A text that writes any other is not a docket entry. */
@@ -816,12 +866,18 @@ export type EntryCapture = {
 export type EntryDay = string;
 
 /** A part of a case or of its docket that a court order names, by where it is and never by what it says. The order
- *  withholds it, from its own commit until it is ended, wherever the published record has it, in other editions and
- *  other cases too:
+ *  withholds it, from its own commit until it is ended, wherever the published record has it, in other editions and other
+ *  cases too.
+ *
+ *  A part that names a document names it in each form. One document may stand under two fingerprints, sealed where a copy
+ *  of it travels and plain where it went as it was sent, and the order withholds both, in every edition and entry that has
+ *  it, and refuses both to whatever is published while it stands. It goes on naming the document though the edition or the
+ *  copy it was named by is deleted. A redacted copy that the team keeps as a document of its own is named by itself.
  *
  *  - `edition`: each edition its entry concerns, whole; and what the next edition says of it, which is its title and
  *    each finding's claim, role and strength again. What another edition carries or says of its own stays there;
- *  - `material`: one document or observation, by the fingerprint the text states of it: every file of it; and in every signed text all
+ *  - `material`: one document or observation, by the fingerprint a text states of it, or, of what a docket entry brings,
+ *    by the digest of the file it carries: every file of it; each entry that states it, whole; and in every signed text all
  *    that is said of it but its id and digest, the passages quoted from it, the timeline's items and a contradiction's
  *    side taken from it, each sentence that cites it, or a leg on it, and quotes it, and what a determination or an
  *    outcome states that is shown by it, or by a leg on it, and by nothing else the case carries, or that quotes it;
@@ -829,17 +885,22 @@ export type EntryDay = string;
  *    given one. A calculation's results are its own, and are named as a part of their own. The words so withheld are
  *    withheld too wherever they are the whole of a field, as a `field`'s are, but for what the case's list of documents
  *    says of it (its title, where it came from, whose hands it was in), which may be as true of another document;
- *  - `file`: one file of an edition's case file, by its path. That of the signed text is the edition's whole text,
- *    and what the next edition says of it goes with it, as an `edition`'s does;
+ *  - `file`: one file of an edition's case file, by its path. Where that is a document's original, the copy carried in its
+ *    place or its extracted text, it names the document: its original, its copy, its extracted text and a container it came
+ *    in are withheld in each form, and each entry that brings it, whole. What is quoted from it and said of it stays, and
+ *    is withheld where it is named as a `material`. The path of anything else names those bytes alone. That of the signed
+ *    text is the edition's whole text, and what the next edition says of it goes with it, as an `edition`'s does;
  *  - `field`: one field of an edition's case document with all beneath it, by its path, as `CaseMalformed`'s detail
  *    writes one. Where it holds words somebody wrote, the same words are withheld wherever they are the whole of a
  *    field: a claim stated in the next edition, in what that edition says of this one, in another case that names the
  *    finding, or in a docket entry's quotation. An id, a digest, a date, a number, a letter, a label and a word of a
  *    closed set are not such words. A finding's role or strength is withheld too in what the next edition says of
  *    this one, since it is the same statement made again;
- *  - `entry`: one entry of the case's docket: its text, its captured copy, and the reason it put on a stamp.
+ *  - `entry`: one entry of the case's docket: its text, its captured copy, and the reason it put on a stamp; and the
+ *    document it states, carried or not, as a `file` names one.
  *
- *  The same thing said in other words, or within a longer text, is not found, and is named as a part of its own. */
+ *  An `edition` and a `field` name no document. The same thing said in other words, or within a longer text, is not found,
+ *  and is named as a part of its own. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 export type OrderedPart =
@@ -874,7 +935,7 @@ export type CourtOrder =
  *  its text, what this one says again of that one is withheld and is no such ground, and where it names a field, a
  *  document or a finding's text, whatever says it again is; or the edition carries material that is unlawful to possess, which is the
  *  owner's judgment and needs no order. The copy an entry carries is deleted on the same two: an order is a ground where
- *  what it requires deleted is that entry or those bytes. There is no other ground. */
+ *  what it requires deleted is that entry, the document it brings or those bytes. There is no other ground. */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export type DeletionGround =
@@ -893,16 +954,18 @@ export type EntryBody =
       readonly shelf: "listed";
       readonly from: EntryFrom;
       readonly received: EntryDay;
-      readonly captured: EntryCapture & { readonly carried: true };
+      readonly captured: CapturedAsSent;
     }
-  /** A public statement the subject, or a holder of the subject's rights, made elsewhere, whole. */
+  /** A public statement the subject, or a holder of the subject's rights, made elsewhere, whole; or, of one fetched
+   *  signed in, a redacted copy that leaves out only what may be a key to that session. */
+  // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
   | {
       readonly kind: "statement";
       readonly shelf: "listed";
       readonly from: Extract<EntryFrom, { who: "subject" | "holder" }>;
       readonly received: EntryDay;
-      readonly captured: EntryCapture & { readonly carried: true };
+      readonly captured: CapturedAsSent;
     }
   /** Something said elsewhere: where it is, its archived copy, and a summary in the team's words; never the article. */
   // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
@@ -911,7 +974,7 @@ export type EntryBody =
       readonly shelf: "reactions";
       readonly from: EntryFrom;
       readonly received: EntryDay;
-      readonly captured: EntryCapture & { readonly archived: string; readonly carried: false };
+      readonly captured: EntryCapture & { readonly copy: null; readonly archived: string; readonly carried: false };
       readonly summary: string;
     }
   /** A reply received that names a private person, or gives a home address or a telephone number that is not to be public:
@@ -1116,6 +1179,11 @@ export type EntryFinal = "entry_final";
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export type OrderUnmatched = "order_unmatched";
 
+/** No file is given as the cause of a deletion for unlawful material, or one that what is to be deleted doesn't carry,
+ *  which the detail names (`cause`); or, for `letInAgain`, the entry named did not delete for that file. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export type CauseUnknown = "cause_unknown";
+
 /** Why a verified entry may not be placed as things stand. */
 export type EntryRefusal =
   | EntryStale
@@ -1129,6 +1197,8 @@ export type EntryRefusal =
   | EntryFinal
   | OrderUnmatched
   | MaterialUnderOrder
+  | MaterialUnlawful
+  | CauseUnknown
   | WordsUnderOrder
   | SignerNotOwner;
 
@@ -1136,22 +1206,56 @@ export type EntryRefusal =
  *  made it. */
 export type ClearedEntry = Branded<object, "ClearedEntry">;
 
-/** Takes the handle, a verified entry and whose session delivered it, and returns the entry cleared, or refuses with what
- *  would refuse it at the commit, storing nothing. Its file, if it carries one, is carried only once it is cleared. An
- *  entry already placed with this text is cleared. */
+/** What the caller knows of an entry and its text doesn't say, for this package's own judging and never for a reader:
+ *
+ *  - `brings`: the id of the document whose captured copy the entry states, carried or not, or `null` where it states
+ *    none, as a receipt doesn't;
+ *  - `unlawful`: for a deletion, of an edition or a copy, on the ground `unlawful_to_hold`, the files of it, by digest, that
+ *    are unlawful to hold; empty for anything else.
+ *
+ *  They are kept with the entry as it is placed. A document not given where the text states a copy, one given where it
+ *  states none, and a file given with any other entry, are defects and throw. */
+// canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export type EntryFacts = { readonly brings: Id<string> | null; readonly unlawful: readonly Sha256Hex[] };
+
+/** Takes the handle, a verified entry, whose session delivered it and what its text doesn't say, and returns the entry
+ *  cleared, or refuses with what would refuse it at the commit, storing nothing. Its file, if it carries one, is carried
+ *  only once it is cleared. What is given here goes with the entry to its commit. An entry already placed with this text
+ *  is cleared, and what was given with it then stays. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export const clearEntry: (
   publication: Publication,
   entry: VerifiedEntry,
   delivered: Delivered,
+  facts: EntryFacts,
 ) => Outcome<ClearedEntry, EntryRefusal, RefusalDetail> = clearEntryImpl;
 
-/** What an entry would do if it were placed as things stand: the editions it would stamp of its own case, each it
- *  concerns; and, for an order that withholds, every edition of whatever case it would withhold something from. */
-export type EntryForeseen = { readonly stamps: readonly EditionRef[]; readonly reaches: readonly EditionRef[] };
+/** Where a document that a part of an order names stands under a fingerprint that no part of the order gives: that
+ *  fingerprint; the place among the order's parts of the first that names the document; and the editions, but for those
+ *  deleted, and the entries that state it so. What the part withholds of the document it withholds there too. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export type OtherForm = {
+  readonly material: Sha256Hex;
+  readonly part: number;
+  readonly editions: readonly EditionRef[];
+  readonly entries: readonly EntryRef[];
+};
 
-/** Takes the handle, an entry nobody has signed yet and the member who would sign it, and returns what it would do, or
+/** What an entry would do if it were placed as things stand: the editions it would stamp of its own case, each it
+ *  concerns; and, for an order that withholds, every edition of whatever case it would withhold something from, every
+ *  docket entry it would withhold, and the other forms of what it names, so that the owner is told of what goes beyond
+ *  what they named. For any other entry the last three are empty. */
+export type EntryForeseen = {
+  readonly stamps: readonly EditionRef[];
+  readonly reaches: readonly EditionRef[];
+  readonly entries: readonly EntryRef[];
+  readonly otherForms: readonly OtherForm[];
+};
+
+/** Takes the handle, an entry nobody has signed yet, the member who would sign it and what its text doesn't say, and
+ *  returns what it would do, or
  *  refuses with what `verifyDocketEntry` would refuse its form with, or `clearEntry` the entry, storing nothing. By it an
  *  owner is told of both before they sign. It is internal: a refusal may name an order over what a reader is not shown. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -1159,6 +1263,7 @@ export const foreseeEntry: (
   publication: Publication,
   entry: DocketEntry,
   signer: Actor,
+  facts: EntryFacts,
 ) => Outcome<
   EntryForeseen,
   EntryMalformed | TeamDiffers | CaseUnknown | EntryRefusal,
@@ -1191,6 +1296,19 @@ export const appendDocketEntry: (
   RefusalDetail
 > = appendDocketEntryImpl;
 
+/** Takes the handle, the entry that deleted an edition or a copy, a file given as its cause and the member who lets it in
+ *  again, an owner of the project whose case that entry is on, and lifts the refusal of that file and of the document it
+ *  is of (`MaterialUnlawful`), or refuses. Another deletion for the same document refuses it still. The reason isn't given
+ *  here: the caller records it first, for members to read, so that a stop between leaves a reason and nothing let in. The
+ *  same again is accepted. It brings back nothing that was deleted, and ends no order. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export const letInAgain: (
+  publication: Publication,
+  by: EntryRef,
+  cause: Sha256Hex,
+  owner: Actor,
+) => Outcome<true, CauseUnknown | SignerNotOwner> = letInAgainImpl;
+
 // ---- what a court order withholds ----
 
 /** A court order as anyone is pointed to it, as the case document names one: the case and the docket entry that names
@@ -1200,6 +1318,47 @@ export type OrderRef = CaseOrderRef;
 
 /** A docket entry as anyone is pointed to it: the case and the entry's number. */
 export type EntryRef = CaseEntryRef;
+
+/** Takes the handle and the id of a document or observation, and returns the earliest court order that stands and names it,
+ *  or `null`: by a fingerprint in any form, by a file an entry carries, by a path or by an entry, as `OrderedPart` says; on
+ *  whichever case's docket; what it was named by deleted since or not. `clearEdition` and `clearEntry` judge by it, and
+ *  nothing else judges which documents an order names. The same bytes held as another document they refuse besides, by
+ *  each digest the order withholds, which this doesn't tell; where only a sealed form of them was ever published, no such
+ *  digest is known here, and they are not found. Internal: it may name an order over what a reader is not shown. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
+export const orderOver: (publication: Publication, document: Id<string>) => OrderRef | null = orderOverImpl;
+
+/** Takes the handle and the id of a document or observation, and returns the earliest entry that deleted an edition or a
+ *  copy for it as unlawful to hold, with the file given as the cause, where no owner has let that in again, or `null`. By
+ *  it `clearEdition` and `clearEntry` refuse `material_unlawful`. Internal: a deletion never says to a reader what its
+ *  cause was. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export const unlawfulOver: (
+  publication: Publication,
+  document: Id<string>,
+) => { readonly by: EntryRef; readonly cause: Sha256Hex } | null = unlawfulOverImpl;
+
+/** One place in public that states a document: the edition, or the docket entry; the fingerprint it states of it; and the
+ *  file of it carried there now, its original or the copy in its place, or `null` where none is, or an entry's was
+ *  deleted. */
+export type Stands = { readonly material: Sha256Hex; readonly file: Sha256Hex | null } & (
+  | { readonly at: EditionRef }
+  | { readonly docket: EntryRef }
+);
+
+/** Takes the handle, the id of a document or observation, a position and a limit, and returns a page of every edition and
+ *  every docket entry that states it, under whichever fingerprint and whatever an order withholds, the editions first and
+ *  each oldest first. An edition deleted states nothing any more. An entry placed before its document was kept with it is
+ *  not among them, and is found by its bytes. Internal: that two fingerprints are one document is told to no reader. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export const whereStands: (
+  publication: Publication,
+  document: Id<string>,
+  after: PublishedPosition | null,
+  limit: number,
+) => PublishedPage<Stands> = whereStandsImpl;
 
 /** One thing withheld from an edition or an entry: the part as the order names it; the path of the field withheld here,
  *  or `null` where it is not a field, but the whole edition, its text or a file of its case file; and the order. A
@@ -1506,7 +1665,8 @@ export type CaptureReader = (documents: readonly Id<string>[]) => readonly (Sha2
 
 /** Takes the handle and the reader of documents' bytes, and returns the reader by which is told which published cases rest
  *  on documents that are about to be limited to some projects: each with an edition whose signed text names one of them,
- *  by its id or by its bytes, or with a docket entry whose captured copy is those bytes. What is published is read by
+ *  by its id or by its bytes, or with a docket entry that brings one, by its id or by its bytes, carried or not, and whose
+ *  copy wasn't deleted since. What is published is read by
  *  everybody, so whichever projects are named, such a case is outside them; an edition deleted names nothing any more,
  *  and an order that withholds a naming changes nothing here. The composition root fills the reader from
  *  `intake/capture`, gives what this returns to its `registerRestingReader`, and names this package among
@@ -1559,7 +1719,7 @@ export type FileDeleted = "file_deleted";
 export type FileLost = "file_lost";
 
 /** Where a published file is carried: in an edition's case file, at a path; as one of its archives, by part, from
- *  one; or by a docket entry, as its text or its captured copy; or that an edition names a document of that digest
+ *  one; or by a docket entry, as its text or its captured copy, which may be a copy made of it (`EntryCopy`); or that an edition names a document of that digest
  *  which it does not carry: only its fingerprint, origin and archived copy, or, of a standard whose text is not free
  *  to publish, its citation, its fingerprint and the passages relied on, or, of a register's file, the rows relied on; or
  *  that an edition since deleted carried it,

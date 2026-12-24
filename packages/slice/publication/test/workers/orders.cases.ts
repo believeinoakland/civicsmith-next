@@ -27,6 +27,7 @@ import {
   movesAfter,
   nextEdition,
   type OrderedPart,
+  placesCarrying,
   publishedCases,
   publishedEdition,
   publishedFileSize,
@@ -37,6 +38,7 @@ import {
 import {
   at,
   CLAIM,
+  captured,
   caseOf,
   clearing,
   clearingEntry,
@@ -165,7 +167,7 @@ const findingsBefore = (before: CaseDocument["previous"]) =>
 
 const decode = (given: Uint8Array): string => new TextDecoder().decode(given);
 
-/** Everything a reader can be given, but the six reads made for the packages that judge by the record. */
+/** Everything a reader can be given, but the ten reads made for the packages that judge by the record. */
 async function shown(w: World): Promise<string> {
   const all: unknown[] = [];
   const digests = new Set<Sha256Hex>();
@@ -325,7 +327,15 @@ export const Cases = casesObject({
     const minutes = file("the minutes of the port board");
     const same: EntryBody = {
       ...(response() as Extract<EntryBody, { kind: "response" }>),
-      captured: { sha256: minutes, origin: "a second copy", grade: null, archived: null, carried: true },
+      captured: {
+        sha256: minutes,
+        sealed: false,
+        copy: null,
+        origin: "a second copy",
+        grade: null,
+        archived: null,
+        carried: true,
+      },
     };
     const brought = await place(w, two, same);
     const by = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: MINUTES }])) };
@@ -666,41 +676,40 @@ export const Cases = casesObject({
     }
   },
 
-  "an order over one file, by its path, is over that file; over a signed text, over all it says": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const [one, two, three] = [newCase(w), newCase(w), newCase(w)];
-    for (const of of [one, two, three]) await publish(w, caseOf(of, rich(of)));
-    const over = (path: string): OrderedPart => ({ part: "file", edition: 1, path });
-    const original = over(`materials/${MINUTES}/original`);
-    const by = { case: one, entry: await place(w, one, order("seal", [original])) };
-    refused(await readPublishedFile(w.publication, MINUTES, whole), "file_withheld", { order: by });
-    assert.ok(whereIs(w.publication, MINUTES_TEXT).ok);
-    for (const of of [one, two]) {
-      const { document: its, standing } = value(publishedEdition(w.publication, at(of)));
-      assert.equal(its.shown, "whole");
-      assert.deepEqual(standing.withheld, [{ part: original, at: null, effect: "seal", by }]);
-      assert.equal(standing.stamps.length, 1);
-    }
-    await place(w, one, unseal(by.entry));
+  "an order over a document's file, by its path, is over each of its files; over a signed text, over all it says":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [one, two, three] = [newCase(w), newCase(w), newCase(w)];
+      for (const of of [one, two, three]) await publish(w, caseOf(of, rich(of)));
+      const over = (path: string): OrderedPart => ({ part: "file", edition: 1, path });
+      const original = over(`materials/${MINUTES}/original`);
+      const by = { case: one, entry: await place(w, one, order("seal", [original])) };
+      for (const digest of [MINUTES, MINUTES_TEXT])
+        refused(await readPublishedFile(w.publication, digest, whole), "file_withheld", { order: by });
+      assert.ok(whereIs(w.publication, pathOf(w, one, `materials/${MINUTES}/material.sig`)).ok);
+      for (const of of [one, two]) {
+        const { document: its, standing } = value(publishedEdition(w.publication, at(of)));
+        assert.equal(its.shown, "whole");
+        assert.deepEqual(standing.withheld, [{ part: original, at: null, effect: "seal", by }]);
+        assert.equal(standing.stamps.length, 1);
+      }
+      await place(w, one, unseal(by.entry));
 
-    const text = { case: two, entry: await place(w, two, order("seal", [over("case.md")])) };
-    assert.deepEqual(value(publishedEdition(w.publication, at(two))).document, { shown: "withheld" });
-    for (const path of ["case.md", "complete-edition.html"])
-      refused(await readPublishedFile(w.publication, pathOf(w, two, path), whole), "file_withheld", { order: text });
-    assert.ok(whereIs(w.publication, LEASE).ok);
-    assert.equal(value(publishedEdition(w.publication, at(three))).document.shown, "whole");
-    await place(w, two, unseal(text.entry));
+      const text = { case: two, entry: await place(w, two, order("seal", [over("case.md")])) };
+      assert.deepEqual(value(publishedEdition(w.publication, at(two))).document, { shown: "withheld" });
+      for (const path of ["case.md", "complete-edition.html"])
+        refused(await readPublishedFile(w.publication, pathOf(w, two, path), whole), "file_withheld", { order: text });
+      assert.ok(whereIs(w.publication, LEASE).ok);
+      assert.equal(value(publishedEdition(w.publication, at(three))).document.shown, "whole");
+      await place(w, two, unseal(text.entry));
 
-    // A finding's text says the claim, the question and the quotations, which the case's text says too.
-    await place(w, three, order("remove", [over("findings/lease/finding.json")]));
-    const during = await shown(w);
-    for (const words of [QUOTED, "Was the harbor lease put to a vote?", "Minutes that record a vote"])
-      assert.ok(!during.includes(words), words);
-    assert.ok(during.includes(HEARD));
-  },
+      // A finding's text says the claim, the question and the quotations, which the case's text says too.
+      await place(w, three, order("remove", [over("findings/lease/finding.json")]));
+      const during = await shown(w);
+      for (const words of [QUOTED, "Was the harbor lease put to a vote?", "Minutes that record a vote"])
+        assert.ok(!during.includes(words), words);
+      assert.ok(during.includes(HEARD));
+    },
 
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
   "a manifest is withheld, with its archives, while a finding's key or a document's digest that its paths state is":
@@ -795,6 +804,58 @@ export const Cases = casesObject({
     assert.equal(publishedCases(w.publication, null, null, 5).items[0]?.title, "The harbor lease");
   },
 
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  "an entry that carries a copy made of its document is found by that file's digest and by the sealed fingerprint":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [one, two] = [newCase(w), newCase(w)];
+      await publish(w, caseOf(one, rich(one)));
+      await publish(w, caseOf(two, rich(two)));
+      const [cleaned, sealed] = [file("the letter, cleaned"), sha256("the line its original is sealed in")];
+      const disclosure = (over: object): EntryBody => ({
+        kind: "disclosure",
+        shelf: "listed",
+        says: "We learned more",
+        captured: { ...captured("the letter"), sha256: sealed, sealed: true, ...over },
+      });
+      const carrying = disclosure({ copy: { as: "cleaned_copy", copy: cleaned, nothingToClean: false } });
+      const docket = { case: one, entry: await place(w, one, carrying) };
+      const stating = { case: two, entry: await place(w, two, disclosure({ carried: false })) };
+      const at = [{ docket, as: "captured_copy" }];
+      assert.deepEqual(placesCarrying(w.publication, [cleaned, sealed]), [
+        { file: cleaned, at },
+        { file: sealed, at: [] },
+      ]);
+
+      // Each of the two digests names it to an order, which reaches both entries on the document by the fingerprint.
+      const by = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: sealed }])) };
+      refused(whereIs(w.publication, cleaned), "file_withheld", { order: by });
+      for (const its of [docket, stating])
+        assert.ok("withheld" in value(docketEntryAt(w.publication, its.case, its.entry)).says);
+      refused(await clearingEntry(w, entryOf(w, two, disclosure({ carried: false }))), "material_under_order", {
+        file: sealed,
+        order: by,
+      });
+      // An order that goes without its copy is complied with all the same.
+      const bare = { ...order("seal", [{ part: "edition" }]), captured: { ...captured("the letter"), sha256: sealed } };
+      const complied = { ...bare, captured: { ...bare.captured, sealed: true, carried: false } } as EntryBody;
+      assert.ok((await clearingEntry(w, entryOf(w, two, complied))).ok);
+      await place(w, one, unseal(by.entry));
+      const again = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: cleaned }])) };
+      refused(whereIs(w.publication, cleaned), "file_withheld", { order: again });
+
+      // By the copy an entry carries, what the editions say of the same document goes too.
+      const copy = { as: "cleaned_copy", copy: file("the minutes, cleaned"), nothingToClean: false };
+      await place(w, two, disclosure({ sha256: MINUTES, copy }));
+      assert.ok((await shown(w)).includes(QUOTED));
+      const last = {
+        case: two,
+        entry: await place(w, two, order("seal", [{ part: "material", material: copy.copy }])),
+      };
+      const during = await shown(w);
+      for (const words of [QUOTED, SECRET_TITLE, HEARD]) assert.ok(!during.includes(words), words);
+      refused(whereIs(w.publication, MINUTES_TEXT), "file_withheld", { order: last });
+    },
   // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
   "an order over an entry withholds its text, its captured copy and the reason it put on a stamp": async (
     state,

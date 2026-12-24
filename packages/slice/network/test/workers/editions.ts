@@ -310,6 +310,8 @@ export async function seal(w: World, of: Id<"CASE">, parts: readonly [OrderedPar
       shelf: "listed",
       captured: {
         sha256: file("the order"),
+        sealed: false,
+        copy: null,
         origin: "a letter to the team",
         grade: null,
         archived: null,
@@ -324,7 +326,8 @@ export async function seal(w: World, of: Id<"CASE">, parts: readonly [OrderedPar
   assert.ok(statement.ok);
   const signed = { text, signature: await sign(w.key, NS_DOCKET, statement.bytes) };
   const verified = value(await verifyDocketEntry(w.publication, w.ctx.ana, signed, ana()));
-  const cleared = value(clearEntry(w.publication, verified, "by_signer"));
+  const facts = { brings: "INFO-2026-0099-order" as Id<string>, unlawful: [] };
+  const cleared = value(clearEntry(w.publication, verified, "by_signer", facts));
   await carry(w, cleared);
   value(appendDocketEntry(w.publication, value(await readyEntry(w.publication, w.ctx.ana, cleared))));
 }
