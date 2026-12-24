@@ -43,7 +43,8 @@ function entries(path: string): Entry[] {
     });
 }
 
-/** The mark in a worker's own prompt, before its first answer: one that its later reading or output names isn't its. */
+/** The mark in a worker's own prompt, before its first answer: one that its later reading or output names isn't its.
+ *  Claude Code may indent the prompt that a workflow gives. */
 function markOf(path: string): string | undefined {
   for (const line of readFileSync(path, "utf8").split("\n", 100)) {
     const { type, message } = (line ? JSON.parse(line) : {}) as Entry;
@@ -51,7 +52,7 @@ function markOf(path: string): string | undefined {
     if (type !== "user") continue;
     const content = message?.content;
     const text = typeof content === "string" ? content : content?.map((part) => part.text ?? "").join("\n");
-    const mark = text?.match(/^Worker mark: (.+)$/m)?.[1];
+    const mark = text?.match(/^ *Worker mark: (.+)$/m)?.[1];
     if (mark) return mark;
   }
   return undefined;
