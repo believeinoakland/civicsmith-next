@@ -34,7 +34,7 @@ import { normOf } from "./address.ts";
 import { archiveFiled } from "./archives.ts";
 import { markDue } from "./derive.ts";
 import { giveFile } from "./feed.ts";
-import { gradeNote, keepGradesFrom, keptGrade, keptGradeOfArrival } from "./grade.ts";
+import { asksSave, gradeNote, keepGradesFrom, keptGrade, keptGradeOfArrival } from "./grade.ts";
 import { capturedAt, holdersOfBytes } from "./held.ts";
 import { ARRIVAL_ID, INFORMATION } from "./ids.ts";
 import { intended, isHeld, type Kept } from "./keep.ts";
@@ -89,7 +89,7 @@ export type Filing = Arriving & {
   /** Who brought it in, by whom a second sighting of what is limited is judged; and who holds it, the same by default. */
   readonly receivedBy: Actor | null;
   readonly holder?: Actor | null;
-  /** What provenance records of it, as each route has it (R1's table, section 3). */
+  /** What provenance records of it. What is stated of it is held there alone, so another statement has its own receipt. */
   readonly observed: Observation;
   /** `null` for what its source is, or a document. */
   readonly evidence: EvidenceClass | null;
@@ -451,13 +451,16 @@ export function file(
 
   const held = home.value === null ? [] : arrivalRows(state, home.value);
   const letter = given.letter?.letter ?? null;
+  const statement = statedOf(observed);
+  const stated = statement === null ? null : state.sealed(tx, statement);
   const same = (one: ArrivalRow): boolean =>
     one.receipt &&
+    one.stated === stated &&
+    one.letter === letter &&
     one.route === said.route &&
     one.from_document === from &&
     one.signed_in === said.signed_in &&
     one.unprotected === said.unprotected &&
-    one.letter === letter &&
     one.by_actor === given.by &&
     one.through_at === (said.through_at ?? null) &&
     one.address_norm === normed(said.address);
@@ -466,7 +469,8 @@ export function file(
   // Parts of an open page come with this arrival from here on, and a receipt of theirs can name no other.
   const partsAnew =
     given.partsAnew === true || (home.value !== null && said.came === "fetched" && isOpen(state, home.value));
-  const receipted = home.value === null || partsAnew || !held.some(same);
+  const receipted =
+    home.value === null || partsAnew || asksSave(state, ctx, home.value, given.archiveSave) || !held.some(same);
 
   let document = home.value;
   if (document === null) {
@@ -529,6 +533,7 @@ export function file(
     first: home.value === null,
     evidence,
     letter,
+    stated,
     letter_by: given.letter?.by ?? null,
     confirmed: home.value === null ? null : "same_bytes",
     note: given.note ?? null,
@@ -562,6 +567,34 @@ export function file(
   intended(tx, [capture]);
   const confirmed = home.value === null ? null : "same_bytes";
   return accept({ document, arrival, capture, at, receipt: receipted, confirmed });
+}
+
+/** What whoever brought it stated of its coming that a receipt alone keeps, but for the address, which may be cut and is
+ *  in the arrival's own row; `null` for what the system observed by itself, which that row holds. */
+// canon:170x29 — An upload requires the member's statement of where the file came from
+// canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
+// canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+function statedOf(observed: Observation): unknown {
+  switch (observed.route) {
+    case "upload":
+    case "doorbell": {
+      const { locator, source } = observed;
+      return [source, locator.locator === "in_hand" ? locator.custody : null];
+    }
+    case "own_browser":
+      return [observed.source];
+    case "in_person":
+      return [observed.madeAt, observed.deviceOrSetting, observed.attestation, observed.locator.custody];
+    case "imported":
+      return [observed.publisher, observed.publisherShown, observed.edition];
+    case "register_part":
+      return [observed.file, observed.fileOf, observed.inside, observed.fileAt, observed.dropped];
+    case "redacted":
+      return [observed.made, observed.madeAt, observed.removed];
+    default:
+      return null;
+  }
 }
 
 const normed = (address: string | null | undefined): string | null => (address == null ? null : normOf(address));

@@ -8,7 +8,18 @@ import { CAPTURE_LIMITS, type Packed } from "./kinds.ts";
 import { insert, rowOf, runIn, update } from "./rows.ts";
 import { docRow, documentStanding, seenDoc } from "./sight.ts";
 import { page, type Run, type Standing, type State } from "./state.ts";
-import { ARCHIVE, type ArchiveRow, DOCUMENT, type DocRow, ENTRY, type EntryRow, FILE, OPENING } from "./tables.ts";
+import {
+  ARCHIVE,
+  type ArchiveRow,
+  DOCUMENT,
+  type DocRow,
+  ENTRY,
+  ENTRY_GONE,
+  ENTRY_GONE_APART,
+  type EntryRow,
+  FILE,
+  OPENING,
+} from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 /** An archive's row, with no sight applied; `null` for a document that is none. */
@@ -262,16 +273,52 @@ export const filesMissing = (state: State, document: C.InformationId): number =>
       missing + (is === "listed" ? countsOf(state, one).not_filed : is === "refused" ? 1 : 0),
     0,
   );
-/** The archives that hold a file of these bytes, the outer ones too, with no sight applied. It finds them by the
- *  documents of the bytes, so whoever removes one of those asks first. */
+/** The archives a file of these bytes lies in by itself, by the document it was held as or by what is kept of one that is
+ *  gone. */
+const archivesWith = (state: State, digest: Sha256Hex): readonly C.InformationId[] =>
+  state
+    .rows(
+      sql`SELECT e.document FROM ${ENTRY} AS e JOIN ${DOCUMENT} AS d ON d.document = e.filed_as WHERE d.capture = ${digest}
+          UNION SELECT document FROM ${ENTRY_GONE} WHERE digest = ${digest}
+          UNION SELECT document FROM ${ENTRY_GONE_APART} WHERE digest = ${digest}`,
+    )
+    .map((row) => row.document as C.InformationId);
+/** The archives that hold a file of these bytes, the outer ones too, with no sight applied. */
 export function entriesHolding(state: State, digest: Sha256Hex): readonly C.InformationId[] {
-  const holding = (held: string) =>
-    state
-      .rows(sql`SELECT DISTINCT document FROM ${ENTRY} WHERE filed_as = ${held}`)
-      .map((row) => row.document as C.InformationId);
-  const documents = state.rows(sql`SELECT document FROM ${DOCUMENT} WHERE capture = ${digest}`);
-  const found = new Set(documents.flatMap((row) => holding(String(row.document))));
+  const found = new Set<C.InformationId>();
+  const inside = new Set([digest]);
   // What is added while it is gone through is gone through too.
-  for (const one of found) for (const outer of holding(one)) found.add(outer);
-  return [...found].filter((one) => docRow(state, one) !== null);
+  for (const one of inside)
+    for (const archive of archivesWith(state, one)) {
+      const row = docRow(state, archive);
+      if (row === null) continue;
+      found.add(archive);
+      if (row.capture !== null) inside.add(row.capture);
+    }
+  return [...found];
+}
+/** Keeps, in the transaction that removes a document and before any of it goes, that the archives it lies in hold its
+ *  bytes yet; and, where it is an archive itself, those of its files, to which the outer ones lose their way with it. */
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export function keepEntriesOf(
+  tx: Transaction,
+  state: State,
+  { document, capture }: DocRow,
+  confidential: boolean,
+): void {
+  if (capture === null) return;
+  const outer = archivesWith(state, capture).filter((one) => one !== document);
+  if (outer.length === 0) return;
+  const digests = (statement: ReturnType<typeof sql>) => state.rows(statement).map((row) => row.digest as Sha256Hex);
+  const own = digests(
+    sql`SELECT DISTINCT d.capture AS digest FROM ${ENTRY} AS e JOIN ${DOCUMENT} AS d ON d.document = e.filed_as
+        WHERE e.document = ${document} AND d.capture IS NOT NULL
+        UNION SELECT digest FROM ${ENTRY_GONE} WHERE document = ${document}`,
+  );
+  const apart = digests(sql`SELECT digest FROM ${ENTRY_GONE_APART} WHERE document = ${document}`);
+  for (const archive of outer) {
+    for (const digest of new Set([capture, ...own]))
+      insert(tx, confidential ? ENTRY_GONE_APART : ENTRY_GONE, { document: archive, digest }, "replace");
+    for (const digest of apart) insert(tx, ENTRY_GONE_APART, { document: archive, digest }, "replace");
+  }
 }

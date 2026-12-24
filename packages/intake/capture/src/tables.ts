@@ -1,6 +1,6 @@
 // The tables. No statement applies a call's sight, so every read does. Each names the document its rows go with in a
 // purge. What a key holds stays in a tombstone, so none holds words, a name, an address or a digest; and a row about
-// one document holds another's id and never its digest.
+// one document holds another's id and never its digest, but for what an archive holds yet of what was removed.
 import type { FormatKey, UnreadFormat } from "@civicsmith/found-formats";
 import type { LinkRecord } from "@civicsmith/found-html-capture";
 import type {
@@ -130,6 +130,9 @@ const arrival = {
   grade_kept: orNone(json<C.GradeNote>()),
   confirmed: orNone(words<C.AlreadyHeld["confirmed"]>()),
   note: orNone(words()),
+  /** The sealed mark of what was stated as it was brought, which its receipt alone keeps; nothing where nobody stated
+   *  anything. */
+  stated: orNone(digests()),
   /** When it was asked for, for a member's own act, which is dated so. */
   asked: orNone(instants()),
   own_act: flags(),
@@ -432,6 +435,17 @@ export const ENTRY = table("entry", entry, {
   by: [["document", "state", "idx"], ["filed_as"]],
 });
 export type EntryRow = RowOf<typeof entry>;
+
+const entry_gone = { document: documents(), digest: digests() };
+const whichOfEntries = { ...onDocument, also: "PRIMARY KEY (document, digest)", by: [["digest"]] } as const;
+/** The files that an archive holds yet, and no entry leads to by a document any more, since that was removed, or the
+ *  archive between them was. The one place where a row about a document has the digest of another's bytes: they are in
+ *  the archive's own. `document` is the archive, with which each row goes. */
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export const ENTRY_GONE = table("entry_gone", entry_gone, { ...administrators, ...whichOfEntries });
+/** Those removed as confidential, which no copy may tell of. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const ENTRY_GONE_APART = table("entry_gone_apart", entry_gone, { ...never, ...whichOfEntries });
 
 const opening = { opening: primary(words()), files: whole(), unpacked: whole() };
 /** What one outermost archive and all inside it came to, by an id that names no document. */
@@ -849,6 +863,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PLAN,
   ARCHIVE,
   ENTRY,
+  ENTRY_GONE,
+  ENTRY_GONE_APART,
   OPENING,
   FILE,
   INTENT,

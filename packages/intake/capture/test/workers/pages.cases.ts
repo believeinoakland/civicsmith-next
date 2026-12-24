@@ -29,6 +29,7 @@ import { cutBeside } from "../../src/frontier.ts";
 import { intended, putWhole } from "../../src/keep.ts";
 import { cutLinks, dropEdgesTo, dropEdgesUnseen } from "../../src/links.ts";
 import { insert, remove, update } from "../../src/rows.ts";
+import { arrivalRows } from "../../src/sight.ts";
 import type { State } from "../../src/state.ts";
 import { ARRIVAL, BESIDE, FILE_GIVEN, FOLDER, LAST_NUMBER, LINK, PART, REQUEST, SWEEP } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
@@ -223,6 +224,23 @@ export const Cases = casesObject({
     assert.deepEqual(await w.done("bo", linkVerdicts, { document: page, index: 0 }), []);
     const { html } = value(await companionOf(capturingOf(w), await w.as("bo"), page));
     assert.ok(html.includes(seen) && !html.includes(PAGE));
+  },
+
+  // canon:nqys0w — A superseded link offers the capture the record holds, labeled as a different version
+  "what is held first from after a change that a watch found is told as a later version": async (storage, env) => {
+    const w = world(storage, env);
+    value(registerWatchedReader(capturingOf(w), () => false));
+    const [moved, back] = [`${SITE}/moved.pdf`, `${SITE}/back.pdf`] as const;
+    await fetched(w, "as it was", back);
+    w.clock.advance(HOUR);
+    const page = await fetched(w, linking(moved, back), PAGE);
+    w.clock.advance(HOUR);
+    const later = await fetched(w, "as it is now", moved);
+    await w.settle();
+    const told = await linksFor(w, "bo", page);
+    assert.partialDeepStrictEqual(told[0], { target: later, verdict: { verdict: "superseded", basis: "watched" } });
+    // Of a copy from before the page nothing shows which it was.
+    assert.partialDeepStrictEqual(told[1]?.verdict, { verdict: "undetermined", basis: null });
   },
 
   "a page's links are edges to what is held, whichever came first, and never to what a reader can't see": async (
@@ -422,6 +440,8 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", linksOf, { document: deadly, ...whole }), "page_over_bound");
     const before = [await linksFor(w, "bo", page), value(await companionOf(capturing, await w.as("bo"), page)).html];
     const files = filesArrived(capturing, null, 100).files.map((one) => one.capture);
+    const at = arrivalRows(state, page)[0]?.at ?? assert.fail("the page came by nothing");
+    write(state, (tx) => update(tx, PART, { document: page }, { came_with: at }));
 
     // What a copy carries: neither what is derived, nor the marks, nor the feed.
     write(state, (tx) => {
@@ -445,7 +465,13 @@ export const Cases = casesObject({
     assert.ok(again.includes(seal));
     // Its edge stood in its bundle, and isn't written twice.
     assert.deepEqual(await edgesOf(w, page), [minutes]);
-    const given = filesArrived(capturing, null, 100).files.map((one) => one.capture);
+    const all = filesArrived(capturing, null, 100).files;
+    // A part is told of by the name its address ends in, as when it came.
+    assert.partialDeepStrictEqual(
+      all.find((one) => one.capture === seal),
+      { is: "part", name: "seal.png", at },
+    );
+    const given = all.map((one) => one.capture);
     assert.deepEqual(new Set(given), new Set([...files, seal]));
     assert.equal(given.length, files.length + 1);
     const later = await fetched(w, "later", `${SITE}/later`);

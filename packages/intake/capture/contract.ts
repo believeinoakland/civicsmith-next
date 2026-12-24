@@ -701,6 +701,10 @@ export type NotCapturedReason =
  *  served; a part is one the page lacks. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 export type BrowserStopped = "browser_stopped";
+/** The team's own copy stopped, or failed, each time it worked at this, three times in a row, and tries it no more: the
+ *  page or the file may be what stops it. It says nothing of the source, which may have answered each time. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export type CaptureStopped = "capture_stopped";
 
 /** The file is of a format that the act which asked for it doesn't take (`StandingOrder.formats`), or of one that can't
  *  be told. */
@@ -739,6 +743,7 @@ export type NotCaptured = {
     | "drive_shell"
     | PrivateAddress
     | BrowserStopped
+    | CaptureStopped
     | ApplicationShell
     | OverLimit
     | FormatNotTaken
@@ -809,7 +814,8 @@ export type RunSignIn = Extract<SignIn, { readonly opening: unknown }>;
  *
  *  The address is asked first at the publisher, then by the other routes fetch offers. An address already held is asked
  *  conditionally, so an unchanged source costs it little; but never by a document whose address was cut back, since the
- *  source would be asked whether one page is unchanged by what is held of another. What is captured is held at
+ *  source would be asked whether one page is unchanged by what is held of another; nor where the act asks an archive
+ *  for a save and none is held or owed, since only an arrival of the bytes can be owed one. What is captured is held at
  *  `collected`, is seen by every member whatever project it was captured for, and is never limited to projects: where
  *  the record holds the same bytes only in a document that is, they are filed as though they were new, and nothing
  *  tells of the other. A look is recorded in the same commit, for a document or for the address; one that brought
@@ -1929,8 +1935,9 @@ export type ObservationNoted = {
 };
 
 /** Takes a document, a position (or `null`) and a limit, and answers its observations, newest first. The first
- *  arrival by a route it had not come by is a receipt of its own as well, so the strongest counts. Admitted to a
- *  member's session and to the assistant. */
+ *  arrival by a route it had not come by is a receipt of its own as well, so the strongest counts; and so is each of
+ *  which something else was stated than before, since that is kept there alone. Admitted to a member's session and to
+ *  the assistant. */
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
 export const observationsOf: Op<
@@ -2195,7 +2202,8 @@ export const stateContentHash: (
 export type LinkVerdict = "contemporaneous" | "superseded" | "undetermined";
 /** What a verdict rests on, the strongest that held: the address was watched across the interval with no change; a
  *  timestamp over the target predates the page; an archive held it at the date; or the same bytes were captured
- *  either side of it. `null` for none. What the target's server says of its own date is never one alone. */
+ *  either side of it. For `superseded`, that the address was watched and a change was found between the page and the
+ *  first copy held from after it. `null` for none. What the target's server says of its own date is never one alone. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 export type VerdictBasis = "watched" | "timestamp" | "archive" | "both_sides";
 /** One verdict as it was given: which, on what basis, resting on which captures, and when. None is ever changed; a
@@ -2947,7 +2955,8 @@ export type RedactionApproved = "redaction_approved";
  *  a document of its own at `collected`, released like any other, with the original's letter and weighing. Its
  *  provenance states the original's digest, who made it and what was removed, by class and reason, with what else the
  *  copy leaves out (`HeldDocument.redacted`), and tells nothing else of an original its reader may not see: not the
- *  giver, the custody, the note or the name.
+ *  giver, the custody, the note, the name, who put the letter on it or, of one that is limited, who weighed it and what
+ *  it was captured for: the weighing is then the approving member's.
  *
  *  The original stays as it is, seen by whoever could already see it; what may not be held at all is expunged
  *  (`expungeDocument`). Opening a copy of limited material is refused to whoever could not open the material
@@ -3007,8 +3016,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes a document, a ground and a reason, and removes the document: its bytes, its parts, its name, its history, its
  *  receipts, its links and what was derived from it, leaving that it was done, on what ground, by whom and when. Beside
  *  that, and only while a document or a file that waits still holds the bytes, it is kept which projects the document
- *  was limited to and, for such a file, the digest: by them it is judged who is told, no screen shows them, and they
- *  are cleared once nothing holds the bytes (`documentsGone`). Whatever cites it is flagged. The bytes are gone from
+ *  was limited to and, for such a file or an archive that holds them, the digest: by them it is judged who is told, no
+ *  screen shows them, and they are cleared once nothing holds the bytes (`documentsGone`). Whatever cites it is flagged. The bytes are gone from
  *  the store within the consumer's next run, unless another document holds them still, or a file of the same bytes
  *  waits outside the record: the caller is told of the documents they may see, and `CAPTURE_ITEMS` and `intake/sources`
  *  tell whoever may act on the rest, as far as the ground allows. Where it came signed in, what the member's browser

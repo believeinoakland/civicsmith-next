@@ -12,7 +12,7 @@ import {
   settleFetch,
 } from "@civicsmith/found-html-capture";
 import { fenceOf, readPublicAddress } from "@civicsmith/intake-fetch";
-import { type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { nameFrom, normOf } from "./address.ts";
@@ -208,6 +208,17 @@ function nextSeq(state: State, document: string): number {
 const giveUpRest = (tx: Transaction, document: C.InformationId, why: C.PartNotHeld): void =>
   update(tx, PART, { document, capture: null, why: null }, { why });
 
+/** What a part's file is called: by the end of its address, but for what the source sent for the page itself. */
+export function partName({ address, kind }: Pick<PartRow, "address" | "kind">): string | null {
+  const read = readPublicAddress(address);
+  return kind === "served_page" || !read.ok ? null : nameFrom(read.value);
+}
+/** Since when a part's file is held: from when it was fetched, but no earlier than the page's arrival that it came with,
+ *  where it was held already then. */
+export const partSince = ({ came_with, fetched_at }: Pick<NewPart, "came_with" | "fetched_at">): Instant | null =>
+  came_with != null && (fetched_at == null || compareInstants(fetched_at, came_with) < 0)
+    ? came_with
+    : (fetched_at ?? null);
 /** Writes what became of one part, in its row where it has one. Its file is one that is held, and is given to be
  *  judged for safety as a capture of its own. */
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
@@ -232,16 +243,15 @@ export function writePart(
     });
   const { capture = null, bytes = null, media_type = null } = part;
   if (capture === null) return;
-  const read = readPublicAddress(kept);
   const given = giveFile(tx, state, {
     is: "part",
     document,
     capture,
     bytes: bytes ?? 0,
-    name: part.kind === "served_page" || !read.ok ? null : nameFrom(read.value),
+    name: partName({ address: kept, kind: part.kind }),
     mediaType: media_type,
     fetched: true,
-    at: state.instant(),
+    at: partSince(part) ?? state.instant(),
   });
   if (!given) throw new TypeError("capture: a part's file is not held");
 }
@@ -322,10 +332,9 @@ function insertOther(
   insert(tx, PART, { ...part, document, seq, address: kept, address_norm: normOf(kept), kind: "other" });
   if (part.capture == null) return;
   const { capture, bytes = null, media_type = null } = part;
-  const read = readPublicAddress(kept);
-  const name = read.ok ? nameFrom(read.value) : null;
+  const name = partName({ address: kept, kind: "other" });
   const file = { capture, bytes: bytes ?? 0, name, mediaType: media_type };
-  giveFile(tx, state, { is: "part", document, ...file, fetched: true, at: state.instant() });
+  giveFile(tx, state, { is: "part", document, ...file, fetched: true, at: partSince(part) ?? state.instant() });
 }
 
 // ---- its beginning and its end ----

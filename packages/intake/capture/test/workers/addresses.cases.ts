@@ -195,6 +195,13 @@ export const Cases = casesObject({
     w.clock.advance(HOUR);
     const again = came(await capture(w, FILE, {}, "bo"), "already_held");
     assert.deepEqual([again.document, again.confirmed], [first.document, "said_unchanged"]);
+    // Who asks an archive to save the page has that owed, though it is held already: the source is then asked for it whole.
+    // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+    assert.equal(again.grade.owed.includes("archive_save"), false);
+    serves(w, FILE, (asked) => (headerOf(asked, "if-none-match") ? { status: 304 } : { body: "the minutes" }));
+    w.clock.advance(HOUR);
+    const saved = came(await capture(w, FILE, { archiveSave: "ask" }), "already_held");
+    assert.deepEqual([saved.document, saved.grade.owed.includes("archive_save")], [first.document, true]);
     // The same bytes come from an address of another name, which was never asked: that one is asked whole.
     const other = "https://records.example.gov/copy.txt";
     serves(w, other, { body: "the minutes" });
@@ -416,7 +423,10 @@ export const Cases = casesObject({
       writes(w, deadly, { state: "working", claim_mark: "dead", claim_until: until(), tries: { died: 2 } });
       await w.pass(HOUR);
       const given = (await requests(w)).find((one) => one.request === deadly);
-      assert.partialDeepStrictEqual(given, { state: "refused", refusal: { why: "source_failed", reason: null } });
+      assert.partialDeepStrictEqual(given, { state: "refused", refusal: { why: "capture_stopped", reason: null } });
+      await w.settle();
+      // The log says nothing of the source by it either.
+      assert.ok((await looks(w, "dee", triedUnder(null))).some((one) => one.condition === "capture_stopped"));
 
       // Withdrawn while a call is at it: what that call then brings is let go, and nothing is filed.
       const late = "https://records.example.gov/late";

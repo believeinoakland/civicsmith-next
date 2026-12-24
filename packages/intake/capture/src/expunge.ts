@@ -13,22 +13,26 @@ import {
   type HoldInPlace,
   type HoldUnknown,
   sql,
+  type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { dropRequestsOf } from "./advance.ts";
+import { keepEntriesOf } from "./archives.ts";
 import { clearDerived } from "./derive.ts";
 import { keepGradesFrom } from "./grade.ts";
 import { holdersOfBytes } from "./held.ts";
 import { letGo } from "./keep.ts";
 import { holderTold } from "./limited.ts";
-import { insert, remove, rowOf, update } from "./rows.ts";
+import { insert, remove, rowOf, runIn, update } from "./rows.ts";
 import { arrivalRows, docRow, documentStanding, limitsOf, seenDoc } from "./sight.ts";
 import { armAll, nextNumber, type Run, type Standing, State } from "./state.ts";
 import {
   ARCHIVE,
   ARRIVAL_GONE,
   BESIDE,
+  ENTRY_GONE,
+  ENTRY_GONE_APART,
   FOLDER,
   GONE,
   GONE_APART,
@@ -131,6 +135,7 @@ export function expungeIn(
   const [archive] = state.rows(sql`SELECT opening FROM ${ARCHIVE} WHERE document = ${document}`);
   // Before any mark, receipt or attestation that the grade rests on goes.
   keepGradesFrom(tx, state, ctx, document);
+  keepEntriesOf(tx, state, row, ground.ground === "confidential");
 
   for (const owner of forgetters) state.slots.forgetters.get(owner)?.(tx, document, ground, ctx.caller, hold);
   forgetDocument(fetching, tx, document);
@@ -152,11 +157,11 @@ export function expungeIn(
   for (const table of TABLES) {
     // A request leaves its end to whoever waits for that, and nothing of the document's. What said that this one held
     // bytes removed elsewhere goes without a tombstone, which would travel and say it still.
-    if (table.bundleColumn !== "document" || table === REQUEST || table === STILL_HOLDER) continue;
+    if (table.bundleColumn !== "document" || table === REQUEST || SILENT.includes(table)) continue;
     const gone = expunge(tx, table, { document }, ground, ctx.caller, hold);
     if (!gone.ok && gone.code !== "nothing_to_expunge") must(gone, `the expunging of a document's ${table.name}`);
   }
-  remove(tx, STILL_HOLDER, { document });
+  for (const table of SILENT) runIn(tx, sql`DELETE FROM ${table} WHERE document = ${document}`);
   if (folder !== undefined) dropFolder(tx, state, Number(folder.folder));
   if (archive !== undefined) dropOpening(tx, state, String(archive.opening));
   letGo(tx, state, [...new Set([...files, ...history.largeFiles, ...bytes])]);
@@ -198,6 +203,8 @@ export function expungeIn(
   });
 }
 
+/** What says that a document held bytes removed elsewhere. */
+const SILENT: readonly TableDeclaration[] = [STILL_HOLDER, ENTRY_GONE, ENTRY_GONE_APART];
 /** The captured files a document's own rows name: its capture, its page's parts, and redacted copies that wait. */
 const filesOf = (state: State, document: C.InformationId): readonly Sha256Hex[] =>
   state
@@ -223,18 +230,11 @@ function dropOpening(tx: Transaction, state: State, opening: string): void {
 const isWaiting = (state: State, digest: Sha256Hex): boolean =>
   state.rows(sql`SELECT 1 AS held FROM ${WAITING} WHERE digest = ${digest}`).length > 0;
 /** The documents that hold bytes and are no home of them: an archive by a file of it, at any depth, a page by a part,
- *  and an original by a redacted copy that waits. An archive's entry says no more of which bytes its file was once that
- *  was expunged as a document: then the removal does, whose other homes are the same as these. */
+ *  and an original by a redacted copy that waits. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
-function notHomes(state: State, digest: Sha256Hex): readonly C.InformationId[] {
-  const holding = holdersOfBytes(state, digest);
-  const homes = new Set(holding.flatMap((one) => (one.as === "capture" ? [one.document] : [])));
-  const removed = keptBeside(state)
-    .map((gone) => remainsOf(state, gone))
-    .filter(({ holders, waits }) => waits === digest || holders.some((one) => one.home && homes.has(one.document)))
-    .flatMap(({ holders }) => holders.filter((one) => !one.home).map((one) => one.document));
-  return [...new Set([...holding.flatMap((one) => (one.as === "capture" ? [] : [one.document])), ...removed])];
-}
+const notHomes = (state: State, digest: Sha256Hex): readonly C.InformationId[] => [
+  ...new Set(holdersOfBytes(state, digest).flatMap((one) => (one.as === "capture" ? [] : [one.document]))),
+];
 
 /** What is kept of one removal while something holds the bytes. */
 type Remains = {
@@ -339,8 +339,7 @@ export const expungedUnderHold: typeof C.expungedUnderHold = (capturing, after, 
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export const holdersOf: typeof C.holdersOf = (capturing, capture) => {
   const state = State.of(capturing);
-  const homes = holdersOfBytes(state, capture).flatMap((one) => (one.as === "capture" ? [one.document] : []));
-  return [...new Set([...homes, ...notHomes(state, capture)])]
+  return [...new Set(holdersOfBytes(state, capture).map((one) => one.document))]
     .filter((document) => docRow(state, document) !== null)
     .map((document) => ({ document, tell: holderTold(state, document) }));
 };

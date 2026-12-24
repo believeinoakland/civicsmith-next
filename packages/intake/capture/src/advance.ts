@@ -114,10 +114,12 @@ function goesOn(row: RequestRow, signs: boolean): boolean {
   if (row.state === "captured") return row.until_at !== null || row.claim_mark !== null;
   return row.state === "waiting" || row.state === "working";
 }
-/** Ends a request that calls were cut off at each time: what it asks for may be what ends them. */
+/** Ends a request that calls were cut off at each time: what it asks for may be what ends them. The source may have
+ *  answered each time, so nothing is said of it. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 function giveUpOn(tx: Transaction, state: State, ctx: CallContext, row: RequestRow): void {
   if (row.document !== null) return finishParts(tx, state, row, "fetch_failed");
-  const refusal = notCaptured("source_failed");
+  const refusal = notCaptured("capture_stopped");
   recordLook(state, tx, ctx, row, { found: null, refusal, before: heldThere(state, row, signedIn(row)) });
   endRequest(tx, state, row.n, { state: "refused", refusal }, unattended(ctx, row));
 }

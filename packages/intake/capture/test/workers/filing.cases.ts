@@ -261,6 +261,14 @@ export const Cases = casesObject({
     const first = await filed(w, "ann", "a letter", limited([TIPS]));
     const same = await filed(w, "ann", "a letter", limited([TIPS]));
     assert.deepEqual([same.document, same.confirmed, same.receipt], [first.document, "same_bytes", false]);
+    // What is stated of a bringing stands on its receipt alone, so another statement is kept beside the first.
+    await filed(w, "ann", "a letter", { ...limited([TIPS]), observed: upload("another clerk") });
+    assert.deepEqual(
+      receiptsOf(state.given.provenance, await w.as("ann"), first.capture).map(
+        ({ source }) => source?.source === "stated" && source.giver,
+      ),
+      ["a clerk at the counter", "another clerk"],
+    );
     const others = [
       await filed(w, "bo", "a letter", limited([TIPS])),
       await filed(w, "ann", "a letter", limited([TIPS, DUES])),
@@ -521,6 +529,14 @@ export const Cases = casesObject({
         }),
       ),
     );
+    // The member's choice for this capture holds, though the bytes came before without one.
+    // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+    const owed = async (document: Id<string>) => (await gradeFor(w, "bo", document)).owed.includes("archive_save");
+    const address = "https://records.example.gov/minutes/13";
+    const quiet = await filed(w, "ann", "a page that stays as it is", fetched(w, ann, {}, address));
+    assert.equal(await owed(quiet.document), false);
+    await filed(w, "ann", "a page that stays as it is", { ...fetched(w, ann, {}, address), archiveSave: "ask" });
+    assert.equal(await owed(quiet.document), true);
     assert.notEqual(unchanged.at, newer.at);
     assert.partialDeepStrictEqual(told(state, ctx, unchanged), {
       outcome: "already_held",

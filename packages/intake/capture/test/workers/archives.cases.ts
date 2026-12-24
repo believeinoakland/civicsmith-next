@@ -17,8 +17,10 @@ import { actor, bytesOf, MINUTE, SCHEDULER, TIPS, value, type Who, type World } 
 import {
   type ArchiveEntry,
   archiveEntries,
+  CAPTURE_PACKAGE,
   expungeDocument,
   gradeOf,
+  holdersOf,
   type InformationId,
   type LargeArchives,
 } from "../../contract.ts";
@@ -401,6 +403,34 @@ export const Cases = casesObject({
     assert.equal(counts.filed, 1);
     assert.deepEqual(limitsOf(state, heldAs(entries.items[0])), [TIPS]);
     assert.equal(nextArchive(state, state.instant()), null);
+  },
+
+  // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+  "an archive still counts as holding a file whose document was removed, and one inside an archive that was": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const state = stateOf(w);
+    const inner = zip({ name: "x.txt", file: "a letter that may not be held" });
+    const outer = await bring(w, "cy", zip({ name: "inner.zip", file: inner }), "outer.zip");
+    await w.settle();
+    const [inside = assert.fail("the inner archive is not filed")] = filesCut(state, outer.document, false);
+    const [letter = assert.fail("its file is not filed")] = filesCut(state, inside, false);
+    const digest = docRow(state, letter)?.capture ?? assert.fail("it holds nothing");
+    const remove = (document: InformationId, ground: "confidential" | "unlawful_to_hold") =>
+      w.done("ann", expungeDocument, { document, ground: { ground }, reason: "It may not be held." });
+    const holders = () => holdersOf(capturingOf(w), digest).map((one) => one.document);
+    await remove(letter, "confidential");
+    assert.deepEqual(new Set(holders()), new Set([inside, outer.document]));
+    await remove(inside, "unlawful_to_hold");
+    assert.deepEqual(holders(), [outer.document]);
+    // Whoever finds the bytes elsewhere is told that they are held yet.
+    const again = await bring(w, "bo", "a letter that may not be held", "x.txt");
+    assert.deepEqual((await remove(again.document, "unlawful_to_hold")).stillHeld, [outer.document]);
+    await remove(outer.document, "unlawful_to_hold");
+    await w.settle();
+    assert.deepEqual([holders(), w.keeps(CAPTURE_PACKAGE, digest)], [[], []]);
   },
 
   // canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
