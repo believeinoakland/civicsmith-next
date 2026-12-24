@@ -1,8 +1,9 @@
 // The acts on a filing: restated, taken back, declined, marked as pressure; and what the package that places its entry
 // says became of that.
-import { arrivalsOf, heldDocuments } from "@civicsmith/intake-capture";
+import { heldDocuments, type InformationId } from "@civicsmith/intake-capture";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { wholeRestriction } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
@@ -16,8 +17,10 @@ import {
   type Held,
   isFrom,
   isOwedKind,
+  isPurged,
   isSettled,
   isWithdrawn,
+  originalsOf,
   owes,
   type Seen,
   sawOf,
@@ -41,8 +44,17 @@ const movedOrSettled = (state: State, one: Held, seen: string): C.FilingMoved | 
 
 // ---- restated ----
 
+/** Whether anybody who may see one document, or could as it last was, may not see the other. */
+function isNarrower(state: State, copy: InformationId, than: InformationId): boolean {
+  const [its, before] = [copy, than].map((one) => wholeRestriction(state.given.record, one));
+  if (its === null || its === undefined) return false;
+  return before === null || before === undefined || before.some((project) => !its.includes(project));
+}
 /** Whether a document may take the place of a filing's: a redacted copy of it, or of the one it was filed on, which a
- *  first copy that covered too little was made from. Whether its kind admits one is `statedJudged`'s to say. */
+ *  first copy that covered too little was made from; and seen by all who see that one, since the filing would go out of
+ *  the others' sight, an owner's who owes it among them. Whether its kind admits one is `statedJudged`'s to say. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 function copyRefused(
   state: State,
@@ -53,13 +65,12 @@ function copyRefused(
   if (one.document === null) return "copy_not_fitting";
   const [held = null] = heldDocuments(state.given.capturing, ctx, [copy as Id<string>]);
   if (held === null) return "document_unknown";
-  // How the copy came still tells its original once that is no longer held.
-  const from =
-    held.redactedFrom ??
-    arrivalsOf(state.given.capturing, held.document).find(({ came }) => came === "redacted")?.from ??
-    null;
-  const isIts = from !== null && (from === one.document || (from === one.filedOn && sawOf(state, ctx, from)));
-  return isIts ? null : "copy_not_fitting";
+  const isIts = originalsOf(state, held).some(
+    (from) => from === one.document || (from === one.filedOn && sawOf(state, ctx, from)),
+  );
+  // Sight goes by the first document where the one in force was purged (`seenOf`).
+  const stood = isPurged(state, one.document) ? one.filedOn : one.document;
+  return isIts && stood !== null && !isNarrower(state, held.document, stood) ? null : "copy_not_fitting";
 }
 /** What was judged as the caller stated it, with the filing in place of which its own stands, where they were not told
  *  that it names one: so nothing they are answered tells of that. Restated as from somebody else it keeps none, since the
@@ -218,12 +229,13 @@ export const entryMoved: typeof C.entryMoved = (docket, open, filing, did) => {
       if (standsOf(one).is === "record_only") return refuse("filing_settled");
       runIn(
         tx,
-        sql`INSERT INTO ${UNDER_WAY} (filing, placing, stands, document) VALUES (${filing}, ${placing}, 'going_on', ${one.filedOn}) ON CONFLICT (filing) DO UPDATE SET placing = excluded.placing, stands = excluded.stands`,
+        sql`INSERT INTO ${UNDER_WAY} (filing, placing, stands, moves, document) VALUES (${filing}, ${placing}, 'going_on', 1, ${one.filedOn}) ON CONFLICT (filing) DO UPDATE SET placing = excluded.placing, stands = excluded.stands, moves = moves + 1`,
       );
       return accept(true);
     }
     case "stopped":
-      if (isGoing) runIn(tx, sql`UPDATE ${UNDER_WAY} SET stands = 'stopped' WHERE filing = ${filing}`);
+      if (isGoing)
+        runIn(tx, sql`UPDATE ${UNDER_WAY} SET stands = 'stopped', moves = moves + 1 WHERE filing = ${filing}`);
       return accept(true);
     default: {
       const { entry, by, session } = did;

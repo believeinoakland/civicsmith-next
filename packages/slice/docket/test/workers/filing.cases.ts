@@ -5,12 +5,12 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { id, STRANGER, TIPS, type World } from "@civicsmith/world";
 import { placed } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
-import { arrivalsToName, fileFor, fileToDocket, sendToDocket } from "../../contract.ts";
+import { arrivalsToName, fileFor, fileToDocket, readFiling, sendToDocket } from "../../contract.ts";
 import { actOn, callerOf, fileIn, filingHeld } from "../../src/filing.ts";
 import { State } from "../../src/state.ts";
 import { FILING } from "../../src/tables.ts";
 import { accept, refuse } from "../../src/values.ts";
-import { aCase, docketOf, moves, NEIGHBOR, redacted, response, STATED, world } from "./world.ts";
+import { aCase, docketOf, moves, NEIGHBOR, outcome, redacted, response, STATED, world } from "./world.ts";
 
 const sends = async (w: World, of: string, over: object = {}) => {
   const letter = { case: of, edition: 1, as: "subject", name: "The Port Board", handed: { text: "We disagree." } };
@@ -200,5 +200,20 @@ export const Cases = casesObject({
     assert.equal(count(), 0);
     inOne(true);
     assert.equal(count(), 1);
+  },
+
+  // canon:3r4djs — How responses are found and placed after publication
+  "what was made from something a watch brought in was found by the watch": async (s, env) => {
+    const w = world(s, env);
+    const { case: of } = await aCase(w);
+    const { document } = await bring(w, "The vote was held at a home.");
+    const copy = await redacted(w, document, "The vote was held.");
+    const { name } = s.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_capture%_arrival'")
+      .one();
+    const isFetched = "came = 'fetched', by_actor = NULL";
+    s.storage.sql.exec(`UPDATE "${String(name)}" SET ${isFetched} WHERE document = ?`, document);
+    const { filing } = await w.done("bo", fileToDocket, { states: outcome(of), rests: onPaper(copy) });
+    assert.equal((await w.done("bo", readFiling, { filing })).found, "watch");
   },
 });

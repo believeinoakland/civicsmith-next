@@ -100,8 +100,8 @@ function overOf(going: readonly Going[]): OneBundle | WholeStore {
     : { form: "bundle", bundle: document as Id<string> };
 }
 
-/** Has the package that places entries give up all that it holds of a filing's words, those of an entry that stopped
- *  before too. */
+/** Has the package that places entries give up all that it holds of a filing's words, those of any entry that stopped
+ *  before too: whether one did isn't kept here once another was placed, so it is asked of every filing. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function stopPlacing(state: State, tx: Transaction, { filing, going }: Held): void {
   if (state.stopsPlacing !== null) state.stopsPlacing(tx, filing);
@@ -131,7 +131,7 @@ export const expungeFromDocketRun: Run<typeof C.expungeFromDocket> = async (stat
   const remove = (hold: HoldAnswer, going: readonly Going[], reason: string) =>
     state.transact(ctx, (tx) => {
       for (const { what, rows, of } of going) {
-        if (of?.part === "filing" && of.one.going !== null) stopPlacing(state, tx, of.one);
+        if (of?.part === "filing") stopPlacing(state, tx, of.one);
         for (const { table, key } of rows) {
           const left = expunge(tx, table, key, ground, ctx.caller, hold);
           // A suggestion may be named beside the filing it was taken up in.

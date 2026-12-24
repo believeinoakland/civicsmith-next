@@ -6,7 +6,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS } from "@civicsmith/world";
-import { placed } from "@civicsmith/world/editions";
+import { placed, published } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import {
   declineFiling,
@@ -100,6 +100,12 @@ export const Cases = casesObject({
     assert.equal(moves(w, filing, { did: "stopped", placing: PLACING }), "accepted");
     assert.deepEqual(await told(), [{ is: "to_place" }, true]);
 
+    // Stopped again, it isn't as it was the first time.
+    const once = (await read()).seen;
+    assert.equal(goes(once), "accepted");
+    assert.equal(moves(w, filing, { did: "stopped", placing: PLACING }), "accepted");
+    assert.equal(goes(once), "filing_moved");
+
     // Said before the entry is public, it isn't believed.
     assert.equal(goes((await read()).seen), "accepted");
     const by = (await w.as("ann")).caller;
@@ -147,6 +153,57 @@ export const Cases = casesObject({
     // One that rests on an open document keeps that document open.
     const project = { documents: [open.document], projects: [TIPS], reason: "It was given in confidence." };
     assert.equal(await w.refused("ann", limitToProjects, project), "rests_elsewhere");
+  },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a redacted copy that fewer may see takes no filing out of the others' sight": async (s, env) => {
+    const w = world(s, env);
+    const { case: of } = await aCase(w);
+    const { document } = await bring(w, "The vote was held at a home.");
+    await limit(w, document, [TIPS]);
+    const copy = await redacted(w, document, "The vote was held.", "home_address", "as_original");
+    await w.done("ann", openToTeam, { documents: [document], reason: "It is no secret now." });
+    const states = outcome(of);
+    const { filing } = await w.done("dee", fileToDocket, { states, rests: on(document) });
+    const { seen } = await w.done("bo", readFiling, { filing });
+    const narrower = { filing, seen, states, why: "A home stood in it.", copy };
+    assert.equal(await w.refused("bo", restateFiling, narrower), "copy_not_fitting");
+  },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  "one copy of two documents takes the place of either, and a filing is found by each document it rested on": async (
+    s,
+    env,
+  ) => {
+    const w = world(s, env);
+    const one = await aCase(w);
+    await published(w, one.about, { of: one.case });
+    const [first, second] = [await bring(w, "A home. The vote."), await bring(w, "The vote. A home.")];
+    const copy = await redacted(w, first.document, "The vote.");
+    w.clock.advance(1000);
+    assert.equal(await redacted(w, second.document, "The vote."), copy);
+    const files = async (document: string, edition: number) => {
+      const states = outcome(one.case, { edition });
+      return { filing: (await w.done("bo", fileToDocket, { states, rests: on(document) })).filing, states };
+    };
+    const restates = async (filing: string, edition: number, of: string | null) => {
+      const { seen } = await w.done("bo", readFiling, { filing });
+      return { filing, seen, states: outcome(one.case, { edition }), why: "A home stood in it.", copy: of };
+    };
+    const [ofFirst, ofSecond] = [await files(first.document, 1), await files(second.document, 2)];
+    await w.done("bo", restateFiling, await restates(ofFirst.filing, 1, copy));
+    await w.done("bo", restateFiling, await restates(ofSecond.filing, 2, copy));
+    const third = await bring(w, "The lease ended at a home.");
+    const [covered, whole] = [await files(third.document, 1), await files(third.document, 2)];
+    const itsCopy = await redacted(w, third.document, "The lease ended.");
+    await w.done("bo", restateFiling, await restates(covered.filing, 1, itsCopy));
+    // Whichever of the two is restated.
+    for (const [filing, edition] of [
+      [covered.filing, 2],
+      [whole.filing, 1],
+    ] as const)
+      assert.equal(await w.refused("bo", restateFiling, await restates(filing, edition, null)), "filed_already");
   },
 
   // canon:yq4kcs — Only the submitter redacts its own material

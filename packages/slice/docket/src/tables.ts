@@ -121,12 +121,14 @@ export const DECIDED_WORDS = table(
 
 // ---- what the package that places entries says ----
 
-/** The newest placing of a filing's entry, one row for each filing: `stands` is `going_on` or `stopped`. Once placed it is
- *  an act of the filing, and its row goes. */
+/** The newest placing of a filing's entry, one row for each filing: `stands` is `going_on` or `stopped`, and `moves` how
+ *  often it changed. Once placed it is an act of the filing, and its row goes. */
 export const UNDER_WAY = table(
   "under_way",
   ["filing"],
-  (t) => [sql`CREATE TABLE ${t} (filing TEXT PRIMARY KEY, placing TEXT NOT NULL, stands TEXT NOT NULL, document TEXT)`],
+  (t) => [
+    sql`CREATE TABLE ${t} (filing TEXT PRIMARY KEY, placing TEXT NOT NULL, stands TEXT NOT NULL, moves INTEGER NOT NULL, document TEXT)`,
+  ],
   { ...ofDocument, mode: "mutable", exportClass: "never" },
 );
 /** Which grant of standing an entry ended, by both numbers, which an order that withholds that entry leaves nowhere else.

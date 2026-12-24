@@ -21,13 +21,15 @@
 // on another copy.
 //
 // Rule: how a response came. Of each response is kept the one arrival by which its document came to the team, chosen as
-// it is filed and never after: an item's own, for what was sent to the docket; else, of the arrivals in which a person
-// gave the document, the only one there is, or the only one that may have reached the team on the day the response came
-// or since (when one did isn't always known: `ArrivalShown.reached`) and that no other filing of the same document on
-// that edition, but one taken back, came by. Where neither leaves one,
-// or there may be others behind those the member is told of, it isn't guessed: the filing is refused (`ArrivalUnclear`), and the member
-// says which, or that they can't tell. Where they are told of none and there may be some, that is kept as not told, with
-// nothing to ask. One whose document no person gave, as when it was fetched, has none. Whether its sender
+// it is filed and never after: an item's own, for what was sent to the docket; else the only one of its document's
+// arrivals that may have reached the team on the day the response came or since (when one did isn't always known:
+// `ArrivalShown.reached`) and that no other filing of the same document on that edition, but one taken back, came by.
+// Every arrival counts, one that a member says no person gave too, since who gave one may be stated otherwise later.
+// Where that leaves none, though there be but one arrival, or leaves several, or where there may be others behind those
+// the member is told of, it isn't guessed: the filing is refused (`ArrivalUnclear`), and the member says which, or that
+// they can't tell. Where they are told of none and there may be some, that is kept as not told, with nothing to ask. An
+// arrival that no person can have given, as when the document was fetched, is kept as none, whichever of several such it
+// was. Whether its sender
 // withdrew a response goes by that arrival and no other, by the day the filing says it came: neither another person's
 // withdrawal, nor another sending of the same bytes, nor the end of the document changes it. For what came through the
 // inbox the instant it came counts; for what a member brought in, a withdrawal of the very day the response came is of
@@ -577,8 +579,9 @@ export type FilingRests =
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export type NotNamedInCase = "not_named_in_case";
-/** The docket has no such grant of standing to someone of that name, or it had ended before the day the response came.
- *  */
+/** The docket has no such grant of standing to someone of that name, or it had ended before the day the response came. To
+ *  whom one was given whose entry a court order withholds can't be told, and that it was to whoever sent this is the
+ *  member's to vouch for, since what a holder sent is theirs still. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export type NoStanding = "no_standing";
 /** A response or a statement of the subject's, or of someone with the subject's rights, is listed in public, as a court
@@ -613,22 +616,24 @@ export type SubmissionOther = "submission_other";
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export type OwnerDecides = "owner_decides";
 
-/** The response can't be told to have come by one arrival of its document (rule: how a response came): several fit, or
- *  there may be others that the caller is not told of. Nothing is filed. The member reads them (`arrivalsToName`), and files
+/** The response can't be told to have come by one arrival of its document (rule: how a response came): none fits, or
+ *  several do, or there may be others that the caller is not told of. Nothing is filed. The member reads them (`arrivalsToName`), and files
  *  it again with the one it came by, or with `not_told`. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export type ArrivalUnclear = "arrival_unclear";
-/** One arrival of a document that a person gave, or may have: the document it is an arrival of, which is the page, the
- *  archive or the original where the one asked of was made from another; when it came into the record; when it reached the
+/** One arrival of a document: the document it is an arrival of, which is the page, the archive or the original where the
+ *  one asked of was made from another; when it came into the record; when it reached the
  *  team, which for what came through the inbox is earlier, and `null` where that isn't known, as of what was taken from
- *  the inbox before the team's copy was put back; whether it came through the inbox; and whether the caller
- *  brought it in. It tells of no source, and gives the arrival no other name. */
+ *  the inbox before the team's copy was put back; whether it came through the inbox; whether the caller
+ *  brought it in; and whether a person gave it, no person did, as when it was fetched, or a member has still to say, as
+ *  `intake/sources`' `sourcesOf` tells it. It tells of no source, and gives the arrival no other name. */
 export type ArrivalShown = {
   readonly of: InformationId;
   readonly at: Instant;
   readonly reached: Instant | null;
   readonly throughInbox: boolean;
   readonly own: boolean;
+  readonly gave: "person" | "no_one" | "unstated";
 };
 /** Takes a document, and answers the arrivals of it by which a response may have come, the first first, for a member who
  *  is asked which it was. `whole` is false where there may be others, that the caller is not told of. Admitted to a
@@ -826,7 +831,7 @@ export type Pressure = {
 };
 
 /** How a filing came to the team's notice: someone sent it to the docket; a member found it; something the team watches
- *  or sweeps brought its document in; or the assistant suggested it. */
+ *  or sweeps brought its document in, or what that was made from; or the assistant suggested it. */
 // canon:3r4djs — How responses are found and placed after publication
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type FoundBy = "sent" | "member" | "watch" | "assistant";
@@ -936,8 +941,8 @@ export type FilingSettled = "filing_settled";
  *  reason and note among it, and why it was changed are told to whoever may see the copy; a reason or a note given
  *  before is told only to a call that may see the document it was given on, or could, where that is no longer held.
  *  Words stated in place of a machine's draft keep its mark, as edited where they differ, unless they bring another
- *  draft's. Whom it is from already is not judged again for being named in that edition, or for having the grant, which an
- *  order may withhold by now. One whose statement was expunged is stated anew so. The case, the kind, the
+ *  draft's. Whom it is from already is not judged again for being named in that edition, which an order may withhold by
+ *  now. One whose statement was expunged is stated anew so. The case, the kind, the
  *  document but for such a copy and, for one that was sent, the edition cannot change: one filed wrongly is taken back and filed again.
  *  What the docket owes is restated as what it does not by an owner of the case's project alone. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
@@ -968,7 +973,8 @@ export const restateFiling: Op<
 > = restateFilingImpl;
 /** What is stated is of another case or another kind than the filing. */
 export type KindFixed = "kind_fixed";
-/** The copy is no redacted copy of the filing's document; or a response, a statement or a reaction would rest on a
+/** The copy is no redacted copy of the filing's document, whatever else has the same copy; or not all who may see that
+ *  document may see the copy, so that the filing would go out of the others' sight; or a response, a statement or a reaction would rest on a
  *  redacted copy that the team made, whether from the start or in its document's place, though only who it is from leaves
  *  anything out of it. What somebody sent is what they sent, though the team made a copy with the same bytes: it goes by
  *  the arrival the filing came by (rule: how a response came), an item's among them; one of which none is kept, or can't
@@ -1361,8 +1367,9 @@ export const grantEnded: (
 
 /** Stops the entry being placed of a filing whose words are expunged, in the open transaction of that expunging, which
  *  it joins: it takes every word of the filing from what it holds, and says by `entryMoved` that the entry stopped. One
- *  that the public docket has already is not stopped. It is called too for a filing whose newest entry stopped before,
- *  so that what is still held of that goes as well. */
+ *  that the public docket has already is not stopped. It is called for every filing whose words are expunged, also one of
+ *  which no entry is being placed, so that what is still held of any that stopped goes as well, though another was placed
+ *  since. */
 export type StopsPlacing = (tx: Transaction, filing: FilingId) => void;
 /** What stops placings is already registered. */
 export type PlacingsRegistered = "placings_registered";
@@ -1390,8 +1397,8 @@ export const DOCKET_ITEMS: readonly [ItemKind<SubmissionWaitsCode>] = DOCKET_ITE
 
 // ---- removing what may not be held ----
 
-/** Something held here that may be expunged: all that a filing states and stated, every reason given on it, and the
- *  suggestion it was taken up from; the note of a mark of pressure; a suggestion; or why a claim was set aside
+/** Something held here that may be expunged: all that a filing states and stated, every reason given on it but why
+ *  something of it was expunged, and the suggestion it was taken up from; the note of a mark of pressure; a suggestion; or why a claim was set aside
  *  (`setClaimAside`), by its inbox item. Why a home address was left visible in the document of an owner's own disclosure
  *  or order is `slice/docket-signing`'s to expunge. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1406,7 +1413,8 @@ export type NothingThere = "nothing_there";
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, by whom
- *  and when. Of a filing it takes every word, those the caller isn't told too. A filing keeps its id, its case, its
+ *  and when, and of a filing why, which stays and is told to whoever may read the filing: so the reason repeats nothing
+ *  of what goes. Of a filing it takes every other word, those the caller isn't told too. A filing keeps its id, its case, its
  *  edition, its kind and how it stood; and of what it stated only whether it was from the subject, a holder or another,
  *  never the name, the day it came and the arrival it came by, by which a withdrawal of its sender's is still known, where
  *  it was to go, and whether it contested the edition. One not yet settled can then only be stated anew, taken back or, where it was not
