@@ -60,39 +60,43 @@ export const SCREEN_WORDS = {
   // "this team".
   // canon:hq14td — A reader without credentials reads "this team's Civicsmith"; "your team's Civicsmith" addresses a member
   // canon:k1v50d — Civicsmith never says "we" on the team's behalf, and never rewrites the team's words
-  "screen.entry.again": { en: "The same password again" },
-  "screen.entry.device": { en: "Whose device is this?" },
-  "screen.entry.device-needed": { en: "Say first whose device this is." },
-  "screen.entry.device-own": { en: "My own" },
-  "screen.entry.device-own-means": {
-    en: "You stay signed in. After 30 minutes with nothing done, the page asks for your password. After 12 hours you are signed out.",
+  "screen.entry.again": { en: "Type it again" },
+  "screen.entry.again-help": { en: "So that a slip can't lock you out." },
+  "screen.entry.device": { en: "This device is" },
+  "screen.entry.device-needed": { en: "Say first whether this device is your own or shared." },
+  "screen.entry.device-own": {
+    en: "My own: keep me signed in (it locks after 30 minutes away; you sign in again after 12 hours)",
   },
-  "screen.entry.device-shared": { en: "Shared or public" },
-  "screen.entry.device-shared-means": { en: "You are signed out after 15 minutes with nothing done." },
+  "screen.entry.device-shared": { en: "Shared or public: sign me out after 15 minutes away" },
   "screen.entry.handle": { en: "Your handle" },
+  "screen.entry.handle-help": {
+    en: "The name the team knows you by: chosen when you joined, or when you set the team up.",
+  },
   "screen.entry.new-password": { en: "A new password" },
+  "screen.entry.password": { en: "Password" },
   "screen.entry.password-help": { en: "At least 12 characters. A short sentence you can remember works well." },
   "screen.entry.password-short": { en: "A password needs at least 12 characters." },
   "screen.entry.passwords-differ": { en: "The two passwords differ. Type the same one twice." },
-  "screen.front.about": { en: "About this team" },
+  "screen.front.about": { en: "More about this team" },
   "screen.front.both-needed": { en: "Enter your handle and your password first." },
   "screen.front.case-deleted": { en: "Deleted for cause. Its docket says why." },
   "screen.front.case-withdrawn": { en: "Withdrawn. Its docket says why." },
-  "screen.front.edition": { en: "Edition {edition}, published" },
-  "screen.front.ended": {
-    en: "Your sign-in has ended. That happens after a while with nothing done, or when it is ended from another device. Sign in to go back to the page you were on.",
+  "screen.front.edition": { en: "Edition {edition}" },
+  "screen.front.ended": { en: "Your sign-in has ended." },
+  "screen.front.ended-says": {
+    en: "That happens after a while away, or when it is ended from another device. Sign in to go back to the page you were on.",
   },
   "screen.front.forgot": { en: "Forgot your password?" },
   "screen.front.hand-over": { en: "Have something for this team?" },
   "screen.front.hand-over-says": {
-    en: "Documents, photos or a tip can be handed over without an account. The page says first what happens to them.",
+    en: "Documents, photos or a tip: you can hand them to the team without an account. You are never asked who you are.",
   },
-  "screen.front.how": { en: "How it works" },
-  "screen.front.how-go": { en: "See how, step by step" },
+  "screen.front.how": { en: "How this team works" },
+  "screen.front.how-go": { en: "See how it works, step by step" },
   "screen.front.how-says": {
-    en: "Every finding this team publishes names its source, says how easily you could check it yourself, and is signed.",
+    en: "This team uses Civicsmith, free software for checking public records: every finding cites its source, says how easily you could check it yourself, and is signed by a member.",
   },
-  "screen.front.invited": { en: "Invited to join? Open the link you were sent." },
+  "screen.front.invited": { en: "Invited? Open the link you were sent: it brings you here to join." },
   "screen.front.key-revoked": { en: "Revoked: nothing signed with it since then counts" },
   "screen.front.key-untold": { en: "because whether it was revoked can't be told now" },
   "screen.front.keys": { en: "The keys this team signs with" },
@@ -108,7 +112,7 @@ export const SCREEN_WORDS = {
   "screen.front.members-means": { en: "For the members of this team. Reading what it published takes no account." },
   "screen.front.name-untold": { en: "because this Civicsmith can't tell its team's name now" },
   "screen.front.no-team": { en: "No team has set up this Civicsmith yet." },
-  "screen.front.published": { en: "What it has published" },
+  "screen.front.published": { en: "What this team has published" },
   "screen.front.published-all": { en: "All its published cases" },
   "screen.front.published-none": { en: "This team has published nothing yet." },
   "screen.front.purpose": {
@@ -119,7 +123,10 @@ export const SCREEN_WORDS = {
   "screen.front.short-name-means": {
     en: "It stands in this address and in everything the team signs, and never changes.",
   },
-  "screen.front.signed-out": { en: "You are signed out on this device. Your work is kept in your team's Civicsmith." },
+  "screen.front.sign-in": { en: "Sign in" },
+  "screen.front.signed": { en: "signed by an owner" },
+  "screen.front.signed-out": { en: "You are signed out on this device." },
+  "screen.front.signed-out-says": { en: "Your work is kept in your team's Civicsmith, not here." },
   "screen.front.since": { en: "Declared" },
   "screen.front.stake": { en: "What it has at stake" },
   "screen.front.title": { en: "Team page" },
@@ -141,12 +148,20 @@ export const SCREEN_WORDS = {
     en: "Your internet address is not kept. To hold the limits below, a mark is made from it that can't be turned back into it, and that mark is soon deleted.",
     protected: true,
   },
+  "screen.doorbell.after": { en: "After you hand it over" },
+  "screen.doorbell.after-says": {
+    en: "You get a receipt, shown once: its number, the time, the size and the fingerprint of what you gave, and your secret phrase if one was made. The number and the time are all you have to ask about it, because this page does not know who you are.",
+  },
   "screen.doorbell.answer": { en: "Your answer" },
+  "screen.doorbell.answer-holds": {
+    en: "What is published under a yes stays published, even if you take it back later. Taking it back holds for whatever is published from then on.",
+    protected: true,
+  },
   "screen.doorbell.answer-needed": { en: "Choose your answer first." },
   "screen.doorbell.answer-received": { en: "Your answer was received:" },
-  "screen.doorbell.asked": { en: "Did the team ask whether it may tell something about you?" },
+  "screen.doorbell.asked": { en: "If the team asked whether it may tell something about you" },
   "screen.doorbell.asked-says": {
-    en: "Answer with the secret you gave when you handed something over. Nothing here asks who you are.",
+    en: "Say yes, or take your yes back, with the secret phrase you used. Nothing here asks who you are.",
   },
   "screen.doorbell.bound": {
     en: "At most {sender} from one sender and {all} in all are taken in any {minutes} minutes. They are counted over the last {minutes} minutes as each one arrives.",
@@ -158,12 +173,8 @@ export const SCREEN_WORDS = {
   "screen.doorbell.bound-you-until": {
     en: "You have sent as much as is taken at once from one sender. You can send again after",
   },
-  "screen.doorbell.consent": { en: "The team may tell it" },
-  "screen.doorbell.consent-means": {
-    en: "What is published under it stays published, even if you later take this back.",
-    protected: true,
-  },
-  "screen.doorbell.contact": { en: "How the team can reach you, if you want it to" },
+  "screen.doorbell.consent": { en: "I agree to this being told" },
+  "screen.doorbell.contact": { en: "How the team can reach you (optional)" },
   "screen.doorbell.contact-help": {
     en: "Leave it empty to stay unnamed. The team's members can read it.",
     protected: true,
@@ -172,33 +183,33 @@ export const SCREEN_WORDS = {
     en: "It is not public. A court order the team can't defeat can still require it to be shown, with when it came. Think first of what a file or your words could tell about you.",
     protected: true,
   },
-  "screen.doorbell.file": { en: "A document, a photo or a recording" },
+  "screen.doorbell.file": { en: "Choose a document, a photo or a recording" },
   "screen.doorbell.file-most": { en: "Up to {most} megabytes." },
   "screen.doorbell.file-over": { en: "This file is over {most} megabytes, the most that is taken here." },
   "screen.doorbell.hand-over": { en: "Hand it over" },
-  "screen.doorbell.known": { en: "Should the team know that later material comes from the same sender?" },
-  "screen.doorbell.known-make": { en: "Yes, make a secret for me" },
-  "screen.doorbell.known-make-means": {
-    en: "It is shown once, on your receipt. With it you can also answer if the team asks you something.",
+  "screen.doorbell.lede": { en: "You don't need an account. Here is exactly what happens to what you hand over." },
+  "screen.doorbell.make": { en: "No secret phrase yet?" },
+  "screen.doorbell.make-one": { en: "Make one for me" },
+  "screen.doorbell.make-says": {
+    en: "A long random phrase is made for you and shown once, on your receipt. Write it down: nobody can show it to you again.",
   },
-  "screen.doorbell.known-none": { en: "No" },
-  "screen.doorbell.known-none-means": { en: "Nothing joins this to anything else you hand over." },
-  "screen.doorbell.known-own": { en: "Yes, with a secret of my own" },
-  "screen.doorbell.known-own-means": { en: "Give the same one each time. It says nothing of who you are." },
   "screen.doorbell.member-reads": {
     en: "The team's members can read it. One of them decides whether to use it, and nothing is published as it arrives.",
     protected: true,
   },
   "screen.doorbell.more": { en: "To hand over something else, open this page again from the team's page." },
   "screen.doorbell.nothing-given": { en: "Choose a file or write something first." },
+  "screen.doorbell.path": { en: "Hand material over" },
   "screen.doorbell.only-here": {
     en: "What you hand over goes to this team's own Civicsmith and to nobody else.",
     protected: true,
   },
-  "screen.doorbell.purpose": { en: "Give this team something without an account. What happens to it is said first." },
-  "screen.doorbell.question": { en: "The reference of the question" },
+  "screen.doorbell.purpose": {
+    en: "Hand material to the team. You need no account, and the page says what happens to it.",
+  },
+  "screen.doorbell.question": { en: "What you are answering about" },
   "screen.doorbell.question-help": {
-    en: "The team gave it to you with the question. To take everything back, leave it empty.",
+    en: "The reference the team gave you for it. To take everything back, leave it empty.",
   },
   "screen.doorbell.question-needed": { en: "Enter the reference the team gave you with its question." },
   "screen.doorbell.receipt-at": { en: "Received" },
@@ -207,29 +218,27 @@ export const SCREEN_WORDS = {
   "screen.doorbell.receipt-fingerprint": { en: "Fingerprint of this receipt" },
   "screen.doorbell.receipt-id": { en: "Receipt number" },
   "screen.doorbell.receipt-pseudonym": { en: "What the team calls you" },
-  "screen.doorbell.received": { en: "Received" },
+  "screen.doorbell.received": { en: "Received." },
   "screen.doorbell.received-says": {
     en: "Keep this receipt: this page never asks who you are, so nobody can show it to you again. A published case would name what you gave by the fingerprint of this receipt, as from an unnamed sender. Keep the receipt number to yourself.",
   },
-  "screen.doorbell.secret": { en: "Your secret" },
-  "screen.doorbell.secret-needed": { en: "Enter your secret first." },
-  "screen.doorbell.secret-once": {
-    en: "This is your secret, shown only now. Whoever has it can answer in your place.",
+  "screen.doorbell.secret": { en: "A secret phrase (optional)" },
+  "screen.doorbell.secret-both": { en: "Give a secret phrase of your own, or have one made. Not both." },
+  "screen.doorbell.secret-help": {
+    en: "With it, later material can be recognized as yours, and you can answer if the team asks you something. It never says who you are. Use the same one each time, of at least {least} characters.",
   },
-  "screen.doorbell.secret-short": { en: "A secret needs at least {least} characters." },
+  "screen.doorbell.secret-needed": { en: "Enter your secret phrase first." },
+  "screen.doorbell.secret-once": { en: "Your secret phrase, shown only now. Whoever has it can answer in your place." },
+  "screen.doorbell.secret-short": { en: "A secret phrase needs at least {least} characters." },
   "screen.doorbell.signed-in": {
     en: "This page is for people without an account. A member brings material in from Add, where its source is recorded.",
   },
-  "screen.doorbell.what-happens": { en: "What happens to it" },
-  "screen.doorbell.withdraw": { en: "The team may not tell it, or no longer" },
-  "screen.doorbell.withdraw-means": {
-    en: "It holds for whatever is published from now on. What was published before stays published.",
-  },
-  "screen.doorbell.words": { en: "What you want to tell the team" },
+  "screen.doorbell.withdraw": { en: "I do not agree, or take my agreement back" },
+  "screen.doorbell.words": { en: "A note (optional)" },
   "screen.doorbell.words-help": {
     en: "With a file, say what it is and where it comes from. Without one, your words are what you hand over.",
   },
-  "screen.doorbell.your-secret": { en: "Your secret" },
+  "screen.doorbell.your-secret": { en: "Your secret phrase" },
   "screen.entry.codes": { en: "Your way back in" },
   "screen.entry.codes-left": {
     en: "You have {count} recovery codes left. New ones are made in your account, and end these.",
@@ -244,24 +253,27 @@ export const SCREEN_WORDS = {
   "screen.entry.forgotten-loses": {
     en: "A new password ends every sign-in of yours. If you signed in to other sites through Civicsmith, those sign-ins and any passwords saved for them are lost, and you sign in to each again.",
   },
-  "screen.entry.to-sign-in": { en: "Go to sign in" },
+  "screen.entry.to-sign-in": { en: "Sign in" },
   "screen.forgot.both-needed": { en: "Enter your handle and one of your recovery codes first." },
-  "screen.forgot.by-code": { en: "With one of your recovery codes" },
-  "screen.forgot.by-link": { en: "Without a code" },
+  "screen.forgot.by-code": { en: "Use one of your recovery codes" },
+  "screen.forgot.by-link": { en: "No codes to hand? Ask an administrator" },
   "screen.forgot.by-link-says": {
-    en: "Ask an administrator of your team, in person or however your team talks. They can make you a link that works once and lets you choose a new password. They never see the password, and you keep your handle and your work.",
+    en: "In person or however your team talks. An administrator can make you a link that works once and lets you choose a new password. They never see the password, and you keep your handle and everything you did.",
   },
-  "screen.forgot.code": { en: "A recovery code" },
+  "screen.forgot.code": { en: "One of your recovery codes" },
   "screen.forgot.code-help": { en: "One of those you saved. Each works once." },
   "screen.forgot.no-email": {
-    en: "Civicsmith sends no email, so the way back in is through what you saved, or through your team.",
+    en: "Civicsmith sends no email, so getting back in goes through what you saved or through your team, not a mailbox.",
   },
   "screen.forgot.nobody": { en: "If no administrator can get in" },
   "screen.forgot.nobody-says": { en: "Whoever holds your team's hosting account can open the way for one of them." },
   "screen.forgot.purpose": {
     en: "Two ways to get back in: a recovery code, or a link an administrator makes for you.",
   },
-  "screen.forgot.set": { en: "Your new password is set, and that code is used up. Sign in with your new password." },
+  "screen.forgot.set": { en: "Your new password is set." },
+  "screen.forgot.set-says": {
+    en: "That recovery code is used up, and every other sign-in of yours has ended. Sign in with your new password.",
+  },
   "screen.forgot.signed-in": { en: "You are in already. Your password can be changed in your account." },
   "screen.forgot.title": { en: "Forgot your password" },
   "screen.give.alone": {
@@ -316,7 +328,9 @@ export const SCREEN_WORDS = {
   "screen.give.what": { en: "What the copy is" },
   "screen.join.add-ons": { en: "Before you begin: your browser" },
   "screen.join.after": { en: "You are then signed in, and shown how to get back in if you forget your password." },
-  "screen.join.by-link-says": { en: "You came by the team's join link. First, what should the team know you by?" },
+  "screen.join.by-link-says": {
+    en: "You came through the team's join link. First, the name the team will know you by; then you choose your handle and password.",
+  },
   "screen.join.cover": { en: "The name the team will know you by" },
   "screen.join.cover-help": {
     en: "It need not be your legal name, and it is not your handle. Only the team's administrators see it.",
@@ -325,7 +339,7 @@ export const SCREEN_WORDS = {
   "screen.join.cover-needed": { en: "Enter the name the team will know you by first." },
   "screen.join.go-on": { en: "Go on" },
   "screen.join.handle-fixed": {
-    en: "First choose your handle, the name the record shows on your work. It never changes, and nobody else can ever have it.",
+    en: "The record shows your handle on your work. Choose it with care: it never changes, and nobody else can ever have it.",
   },
   "screen.join.handle-free": { en: "{handle} can be yours." },
   "screen.join.handle-help": {
@@ -334,7 +348,8 @@ export const SCREEN_WORDS = {
   "screen.join.handle-needed": { en: "Choose a handle first." },
   "screen.join.handle-taken": { en: "{handle} is taken. These are free:" },
   "screen.join.home": { en: "Go to your team's home" },
-  "screen.join.join": { en: "Join and sign in" },
+  "screen.join.invited": { en: "You're invited to {team}" },
+  "screen.join.join": { en: "Join {team}" },
   "screen.join.joined-not-in": {
     en: "You have joined as {handle}, and are not signed in yet. Give your password to sign in, here or on the team's page.",
   },
@@ -343,38 +358,42 @@ export const SCREEN_WORDS = {
   "screen.join.language-help": {
     en: "It begins as this device is set, and you can change it at any time. Whatever isn't translated yet stands in English.",
   },
-  "screen.join.may-also": { en: "You can also:" },
-  "screen.join.member-already": { en: "A link works once. If you have joined already, sign in." },
+  "screen.join.link-title": { en: "Join {team}" },
+  "screen.join.may-also": { en: "You can also" },
+  "screen.join.member-already": { en: "Already a member?" },
   "screen.join.no-link": {
     en: "Open the link you were sent to join. If it no longer works, it was used, has lapsed or was taken back: ask whoever sent it for a new one.",
   },
-  "screen.join.offers": { en: "You are invited to join this team as a member. You can then read what it holds." },
+  "screen.join.no-link-title": { en: "This link no longer works, or was not opened whole" },
+  "screen.join.offers": { en: "You would join as a member, and can read what the team holds." },
   "screen.join.offers-administrator": {
-    en: "You are invited to join this team as one of its administrators. You can then do all a member can, and decide who joins and how the team's Civicsmith is set.",
+    en: "You would join as one of its administrators: you can do all a member can, and decide who joins and how the team's Civicsmith is set.",
   },
   "screen.join.purpose": { en: "Choose your language, your handle and your password." },
   "screen.join.signed-in": {
     en: "An invitation is for somebody who has no account here yet. To use it, sign out first and open its link again.",
   },
+  "screen.join.sign-in": { en: "Sign in" },
   "screen.join.title": { en: "Your invitation" },
-  "screen.join.until": { en: "The invitation is good until" },
+  "screen.join.until": { en: "This link works once, until" },
   "screen.join.welcome": { en: "You have joined" },
   "screen.join.welcome-as": { en: "You are a member of the team, signed in as {handle}." },
   "screen.join.welcome-purpose": { en: "Two things to see to before your first work." },
-  "screen.join.which-handle": { en: "Which handle to choose" },
+  "screen.join.which-handle": { en: "Choosing a handle" },
   "screen.join.which-handle-says": {
     en: "It need not be your legal name. A name people know lends your work weight and lets reporters reach you, but stands on public cases. A pen name shields you from pressure, while the administrators still know who you are. Act by act, you can choose to be credited only as the team.",
     protected: true,
   },
   "screen.new-password.keeps": {
-    en: "You keep your handle and all your work. Nobody sees the password you choose. The link works once.",
+    en: "Your handle and everything you did stay as they are. Nobody sees the password you choose. The link works once.",
   },
   "screen.new-password.no-link": {
     en: "Open the link an administrator made for you. If you had it open here already, open it again: this page doesn't keep it.",
   },
   "screen.new-password.purpose": { en: "Set a new password with the link an administrator made for you." },
-  "screen.new-password.set": {
-    en: "Your new password is set, and the link is used up. Sign in with your new password.",
+  "screen.new-password.set": { en: "Your new password is set." },
+  "screen.new-password.set-says": {
+    en: "The link is used up, and every other sign-in of yours has ended. Sign in with your new password.",
   },
   "screen.new-password.set-it": { en: "Set my new password" },
   "screen.new-password.signed-in": {
@@ -383,11 +402,11 @@ export const SCREEN_WORDS = {
   "screen.new-password.title": { en: "Choose a new password" },
   // Setting up a team's Civicsmith (`ui/entry`). Its reader is the founder, so the team is "your team".
   "screen.setup.administrators": { en: "A second administrator" },
-  "screen.setup.administrators-why": { en: "So that your team never depends on one person." },
+  "screen.setup.administrators-why": { en: "So your team never depends on one person." },
   "screen.setup.after": {
     en: "Your team's Civicsmith is yours to set up. Open the parts you want to see to now. The others can wait, and stand in Settings too.",
   },
-  "screen.setup.assistant": { en: "The assistant" },
+  "screen.setup.assistant": { en: "The AI assistant" },
   "screen.setup.assistant-no": { en: "No, keep your team's material away from AI" },
   "screen.setup.assistant-no-means": {
     en: "No assistant may be used, not even with a member's own account. Every member sees who chose this, and why.",
@@ -413,11 +432,11 @@ export const SCREEN_WORDS = {
   "screen.setup.cap-help": { en: "So that a link passed around too widely lets in few." },
   "screen.setup.cap-needed": { en: "Say first how many invitations it may make in a day." },
   "screen.setup.claim": { en: "Make it yours" },
-  "screen.setup.claim-it": { en: "Claim it and sign in" },
+  "screen.setup.claim-it": { en: "Claim it and become its administrator" },
   "screen.setup.claim-says": {
     en: "Whoever holds the one-time password can take charge of your team's Civicsmith. Trade it now for a handle and a password of your own. You become its first administrator.",
   },
-  "screen.setup.claim-why": { en: "So that only you can run it. This is the one part that is needed." },
+  "screen.setup.claim-why": { en: "So that only you can run it. About two minutes." },
   "screen.setup.claimed": { en: "It is claimed, and you are signed in as {handle}." },
   "screen.setup.claimed-already": { en: "If it was claimed already, sign in instead." },
   "screen.setup.claimed-not-in": {
@@ -482,7 +501,7 @@ export const SCREEN_WORDS = {
   "screen.setup.language-needed": { en: "Enter a language first." },
   "screen.setup.languages": { en: "Languages" },
   "screen.setup.lede": {
-    en: "Civicsmith is installed and waits for whoever claims it. That takes about two minutes.",
+    en: "Welcome. Civicsmith is installed and waiting for you. First, claim it, so that only you can run it; it takes about two minutes. Only the claim is needed today: every other part can wait, and stands in Settings too.",
   },
   "screen.setup.link-made": {
     en: "The link of this invitation, shown only now. It lets one person join, once. Civicsmith sends no email: give it to them yourself.",
@@ -518,6 +537,8 @@ export const SCREEN_WORDS = {
     en: "It was shown once, at the end of the installation, and is filled in if you came straight from there. If it is lost, whoever holds the hosting account can make another.",
   },
   "screen.setup.one-time-needed": { en: "Enter the one-time password first." },
+  "screen.setup.open": { en: "Open your team's Civicsmith" },
+  "screen.setup.path": { en: "Set up" },
   "screen.setup.people-seen": {
     en: "Who in your team sees facts about a person: those taken from a document are seen by whoever can see that document. A project's own notes about a person stay inside the project.",
     protected: true,
@@ -538,28 +559,29 @@ export const SCREEN_WORDS = {
   "screen.setup.places-says": {
     en: "Deadlines, holidays, offices and records laws come from the places you choose, each with its source. They are never assumed.",
   },
-  "screen.setup.places-why": { en: "So that deadlines are counted and offices known by your place's own rules." },
+  "screen.setup.places-why": { en: "So Civicsmith can count deadlines and fill in public offices for you." },
   "screen.setup.privacy": { en: "Privacy and the law" },
-  "screen.setup.privacy-why": { en: "Who sees what, and what a court can reach." },
+  "screen.setup.privacy-why": { en: "What is not public, and what a court could still see." },
   "screen.setup.purpose": { en: "Claim your team's Civicsmith, then say what it needs to know of your team." },
-  "screen.setup.ready": { en: "Ready when you are" },
+  "screen.setup.ready": { en: "You're ready" },
+  "screen.setup.is-ready": { en: "Your team's Civicsmith is set up." },
   "screen.setup.ready-says": {
-    en: "Your team can begin now. Whatever you left stands in Settings, where you can also say what kind of team you are and why it exists.",
+    en: "Anything you left is waiting in Settings, where you can also say what kind of team you are and why it exists.",
   },
-  "screen.setup.saved": { en: "Saved:" },
+  "screen.setup.saved": { en: "Saved." },
   "screen.setup.second": { en: "Who it would be, by the name your team uses for them" },
   "screen.setup.second-invite": { en: "Invite them as an administrator" },
   "screen.setup.second-says": {
     en: "Your team has one administrator: you. If you are away or lose your way in, everything rests on whoever holds the hosting account. A second administrator, now or later, means it never gets stuck.",
   },
-  "screen.setup.security": { en: "Checking files" },
+  "screen.setup.security": { en: "Security" },
   "screen.setup.security-own": {
     en: "If your organization has a file scanner or a log service of its own, connect it in Settings, under Security. How it treats your files is shown there first.",
   },
   "screen.setup.security-says": {
     en: "Civicsmith checks every file your team brings in, and opens a risky one in a safe view. You need to do nothing for that.",
   },
-  "screen.setup.security-why": { en: "Done for you. A tool of your own can be added." },
+  "screen.setup.security-why": { en: "Civicsmith checks every file. Add your own tools if you have them." },
   "screen.setup.team": { en: "Your team" },
   "screen.setup.team-name": { en: "Your team's name, as people should read it" },
   "screen.setup.team-name-help": {
@@ -570,7 +592,7 @@ export const SCREEN_WORDS = {
   "screen.setup.team-none": { en: "No team is recorded here yet." },
   "screen.setup.team-unnamed": { en: "No name is set, so people read its short name:" },
   "screen.setup.team-why": { en: "Its name, logo and website, as members and readers see them." },
-  "screen.setup.then": { en: "Once it is claimed you can see to these, each now or later:" },
+  "screen.setup.then": { en: "Then, when you like, eight more parts. None has to be done today." },
   "screen.setup.title": { en: "Set up your team's Civicsmith" },
   "screen.setup.website": { en: "Has your team a website of its own?" },
   "screen.setup.website-key": { en: "Let your team's website invite people" },
@@ -609,7 +631,8 @@ export const SCREEN_WORDS = {
   "screen.tour.joining-says": {
     en: "People join by an invitation from one of the team's administrators. Ask a member you know, or say that you would like to take part when you hand something over.",
   },
-  "screen.tour.looks": { en: "What it looks into" },
+  "screen.tour.looks": { en: "What this team looks into" },
+  "screen.tour.looks-into": { en: "{team} looks into" },
   "screen.tour.looks-says": {
     en: "Whether a government, an agency or another public body keeps its own rules and promises. The team compares what it says with its own records.",
   },
@@ -618,7 +641,8 @@ export const SCREEN_WORDS = {
     en: "You are a member. Join a project, capture a document, or record something you saw. Each finding you help make goes through the steps you have just read.",
   },
   "screen.tour.next": { en: "Next" },
-  "screen.tour.nothing-kept": { en: "Nothing you do here is recorded, and no account is needed." },
+  "screen.tour.nothing-kept": { en: "No account is needed, and nothing you do here is recorded." },
+  "screen.tour.path": { en: "How this team works" },
   "screen.tour.publishes": { en: "What it publishes, and who signs it" },
   "screen.tour.publishes-says": {
     en: "A case is published only once an owner of its project has signed it. It is never changed unseen: a correction is a new edition, and the earlier one stays readable beside it.",
@@ -628,13 +652,15 @@ export const SCREEN_WORDS = {
   "screen.tour.sources-says": {
     en: "Each finding points to the passage it rests on: a page of a budget, a line of the minutes, a row of an office's own table. Open a finding in a published case and the passage opens with it.",
   },
-  "screen.tour.step": { en: "Step {number} of {of}" },
+  "screen.tour.step": { en: "Step {number} of {of} · how this team works" },
+  "screen.tour.stop": { en: "Stop here" },
   "screen.tour.strength": { en: "How strong the evidence is" },
   "screen.tour.strength-says": {
     en: "Each piece of evidence has a letter that says how easily you could check it yourself, from A, the easiest, to D, a person's word alone. A finding is no stronger than its weakest piece. Where something isn't known, the case says so.",
   },
   "screen.tour.title": { en: "How this team works, step by step" },
   "screen.doorbell.title": { en: "Hand material to the team" },
+  "screen.doorbell.title-named": { en: "Hand material to {team}" },
   "screen.looks.web-search-unmade": { en: "The assistant's search of the web was refused or could not be made." },
   // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
   "screen.signing.advice": {
@@ -700,6 +726,7 @@ export const SCREEN_WORDS = {
   "screen.shell.civicsmith-means": {
     en: "The plumb bob is Civicsmith's mark. A builder's plumb bob shows what is truly upright.",
   },
+  "screen.shell.choose": { en: "Choose one" },
   "screen.shell.close": { en: "Close" },
   "screen.shell.connection-a": { en: "The source itself links the two, and both ends were captured." },
   "screen.shell.connection-b": { en: "The same identifier, such as an ordinance number, is in both captures." },
@@ -720,18 +747,17 @@ export const SCREEN_WORDS = {
   "screen.shell.larger-screen": { en: "This is done on a larger screen. Open the same page there to finish it." },
   "screen.shell.let-go": { en: "Let them go" },
   "screen.shell.loading": { en: "Still loading" },
-  "screen.shell.locked": { en: "This page is locked" },
+  "screen.shell.locked": { en: "Welcome back, {member}" },
+  "screen.shell.locked-after": { en: "Locked after 30 minutes away." },
   "screen.shell.locked-again": {
-    en: "Nothing was done on this device for 30 minutes, so your session was locked. Your password opens this page again, {member}. What was typed and not sent is gone.",
+    en: "Enter your password to open this page again. What was typed and not sent is gone.",
   },
-  "screen.shell.locked-away": {
-    en: "Nothing was done here for 30 minutes, so this page was taken away. Your password brings it back as you left it, {member}.",
-  },
+  "screen.shell.locked-away": { en: "Enter your password to go on where you were; nothing was lost." },
   "screen.shell.locked-standing": {
     en: "Your session could not be ended yet. That is tried again every 30 seconds.",
   },
   "screen.shell.locked-says": {
-    en: "Nothing was done here for 30 minutes, so your session was ended. Your password brings the page back as you left it, {member}.",
+    en: "Your session was ended. Enter your password to go on where you were; nothing was lost.",
   },
   "screen.shell.made-with": { en: "Made with Civicsmith" },
   "screen.shell.made-with-means": {
@@ -744,7 +770,7 @@ export const SCREEN_WORDS = {
     en: "This page is drawn by a script, and your browser doesn't run it. Allow scripts for this address, then open the page again.",
   },
   "screen.shell.no-answer": { en: "Your team's Civicsmith can't be reached now. It is asked again every 30 seconds." },
-  "screen.shell.not-me": { en: "Sign in as somebody else" },
+  "screen.shell.not-me": { en: "Not {member}? Sign in as someone else" },
   "screen.shell.not-public-means": {
     en: "Your team's Civicsmith shows this to nobody outside. A court order the team can't defeat can still require it to be shown.",
     protected: true,
@@ -848,7 +874,7 @@ export const SCREEN_WORDS = {
   "screen.shell.theme-device": { en: "As this device is set" },
   "screen.shell.theme-light": { en: "Light" },
   "screen.shell.unforeseen": { en: "What would be refused could not be checked." },
-  "screen.shell.unlock": { en: "Bring it back" },
+  "screen.shell.unlock": { en: "Unlock" },
   "screen.shell.waiting-by": { en: "by" },
   "screen.shell.waiting-for": { en: "Waiting for" },
   "screen.shell.waiting-from": { en: "from" },

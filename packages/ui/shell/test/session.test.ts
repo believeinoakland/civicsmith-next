@@ -88,12 +88,12 @@ test("what is unanswered or still on its way as the page locks takes nothing fro
   await tab.run(type("main textarea", "Half a sentence"));
   here.answers.set("read_thing", () => no("credential_expired"));
   await tab.run(later(31));
-  await tab.until(q(".mk-scrim"));
+  await tab.until(q("[data-locked]"));
   await pause(300);
-  assert.ok(await tab.run(q(".mk-scrim")));
+  assert.ok(await tab.run(q("[data-locked]")));
   here.answers.set("read_thing", () => yes({ title: "One", says: "said" }));
   await tab.run(type("#locked-password", "right"));
-  await tab.run(press(".mk-scrim button[type=submit]"));
+  await tab.run(press("[data-locked] button[type=submit]"));
   await tab.until(q("main textarea"));
   assert.equal(await tab.run(`${q("main textarea")}.value`), "Half a sentence");
   await done(tab);
@@ -108,10 +108,10 @@ test("a lock brings back what was open and the file that was chosen, and leaves 
   await tab.run(press(".cs-gap b"));
   await tab.until(TIP);
   await tab.run(later(31));
-  await tab.until(q(".mk-scrim"));
+  await tab.until(q("[data-locked]"));
   assert.equal(await tab.run("document.querySelector('.cs-tip').textContent"), "");
   await tab.run(type("#locked-password", "right"));
-  await tab.run(press(".mk-scrim button[type=submit]"));
+  await tab.run(press("[data-locked] button[type=submit]"));
   await tab.until(q("input[type=file]"));
   assert.equal(await tab.run(`${q("input[type=file]")}.files[0]?.name`), "notes.txt");
 
@@ -121,9 +121,9 @@ test("a lock brings back what was open and the file that was chosen, and leaves 
   await tab.until(`${q("details.cs-part")}.open`);
   await tab.run("new Promise(requestAnimationFrame)");
   await tab.run(later(31));
-  await tab.until(q(".mk-scrim"));
+  await tab.until(q("[data-locked]"));
   await tab.run(type("#locked-password", "right"));
-  await tab.run(press(".mk-scrim button[type=submit]"));
+  await tab.run(press("[data-locked] button[type=submit]"));
   await tab.until(q("details.cs-part"));
   assert.equal(await tab.run(`${q("details.cs-part")}.open`), true);
   assert.equal(await tab.run(`${q("details.mk-more")}.open`), false);
@@ -136,21 +136,21 @@ test("a member's own device stays locked for a page opened anew, asks the passwo
   await tab.go(`${here.address}/assets/look.css`);
   await tab.run(`${own}; ${lastActive(60)}`);
   await tab.go(`${here.address}/app/thing/one`);
-  await tab.until(q(".mk-scrim"));
+  await tab.until(q("[data-locked]"));
   assert.equal(sent(NAMES.out).length, 1);
   assert.equal(here.asked.filter(({ op }) => op === "read_thing").length, 0);
-  assert.ok(await tab.run(shows(word("screen.shell.locked-again").replace("{member}", "ana"), ".mk-scrim")));
+  assert.ok(await tab.run(shows(word("screen.shell.locked-again"), "[data-locked]")));
   // Loaded again while it is locked, with the session over.
   await tab.go(`${here.address}/app/thing/one`);
-  await tab.until(q(".mk-scrim"));
+  await tab.until(q("[data-locked]"));
   await tab.run(type("#locked-password", "right"));
-  await tab.run(press(".mk-scrim button[type=submit]"));
+  await tab.run(press("[data-locked] button[type=submit]"));
   await tab.until("document.querySelector('main')?.dataset.screen === 'thing'");
   assert.deepEqual(sent(NAMES.in).at(-1)?.args, { handle: "ana", password: "right", computer: "own" });
   assert.equal(await tab.run("location.pathname"), "/app/thing/one");
 
   await tab.run(later(31));
-  await tab.until(q(".mk-scrim"));
+  await tab.until(q("[data-locked]"));
   await tab.run(`sessionStorage.setItem('ahead', String(window.ahead + ${12 * 60 * 60_000}))`);
   await tab.go(`${here.address}/app/thing/one`);
   await tab.until(front);
@@ -163,10 +163,10 @@ test("a locked page says that the session was ended only once it was, and leavin
   const tab = await opened("/app/thing/one", own);
   await tab.until(shows("onerror"));
   await tab.run(later(31));
-  await tab.until(shows(word("screen.shell.locked-standing"), ".mk-scrim"));
-  const ended = word("screen.shell.locked-says").replace("{member}", "ana");
-  assert.equal(await tab.run(shows(ended, ".mk-scrim")), false);
-  const leave = `[...document.querySelectorAll(".mk-scrim button")].find((one) => one.innerText === ${JSON.stringify(word("screen.shell.not-me"))}).click()`;
+  await tab.until(shows(word("screen.shell.locked-standing"), "[data-locked]"));
+  const ended = word("screen.shell.locked-says");
+  assert.equal(await tab.run(shows(ended, "[data-locked]")), false);
+  const leave = `[...document.querySelectorAll("[data-locked] button")].find((one) => one.innerText === ${JSON.stringify(word("screen.shell.not-me").replace("{member}", "ana"))}).click()`;
   await tab.run(leave);
   await tab.until(shows(word("screen.shell.failed")));
   assert.equal(await tab.run("document.body.innerText.includes('onerror')"), false);
@@ -178,7 +178,7 @@ test("a locked page says that the session was ended only once it was, and leavin
   });
   const other = await opened("/app/thing/one", own);
   await other.run(later(31));
-  await other.until(shows(ended, ".mk-scrim"));
+  await other.until(shows(ended, "[data-locked]"));
   await done(other);
 });
 

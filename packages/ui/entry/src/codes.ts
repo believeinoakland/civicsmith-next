@@ -2,7 +2,7 @@
 // answered.
 
 import type { RecoveryCode } from "@civicsmith/kernel-credentials";
-import { act, paragraph, type Reading, said, section, state, together, toKeep, type View } from "@civicsmith/ui-shell";
+import { act, layout, type Reading, said, section, state, together, toKeep, type View } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 
 /** How many of theirs are left, as `recovery_codes_left` answers it. */
@@ -19,15 +19,15 @@ export const recoveryCodes = (
     "screen.entry.codes",
     codes !== null
       ? together(
-          paragraph(said("screen.entry.codes-once")),
+          layout("note", said("screen.entry.codes-once")),
           toKeep({ text: codes.join("\n"), file: "civicsmith-recovery-codes.txt" }),
         )
       : state(left ?? { is: "waiting" }, ({ left: count }) =>
           // Another set voids the one before it, so none is offered to somebody who still has theirs.
           count > 0
-            ? paragraph(said({ key: "screen.entry.codes-left", values: { count } }))
+            ? layout("note", said({ key: "screen.entry.codes-left", values: { count } }))
             : together(
-                paragraph(said("screen.entry.codes-why")),
+                layout("note", said("screen.entry.codes-why")),
                 act(OPS.issueRecoveryCodes, {
                   args: () => ({}),
                   label: "screen.entry.codes-show",

@@ -100,6 +100,10 @@ export const parts = (given: ViewPart | undefined): readonly Content[] =>
       ? (given as readonly ViewPart[]).flatMap(parts)
       : [contentOf(given as View)];
 
+/** The sentences of a field's help. */
+export const helpOf = (help: FieldOptions["help"]): readonly Phrase[] =>
+  help === undefined ? [] : Array.isArray(help) ? (help as readonly Phrase[]) : [help as Phrase];
+
 /** Whether a part of a view, though it is there, says nothing to a person. */
 export function saysNothing(content: Content): boolean {
   switch (content.is) {

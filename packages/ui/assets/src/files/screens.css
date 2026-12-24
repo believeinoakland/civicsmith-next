@@ -1620,24 +1620,111 @@ button.mk-avatar {
   font-size: var(--t-sm);
   color: var(--c-muted);
 }
-.mk-pubmain > .mk-signin,
-.mk-pubmain > .cs-wizard {
-  max-width: 640px;
-  width: 100%;
+.mk-frontgrid > .mk-stack {
+  gap: var(--s-1);
 }
-.cs-wizard > .cs-section > h2 {
-  font: 600 var(--t-lg) / 1.3 var(--f-sans);
-  letter-spacing: normal;
-  text-transform: none;
-  color: var(--c-ink);
+.mk-frontgrid > .mk-stack > .mk-sec ~ .mk-sec {
+  margin-top: var(--s-2);
+}
+form.mk-stack {
+  gap: var(--s-4);
+}
+.cs-part .mk-stack {
+  gap: var(--s-3);
 }
 .mk-signin .mk-stack {
   gap: 10px;
 }
-.mk-more > .mk-stack {
+.mk-more > .mk-stack,
+.mk-details > .mk-stack {
   gap: 10px;
   margin-top: 8px;
   font-weight: 400;
+}
+.mk-fronthead {
+  margin-bottom: 0;
+}
+.mk-fronthead > :last-child {
+  min-width: 0;
+}
+.mk-flogo[data-logo] {
+  background: none;
+  border: var(--hair);
+}
+.mk-flogo img {
+  max-width: 48px;
+  max-height: 24px;
+}
+.mk-setuphead svg.i {
+  width: auto;
+  height: 34px;
+}
+.mk-iconed > svg.i {
+  margin-right: 4px;
+}
+.mk-h > .mk-sub {
+  max-width: none;
+}
+.mk-parts > .cs-part:last-child {
+  margin-top: var(--s-2);
+}
+.mk-parts > .mk-note {
+  margin: var(--s-3) 0;
+}
+.mk-setuphead img.logo {
+  height: 24px;
+  width: auto;
+}
+.mk-top {
+  display: flex;
+  justify-content: flex-end;
+}
+.cs-row > .mk-small {
+  grid-column: 2 / -1;
+}
+.cs-row[data-lead="none"] > .mk-small {
+  grid-column: 1 / -1;
+}
+.cs-due[role="status"] {
+  justify-self: start;
+  white-space: normal;
+}
+fieldset.mk-checks input {
+  accent-color: var(--c-accent);
+}
+fieldset.mk-checks label:has(.help) {
+  align-items: start;
+}
+fieldset.mk-checks label:has(.help) input {
+  margin-top: 5px;
+}
+fieldset.mk-checks .help {
+  display: block;
+  font-size: var(--t-sm);
+  color: var(--c-muted);
+}
+.mk-drop {
+  position: relative;
+}
+.mk-drop input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+}
+.mk-drop:hover,
+.mk-drop[data-held] {
+  border-color: var(--c-accent);
+  color: var(--c-ink);
+}
+.mk-drop:has(:focus-visible) {
+  outline: 2px solid var(--c-focus);
+  outline-offset: 2px;
+}
+.mk-drop label {
+  overflow-wrap: anywhere;
 }
 .cs-page > .cs-frame > .cs-pubhead,
 .cs-page > .cs-frame > .cs-pubfoot {

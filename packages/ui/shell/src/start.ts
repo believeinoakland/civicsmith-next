@@ -580,6 +580,7 @@ class Running {
       }),
       choose: (some) => this.#choose(some),
       device: () => ({ own: this.#device.get("kind") === "own", left: this.#left }),
+      team: () => this.#teamShown()?.name ?? null,
       sessionOver: () => void this.#over(),
       again: () => this.#askAgain(),
       acting: {
@@ -643,7 +644,15 @@ class Running {
     if (link === null || event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute("download")) return;
     const to = new URL(link.getAttribute("href") ?? "", this.#window.location.href);
-    if (to.origin !== this.#window.location.origin || to.search !== "" || to.hash !== "") return;
+    if (to.origin !== this.#window.location.origin || to.search !== "") return;
+    if (to.hash !== "") {
+      // A link to a field of the same screen brings the reader to it, and the address stays as it is.
+      const field = this.#root.querySelector<HTMLElement>(`#${this.#window.CSS.escape(to.hash.slice(1))}`);
+      if (field === null || to.pathname !== this.#window.location.pathname) return;
+      event.preventDefault();
+      field.scrollIntoView({ block: "center" });
+      return field.focus({ preventScroll: true });
+    }
     if (to.pathname !== "/" && this.#map.open(to.pathname) === null) return;
     event.preventDefault();
     this.go(to.pathname);
@@ -867,10 +876,12 @@ class Running {
       body,
       screen: screen?.id ?? null,
       me: this.#me,
-      team: (this.#known.get("team") as TeamShown | undefined) ?? null,
+      team: this.#teamShown(),
       place: screen?.place ?? null,
       leads: screen?.opensPlace === true,
       landmark: screen?.landmark ?? null,
+      head: screen?.head ?? null,
+      atFront: screen !== null && screen.at.length === 0,
       path: view === null ? [] : (screen?.path?.(view) ?? []),
       title,
       band: view === null ? null : (screen?.band?.(view) ?? null),
@@ -963,6 +974,10 @@ class Running {
     return { ...content, attributes: { ...attributes, "data-opens": open }, on: { ...content.on, toggle } };
   }
 
+  #teamShown(): TeamShown | null {
+    return (this.#known.get("team") as TeamShown | undefined) ?? null;
+  }
+
   #set(change: () => void): void {
     change();
     this.#redraw();
@@ -992,6 +1007,7 @@ class Running {
     const { refused } = away;
     return lockedOver({
       handle: away.member,
+      team: this.#teamShown(),
       kept: away.kept,
       session: away.session,
       busy: away.busy,

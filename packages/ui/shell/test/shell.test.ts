@@ -624,9 +624,9 @@ test("on a member's own device the page is locked after 30 minutes away and the 
   await tab.until(q("main textarea"));
   await tab.run(type("main textarea", "Half a sentence"));
   await tab.run(later(29));
-  assert.equal(await tab.run(q(".mk-scrim")), null);
+  assert.equal(await tab.run(q("[data-locked]")), null);
   await tab.run(later(2));
-  await tab.until(q(".mk-scrim"));
+  await tab.until(q("[data-locked]"));
   assert.equal(
     await tab.run("document.body.innerHTML.includes('Half a sentence') || document.body.innerText.includes('onerror')"),
     false,
@@ -635,19 +635,19 @@ test("on a member's own device the page is locked after 30 minutes away and the 
   assert.equal(sent(NAMES.out).length, 1);
   here.answers.set(NAMES.in, () => no("sign_in_refused"));
   await tab.run(type("#locked-password", "wrong"));
-  await tab.run(press(".mk-scrim button[type=submit]"));
-  await tab.until(shows(word("refusal.sign_in_refused.says"), ".mk-scrim"));
+  await tab.run(press("[data-locked] button[type=submit]"));
+  await tab.until(shows(word("refusal.sign_in_refused.says"), "[data-locked]"));
   here.answers.set(NAMES.in, () => {
     session.stands = true;
     return receipt({ member: "ana" });
   });
   await tab.run(type("#locked-password", "right"));
-  await tab.run(press(".mk-scrim button[type=submit]"));
+  await tab.run(press("[data-locked] button[type=submit]"));
   await tab.until(q("main textarea"));
   assert.equal(await tab.run(`${q("main textarea")}.value`), "Half a sentence");
   assert.deepEqual(sent(NAMES.in).at(-1)?.args, { handle: "ana", password: "right", computer: "own" });
   await tab.run(later(31));
-  await tab.until(q(".mk-scrim"));
+  await tab.until(q("[data-locked]"));
   await tab.run(later(12 * 60));
   await tab.until("document.querySelector('main')?.dataset.screen === 'front'");
   await done(tab);
@@ -677,12 +677,12 @@ test("what another tab says of the session holds here: locked with it, and broug
   const tab = await opened("/app/thing/one");
   await tab.until(shows("onerror"));
   await tab.run(told("away"));
-  await tab.until(q(".mk-scrim"));
+  await tab.until(q("[data-locked]"));
   assert.equal(sent(NAMES.out).length, 0);
   await tab.run(told("back"));
   await tab.until(shows("onerror"));
   await tab.run(told("away"));
-  await tab.until(q(".mk-scrim"));
+  await tab.until(q("[data-locked]"));
   here.answers.set(NAMES.own, () => yes({ ...ANA, member: "ben" }));
   here.answers.set("read_thing", () => yes({ title: "Ben's", says: "seen by ben" }));
   await tab.run(told("back"));

@@ -71,7 +71,7 @@ const front = defineScreen<Record<never, never>, Record<never, never>>({
       act(opRef<typeof signIn>("sign_in"), {
         args: ({ typed }) => ({ handle: typed("handle"), password: typed("password"), computer: "shared" }),
         signs: "shared_device",
-        label: "screen.shell.not-me",
+        label: "screen.shell.nowhere-home",
       }),
     ),
 });
