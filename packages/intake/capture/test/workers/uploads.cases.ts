@@ -29,6 +29,8 @@ import {
   CAPTURE_PACKAGE,
   type FileStated,
   finishUpload,
+  type GivingWay,
+  giveWayToCopy,
   gradeOf,
   openUploads,
   type Pulled,
@@ -623,5 +625,59 @@ export const Cases = casesObject({
     assert.partialDeepStrictEqual(unseen, { answer: unknown, was: { closed: true } });
     assert.partialDeepStrictEqual(await admit(SCHEDULER, "x\n", {}, "eve"), { answer: { code: "member_gone" } });
     await assert.rejects(admit({ unsigned: "ann" }, "x\n"), TypeError);
+  },
+
+  "a document gives way to its copy in one act with what its caller writes, or both stay as they were": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const state = stateOf(w);
+    const TEXT = "name,street\nB. Person,1 Main\n";
+    const { document, bytes } = await bring(w, TEXT, { limitedTo: [TIPS], letter: "C" });
+    const also: string[] = [];
+    const give = async (over: Partial<GivingWay> = {}, who: Who = "ann", text = "name\nB. Person\n") => {
+      const { file, was } = stream(bytesOf(text));
+      const removed = { class: "home_address", reason: "a street address" } as const;
+      const given = { document, ground: { ground: "confidential" }, reason: "it held an address", removed, ...over };
+      const answer = giveWayToCopy(capturingOf(w), await w.as(who), given as GivingWay, file, (_tx, copy) => {
+        also.push(copy);
+        if (over.reason === "fails") throw new Error("the caller's own write failed");
+      });
+      return { answer, was };
+    };
+    const code = async (...given: Parameters<typeof give>) => {
+      const answer = await (await give(...given)).answer;
+      return answer.ok ? "accepted" : answer.code;
+    };
+    const asked = await give({}, "cy");
+    assert.partialDeepStrictEqual(await asked.answer, { code: "document_unknown" });
+    assert.equal(asked.was.closed, true);
+    assert.equal(await code({ ground: { ground: "court_order", order: " " } }), "ground_incomplete");
+    await assert.rejects((await give({}, SCHEDULER)).answer, TypeError);
+    await assert.rejects((await give({}, "ann", TEXT)).answer, TypeError);
+    w.here.hold = document;
+    assert.equal(await code(), "hold_in_place");
+    w.here.hold = null;
+    assert.equal(await code(), "hold_unknown");
+    w.here.hold = false;
+    // What the caller writes beside it fails: neither has changed.
+    await assert.rejects((await give({ reason: "fails" })).answer, /own write failed/);
+    assert.notEqual(docRow(state, document), null);
+    assert.deepEqual(await left(w), [0, 0, 1]);
+
+    also.length = 0;
+    w.here.hold = document;
+    const { answer } = await give({ ground: { ground: "unlawful_to_hold" } });
+    const { copy, underHold } = value(await answer);
+    assert.deepEqual([also, underHold], [[copy], true]);
+    assert.equal(docRow(state, document), null);
+    // The copy is as limited as what it was made of, and at the letter that had.
+    assert.deepEqual(limitsOf(state, copy), [TIPS]);
+    const grade = value(gradeOf(capturingOf(w), await w.as("bo"), copy));
+    assert.partialDeepStrictEqual(grade, { letter: "C", rests: "original" });
+    assert.deepEqual(await left(w), [0, 0, 1]);
+    assert.deepEqual(w.keeps(CAPTURE_PACKAGE, "1 Main"), []);
+    assert.deepEqual(w.keeps(CAPTURE_PACKAGE, sha256(bytes)), []);
   },
 });

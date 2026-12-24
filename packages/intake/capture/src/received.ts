@@ -10,7 +10,7 @@ import type * as C from "../contract.ts";
 import { expungeIn, mayExpunge } from "./expunge.ts";
 import { type FileRefused, type Filing, limitRefused, told } from "./filing.ts";
 import { gradeNote, importedLetter } from "./grade.ts";
-import { intended, isHeld, keepStream, kindOf, letGo, putWhole } from "./keep.ts";
+import { intended, isHeld, keepStream, letGo, putWhole } from "./keep.ts";
 import { LARGEST_FILE, overLimit, sizedKindOf } from "./kinds.ts";
 import type { PageRead } from "./pages.ts";
 import { fileCopy } from "./redact.ts";
@@ -377,10 +377,8 @@ export const giveWayToCopy: typeof C.giveWayToCopy = async (capturing, ctx, give
     const { row } = now.value;
     if (row.capture === kept.value.digest) throw new TypeError("capture: a redacted copy is its original's own bytes");
     const { name, media_type: mediaType } = row;
-    const kind = await kindOf(state, kept.value, mediaType, name);
-    if (!kind.ok) return kind;
-    if (overLimit(kind.value.sized, kept.value.bytes) !== null)
-      throw new TypeError("capture: a redacted copy is over its kind's limit");
+    const read = await readKept(state, kept.value, { name, mediaType, address: null });
+    if (!read.ok) return read.code === "files_unavailable" ? refuse(read.code) : must<never>(read, "a redacted copy");
     const over = { form: "bundle", bundle: row.document as Id<string> } as const;
     return askHold(state.given.store, over, (hold) =>
       state.transact(ctx, (tx) => {
@@ -390,7 +388,7 @@ export const giveWayToCopy: typeof C.giveWayToCopy = async (capturing, ctx, give
         const filed = fileCopy(state, tx, ctx, {
           original,
           kept: kept.value,
-          kind: kind.value,
+          ...read.value,
           mediaType,
           made: "here",
           madeBy: ctx.caller,
