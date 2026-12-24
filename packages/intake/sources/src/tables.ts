@@ -195,9 +195,10 @@ export const CHANGED = table("changed", "mutable", ["position"], (t) => [
 ]);
 
 /** What each document was made from, read from capture's feed of files: capture answers it of one document that is held,
- *  and here it is asked the other way, and of one that is gone. */
+ *  and here it is asked the other way, and of one that is gone. `redacted` says that it was made from that one only as
+ *  a redacted copy. */
 export const MADE_FROM = table("made_from", "mutable", ["document", "origin"], (t) => [
-  sql`CREATE TABLE ${t} (document TEXT NOT NULL, origin TEXT NOT NULL, PRIMARY KEY (document, origin))`,
+  sql`CREATE TABLE ${t} (document TEXT NOT NULL, origin TEXT NOT NULL, redacted INTEGER NOT NULL, PRIMARY KEY (document, origin))`,
   sql`CREATE INDEX ${t}_by_origin ON ${t} (origin)`,
 ]);
 

@@ -59,17 +59,20 @@ const filesRead = (state: SourcesState, limit: number) =>
 export const hasTelling = (state: SourcesState): boolean =>
   hasTold(state) || sightingsRead(state, 1).changed.length > 0 || filesRead(state, 1).files.length > 0;
 
-type Made = { readonly document: string; readonly origin: string };
+type Made = { readonly document: string; readonly origin: string; readonly redacted: boolean };
 
 /** What a document was made from, by each of its arrivals. */
 const originsOf = (state: SourcesState, document: Id<string>): readonly Made[] =>
-  arrivalsOf(state.given.capturing, document).flatMap(({ from }) =>
-    from === null ? [] : [{ document, origin: from }],
+  arrivalsOf(state.given.capturing, document).flatMap(({ from, came }) =>
+    from === null ? [] : [{ document, origin: from, redacted: came === "redacted" }],
   );
 
 function keepMade(tx: Transaction, made: readonly Made[]): void {
-  for (const { document, origin } of made)
-    runIn(tx, sql`INSERT INTO ${MADE_FROM} (document, origin) VALUES (${document}, ${origin}) ON CONFLICT DO NOTHING`);
+  for (const { document, origin, redacted } of made)
+    runIn(
+      tx,
+      sql`INSERT INTO ${MADE_FROM} (document, origin, redacted) VALUES (${document}, ${origin}, ${redacted ? 1 : 0}) ON CONFLICT (document, origin) DO UPDATE SET redacted = min(redacted, excluded.redacted)`,
+    );
 }
 
 /** What the sources gave of whom a public detail was learned from a document: whether it may be shown rests on who may

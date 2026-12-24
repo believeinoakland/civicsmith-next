@@ -1,11 +1,11 @@
 // Who gave each arrival of a document: what capture says of how it came, what the inbox says of a knock pulled, and what
 // members state, by the arrival's name. A file cut from an archive, a page's part and a redacted copy have the arrivals of what they came from.
-import { type Arrived, arrivalNamed, arrivalsOf } from "@civicsmith/intake-capture";
+import { type Arrived, arrivalNamed, arrivalsOf, arrivalsUntold } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { SourcesState } from "./state.ts";
 import { GIVER, ITEM, MADE_FROM } from "./tables.ts";
-import { textOrNull } from "./values.ts";
+import { isSet, textOrNull } from "./values.ts";
 import { governing } from "./view.ts";
 
 /** Who gave one arrival: a source, no person, or a member has still to say. */
@@ -26,10 +26,16 @@ export type Behind = {
   readonly item: Row | null;
 };
 
-/** What a document stands on: every document it was made from, at any depth, and the arrivals of those, or its own; and
- *  whether that is all, nothing on the way there having been expunged. */
+/** Whether a document leads to another only by a redacted copy the team made, so that whoever sent the one never sent
+ *  the other; `null` where that can't be told. */
+export type ByCopy = boolean | null;
+
+/** What a document stands on: every document it was made from, at any depth, and the arrivals of those, or its own;
+ *  whether that is all, nothing on the way there having been expunged; and for it and each of those, whether it leads to
+ *  the document by a redacted copy alone. */
 export type Origin = {
   readonly origins: readonly string[];
+  readonly byCopy: ReadonlyMap<string, ByCopy>;
   readonly arrivals: readonly Behind[];
   readonly whole: boolean;
 };
@@ -83,24 +89,46 @@ function remembered(state: SourcesState, document: string): readonly Behind[] {
 }
 
 /** What a document that is gone was made from, as it was read while it was held: capture forgets it with the document. */
-const madeOf = (state: SourcesState, document: string): readonly string[] =>
-  state.rows(sql`SELECT origin FROM ${MADE_FROM} WHERE document = ${document}`).map(({ origin }) => String(origin));
+const madeOf = (
+  state: SourcesState,
+  document: string,
+): readonly { readonly origin: string; readonly byCopy: boolean }[] =>
+  state
+    .rows(sql`SELECT origin, redacted FROM ${MADE_FROM} WHERE document = ${document}`)
+    .map(({ origin, redacted }) => ({ origin: String(origin), byCopy: isSet(redacted) }));
 
-export function originOf(state: SourcesState, document: string): Origin {
+/** How sure it is that a way goes by a redacted copy: one that surely doesn't is worth more than any that may. */
+const sureness = (byCopy: ByCopy): number => (byCopy === false ? 0 : byCopy === null ? 1 : 2);
+
+/** What a document stands on. `untold` has it follow as well each document from which the bytes came though no arrival
+ *  says so: only for an answer that tells of none the call may not see, since such a one is limited. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export function originOf(state: SourcesState, document: string, { untold = false } = {}): Origin {
   const arrivals: Behind[] = [];
-  const followed = new Set<string>();
+  const ways = new Map<string, ByCopy>();
   let whole = true;
-  const follow = (one: string, from: Instant | null): void => {
-    if (followed.has(one)) return;
-    followed.add(one);
+  const follow = (one: string, from: Instant | null, byCopy: ByCopy): void => {
+    const known = ways.get(one);
+    // One met again by a surer way is followed again, for what lies behind it, and its arrivals are not taken twice.
+    if (known !== undefined && sureness(known) <= sureness(byCopy)) return;
+    ways.set(one, byCopy);
+    const isNew = known === undefined;
+    const further = (step: ByCopy): ByCopy => (sureness(step) > sureness(byCopy) ? step : byCopy);
+    if (untold)
+      for (const other of arrivalsUntold(state.given.capturing, one as Id<string>)) {
+        // One that is gone was an archive that held these bytes, or the original that a redacted copy took the place of.
+        const isHeld = arrivalsOf(state.given.capturing, other).length > 0;
+        follow(other, null, further(isHeld ? false : null));
+      }
     const held = arrivalsOf(state.given.capturing, one as Id<string>);
     if (held.length === 0) {
       whole = false;
+      if (isNew && one !== document) arrivals.push(...remembered(state, one));
       // Others may have given it whose arrivals are forgotten: they are still to be said, and never left out, since
       // what is told of those that are known would then be told as though it were of all.
       // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-      if (from !== null)
-        arrivals.push(...remembered(state, one), {
+      if (isNew && from !== null)
+        arrivals.push({
           document: one,
           arrival: null,
           at: from,
@@ -110,16 +138,17 @@ export function originOf(state: SourcesState, document: string): Origin {
           throughInbox: false,
           item: null,
         });
-      for (const origin of madeOf(state, one)) follow(origin, from);
+      for (const made of madeOf(state, one)) follow(made.origin, from, further(made.byCopy));
       return;
     }
     for (const arrival of held)
-      if (arrival.from === null) arrivals.push(behindOf(state, one, arrival));
-      else follow(arrival.from, arrival.at);
+      if (arrival.from !== null) follow(arrival.from, arrival.at, further(arrival.came === "redacted"));
+      else if (isNew) arrivals.push(behindOf(state, one, arrival));
   };
-  follow(document, null);
+  follow(document, null, false);
   return {
-    origins: [...followed].slice(1),
+    origins: [...ways.keys()].slice(1),
+    byCopy: ways,
     arrivals: arrivals.sort((a, b) => (a.at < b.at ? -1 : a.at > b.at ? 1 : 0)),
     whole,
   };
