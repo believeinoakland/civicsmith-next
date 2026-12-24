@@ -1352,6 +1352,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **481** [Code with known faults isn't accepted: five slices are thrown out, and a way of building that works comes before another try](rulings/481.md). 24 December, Bob
 - **482** [What a compacted builder wrote isn't trusted, and nothing is rewritten before there is a plan for keeping builders from compaction](rulings/482.md). 24 December, Bob
 - **483** [How packages are built so that no builder is compacted, tried first on `slice/docket`](rulings/483.md). 24 December, Bob
+- **486** [The workflow stays the standard build; a compaction ends it and a dedicated session builds anew; a contract over 100 KB goes to a session at once](rulings/486.md). 24 December, Bob; once the trial of 483 passes
 
 ### Leaning, not yet firm
 
