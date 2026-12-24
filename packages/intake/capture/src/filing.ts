@@ -27,7 +27,7 @@ import {
   registerBytes,
   registeredHomes,
 } from "@civicsmith/kernel-provenance";
-import { promote } from "@civicsmith/kernel-record";
+import { judge, promote } from "@civicsmith/kernel-record";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
@@ -311,16 +311,16 @@ function homeFor(
 
 const TITLE = "A captured document";
 const PATH = "capture";
-/** Makes the bundle of a document. It says nothing of a name, an address, a giver or a note, since a history can't be
+type Sight = { readonly limitedTo: readonly Id<string>[] | null; readonly from: C.InformationId | null };
+/** The write that makes the bundle of a document. It says nothing of a name, an address, a giver or a note, since a history can't be
  *  written again when one of them is cut. */
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
-function bundleOf(
+function creationOf(
   state: State,
-  tx: Transaction,
   ctx: CallContext,
   file: { readonly digest: Sha256Hex; readonly bytes: number } | null,
-  sight: { readonly limitedTo: readonly Id<string>[] | null; readonly from: C.InformationId | null },
-): Outcome<{ readonly document: C.InformationId; readonly at: Instant }, C.LimitRefused> {
+  sight: Sight,
+): Parameters<typeof promote>[3] {
   const now = state.instant();
   const text = writeDocument(
     {
@@ -343,7 +343,7 @@ function bundleOf(
     "",
   );
   const inline = { held: "inline", path: "bundle.md", text, sha256: null } as const;
-  const made = promote(state.given.record, tx, ctx, {
+  return {
     target: {
       create: INFORMATION.name,
       year: state.year(),
@@ -356,17 +356,44 @@ function bundleOf(
     files: file === null ? [inline] : [inline, { held: "large", path: PATH, sha256: file.digest, bytes: file.bytes }],
     resolves: [],
     ...(file === null ? {} : { capture: PATH }),
-  });
+  };
+}
+/** A refusal of the record's as this contract has it; `null` for one that is a defect here. */
+const limitCode = (code: string): C.LimitRefused | null => {
+  switch (code) {
+    case "restriction_malformed":
+    case "restriction_unseen":
+    case "restriction_not_project":
+    case "projects_unreadable":
+      return code;
+    default:
+      return null;
+  }
+};
+/** Why a member may not limit material to these projects now, or `null`, having written nothing. A second sighting
+ *  makes no bundle, so nothing else judges the projects it names. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export function limitRefused(
+  state: State,
+  ctx: CallContext,
+  limitedTo: readonly Id<string>[] | null,
+): C.LimitRefused | null {
+  if (limitedTo === null) return null;
+  const judged = judge(state.given.record, ctx, creationOf(state, ctx, null, { limitedTo, from: null }));
+  if (judged.ok) return null;
+  return limitCode(judged.code) ?? must(judged, "a document's bundle");
+}
+function bundleOf(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  file: { readonly digest: Sha256Hex; readonly bytes: number } | null,
+  sight: Sight,
+): Outcome<{ readonly document: C.InformationId; readonly at: Instant }, C.LimitRefused> {
+  const made = promote(state.given.record, tx, ctx, creationOf(state, ctx, file, sight));
   if (!made.ok) {
-    switch (made.code) {
-      case "restriction_malformed":
-      case "restriction_unseen":
-      case "restriction_not_project":
-      case "projects_unreadable":
-        return refuse(made.code);
-      default:
-        return must(made, "a document's bundle");
-    }
+    const code = limitCode(made.code);
+    return code === null ? must(made, "a document's bundle") : refuse(code);
   }
   if (made.value.landed !== "promoted") throw new TypeError("capture: a new document has no earlier version");
   return accept({ document: made.value.bundle as C.InformationId, at: made.value.at });
@@ -531,6 +558,14 @@ function instantAfter(state: State, held: readonly ArrivalRow[]): Instant {
   while (taken.has(instantAt(at, "millisecond"))) at += 1;
   return instantAt(at, "millisecond");
 }
+/** The ways of arriving by which no material is received in confidence. */
+const PUBLISHED: ReadonlySet<C.Arrived["came"]> = new Set([
+  "fetched",
+  "own_browser",
+  "imported",
+  "register_part",
+  "with_page",
+]);
 /** Writes an arrival's row, and what it was captured for. */
 // canon:fycvfs — A project's interest in material is a property of the project
 function arrived(
@@ -539,8 +574,16 @@ function arrived(
   document: C.InformationId,
   at: Instant,
   { by, asked, ownAct, askedFor }: Arriving,
-  row: Omit<NewArrival, "n" | "document" | "at" | "by_actor" | "asked" | "own_act" | "cut" | "address_norm">,
+  row: Omit<
+    NewArrival,
+    "n" | "document" | "at" | "by_actor" | "asked" | "own_act" | "cut" | "address_norm" | "published"
+  >,
 ): void {
+  const from = row.from_document ?? null;
+  const published =
+    PUBLISHED.has(row.came) ||
+    (row.address ?? null) !== null ||
+    (from !== null && arrivalRows(state, from).some((one) => one.published));
   insert(tx, ARRIVAL, {
     ...row,
     n: nextNumber(tx, "arrival"),
@@ -550,10 +593,10 @@ function arrived(
     asked,
     own_act: ownAct,
     cut: false,
+    published,
     address_norm: normed(row.address),
     through_norm: normed(row.through_address),
   });
-  const from = row.from_document ?? null;
   const all = askedFor !== "as_its_source" ? askedFor : from === null ? [] : purposeRows(state, from);
   const held = purposeRows(state, document);
   for (const one of all) {

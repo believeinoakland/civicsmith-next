@@ -181,20 +181,19 @@ const piecesOf = (state: State, spool: string): readonly PieceRow[] =>
  *  is for. It is dropped when nothing was added to it for its term, a day unless stated. */
 export function openSpool(state: State, owner: string, term: number = DAY): string {
   const spool = state.word();
-  state.transact(null, (tx) =>
-    accept(
-      insert(tx, SPOOL, {
-        spool,
-        owner,
-        bytes: 0,
-        hash: startSha256().snapshot(),
-        term,
-        until_at: state.later(term),
-      }),
-    ),
-  );
+  state.transact(null, (tx) => accept(openSpoolIn(tx, state, spool, owner, term)));
   return spool;
 }
+/** Begins one under an id the caller drew, in the transaction that writes the row it is for. */
+export const openSpoolIn = (tx: Transaction, state: State, spool: string, owner: string, term: number): void =>
+  insert(tx, SPOOL, {
+    spool,
+    owner,
+    bytes: 0,
+    hash: startSha256().snapshot(),
+    term,
+    until_at: state.later(term),
+  });
 /** Adds a spool's next piece, by its place from 0, and answers how many it holds. Each piece is of `UPLOAD_PART_BYTES`
  *  but the last, which is shorter; the piece last kept may be given again, and changes nothing. */
 export async function addToSpool(

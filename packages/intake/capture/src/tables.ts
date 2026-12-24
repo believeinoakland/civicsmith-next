@@ -113,6 +113,9 @@ const arrival = {
   cut: flags(),
   /** The bytes came from a public address, asked signed in by nobody. It is kept for good: a cut doesn't change it. */
   public: flags(),
+  /** It was fetched, or is said to have been published, or what it was made from was: such a document is never limited.
+   *  Kept for good, whatever is cut or removed later. */
+  published: flags(),
   /** Nothing where it can't be told. */
   signed_in: orNone(flags()),
   unprotected: flags(),
@@ -481,7 +484,6 @@ const upload = {
   handed: orNone(json<HandOver>()),
   spool: words(),
   parts: whole(),
-  kind: orNone(json<FileKind>()),
   until_at: instants(),
 };
 export const UPLOAD = table("upload", upload, { ...never, by: [["member"], ["until_at"]] });
