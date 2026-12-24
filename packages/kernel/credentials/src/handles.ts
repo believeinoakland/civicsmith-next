@@ -155,7 +155,7 @@ export const keyStanding: typeof C.keyStanding = lookOp({
     purpose: "Check whether a signature under a member's signing key would be accepted as theirs now, and if not, why.",
     args: shapes.record("The member and the key.", {
       member: shapes.text("The member's handle."),
-      key: shapes.text("The bare base64 of the ssh-ed25519 public key."),
+      key: shapes.text("The bare base64 of the public key."),
     }),
   },
 });

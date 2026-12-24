@@ -1838,7 +1838,9 @@ export const readCaseDocument: (
  *  the question's id and this text's digest, as the case document's is over `caseRatifyStatement` of the case, the
  *  edition and its text's digest, a document's or an observation's over `ratifyStatement` of its id and the fingerprint
  *  the case states, and a member's signed account over `captureAccountStatement` of that fingerprint and the account's
- *  words. */
+ *  words. Where one signature was made over the case's statements together (`stateTogether` of `found/signatures`), as
+ *  where a device asks its owner at each, every file of a signature holds it with the lines that make it that
+ *  statement's own, so each is still checked by itself and the case file has the same files. */
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
 // canon:md8pv8 — Nothing crosses to the public outside a signed case
