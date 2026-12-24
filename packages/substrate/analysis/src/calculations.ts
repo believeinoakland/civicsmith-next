@@ -62,7 +62,11 @@ type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 const PAGE_MAX = 500;
 
 /** A refusal of the computation, as an op answers it. */
-const refused = ({ ok: _, code, ...why }: ComputeRefusal) => refuse(code, why);
+const refused = (one: ComputeRefusal) =>
+  refuse(one.code, {
+    ...(one.detail === undefined ? {} : { detail: one.detail }),
+    ...(one.items === undefined ? {} : { items: one.items }),
+  });
 
 /** A calculation held, as the call reads it: its focus only to who may see that project, and its grade and where it
  *  stands from what the call may see. */
@@ -172,7 +176,7 @@ export async function judgeCalculation(state: AnalysisState, ctx: CallContext, g
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
     runIn(
       tx,
-      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, settings, computed_at, status, accepted_by, accepted_at, focus, author, made_at) VALUES (${made}, ${"recipe"}, ${asked.kind}, ${asked.question}, ${JSON.stringify(asked.terms)}, ${JSON.stringify(asked.period)}, ${JSON.stringify(computed.inputs)}, ${JSON.stringify(computed.recipe)}, ${null}, ${asked.threshold === null ? null : JSON.stringify(asked.threshold)}, ${computed.grade.method}, ${note}, ${computed.resultKey}, ${JSON.stringify(computed.results)}, ${computed.target === null ? null : JSON.stringify(computed.target)}, ${JSON.stringify(computed.grade)}, ${JSON.stringify(cited.undetermined)}, ${JSON.stringify(computed.settings)}, ${now}, ${"unchecked"}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now})`,
+      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, computed_at, status, accepted_by, accepted_at, focus, author, made_at) VALUES (${made}, ${"recipe"}, ${asked.kind}, ${asked.question}, ${JSON.stringify(asked.terms)}, ${JSON.stringify(asked.period)}, ${JSON.stringify(computed.inputs)}, ${JSON.stringify(computed.recipe)}, ${null}, ${asked.threshold === null ? null : JSON.stringify(asked.threshold)}, ${computed.grade.method}, ${note}, ${computed.resultKey}, ${JSON.stringify(computed.results)}, ${computed.target === null ? null : JSON.stringify(computed.target)}, ${JSON.stringify(computed.grade)}, ${JSON.stringify(cited.undetermined)}, ${now}, ${"unchecked"}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now})`,
     );
     for (const ref of computed.refs) must(append(tx, CALC_INPUT, { calculation: made, ref }), "an input's index");
     for (const one of evidence)

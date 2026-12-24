@@ -49,7 +49,6 @@ import {
   createRecord,
   declareBundleType,
   heldAndVisible,
-  type PassageReader,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -374,15 +373,6 @@ export type Options = {
   readonly before?: (analysis: Analysis, start: AnalysisStart) => void;
 };
 
-/** The bound the passage reader could not check, and the one a passage lies outside, as it answers them. */
-export const UNCHECKED = { within: "undetermined", level: "page_count", why: "not_held" } as const;
-export const OUTSIDE = { code: "extent_outside", field: "page", value: 12, figure: 9 } as const;
-/** The bounds the passage reader answers for whether a document holds the passage: `null` where it cannot tell. */
-const boundsOf = (holds: boolean | null): ReturnType<PassageReader> => {
-  if (holds === null) return { ok: true, ...UNCHECKED };
-  return holds ? { ok: true, within: "inside" } : { ok: false, ...OUTSIDE };
-};
-
 /** Binds every package as the composition root would and starts analysis. */
 export async function world(state: DurableObjectState, options: Options = {}): Promise<World> {
   const clock = testClock();
@@ -402,7 +392,7 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       registerPassageReader(kernel, (passage) => {
         const extent = JSON.stringify(passage.extent);
         if (notCitable.has(passage.document)) return { citable: false, why: "not_citable_yet" };
-        return boundsOf(untoldPassages.has(extent) ? null : !missingPassages.has(extent));
+        throw new Error(`to be written: the ExtentBounds of ${extent}, by untoldPassages and missingPassages`);
       }),
     );
   if (options.useReader !== false)
@@ -566,7 +556,6 @@ export async function world(state: DurableObjectState, options: Options = {}): P
       norms,
       contracts,
       jurisdiction: () => current,
-      position: () => "joined",
       clock,
     }),
   );

@@ -12,14 +12,14 @@ import {
 import { canonicalJson, type Id, type Instant, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { sql } from "@civicsmith/kernel-store";
 import type { AsJson, Page } from "@civicsmith/substrate-entities";
 import { heldUses } from "@civicsmith/substrate-obligations";
 import { eventOf } from "@civicsmith/substrate-time";
 import type { Pattern, PatternId, PatternResult, Value } from "../contract.ts";
 import { parsePatternResults, parseRecordGate, parseSwitchPattern } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { json, memberText, NAME_MAX, text, wholeIn } from "./shapes.ts";
+import { json, memberText, NAME_MAX, seqAfter, text, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
 import { PATTERN_GATE, PATTERN_RESULT, PATTERN_SWITCH, PATTERNS_RUN } from "./tables.ts";
 
@@ -194,6 +194,8 @@ export async function patternResultsRun(
   if (!args.ok) return args;
   const limit = wholeIn(args.value.limit, 1, 500);
   if (limit === null) return refuse("arguments_malformed");
+  const after = seqAfter(args.value.after);
+  if (after === null) return refuse("position_malformed");
   const asked = args.value.pattern === null ? SHIPPED : SHIPPED.filter((one) => one.pattern.id === args.value.pattern);
   if (asked.length === 0) return refuse("pattern_unknown");
   // A project the caller has not joined answers as an id that names nothing: its members' switches are not read.
@@ -204,28 +206,19 @@ export async function patternResultsRun(
       gate !== null && opens(gate.falseAlarmRate) && (!joined || switchedOn(state, pattern.id, args.value.project))
     );
   });
-  const shown = (row: Row): boolean =>
-    open.some(({ pattern }) => pattern.id === text(row.pattern) && pattern.version === Number(row.version)) &&
-    json<readonly string[]>(row.rests_on).every((id) => restSeen(state, ctx, id));
-  // A position is a result's own key, the digest of what the result says, never its number, which would tell how many
-  // were withheld before it.
-  // canon:m3nb22 — A count is a disclosure
-  const from = args.value.after;
-  const [last] = from === null ? [] : state.rows(sql`SELECT * FROM ${PATTERN_RESULT} WHERE result_key = ${from}`);
-  if (from !== null && (last === undefined || !shown(last))) return refuse("position_malformed");
   const items: PatternResult[] = [];
   let next: string | null = null;
   let more = false;
-  for (const row of state.rows(
-    sql`SELECT * FROM ${PATTERN_RESULT} WHERE seq > ${Number(last?.seq ?? 0)} ORDER BY seq`,
-  )) {
-    if (!shown(row)) continue;
+  for (const row of state.rows(sql`SELECT * FROM ${PATTERN_RESULT} WHERE seq > ${after} ORDER BY seq`)) {
+    if (!open.some(({ pattern }) => pattern.id === text(row.pattern) && pattern.version === Number(row.version)))
+      continue;
+    if (!json<readonly string[]>(row.rests_on).every((id) => restSeen(state, ctx, id))) continue;
     if (items.length === limit) {
       more = true;
       break;
     }
     items.push(json<PatternResult>(row.result));
-    next = text(row.result_key);
+    next = String(row.seq);
   }
   return accept({ items, next: more ? next : null });
 }

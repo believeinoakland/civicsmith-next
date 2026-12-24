@@ -16,7 +16,6 @@ export type CitationCode = "passage_unknown" | "document_not_in_use" | "passages
 /** Asks the record of a passage: refused where its document is not seen, not released for use or does not hold it, or
  *  where no passage can be judged at all; else nothing, or that it is undetermined whether the document holds it. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-// canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 // canon:8t6pj7 — An input bound to no source is testimony, at grade D
 export async function judgePassage(
@@ -34,11 +33,7 @@ export async function judgePassage(
     return read.code === "document_not_in_use"
       ? heldOut([passage.document as Id<string>], read.heldFor ?? null)
       : refuse(read.code);
-  const { bounds } = read.value;
-  if (!bounds.ok) return refuse("passage_unknown", { items: [passage.document as Id<string>], outside: bounds });
-  return accept(
-    bounds.within === "inside" ? [] : [{ passage, within: bounds.within, level: bounds.level, why: bounds.why }],
-  );
+  throw new Error("to be written: PassageUnknown with what the passage is outside, and `passagesUndetermined`");
 }
 
 /** Reads a capture for an act that newly cites it, at most the bytes given (0 for none, to ask only whether it may be
@@ -56,7 +51,7 @@ export async function readCapture<Over extends string>(
   const read = await state.captures(ctx, capture as Sha256Hex, bound);
   if (read.ok) return heldOutOfUse(state, ctx, [read.value.document]) ?? read;
   if (read.code === "capture_unknown") return refuse("capture_unknown");
-  if (read.code === "document_not_in_use") return notInUse(state, ctx, read.items ?? []);
+  if (read.code === "document_not_in_use") return notInUse(read.items ?? []);
   if (read.code === "capture_over") return refuse(over, { size: read.size ?? null, bound });
   return refuse("port_refused", { portCode: read.code });
 }
@@ -69,17 +64,10 @@ export function heldOutOfUse(state: AnalysisState, ctx: CallContext, documents: 
     const held = heldAndVisible(state.record, ctx, document as Id<string>);
     return held.ok && held.value.held === "bundle" && !held.value.inUse;
   });
-  return waiting.length === 0 ? null : notInUse(state, ctx, waiting);
+  return waiting.length === 0 ? null : notInUse(waiting);
 }
 
-/** The refusal naming the documents out of use, with why it is held where it is one alone. */
-// canon:b1pq6n — A threat found, or no verdict, leaves the bytes held as evidence and out of use
-function notInUse(state: AnalysisState, ctx: CallContext, documents: readonly string[]) {
-  const items = documents.slice(0, 50) as Id<string>[];
-  const [only] = items;
-  const held = items.length === 1 && only !== undefined ? heldAndVisible(state.record, ctx, only) : null;
-  return heldOut(items, held?.ok && held.value.held === "bundle" ? held.value.heldFor : null);
-}
+const notInUse = (documents: readonly string[]) => heldOut(documents.slice(0, 50) as Id<string>[], null);
 
 const heldOut = (items: readonly Id<string>[], heldFor: string | null) =>
   refuse("document_not_in_use", { items, ...(heldFor === null ? {} : { heldFor }) });

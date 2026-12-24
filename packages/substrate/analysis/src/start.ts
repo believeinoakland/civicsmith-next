@@ -30,7 +30,7 @@ import { adoptBindingRun, ingestConsumer, readIngestRun, writeMoneyRun } from ".
 import { calculationRow } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
 import { patternResultsRun, patternsConsumer, patternsRun, recordGateRun, switchPatternRun } from "./patterns.ts";
-import { acceptProposalRun, openAnalysisProposalsRun, proposeRun, setAsideAnalysisProposalRun } from "./proposals.ts";
+import { acceptProposalRun, openAnalysisProposalsRun, proposeRun } from "./proposals.ts";
 import { freezeSetRun, freezeUsesRun, recordDrawRun, recordVisitRun, spotCheckRun } from "./sets.ts";
 import { AnalysisState } from "./state.ts";
 import {
@@ -122,7 +122,6 @@ export function startAnalysis(
     provide(D.proposeToAnalysis, proposeRun),
     provide(D.openAnalysisProposals, openAnalysisProposalsRun),
     provide(D.acceptAnalysisProposal, acceptProposalRun),
-    provide(D.setAsideAnalysisProposal, setAsideAnalysisProposalRun),
   ];
   for (const provided of provisions) {
     if (provided.ok) continue;

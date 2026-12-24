@@ -161,12 +161,7 @@ export const Cases = casesObject({
     };
     const { ingest } = value(await ask()).written;
     w.fakes.notInUse.add(document);
-    assert.deepEqual(await ask(), {
-      ok: false,
-      code: "document_not_in_use",
-      items: [document],
-      heldFor: "no_verdict",
-    });
+    assert.deepEqual(await ask(), { ok: false, code: "document_not_in_use", items: [document] });
     await fireOnce(w);
     assert.deepEqual(await outcomes(ingest), [
       true,
