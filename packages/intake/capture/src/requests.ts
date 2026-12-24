@@ -2,11 +2,16 @@
 import type { MandateReader } from "@civicsmith/intake-fetch";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ActReader } from "@civicsmith/kernel-provenance";
-import type { Transaction } from "@civicsmith/kernel-store";
+import { allocateId, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import type { Run, Standing, State } from "./state.ts";
-import type { NewRequest, RequestRow } from "./tables.ts";
+import { normOf } from "./address.ts";
+import { CAPTURE_REQUEST_ID } from "./ids.ts";
+import { insert } from "./rows.ts";
+import { requestRow } from "./sight.ts";
+import { nextNumber, type Run, type Standing, type State } from "./state.ts";
+import { type NewRequest, REQUEST, type RequestRow } from "./tables.ts";
 import { notWritten } from "./unwritten.ts";
+import { must } from "./values.ts";
 
 export { registerNamedRequests, registerRunReader } from "./slots.ts";
 
@@ -26,11 +31,19 @@ export const requestsToPause: typeof C.requestsToPause = () => notWritten("reque
 
 /** Writes a new request and answers its row. The caller has judged who asks and what; the id, the number and what the
  *  address is compared by are given here. */
-export const addRequest = (
-  _tx: Transaction,
-  _state: State,
-  _given: Omit<NewRequest, "n" | "request" | "address_norm">,
-): RequestRow => notWritten("addRequest");
+export function newRequest(
+  tx: Transaction,
+  state: State,
+  given: Omit<NewRequest, "n" | "request" | "address_norm">,
+): RequestRow {
+  const address_norm = normOf(given.address);
+  if (address_norm === null) throw new TypeError("capture: a request was made of no public address");
+  const request = must(allocateId(tx, CAPTURE_REQUEST_ID, state.year(), null), "a request's id");
+  insert(tx, REQUEST, { ...given, n: nextNumber(tx, "request"), request, address_norm });
+  const made = requestRow(state, request);
+  if (made === null) throw new TypeError("capture: a request just written is not there");
+  return made;
+}
 /** A request as the call is told of it, or `null` where it may not see it. */
 export const requestSeen = (_state: State, _ctx: CallContext, _row: RequestRow): C.CaptureRequest | null =>
   notWritten("requestSeen");
