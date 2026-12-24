@@ -53,7 +53,7 @@ test("a picture under four-fifths legible is marked, and one whose words were no
 });
 
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-test("a picture that gave no words says why, with the worker's code and the engine that was reached", () => {
+test("a picture that gave no words says why, with the worker's code for a refusal or a failure and the engine for a reading", () => {
   const not = (unread: string, refusal: string | null, producer: object | null = null) => ({
     ok: false,
     unread,

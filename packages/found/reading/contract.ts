@@ -756,7 +756,8 @@ export interface PictureGiven {
 
 /** One such picture read: its words and the lines they stand in, a chain of its own, whose cap is undetermined, who
  *  read it, and whether under four-fifths of its words were legible; or why it gave none, by the codes a page has, with
- *  the worker's own code for a refusal or a failure and the engine, `null` where none was reached. */
+ *  the worker's own code for a refusal or a failure, and who read it: `null` for a refusal or a failure, since neither
+ *  names an engine. */
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
 export type PictureRead =
   | {

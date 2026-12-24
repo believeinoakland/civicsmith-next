@@ -210,11 +210,23 @@ const refusal: Check = (v) => {
   );
 };
 
+/** The refusals that judge the capture or the page as a whole, and so never a picture named: the codes, and why a page
+ *  is not renderable. */
+const OF_A_PAGE: ReadonlySet<unknown> = new Set<PageRefusal["code"] | PixelsCode>([
+  "neither-pdf-nor-picture",
+  "frame-too-large",
+  "page-has-text-layer",
+  "not-image-only",
+  "no-image-on-page",
+  "multiple-images-on-page",
+]);
+
 /** Whether an answer is about the picture named, or, where none was, about the page: a Worker of a build that knows no
  *  such request reads the page in the picture's place. */
 function isAbout(v: unknown, { picture }: Asked): boolean {
-  const { code, kind: read } = v as { readonly code?: unknown; readonly kind?: unknown };
-  return picture === undefined ? code !== "picture-not-taken" : read === undefined || read === "picture";
+  const { code, kind: read, why } = v as { readonly code?: unknown; readonly kind?: unknown; readonly why?: unknown };
+  if (picture === undefined) return code !== "picture-not-taken";
+  return (read === undefined || read === "picture") && !OF_A_PAGE.has(code) && !OF_A_PAGE.has(why);
 }
 
 function isPageAnswer(v: unknown, asked: Asked): v is PageReading | PageRefusal {

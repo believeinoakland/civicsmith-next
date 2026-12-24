@@ -567,9 +567,45 @@ test("a picture that can't be taken out of the file is refused with why, and the
     assert.deepEqual(await readNamed(engineOf([]), bytes, picture), refused("picture-not-taken", { why }), why);
 });
 
-test("a store that fails while a picture is looked for in an office file is told as the store's failure", async () => {
-  const bytes = office([{ name: "word/media/image1.bmp", bytes: new Uint8Array(100_000) }]);
-  const bucket = bucketOf(bytes, { failAfter: 2 });
-  const answer = await readNamed(engineOf([]), bytes, { part: sha256(PRINTED) }, bucket);
-  assert.ok(!answer.ok && answer.code === "reading-failed" && answer.stage === "capture", JSON.stringify(answer));
+test("a store that fails, or gives a range short, while a picture is looked for in an office file is told as the store's failure", async () => {
+  const bytes = office([
+    { name: "word/media/image1.bmp", bytes: new Uint8Array(100_000) },
+    { name: "word/media/image2.png", bytes: PRINTED },
+  ]);
+  const short = bucketOf(bytes);
+  const { get } = short;
+  short.get = async (key, options) => {
+    const got = await get(key, options);
+    // The first read is the capture's own, and the second the container's directory.
+    if (got === null || short.asked.length !== 2) return got;
+    return { ...got, arrayBuffer: async () => (await got.arrayBuffer()).slice(0, -5) };
+  };
+  for (const bucket of [bucketOf(bytes, { failAfter: 2 }), short]) {
+    const answer = await readNamed(engineOf([]), bytes, { part: sha256(PRINTED) }, bucket);
+    assert.ok(!answer.ok && answer.code === "reading-failed" && answer.stage === "capture", JSON.stringify(answer));
+  }
+});
+
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+// canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+test("a member too large to hold is looked at in pieces, and a picture over its published limit is refused with its size", async () => {
+  const bound = 52_428_800;
+  const video = new Uint8Array(bound + 1);
+  const large = new Uint8Array(34_000_000);
+  large.set(PRINTED);
+  const bytes = office([
+    { name: "ppt/media/media1.mp4", bytes: video },
+    { name: "ppt/media/image1.png", bytes: large },
+    { name: "ppt/media/image2.png", bytes: PRINTED },
+  ]);
+  for (const picture of [PRINTED, large]) {
+    const bucket = bucketOf(bytes);
+    const answer = await readNamed(engineOf([clear]), bytes, { part: sha256(picture) }, bucket);
+    assert.ok(answer.ok, JSON.stringify(answer));
+    assert.ok(bucket.asked.every((range) => range !== null && range.length <= 1 << 20));
+  }
+  assert.deepEqual(
+    await readNamed(engineOf([]), bytes, { part: sha256(video) }),
+    refused("page-not-renderable", { why: "image-too-large", size: bound + 1, bound, key: "limit.image.cover_bytes" }),
+  );
 });

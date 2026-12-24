@@ -73,6 +73,8 @@ export async function openCapture(bucket: CaptureBucket, key: string, digest: st
         const part = await bucket.get(key, { range: { offset, length: end - offset } });
         if (part === null) throw new Error("the capture is no longer held");
         const bytes = await part.arrayBuffer();
+        // Readers take a short answer for a file that is damaged.
+        if (bytes.byteLength !== end - offset) throw new Error("the file store gave a range short");
         if (offset === 0 && end === size) hold(await crypto.subtle.digest("SHA-256", bytes));
         return new Uint8Array(bytes);
       } catch (e) {

@@ -155,6 +155,16 @@ test("a page's reading is never taken for the picture named on it, nor a picture
     [askPicture, { ...picture, kind: "page" }],
     [askPicture, { ...picture, cap: "C", measuredBy: "a measurement" }],
     [askPicture, { ...nothing, kind: "page" }],
+    [askPicture, { ok: false, code: "neither-pdf-nor-picture", ...who }],
+    [askPicture, { ok: false, code: "page-not-renderable", why: "multiple-images-on-page", ...who }],
+    [askPicture, { ok: false, code: "page-not-renderable", why: "not-image-only", ...who }],
+    [
+      askPicture,
+      {
+        ...{ ok: false, code: "frame-too-large", width: 9, height: 9, size: 2, bound: 1, key: "limit.ocr.frame_bytes" },
+        ...who,
+      },
+    ],
     [ask, picture],
     [ask, { ok: false, code: "picture-not-taken", why: "no-picture-there", ...who }],
   ] as const)
