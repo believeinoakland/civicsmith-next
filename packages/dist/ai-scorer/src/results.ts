@@ -3,7 +3,7 @@ import type { ListFacts, ResultGiven, SealedWaiting } from "@civicsmith/dist-ai-
 import { GATE_VERSION } from "@civicsmith/found-ai-gate";
 import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import type { AiId, AiProviderId } from "@civicsmith/slice-ai-accounts";
+import type { AiId, AiProviderId } from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import type { ResultsKey } from "./open.ts";
 import { accept, refuse } from "./outcome.ts";

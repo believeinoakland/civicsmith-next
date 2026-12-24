@@ -24,6 +24,7 @@
     "@civicsmith/slice-find": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
+    "@civicsmith/slice-question-reading": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
     "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-organisations": "workspace:*",

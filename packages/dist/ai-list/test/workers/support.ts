@@ -24,7 +24,7 @@ import {
   readAiList,
   type SharedResult,
   type SignedList,
-} from "@civicsmith/slice-ai-accounts";
+} from "@civicsmith/slice-ai-catalog";
 import {
   type AiFacts,
   type ListActs,

@@ -1,12 +1,14 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
-import type * as capture from "@civicsmith/intake-capture";
-import type * as fetching from "@civicsmith/intake-fetch";
+import type * as gathering from "@civicsmith/intake-gathering";
+import type * as inbox from "@civicsmith/intake-inbox";
+import type * as memberSignIns from "@civicsmith/intake-member-sign-ins";
 import type * as sources from "@civicsmith/intake-sources";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as credentials from "@civicsmith/kernel-credentials";
 import type * as instance from "@civicsmith/kernel-instance";
 import type * as aiAccounts from "@civicsmith/slice-ai-accounts";
+import type * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as organisations from "@civicsmith/substrate-organisations";
@@ -44,7 +46,8 @@ type Owned = Pick<
     | "toldOfCourt"
     | "wantedPlace"
   > &
-  Pick<typeof aiAccounts, "chooseAssistant" | "keepFromAi" | "keptFromAi" | "ownersAi"> &
+  Pick<typeof aiAccounts, "chooseAssistant" | "ownersAi"> &
+  Pick<typeof aiCatalog, "keepFromAi" | "keptFromAi"> &
   Pick<typeof entities, "createEntity"> &
   Pick<typeof organisations, "seedOffices"> &
   Pick<typeof credentials, "issueRecoveryCodes" | "recover" | "recoveryCodesLeft" | "resetPassword" | "signIn"> &
@@ -52,9 +55,10 @@ type Owned = Pick<
     typeof publicRead,
     "checkDomain" | "claimDomain" | "identitySettings" | "listCases" | "readTeamPage" | "setDisplayName" | "setLogo"
   > &
-  Pick<typeof sources, "answerAsSource" | "doorbell" | "knock"> &
-  Pick<typeof fetching, "beginOwnBrowserFetch" | "judgeOwnBrowserAddress"> &
-  Pick<typeof capture, "beginUpload" | "finishUpload" | "putUploadPart">;
+  Pick<typeof sources, "answerAsSource"> &
+  Pick<typeof inbox, "doorbell" | "knock"> &
+  Pick<typeof memberSignIns, "beginOwnBrowserFetch" | "judgeOwnBrowserAddress"> &
+  Pick<typeof gathering, "beginUpload" | "finishUpload" | "putUploadPart">;
 
 /** An op under each name its owner's contract has it by. */
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {

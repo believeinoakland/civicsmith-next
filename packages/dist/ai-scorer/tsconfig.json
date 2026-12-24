@@ -9,6 +9,9 @@
   "exclude": ["src/worker.ts"],
   "references": [
     {
+      "path": "../../slice/ai-catalog"
+    },
+    {
       "path": "../ai-list"
     },
     {
@@ -31,9 +34,6 @@
     },
     {
       "path": "../../kernel/store"
-    },
-    {
-      "path": "../../slice/ai-accounts"
     }
   ]
 }

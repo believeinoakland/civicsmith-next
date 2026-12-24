@@ -275,9 +275,9 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
-      '@civicsmith/slice-ai-accounts':
+      '@civicsmith/slice-ai-catalog':
         specifier: workspace:*
-        version: link:../../slice/ai-accounts
+        version: link:../../slice/ai-catalog
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*
@@ -318,9 +318,9 @@ importers:
       '@civicsmith/kernel-store':
         specifier: workspace:*
         version: link:../../kernel/store
-      '@civicsmith/slice-ai-accounts':
+      '@civicsmith/slice-ai-catalog':
         specifier: workspace:*
-        version: link:../../slice/ai-accounts
+        version: link:../../slice/ai-catalog
     devDependencies:
       '@civicsmith/workers-test':
         specifier: workspace:*
@@ -382,9 +382,9 @@ importers:
       '@civicsmith/kernel-grammar':
         specifier: workspace:*
         version: link:../../kernel/grammar
-      '@civicsmith/slice-ai-accounts':
+      '@civicsmith/slice-ai-catalog':
         specifier: workspace:*
-        version: link:../../slice/ai-accounts
+        version: link:../../slice/ai-catalog
       '@civicsmith/slice-web-search':
         specifier: workspace:*
         version: link:../../slice/web-search
@@ -6527,12 +6527,18 @@ importers:
       '@civicsmith/intake-capture':
         specifier: workspace:*
         version: link:../../intake/capture
-      '@civicsmith/intake-fetch':
-        specifier: workspace:*
-        version: link:../../intake/fetch
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../../intake/file-safety
+      '@civicsmith/intake-gathering':
+        specifier: workspace:*
+        version: link:../../intake/gathering
+      '@civicsmith/intake-inbox':
+        specifier: workspace:*
+        version: link:../../intake/inbox
+      '@civicsmith/intake-member-sign-ins':
+        specifier: workspace:*
+        version: link:../../intake/member-sign-ins
       '@civicsmith/intake-sources':
         specifier: workspace:*
         version: link:../../intake/sources
@@ -6551,6 +6557,9 @@ importers:
       '@civicsmith/slice-ai-accounts':
         specifier: workspace:*
         version: link:../../slice/ai-accounts
+      '@civicsmith/slice-ai-catalog':
+        specifier: workspace:*
+        version: link:../../slice/ai-catalog
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../../slice/public-read
@@ -6817,6 +6826,9 @@ importers:
       '@civicsmith/slice-public-read':
         specifier: workspace:*
         version: link:../../slice/public-read
+      '@civicsmith/slice-question-reading':
+        specifier: workspace:*
+        version: link:../../slice/question-reading
       '@civicsmith/slice-understanding':
         specifier: workspace:*
         version: link:../../slice/understanding

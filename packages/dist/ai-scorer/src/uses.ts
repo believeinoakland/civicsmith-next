@@ -12,7 +12,7 @@ import {
   multiply,
   parseDecimal,
 } from "@civicsmith/found-calc";
-import type { MoneySpan, TypicalUse } from "@civicsmith/slice-ai-accounts";
+import type { MoneySpan, TypicalUse } from "@civicsmith/slice-ai-catalog";
 
 /** Far below the smallest amount of any currency. */
 const PLACES = 18;

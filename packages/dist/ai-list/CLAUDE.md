@@ -63,4 +63,4 @@ In workerd through `tools/workers-test`, by the contract's own clients over the 
 
 ## Dependencies
 
-`slice/ai-accounts` (the list's format and its reader), `found/ai-gate` (what a test measured, and the verdicts), `found/signatures` (the list's namespace and keys), `found/calc` (comparing amounts), `kernel/store`, `kernel/grammar`. No third-party dependency.
+`slice/ai-catalog` (the list's format and its reader), `found/ai-gate` (what a test measured, and the verdicts), `found/signatures` (the list's namespace and keys), `found/calc` (comparing amounts), `kernel/store`, `kernel/grammar`. No third-party dependency.
