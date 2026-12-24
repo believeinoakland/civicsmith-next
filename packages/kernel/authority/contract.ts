@@ -118,6 +118,7 @@ import {
 import { registerStakeWatcher as registerStakeWatcherImpl, stakeReader as stakeReaderImpl } from "./src/marks.ts";
 import { unconfirmedExpertiseReader as unconfirmedExpertiseReaderImpl } from "./src/members.ts";
 import {
+  ownerAdditionBallotsReader as ownerAdditionBallotsReaderImpl,
   ownerlessProjectsReader as ownerlessProjectsReaderImpl,
   ownerRemovalBallotsReader as ownerRemovalBallotsReaderImpl,
   requestsWaitingReader as requestsWaitingReaderImpl,
@@ -1252,7 +1253,7 @@ export type NotAdministrator = "not_administrator";
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 // canon:bwh1tx — Removing an owner takes a majority of all owners
 export type TargetCannotVote = "target_cannot_vote";
-/** The caller already voted on this removal. */
+/** The caller already voted on this removal, and it hasn't the votes it needs yet. */
 export type AlreadyVoted = "already_voted";
 
 /** A removal's standing: the votes cast, the majority of all administrators needed (the target counted, ties not
@@ -1267,8 +1268,9 @@ export type RemovalStanding = {
 
 /** Takes the administrator to remove and a reason; records the caller's vote, and removes the
  *  target once a majority of all administrators has voted, counting only the votes of administrators as they stand,
- *  recording the deciders and the reason. Admitted to an administrator's session, whose password it asks for; the
- *  operator's class is refused, by name. */
+ *  recording the deciders and the reason. One who voted already carries a removal that has its majority by voting
+ *  again; the reason given then is recorded only where no voter's earlier one is still held. Admitted to an
+ *  administrator's session, whose password it asks for; the operator's class is refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 // canon:xnd1m9 — A removal is recorded with the deciders and a reason
@@ -1302,11 +1304,13 @@ export const stepDown: Op<
   "authored"
 > = stepDownImpl;
 
-/** How an open ballot stands, counted among those who may act on it as they stand now: who has acted and who is awaited,
- *  each in order of handle; how many must have acted for it to carry; and how many may act at all. Fewer who may act than
- *  are needed means that it cannot carry as things stand. Where as many have acted as are needed, it has not carried only
- *  because somebody it waited for no longer takes part: everyone who may act is then awaited, and it carries once any one
- *  of them does the same act, one who has acted already included. */
+/** How an open ballot stands now: who has acted, of those whose act still counts, and who is awaited, each in order of
+ *  handle; how many must have acted for it to carry; and how many have acted or can act now. One who is deactivated
+ *  can't act: they are never awaited, and are eligible only where they acted before, though `needed` is worked out
+ *  from every owner of a project, active or not. Fewer eligible than needed means that it cannot carry as things
+ *  stand. Where as many have acted as are needed, it has not carried only because somebody it waited for no longer
+ *  takes part: everyone who can act now is then awaited, and it carries once any one of them does the same act, one
+ *  who has acted already included. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
 export type BallotTally = {
   readonly acted: readonly Actor[];
@@ -1810,7 +1814,9 @@ export type OwnershipStanding = {
 
 /** Takes a project, a joined participant and a reason, and records the caller's agreement to make them an owner; the
  *  sole owner adds a second alone, and every later addition takes the agreement of every existing owner. The deciders
- *  and the first agreement's reason, or the first still held where one was expunged, are recorded. Admitted to an owner's session. */
+ *  and the first agreement's reason, or the first still held where one was expunged, are recorded. One who agreed already
+ *  carries an addition every owner has agreed to by agreeing again; the reason given then is recorded only where no
+ *  earlier one is still held. Admitted to an owner's session. */
 // canon:pe4434 — A later owner needs the agreement of every existing owner
 // canon:8xk4ea — Ownership is a set of joined participants
 // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
@@ -1821,10 +1827,36 @@ export const agreeOwner: Op<
   "authored"
 > = agreeOwnerImpl;
 
+/** A participant proposed as an owner of a project, whom not every owner has agreed to: the project and its name; the
+ *  participant; whose agreement is the first that counts, and when it was given. An owner who is deactivated still has to
+ *  agree, and is counted in the tally's `needed`. `agreeOwner` acts on it. Of the owners' reasons it says nothing. */
+// canon:pe4434 — A later owner needs the agreement of every existing owner
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+export type OwnerAdditionBallot = {
+  readonly project: ProjectId;
+  readonly name: ProjectName;
+  readonly member: Actor;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly tally: BallotTally;
+};
+
+/** Answers the participants proposed as owners, of each project the caller owns, the oldest first, to every owner alike;
+ *  and nobody else is told of them, whoever is proposed and an administrator included (rule: what waits). One waits for
+ *  the caller where its tally's `awaited` names them. */
+// canon:pe4434 — A later owner needs the agreement of every existing owner
+export type OwnerAdditionBallotsReader = (ctx: CallContext) => readonly OwnerAdditionBallot[];
+
+/** Takes authority's hold, and returns the reader of the participants proposed as owners. */
+export const ownerAdditionBallotsReader: (root: AuthorityRoot) => OwnerAdditionBallotsReader =
+  ownerAdditionBallotsReaderImpl;
+
 /** Takes a project, one of its owners and a reason, and records the caller's vote to remove that ownership; it takes
  *  effect at a majority of all owners, the target counted and not voting, ties not removing; with exactly two
  *  owners, the target votes too and both must agree. Only the votes of owners as they stand count. The person stays a
- *  participant, and the deciders and the reason are recorded. Admitted to an owner's session. */
+ *  participant, and the deciders and the reason are recorded. One who voted already carries a removal that has its
+ *  majority by voting again; the reason given then is recorded only where no voter's earlier one is still held. Admitted
+ *  to an owner's session. */
 // canon:bwh1tx — Removing an owner takes a majority of all owners
 // canon:1yhsmv — Removing ownership leaves the person a participant
 // canon:nf5aww — Ownership changes are recorded with the deciders and a reason
@@ -1837,8 +1869,8 @@ export const voteOwnerRemoval: Op<
 
 /** A vote under way to remove an owner of a project: the project and its name; the owner, who is among those who may act
  *  only where the project has exactly two; whose vote is the first that counts, and when it was cast. An owner who is
- *  deactivated still counts, and is awaited, though they can't vote until they are active again. `voteOwnerRemoval` acts
- *  on it. Of the voters' reasons it says nothing. */
+ *  deactivated is still one of the owners whose majority the tally's `needed` is. `voteOwnerRemoval` acts on it. Of
+ *  the voters' reasons it says nothing. */
 // canon:bwh1tx — Removing an owner takes a majority of all owners
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
 export type OwnerRemovalBallot = {
@@ -1901,7 +1933,8 @@ export const rescueProject: Op<
   "authored"
 > = rescueProjectImpl;
 
-/** A project none of whose owners is active, its name, and since when: the instant the last of them was deactivated. */
+/** A project none of whose owners is active, its name, and since when: the instant its last active owner was
+ *  deactivated, left or was removed as an owner. */
 export type OwnerlessProject = {
   readonly project: ProjectId;
   readonly name: ProjectName;

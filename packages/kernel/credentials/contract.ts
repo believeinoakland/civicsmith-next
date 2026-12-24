@@ -734,7 +734,7 @@ export type MemberNotActive = "member_not_active";
 
 /** Takes a public key of either kind (for a device's, what `deviceKeyOf` of `found/signatures` makes of the browser's
  *  answer) and registers it to the caller, pending an administrator's approval. Every administrator is
- *  told by the task feed, which reads the pending keys on `keyRoster`; credentials records the key as pending, and
+ *  told by the task feed, which reads the pending keys by `pendingKeysReader`; credentials records the key as pending, and
  *  tells no one itself. Admitted to a session. */
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 export const registerOwnKey: Op<
@@ -745,8 +745,8 @@ export const registerOwnKey: Op<
 > = registerOwnKeyImpl;
 
 /** Takes a member and a public key, and registers the key to them, pending an administrator's approval. Every
- *  administrator is told by the task feed, which reads the pending keys on `keyRoster`; credentials records the key
- *  as pending, and tells no one itself. Admitted to the operator's class alone, and recorded as the operator's. */
+ *  administrator is told by the task feed, which reads the pending keys by `pendingKeysReader`; credentials records the
+ *  key as pending, and tells no one itself. Admitted to the operator's class alone, and recorded as the operator's. */
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 export const registerMemberKey: Op<

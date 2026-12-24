@@ -3,9 +3,11 @@
 
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AuthorityRoot,
+  OwnerAdditionBallot,
+  OwnerAdditionBallotsReader,
   OwnerlessProjectsReader,
   OwnerRemovalBallot,
   OwnerRemovalBallotsReader,
@@ -22,7 +24,7 @@ import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { recordHistory, requestOf } from "./projects.ts";
 import { judged, ownersOf, participantRow, participantsOf, projectRow, seenBy, standingOf } from "./seen.ts";
-import { MEMBERS, OWNER_VOTES, PARTICIPANTS, PROJECTS, REQUESTS } from "./tables.ts";
+import { HISTORY, MEMBERS, OWNER_VOTES, PARTICIPANTS, PROJECTS, REQUESTS } from "./tables.ts";
 import { reasonHeld } from "./words.ts";
 
 /** The votes on an ownership change cast by the project's owners as they stand: a vote by one whose ownership has
@@ -38,11 +40,14 @@ const votersOf = (auth: Authority, project: string, kind: "add" | "remove", targ
     .filter((vote) => owners.has(String(vote.voter)));
 };
 
+/** Who has a part in a ballot on an owner, active or not, how many of them must act, and the votes that count. */
+type OwnerBallot = { readonly eligible: readonly Actor[]; readonly needed: number; readonly votes: readonly Row[] };
+
 /** Who may vote to remove an owner, how many must, and the votes that count: a majority of all owners, the target
  *  counted and not voting; of exactly two, both. A vote the target cast while they were one of two counts no longer once
  *  there are more. */
 // canon:bwh1tx — Removing an owner takes a majority of all owners
-function removalBallot(auth: Authority, project: string, target: string) {
+function removalBallot(auth: Authority, project: string, target: string): OwnerBallot {
   const owners = ownersOf(auth, project);
   const pair = owners.length === 2;
   const eligible = owners.filter((handle) => pair || handle !== target);
@@ -51,6 +56,13 @@ function removalBallot(auth: Authority, project: string, target: string) {
     needed: pair ? 2 : Math.floor(owners.length / 2) + 1,
     votes: votersOf(auth, project, "remove", target).filter((vote) => eligible.some((handle) => handle === vote.voter)),
   };
+}
+
+/** Who must agree to make a participant an owner, which is every owner, and the agreements that count. */
+// canon:pe4434 — A later owner needs the agreement of every existing owner
+function additionBallot(auth: Authority, project: string, target: string): OwnerBallot {
+  const eligible = ownersOf(auth, project);
+  return { eligible, needed: eligible.length, votes: votersOf(auth, project, "add", target) };
 }
 
 /** Ends a member's part in the project's ownership votes: the votes on them, and those they cast. */
@@ -103,38 +115,54 @@ const ownedBy = (auth: Authority, member: Actor) =>
       ON p.project = o.project WHERE o.member = ${member} AND o.owner = 1 ORDER BY p.project`,
   );
 
+/** The open ballots of one kind in the projects the caller owns, the oldest first: `ballotOf` answers how the ballot on a
+ *  member of a project stands, and it is open where a vote on it counts. */
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+function openBallots(
+  auth: Authority,
+  ctx: CallContext,
+  ballotOf: (auth: Authority, project: string, member: string) => OwnerBallot,
+): readonly (OwnerAdditionBallot & OwnerRemovalBallot)[] {
+  const session = auth.session(ctx);
+  if (!session.ok) return [];
+  return ownedBy(auth, session.value.member.member)
+    .flatMap((row) => {
+      const project = row.project as ProjectId;
+      return participantsOf(auth, project).flatMap(({ member }) => {
+        const { eligible, needed, votes } = ballotOf(auth, project, member);
+        const [first] = votes;
+        if (first === undefined) return [];
+        const voters = votes.map((vote) => String(vote.voter));
+        return [
+          {
+            project,
+            name: row.name as ProjectName,
+            member,
+            by: first.voter as Actor,
+            at: first.at as Instant,
+            tally: tallyOf(eligible, voters, needed, (handle) => auth.member(handle)?.active === true),
+          },
+        ];
+      });
+    })
+    .sort(oldestFirst);
+}
+
+// canon:pe4434 — A later owner needs the agreement of every existing owner
+export function ownerAdditionBallotsReader(root: AuthorityRoot): OwnerAdditionBallotsReader {
+  const auth = Authority.of(root);
+  return (ctx) => openBallots(auth, ctx, additionBallot);
+}
+
 // canon:bwh1tx — Removing an owner takes a majority of all owners
 export function ownerRemovalBallotsReader(root: AuthorityRoot): OwnerRemovalBallotsReader {
   const auth = Authority.of(root);
-  return (ctx) => {
-    const session = auth.session(ctx);
-    if (!session.ok) return [];
-    return ownedBy(auth, session.value.member.member)
-      .flatMap((row) => {
-        const project = row.project as ProjectId;
-        return ownersOf(auth, project).flatMap((member): readonly OwnerRemovalBallot[] => {
-          const { eligible, needed, votes } = removalBallot(auth, project, member);
-          const [first] = votes;
-          if (first === undefined) return [];
-          const voters = votes.map((vote) => String(vote.voter));
-          return [
-            {
-              project,
-              name: row.name as ProjectName,
-              member,
-              by: first.voter as Actor,
-              at: first.at as Instant,
-              tally: tallyOf(eligible, voters, needed),
-            },
-          ];
-        });
-      })
-      .sort(oldestFirst);
-  };
+  return (ctx) => openBallots(auth, ctx, removalBallot);
 }
 
-// The instant of a member's latest deactivation is kept through a reactivation, so it is read only where no owner is
-// active.
+// An owner leaves, or is removed as one, only by an act of an active owner, so where none is active now the last of those
+// acts and of the present owners' deactivations is what left the project without one. The instant of a member's latest
+// deactivation is kept through a reactivation, so it is read only where no owner is active.
 // canon:vabm8t — The rescue needs every owner inactive, never just one
 // canon:nvzqqy — Of a hidden project, an administrator sees only its existence, name and owners
 export function ownerlessProjectsReader(root: AuthorityRoot): OwnerlessProjectsReader {
@@ -145,7 +173,9 @@ export function ownerlessProjectsReader(root: AuthorityRoot): OwnerlessProjectsR
     const { member, administrator } = session.value.member;
     return auth
       .rows(
-        sql`SELECT p.project AS project, p.name AS name, MAX(m.deactivated_at) AS since FROM ${PROJECTS} AS p
+        sql`SELECT p.project AS project, p.name AS name, MAX(MAX(m.deactivated_at), coalesce((SELECT MAX(h.at)
+          FROM ${HISTORY} AS h WHERE h.project = p.project AND h.kind IN ('owner_left', 'owner_removed')), '')) AS since
+          FROM ${PROJECTS} AS p
           JOIN ${PARTICIPANTS} AS o ON o.project = p.project AND o.owner = 1 JOIN ${MEMBERS} AS m ON m.member = o.member
           GROUP BY p.project, p.name HAVING MAX(m.active) = 0 ORDER BY p.project`,
       )

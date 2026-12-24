@@ -7,10 +7,10 @@
 
 ## Owed by others
 
-- `ui/feed`: it reads `administratorBallotsReader`, `ownerRemovalBallotsReader`, `requestsWaitingReader`, `unconfirmedExpertiseReader` and `ownerlessProjectsReader` with the authority's hold it is given, and tells a ballot to those its tally names in `awaited`. Its `FeedStart` has no place for `kernel/credentials`' `PendingKeysReader` yet, which `app/plane` makes with `pendingKeysReader`. Its `ballotOpen` has no code for an owner proposed (`agreeOwner`), who waits for every owner's agreement: no item tells the other owners, and no reader gives it.
+- `ui/feed`: it reads `administratorBallotsReader`, `ownerAdditionBallotsReader`, `ownerRemovalBallotsReader`, `requestsWaitingReader`, `unconfirmedExpertiseReader` and `ownerlessProjectsReader` with the authority's hold it is given, and tells a ballot to those its tally names in `awaited`. Its `FeedStart` has no place for `kernel/credentials`' `PendingKeysReader` yet, which `app/plane` makes with `pendingKeysReader`. Its `ballotOpen` has no code for an owner proposed, which `ownerAdditionBallotsReader` gives and `agreeOwner` acts on: it needs a fourth one.
 - `ui/settings`: Members shows each open ballot from `administrator_ballots` (`3k91tn`), where it now holds in the screen's memory what the last act answered; rule 7 of its `CLAUDE.md` then no longer speaks of votes. *`main` has* the words of the two kinds, in `edge/words`.
 
 ## Must act
 
-- `kernel/authority` * -> none: every item is new, and no other changed.
-- `kernel/credentials` * -> none: the two items are new, and no other changed.
+- `kernel/authority` * -> none: of the items that stood, `AlreadyVoted`, `voteAdministratorRemoval`, `agreeOwner` and `voteOwnerRemoval` now say that one who acted already carries, by acting again, a change that has all it needs, which was refused before; their types are the same, and what a user does with either answer stands. Every other item is new.
+- `kernel/credentials` * -> none: the comments of `registerOwnKey` and `registerMemberKey` name the new reader as what the feed reads. The two other items are new.

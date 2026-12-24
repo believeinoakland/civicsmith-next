@@ -12,6 +12,7 @@ import {
   joinProject,
   joinRequests,
   leaveAsOwner,
+  ownerAdditionBallotsReader,
   ownerlessProjectsReader,
   ownerRemovalBallotsReader,
   type ProjectId,
@@ -393,6 +394,65 @@ export const Cases = casesObject({
     const added = await act("ann", agreeOwner, "new");
     assert.deepEqual(added.ok && added.value.written, { outstanding: [], needed: 2, done: true });
     assert.deepEqual(await membersOf(w, "ann", project), ["ann*", "new*", "o2*", "o4"]);
+  },
+
+  // canon:pe4434 — A later owner needs the agreement of every existing owner
+  // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+  "the owners of a project, and nobody else, are told of a participant proposed as an owner": async (state) => {
+    const { w, project } = await team(state, ["bea", "new"], "discoverable");
+    await owned(w, project, ["bea"]);
+    await w.joined(project, "ann", "new");
+    const read = ownerAdditionBallotsReader(w.root);
+    const told = async (by: string) => read(await w.admit(`session:${by}`));
+    const agree = (by: string) =>
+      w.done(`session:${by}`, agreeOwner, { project, member: actor("new"), reason: remark("private") });
+    const at = new Date(w.clock.now()).toISOString();
+    await agree("ann");
+    const tally = { acted: ["ann"], awaited: ["bea"], needed: 2, eligible: 2 };
+    for (const by of ["ann", "bea"])
+      assert.deepEqual(await told(by), [{ project, name: "Work", member: "new", by: "ann", at, tally }], by);
+    for (const by of ["new", "fay"]) assert.deepEqual(await told(by), [], by);
+    for (const other of OTHERS) assert.deepEqual(read(await w.admit(other)), [], other);
+    await agree("bea");
+    assert.deepEqual(await told("bea"), []);
+  },
+
+  // canon:bwh1tx — Removing an owner takes a majority of all owners
+  // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+  "an owner who is deactivated counts among those needed, and is neither awaited nor eligible": async (state) => {
+    const { w, project } = await team(state, ["bea", "cy", "new"]);
+    await owned(w, project, ["bea", "cy"]);
+    await w.joined(project, "ann", "new");
+    await w.done("session:fay", deactivateMember, { member: actor("cy"), reason: null });
+    await w.done("session:ann", voteOwnerRemoval, { project, member: actor("bea"), reason: remark("r") });
+    await w.done("session:ann", agreeOwner, { project, member: actor("new"), reason: remark("r") });
+    const tallies = async () => {
+      const ctx = await w.admit("session:bea");
+      return [ownerRemovalBallotsReader(w.root)(ctx), ownerAdditionBallotsReader(w.root)(ctx)].map(
+        ([ballot]) => ballot?.tally,
+      );
+    };
+    const stand = [
+      { acted: ["ann"], awaited: [], needed: 2, eligible: 1 },
+      { acted: ["ann"], awaited: ["bea"], needed: 3, eligible: 2 },
+    ];
+    assert.deepEqual(await tallies(), stand);
+    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+    assert.deepEqual(await tallies(), stand, "what an owner did before they were deactivated still counts");
+  },
+
+  // canon:vabm8t — The rescue needs every owner inactive, never just one
+  "a project whose last active owner left has had none since then, whenever the others were deactivated": async (
+    state,
+  ) => {
+    const { w, project } = await team(state, ["bea"]);
+    await owned(w, project, ["bea"]);
+    await w.done("session:fay", deactivateMember, { member: actor("ann"), reason: null });
+    w.clock.advance(1000);
+    const since = new Date(w.clock.now()).toISOString();
+    await w.done("session:bea", leaveAsOwner, { project });
+    const read = ownerlessProjectsReader(w.root);
+    assert.deepEqual(read(await w.admit("session:fay")), [{ project, name: "Work", since }]);
   },
 
   // canon:vabm8t — The rescue needs every owner inactive, never just one

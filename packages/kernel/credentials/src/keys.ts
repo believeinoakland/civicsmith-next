@@ -59,8 +59,8 @@ function keyRow(cr: Credentials, member: string, key: string): Row | null {
   return cr.one(sql`SELECT * FROM ${KEYS} WHERE signing_key = ${key} AND member = ${member}`);
 }
 
-/** Registers a key to a member, pending an administrator's approval. It raises no item: the pending key stands on every
- *  administrator's roster, from which the task feed tells them. */
+/** Registers a key to a member, pending an administrator's approval. It raises no item: the task feed
+ *  tells every administrator, from `pendingKeysReader`. */
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 function register(cr: Credentials, member: Actor, given: unknown, by: Actor) {
   const key = signingKeyOf(given);

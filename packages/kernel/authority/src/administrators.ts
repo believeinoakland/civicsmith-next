@@ -125,6 +125,7 @@ const removalNeeds = (auth: Authority): number => Math.floor(auth.administrators
 /** Every open ballot on who administers, the oldest first. */
 function openBallots(auth: Authority): readonly AdministratorBallot[] {
   const administrators = auth.administrators();
+  const isActive = (handle: Actor) => auth.member(handle)?.active === true;
   const proposed = auth
     .rows(sql`SELECT * FROM ${ADDITIONS} WHERE state = 'open' ORDER BY made_at, addition`)
     .filter((row) => row.member === null || auth.member(String(row.member))?.active === true)
@@ -134,7 +135,7 @@ function openBallots(auth: Authority): readonly AdministratorBallot[] {
         candidate: row.member === null ? { cover: row.cover as Cover } : { member: row.member as Actor },
         by: row.proposed_by as Actor,
         at: row.made_at as Instant,
-        tally: tallyOf(administrators, endorsersOf(auth, String(row.addition)), administrators.length),
+        tally: tallyOf(administrators, endorsersOf(auth, String(row.addition)), administrators.length, isActive),
       }),
     );
   const removals = administrators.flatMap((member): readonly AdministratorBallot[] => {
@@ -149,7 +150,7 @@ function openBallots(auth: Authority): readonly AdministratorBallot[] {
         member,
         by: first.voter as Actor,
         at: first.at as Instant,
-        tally: tallyOf(eligible, voters, removalNeeds(auth)),
+        tally: tallyOf(eligible, voters, removalNeeds(auth), isActive),
       },
     ];
   });
