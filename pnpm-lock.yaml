@@ -6185,6 +6185,9 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../../slice/looks
+      '@civicsmith/slice-registers':
+        specifier: workspace:*
+        version: link:../../slice/registers
       '@civicsmith/slice-standing':
         specifier: workspace:*
         version: link:../../slice/standing
@@ -6194,6 +6197,9 @@ importers:
       '@civicsmith/substrate-entities':
         specifier: workspace:*
         version: link:../../substrate/entities
+      '@civicsmith/substrate-judgments':
+        specifier: workspace:*
+        version: link:../../substrate/judgments
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money
@@ -6209,6 +6215,9 @@ importers:
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
+      '@civicsmith/substrate-traverse':
+        specifier: workspace:*
+        version: link:../../substrate/traverse
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

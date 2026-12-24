@@ -41,6 +41,7 @@ import {
   type Reads,
   tableAt,
 } from "./find-in-seen.ts";
+import { keepFields, keptAs } from "./keeping.ts";
 import { type Answer, OPS } from "./ops.ts";
 import {
   AT,
@@ -223,34 +224,15 @@ function keeping({ address, memory, remember }: FindInView): View | null {
       "screen.find-in.keep",
       form(
         layout("small", said("screen.find-in.keep-says")),
-        field({
-          name: "keep-every",
-          label: "screen.find-in.keep-every",
-          takes: {
-            one: (["daily", "weekly", "monthly"] as const).map((every) => ({
-              value: every,
-              words: said(codeWord("standing", every)),
-            })),
-          },
-          choices: "plain",
-        }),
-        field({
-          name: "keep-until",
-          label: "screen.find-in.keep-until",
-          help: "screen.find-in.keep-until-help",
-          takes: "day",
-        }),
+        ...keepFields("keep"),
         layout(
           "acts",
           act(OPS.askStanding, {
             label: "screen.find-in.keep",
-            args: ({ chosen, typed }) => {
-              const missing = (is: Phrase): Missing => ({ missing: is });
-              const every = (["daily", "weekly", "monthly"] as const).find((one) => one === chosen("keep-every"));
-              const until = typed("keep-until");
-              const question = chosen("for");
-              if (every === undefined) return missing("screen.find-in.keep-every-needed");
-              if (until === "") return missing("screen.find-in.keep-until-needed");
+            args: (given) => {
+              const kept = keptAs(given, "keep");
+              if ("missing" in kept) return kept;
+              const question = given.chosen("for");
               return {
                 words: null,
                 ask: { findInThis: { within: where, ...sought } },
@@ -260,8 +242,7 @@ function keeping({ address, memory, remember }: FindInView): View | null {
                     : subject !== null && isProject(subject)
                       ? { kind: "project" as const, item: subject }
                       : { kind: "record" as const },
-                every,
-                until,
+                ...kept,
                 read: false,
               };
             },

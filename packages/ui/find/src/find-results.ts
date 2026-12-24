@@ -33,7 +33,7 @@ import {
 } from "@civicsmith/ui-shell";
 import type { FindView, Found, Lane, Searched } from "./find-seen.ts";
 import { askOf, wordsOf } from "./find-seen.ts";
-import { OPS } from "./ops.ts";
+import { type Answer, OPS } from "./ops.ts";
 import {
   ADD,
   AT,
@@ -100,7 +100,7 @@ const fromDocument = (key: string, id: string): View =>
   );
 
 /** What is found in a part, a row for each, in the order the answer has them. */
-function hitsOf(answer: Found, lane: Searched): readonly Hit[] {
+export function hitsOf(answer: Found, lane: Searched): readonly Hit[] {
   const { documents, observations } = answer;
   switch (lane.of) {
     case "documents":
@@ -314,22 +314,21 @@ const ordered = ({ order }: Searched): View =>
 /** How many match in a part, once the member asked to count: at least so many where the look was cut. */
 // canon:h231mb — One search answers in lanes, each in its own order, with no ranking or total across them
 function countOf({ memory, readings }: FindView, lane: string): View | null {
-  if (!memory.counted) return null;
-  return state(asked(readings.counts), ({ lanes }) => {
-    const count = lanes.find((one) => one.lane === lane);
-    if (count === undefined || !count.searched) return null;
-    return sentences(
-      strong(
-        said({
-          key: count.looked === "whole" ? "screen.find.count" : "screen.find.count-at-least",
-          values: { count: count.n },
-        }),
-      ),
-      count.undetermined === 0
-        ? null
-        : said({ key: "screen.find.count-untold", values: { count: count.undetermined } }),
-    );
-  });
+  return memory.counted ? state(asked(readings.counts), (counts) => countIn(counts, lane)) : null;
+}
+/** How many match in a part, as they were counted. */
+export function countIn({ lanes }: Answer<"countMatches">, lane: string): View | null {
+  const count = lanes.find((one) => one.lane === lane);
+  if (count === undefined || !count.searched) return null;
+  return sentences(
+    strong(
+      said({
+        key: count.looked === "whole" ? "screen.find.count" : "screen.find.count-at-least",
+        values: { count: count.n },
+      }),
+    ),
+    count.undetermined === 0 ? null : said({ key: "screen.find.count-untold", values: { count: count.undetermined } }),
+  );
 }
 
 /** One part of an answer: what it looks at, what it found and how to read on. */
@@ -452,7 +451,7 @@ const fieldNamed = (name: string): Phrase =>
 type Warning = Found["read"]["warnings"][number];
 /** Something typed that could not be read as it was typed: what was wrong, and what was made of it. */
 // canon:crnvxr — Find
-const warned = (warning: Warning): View =>
+export const warned = (warning: Warning): View =>
   row({
     key: valueOf(warning.typed, warning.code),
     mark: withIcon("question"),
@@ -475,7 +474,7 @@ const warned = (warning: Warning): View =>
 
 /** That nothing held all of the words, so that any of them was looked for. */
 // canon:k8nvg1 — When all the words find nothing, the any-of-them reading is run and the answer says so
-function widened({ allFoundNone, lanes }: Found, { remember }: FindView): View | null {
+export function widened({ allFoundNone, lanes }: Found, lookOn: () => void): View | null {
   if (allFoundNone === null) return null;
   const whole = allFoundNone.cut.length === 0;
   return layout(
@@ -496,7 +495,7 @@ function widened({ allFoundNone, lanes }: Found, { remember }: FindView): View |
           press({
             label: "screen.find.look-on-for-all",
             means: "screen.find.look-on-for-all-means",
-            does: () => remember({ allOfThem: true, on: null, counted: false, by: null }),
+            does: lookOn,
           }),
         ),
   );
@@ -504,7 +503,7 @@ function widened({ allFoundNone, lanes }: Found, { remember }: FindView): View |
 
 // ---- what was looked in ----
 
-const isSearched = (lane: Lane): lane is Searched => lane.searched;
+export const isSearched = (lane: Lane): lane is Searched => lane.searched;
 type Tally = NonNullable<Found["tally"]>;
 
 /** How the text of the documents looked in stands: each count apart, and never a proportion. */
@@ -544,9 +543,8 @@ function textRead(tally: Tally): View {
 
 /** What the search looked in and what it did not, so that nothing found is said only of what was looked at. */
 // canon:ak1b6b — Four levels may need to be searched, and the open internet is the fourth
-function covered(view: FindView, answer: Found): View {
+export function covered(answer: Found, counting: { readonly on: boolean; readonly turn: () => void } | null): View {
   const { levels, lanes, tally, notSearched, unread, within } = answer;
-  const { counted } = view.memory;
   return section(
     "screen.find.covered",
     together(
@@ -582,15 +580,17 @@ function covered(view: FindView, answer: Found): View {
           together(said("screen.find.answered"), space, moment(asText(answer.at)), called(".")),
         ),
       ),
-      layout(
-        "acts",
-        press({
-          label: "screen.find.count-them",
-          means: "screen.find.count-them-means",
-          on: counted,
-          does: () => view.remember({ counted: !counted }),
-        }),
-      ),
+      counting === null
+        ? null
+        : layout(
+            "acts",
+            press({
+              label: "screen.find.count-them",
+              means: "screen.find.count-them-means",
+              on: counting.on,
+              does: counting.turn,
+            }),
+          ),
     ),
   );
 }
@@ -615,7 +615,7 @@ export function answered(view: FindView, answer: Found): View {
   const some = answer.lanes.filter(isSearched).filter(({ hits }) => hits.length > 0);
   return together(
     warnings.length === 0 ? null : layout("sheet", ...warnings.map(warned)),
-    widened(answer, view),
+    widened(answer, () => view.remember({ allOfThem: true, on: null, counted: false, by: null })),
     on !== null
       ? // One part read further on stands alone, with the way back to all of them.
         state(asked(readings.more), (more) =>
@@ -624,13 +624,13 @@ export function answered(view: FindView, answer: Found): View {
       : some.length === 0
         ? nothing(wordsOf(address, memory), answer)
         : together(...some.map((lane) => partOf(view, answer, lane, []))),
-    covered(view, answer),
+    covered(answer, { on: memory.counted, turn: () => view.remember({ counted: !memory.counted }) }),
   );
 }
 
 /** Nothing found, said only of what was looked at. */
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-const nothing = (words: string, { lanes }: Found): View => {
+export const nothing = (words: string, { lanes }: Found): View => {
   const searched = lanes.filter(isSearched);
   const cut =
     searched.some(({ looked }) => looked === "bounded") ||

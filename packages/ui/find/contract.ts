@@ -7,6 +7,8 @@
 
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
+import { ask as askImpl } from "./src/ask.ts";
+import { explore as exploreImpl } from "./src/explore.ts";
 import { find as findImpl } from "./src/find.ts";
 import { findIn as findInImpl } from "./src/find-in.ts";
 
@@ -33,12 +35,12 @@ export const findIn: AnyScreen = defineScreen(findInImpl);
  *  the `#`. It answers by search, with counts that show how they were made, and lists what a member keeps asking, with
  *  what turned up. */
 // canon:m8aegh — Ask
-export declare const ask: AnyScreen;
+export const ask: AnyScreen = defineScreen(askImpl);
 
 /** Following connections from one thing to another, at `/app/explore`, or at `/app/explore/<which>` from a document, a
  *  subject or a question by its id: chains whose every step is cited and graded, and which can be checked again. */
 // canon:7yvajn — Explore connections
-export declare const explore: AnyScreen;
+export const explore: AnyScreen = defineScreen(exploreImpl);
 
 // ---- the public registers ----
 

@@ -8,6 +8,7 @@ import type * as finding from "@civicsmith/slice-find";
 import type * as following from "@civicsmith/slice-following";
 import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as looks from "@civicsmith/slice-looks";
+import type * as registering from "@civicsmith/slice-registers";
 import type * as standing from "@civicsmith/slice-standing";
 import type * as analysis from "@civicsmith/substrate-analysis";
 import type * as entities from "@civicsmith/substrate-entities";
@@ -16,6 +17,7 @@ import type * as norms from "@civicsmith/substrate-norms";
 import type * as organisations from "@civicsmith/substrate-organisations";
 import type * as ties from "@civicsmith/substrate-ties";
 import type * as time from "@civicsmith/substrate-time";
+import type * as traverse from "@civicsmith/substrate-traverse";
 import { type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<
@@ -35,49 +37,120 @@ type Owned = Pick<
   Pick<typeof capture, "heldDocument"> &
   Pick<typeof authority, "projectStanding"> &
   Pick<typeof instance, "teamZone"> &
-  Pick<typeof following, "clearSecondLook" | "flagSecondLook" | "markWatched"> &
-  Pick<typeof inquiry, "citeLeg" | "questions"> &
+  Pick<
+    typeof following,
+    "clearSecondLook" | "flagSecondLook" | "followSubject" | "follows" | "markWatched" | "stopFollow"
+  > &
+  Pick<typeof inquiry, "citeLeg" | "openQuestion" | "questions"> &
   Pick<typeof looks, "readFrontier"> &
-  Pick<typeof standing, "askStanding"> &
+  Pick<
+    typeof standing,
+    "askStanding" | "changeStanding" | "clearStanding" | "standingNews" | "standingQuestions" | "stopStanding"
+  > &
+  Pick<
+    typeof registering,
+    | "alerts"
+    | "alertServices"
+    | "askForAlert"
+    | "citeRow"
+    | "connectAlerts"
+    | "correctRegister"
+    | "disconnectAlerts"
+    | "identifierSubject"
+    | "importRegister"
+    | "imports"
+    | "lookAtRegister"
+    | "matchRow"
+    | "measureRegister"
+    | "nameRegister"
+    | "planImport"
+    | "prefillFilter"
+    | "readImportAgain"
+    | "readPlan"
+    | "registers"
+    | "searchRegisters"
+    | "setWatched"
+    | "stopAlert"
+    | "stopCounting"
+    | "stopReading"
+  > &
   Pick<typeof analysis, "declareTable"> &
   Pick<typeof entities, "labelsOf"> &
   Pick<typeof money, "recordFact"> &
   Pick<typeof norms, "declareNorm"> &
   Pick<typeof organisations, "recordPersonFact"> &
-  Pick<typeof ties, "readTheme" | "themes"> &
-  Pick<typeof time, "recordDatedFacts">;
+  Pick<typeof ties, "attachStepSource" | "readTheme" | "themes"> &
+  Pick<typeof time, "readEvent" | "recordDatedFacts"> &
+  Pick<typeof traverse, "explore" | "verifyChain">;
 
 /** Every op of these screens, by the name its contract exports it under. */
 export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
+  alerts: opRef("register_alerts"),
+  alertServices: opRef("alert_services"),
+  askForAlert: opRef("ask_for_alert"),
   askStanding: opRef("ask_standing"),
+  attachStepSource: opRef("attach_step_source"),
   browse: opRef("browse"),
   cellsIn: opRef("cells_in"),
+  changeStanding: opRef("change_standing"),
   citeLeg: opRef("cite_leg"),
+  citeRow: opRef("cite_register_row"),
   clearSecondLook: opRef("clear_second_look"),
+  clearStanding: opRef("clear_standing"),
+  connectAlerts: opRef("connect_alerts"),
+  correctRegister: opRef("correct_register"),
   countMatches: opRef("count_matches"),
   countValues: opRef("count_values"),
   declareNorm: opRef("declare_norm"),
   declareTable: opRef("declare_table"),
+  disconnectAlerts: opRef("disconnect_alerts"),
+  explore: opRef("explore"),
   findInThis: opRef("find_in_this"),
   flagSecondLook: opRef("flag_second_look"),
+  follows: opRef("follows"),
+  followSubject: opRef("follow_subject"),
   heldDocument: opRef("held_document"),
   holdSelection: opRef("hold_selection"),
+  identifierSubject: opRef("register_identifier_subject"),
+  importRegister: opRef("import_register"),
+  imports: opRef("register_imports"),
   interpretPart: opRef("interpret_part"),
   labelsOf: opRef("labels_of"),
+  lookAtRegister: opRef("look_at_register"),
   markWatched: opRef("mark_watched"),
+  matchRow: opRef("match_register_row"),
+  measureRegister: opRef("measure_register"),
   mySelections: opRef("my_selections"),
+  nameRegister: opRef("name_register"),
+  openQuestion: opRef("open_question"),
+  planImport: opRef("plan_register_import"),
+  prefillFilter: opRef("prefill_register_filter"),
   projectStanding: opRef("project_standing"),
   questions: opRef("questions"),
+  readEvent: opRef("read_event"),
   readFrontier: opRef("read_frontier"),
+  readImportAgain: opRef("read_register_import_again"),
+  readPlan: opRef("read_register_plan"),
   readSelection: opRef("read_selection"),
   readTheme: opRef("read_theme"),
   recordDatedFacts: opRef("record_dated_facts"),
   recordFact: opRef("record_money_fact"),
   recordPersonFact: opRef("record_person_fact"),
+  registers: opRef("registers"),
   releaseSelection: opRef("release_selection"),
   search: opRef("search"),
+  searchRegisters: opRef("search_registers"),
+  setWatched: opRef("set_register_watched"),
+  standingNews: opRef("standing_news"),
+  standingQuestions: opRef("standing_questions"),
+  stopAlert: opRef("stop_alert"),
+  stopCounting: opRef("stop_register_count"),
+  stopFollow: opRef("stop_follow"),
+  stopReading: opRef("stop_register_reading"),
+  stopStanding: opRef("stop_standing"),
   teamZone: opRef("team_zone"),
   themes: opRef("themes"),
+  verifyChain: opRef("verify_chain"),
   vocabulary: opRef("vocabulary"),
 };
 
