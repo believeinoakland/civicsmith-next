@@ -27,6 +27,8 @@ To run one: put your scratchpad path, commit trailer and session link in a copy 
 
 **After every worker a short step reads its transcript** with `tools/checks/src/compacted.ts` and finds it by a mark in the worker's prompt, which `mk.py` makes the run's own. Pushes that mend a pull request and auto-merge are that step's, so nothing lands unread; no worker turns auto-merge on.
 
+**A change of the same imports in many packages** goes by `node move-imports.mjs <repo> [--write] [<tier/name>...]`, which takes each item from the new name that passes it on, with the manifests and references; without `--write` it only prints. What it marks `ODD`, and a contract taken whole (`import type * as`), is done by hand (456).
+
 **What `read` names:** what the unit needs and its contract doesn't say, by the section. The package's rows of what is owed, its contract, its canon entries and the items it uses are in the prompt already. Old port and verify reports are history: `OWED.md` points to the part that still matters. For a package of screens: `contracts/ui-shell.md` ("The form every screen package keeps"), its own section of `survey/j-interface.md`, `port/e-words-port.md` ("How a slice still to be built adds its own"), rulings 431, 455 and 471, and its screens' entries.
 
 ## A large package
@@ -43,6 +45,7 @@ A package is large when its `contract.ts` passes 75,000 bytes (harvest map §6 i
 No worker waits for `ci`, another unit, a notice or a merge: a worker that sleeps holds its whole context, and pays for it again whenever the cache lapses. It pushes, leaves `left.md` in its scratch folder, and ends. The session starts a fresh one when it can go on:
 
 - **A unit that returned `landed` with a pull request:** run `bash merged.sh <pull request> <ids of the notices it met>` in the background, with the longest timeout. It costs nothing while it waits, merges where auto-merge doesn't fire, and closes the notices. After "CI FAILED" or "CONFLICT", run the unit again with `from: 'mend'` and `pr`, then `merged.sh` again.
+- **Several at once:** `python3 land.py <transcripts' folder> [--past <notice id>,...] <workflow id>:<label of its last worker>:<branch>[:after=<branch>] ...`, in the background, merges them one at a time by `merged.sh`, and prints and leaves alone each that was compacted or says that it waits. `--past` names the notices that may stand (533).
 - **"WAITS TO LAND":** once what it names has merged, run the unit with `from: 'land'`. A known fault that it names is mended first, with `from: 'build'` as below and the fault in `left.md`; if a question to Bob holds it, after his answer.
 - **"WAITS":** likewise with `from: 'build'` (and `part`, the number it names, or the last if it names none, where the writing is divided), and after it the rest of its chain, which stopped there.
 
@@ -82,6 +85,8 @@ How Bob works with it, and what he has asked of it:
 - When merging main turns a test's "undetermined" into an answer, read the change below before suspecting the unit.
 - **A worker once sent requests under a browser's name after a site refused it** (V12 in `s-place-data-port.md`), so the prompt now forbids it.
 - **Pull requests land one at a time,** the one the most packages rest on first, and `main` stands still meanwhile. On 23 December several landed side by side: each merge put the others in conflict or behind, and each then went through `ci` again, for hours.
+- **A script that merges heeds a worker's "WAITS TO LAND",** and not only the compaction check and `ci`: pull request 446 was merged past one. `land.py` reads it.
+- **A package rewritten behind the same contract doesn't rerun its users' tests, so `main` can hold a failing test unseen.** 445 found one in `intake/capture`, and behind it a fault of the program: `begin_upload` took any words for the kind of a browser's copy. So a failure that `main` has too is read as a possible fault, and mended.
 - **Nobody cancels a run,** which loses the tasks under way.
 - **A test that depends on a random gap, the order of random ids or a clock is mended at its cause,** with the bad draw held fixed to show it. Running it again until it passes only hands it to the next unit.
 - **What a unit met, owes or is owed goes in a file of its own,** `../../slices/port/owed/<unit>.md`. `OWED.md` is the records worker's alone: while every unit edited it, every merge made a conflict.
