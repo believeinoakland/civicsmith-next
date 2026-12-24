@@ -1843,6 +1843,16 @@ fieldset.mk-checks .help {
   font-weight: 400;
   margin: 4px 0;
 }
+/* An explanation in two halves, side by side where they fit, both beginning at the top. */
+.mk-more .mk-grid2 {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-top: 8px;
+}
+.mk-more .mk-grid2 > .mk-stack {
+  gap: 4px;
+}
 .st {
   display: none;
 }

@@ -41,7 +41,7 @@ export type Surroundings = {
   readonly team: () => string | null;
   /** Something was not answered that may be later: it is to be asked again. */
   readonly again: () => void;
-  readonly acting: Pick<ActDesk, "phone" | "moment" | "signedIn" | "pressed" | "sound" | "later"> & {
+  readonly acting: Pick<ActDesk, "phone" | "moment" | "signedIn" | "signedOut" | "pressed" | "sound" | "later"> & {
     readonly settled: (op: string) => void;
   };
 };

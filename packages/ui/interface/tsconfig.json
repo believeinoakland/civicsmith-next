@@ -12,6 +12,7 @@
     { "path": "../document" },
     { "path": "../entry" },
     { "path": "../intake" },
+    { "path": "../settings" },
     { "path": "../shell" }
   ]
 }

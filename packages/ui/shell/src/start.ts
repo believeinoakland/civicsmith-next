@@ -396,6 +396,9 @@ class Running {
     const came = await this.#signOutThere();
     // Said as it is: a session that could not be ended still stands, so the member is not shown as signed out.
     if (!wasHeard(came)) return this.#askWhoLater(came);
+    await this.#hasLeft(left);
+  }
+  async #hasLeft(left: "signed_out" | "ended"): Promise<void> {
     this.#left = left;
     await this.#leave();
   }
@@ -611,6 +614,7 @@ class Running {
         phone: () => this.#narrow.matches,
         moment: (moment) => this.#moment(moment),
         signedIn: (device, opens) => void this.#signedIn(device, opens),
+        signedOut: () => void this.#hasLeft("signed_out"),
         pressed: (op, answered) => {
           if (this.#ring?.op === op) this.#ring = null;
           this.#onAct(op, answered);

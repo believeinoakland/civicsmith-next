@@ -904,3 +904,17 @@ test("a language's words are said where it has them, and English where it has no
   assert.equal(await tab.run("document.documentElement.lang"), "xx");
   await done(tab);
 });
+
+// canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
+test("boxes that stand ticked in the record begin ticked, and what is sent is what the member leaves ticked", async () => {
+  here.offered.push(described("create_entity", "authored", { rung: null, ground: "observation" }));
+  here.answers.set("create_entity", () => receipt(MADE));
+  const tab = await opened("/app/leaving");
+  await tab.until(q(button("create_entity")));
+  await tab.run("document.querySelectorAll('input[type=checkbox]')[0].click()");
+  await tab.run("document.querySelectorAll('input[type=checkbox]')[2].click()");
+  await tab.run(press(button("create_entity")));
+  await tab.until(q(".cs-state[data-state=done]"));
+  assert.deepEqual(sent("create_entity")[0]?.args, { name: "two three" });
+  await done(tab);
+});

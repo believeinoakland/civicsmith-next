@@ -1,7 +1,7 @@
 // More screens for these tests: one for each thing a screen can do that the first few don't, and none that a team has.
 
 import type { roster } from "@civicsmith/kernel-authority";
-import type { signIn } from "@civicsmith/kernel-credentials";
+import type { signIn, signOut } from "@civicsmith/kernel-credentials";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import {
   type AnyScreen,
@@ -48,6 +48,7 @@ const rows = ref<Nothing, readonly { readonly id: string; readonly name: string;
 );
 const plain = ref<{ readonly id: string }, Made, "authored">("undoable");
 const reasoned = ref<{ readonly words: string; readonly reason: string }, Made, "authored">("create_project");
+const giving = ref<{ readonly name: string }, Made, "authored">("create_entity");
 const eachRow = ref<{ readonly row: string; readonly reason: string }, Made, "authored">("set_aside_documents");
 const ending = ref<{ readonly id: string }, Made, "authored">("sign_out_everywhere");
 const begin = ref<Nothing, { readonly upload: string }, "authored">("begin_upload");
@@ -389,6 +390,24 @@ const reading = defineScreen<
       }),
     ),
 });
+/** Signing out from a screen of its own, and boxes the record has as ticked already. */
+const leaving = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "leaving",
+  at: ["app", "leaving"],
+  draw: () =>
+    together(
+      heading("screen.shell.path", "screen.shell.path"),
+      field({
+        name: "kinds",
+        label: "screen.shell.menu",
+        takes: { any: ["one", "two", "three"].map((value) => ({ value, words: called(value) })) },
+        held: ["one", "two"],
+      }),
+      act(giving, { args: ({ ticked }) => ({ name: ticked("kinds").join(" ") }) }),
+      act(opRef<typeof signOut>("sign_out"), { args: () => ({}), ends: true }),
+    ),
+});
 const nameIn = (one: Reading<Made> | undefined): string => (one?.is === "read" ? one.value.name : String(one?.is));
 
 export const MORE: readonly AnyScreen[] = [
@@ -406,4 +425,5 @@ export const MORE: readonly AnyScreen[] = [
   about,
   published,
   setup,
+  leaving,
 ];

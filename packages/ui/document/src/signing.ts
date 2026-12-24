@@ -50,7 +50,6 @@ export function ownAccount(view: DocumentView, document: string, capture: string
         args: ({ typed }) => {
           const words = typed("account-words").trim();
           if (words === "") return { missing: "screen.document.account-words-needed" };
-          if (typed("account-passphrase") === "") return { missing: "screen.document.key-passphrase-needed" };
           // The signature and its key are put in once the member's key has made them.
           return { document, words, signature: "", key: "" };
         },
@@ -59,10 +58,14 @@ export function ownAccount(view: DocumentView, document: string, capture: string
           const key = file === null ? keptKey(window, me.member) : await readKeyFile(file);
           if (!key.ok) return { missing: SIGNING_WORDS[key.code] };
           if (key.value === null) return { missing: "screen.document.no-key-here" };
+          // A device asks its owner itself, so only a key opened by a passphrase waits for one.
+          const { kind } = key.value;
+          const passphrase = given.typed("account-passphrase");
+          if (kind === "personal" && passphrase === "") return { missing: "screen.document.key-passphrase-needed" };
           const signed = await signWith(
             window,
             key.value,
-            { kind: "passphrase", passphrase: given.typed("account-passphrase") },
+            kind === "personal" ? { kind, passphrase } : { kind },
             NAMESPACE as never,
             [accountText(capture, args.words)],
           );

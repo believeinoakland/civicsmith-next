@@ -55,6 +55,7 @@ The design is `docs/development/ux-substrate/` of the old repository. A screen i
 | A picture (`mk-image`, `mk-thumb`)                                                                                                                                    | `picture`                                                                           |
 | Machine work (`cs-machinework`); a link to pass on (`mk-readerlink`)                                                                                                  | `machineWork`; `toKeep`                                                             |
 | The dock's panel: words in its head, its body, its foot (`cs-dock`)                                                                                                   | `docked`                                                                            |
+| Boxes ticked already as the record has them (`checks` with one on); signing out from a screen | `field` with `held`; an act with `ends` |
 | The other marks (`cs-grade`, `cs-strength`, `cs-gap`, `cs-origin`, `cs-kind`, `cs-due`, `cs-hint`, `cs-hunch`, `cs-changed`, `cs-tension`, `cs-recreate`, `cs-wait`)  | the item of that name                                                               |
 
 Drawn by one screen, and so not here: the security screen's hour grid and places (`cs-heat`, `mk-where`); a calculation's figure (`mk-bignum`); the plan's tray (`mk-tray`); More's list (`mk-morerows`); the assistant's messages (`mk-msg`).

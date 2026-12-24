@@ -833,7 +833,8 @@ export type FieldKind =
  *  read as the member's.
  *
  *  `starts` is what stands in it to begin with, there to be seen and changed; nothing to choose from is ever chosen
- *  beforehand. `draft` says whose words `starts` are, where they are the assistant's or a template's: the field is then
+ *  beforehand. `held`, for any of several, is which of them the record holds as chosen already: they stand ticked to begin
+ *  with, there to be changed. `draft` says whose words `starts` are, where they are the assistant's or a template's: the field is then
  *  marked as a draft and counts as empty until the member keeps the words or changes them.
  *
  *  `atOnce` is for one of several whose choice takes effect as it is made and is no act, such as a filter kept in the
@@ -860,6 +861,7 @@ export type FieldOptions = {
   readonly most?: number;
   readonly ownWords?: boolean;
   readonly starts?: string;
+  readonly held?: readonly string[];
   readonly draft?: ViewPart;
   readonly autocomplete?: string;
   readonly atOnce?: { readonly stands: string; readonly choose: (value: string) => void };
@@ -976,7 +978,9 @@ export type SignsIn = "own_device" | "shared_device";
  *  - `then`, what the screen does once it is answered. What the screen reads is read again in any case.
  *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in, at the address `opens`
  *    gives, or where they were going, or their home. Its arguments say whose computer it is too (`signIn`'s `computer`),
- *    by which the program ends the session; where the member chose it, `signs` reads it from them as they were sent. */
+ *    by which the program ends the session; where the member chose it, `signs` reads it from them as they were sent.
+ *  - `ends`, for an act that ends this very session, such as signing out: once it is answered the shell goes on as from
+ *    signing out in its own menu, in every tab of the browser. */
 export type ActOptions<A, T extends JsonValue, _C extends string, N extends Nature> = {
   readonly on?: string;
   readonly key?: string;
@@ -993,6 +997,7 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly next?: (answer: Answer<T, N>, given: Given, send: SendStep) => Promise<void>;
   readonly then?: (answer: Answer<T, N>) => void;
   readonly signs?: SignsIn | ((args: Arguments<A>) => SignsIn);
+  readonly ends?: true;
   readonly opens?: string;
 };
 

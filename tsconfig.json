@@ -335,6 +335,9 @@
       "path": "packages/ui/interface/test"
     },
     {
+      "path": "packages/ui/settings/test"
+    },
+    {
       "path": "packages/ui/shell/test"
     },
     {
