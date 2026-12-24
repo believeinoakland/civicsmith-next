@@ -35,6 +35,7 @@ import {
   type DocketEntry,
   drawCaseId,
   type EditionRef,
+  type EntryFacts,
   filesOwed,
   findingEdition,
   nextDocketEntry,
@@ -266,12 +267,14 @@ export async function published(
   return { case: doc.case, edition: doc.edition };
 }
 
-/** Places an entry on a case's public docket, signed by an owner. A file its body names is kept first by `carried`. */
+/** Places an entry on a case's public docket, signed by an owner. A file its body names is kept first by `carried`; the
+ *  document its captured copy is of, and the files a deletion is for as unlawful to hold, are given beside it. */
 export async function placed(
   w: World,
   { case: of, edition }: EditionRef,
   body: DocketEntry["body"],
   by = "ann",
+  { brings = null, unlawful = [] }: Partial<EntryFacts> = {},
 ): Promise<void> {
   const publication = publicationOf(w);
   const { entry, previous } = value(nextDocketEntry(publication, of));
@@ -282,7 +285,7 @@ export async function placed(
   assert.ok(statement.ok);
   const signed = { text, signature: await sign(await keyOf(w, by), NS_DOCKET, statement.bytes) };
   const verified = value(await verifyDocketEntry(publication, await w.as(by), signed, actor(by)));
-  const cleared = value(clearEntry(publication, verified, "by_signer"));
+  const cleared = value(clearEntry(publication, verified, "by_signer", { brings, unlawful }));
   await carry(w, cleared);
   value(appendDocketEntry(publication, value(await readyEntry(publication, await w.as(by), cleared))));
 }

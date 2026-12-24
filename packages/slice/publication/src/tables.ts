@@ -33,7 +33,12 @@ const created = (statements: Migration["statements"]): readonly Migration[] => [
 /** A table of what was published: only added to, cleared by no purge, and exported. Rows leave one alone, `TEXTS`, and
  *  only for an edition deleted for cause. */
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-const published = (name: string, key: readonly string[], statements: Migration["statements"]): TableDeclaration =>
+const published = (
+  name: string,
+  key: readonly string[],
+  statements: Migration["statements"],
+  later: readonly Migration[] = [],
+): TableDeclaration =>
   must(
     declareTable({
       name,
@@ -42,7 +47,7 @@ const published = (name: string, key: readonly string[], statements: Migration["
       purge: "exempt",
       exportClass: "exported",
       bundleColumn: null,
-      migrations: created(statements),
+      migrations: [...created(statements), ...later],
     }),
     `the table ${name}`,
   );
@@ -79,11 +84,24 @@ export const EDITIONS = published("editions", ["case_id", "edition"], (t) => [
   sql`CREATE INDEX ${t}_by_manifest ON ${t} (manifest)`,
 ]);
 
-/** The signature of each finding of an edition's chain and of each document and observation, in the document's order. */
+/** The signature of each finding of an edition's chain and of each document and observation, in the document's order. The
+ *  row of a document is also what ties the fingerprint an edition stated of it to its id, and it stays when the edition is
+ *  deleted, so that an order goes on naming the document (`documents.ts`). */
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
-export const SIGNATURES = published("signatures", ["case_id", "edition", "place"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, place INTEGER NOT NULL, of_kind TEXT NOT NULL, named TEXT NOT NULL, id TEXT NOT NULL, sha256 TEXT NOT NULL, signature TEXT NOT NULL)`,
-]);
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export const SIGNATURES = published(
+  "signatures",
+  ["case_id", "edition", "place"],
+  (t) => [
+    sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, place INTEGER NOT NULL, of_kind TEXT NOT NULL, named TEXT NOT NULL, id TEXT NOT NULL, sha256 TEXT NOT NULL, signature TEXT NOT NULL)`,
+  ],
+  [
+    {
+      step: 2,
+      statements: (t) => [sql`CREATE INDEX ${t}_by_id ON ${t} (id)`, sql`CREATE INDEX ${t}_by_named ON ${t} (named)`],
+    },
+  ],
+);
 
 /** Each finding of a case at one edition, with its role and strength as that case froze them. */
 // canon:5ph26k — A case has no strength of its own
@@ -99,15 +117,32 @@ export const FILES = published("files", ["case_id", "edition", "path"], (t) => [
 ]);
 
 /** Each public docket entry. `target` is the entry it grants, ends or takes back by, or whose copy it deletes, or the
- *  newer edition it is of;
- *  `captured_bytes` is `null` where the captured copy is not published. */
+ *  newer edition it is of; `captured_sha256` is the file it carries of what it brings, or the fingerprint it states where
+ *  it carries none, and `captured_bytes` is then `null`. `captured_named` is that fingerprint always, and
+ *  `captured_document` the id of the document it is of. Both are `null` where the entry states no copy, and for one placed
+ *  before they were kept: it stated the file's own digest, and its bytes alone tell its document. */
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
-export const ENTRIES = published("entries", ["case_id", "entry"], (t) => [
-  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, text_sha256 TEXT NOT NULL, text_bytes INTEGER NOT NULL, signature TEXT NOT NULL, signing_key TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, target INTEGER, published_at TEXT NOT NULL, delivered TEXT NOT NULL, captured_sha256 TEXT, captured_bytes INTEGER)`,
-  sql`CREATE INDEX ${t}_by_text ON ${t} (text_sha256)`,
-  sql`CREATE INDEX ${t}_by_captured ON ${t} (captured_sha256)`,
-  sql`CREATE INDEX ${t}_by_target ON ${t} (case_id, target, kind)`,
-]);
+export const ENTRIES = published(
+  "entries",
+  ["case_id", "entry"],
+  (t) => [
+    sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, text_sha256 TEXT NOT NULL, text_bytes INTEGER NOT NULL, signature TEXT NOT NULL, signing_key TEXT NOT NULL, date TEXT NOT NULL, kind TEXT NOT NULL, target INTEGER, published_at TEXT NOT NULL, delivered TEXT NOT NULL, captured_sha256 TEXT, captured_bytes INTEGER)`,
+    sql`CREATE INDEX ${t}_by_text ON ${t} (text_sha256)`,
+    sql`CREATE INDEX ${t}_by_captured ON ${t} (captured_sha256)`,
+    sql`CREATE INDEX ${t}_by_target ON ${t} (case_id, target, kind)`,
+  ],
+  [
+    {
+      step: 2,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN captured_named TEXT`,
+        sql`ALTER TABLE ${t} ADD COLUMN captured_document TEXT`,
+        sql`CREATE INDEX ${t}_by_named ON ${t} (captured_named)`,
+        sql`CREATE INDEX ${t}_by_document ON ${t} (captured_document)`,
+      ],
+    },
+  ],
+);
 
 /** What an entry put on an edition: a withdrawal; a deletion; or an order, whose parts are named by their places among its
  *  own. */
@@ -129,7 +164,9 @@ export const ENDS = published("ends", ["order_case", "order_entry", "place"], (t
 ]);
 
 /** What each part of an order reaches in the record as it stood when the order was placed. Nothing published later can
- *  hold what an order withholds, since publishing it is refused, so the reach is found once. `reached` says which
+ *  hold what an order withholds, since publishing it is refused, by the document as by its bytes, so the reach is found
+ *  once. Only a court order's entry that goes without its copy may still state a document an order names, and it stays
+ *  shown, as `OrderedPart` says. `reached` says which
  *  columns speak: an `edition` whole; its `text`; a `field` of it, at a path; a `file` by digest, of an edition or of
  *  any, an edition being named where the part withholds nothing else of it; an `entry`; or `words`, by the digest `wordsDigest` gives them. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -138,6 +175,18 @@ export const REACH = published("reach", ["order_case", "order_entry", "seq"], (t
   sql`CREATE INDEX ${t}_by_edition ON ${t} (case_id, edition)`,
   sql`CREATE INDEX ${t}_by_sha256 ON ${t} (sha256, reached)`,
   sql`CREATE INDEX ${t}_by_naming ON ${t} (names_finding)`,
+]);
+
+/** Each file, by its digest, that an owner gave as the cause of a deletion for unlawful material, by the entry that
+ *  deleted. No text says it. */
+// canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+export const UNLAWFUL = published("unlawful", ["case_id", "entry", "cause"], (t) => [
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, cause TEXT NOT NULL)`,
+]);
+
+/** That an owner lets such a file, and the document it is of, in again. */
+export const LET_IN = published("let_in", ["case_id", "entry", "cause"], (t) => [
+  sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, cause TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 
 /** The links added after publication. */
@@ -262,6 +311,8 @@ export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = Object.fr
     HOLDS,
     ENDS,
     REACH,
+    UNLAWFUL,
+    LET_IN,
     LINKS,
     KEYS,
     MOVES,

@@ -128,6 +128,8 @@ export const Cases = casesObject({
       const { captured } = says.entry.body;
       assert.deepEqual(captured, {
         sha256: fileOf(ORDER),
+        sealed: false,
+        copy: null,
         origin: "served on the team",
         grade: "B",
         archived: null,
@@ -336,10 +338,16 @@ export const Cases = casesObject({
       ordering(of, document, { order: { effect: "unseal", order: entry, parts: null }, says: "It ended." }),
     );
     assert.equal(await w.refused("bo", C.prepareEntry, again), "accepted");
-    for (const on of [of, other.case]) await remove(w, deletion(on));
+    // Each is deleted for its own text, so that the paper beside it may be published again.
+    for (const on of [of, other.case])
+      await remove(w, deletion(on, { ground: { unlawful: [editionAt(w, on).sha256] } }));
     assert.equal(await w.refused("bo", C.prepareEntry, again), "file_being_destroyed");
     await w.settle();
     assert.equal(await w.refused("bo", C.prepareEntry, again), "accepted", "once it is gone it is carried anew");
+    const findings = [{ ...finding, claim: "Nobody recorded a vote" }] as const;
+    const third = await publish(w, { project: TIPS, title: "A third", findings });
+    await remove(w, deletion(third.case));
+    assert.equal(await w.refused("bo", C.prepareEntry, again), "material_unlawful", "the paper is the cause now");
   },
 
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others

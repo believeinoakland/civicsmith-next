@@ -79,6 +79,7 @@ import {
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
   appendDocketEntry,
+  type CapturedAsSent,
   type ClearedEdition,
   type ClearedEntry,
   carryFile,
@@ -88,10 +89,13 @@ import {
   type Delivered,
   DOCKET_FORMAT,
   type DocketEntry,
+  docketEntryAt,
   drawCaseId,
   type EditionRef,
   type EntryBody,
   type EntryCapture,
+  type EntryFacts,
+  editionsOf,
   filesOwed,
   nextDocketEntry,
   nextEdition,
@@ -674,15 +678,17 @@ export function revised(
 // ---- the docket ----
 
 export const today = (w: World): string => now(w).slice(0, 10);
-export const captured = (text: string, over: Partial<EntryCapture> = {}): EntryCapture & { readonly carried: true } =>
+export const captured = (text: string, over: Partial<EntryCapture> = {}): CapturedAsSent =>
   ({
     sha256: file(text),
+    sealed: false,
+    copy: null,
     origin: "a letter to the team",
     grade: null,
     archived: null,
     carried: true,
     ...over,
-  }) as EntryCapture & { readonly carried: true };
+  }) as CapturedAsSent;
 
 export const REPLY = "We put it to a vote in committee.";
 export const response = (text = REPLY, name = "The Port of Oakland"): EntryBody => ({
@@ -744,10 +750,28 @@ export async function signedEntry(w: World, entry: DocketEntry, by: Actor = ANA_
   return { text, signature: await sign(keyOf(w, by), NS_DOCKET, statement.bytes) };
 }
 
+/** The document that a file no case of a fixture has is of, by its digest. */
+export const documentOfFile = (digest: Sha256Hex): Id<string> => id(`INFO-2026-0099-${digest.slice(0, 12)}`);
+
+/** What the caller says of an entry where a case says nothing: a document of its own for the copy it states; and, for a
+ *  deletion for unlawful material, the edition's own text, which no other act brings, or the copy. */
+export function factsOf(w: World, { case: of, edition, body }: DocketEntry): EntryFacts {
+  const brings = "captured" in body && body.captured !== null ? documentOfFile(body.captured.sha256) : null;
+  if (!("ground" in body) || body.ground.is !== "unlawful_to_hold") return { brings, unlawful: [] };
+  if (body.kind === "deletion")
+    return {
+      brings,
+      unlawful: editionsOf(w.publication, of).flatMap((one) => (one.edition === edition ? [one.sha256] : [])),
+    };
+  const { says } = value(docketEntryAt(w.publication, of, body.entry));
+  const copied = "entry" in says && "captured" in says.entry.body ? says.entry.body.captured : null;
+  return { brings, unlawful: copied === null ? [] : [copied.copy?.copy ?? copied.sha256] };
+}
+
 /** Verifies an entry and answers what clearing it does. */
-export async function clearingEntry(w: World, entry: DocketEntry, by: Actor = ANA_M) {
+export async function clearingEntry(w: World, entry: DocketEntry, by: Actor = ANA_M, facts: Partial<EntryFacts> = {}) {
   const verified = await verifyDocketEntry(w.publication, w.ctx, await signedEntry(w, entry, by), by);
-  return clearEntry(w.publication, value(verified), "by_signer");
+  return clearEntry(w.publication, value(verified), "by_signer", { ...factsOf(w, entry), ...facts });
 }
 
 /** Takes an entry through every step, and returns its number. */
@@ -756,8 +780,9 @@ export async function place(
   of: Id<"CASE">,
   body: EntryBody,
   over: Partial<Omit<DocketEntry, "body">> = {},
+  facts: Partial<EntryFacts> = {},
 ): Promise<number> {
-  const cleared = value(await clearingEntry(w, entryOf(w, of, body, over)));
+  const cleared = value(await clearingEntry(w, entryOf(w, of, body, over), ANA_M, facts));
   await carry(w, cleared);
   const ready = value(await readyEntry(w.publication, w.ctx, cleared));
   return value(appendDocketEntry(w.publication, ready)).entry;

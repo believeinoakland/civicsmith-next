@@ -253,8 +253,6 @@ function provide(state: OperationsState): ProvisionCode | null {
   );
   op(D.actHistory, [], null, (ctx, args) => actHistory(state, ctx, args));
 
-  // ---- words that may not be held ----
-
   op(D.expungeStandingWords, [session, contributes], null, (ctx, args) => expungeStandingWords(state, ctx, args));
 
   // ---- the pause, and what is due ----

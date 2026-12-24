@@ -2849,6 +2849,10 @@ export const REFUSALS = {
   ],
   already_deleted: ["This was deleted already.", "There is nothing more to do."],
   already_withdrawn: ["Every edition named was withdrawn already.", "There is nothing more to do."],
+  cause_unknown: [
+    "Nothing that this would delete has a file you named as unlawful to hold.",
+    "Choose the files again, then prepare it again.",
+  ],
   copy_would_wait: [
     "The copy of this order is too large to be published at once, and an order can't wait.",
     "Enter the order without its copy, and say why the copy is not shown.",
@@ -2902,6 +2906,10 @@ export const REFUSALS = {
   material_under_order: [
     "This would show a document that a court order withholds.",
     "Leave the document out. It can be shown again only after a later order.",
+  ],
+  material_unlawful: [
+    "This would show a document that your team deleted because it may not be held.",
+    "Leave the document out. If deleting it was a mistake, an owner can let it in again and say why.",
   ],
   must_be_listed: [
     "A response or a statement from the subject of a case, and a court order, have to be listed in public.",

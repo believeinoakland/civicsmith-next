@@ -37,6 +37,7 @@ import {
   DAY,
   entryOf,
   everyRow,
+  factsOf,
   file,
   keyOf,
   newCase,
@@ -178,7 +179,10 @@ export const Cases = casesObject({
     const ready = value(await readyEntry(w.publication, w.ctx, cleared));
     w.now.owners.set(PROJECT, [BO_M]);
     refused(appendDocketEntry(w.publication, ready), "signer_not_owner");
-    assert.throws(() => clearEntry(w.publication, cleared as unknown as VerifiedEntry, "by_signer"), TypeError);
+    assert.throws(
+      () => clearEntry(w.publication, cleared as unknown as VerifiedEntry, "by_signer", factsOf(w, entry)),
+      TypeError,
+    );
   },
 
   "of two entries written at once, the second is written again": async (state, env) => {

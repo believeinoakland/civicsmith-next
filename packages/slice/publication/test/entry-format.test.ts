@@ -11,7 +11,16 @@ import {
   writeDocketEntry,
 } from "../contract.ts";
 
-const copy = { sha256: sha256("a copy"), origin: "a letter", grade: null, archived: null, carried: true } as const;
+const copy = {
+  sha256: sha256("a copy"),
+  sealed: false,
+  copy: null,
+  origin: "a letter",
+  grade: null,
+  archived: null,
+  carried: true,
+} as const;
+const cleaned = { as: "cleaned_copy", copy: sha256("a cleaned copy"), nothingToClean: false } as const;
 const subject = { who: "subject", name: "The Port of Oakland" } as const;
 const listed = { shelf: "listed" } as const;
 const BODIES: { readonly [K in EntryBody["kind"]]: readonly Extract<EntryBody, { kind: K }>[] } = {
@@ -42,6 +51,24 @@ const BODIES: { readonly [K in EntryBody["kind"]]: readonly Extract<EntryBody, {
   disclosure: [
     { kind: "disclosure", ...listed, says: "We learned more", captured: null },
     { kind: "disclosure", ...listed, says: "We learned more", captured: { ...copy, carried: false } },
+    { kind: "disclosure", ...listed, says: "We learned more", captured: { ...copy, sealed: true, carried: false } },
+    { kind: "disclosure", ...listed, says: "We learned more", captured: { ...copy, sealed: true, copy: cleaned } },
+    {
+      kind: "disclosure",
+      ...listed,
+      says: "We learned more",
+      captured: { ...copy, copy: { ...cleaned, copy: copy.sha256, nothingToClean: true } },
+    },
+    {
+      kind: "disclosure",
+      ...listed,
+      says: "We learned more",
+      captured: {
+        ...copy,
+        sealed: true,
+        copy: { as: "photo_copy", copy: cleaned.copy, pixels: sha256("pixels"), covered: true },
+      },
+    },
   ],
   outcome: [
     {
@@ -165,6 +192,14 @@ test("a text that is not an entry is refused at the first field that is not as i
   body({ captured: { ...copy, carried: false } }, "body.captured.carried");
   body({ captured: { ...copy, grade: "E" } }, "body.captured.grade");
   body({ captured: null }, "body.captured");
+  body({ captured: { ...copy, sealed: true, copy: cleaned } }, "body.captured.sealed");
+  const disclosed = (over: object, expected: string): void =>
+    body({ captured: { ...copy, ...over } }, `body.captured.${expected}`, BODIES.disclosure[0]);
+  disclosed({ sealed: true }, "sealed");
+  disclosed({ copy: cleaned }, "sealed");
+  disclosed({ copy: { ...cleaned, nothingToClean: true }, sealed: true }, "copy.copy");
+  disclosed({ copy: { ...cleaned, copy: copy.sha256 }, sealed: true }, "copy.copy");
+  disclosed({ copy: cleaned, sealed: true, carried: false }, "carried");
   body({ captured: { ...reaction.captured, archived: null } }, "body.captured.archived", reaction);
   body({ from: { who: "other", name: "Dee" } }, "body.from.who", { ...response, kind: "statement" } as EntryBody);
   body({ newer: 1 }, "body.newer", BODIES.new_edition[0]);
@@ -174,6 +209,8 @@ test("a text that is not an entry is refused at the first field that is not as i
   body({ reason: " " }, "body.reason", BODIES.deletion[0]);
   at(entry(BODIES.deletion[0] as EntryBody, { edition: { through: 2 } }), "edition");
   body({ outcome: "won" }, "body.outcome", BODIES.outcome[0]);
+  const uncarried = { ...copy, carried: false, archived: "https://archive.example/1" };
+  body({ captured: uncarried }, "body.captured.archived", order);
   body({ order: { effect: "seal", parts: [] } }, "body.order.parts", order);
   body({ order: { effect: "seal", parts: [{ part: "file", edition: 1 }] } }, "body.order.parts[0].path", order);
   body({ order: { effect: "unseal", parts: null } }, "body.order.order", order);

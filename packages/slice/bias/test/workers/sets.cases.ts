@@ -523,50 +523,6 @@ export const Cases = casesObject({
     );
   },
 
-  // canon:r8sy7g — The team's notes and what the documents say are searched by two arms, labeled apart
-  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
-  "a search is told of the words that stand, what a machine drafted among them, and of nothing beside them": async (
-    state,
-  ) => {
-    const w = await world(state);
-    const about = await entity(w, "City Clerk");
-    const text = biasSetText(w.bias);
-    const told = (set: string) => text.read(value(readBundle(w.record, w.ctx.ann, set as never)));
-    const drafted = { text: { draft: newDraftId(w.start.randomness), edited: false }, justification: null };
-    const source = {
-      name: "The Tribune's policy",
-      address: "https://tribune.example/p",
-      retrieved: null,
-      sha256: null,
-    };
-    const words = content(
-      [statement({ subject: about, drafted, text: "Read them twice.", justification: "They err." })],
-      {
-        title: "Our lens",
-        opening: "Who we are.",
-        doesNotEnforce: null,
-        source,
-      },
-    );
-    const { set } = await make(w, words);
-    const part = (name: string, said: string, machineWritten = false) => ({ part: name, text: said, machineWritten });
-    assert.deepEqual(told(set), {
-      title: "Our lens",
-      parts: [
-        part("title", "Our lens"),
-        part("opening", "Who we are."),
-        part("statement", "Read them twice.", true),
-        part("justification", "They err."),
-        part("source", "The Tribune's policy"),
-      ],
-      about: [about],
-      values: {},
-    });
-    assert.equal(text.type, value(readBundle(w.record, w.ctx.ann, set as never)).type);
-    await expungeWords(w, set);
-    assert.equal(told(set), null);
-  },
-
   // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
   "a text that began as a machine's draft says so until it is emptied or drafted anew": async (state) => {
     const w = await world(state);
@@ -622,6 +578,55 @@ export const Cases = casesObject({
     refusedWith(await move("adopted"), "set_refused");
     assert.equal(value(await move("retired")).written.standsAt, "retired");
   },
+
+  // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+  "a search is told the standing words of a set, whose each is and whom they are about, and none once they are gone":
+    async (state) => {
+      const w = await world(state);
+      const draft = newDraftId({ fill: (bytes: Uint8Array) => crypto.getRandomValues(bytes) });
+      const machine = { draft, edited: false };
+      const clerk = await entity(w, "City Clerk");
+      const words = content(
+        [
+          statement({ drafted: { text: machine, justification: null } }),
+          statement({ subject: clerk, text: "Ask who signed.", drafted: { text: null, justification: machine } }),
+          statement({ subject: clerk, text: "Ask when." }),
+        ],
+        {
+          opening: "Who we are.",
+          source: { name: "The Press Council", address: "https://press.example/", retrieved: null, sha256: null },
+          drafted: { title: null, opening: machine, doesNotEnforce: null },
+        },
+      );
+      const { set } = await make(w, words, "proposed");
+      await wrote(w, moveBiasSet, { set, revision: 1, to: "adopted", reason: "Agreed." }, w.ctx.ada);
+      const { type, read: told } = biasSetText(w.bias);
+      const view = () => value(readBundle(w.record, w.ctx.ann, set));
+      assert.equal(view().type, type);
+      // A revision offered and not yet adopted is told to no search.
+      const other = content([statement()], { title: "Other" });
+      await wrote(w, reviseBiasSet, { set, from: 1, content: other, standsAt: "proposed", reason: "Clearer." });
+      const justification = "Its figures were revised twice this year.";
+      assert.deepEqual(told(view()), {
+        title: "How we read the record",
+        parts: [
+          { part: "title", text: "How we read the record", machineWritten: false },
+          { part: "opening", text: "Who we are.", machineWritten: true },
+          { part: "statement", text: "Read this office's figures beside the audited ones.", machineWritten: true },
+          { part: "justification", text: justification, machineWritten: false },
+          { part: "statement", text: "Ask who signed.", machineWritten: false },
+          { part: "justification", text: justification, machineWritten: true },
+          { part: "statement", text: "Ask when.", machineWritten: false },
+          { part: "justification", text: justification, machineWritten: false },
+          { part: "not_enforced", text: "It checks no headline.", machineWritten: false },
+          { part: "source", text: "The Press Council", machineWritten: false },
+        ],
+        about: ["ENT-2026-0900", clerk],
+        values: {},
+      });
+      await expungeWords(w, set);
+      assert.equal(told(view()), null);
+    },
 
   // canon:67za9c — A project the viewer may not see answers as a project with no lens
   "a project's set is one not held to who does not see the project, in every read and in the record": async (state) => {
