@@ -1,7 +1,7 @@
 // What this device keeps for its member: how they like the interface, and when something was last done. Nothing of the
 // record, and nothing that says who somebody is but, while a member's own device is locked, whom it is locked for.
 
-import type { Browser } from "../contract.ts";
+import type { Browser, Liking } from "../contract.ts";
 
 /** Light or dark, or as the device is set. */
 export type Theme = "device" | "light" | "dark";
@@ -53,6 +53,7 @@ const BEGINNING: Kept = {
 };
 const PREFIX = "civicsmith:";
 const RETURN_TO = `${PREFIX}return`;
+const UNSENT = `${PREFIX}unsent`;
 /** What the other tabs are told by. */
 export const SAID = `${PREFIX}said`;
 
@@ -96,6 +97,24 @@ export class Device {
       else this.#tab?.setItem(RETURN_TO, address);
     } catch {
       // Full, or refused: the page remembers for itself.
+    }
+  }
+
+  /** What the member chose of how they like the interface and the program has not answered yet, kept for this tab: a page
+   *  opened again at once would otherwise be told the old choice. */
+  get unsent(): Partial<Liking> | null {
+    try {
+      return JSON.parse(this.#tab?.getItem(UNSENT) ?? "null") as Partial<Liking> | null;
+    } catch {
+      return null;
+    }
+  }
+  set unsent(some: Partial<Liking> | null) {
+    try {
+      if (some === null) this.#tab?.removeItem(UNSENT);
+      else this.#tab?.setItem(UNSENT, JSON.stringify(some));
+    } catch {
+      // Full, or refused: a page opened again then has what the program answers.
     }
   }
 

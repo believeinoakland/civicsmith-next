@@ -36,6 +36,7 @@ import {
   strip as stripImpl,
 } from "./src/kit/glance.ts";
 import {
+  checked as checkedImpl,
   facts as factsImpl,
   fold as foldImpl,
   heading as headingImpl,
@@ -46,7 +47,10 @@ import {
   part as partImpl,
   row as rowImpl,
   section as sectionImpl,
+  strong as strongImpl,
+  teamHead as teamHeadImpl,
   thing as thingImpl,
+  walked as walkedImpl,
   withIcon as withIconImpl,
 } from "./src/kit/layout.ts";
 import {
@@ -135,9 +139,10 @@ export const forWidth: (wide: View, phone: View) => View = forWidthImpl;
 
 /** An arrangement of the design: `acts`, buttons beside each other; `areas`, a dashboard's blocks; `beside`, a wide part
  *  and a narrow one next to it, given as two `stack`s or a `stack` and a `panel`; `cards` and one `card`; `columns`, two
- *  side by side; `doors`, ways to start; `note`, a quiet line; `panel`, a sheet of its own for what somebody fills in;
- *  `passage`, words quoted from a document; `sheet`, a surface rows lie on; `stack`, parts one under another; `step`, one
- *  step of something walked through; `tiles`; and `welcome`. */
+ *  side by side; `doors`, ways to start; `note`, a quiet line; `panel`, a sheet of its own for what somebody fills in
+ *  beside something else; `parts`, the numbered parts of a long task; `passage`, words quoted from a document; `sheet`, a
+ *  surface rows lie on; `small`, a line of small print; `stack`, parts one under another; `tiles`; `top`, a link at the
+ *  right above a page's head; and `welcome`. */
 export type LayoutName =
   | "acts"
   | "areas"
@@ -148,11 +153,13 @@ export type LayoutName =
   | "doors"
   | "note"
   | "panel"
+  | "parts"
   | "passage"
   | "sheet"
+  | "small"
   | "stack"
-  | "step"
   | "tiles"
+  | "top"
   | "welcome";
 /** Arranges what is given. An arrangement the design lacks is added here, never drawn by a screen. */
 // canon:zhzqjs — One look for every screen and the published case
@@ -165,20 +172,50 @@ export const list: (items: readonly ViewPart[], options?: { readonly numbered?: 
 /** Names with their values, a line for each. */
 export const facts: (rows: readonly (readonly [Phrase, ViewPart])[]) => View = factsImpl;
 
+/** Says something in bold, as the first words of a row do that say what it is. */
+export const strong: (...given: readonly ViewPart[]) => View = strongImpl;
+/** Says beside a field what came of checking what is typed in it: that it can be used, or that it can't. */
+export const checked: (good: boolean, ...given: readonly ViewPart[]) => View = checkedImpl;
+
 /** The one heading of a screen. Takes what the screen is for, and its name; or the particular thing it is about, with
- *  what its card says, and then the heading explains the thing first. */
+ *  what its card says, and then the heading explains the thing first. `says` is the one line under it that every screen
+ *  of the design begins with: what the reader finds here, or how the thing stands. */
 // canon:7nyfjr — A heading that names a thing explains that thing first; one element carries one explanation
 export const heading: (
   purpose: Phrase,
   named: Phrase | { readonly thing: View; readonly card: readonly ViewPart[] },
+  says?: ViewPart,
 ) => View = headingImpl;
+
+/** The head of the team's own page, which is its heading: the team's logo, or the first letters of its name where it has
+ *  none, beside its name; and under that what it says of itself. A screen that draws it has `head: "own"`. */
+// canon:cagrsg — Your team's page
+// canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
+export const teamHead: (
+  purpose: Phrase,
+  team: { readonly name: string; readonly logo: string | null },
+  says?: ViewPart,
+) => View = teamHeadImpl;
+
+/** One step of something walked through, on a screen that is that step: where it stands, in small print; its title, which
+ *  is the screen's heading; what it says; and the ways on. */
+export type StepWalked = {
+  readonly purpose: Phrase;
+  readonly where: ViewPart;
+  readonly title: Phrase;
+  readonly says: ViewPart;
+  readonly ways: ViewPart;
+};
+/** Draws it. */
+export const walked: (given: StepWalked) => View = walkedImpl;
 
 /** A section under a heading. `means` explains a heading that names a method or an idea. */
 // canon:95p2xs — What explains itself on a working screen, and what does not
 export const section: (title: Phrase, body: ViewPart, options?: { readonly means?: Phrase }) => View = sectionImpl;
 
 /** A row's parts, in the three columns every list has: its mark, its words, and its date or act; and what stands beneath
- *  them. `key` tells it from its neighbors, so that an open row stays open when the list changes. */
+ *  them: the facts of it, one beside another (`beneath`), and then a sentence it says (`says`). `key` tells it from its
+ *  neighbors, so that an open row stays open when the list changes. */
 // canon:q9hq7y — On a desktop or laptop, the work sits in the middle and the dock on the right
 export type RowParts = {
   readonly key?: string;
@@ -186,12 +223,14 @@ export type RowParts = {
   readonly words: ViewPart;
   readonly end?: ViewPart;
   readonly beneath?: ViewPart;
+  readonly says?: ViewPart;
 };
 /** A row of a list. */
 export const row: (given: RowParts) => View = rowImpl;
 
-/** Whether a part of a long task has to be done first, is done, or may be left. */
-export type PartState = "needed" | "done" | "optional";
+/** Whether a part of a long task has to be done first, is done, or may be left; or comes `later`, once another is done:
+ *  it is then only named, and doesn't open. */
+export type PartState = "needed" | "done" | "optional" | "later";
 /** A numbered part of a long task, which opens and closes: its number, its title, what it is for in one line, its state
  *  and what it holds. */
 // canon:ex0thw — Long tasks are drawn in numbered parts that open and close
@@ -204,8 +243,9 @@ export const part: (
   options?: { readonly open?: boolean },
 ) => View = partImpl;
 
-/** What folds to one line. `name` tells it from the screen's others. With `firstVisit`, it stands open the first time
- *  this device draws it, unless the member has explanations on a longer pause, and closed after that until opened. */
+/** What folds to one line. `name` tells it from the screen's others. With `firstVisit` it is an explanation that frames
+ *  the screen, on a surface of its own: it stands open the first time this device draws it, unless the member has
+ *  explanations on a longer pause, and closed after that until opened. */
 // canon:0ggwx5 — An explanation that frames a screen folds to one line
 export const fold: (name: string, title: Phrase, body: ViewPart, options?: { readonly firstVisit?: boolean }) => View =
   foldImpl;
@@ -521,8 +561,9 @@ export type FieldKind =
   | { readonly one: readonly Choice[] }
   | { readonly any: readonly Choice[] };
 
-/** A field: its name on this screen, by which an act takes what is in it; its label, and the help printed under it; what
- *  it takes, and the most characters it may hold; whether what is typed is words people will read as the member's.
+/** A field: its name on this screen, by which an act takes what is in it; its label, and the help printed under it, of one
+ *  sentence or several; what it takes, and the most characters it may hold; whether what is typed is words people will
+ *  read as the member's.
  *
  *  `starts` is what stands in it to begin with, there to be seen and changed; nothing to choose from is ever chosen
  *  beforehand. `draft` says whose words `starts` are, where they are the assistant's or a template's: the field is then
@@ -534,6 +575,10 @@ export type FieldKind =
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 // canon:g0dss1 — In descriptive own-words fields a labeled draft may be offered, and is the member's only when kept or edited
 //
+// `choices` is how several to choose from are drawn: each on a surface of its own (`cards`, where nothing is said), which
+// suits a choice that needs its consequence told; one under another with nothing around them (`plain`), where the words of
+// each say all; or in a list that opens (`menu`), for one of many. A `menu` shows no `means`.
+//
 // `suggests` is what a line may be filled with, each with its words, offered as the member types and bound to none of them,
 // such as the time zones.
 //
@@ -542,8 +587,9 @@ export type FieldKind =
 export type FieldOptions = {
   readonly name: string;
   readonly label: Phrase;
-  readonly help?: Phrase;
+  readonly help?: Phrase | readonly Phrase[];
   readonly takes: FieldKind;
+  readonly choices?: "cards" | "plain" | "menu";
   readonly most?: number;
   readonly ownWords?: boolean;
   readonly starts?: string;
@@ -772,9 +818,9 @@ export type DeviceKnown = { readonly own: boolean; readonly left: "signed_out" |
  *  its memory, which lasts while the member is on it. `remember` changes some of that memory and draws again. `offers`
  *  says whether the caller is offered an op, for words that turn on it. `go` opens an address; `print` prints. `liking`
  *  is what the member chose, and `choose` changes some of it, for the screen where they do: at once here, and for one who
- *  is signed in on every device they use, by `setOwnSettings`. A change the program didn't keep lasts until the page is
- *  opened again. `device` is
- *  for the screen where they sign in.
+ *  is signed in on every device they use, by `setOwnSettings`. A change the program refused lasts until the page is
+ *  opened again, and one it hasn't answered is sent again then. `device` is for the screen where they sign in. `team` is what the team is called on a page outside the
+ *  working frame: its name, or its short name where it has none; `null` while neither is known.
  *
  *  A panel of the dock stands beside a screen: `beside` is that screen's id, and `address` what it is about. Of a screen
  *  itself, `beside` is `null`. */
@@ -791,6 +837,7 @@ export type ScreenView<R, M> = {
   readonly liking: Liking;
   readonly choose: (some: Partial<Liking>) => void;
   readonly device: DeviceKnown;
+  readonly team: string | null;
 };
 
 /** A screen the frame itself leads to, where there is one: the member's own `account`, from their menu; the `team`'s, from
@@ -818,6 +865,9 @@ export type ScreenDesk<M> = {
  *  - `id`, its name in addresses and word keys. `at`, its address's parts, `:subject` and `:within` standing for what it
  *    is about: `["app", "question", ":subject", ":within"]`. The last may be left out of an address.
  *  - `frame`; `title`, its name, for the path and the browser's tab.
+ *  - `head`, who heads a screen outside the working frame, under its path: the team, by its name (`team`), as on every
+ *    public page unless it says otherwise; Civicsmith, with its mark and the team's name beside it (`civicsmith`), as on
+ *    every setup page unless it says otherwise; or the screen itself (`own`), by `teamHead`.
  *  - `place`, whose entry of the rail it belongs to; `opensPlace`, whether that entry leads to it; `landmark`, which of
  *    the screens the frame leads to it is.
  *  - `opens`, the kinds of thing it opens, so that a name of one (`thing`) leads to it.
@@ -834,6 +884,7 @@ export type Screen<R, M> = {
   readonly at: readonly string[];
   readonly frame: FrameName;
   readonly title: Phrase;
+  readonly head?: "team" | "civicsmith" | "own";
   readonly place?: Place;
   readonly opensPlace?: true;
   readonly landmark?: Landmark;
@@ -881,8 +932,9 @@ export type Guide = { readonly screen: AnyScreen; readonly begin: (desk: GuideDe
 
 /** What the frame says of the team: its name, `null` where it has none; the short name it is known by where an address is
  *  shown, `null` where that can't be told; and the address of its logo, `null` without one. The name stands in words
- *  beside a logo, never in its place. The short name is not drawn: it stands for the name in what the head of the page
- *  states to Civicsmith's browser tool (`TEAM_MARK` of `tool/browser-capture`), so that a team with no name is found. */
+ *  beside a logo, never in its place. For a team with no name the short name stands in its place where people outside
+ *  read, at the head of the public and setup pages, and in what the head of the page states to Civicsmith's browser tool
+ *  (`TEAM_MARK` of `tool/browser-capture`); the working frame says there that the team has no name yet. */
 // canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
 // canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
 export type TeamShown = {

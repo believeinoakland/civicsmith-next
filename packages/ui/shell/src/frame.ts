@@ -5,6 +5,7 @@ import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { IconName } from "@civicsmith/ui-assets";
 import type { Band, FrameName, Landmark, PathStep, Place, TeamShown } from "../contract.ts";
 import { DOCK, type Pace, RAIL, type Theme } from "./device.ts";
+import { teamHead } from "./kit/layout.ts";
 import {
   type Content,
   contentOf,
@@ -32,6 +33,10 @@ export type FrameState = {
   /** Whether this screen is the one its place leads to. */
   readonly leads: boolean;
   readonly landmark: Landmark | null;
+  /** Who heads a screen outside the working frame, where it says so. */
+  readonly head: "team" | "civicsmith" | "own" | null;
+  /** Whether this screen is the team's own page, where every public path begins. */
+  readonly atFront: boolean;
   readonly path: readonly PathStep[];
   readonly title: Content | null;
   readonly band: Band | null;
@@ -93,6 +98,10 @@ const button = (
 
 const nameOf = (team: TeamShown | null): Content | null =>
   team === null ? null : team.name === null ? sayIt("screen.shell.team-unnamed") : text(team.name);
+
+/** What the team is called where people outside read: by its name, or by its short name while it has no other. */
+// canon:ezdzd5 — Everything public is the team's; its name heads every public page
+export const calledOutside = (team: TeamShown | null): string | null => team?.name ?? team?.shortName ?? null;
 
 /** The edge by which something is made wider or narrower: dragged, or moved by the arrow keys. */
 // canon:brkp55 — The rail's width is each member's own
@@ -356,11 +365,16 @@ function crumbs(at: FrameState): Content {
   const steps: Content[] = [];
   const back = (words: Content, to: string): Content =>
     element("a", { href: to }, [words], { tip: mark(sayIt("screen.shell.back-to"), words) });
+  // Outside the working frame, the path begins at the team's own page.
+  const outside = calledOutside(at.team);
+  const name = outside === null ? null : text(outside);
+  if (at.frame !== "working" && name !== null && !at.atFront) steps.push(back(name, "/"));
   const leads = at.path.map(({ words, to }) => back(contentOf(words), to));
   // The screen its place leads to is that place: a step back to it would lead to where the member is.
   if (place !== null && root !== null && !at.leads) steps.push(back(sayIt(PLACES[place][1]), root));
   steps.push(...leads);
-  if (at.title !== null) steps.push(element("b", { "aria-current": "page" }, [at.title]));
+  const here = at.atFront && name !== null ? name : at.title;
+  if (here !== null) steps.push(element("b", { "aria-current": "page" }, [here]));
   return element(
     "nav",
     { class: "mk-crumbs", "aria-label": { words: [sayIt("screen.shell.path")] } },
@@ -491,33 +505,69 @@ const paceAsked = (at: FrameState): Content =>
     { key: "pace-asked" },
   );
 
+/** Who heads a page outside the working frame: the team, by its name; or Civicsmith, with its mark, where a team is being
+ *  set up, and the team's name beside it once it has one. */
 // canon:ezdzd5 — Everything public is the team's; its name heads every public page
-// canon:qpkqkt — Published pages and the pages for people without an account use their own frames
-function outside(at: FrameState): Content {
-  const setup = at.frame === "setup";
-  // canon:hq14td — A reader without credentials reads "this team's Civicsmith"; "your team's Civicsmith" addresses a member
-  const name = at.team?.name === null ? sayIt("screen.shell.civicsmith") : nameOf(at.team);
-  const head = setup
-    ? element("header", { class: "mk-setuphead" }, [
+// canon:hq14td — A reader without credentials reads "this team's Civicsmith"; "your team's Civicsmith" addresses a member
+function headOf(at: Pick<FrameState, "frame" | "head" | "team">): readonly Content[] {
+  const head = at.head ?? (at.frame === "setup" ? "civicsmith" : "team");
+  if (head === "own") return [];
+  const named = calledOutside(at.team);
+  if (head === "civicsmith")
+    return [
+      element("header", { class: "mk-setuphead" }, [
         icon("mark"),
         element("span", { class: "mk-wordmark" }, [sayIt("screen.shell.civicsmith")]),
-      ])
-    : element("header", { class: "cs-pubhead" }, [
-        ...logoOf(at.team),
-        element("span", { class: "grp" }, name === null ? [] : [name]),
-      ]);
-  const main = (kind: string): Content =>
-    element("main", { class: kind, "data-screen": at.screen, tabindex: "-1" }, [...(setup ? [head] : []), at.body], {
-      key: "main",
-    });
-  if (setup)
-    return element("div", { class: "cs-frame mk-plain", "data-frame": "setup" }, [main("mk-plainmain")], {
-      key: "setup",
-    });
+        ...(named === null ? [] : [element("span", { class: "grp" }, [text(named)])]),
+      ]),
+    ];
+  if (at.team === null) return [];
+  return [
+    element("header", { class: "mk-setuphead" }, [
+      ...logoOf(at.team),
+      element("span", { class: "grp mk-grp" }, [named === null ? sayIt("screen.shell.civicsmith") : text(named)]),
+    ]),
+  ];
+}
+
+// canon:qpkqkt — Published pages and the pages for people without an account use their own frames
+function outside(at: FrameState): Content {
+  if (at.frame === "published") {
+    const name = calledOutside(at.team);
+    return element(
+      "div",
+      { class: "cs-frame", "data-frame": "published" },
+      [
+        element("header", { class: "cs-pubhead" }, [
+          ...logoOf(at.team),
+          element(
+            "span",
+            { class: "grp" },
+            at.team === null ? [] : [name === null ? sayIt("screen.shell.civicsmith") : text(name)],
+          ),
+        ]),
+        element("main", { class: "mk-pubmain", "data-screen": at.screen, tabindex: "-1" }, [at.body], { key: "main" }),
+        element("footer", { class: "cs-pubfoot" }, [credit(at)]),
+      ],
+      { key: at.frame },
+    );
+  }
   return element(
     "div",
-    { class: "cs-frame", "data-frame": "published" },
-    [head, main("mk-pubmain"), element("footer", { class: "cs-pubfoot" }, [credit(at)])],
+    { class: "cs-frame mk-plain", "data-frame": at.frame },
+    [
+      element(
+        "main",
+        { class: "mk-plainmain", "data-screen": at.screen, tabindex: "-1" },
+        [
+          crumbs(at),
+          ...headOf(at),
+          at.body,
+          ...(at.frame === "public" ? [element("footer", { class: "mk-small" }, [credit(at)])] : []),
+        ],
+        { key: "main" },
+      ),
+    ],
     { key: at.frame },
   );
 }
@@ -526,10 +576,11 @@ function outside(at: FrameState): Content {
 export const framed = (at: FrameState, width: number): Content =>
   several(...(at.test ? [testBand()] : []), at.frame === "working" ? working(at, width) : outside(at));
 
-/** What takes the screen's place while its member is away. */
+/** What takes the screen's place while its member is away: a page of its own, with nothing of the work behind it. */
 // canon:cagrsg — Your team's page
 export function lockedOver(given: {
   readonly handle: string;
+  readonly team: TeamShown | null;
   /** Whether the page as it was is kept, to be brought back; and what is known of the session it stood on. */
   readonly kept: boolean;
   readonly session: "ended" | "standing" | "asked";
@@ -539,62 +590,78 @@ export function lockedOver(given: {
   readonly unlock: () => void;
   readonly leave: () => void;
 }): Content {
+  const says: Phrase = !given.kept
+    ? "screen.shell.locked-again"
+    : given.session === "ended"
+      ? "screen.shell.locked-says"
+      : "screen.shell.locked-away";
+  const team = calledOutside(given.team);
   return element(
     "div",
-    { class: "mk-scrim" },
+    { class: "cs-frame mk-plain", "data-frame": "public" },
     [
-      element(
-        "form",
-        { class: "cs-dialog", role: "dialog", "aria-modal": "true", "aria-labelledby": "locked-title" },
-        [
-          element("h1", { id: "locked-title", class: "mk-h2" }, [sayIt("screen.shell.locked")]),
-          element("p", {}, [
-            sayIt({
-              key: !given.kept
-                ? "screen.shell.locked-again"
-                : given.session === "ended"
-                  ? "screen.shell.locked-says"
-                  : "screen.shell.locked-away",
-              values: { member: given.handle },
-            }),
-          ]),
-          ...(given.session === "standing"
-            ? [element("p", { role: "status" }, [sayIt("screen.shell.locked-standing")])]
-            : []),
-          element("div", { class: "cs-field" }, [
-            element("label", { for: "locked-password" }, [sayIt("screen.shell.password")]),
-            element(
-              "input",
-              {
-                id: "locked-password",
-                class: "cs-input",
-                type: "password",
-                autocomplete: "current-password",
-                "data-first": true,
+      element("main", { class: "mk-plainmain", "data-locked": true, tabindex: "-1" }, [
+        ...(team === null
+          ? []
+          : [
+              element("nav", { class: "mk-crumbs", "aria-label": { words: [sayIt("screen.shell.path")] } }, [
+                element("b", {}, [text(team)]),
+              ]),
+              contentOf(teamHead("screen.shell.locked-after", { name: team, logo: given.team?.logo ?? null })),
+            ]),
+        element(
+          "form",
+          { class: "cs-section mk-sec", "aria-labelledby": "locked-title" },
+          [
+            element("h2", { id: "locked-title" }, [
+              sayIt({ key: "screen.shell.locked", values: { member: given.handle } }),
+            ]),
+            element("div", { class: "cs-row" }, [
+              icon("hold"),
+              element("span", {}, [
+                element("b", {}, [sayIt("screen.shell.locked-after")]),
+                text(" "),
+                sayIt(says),
+                ...(given.session === "standing"
+                  ? [text(" "), element("span", { role: "status" }, [sayIt("screen.shell.locked-standing")])]
+                  : []),
+              ]),
+            ]),
+            element("div", { class: "cs-field" }, [
+              element("label", { for: "locked-password" }, [sayIt("screen.shell.password")]),
+              element(
+                "input",
+                {
+                  id: "locked-password",
+                  class: "cs-input",
+                  type: "password",
+                  autocomplete: "current-password",
+                  "data-first": true,
+                },
+                [],
+                { key: "password", on: { input: given.typed } },
+              ),
+            ]),
+            ...(given.refused === null ? [] : [given.refused]),
+            element("div", { class: "mk-acts" }, [
+              element(
+                "button",
+                { type: "submit", class: "cs-btn", "data-tone": "primary", "aria-busy": given.busy ? "true" : null },
+                [sayIt("screen.shell.unlock")],
+              ),
+              button({}, [sayIt({ key: "screen.shell.not-me", values: { member: given.handle } })], given.leave),
+            ]),
+          ],
+          {
+            on: {
+              submit: (event) => {
+                event.preventDefault();
+                given.unlock();
               },
-              [],
-              { key: "password", on: { input: given.typed } },
-            ),
-          ]),
-          ...(given.refused === null ? [] : [given.refused]),
-          element("div", { class: "mk-acts" }, [
-            element(
-              "button",
-              { type: "submit", class: "cs-btn", "data-tone": "primary", "aria-busy": given.busy ? "true" : null },
-              [sayIt("screen.shell.unlock")],
-            ),
-            button({}, [sayIt("screen.shell.not-me")], given.leave),
-          ]),
-        ],
-        {
-          on: {
-            submit: (event) => {
-              event.preventDefault();
-              given.unlock();
             },
           },
-        },
-      ),
+        ),
+      ]),
     ],
     { key: "locked" },
   );

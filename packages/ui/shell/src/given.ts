@@ -9,6 +9,7 @@ import {
   contentOf,
   element,
   guidance,
+  helpOf,
   icon,
   made,
   mark,
@@ -34,6 +35,10 @@ type Gap = { readonly column: number; readonly heading: Phrase; readonly why: re
 const PHOTO = "image/*";
 /** How long after the last key somebody is taken to have paused, in milliseconds. */
 const PAUSED = 500;
+
+/** Several sentences, one after another. */
+const sentences = (all: readonly Phrase[]): readonly Content[] =>
+  all.flatMap((one, index) => (index === 0 ? [sayIt(one)] : [{ is: "text", text: " " } as const, sayIt(one)]));
 
 export class GivenHere {
   readonly #redraw: () => void;
@@ -116,12 +121,13 @@ export class GivenHere {
   // ---- fields ----
 
   field(options: FieldOptions): Content {
-    const { name, label, help, takes, most, starts, draft } = options;
+    const { name, label, takes, most, starts, draft } = options;
+    const help = helpOf(options.help);
     const id = `field-${name}`;
-    const helped = help === undefined ? null : `${id}-help`;
+    const helped = help.length === 0 ? null : `${id}-help`;
     const words = [
       element("label", { for: id }, [sayIt(label)]),
-      ...(helped === null || help === undefined ? [] : [element("span", { class: "help", id: helped }, [sayIt(help)])]),
+      ...(helped === null ? [] : [element("span", { class: "help", id: helped }, sentences(help))]),
     ];
     if (typeof takes === "object" && !("file" in takes))
       return "one" in takes
@@ -173,6 +179,7 @@ export class GivenHere {
                 const chosen = (field as HTMLInputElement).files?.[0];
                 if (chosen === undefined) this.#files.delete(name);
                 else this.#files.set(name, chosen);
+                this.#redraw();
                 this.#changed();
               },
             },
@@ -188,12 +195,12 @@ export class GivenHere {
           [],
           { key: "input", on: { input: typed } },
         );
+    const [labeled, ...helps] = words;
     return element(
       "div",
       { class: "cs-field" },
       [
-        ...words,
-        input,
+        ...(file ? [this.#dropped(name, label, input), ...helps] : [labeled as Content, ...helps, input]),
         ...(options.suggests === undefined
           ? []
           : [
@@ -230,19 +237,81 @@ export class GivenHere {
     );
   }
 
+  /** A file's field: the place it is dropped on or chosen from, which says what it takes, and then which it has. */
+  #dropped(name: string, label: Phrase, input: Content): Content {
+    const held = this.#files.get(name);
+    return element("div", { class: "mk-drop", "data-held": held !== undefined }, [
+      icon(held === undefined ? "add" : "document"),
+      element("label", { for: `field-${name}` }, [
+        sayIt(label),
+        ...(held === undefined
+          ? []
+          : [{ is: "text", text: ": " } as const, element("b", {}, [{ is: "text", text: held.name }])]),
+      ]),
+      input,
+    ]);
+  }
+
+  /** One of many, in a list that opens. Where nothing is chosen yet, it says so. */
+  #menu({ name, label, help, atOnce }: FieldOptions, choices: readonly Choice[]): Content {
+    const id = `field-${name}`;
+    const helps = helpOf(help);
+    const stands = atOnce?.stands ?? this.#chosen.get(name) ?? "";
+    const none = !choices.some(({ value }) => value === stands);
+    return element(
+      "div",
+      { class: "cs-field" },
+      [
+        element("label", { for: id }, [sayIt(label)]),
+        ...(helps.length === 0 ? [] : [element("span", { class: "help", id: `${id}-help` }, sentences(helps))]),
+        element(
+          "select",
+          {
+            id,
+            class: "cs-input",
+            "aria-describedby": helps.length === 0 ? null : `${id}-help`,
+            "data-home": true,
+            value: none ? "" : stands,
+          },
+          [
+            ...(none ? [element("option", { value: "" }, [sayIt("screen.shell.choose")], { key: "" })] : []),
+            ...choices.map(({ value, words }) => element("option", { value }, [contentOf(words)], { key: value })),
+          ],
+          {
+            key: "input",
+            on: {
+              change: (_, field) => {
+                const { value } = field as HTMLSelectElement;
+                if (atOnce !== undefined) return atOnce.choose(value);
+                if (value === "") this.#chosen.delete(name);
+                else this.#chosen.set(name, value);
+                this.#redraw();
+                this.#changed();
+              },
+            },
+          },
+        ),
+      ],
+      { key: id },
+    );
+  }
+
   #choices(options: FieldOptions, choices: readonly Choice[], type: "radio" | "checkbox"): Content {
-    const { name, label, help, atOnce } = options;
+    const { name, label, atOnce } = options;
+    if (options.choices === "menu" && type === "radio") return this.#menu(options, choices);
+    const plain = options.choices === "plain";
+    const help = helpOf(options.help);
     const ticked = this.#ticked.get(name) ?? new Set<string>();
     this.#ticked.set(name, ticked);
     const isOn = (value: string): boolean =>
       type === "checkbox" ? ticked.has(value) : (atOnce?.stands ?? this.#chosen.get(name)) === value;
-    const helped = help === undefined ? null : `field-${name}-help`;
+    const helped = help.length === 0 ? null : `field-${name}-help`;
     return element(
       "fieldset",
-      { class: "cs-choice", "aria-describedby": helped },
+      { class: plain ? "mk-checks" : "cs-choice", "aria-describedby": helped },
       [
         element("legend", {}, [sayIt(label)]),
-        ...(help === undefined ? [] : [element("span", { class: "help", id: helped }, [sayIt(help)])]),
+        ...(helped === null ? [] : [element("span", { class: "help", id: helped }, sentences(help))]),
         ...choices.map(({ value, words, means }) =>
           element(
             "label",
@@ -262,8 +331,17 @@ export class GivenHere {
                   },
                 },
               }),
-              element("span", { class: "t" }, [contentOf(words)]),
-              ...(means === undefined ? [] : [element("span", { class: "help" }, [sayIt(means)])]),
+              ...(plain
+                ? [
+                    element("span", {}, [
+                      contentOf(words),
+                      ...(means === undefined ? [] : [element("span", { class: "help" }, [sayIt(means)])]),
+                    ]),
+                  ]
+                : [
+                    element("span", { class: "t" }, [contentOf(words)]),
+                    ...(means === undefined ? [] : [element("span", { class: "help" }, [sayIt(means)])]),
+                  ]),
             ],
             { key: value },
           ),

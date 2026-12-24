@@ -1,17 +1,22 @@
 // What several of these screens share: their addresses, the panel of a public page, and the fields of a sign-in.
 
+import type { TeamPage } from "@civicsmith/slice-public-read";
 import {
+  called,
   field,
   HANDED,
   layout,
   link,
   type Missing,
   type Phrase,
-  paragraph,
+  type Reading,
+  row,
   type SignsIn,
   said,
   screenAddress,
+  strong,
   type View,
+  withIcon,
 } from "@civicsmith/ui-shell";
 
 /** The address parts of each screen. */
@@ -31,8 +36,21 @@ export const AT = {
  *  `publicPath`. */
 export const CASES = "/public/cases";
 export const caseAddress = (id: string): string => `${CASES}/${encodeURIComponent(id)}`;
+/** A finding's own page, with its words in each case that has it. */
+export const findingAddress = (question: string): string => `/public/findings/${encodeURIComponent(question)}`;
+/** The team's logo, as a file. */
+const LOGO_FILE = "/public/logo";
 /** The team's public signing keys, as a file the checker reads. */
 export const KEYS_FILE = "/public/keys";
+
+/** The team's name as people read it: the one it shows, or its short name; `null` where neither can be told. */
+// canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
+export const nameOf = ({ identity: { team } }: Pick<TeamPage, "identity">): string | null =>
+  typeof team === "string" ? null : (team.displayName ?? team.slug);
+
+/** Where the team's logo is, or `null` where it has none or that isn't known. */
+export const logoOf = (team: Reading<TeamPage>): string | null =>
+  team.is === "read" && team.value.identity.logo !== null ? LOGO_FILE : null;
 
 export const toFront: View = link(screenAddress(AT.front), said("screen.front.to"));
 
@@ -44,15 +62,23 @@ export const handleTyped = (text: string): string => text.trim().toLowerCase();
 const PASSWORD_LEAST = 12;
 
 /** A new password, asked twice, since nobody sees what they type. */
-export const newPasswordFields = (): readonly View[] => [
+export const newPasswordFields = (
+  label: "screen.entry.password" | "screen.entry.new-password" = "screen.entry.new-password",
+): readonly View[] => [
   field({
     name: "password",
-    label: "screen.entry.new-password",
+    label,
     help: "screen.entry.password-help",
     takes: "password",
     autocomplete: "new-password",
   }),
-  field({ name: "again", label: "screen.entry.again", takes: "password", autocomplete: "new-password" }),
+  field({
+    name: "again",
+    label: "screen.entry.again",
+    help: "screen.entry.again-help",
+    takes: "password",
+    autocomplete: "new-password",
+  }),
 ];
 /** The password given in those fields, or what is missing. */
 export function newPassword(typed: (field: string) => string): string | Missing {
@@ -71,10 +97,11 @@ export const computerField = (stands: Computer | null, choose: (computer: Comput
     label: "screen.entry.device",
     takes: {
       one: [
-        { value: "own", words: said("screen.entry.device-own"), means: "screen.entry.device-own-means" },
-        { value: "shared", words: said("screen.entry.device-shared"), means: "screen.entry.device-shared-means" },
+        { value: "own", words: said("screen.entry.device-own") },
+        { value: "shared", words: said("screen.entry.device-shared") },
       ],
     },
+    choices: "plain",
     atOnce: { stands: stands ?? "", choose: (value) => choose(value === "own" ? "own" : "shared") },
   });
 /** What the shell is told of the device a session begins on, by what the sign-in itself said. */
@@ -83,12 +110,18 @@ export const signsOn = ({ computer }: { readonly computer?: unknown }): SignsIn 
 
 /** What stands in place of an act that somebody signed in can't take, since it is for those without an account. */
 export const alreadyIn = ({ member }: { readonly member: string }, why: Phrase): View =>
-  layout("panel", paragraph(said({ key: "screen.shell.signed-in-as", values: { member } })), paragraph(said(why)));
+  done(said({ key: "screen.shell.signed-in-as", values: { member } }), said(why));
+
+/** That something is done: the first words in bold, then what follows from it. */
+export const done = (is: View, ...then: readonly View[]): View =>
+  layout(
+    "sheet",
+    row({ mark: withIcon("accepted"), words: [strong(is), ...then.flatMap((one) => [called(" "), one])] }),
+  );
 
 /** What a new password loses where the old one was forgotten, said before it is set. */
 // canon:91cyry — Choose a new password
 // canon:4bdaaa — Forgot your password
 export const forgottenLoses: View = layout("note", said("screen.entry.forgotten-loses"));
 
-export const toSignIn = (as: "button" | "primary" = "primary"): View =>
-  layout("acts", link(screenAddress(AT.front), said("screen.entry.to-sign-in"), { as }));
+export const toSignIn: View = layout("acts", link(screenAddress(AT.front), said("screen.entry.to-sign-in")));

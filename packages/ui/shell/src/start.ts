@@ -20,7 +20,7 @@ import type {
 import { mapOf, type Opened, screenAddress, secretIn } from "./address.ts";
 import { Device, DOCK, SAID } from "./device.ts";
 import { type Drawing, draw, textOf, wordsAlone } from "./drawn.ts";
-import { type FrameState, framed, lockedOver, type Panelled } from "./frame.ts";
+import { calledOutside, type FrameState, framed, lockedOver, type Panelled } from "./frame.ts";
 import { Instance, type Surroundings } from "./instance.ts";
 import { couldNotRead, empty, loading, refusal } from "./kit/states.ts";
 import { ROOT, TIP_BOX } from "./page.ts";
@@ -287,6 +287,7 @@ class Running {
   async #foundAway(member: string): Promise<void> {
     this.#me = null;
     this.#offers = null;
+    this.#device.unsent = null;
     if (this.#device.get("kind") === "own") this.#noteLocked(member, this.#device.get("active") + AWAY.own);
     const came = await this.#signOutThere();
     if (this.#ended) return;
@@ -358,6 +359,7 @@ class Running {
     this.#panels.guide?.end();
     this.#panels = { assistant: null, guide: null };
     this.#mine = {};
+    this.#device.unsent = null;
     void this.#readWords().then(() => this.#dress());
   }
 
@@ -587,6 +589,7 @@ class Running {
       liking: () => this.#likes,
       choose: (some) => this.#choose(some),
       device: () => ({ own: this.#device.get("kind") === "own", left: this.#left }),
+      team: () => calledOutside(this.#teamShown()),
       sessionOver: () => void this.#over(),
       again: () => this.#askAgain(),
       acting: {
@@ -650,7 +653,15 @@ class Running {
     if (link === null || event.defaultPrevented || event.button !== 0) return;
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || link.hasAttribute("download")) return;
     const to = new URL(link.getAttribute("href") ?? "", this.#window.location.href);
-    if (to.origin !== this.#window.location.origin || to.search !== "" || to.hash !== "") return;
+    if (to.origin !== this.#window.location.origin || to.search !== "") return;
+    if (to.hash !== "") {
+      // A link to a field of the same screen brings the reader to it, and the address stays as it is.
+      const field = this.#root.querySelector<HTMLElement>(`#${this.#window.CSS.escape(to.hash.slice(1))}`);
+      if (field === null || to.pathname !== this.#window.location.pathname) return;
+      event.preventDefault();
+      field.scrollIntoView({ block: "center" });
+      return field.focus({ preventScroll: true });
+    }
     if (to.pathname !== "/" && this.#map.open(to.pathname) === null) return;
     event.preventDefault();
     this.go(to.pathname);
@@ -713,7 +724,14 @@ class Running {
     this.#chosen += 1;
     if (some.pace !== undefined) this.#device.set("paceAsked", true);
     this.#like(some);
-    if (this.#me !== null) void this.#program.send(SHELL_OPS.setOwnSettings.name, some, null);
+    if (this.#me !== null) void this.#sendLiking({ ...this.#device.unsent, ...some });
+  }
+  /** Until it is answered it is kept, to be sent again should the page be opened anew before then. */
+  async #sendLiking(some: Partial<Liking>): Promise<void> {
+    this.#device.unsent = some;
+    const chosen = this.#chosen;
+    const came = await this.#program.send(SHELL_OPS.setOwnSettings.name, some, null);
+    if (wasHeard(came) && this.#chosen === chosen) this.#device.unsent = null;
   }
   #like(some: Partial<Liking>): void {
     const { language } = this.#likes;
@@ -729,11 +747,13 @@ class Running {
   }
   /** Reads what the member chose, on whatever device. A choice they make meanwhile is the later one, and stands. */
   async #readLiking(member: string): Promise<void> {
+    const { unsent } = this.#device;
+    if (unsent !== null) this.#choose(unsent);
     const chosen = this.#chosen;
     const came = await this.#program.ask({ to: "op", op: SHELL_OPS.ownSettings.name, args: {} });
     if (this.#ended || came.is !== "read" || this.#me?.member !== member || this.#chosen !== chosen) return;
     const { language, ...rest } = came.value as MemberSettings;
-    this.#like(language === null ? rest : { ...rest, language });
+    this.#like({ ...rest, ...(language !== null && { language }), ...unsent });
   }
   async #readWords(): Promise<void> {
     const language = this.#likes.language;
@@ -896,10 +916,12 @@ class Running {
       body,
       screen: screen?.id ?? null,
       me: this.#me,
-      team: (this.#known.get("team") as TeamShown | undefined) ?? null,
+      team: this.#teamShown(),
       place: screen?.place ?? null,
       leads: screen?.opensPlace === true,
       landmark: screen?.landmark ?? null,
+      head: screen?.head ?? null,
+      atFront: screen !== null && screen.at.length === 0,
       path: view === null ? [] : (screen?.path?.(view) ?? []),
       title,
       band: view === null ? null : (screen?.band?.(view) ?? null),
@@ -969,7 +991,7 @@ class Running {
   /** States at the head of the page whose Civicsmith it is, once that is known. The browser tool finds a team by it. */
   #mark(): void {
     const team = this.#known.get("team") as TeamShown | undefined;
-    const stated = team?.name ?? team?.shortName ?? null;
+    const stated = calledOutside(team ?? null);
     if (stated === null) return;
     const { head } = this.#window.document;
     const mark =
@@ -1003,6 +1025,10 @@ class Running {
     return { ...content, attributes: { ...attributes, "data-opens": open }, on: { ...content.on, toggle } };
   }
 
+  #teamShown(): TeamShown | null {
+    return (this.#known.get("team") as TeamShown | undefined) ?? null;
+  }
+
   #set(change: () => void): void {
     change();
     this.#redraw();
@@ -1032,6 +1058,7 @@ class Running {
     const { refused } = away;
     return lockedOver({
       handle: away.member,
+      team: this.#teamShown(),
       kept: away.kept,
       session: away.session,
       busy: away.busy,

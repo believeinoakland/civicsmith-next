@@ -23,11 +23,16 @@
 - `kernel/authority`: a reader of who holds the hosting account. `recordHostingHolder` answers what it recorded and nothing gives it afterwards, so setup shows it on that visit alone.
 - `ui/wizards`: the scripts "Set up and claim" (`dbccz9`) and "Welcome a new member" (`g5t0bx`) over these screens.
 
+- `slice/public-read`: on each case that `list_cases` answers, the first finding it relies on, in its words, as it may be shown. The design draws it under each case on the team's page. Without it the page asks for two more pages a case (the case's whole, up to 32 MiB, and the finding's), which is why it lists three.
+
 ## For the canon
+
+- The design has "signed by Dev" beside each published case. The public record holds no member's name (`slice/publication`), so the page says "signed by an owner".
 
 - `0yperj`'s title, "How we work, step by step", and the design's words on the team's page speak as the team ("we", "our"), which `k1v50d` forbids. The screens say "this team"; the title could follow: "How this team works, step by step".
 - `f02fb3`, "Choose this handle", for a founder who claimed before handles were chosen: the claim takes the handle now, so no such founder can be. The act, and that part of the summary, can go.
 
 ## Must act
 
-- `ui/shell` * -> none: no package on `main` but `ui/entry` makes a screen yet. `ui/interface`, unmerged, gives `secret` in each `Address` it makes.
+- `slice/public-read` `listCases` -> `slice/public-read`: give with each case the first finding it relies on, in its words, as it may be shown, or `null`; `ui/entry` then leaves out the two more pages it asks for each case on the team's page.
+- `ui/shell` * -> none: `ui/entry` and `ui/interface`, which alone use these items, are in step: `TeamShown` is given as before, and the shell itself now falls back to the short name.

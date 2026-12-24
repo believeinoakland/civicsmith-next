@@ -1,8 +1,20 @@
 // How a screen is laid out: its heading, sections, lists and rows, and the numbered parts of a long task.
 
 import type { IconName } from "@civicsmith/ui-assets";
-import type { LayoutName, PartState, RowParts, ThingShown, View, ViewPart } from "../../contract.ts";
-import { contentOf, element, guidance, icon, made, mark, type Phrase, parts, placed, sayIt } from "../view.ts";
+import type { LayoutName, PartState, RowParts, StepWalked, ThingShown, View, ViewPart } from "../../contract.ts";
+import {
+  type Content,
+  contentOf,
+  element,
+  guidance,
+  icon,
+  made,
+  mark,
+  type Phrase,
+  parts,
+  placed,
+  sayIt,
+} from "../view.ts";
 
 const CLASSES: Readonly<Record<LayoutName, string>> = {
   acts: "mk-acts",
@@ -14,11 +26,13 @@ const CLASSES: Readonly<Record<LayoutName, string>> = {
   doors: "mk-doors",
   note: "mk-note",
   panel: "mk-signin",
+  parts: "mk-parts",
   passage: "mk-passage rec",
   sheet: "cs-sheet",
+  small: "mk-small",
   stack: "mk-stack",
-  step: "cs-wizard",
   tiles: "mk-tiles",
+  top: "mk-top",
   welcome: "mk-welcome",
 };
 
@@ -45,23 +59,85 @@ export const facts = (rows: readonly (readonly [Phrase, ViewPart])[]): View =>
     ),
   );
 
+export const strong = (...given: readonly ViewPart[]): View => made(element("b", {}, given.flatMap(parts)));
+
+export const checked = (good: boolean, ...given: readonly ViewPart[]): View =>
+  made(
+    element("span", { class: "cs-due", "data-due": good ? "met" : "near", role: "status" }, [
+      icon(good ? "accepted" : "refused"),
+      element("span", {}, given.flatMap(parts)),
+    ]),
+  );
+
+/** A screen's heading with the line under it, where there is one. */
+const headed = (heading: Content, says: ViewPart | undefined): View => {
+  const under = parts(says);
+  return made(
+    under.length === 0
+      ? heading
+      : element("div", { class: "mk-h" }, [heading, element("p", { class: "mk-sub" }, under)]),
+  );
+};
 // canon:7nyfjr — A heading that names a thing explains that thing first; one element carries one explanation
 export const heading = (
   purpose: Phrase,
   named: Phrase | { readonly thing: View; readonly card: readonly ViewPart[] },
+  says?: ViewPart,
 ): View =>
-  typeof named === "object" && "thing" in named
-    ? made(
-        element("h1", { class: "t-title t-record" }, parts(named.thing), {
+  headed(
+    typeof named === "object" && "thing" in named
+      ? element("h1", { class: "t-title t-record" }, parts(named.thing), {
           key: "heading",
           tip: mark(...named.card.flatMap(parts), sayIt(purpose)),
+        })
+      : element("h1", { class: "t-title" }, [sayIt(named)], { key: "heading", tip: guidance(sayIt(purpose)) }),
+    says,
+  );
+
+/** The first letters of a name's first and last words. */
+const lettersOf = (name: string): string => {
+  const words = name.split(/\s+/).filter((word) => /\p{L}|\p{N}/u.test(word));
+  return [...new Set([words[0], words.at(-1)])]
+    .map((word) => [...(word ?? "")].find((one) => /\p{L}|\p{N}/u.test(one)) ?? "")
+    .join("")
+    .toUpperCase();
+};
+// canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
+export const teamHead = (
+  purpose: Phrase,
+  { name, logo }: { readonly name: string; readonly logo: string | null },
+  says?: ViewPart,
+): View => {
+  const under = parts(says);
+  return made(
+    element("header", { class: "mk-fronthead" }, [
+      element("div", { class: "mk-flogo", "data-logo": logo !== null, "aria-hidden": "true" }, [
+        logo === null ? { is: "text", text: lettersOf(name) } : element("img", { src: logo, alt: "" }),
+      ]),
+      element("div", {}, [
+        element("h1", { class: "grp mk-grp" }, [{ is: "text", text: name }], {
+          key: "heading",
+          tip: guidance(sayIt(purpose)),
         }),
-      )
-    : made(element("h1", { class: "t-title" }, [sayIt(named)], { key: "heading", tip: guidance(sayIt(purpose)) }));
+        ...(under.length === 0 ? [] : [element("p", { class: "mk-sub" }, under)]),
+      ]),
+    ]),
+  );
+};
+
+export const walked = ({ purpose, where, title, says, ways }: StepWalked): View =>
+  made(
+    element("div", { class: "cs-wizard" }, [
+      element("span", { class: "step" }, [icon("wizard"), element("span", {}, parts(where))]),
+      element("h1", { class: "what" }, [sayIt(title)], { key: "heading", tip: guidance(sayIt(purpose)) }),
+      ...parts(says),
+      element("div", { class: "nav" }, parts(ways)),
+    ]),
+  );
 
 export const section = (title: Phrase, body: ViewPart, options: { readonly means?: Phrase } = {}): View =>
   made(
-    element("section", { class: "cs-section" }, [
+    element("section", { class: "cs-section mk-sec" }, [
       element("h2", {}, [sayIt(title)], { tip: options.means === undefined ? null : guidance(sayIt(options.means)) }),
       ...parts(body),
     ]),
@@ -70,7 +146,12 @@ export const section = (title: Phrase, body: ViewPart, options: { readonly means
 // canon:q9hq7y — On a desktop or laptop, the work sits in the middle and the dock on the right
 export const row = (given: RowParts): View => {
   const marked = parts(given.mark);
-  const beneath = parts(given.beneath);
+  // What is given as several stands each by itself; anything else is one line.
+  const beneath = (Array.isArray(given.beneath) ? given.beneath : [given.beneath ?? null])
+    .map((one: ViewPart) => parts(one))
+    .filter((one) => one.length > 0)
+    .map((one) => element("span", {}, one));
+  const says = parts(given.says);
   const drawn = element(
     "div",
     { class: "cs-row", "data-lead": marked.length === 0 ? "none" : null },
@@ -79,6 +160,7 @@ export const row = (given: RowParts): View => {
       element("span", {}, parts(given.words)),
       ...(given.end === undefined ? [] : [element("span", {}, parts(given.end))]),
       ...(beneath.length === 0 ? [] : [element("span", { class: "meta" }, beneath)]),
+      ...(says.length === 0 ? [] : [element("span", { class: "mk-small" }, says)]),
     ],
     { key: given.key },
   );
@@ -93,17 +175,26 @@ export const part = (
   state: PartState,
   body: ViewPart,
   options: { readonly open?: boolean } = {},
-): View =>
-  made(
+): View => {
+  const head = [
+    element("span", { class: "n" }, [state === "done" ? icon("accepted") : { is: "figure", value: number }]),
+    element("span", { class: "t" }, [sayIt(title)]),
+    element("span", { class: "why" }, [sayIt(why)]),
+  ];
+  if (state === "later")
+    return made(
+      element("div", { class: "cs-part", "data-state": state }, [element("div", { class: "sum" }, head)], {
+        key: `part-${number}`,
+      }),
+    );
+  return made(
     element(
       "details",
       { class: "cs-part", "data-state": state, "data-opens": options.open === true },
       [
         element("summary", {}, [
-          element("span", { class: "n" }, [state === "done" ? icon("accepted") : { is: "figure", value: number }]),
-          element("span", { class: "t" }, [sayIt(title)]),
-          element("span", { class: "why" }, [sayIt(why)]),
-          element("span", { class: "cs-due" }, [sayIt(PART_WORDS[state])]),
+          ...head,
+          element("span", { class: "cs-due", "data-due": state === "done" ? "met" : null }, [sayIt(PART_WORDS[state])]),
           element("span", { class: "chev", "aria-hidden": "true" }),
         ]),
         element("div", { class: "body" }, parts(body)),
@@ -111,8 +202,9 @@ export const part = (
       { key: `part-${number}` },
     ),
   );
+};
 
-const PART_WORDS: Readonly<Record<PartState, Phrase>> = {
+const PART_WORDS: Readonly<Record<Exclude<PartState, "later">, Phrase>> = {
   needed: "screen.shell.part-needed",
   done: "screen.shell.part-done",
   optional: "screen.shell.part-optional",
@@ -128,7 +220,11 @@ export const fold = (
   made(
     element(
       "details",
-      { class: "mk-more", "data-opens": false, "data-first-visit": options.firstVisit === true ? name : null },
+      {
+        class: options.firstVisit === true ? "mk-more" : "mk-details",
+        "data-opens": false,
+        "data-first-visit": options.firstVisit === true ? name : null,
+      },
       [element("summary", {}, [sayIt(title)]), element("div", { class: "mk-stack" }, parts(body))],
       { key: `fold-${name}` },
     ),
@@ -158,4 +254,4 @@ export const link = (address: string, words: ViewPart, options: { readonly as?: 
   );
 
 export const withIcon = (name: IconName, ...given: readonly ViewPart[]): View =>
-  made(element("span", {}, [icon(name), { is: "text", text: " " }, ...given.flatMap(parts)]));
+  made(element("span", { class: given.length === 0 ? null : "mk-iconed" }, [icon(name), ...given.flatMap(parts)]));

@@ -17,8 +17,14 @@ type SignIn = {
 export function signInForm({ computer: chosen, own, choose, opens }: SignIn): View {
   const computer = chosen ?? (own ? "own" : null);
   return form(
-    field({ name: "handle", label: "screen.entry.handle", takes: "line", autocomplete: "username" }),
-    field({ name: "password", label: "screen.shell.password", takes: "password", autocomplete: "current-password" }),
+    field({
+      name: "handle",
+      label: "screen.entry.handle",
+      help: "screen.entry.handle-help",
+      takes: "line",
+      autocomplete: "username",
+    }),
+    field({ name: "password", label: "screen.entry.password", takes: "password", autocomplete: "current-password" }),
     computerField(computer, choose),
     layout(
       "acts",
