@@ -1,55 +1,68 @@
 # Civicsmith re-architecture: handoff
 
-As of 24 December 2026, kept by Port #9, for Port #10. **This is one page of about 5 KB, replaced whole each time.** Never add a second "Now" section; git keeps the older ones. It carries where the work stands, what runs and the queue, and no rule of process (488): that goes in a skill, `BUILDERS.md` or the workflows' README, a rule of Bob's in its ruling too, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md).
+As of 24 December 2026, kept by Port #12, which starts no successor (391). **This is one page, replaced whole each time.** Never add a second "Now" section; git keeps the older ones. It carries where the work stands, what runs and the queue, and no rule of process (488): that goes in a skill, `BUILDERS.md` or the workflows' README, a rule of Bob's in its ruling too, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md).
 
-## Where the work stands
+## What may merge
 
-- **Built:** the kernel, the substrate, the foundations, the fleet (its worker for the assistant is called by nobody yet), intake, and 25 slices.
-- **Merged since the last handoff:** the package template and the shared test setup (`tools/template`, `tools/world`; 483); how packages are built, with the compaction check (488, 492); rulings 484 to 494.
-- **The known faults on `main`** (483) are mended, by pull requests 370 and 383, each checked blind twice: 15 of the 17 looked at were real; 21 and 23 were none. Of two, 7 and 22, a part waits for packages without new code: a hidden project's work is flagged when what it cites is retired (`slice/projects`), and `slice/docket` and `slice/case-signing` call `dropCarried`. Two words wait for the canon in `OWED.md`, "The canon, still to fold" (`gse9ge`, `w872jp`).
-- **Thrown out:** the code of five slices, never merged (481).
-- **On `main`, by a writer that was compacted, and so not to be trusted** (Bob, 482; 988 workers of ten sessions looked at; pull requests in brackets): `slice/inquiry` (293), `following` (297), `docket` (315), `registers` (318), `ai-accounts` with `fleet/keyholder`, `fleet/provider-programs` and `dist/ai-list` (279); `s-below9`, changes in about 17 packages (303); `intake/acquisition` with `found/reading` (283); `intake/capture` (211; 287 added to it); the readers of old Word and Excel files (228); `substrate/analysis` (155). They are being written anew ("Queued", 1). He has said nothing against what other builders wrote.
+Bob, 24 December (524): finished pull requests may merge, `ci` green and the compaction check passed, one at a time. 390, 392, 394 and 399 are merged.
+
+- **The five large ones don't: 400, 405, 406, 407 and 410.** Bob, to Arch #10 on `q5btd6cta`: "it makes no sense to merge a package with known flaws". He has asked why their builders can't make them without flaws. Arch has a study made of how the docket's workers dealt with one flaw that kept coming back. **Until it is done, nothing more is mended or checked on them, and no transcript, workflow folder or scratch file of a docket unit is deleted.**
+- **Finished, and held by the notice `nqvx91jp9` alone:** 391, 396, 398, 404, 411; 393, whose other two notices (`nda33y5gm,ncafkr7zx`) it meets itself; 401, by `nexw7b107` too. 402, 408, 412 and 414 rest on some of those and on `edge/words`, so it holds them too. The notice says that a rule moved from `slice/docket` to `slice/docket-signing`; its work is 407 and 410. The gate counts it for whoever uses an item that cites the rule. Loosening the gate is with Arch, for Bob.
+- **403** waits for 400: its `ci` fails on a fault of `main` in `intake/capture`.
+
+## Where the large ones stand
+
+Each holds the newest commits of those beneath it, but 410 lacks b7a0c4d6 of 407. The last check of each found faults, all are mended, and **nobody but their writers has read those last mends**:
+
+| Pull request | Last check: found, of them serious | The mends nobody has read |
+|---|---|---|
+| 400 `intake/capture`, with `intake/fetch` | 5, 4 (capture); 3, 2 (fetch says outright whether a source was asked) | 7f076d69; 41f0ba54 |
+| 405 `intake/acquisition` | 6, 1 | c3094d3b |
+| 406 `intake/sources` | 2, 1 | ae51c870 |
+| 407 `slice/docket` | 1, 1, after 3, 3 the round before | b7a0c4d6 |
+| 410 `slice/docket-signing` | 1, 1 | 00b3d302 |
+
+Most of capture's turned on which attempt the log is told of; most of the docket's on how a file cut from a redacted archive reached the team. Both came back after the fact had been given one holder. Bob let the docket be mended and checked again (523); that round ended with b7a0c4d6 for 407, and 410's was stopped before it began.
+
+**If they merge:** 400, 401, 406, 407 and 410 together through 410's branch, never 407 without 410; 405 after 398, 404 and 411. Close `nexw7b107,nqvx91jp9`.
 
 ## Running
 
-- **The docket,** on `claude/p9-docket`, no pull request yet. Its size was as planned, but two blind checks found 19 faults, 7 of them serious (`port/owed/p9-docket-qa/RESULT.md` and `check-trace.md` there). By Bob's word (492) its builder, `session_018BhceetGHWhwcbZTEfA5UU`, mends all 19 and says so in ten lines; what became of each stands in `MENDED.md` beside them. Then you: `main` is merged in, and the docket calls `dropCarried` of `slice/publication` where an act of its stops (fault 22), which it could not when it was written. Two fresh blind checkers, each half of `contract.ts` (up to and with the section "who has standing"; and from "what the docket owes" on, with the branch's changes in `slice/publication`), who read no old code and none of `p9-docket-qa/`. **If one still finds a serious fault, the packages over 100 KB stop and wait for Bob;** tell Arch either way. Else mend what is left and land it: the evidence folder comes out before the merge, with `RESULT.md` told in the pull request's description. After the merge fold 487 into `k8jkfx`; earlier, the fold's notices would hold the merges. The builder's session can then be archived.
+None.
 
-Nothing else runs. The branches `claude/p9-*` but the docket's are merged.
+## Queued, in this order
 
-## Queued, in this order (Bob, items 421 and 457 to 459)
+1. **What the study of the docket's workers leads to,** by Bob's word. Then the five large pull requests.
+2. **Small faults that 399 brought to `main`,** in `fleet/provider-programs`: Kimi Code's refused sign-in is told as `program-failed`, and Junie's and Step Code's plan at its limit may be told as `time-limit`.
+3. **After the merges: one contract round** for what the designs ask of packages beneath, `slice/plans` (`ReplyRuns`, for the assistant) and `intake/file-safety` (an act by which a reader has altered bytes held at once, for 405) among them (each design's §5, and "Decided by the coordinator" at its end): `kernel/authority`, `substrate/time`, `substrate/money`, `substrate/obligations`, `intake/capture` (`forgetRequestsUnder`), `slice/steps`, `slice/contradiction`, `slice/publication` (`foreseeEdition`, and a copy older than its last publishing, which must be settled before a first case is signed), `slice/docket` (`pressureOf`), `slice/docket-signing` (`undisclosedOf`), and `over` in the feeds of what a hold covered. It closes 403's notice on `slice/registers`, too.
+4. **The builds, by session, three at a time** (496, 517), each from its design in `docs/engineering/slices/contracts/<package>-build.md`: `inquiry`, `following`, `registers`; then `project-stances`, `understanding`, `reevaluation`, `aspirations`, the other two of `projects`; `determinations`; `action`, `litigation-holds`; `filings`, `escalation`, `plans`; `case-preparation`, `case-signing`; the assistant. A session changes its contract first, by the design's text. Known faults of [`faults-on-main.md`](../engineering/slices/port/faults-on-main.md) are met in them.
+5. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md): `ui/question`, `ui/subjects`, `ui/published`, the code of `ui/feed`, then those whose packages are written. No sign-in at a source can begin from Add until `intake/fetch` has an op for `browserOwner`. `ui/entry` takes `firstReliedOn` once 390 is in.
+6. Wave 3 (`wave3.json`), Wave 4 (`wave4.json`), the installer; the trial installation and its walks (454, 457); the full development release (457); real AIs (459).
 
-1. **The rebuilds** (482, 483, 486, 488, 492), by [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md) and the route in the README beside it. **None has started; yours to start now.** The code of `understanding`, `determinations`, `projects`, `case-preparation` and `action` is thrown out (481): never merge `claude/s-<name>`, never go on from it, copy nothing from it.
-   - Known faults of these packages are met in the new code: numbers 1, 3, 4, 9, 10, 13, 14, 17, 18 of [`faults-on-main.md`](../engineering/slices/port/faults-on-main.md), section 3 (10, 14, 17 and 18 were never checked in the code); its section 2 has 58 older findings nobody has held against `main` yet.
-   - Under 100 KB, by the workflow: first the old Word and Excel readers, `fleet/keyholder`, `fleet/provider-programs` and `dist/ai-list`, side by side where nothing is shared; watch the first unit's compaction check live. Over 100 KB, each by a session, `intake/capture` first, beside the docket's mends (492), with the stop named under "Running". `understanding` and `projects` are each split into three, and litigation holds and pressure come out of `action` (483; `evidence/faults-splitting.md` beside `BUILDERS.md`). The thrown-out and the unwritten slices come after the packages they rest on.
-   - **What is written anew,** from the contracts, lowest first; the old code goes as each replacement lands:
-     1. what `s-below9` changed (pull request 303: `kernel/record`, `kernel/provenance`, intake, substrate and slices, some 1,900 lines), and the readers of old Word and Excel files (228);
-     2. what came after the compaction in `substrate/analysis` (155);
-     3. `intake/capture` (211), then `intake/acquisition` with its part of `found/reading` (283);
-     4. `fleet/keyholder`, `fleet/provider-programs`, `slice/ai-accounts`, `dist/ai-list` (279);
-     5. `slice/inquiry` (293), `slice/following` (297), `slice/registers` (318); `slice/docket` (315) is the trial;
-     6. the thrown-out `understanding`, `projects`, `determinations`, `case-preparation`, `action`.
-2. **The working frame,** in `ui/interface` and `ui/shell`, brought to its drawing (471, 493): first of the screens. Asked of Bob and not answered, so yours to decide under 494: `ui/signing`'s two notices (`nda33y5gm`, `ncafkr7zx`: offer a device's key), and each case's first finding in `list_cases` of `slice/public-read` (`nq8q2ceeg`).
-3. **After 1: Wave 3** (`wave3.json`): `case-signing`, `filings`, `escalation`. **Wave 4** (`wave4.json`): `plans`, `assistant`. The files mark which are large.
-4. **The other screens,** in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md). Bob: "the entry screens look right, continue with the other screens" (493), so none waits for a look of his. Each is recreated from its drawing (471); all 91 are in `docs/development/ux-substrate/` of the old repository. They may go beside the rebuilds where the packages they use are written; the rest after those. Then the installer.
-5. **The trial installation and its walks** (454, 457), once everything is built and every notice settled; then **the full development release** (457), and **real AIs** (459). What each still needs is in `OWED.md`.
+**For a design,** the brief is `docs/engineering/slices/contracts/DESIGN-BRIEF.md`: one worker, one page, no code.
 
-## Open with Bob
+## Open with Bob, in the viewer
 
-- **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes, carried over from the old code; whether clearing one's own standing question for good should ask the password (462 says yes; Port #8 would drop it); and where he sees the marks against AIs on the published list, for which Port #8 owed him a proposal.
-- **He is away.** A question that would be his is decided by your own recommendation and raised in the viewer in the same step, ending "Do you agree, Bob?" (494; how: the workflows' README). A serious fault in the docket's second check goes to Arch #10 first.
-- No question stands open in the viewer (`canon questions`).
+- **What holds the large packages:** `q5btd6cta`; he has begun to answer (above).
+- **Decided under 494 and built so:** `q0dzrhs8j`, `q2ng70h2c`, `qbsjzg1pd`, `qa60sa6pq`, `q682qz4dd`, `qgkh85mgh`, `q09zq0z3g`, `qw3xp18ne`, `qqq4wz4tw`, `q9hz3kaad`, `q2dh28qmq`, `q7n0rvg5d`, `qrsq7qgqv`, `qjmn2740s`, `qp33h3kqn` with `qqbx640ak` (streets in agendas; not yet built so).
+- **Decided for the designs, nothing built:** `q85w3kpdt`, `qny0exanm`, `q6nvarze9`, `qnyhe57s7`, `qtf3kk4sw`, `qc5c2wp2h`, `qwxyq8vv6` (what becomes of the assistant's work when its member leaves the project).
+- **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes; whether clearing one's own standing question for good should ask the password (462 says yes); and where he sees the marks against AIs on the published list.
+- **He is back at times** (he wrote on 24 December), and 494 stands until he says otherwise. Technical, for you: an expunging's rung is `terminal` in the kernel and the template and `irreversible` in `slice/operations`, `slice/looks` and `intake/capture`; make it `terminal` everywhere, with each package's next change. And a recipe from outside should be held to `found/calc`'s `cells` bound, with a figure in `found/runtime-limits`.
 
-Held: no secret scanning (422); no search engine's results page is fetched (382); publishing at a set time waits until after the beta (82); the browser tool goes to no store until he confirms it (377); StepFun's, Xiaomi's and Warp's programs, and a key for Cursor, aren't offered before they are tried (`OWED.md`).
+Held: no secret scanning (422); no search engine's results page is fetched (382); publishing at a set time waits until after the beta (82); the browser tool goes to no store until he confirms it (377); StepFun's, Xiaomi's and Warp's programs, and a key for Cursor, aren't offered before they are tried.
 
-Bob wants usage not held back until 26 December. How he works with us, and every other rule of process, is in [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The session that coordinates" (488).
+Bob wants usage not held back until 26 December. How he works with us is in [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The session that coordinates" (488).
 
 ## Where things are
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 495 |
-| What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md) and [`owed/`](../engineering/slices/port/owed/README.md) |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 525, given out by Arch |
+| What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md). Each open pull request has a page of its own in `port/owed/` on its branch, taken in once it merges |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
-| The sessions | Port #9 (`session_018Bhceg2RhVMZyXWW8oKijE`) was depth 3, Port #10 is depth 4 (391, 490). The discussion session is Arch #10 (`session_018Bhceddm8Bxf6RrNHnjbWY`; [`DISCUSSION.md`](DISCUSSION.md)); it gives out §6 numbers, and wants only results, stops and your successor's id. Bob is away for an extended time (490). The older porting and discussion sessions stand idle: Bob may archive them |
-| The prompt for your successor | [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md) |
+| The checkers' findings, as returned | `claude/p11-evidence`; compared in `evidence/readings-compared.md` |
+| Designs of a division, not taken (517) | `claude/p11-acquire-split`, `claude/p11-capture-split` |
+| Port #12's workers | their transcripts stand in its own container alone, and go when that is reclaimed: `/root/.claude/projects/-home-user-civicsmith-next/76144da0-8e2e-53cc-a6dd-6f80c56a849e/subagents/workflows/`. Not pushed, since the repository is public |
+| The sessions | Port #12 (`session_018BhcefMbM8dpT36RhPBNiB`) is depth 6 and the last. The discussion session is Arch #10 (`session_018Bhceddm8Bxf6RrNHnjbWY`; [`DISCUSSION.md`](DISCUSSION.md)); it gives out §6 numbers, and wants only results and stops |
+| The prompt for a session | [`NEXT-SESSION-PROMPT.md`](NEXT-SESSION-PROMPT.md) |
