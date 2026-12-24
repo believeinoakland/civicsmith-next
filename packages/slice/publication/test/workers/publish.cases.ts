@@ -542,8 +542,14 @@ export const Cases = casesObject({
     env,
   ) => {
     // The first delete is held back until it is let through.
-    const letThrough = Promise.withResolvers<void>();
-    const reached = Promise.withResolvers<void>();
+    let letThrough = (): void => {};
+    const isLetThrough = new Promise<void>((resolve) => {
+      letThrough = resolve;
+    });
+    let reach = (): void => {};
+    const isReached = new Promise<void>((resolve) => {
+      reach = resolve;
+    });
     let deletes = 0;
     const bucket = new Proxy(env.FILES, {
       get(target, name) {
@@ -551,8 +557,8 @@ export const Cases = casesObject({
         if (typeof member !== "function") return member;
         return async (...args: unknown[]) => {
           if (name === "delete" && ++deletes === 1) {
-            reached.resolve();
-            await letThrough.promise;
+            reach();
+            await isLetThrough;
           }
           return Reflect.apply(member, target, args);
         };
@@ -562,14 +568,14 @@ export const Cases = casesObject({
     const cleared = value(await clearing(w, caseOf(newCase(w))));
     await carry(w, cleared);
     const first = dropCarried(w.publication, MINUTES);
-    await reached.promise;
+    await isReached;
     assert.equal(value(await dropCarried(w.publication, MINUTES)), "dropped");
     // The second has ended and the first may still land, however long it takes: an act that carries the file anew is kept back.
     w.clock.advance(60 * 60_000);
     await carry(w, cleared);
     const ready = value(await readyEdition(w.publication, w.ctx, cleared));
     refused(publishEdition(w.publication, ready), "file_being_destroyed", { file: MINUTES });
-    letThrough.resolve();
+    letThrough();
     value(await first);
     assert.equal(await hasFile(w.files, MINUTES), false);
     refused(publishEdition(w.publication, ready), "file_being_destroyed");
