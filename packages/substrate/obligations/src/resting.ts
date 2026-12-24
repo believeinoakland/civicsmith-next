@@ -1,5 +1,7 @@
-// What of obligations rests on documents that are about to be limited to some projects. An obligation is seen only with
-// everything each of its versions rests on, so one that rests on those documents alone goes with them.
+// What here rests on documents about to be limited to some projects, by no edge of the record, and how an obligation
+// would then stand. An obligation is seen only with everything each of its versions names, so it goes with the first of
+// these to go; what it names besides is left behind. Where a money fact's table names no document, what turns on it
+// can't be told, and is `null`.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -16,131 +18,140 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import { clauseAt } from "@civicsmith/substrate-contracts";
 import { factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
-import type { ObligationFields, Obligations, OccurrenceTrigger } from "../contract.ts";
+import type { ObligationFields, Obligations, ObligationsProposal, OccurrenceTrigger } from "../contract.ts";
 import { passagesCited } from "./fields.ts";
-import { latestLinks } from "./held.ts";
-import { json, text } from "./shapes.ts";
+import { json, text, textOrNull } from "./shapes.ts";
 import { ObligationsState } from "./state.ts";
-import { MATCH, OBLIGATION, TRANSITION, VERSION } from "./tables.ts";
+import { MATCH, OBLIGATION, PROPOSAL, TRANSITION, USE_LINK, VERSION } from "./tables.ts";
 
-type Stands<T extends string = string> = (id: Id<T>) => StandsOutside | null;
+/** Something still seen outside the projects, part of which goes with the documents. */
+const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
 
-/** What one version's fields rest on, as it is seen: its passages, the norms it names, a clause's passage, its money
- *  facts and its matter; `null` for a fact whose table names no document. One that names neither document nor norm nor fact, as a
- *  dependency does, rests on its member's word. */
-// canon:p80hn5 — A fact from a public document follows that document's visibility
-// canon:wt0wed — Obligations, occurrences and their recorded changes are team-scoped records that may name a project as their focus
-function restsOn(
-  state: ObligationsState,
-  ctx: CallContext,
-  fields: ObligationFields,
-  bundle: Stands,
-  fact: Stands,
-): readonly (StandsOutside | null)[] {
-  const { source, commitsTo, reviews, delegation, performance, matter } = fields;
-  const norms = [commitsTo, reviews, delegation?.norm ?? null, "norm" in source ? source.norm : null];
-  const named: string[] = [
-    ...passagesCited(fields).map(({ document }) => document),
-    ...norms.filter((one) => one !== null),
-  ];
-  if (matter !== null && "document" in matter) named.push(matter.document);
-  const on = [...named.map((one) => bundle(one as Id<string>)), ...performance.moneyFacts.map(fact)];
-  if (source.kind === "clause") {
-    const held = clauseAt(state.contracts, ctx, source.clause);
-    // What a context that sees the whole record is refused, nobody sees.
-    on.push(held.ok ? bundle(held.value.clause.passage.document as Id<string>) : "hidden");
+const isTold = (stands: StandsOutside | null): stands is StandsOutside => stands !== null;
+
+/** How obligations stand once the documents asked are limited. */
+class Outside {
+  readonly #state: ObligationsState;
+  readonly #whole: () => CallContext;
+  readonly #document: (bundle: Id<string>) => StandsOutside;
+  readonly #event: (event: Id<string>) => StandsOutside;
+  readonly #fact: (fact: Id<string>) => StandsOutside | null;
+
+  constructor(state: ObligationsState, whole: () => CallContext, asked: LimitAsked) {
+    this.#state = state;
+    this.#whole = whole;
+    this.#document = documentOutside(state.record, asked);
+    this.#event = eventsOutside(state.time, asked);
+    this.#fact = factsOutside(state.money, whole, asked);
   }
-  if (source.kind === "dependency") on.push("apart");
-  return on;
+
+  /** What an obligation is seen by: every norm, clause, passage, money fact and document each of its versions names. */
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  seenBy(obligation: string): readonly (StandsOutside | null)[] {
+    return this.#state
+      .rows(sql`SELECT fields FROM ${VERSION} WHERE obligation = ${obligation}`)
+      .flatMap((row) => this.#named(json<ObligationFields>(row.fields)));
+  }
+
+  #named(fields: ObligationFields): readonly (StandsOutside | null)[] {
+    const { source, matter } = fields;
+    const bundles: (string | null)[] = [
+      source.kind === "norm" || source.kind === "court" ? source.norm : null,
+      fields.commitsTo,
+      fields.reviews,
+      fields.delegation?.norm ?? null,
+      matter !== null && "document" in matter ? matter.document : null,
+      ...passagesCited(fields).map((one) => one.document),
+    ];
+    return [
+      ...bundles.filter((id) => id !== null).map((id) => this.#document(id as Id<string>)),
+      ...(source.kind === "clause" ? [this.#clause(source.clause)] : []),
+      ...fields.performance.moneyFacts.map((fact) => this.#fact(fact)),
+    ];
+  }
+
+  /** A clause, by the document its passage lies in; one that even a sight of the whole record doesn't find is seen by
+   *  nobody. */
+  #clause(ref: Parameters<typeof clauseAt>[2]): StandsOutside {
+    const held = clauseAt(this.#state.contracts, this.#whole(), ref);
+    return held.ok ? this.#document(held.value.clause.passage.document as Id<string>) : "hidden";
+  }
+
+  /** The events and payments a member matched an obligation's occurrences to, or linked to a power, in any act: every
+   *  act is kept and read. */
+  acts(obligation: string): readonly (StandsOutside | null)[] {
+    const matches = this.#state.rows(sql`SELECT event, payment FROM ${MATCH} WHERE obligation = ${obligation}`);
+    const links = this.#state.rows(sql`SELECT event FROM ${USE_LINK} WHERE obligation = ${obligation}`);
+    const events = [...matches, ...links].filter((row) => row.event !== null);
+    const facts = matches.flatMap((row) => (row.payment === null ? [] : json<readonly Id<string>[]>(row.payment)));
+    return [
+      ...events.map((row) => this.#event(text(row.event) as Id<string>)),
+      ...facts.map((fact) => this.#fact(fact)),
+    ];
+  }
+
+  /** The document that the proposal an obligation was adopted from was read from: why it was proposed goes with it
+   *  (`whySeen` in `held.ts`). */
+  proposedFrom(proposal: string | null): readonly StandsOutside[] {
+    return this.#state
+      .rows(sql`SELECT proposal FROM ${PROPOSAL} WHERE id = ${proposal}`)
+      .map((row) => this.#document(json<ObligationsProposal>(row.proposal).from.document as Id<string>));
+  }
+
+  /** Whether an event that goes set off an occurrence recorded of the obligation. */
+  setOff(obligation: string): boolean {
+    return this.#state
+      .rows(sql`SELECT DISTINCT trigger FROM ${TRANSITION} WHERE obligation = ${obligation}`)
+      .map((row) => json<OccurrenceTrigger>(row.trigger))
+      .some((trigger) => trigger.kind === "event" && this.#event(trigger.ref as Id<string>) === "goes");
+  }
 }
 
-/** How what rests on all of these stands, `null` where that turns on one that can't be told. */
-function togetherTold(on: readonly (StandsOutside | null)[]): StandsOutside | null {
-  const told = on.filter((one) => one !== null);
-  const stands = outsideTogether(told);
-  return stands === "goes" || stands === "hidden" || told.length === on.length ? stands : null;
+/** How something seen by all of these stands, or `null` where that turns on what can't be told. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function together(on: readonly (StandsOutside | null)[]): StandsOutside | null {
+  const [gone, stays] = (["goes", "apart"] as const).map((untold) => outsideTogether(on.map((one) => one ?? untold)));
+  return gone === stays ? (stays ?? null) : null;
 }
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const dutiesOutside =
-  (obligations: Obligations, whole: () => CallContext): OutsideReader =>
-  (asked) => {
-    const state = ObligationsState.of(obligations);
-    const ctx = whole();
-    const bundle = documentOutside(state.record, asked);
-    const fact = factsOutside(state.money, whole, asked);
-    return (id) => {
-      const versions = state.rows(sql`SELECT fields FROM ${VERSION} WHERE obligation = ${id}`);
-      return togetherTold(
-        versions.flatMap((row) => restsOn(state, ctx, json<ObligationFields>(row.fields), bundle, fact)),
-      );
-    };
+export function dutiesOutside(obligations: Obligations, whole: () => CallContext): OutsideReader {
+  const state = ObligationsState.of(obligations);
+  return (asked) => {
+    const outside = new Outside(state.serve(), whole, asked);
+    return (id) => together(outside.seenBy(id));
   };
-
-/** The match that governs each occurrence of each obligation, by the events and money facts it names. */
-const matches = (state: ObligationsState): readonly Row[] =>
-  state.rows(
-    sql`SELECT obligation, event, payment FROM ${MATCH} m WHERE seq = (SELECT MAX(seq) FROM ${MATCH} l WHERE l.obligation = m.obligation AND l.occurrence = m.occurrence) AND (event IS NOT NULL OR payment IS NOT NULL)`,
-  );
-
-/** The obligations with an occurrence, once recorded, that an event which goes with the documents set off. */
-const setOff = (state: ObligationsState, event: Stands): ReadonlySet<string> =>
-  new Set(
-    state
-      .rows(sql`SELECT DISTINCT obligation, trigger FROM ${TRANSITION} WHERE json_extract(trigger, '$.kind') = 'event'`)
-      .filter((row) => event(json<OccurrenceTrigger>(row.trigger).ref as Id<string>) === "goes")
-      .map((row) => text(row.obligation)),
-  );
+}
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const dutiesResting =
-  (obligations: Obligations, whole: () => CallContext): RestingReader =>
-  (documents, within, projects) => {
-    const state = ObligationsState.of(obligations);
-    const asked: LimitAsked = { documents, within, projects };
-    const ctx = whole();
-    const bundle = documentOutside(state.record, asked);
-    const event = eventsOutside(state.time, asked);
-    const fact = factsOutside(state.money, whole, asked);
-
-    const rests = new Map<string, (StandsOutside | null)[]>();
-    for (const row of state.rows(sql`SELECT obligation, fields FROM ${VERSION} ORDER BY obligation, version`)) {
-      const id = text(row.obligation);
-      const on = restsOn(state, ctx, json<ObligationFields>(row.fields), bundle, fact);
-      rests.set(id, [...(rests.get(id) ?? []), ...on]);
-    }
-    // What a member matched to an occurrence, or linked to a power, is that obligation's too.
-    const used = new Map<string, (StandsOutside | null)[]>();
-    const use = (id: string, on: readonly (StandsOutside | null)[]): void => {
-      used.set(id, [...(used.get(id) ?? []), ...on]);
-    };
-    for (const row of matches(state))
-      use(text(row.obligation), [
-        ...(row.event === null ? [] : [event(text(row.event) as Id<string>)]),
-        ...(row.payment === null ? [] : json<readonly Id<string>[]>(row.payment).map(fact)),
-      ]);
-
-    const cited = setOff(state, event);
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function dutiesResting(obligations: Obligations, whole: () => CallContext): RestingReader {
+  const state = ObligationsState.of(obligations);
+  return (documents, within, projects) => {
+    state.serve();
+    const asked = { documents, within, projects };
+    const outside = new Outside(state, whole, asked);
     const kept: KeptOnDocuments[] = [];
-    let isUntold = false;
-    for (const { id: held, modality, withdrawn_at } of state.rows(
-      sql`SELECT id, modality, withdrawn_at FROM ${OBLIGATION} ORDER BY id`,
-    )) {
-      const id = text(held);
-      if (modality === "power")
-        for (const [name, { linked }] of latestLinks(state, id)) if (linked) use(id, [event(name as Id<string>)]);
-      const on = rests.get(id) ?? [];
-      const told = on.filter((one) => one !== null);
-      if (told.includes("hidden")) continue;
-      const uses = (used.get(id) ?? []).filter((one) => one !== "apart" && one !== "hidden");
-      const stands = outsideTogether(told);
-      const isStanding = withdrawn_at === null;
-      if (isStanding && (on.length > told.length || uses.includes(null))) isUntold = true;
-      if (stands === "goes" && !(isStanding && told.includes("apart")))
-        kept.push({ id: id as Id<string>, on: ["goes"] });
-      else if (isStanding) kept.push({ id: id as Id<string>, on: [...told, ...uses.filter((one) => one !== null)] });
-      // A finding may cite the very occurrence such an event set off, and its edge says only of which obligation.
-      if (cited.has(id)) kept.push({ id: id as Id<string>, on: ["goes"] });
+    const doubtful: KeptOnDocuments[] = [];
+    for (const row of state.rows(sql`SELECT id, withdrawn_at, proposal FROM ${OBLIGATION}`) as readonly Row[]) {
+      const id = text(row.id) as Id<string>;
+      const seenBy = outside.seenBy(id);
+      if (seenBy.includes("hidden")) continue;
+      const standing = row.withdrawn_at === null;
+      const goes = seenBy.includes("goes");
+      if (standing) {
+        // The acts on one that goes, and why it was proposed, go with it.
+        const beside = goes ? [] : [...outside.acts(id), ...outside.proposedFrom(textOrNull(row.proposal))];
+        if (seenBy.includes(null) || beside.includes(null)) return null;
+        if (goes) kept.push({ id, on: seenBy.filter(isTold) });
+        else if (beside.includes("goes")) kept.push({ id, on: LEFT_BEHIND });
+      } else if (goes) kept.push({ id, on: ["goes"] });
+      else if (seenBy.includes(null)) doubtful.push({ id, on: ["goes"] });
+      // What cites it doesn't say which occurrence it is of, so it may be of one that goes.
+      if (!goes && outside.setOff(id)) kept.push({ id, on: ["goes"] });
     }
-    return isUntold ? null : restingOutside(state.record, asked, kept);
+    // What cites one that may go with the documents may rest on them.
+    if (restingOutside(state.record, asked, doubtful).length > 0) return null;
+    return restingOutside(state.record, asked, kept);
   };
+}
