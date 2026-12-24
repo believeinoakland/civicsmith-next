@@ -6,12 +6,12 @@ import type { CallContext, StandingCheck } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { DRAFT_LIMITS } from "./limits.ts";
+import { DRAFT_LIMITS, DRAFTS_PAGE_MAX } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
 import { partsOf } from "./parts.ts";
-import { type DraftsState, runIn, type Shelf } from "./state.ts";
-import { DRAFT, GRANT, NAMING, SAID, SECRET } from "./tables.ts";
-import { idOf, json, keyOf, textOrNull } from "./values.ts";
+import { DraftsState, runIn, type Shelf } from "./state.ts";
+import { DRAFT, GRANT, NAMING, SAID, SECRET, WORKED } from "./tables.ts";
+import { idOf, json, keyOf, limitOf, textOrNull } from "./values.ts";
 
 // ---- which edition ----
 
@@ -101,7 +101,36 @@ export function nextIn(tx: Transaction, shelf: Shelf, order: "draft" | "grant"):
   return Number(last?.n ?? 0) + 1;
 }
 
-/** Notes what changed last in a draft's copy. */
+/** Notes that a member worked on a draft now, by an act of theirs. Its position follows the clock and passes the last. */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+// canon:m3nb22 — A count is a disclosure
+export function noteWork(tx: Transaction, shelf: Shelf, draft: string): void {
+  const { project } = shelf;
+  const at = shelf.state.instant();
+  const [last] = runIn(tx, sql`SELECT max(position) AS position FROM ${WORKED} WHERE project = ${project}`);
+  const position = Math.max(Number(last?.position ?? 0) + 1, shelf.state.now());
+  runIn(
+    tx,
+    sql`INSERT INTO ${WORKED} (project, position, draft, day, at) VALUES (${project}, ${position}, ${draft}, ${at.slice(0, 10)}, ${at}) ON CONFLICT (project, draft, day) DO UPDATE SET position = excluded.position, at = excluded.at`,
+  );
+}
+
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+export const draftsWorkedAfter: typeof C.draftsWorkedAfter = (drafts, project, after, limit) => {
+  const worked = DraftsState.of(drafts)
+    .shelf(project)
+    .rows(
+      sql`SELECT * FROM ${WORKED} WHERE project = ${project} AND position > ${after ?? 0} ORDER BY position LIMIT ${limitOf(limit, DRAFTS_PAGE_MAX)}`,
+    )
+    .map((row) => ({
+      position: Number(row.position) as C.DraftFeedPosition,
+      draft: idOf(row.draft) as C.CaseDraftId,
+      at: String(row.at) as Instant,
+    }));
+  return { worked, next: worked.at(-1)?.position ?? after };
+};
+
+/** Notes what changed last in a draft's copy, by an act of a member's. */
 // canon:vsvryq — A review copy's date is the date of its last change of any kind
 // canon:8rgn3f — A review copy's author does not move with its date
 export function touch(
@@ -113,6 +142,7 @@ export function touch(
   through: string | null = null,
 ): number {
   const order = nextIn(tx, shelf, "draft");
+  noteWork(tx, shelf, draft);
   runIn(
     tx,
     sql`UPDATE ${DRAFT} SET changed = ${order}, changed_what = ${what}, changed_at = ${shelf.state.instant()}, changed_by = ${by}, changed_grant = ${through} WHERE project = ${shelf.project} AND draft = ${draft}`,

@@ -32,6 +32,7 @@
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
+    "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*"
   },
   "devDependencies": {
@@ -46,7 +47,6 @@
     "@civicsmith/slice-publication": "workspace:*",
     "@civicsmith/substrate-analysis": "workspace:*",
     "@civicsmith/substrate-contracts": "workspace:*",
-    "@civicsmith/substrate-entities": "workspace:*",
     "@civicsmith/substrate-money": "workspace:*",
     "@civicsmith/substrate-norms": "workspace:*",
     "@civicsmith/substrate-obligations": "workspace:*",

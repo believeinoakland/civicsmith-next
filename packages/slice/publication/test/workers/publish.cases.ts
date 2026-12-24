@@ -20,6 +20,7 @@ import {
   caseFileOf,
   clearEdition,
   drawCaseId,
+  dropCarried,
   editionsOf,
   filesOwed,
   findingEdition,
@@ -515,6 +516,25 @@ export const Cases = casesObject({
     assert.ok((await carryFile(w.publication, cleared, MINUTES, bytesOf(MINUTES))).ok);
     refused(await readyEdition(w.publication, w.ctx, cleared), "file_not_carried", { file: MINUTES_TEXT });
   },
+
+  // canon:2fvj3r — Expunging
+  // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+  "a file carried for an act then refused is dropped, one that anything committed names stays, and an act made ready before carries it anew":
+    async (state, env) => {
+      const w = await world(state, env);
+      const cleared = value(await clearing(w, caseOf(newCase(w))));
+      await carry(w, cleared);
+      const ready = value(await readyEdition(w.publication, w.ctx, cleared));
+      assert.equal(value(await dropCarried(w.publication, MINUTES)), "dropped");
+      assert.equal(await hasFile(w.files, MINUTES), false);
+      assert.equal(value(await dropCarried(w.publication, MINUTES)), "not_held");
+      refused(publishEdition(w.publication, ready), "file_being_destroyed");
+      const again = value(await clearing(w, caseOf(newCase(w))));
+      refused(await readyEdition(w.publication, w.ctx, again), "file_not_carried", { file: MINUTES });
+      await publish(w, caseOf(newCase(w)));
+      assert.equal(value(await dropCarried(w.publication, MINUTES)), "named");
+      assert.ok(await hasFile(w.files, MINUTES));
+    },
 
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on

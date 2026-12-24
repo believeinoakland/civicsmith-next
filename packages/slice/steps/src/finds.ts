@@ -101,7 +101,7 @@ async function subjectOf(eyes: Eyes, value: unknown): Promise<Read<LookSubject>>
         ? { kind: "reference", reference: value.reference, document: idOf(value.document) }
         : null;
     case "entity":
-      return said(value.entity) && eyes.thing(value.entity) ? { kind: "entity", entity: idOf(value.entity) } : null;
+      return said(value.entity) && eyes.entity(value.entity) ? { kind: "entity", entity: idOf(value.entity) } : null;
     case "described":
       return said(value.words) && [...value.words].length <= LOOK_WORDS_MAX
         ? { kind: "described", words: value.words }
@@ -126,7 +126,7 @@ async function resultOf(eyes: Eyes, value: unknown): Promise<Read<LookResult>> {
       return passage !== null && eyes.thing(passage.document) ? { kind: "passage", passage } : null;
     }
     case "record":
-      return said(value.id) && eyes.thing(value.id) ? { kind: "record", id: idOf(value.id) } : null;
+      return said(value.id) && eyes.record(value.id) ? { kind: "record", id: idOf(value.id) } : null;
     default:
       return null;
   }
@@ -280,8 +280,8 @@ async function seesNamed(eyes: Eyes, { subject, result }: LookKept): Promise<boo
     if (one.kind === "capture" && !(await eyes.capture(one.capture))) return false;
     if (one.kind === "passage" && !eyes.thing(one.passage.document)) return false;
     if (one.kind === "reference" && !eyes.thing(one.document)) return false;
-    if (one.kind === "entity" && !eyes.thing(one.entity)) return false;
-    if (one.kind === "record" && !eyes.thing(one.id)) return false;
+    if (one.kind === "entity" && !eyes.entity(one.entity)) return false;
+    if (one.kind === "record" && !eyes.record(one.id)) return false;
   }
   return true;
 }

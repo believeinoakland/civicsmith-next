@@ -152,6 +152,47 @@ export const Cases = casesObject({
       assert.equal(await holder.table(BULK), 3);
     },
 
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  // canon:hv0erp — An export carries its own manifest and is checked on both sides
+  "a table whose rows moved while it was read is taken again, and one that never held still is told of by the manifest and the check":
+    async (s, env) => {
+      const w = await world(s, env, { name: "moving" });
+      write(w, ...Array.from({ length: 1500 }, (_, i) => bulk(i + 10, `row ${i}`)));
+      const holder = await (await Holder.begin(w)).everything();
+      const moved = async () => {
+        const { tables } = await looked(w, exportProgress, { export: holder.export });
+        return tables.filter((one) => one.moved).map((one) => [String(one.table), one.removed]);
+      };
+      // A row ahead of the reading is given a key behind it, once between the two pages.
+      const takeMoving = async (from: number) => {
+        await holder.page(BULK, 0);
+        write(w, sql`UPDATE ${BULK} SET id = ${from + 5000} WHERE id = ${from}`);
+        await holder.page(BULK, 1);
+      };
+      const check = async () => {
+        const fingerprint = await holder.make();
+        const readings = [EXPORT_READINGS, PROBE_READINGS];
+        return value(await verifyExport({ copy: holder.copy(), readings, expects: holder.tables, fingerprint }));
+      };
+      assert.deepEqual(await moved(), []);
+      assert.equal((await check()).verdict, "verified");
+      await takeMoving(10);
+      assert.deepEqual(await moved(), [["bulk", false]]);
+      refusedWith(await act(w, makeManifest, { export: holder.export }), "export_incomplete");
+      await takeMoving(11);
+      assert.deepEqual(await moved(), [["bulk", false]]);
+      await takeMoving(12);
+      assert.deepEqual(await moved(), [], "it is not asked without end");
+      const told = await check();
+      assert.equal(told.verdict, "verified_with_remarks");
+      assert.deepEqual(told.remarks.listed, [
+        { code: "table_unsettled", at: { scope: "corpus", owner: PROBE, table: "bulk" } },
+      ]);
+      // Taken whole again while it holds still, it is told of no longer.
+      assert.equal(await holder.table(BULK), 2);
+      assert.equal((await check()).verdict, "verified");
+    },
+
   // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
   "a page's body reads back as the rows held, under its class, and an empty table has one empty page": async (
     s,

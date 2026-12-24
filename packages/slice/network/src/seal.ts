@@ -16,7 +16,7 @@ import { fromHex, toHex } from "./bytes.ts";
 import { type Feed, feedsFor, firstUngathered, keepProjects, oldestUngathered } from "./feeds.ts";
 import { askFocus, type Budget, gather } from "./gather.ts";
 import { add, change, DAY, earliest, type Kernel, lastEnded, type Mark, setMark, text } from "./kernel.ts";
-import { GATHERED, LINES, MARKS, PROJECTS, WEEKS } from "./tables.ts";
+import { GATHERED, LINES, MARKS, PROJECTS, ROW_LINES, ROWS_GATHERED, WEEKS } from "./tables.ts";
 
 /** How long a week waits for an owner that cannot say a record's focus, from the first asking. */
 const FOCUS_WAIT = 3 * DAY;
@@ -88,19 +88,22 @@ function sealProject(kernel: Kernel, week: SealWeek, project: Id<string>, budget
   const digests = new Map<number, Sha256Hex>();
   const lines = kernel
     .rows(
-      sql`SELECT DISTINCT record, kind FROM ${GATHERED} WHERE week = ${week} AND EXISTS (SELECT 1 FROM json_each(projects) WHERE value = ${project}) ORDER BY record, kind`,
+      sql`SELECT DISTINCT record, kind, 0 AS is_row FROM ${GATHERED} WHERE week = ${week} AND EXISTS (SELECT 1 FROM json_each(projects) WHERE value = ${project}) UNION ALL SELECT record, 'itself', 1 FROM ${ROWS_GATHERED} WHERE week = ${week} AND project = ${project} ORDER BY record, kind`,
     )
     .map((row) => {
       const work = { record: text(row, "record") as Id<string>, as: text(row, "kind") as WorkCounted };
       const salt = draws.digest();
       const place = draws.place(digests);
       digests.set(place, workDigest({ ...work, salt }));
-      return { ...work, salt, place };
+      return { ...work, salt, place, isRow: row.is_row === 1 };
     });
   const { root, beside } = treeOf(digests, draws);
   kernel.write((tx) => {
-    for (const { record, as: kind, salt, place } of lines)
-      add(tx, LINES, { week, project, record, kind, salt, place, beside: fromHex(beside.get(place) as string) });
+    for (const { record, as: kind, salt, place, isRow } of lines) {
+      const line = { week, project, record, salt, place, beside: fromHex(beside.get(place) as string) };
+      if (isRow) add(tx, ROW_LINES, line);
+      else add(tx, LINES, { ...line, kind });
+    }
     change(
       tx,
       sql`INSERT INTO ${PROJECTS} (project, week, root, salt) VALUES (${project}, ${week}, ${root}, ${draws.digest()})`,
@@ -129,13 +132,16 @@ function close(kernel: Kernel, week: SealWeek, team: string | null, leftOut: boo
         tx,
         sql`UPDATE ${PROJECTS} SET place = ${place}, beside = ${fromHex(beside.get(place) as string)} WHERE project = ${project} AND week = ${week}`,
       );
-    change(tx, sql`DELETE FROM ${GATHERED} WHERE week = ${week}`);
+    for (const gathered of [GATHERED, ROWS_GATHERED]) change(tx, sql`DELETE FROM ${gathered} WHERE week = ${week}`);
     change(
       tx,
       sql`DELETE FROM ${MARKS} WHERE mark = 'gathering' OR (mark LIKE 'focus_asked %' AND mark <= ${focusAsked(week)})`,
     );
     // A later week gathered while this one waited is no longer found in the feeds.
-    change(tx, sql`INSERT INTO ${MARKS} (mark, value) SELECT 'gathering', week FROM ${GATHERED} ORDER BY week LIMIT 1`);
+    change(
+      tx,
+      sql`INSERT INTO ${MARKS} (mark, value) SELECT 'gathering', week FROM (SELECT week FROM ${GATHERED} UNION SELECT week FROM ${ROWS_GATHERED}) ORDER BY week LIMIT 1`,
+    );
     if (leftOut) setMark(tx, "left_out", week);
     setMark(tx, "closed", week);
     if (projects.length > 0) add(tx, WEEKS, { week, team, root, sealed_at: kernel.now() });
@@ -231,9 +237,10 @@ export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
 
     const owed = kernel
       .rows(
-        sql`SELECT DISTINCT named.value AS project FROM ${GATHERED} g, json_each(g.projects) named WHERE g.week = ${week} AND NOT EXISTS (SELECT 1 FROM ${PROJECTS} p WHERE p.week = g.week AND p.project = named.value) ORDER BY project`,
+        sql`SELECT project FROM (SELECT named.value AS project FROM ${GATHERED} g, json_each(g.projects) named WHERE g.week = ${week} UNION SELECT project FROM ${ROWS_GATHERED} WHERE week = ${week}) AS worked WHERE NOT EXISTS (SELECT 1 FROM ${PROJECTS} p WHERE p.week = ${week} AND p.project = worked.project) ORDER BY project`,
       )
-      .map((row) => text(row, "project") as Id<string>);
+      .map((row) => text(row, "project") as Id<string>)
+      .filter((project) => held.has(project));
     const sealed = kernel.one(sql`SELECT 1 FROM ${PROJECTS} WHERE week = ${week} LIMIT 1`) !== null;
     const team = kernel.start.team();
     // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed

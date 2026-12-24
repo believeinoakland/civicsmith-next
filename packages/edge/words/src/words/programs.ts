@@ -312,7 +312,7 @@ export const TEAM_COPY = {
   "program.usage":
     "To take a copy:  take <folder> --from <address> --reason <text> [--render <format> ...]. To check one:  check <folder> [--fingerprint <fingerprint>]. To put one back:  put-back <folder> --to <address> --reason <text> [--fingerprint <fingerprint>]. To let the first administrator in:  let-in <handle> --to <address> --reason <text>",
   "verdict.verified": "The copy is whole and unchanged.",
-  "verdict.verified_with_remarks": "The copy is whole and unchanged, with the remarks below.",
+  "verdict.verified_with_remarks": "The copy is unchanged since it was made, with the remarks below.",
   "verdict.not_verified": "The copy is not whole, or was changed.",
   "found.file_altered": "A file is not the one listed: {what}",
   "found.file_missing": "A file is missing: {what}",
@@ -339,6 +339,8 @@ export const TEAM_COPY = {
   "remark.absent_at_source": "A file was already missing when the copy was made: {what}",
   "remark.size_misstated": "A file's size was given wrongly in the record: {what}",
   "remark.table_unexpected": "The copy holds a part this program does not recognize: {what}",
+  "remark.table_unsettled":
+    "One part of the record kept changing while it was copied. Something in it may be missing or there twice: {what}",
   "unchecked.fingerprint_unknown":
     "You gave no fingerprint, so it can't be told whether this is the copy your team took. It is shown with the copy in Civicsmith.",
   "unchecked.tables_unknown":

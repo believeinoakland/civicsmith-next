@@ -78,6 +78,7 @@ import {
 import { leadsLeftOut as leadsLeftOutImpl, looksRebuild as looksRebuildImpl } from "./src/shared.ts";
 import {
   registerAuthority as registerAuthorityImpl,
+  registerEntityReader as registerEntityReaderImpl,
   registerFrontierSource as registerFrontierSourceImpl,
   registerRepairReader as registerRepairReaderImpl,
 } from "./src/slots.ts";
@@ -248,7 +249,7 @@ export type ReferenceSubject = {
   readonly reference: string;
   readonly document: Id<string>;
 };
-/** A registered entity. */
+/** A registered entity, such as a person or an organization (`registerEntityReader`). */
 export type EntitySubject = { readonly kind: "entity"; readonly entity: Id<string> };
 /** Something with no other name than the words it was looked for in, such as what a member's step looked for: at most
  *  `LOOK_WORDS_MAX` characters. Never what a run looked for (`run_words`). */
@@ -313,7 +314,7 @@ export const LOOK_PART_MAX: 300_000 = LOOK_PART_MAXImpl;
 export const LOOK_DEPTH_MAX: 32 = LOOK_DEPTH_MAXImpl;
 
 /** What a look found: a capture, new bytes at a changed address included; a passage of a held document; anything else
- *  the record holds for the whole team, by its id, a row of a registered kind included; or an address where the thing
+ *  the record holds for the whole team, by its id, a row of a registered kind and a registered entity included; or an address where the thing
  *  is and nothing was captured. A bundle kept in a project's own scope is not named: the log cannot reach it to ask who
  *  may see it, so a look naming one would be seen by no one. */
 // canon:m8ym60 — A look recorded as present names what it found, or is refused
@@ -461,6 +462,21 @@ export const registerAuthority: (
   kind: ActAuthorityKind,
   reader: ActReader,
 ) => Outcome<true, AuthorityRegistered> = registerAuthorityImpl;
+
+/** Answers whether an id names a registered entity that the call may see. */
+export type EntityReader = (ctx: CallContext, entity: Id<string>) => boolean;
+
+/** The reader of entities is already registered. */
+export type EntityReaderRegistered = "entity_reader_registered";
+
+/** Takes the handle and who may see an entity, as the registry of entities answers it, and registers it; there is one.
+ *  Called by the composition root, at startup, once that registry has started, which is after the log has. It is asked
+ *  of an entity a look names as its subject, and of what a look found by an id that names nothing else the call may
+ *  see; never of a document. While none is registered, and wherever it answers anything but `true` or throws, a look
+ *  that names an entity is withheld. */
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export const registerEntityReader: (looks: Looks, reader: EntityReader) => Outcome<true, EntityReaderRegistered> =
+  registerEntityReaderImpl;
 
 // ---- recording a look ----
 

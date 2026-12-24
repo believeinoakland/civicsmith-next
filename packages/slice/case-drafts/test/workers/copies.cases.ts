@@ -425,6 +425,16 @@ export const Cases = casesObject({
     assert.deepEqual(resting(["INFO-1" as never], [TIPS], [MINE, TIPS]), []);
     assert.deepEqual(resting(["INFO-2" as never], [], [MINE, TIPS]), []);
     assert.equal(outside.includes(none), false);
+    // So does one that cites it no longer, while a version kept of it does, though the hold on it was released.
+    w.composing.evidence = { materials: [] };
+    w.here.hold = true;
+    await w.write(cites, { account: null });
+    await w.write(names, { people: null });
+    w.here.hold = false;
+    const still = resting(["INFO-1" as never], [MINE], [MINE, TIPS])?.map(String) ?? [];
+    assert.deepEqual([...still].sort(), [cites, names, states].map(String).sort());
+    C.draftHoldReleased(w.caseDrafts, TIPS);
+    assert.deepEqual(resting(["INFO-1" as never], [MINE], [MINE, TIPS]), [states]);
   },
 
   "the copy's date is that of its last change of any kind, and its author is whoever last wrote": async (

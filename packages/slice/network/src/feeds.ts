@@ -1,33 +1,52 @@
-// The change feeds the week is read from: each team-wide scope's but the published, and each project's.
-import type { Id } from "@civicsmith/kernel-grammar";
+// The feeds the week is read from: the record's changes in each team-wide scope but the published, and in each project;
+// and what was done on steps, and on each project's drafts, which their packages keep as rows.
+import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Change, type ProjectorPlace, type ProjectorPosition, projectedChanges } from "@civicsmith/kernel-record";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type SealWeek, weekOf } from "@civicsmith/slice-seal-format";
+import type { RowsWorked } from "../contract.ts";
 import { change, type Kernel, lastEnded, text, textOrNull } from "./kernel.ts";
 import { POSITIONS } from "./tables.ts";
 
-/** A feed: the name its position is kept by, and where a projector reads it. */
-export type Feed = { readonly name: string; readonly place: ProjectorPlace; readonly project: Id<string> | null };
+/** A feed of the record's changes: the name its position is kept by, and where a projector reads it. */
+export type ChangeFeed = { readonly name: string; readonly place: ProjectorPlace; readonly project: Id<string> | null };
 
+/** A feed of what was done on rows: the name its position is kept by, and its reader. */
+export type RowFeed = { readonly name: string; readonly rows: RowsWorked };
+export type Feed = ChangeFeed | RowFeed;
+
+const STEPS = "steps";
+const DRAFTS = "drafts ";
 const TEAM_WIDE = ["head", "corpus", "meaning"] as const;
 const PAGE = 500;
 
-export const teamFeeds: readonly Feed[] = TEAM_WIDE.map((scope) => ({ name: scope, place: { scope }, project: null }));
-export const projectFeed = (project: Id<string>): Feed => ({ name: project, place: { project }, project });
+export const teamFeeds: readonly ChangeFeed[] = TEAM_WIDE.map((scope) => ({
+  name: scope,
+  place: { scope },
+  project: null,
+}));
+export const projectFeed = (project: Id<string>): ChangeFeed => ({ name: project, place: { project }, project });
 
-/** The feed of that name. */
-export const feedNamed = (name: string): Feed =>
+/** The feed of the record's changes of that name. */
+export const feedNamed = (name: string): ChangeFeed =>
   teamFeeds.find((feed) => feed.name === name) ?? projectFeed(name as Id<string>);
 
 /** Every feed, or only those of the projects seen before where the projects cannot be read now. */
 // canon:fsz981 — The scheduler sees every project, to do the team's own housekeeping
 export function feedsFor(kernel: Kernel, projects: readonly Id<string>[] | null): readonly Feed[] {
-  if (projects !== null) return [...teamFeeds, ...projects.map(projectFeed)];
-  const read = kernel.rows(sql`SELECT feed FROM ${POSITIONS} ORDER BY feed`).map((row) => text(row, "feed"));
-  return [
+  const { steps, drafts } = kernel.start.worked;
+  const of = (held: readonly Id<string>[]): readonly Feed[] => [
     ...teamFeeds,
-    ...read.filter((name) => name !== "published" && !teamFeeds.some((feed) => feed.name === name)).map(feedNamed),
+    ...held.map(projectFeed),
+    { name: STEPS, rows: steps },
+    ...held.map((project) => ({ name: DRAFTS + project, rows: drafts(project) })),
   ];
+  if (projects !== null) return of(projects);
+  const read = kernel.rows(sql`SELECT feed FROM ${POSITIONS} ORDER BY feed`).map((row) => text(row, "feed"));
+  const others: readonly string[] = ["published", STEPS, ...TEAM_WIDE];
+  return of(
+    read.filter((name) => !others.includes(name) && !name.startsWith(DRAFTS)).map((name) => name as Id<string>),
+  );
 }
 
 export function positionOf(kernel: Kernel, feed: string): string | null {
@@ -50,7 +69,7 @@ export const keepPosition = (tx: Transaction, feed: string, position: string): v
 
 /** The first change of a feed not gathered yet that is wanted, or `null`. The first row alone is read where it is the
  *  answer. */
-export function firstChange(kernel: Kernel, feed: Feed, wanted: (change: Change) => boolean): Change | null {
+export function firstChange(kernel: Kernel, feed: ChangeFeed, wanted: (change: Change) => boolean): Change | null {
   let position = positionOf(kernel, feed.name) as ProjectorPosition | null;
   for (let limit = 1; ; limit = PAGE) {
     const { happened, next } = projectedChanges(kernel.start.projector, feed.place, position, limit);
@@ -60,10 +79,28 @@ export function firstChange(kernel: Kernel, feed: Feed, wanted: (change: Change)
   }
 }
 
-/** The week of the first change of a feed not gathered yet, whoever made it, or `null`. */
-export function firstUngathered(kernel: Kernel, feed: Feed): SealWeek | null {
-  const first = firstChange(kernel, feed, () => true);
-  return first === null ? null : weekOf(first.at);
+/** The place in a feed of rows its reading stands at, `null` at its start. */
+export function placeIn(kernel: Kernel, feed: RowFeed): number | null {
+  const position = positionOf(kernel, feed.name);
+  return position === null ? null : Number(position);
+}
+
+/** The week of the first change of a feed not gathered yet, whoever made it, or `null`; after one given, where one is. */
+export function firstUngathered(kernel: Kernel, feed: Feed, after: SealWeek | null = null): SealWeek | null {
+  const isWanted = (at: Instant): boolean => after === null || weekOf(at) > after;
+  if (!("rows" in feed)) {
+    const first = firstChange(kernel, feed, ({ at }) => isWanted(at));
+    return first === null ? null : weekOf(first.at);
+  }
+  let position = placeIn(kernel, feed);
+  for (let limit = 1; ; limit = PAGE) {
+    const done = feed.rows(position, limit);
+    const first = done.find(({ at }) => isWanted(at));
+    if (first !== undefined) return weekOf(first.at);
+    const last = done.at(-1);
+    if (last === undefined) return null;
+    position = last.position;
+  }
 }
 
 /** The oldest ended week with a change not gathered yet, whoever made it, or `null`; of the weeks after one given, where
@@ -77,8 +114,7 @@ export function oldestUngathered(
   const last = lastEnded(kernel);
   let oldest: SealWeek | null = null;
   for (const feed of feeds) {
-    const first = firstChange(kernel, feed, (one) => after === null || weekOf(one.at) > after);
-    const week = first === null ? null : weekOf(first.at);
+    const week = firstUngathered(kernel, feed, after);
     if (week !== null && week <= last && (oldest === null || week < oldest)) oldest = week;
   }
   return oldest;

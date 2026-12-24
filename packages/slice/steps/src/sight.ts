@@ -7,6 +7,7 @@ import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { type QuestionId, questionOf } from "@civicsmith/slice-inquiry";
 import { type Look, type LookId, readLead, readLook } from "@civicsmith/slice-looks";
+import { entityOf } from "@civicsmith/substrate-entities";
 import type { Product } from "../contract.ts";
 import { type StepsState, seesProject } from "./state.ts";
 import { type Step, servedBy, stepHeld } from "./step.ts";
@@ -16,6 +17,7 @@ export class Eyes {
   readonly state: StepsState;
   readonly ctx: CallContext;
   readonly #things = new Map<string, boolean>();
+  readonly #entities = new Map<string, boolean>();
   readonly #named = new Map<string, boolean>();
   readonly #looks = new Map<string, Look | null>();
   readonly #laters = new Map<string, { readonly row: Row; readonly found: Look } | null>();
@@ -30,6 +32,17 @@ export class Eyes {
   /** Whether the record holds a thing, a question among them, that the call may see. */
   thing(id: string): boolean {
     return remembered(this.#things, id, () => heldAndVisible(this.state.given.record, this.ctx, id as Id<string>).ok);
+  }
+
+  /** Whether an id names an entity the call may see. Asked only of what a look names as one, or found by its id alone:
+   *  never of a document or a question. */
+  entity(id: string): boolean {
+    return remembered(this.#entities, id, () => entityOf(this.state.given.entities, this.ctx, id).ok);
+  }
+
+  /** Whether an id names anything a look may have found by it that the call may see: an entity too. */
+  record(id: string): boolean {
+    return this.thing(id) || this.entity(id);
   }
 
   /** Whether the call may see a step, by where it was taken alone. */

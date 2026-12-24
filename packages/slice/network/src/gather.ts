@@ -13,9 +13,9 @@ import {
 import { sql } from "@civicsmith/kernel-store";
 import { type SealWeek, weekOf, weekSpan } from "@civicsmith/slice-seal-format";
 import type { WorkCounted } from "../contract.ts";
-import { type Feed, feedNamed, keepPosition, positionOf } from "./feeds.ts";
+import { type ChangeFeed, type Feed, feedNamed, keepPosition, placeIn, positionOf, type RowFeed } from "./feeds.ts";
 import { change, type Kernel, text, whole } from "./kernel.ts";
-import { GATHERED, PURGED } from "./tables.ts";
+import { GATHERED, PURGED, ROWS_GATHERED } from "./tables.ts";
 
 const PAGE = 200;
 
@@ -31,7 +31,7 @@ const isWork = (one: Change): boolean =>
 
 /** The lines one change gives: its record, and what the version it made live cites. */
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
-function linesOf(kernel: Kernel, feed: Feed, one: Change): readonly Line[] {
+function linesOf(kernel: Kernel, feed: ChangeFeed, one: Change): readonly Line[] {
   if (!isWork(one)) return [];
   const itself: Line = { source: one.bundle, record: one.bundle, kind: "itself" };
   if (one.change !== "created" && one.change !== "revised" && one.change !== "accreted") return [itself];
@@ -48,7 +48,35 @@ const isAfter = (one: Projected, week: SealWeek): boolean =>
 
 /** Reads a feed on to the end of a week, keeping that week's lines where it is still open, and returns whether it got
  *  there. Each page is kept with the position after it, so a run stopped goes on from there. */
-export function gather(kernel: Kernel, feed: Feed, week: SealWeek, open: boolean, budget: Budget): boolean {
+export const gather = (kernel: Kernel, feed: Feed, week: SealWeek, open: boolean, budget: Budget): boolean =>
+  "rows" in feed ? gatherRows(kernel, feed, week, open, budget) : gatherChanges(kernel, feed, week, open, budget);
+
+/** Of what was done on rows, what a member did by their own act in a project gives that project a line for the row. */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+function gatherRows(kernel: Kernel, feed: RowFeed, week: SealWeek, open: boolean, budget: Budget): boolean {
+  const { until } = weekSpan(week);
+  for (;;) {
+    if (budget.left <= 0) return false;
+    const page = feed.rows(placeIn(kernel, feed), PAGE);
+    const later = page.findIndex(({ at }) => compareInstants(at, until) >= 0);
+    const done = later < 0 ? page : page.slice(0, later);
+    const last = done.at(-1);
+    if (last === undefined) return true;
+    kernel.write((tx) => {
+      for (const { row, project, at, byMember } of done)
+        if (open && byMember && project !== null && weekOf(at) === week)
+          change(
+            tx,
+            sql`INSERT OR IGNORE INTO ${ROWS_GATHERED} (week, project, record) VALUES (${week}, ${project}, ${row})`,
+          );
+      keepPosition(tx, feed.name, String(last.position));
+    });
+    budget.left -= done.length;
+    if (later >= 0) return true;
+  }
+}
+
+function gatherChanges(kernel: Kernel, feed: ChangeFeed, week: SealWeek, open: boolean, budget: Budget): boolean {
   const { projector } = kernel.start;
   for (;;) {
     if (budget.left <= 0) return false;

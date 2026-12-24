@@ -288,8 +288,9 @@ export type TableStated = { readonly scope: Scope; readonly owner: PackageName; 
  *  other first, each in the order declared: taken so, what a row names is mostly read after it. The order is advice,
  *  and no other is refused. The record is not held still: a page is the rows as they stood when it was taken, a row
  *  added behind the reading is not in the export, and what that tears among files, texts and histories the check finds
- *  before the export is sealed. A row whose key changes while its table is taken may be passed over, or carried under
- *  both keys, and no copy can tell. The act is reasoned, no rung being assigned it, and its effect cannot be taken back
+ *  before the export is sealed. A row whose key changes while its table is read may be passed over, or carried under
+ *  both keys: the table is then to be taken again (`moved` in `exportProgress`), at most twice, and where its rows
+ *  still moved the manifest and every check say so (`unsettled`). The act is reasoned, no rung being assigned it, and its effect cannot be taken back
  *  outside the record. */
 // canon:cvdzrd — A full export of the working record needs the root of trust
 // canon:pg8wrt — Every full export is recorded and every administrator is told
@@ -347,7 +348,8 @@ export type Taken<E extends PageEntry | MarkersEntry> = {
  *  afresh and replaces what was written down of it. A table with no row has one page, empty, so an empty table is told
  *  from one not taken. A row removed by an expunging is not carried. A page that differs from the one taken before
  *  drops any manifest made, and a table may be taken again whole at any time until the export is completed, which mends
- *  what a check found torn. */
+ *  what a check found torn. Where a row was removed or took another key between one page and another, the pages do not
+ *  stand together, and `exportProgress` says after the last that the table is to be taken again (`moved`). */
 // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
 // canon:pz0s2d — A row removed as unlawful to hold is not exported; a marker travels in its place
 export const takePage: Op<
@@ -466,6 +468,10 @@ export type PartProgress = { readonly pages: number; readonly done: boolean };
  *  until the export ends, that the copy holds what the record no longer does; the sealed manifest stays as it is, and
  *  only a new export carries the record without it.
  *
+ *  A table is `moved` when, by the last page taken, a row of it had been removed or had taken another key since another
+ *  page was read, so that one may be in no page or in two: all are to be taken again from 0. It is asked at most twice
+ *  of one table; one that still did not hold still is let stand, and the manifest says so (`unsettled`).
+ *
  *  `uncarried` lists each table of which pages were taken and whose rows travel no longer, since its class became
  *  `never` or no package declares it: those pages are to be destroyed, and none is asked again. `renderings` lists each
  *  format rendered: one is `removed` when an expunging, or a purge of one bundle, has removed a row of any table that
@@ -485,6 +491,7 @@ export const exportProgress: Op<
       readonly owner: PackageName;
       readonly table: TableName;
       readonly removed: boolean;
+      readonly moved: boolean;
     })[];
     readonly uncarried: readonly { readonly scope: Scope; readonly owner: PackageName; readonly table: TableName }[];
     readonly markers: readonly (PartProgress & { readonly scope: Scope; readonly stale: boolean })[];
@@ -528,7 +535,9 @@ export type LeftOut = { readonly owner: PackageName; readonly what: LeftOutCode 
 export type LeftOutStated = { readonly owner: PackageName; readonly what: string };
 
 /** An export's manifest: its form and id, the producing team (`null` where none is recorded), the component that made
- *  it, when the export began and the manifest was made, every table declared when it was made, what it leaves out of
+ *  it, when the export began and the manifest was made, every table declared when it was made, the tables whose rows
+ *  moved while they were read each time they were taken, of which a row may be missing or carried twice (`unsettled`,
+ *  which only a manifest made before exports said it lacks), what it leaves out of
  *  what members wrote (`leftOut`, which only a manifest made before exports said it lacks), the numbers from which a copy put back issues sequential ids, so that it issues none a second
  *  time (`exportIdFloors`), its counts, and its parts, each by its number of entries and its fingerprint. The parts
  *  list every page and file; the manifest fingerprints the parts, so its own fingerprint stands for the whole. */
@@ -546,6 +555,7 @@ export type ExportManifest = {
   readonly began: Instant;
   readonly made: Instant;
   readonly tables: readonly TableStated[];
+  readonly unsettled?: readonly Pick<TableStated, "scope" | "owner" | "table">[];
   readonly leftOut?: readonly LeftOutStated[];
   readonly ids: readonly IdFloor[];
   readonly counts: ExportCounts;
@@ -554,7 +564,7 @@ export type ExportManifest = {
 
 /** Takes an export of which everything has been taken, makes its manifest from what was handed over, and answers it
  *  with its fingerprint, the SHA-256 of its canonical JSON, so that the copy is checked with `verifyExport` while
- *  anything in it can still be taken again. A table that is `removed`, markers that are `stale`, and a table declared
+ *  anything in it can still be taken again. A table that is `removed` or `moved`, markers that are `stale`, and a table declared
  *  since the export began are still to be taken. Whatever is taken afterwards that differs drops the manifest, and
  *  another is made; asked again with nothing changed, or once the export is completed, it answers the same one. */
 // canon:hv0erp — An export carries its own manifest and is checked on both sides
@@ -826,10 +836,12 @@ export type TextAltered = "text_altered";
 export type HistoryBroken = "history_broken";
 
 /** What a check found that is no fault of the copy: a file the sender says it did not hold, though a row names it; a
- *  file whose bytes are its digest's and not of the size a row states; or a table the manifest states and the checker
- *  does not expect, as one of a later version, so that whether it should carry rows was not checked. */
+ *  file whose bytes are its digest's and not of the size a row states; a table the manifest states and the checker
+ *  does not expect, as one of a later version, so that whether it should carry rows was not checked; or a table the
+ *  manifest says did not hold still while it was read (`unsettled`), so that a row of it may be missing or there twice. */
 // canon:ftnt87 — A large file's bytes are not checked for existence at the write
-export type RemarkCode = "absent_at_source" | "size_misstated" | "table_unexpected";
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export type RemarkCode = "absent_at_source" | "size_misstated" | "table_unexpected" | "table_unsettled";
 
 /** What a check could not check, for want of what it was given: whether this is the copy the team took, unaltered
  *  since, with no fingerprint; or whether every table is stated, and as it should be, with no tables expected. */

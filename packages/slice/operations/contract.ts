@@ -1261,7 +1261,8 @@ export const changeSweep: Op<
 /** Takes a sweep and the version of it the caller read, and puts it in force as it then says: from then on the system
  *  fetches what it names, as requests of the member behind it (`Behind`), who is that owner until another member takes
  *  it over, at its cadence and within its budget, each document held for a member to look at. It is due at once.
- *  Admitted to a session of an owner of its project; what it fetches cannot be taken back outside the record. */
+ *  Admitted to a session of an owner of its project; what it fetches cannot be taken back outside the record. Rung:
+ *  reversible: `stopAct` takes it out of force. */
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
 // canon:st3efy — Ratify
 // canon:pprf2c — A sweep's scope is ratified up front, and each document's standing is decided afterwards by a member
@@ -1610,7 +1611,7 @@ export const pauseFetching: Op<
 > = pauseFetchingImpl;
 
 /** Takes nothing, and ends the pause: what fell due meanwhile is due once, whatever turns it missed. Admitted to an
- *  administrator's session; a refusal writes nothing. */
+ *  administrator's session; a refusal writes nothing. Rung: reversible, by `pauseFetching`. */
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 export const resumeFetching: Op<
   Record<never, never>,

@@ -16,6 +16,7 @@ import {
   acquireClaim,
   askHold,
   deletePublishedFile,
+  deleteUnnamedFile,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -24,8 +25,9 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import type * as Contract from "../contract.ts";
 import type { DeletionGround, DocketEntry, EditionRef, EntryBody, EntryRef } from "../contract.ts";
-import { add, change, inJson, type Kernel, keyAsActor, text, textOrNull, whole } from "./kernel.ts";
+import { add, change, inJson, Kernel, keyAsActor, text, textOrNull, whole } from "./kernel.ts";
 import { accept, must } from "./outcome.ts";
 import {
   ARCHIVES,
@@ -34,6 +36,7 @@ import {
   DESTROYED,
   DESTROYING,
   DESTROYING_COPIES,
+  DROPPING,
   EDITIONS,
   ENTRIES,
   FILES,
@@ -87,7 +90,8 @@ export function deletionAt(
   return { ...body, date };
 }
 
-/** The first of some files that an edition, or an entry as its copy, deleted and not yet destroyed carried, or `null`. While one is, no act that
+/** The first of some files that an edition, or an entry as its copy, deleted and not yet destroyed carried, or that is
+ *  being dropped since nothing names it, or `null`. While one is, no act that
  *  carries it is committed, so nothing standing comes to need a file that is about to go. */
 export function beingDestroyed(kernel: Kernel, files: readonly Sha256Hex[]): Sha256Hex | null {
   for (const json of inJson([...new Set(files)])) {
@@ -97,21 +101,68 @@ export function beingDestroyed(kernel: Kernel, files: readonly Sha256Hex[]): Sha
     const copy = kernel.one(
       sql`SELECT n.captured_sha256 FROM ${ENTRIES} d JOIN ${ENTRIES} n ON n.case_id = d.case_id AND n.entry = d.target WHERE d.kind = 'copy_deletion' AND NOT EXISTS (SELECT 1 FROM ${COPIES_DESTROYED} x WHERE x.case_id = d.case_id AND x.entry = d.entry) AND n.captured_sha256 IN (SELECT value FROM json_each(${json})) LIMIT 1`,
     );
-    const going = row === null ? copy && text(copy, "captured_sha256") : text(row, "sha256");
+    const dropped = kernel.one(
+      sql`SELECT sha256 FROM ${DROPPING} WHERE done = 0 AND until > ${kernel.now()} AND sha256 IN (SELECT value FROM json_each(${json})) LIMIT 1`,
+    );
+    const going =
+      row !== null
+        ? text(row, "sha256")
+        : copy !== null
+          ? text(copy, "captured_sha256")
+          : dropped && text(dropped, "sha256");
     if (going !== null) return going as Sha256Hex;
   }
   return null;
 }
 
-/** How many editions and copies were destroyed so far. An act made ready before the last of them may count on a file gone
+/** How many editions and copies were destroyed so far, and how often a file nothing names was dropped. An act made ready before the last of them may count on a file gone
  *  since. */
 export const destroyedSoFar = (kernel: Kernel): number =>
   whole(
-    kernel.one(sql`SELECT (SELECT count(*) FROM ${DESTROYED}) + (SELECT count(*) FROM ${COPIES_DESTROYED}) AS n`) ?? {
+    kernel.one(
+      sql`SELECT (SELECT count(*) FROM ${DESTROYED}) + (SELECT count(*) FROM ${COPIES_DESTROYED}) + (SELECT count(*) + coalesce(sum(done), 0) FROM ${DROPPING}) AS n`,
+    ) ?? {
       n: 0,
     },
     "n",
   );
+
+// ---- a file nothing names ----
+
+/** How long a file is taken to be going where the run that drops it stopped. */
+const DROP_MILLISECONDS = 5 * 60_000;
+
+/** Whether anything ever committed names a file: an edition, an archive of one, made or under way, or an entry; deleted
+ *  since or not. */
+const isNamed = (kernel: Kernel, sha256: Sha256Hex): boolean =>
+  kernel.one(
+    sql`SELECT 1 AS held FROM ${FILES} WHERE sha256 = ${sha256} UNION SELECT 1 FROM ${ARCHIVES} WHERE sha256 = ${sha256} UNION SELECT 1 FROM ${ARCHIVING} WHERE json_extract(step, '$.sha256') = ${sha256} UNION SELECT 1 FROM ${ENTRIES} WHERE captured_sha256 = ${sha256} LIMIT 1`,
+  ) !== null;
+
+// That nothing names it is seen in the commit that says it is going, after which no act that carries it is committed;
+// and that it went is counted, so that no act made ready before counts on it.
+// canon:2fvj3r — Expunging
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export const dropCarried: typeof Contract.dropCarried = async (publication, sha256) => {
+  const kernel = Kernel.of(publication);
+  const isGoing = kernel.write(SYSTEM, (tx): Outcome<boolean, never> => {
+    if (isNamed(kernel, sha256)) return accept(false);
+    change(tx, sql`UPDATE ${DROPPING} SET sha256 = NULL, done = 1 WHERE sha256 = ${sha256}`);
+    const until = later(kernel, DROP_MILLISECONDS);
+    change(tx, sql`INSERT INTO ${DROPPING} (sha256, until, done) VALUES (${sha256}, ${until}, 0)`);
+    return accept(true);
+  });
+  if (!must(isGoing, "that a file is going")) return accept("named");
+  const gone = await deleteUnnamedFile(kernel.start.files, sha256);
+  must(
+    kernel.write(SYSTEM, (tx): Outcome<true, never> => {
+      change(tx, sql`UPDATE ${DROPPING} SET sha256 = NULL, done = 1 WHERE sha256 = ${sha256}`);
+      return accept(true);
+    }),
+    "that a file went",
+  );
+  return gone.ok ? accept(gone.value ? "dropped" : "not_held") : gone;
+};
 
 /** Forgets what an edition's text gives again, in the commit that deletes it. */
 export function forgetText(tx: Transaction, { case: of, edition }: EditionRef): void {

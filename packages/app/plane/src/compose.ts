@@ -149,8 +149,11 @@ import {
 import {
   CASE_DRAFTS_ITEMS,
   CASE_DRAFTS_PACKAGE,
+  type CaseDrafts,
   DRAFTING_WORK,
+  type DraftFeedPosition,
   draftsResting,
+  draftsWorkedAfter,
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
 import {
@@ -216,8 +219,8 @@ import {
   startInquiry,
   VERSION_WORK,
 } from "@civicsmith/slice-inquiry";
-import { LOOKS_PACKAGE, leadsLeftOut, startLooks } from "@civicsmith/slice-looks";
-import { NETWORK_PACKAGE, startNetwork } from "@civicsmith/slice-network";
+import { LOOKS_PACKAGE, leadsLeftOut, registerEntityReader, startLooks } from "@civicsmith/slice-looks";
+import { NETWORK_PACKAGE, type RowsWorked, startNetwork } from "@civicsmith/slice-network";
 import {
   actsResting,
   OPERATIONS_BUNDLES,
@@ -271,7 +274,10 @@ import {
   STEP_WORK,
   STEPS_ITEMS,
   STEPS_PACKAGE,
+  type StepPosition,
+  type Steps,
   startSteps,
+  stepsChangedAfter,
   restingReader as stepsResting,
   stepTimeline,
 } from "@civicsmith/slice-steps";
@@ -401,6 +407,25 @@ function later<A extends readonly unknown[], T>(what: () => ((...given: A) => T)
     return made(...given);
   };
 }
+
+/** What was done on steps, and on a project's drafts, as whoever counts the weeks of work reads it. */
+const stepsWorked =
+  (steps: Steps): RowsWorked =>
+  (after, limit) =>
+    stepsChangedAfter(steps, after as StepPosition | null, limit).changes.map(({ step, ...done }) => ({
+      ...done,
+      row: step,
+    }));
+const draftsWorked =
+  (drafts: CaseDrafts, project: Id<string>): RowsWorked =>
+  (after, limit) =>
+    draftsWorkedAfter(drafts, project, after as DraftFeedPosition | null, limit).worked.map((one) => ({
+      position: one.position,
+      row: one.draft,
+      project,
+      at: one.at,
+      byMember: true,
+    }));
 
 /** The fewest characters of the key outside secrets are sealed under. `kernel/credentials` starts with a shorter one and
  *  refuses each secret as it is given, long after the installation that lost the key. */
@@ -563,6 +588,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       clock,
     ),
   );
+  kept(registerEntityReader(looks, (ctx, entity) => entityOf(entities, ctx, entity).ok));
   kept(
     registerPassageJudge(
       entities,
@@ -815,11 +841,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       projects: owners,
     }),
   );
+  let stepsMade: Steps | null = null;
+  let draftsMade: CaseDrafts | null = null;
   const network = kept(
     startNetwork({
       ...holds(NETWORK_PACKAGE),
       record: recordOf(NETWORK_PACKAGE),
       projector: kept(openProjector(record, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
+      worked: {
+        steps: later(() => (stepsMade === null ? undefined : stepsWorked(stepsMade))),
+        drafts: (project) => later(() => (draftsMade === null ? undefined : draftsWorked(draftsMade, project))),
+      },
       publication,
       projects: everyProject,
       team,
@@ -889,8 +921,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       inquiries,
       capturing,
       looks,
+      entities,
     }),
   );
+  stepsMade = steps;
   const intake = { fetching, capturing, safety, acquiring, provenance, looks };
   const operating = kept(
     startOperations({
@@ -1020,6 +1054,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       projects: everyProject,
     }),
   );
+  draftsMade = drafts;
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),

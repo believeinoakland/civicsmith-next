@@ -26,6 +26,7 @@ const table = (
   { purge, exportClass }: Kept,
   key: readonly string[],
   statements: Migration["statements"],
+  later: readonly Migration[] = [],
 ): TableDeclaration =>
   must(
     declareTable({
@@ -35,7 +36,7 @@ const table = (
       purge,
       exportClass,
       bundleColumn: null,
-      migrations: [{ step: 1, statements }],
+      migrations: [{ step: 1, statements }, ...later],
     }),
     `the table ${name}`,
   );
@@ -85,15 +86,45 @@ export const READ_TO = table("read_to", WORKING, [], (t) => [
 ]);
 
 /** How far each part (a table in a scope, or a scope's markers) has been taken: its class and key as they were, how
- *  many pages, whether to the last, and whether something was removed, or left, since. */
-export const PARTS = table("part", WORKING, [], (t) => [
-  sql`CREATE TABLE ${t} (export TEXT NOT NULL, part TEXT NOT NULL, shape TEXT NOT NULL, pages INTEGER NOT NULL, done INTEGER NOT NULL, stale INTEGER NOT NULL, PRIMARY KEY (export, part))`,
-]);
+ *  many pages, whether to the last, and whether something was removed, or left, since. `moved` says that rows of it
+ *  moved while it was read, so that it is to be taken again; and `again`, how often that was asked. */
+export const PARTS = table(
+  "part",
+  WORKING,
+  [],
+  (t) => [
+    sql`CREATE TABLE ${t} (export TEXT NOT NULL, part TEXT NOT NULL, shape TEXT NOT NULL, pages INTEGER NOT NULL, done INTEGER NOT NULL, stale INTEGER NOT NULL, PRIMARY KEY (export, part))`,
+  ],
+  [
+    {
+      step: 2,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN moved INTEGER NOT NULL DEFAULT 0`,
+        sql`ALTER TABLE ${t} ADD COLUMN again INTEGER NOT NULL DEFAULT 0`,
+      ],
+    },
+  ],
+);
 
-/** Each page taken: the position the page after it is read from (`null` for the last), and what its entry says. */
-export const PAGES = table("page", WORKING, [], (t) => [
-  sql`CREATE TABLE ${t} (export TEXT NOT NULL, part TEXT NOT NULL, page INTEGER NOT NULL, next TEXT, held INTEGER NOT NULL, unread INTEGER NOT NULL, size INTEGER NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY (export, part, page))`,
-]);
+/** Each page taken: the position the page after it is read from (`null` for the last), and what its entry says; and the
+ *  store's count of the table's moves as the page was read, and as it was last read the same, `NULL` where it has none. */
+export const PAGES = table(
+  "page",
+  WORKING,
+  [],
+  (t) => [
+    sql`CREATE TABLE ${t} (export TEXT NOT NULL, part TEXT NOT NULL, page INTEGER NOT NULL, next TEXT, held INTEGER NOT NULL, unread INTEGER NOT NULL, size INTEGER NOT NULL, fingerprint TEXT NOT NULL, PRIMARY KEY (export, part, page))`,
+  ],
+  [
+    {
+      step: 2,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN moves INTEGER`,
+        sql`ALTER TABLE ${t} ADD COLUMN moves_last INTEGER`,
+      ],
+    },
+  ],
+);
 
 /** Which page named which file; one of a page since replaced stays, marked `old`, until its table is taken again to
  *  its last page. */

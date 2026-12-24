@@ -18,6 +18,7 @@ test("no digest of a secret, no proposal still undecided and no evidence drawn l
     "proposal",
     "proposal_words",
     "secret",
+    "worked",
   ]);
   assert.deepEqual(Object.keys(contract.CASE_DRAFTS_READINGS.tables).sort(), named(false).sort());
   // Each row is its project's, which a purge clears and a litigation hold is asked of.
@@ -41,8 +42,8 @@ test("each act weighs what the contract says, and who has no account only opens 
   const acts = described.filter(({ nature }) => nature === "authored");
   const at = (rung: string) => names(acts.filter(({ weight }) => weight?.rung === rung));
   assert.deepEqual(at("terminal"), ["expunge_from_case_draft", "revoke_review", "set_drafting_aside"]);
-  assert.deepEqual(at("reasoned"), ["acknowledge_statement", "grant_review"]);
-  assert.equal(at("reversible").length, acts.length - 5);
+  assert.deepEqual(at("reasoned"), ["acknowledge_statement"]);
+  assert.equal(at("reversible").length, acts.length - 4);
   assert.deepEqual(names(acts.filter(({ weight }) => weight?.effectOutside)), ["grant_review"]);
   assert.deepEqual(names(acts.filter(({ weight }) => weight?.neverUndone)), ["expunge_from_case_draft"]);
   const admits = (one: string) => names(described.filter(({ classes }) => classes.some((held) => held === one)));

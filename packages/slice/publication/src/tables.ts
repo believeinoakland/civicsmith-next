@@ -231,6 +231,24 @@ export const DESTROYING_COPIES = derived("destroying_copies", ["entries", "copie
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, entry INTEGER NOT NULL, due TEXT NOT NULL, failures INTEGER NOT NULL, PRIMARY KEY (case_id, entry))`,
 ]);
 
+/** Each removal of a file no edition or entry names: the digest while it goes, until when it is taken to be going where
+ *  its run stopped, and whether it ended. The digest leaves the row as it ends, and the row stays to be counted. */
+// canon:2fvj3r — Expunging
+export const DROPPING = must(
+  declareTable({
+    name: "dropping",
+    mode: "mutable",
+    key: [],
+    purge: "exempt",
+    exportClass: "never",
+    bundleColumn: null,
+    migrations: created((t) => [
+      sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, sha256 TEXT, until TEXT NOT NULL, done INTEGER NOT NULL)`,
+    ]),
+  }),
+  "the table dropping",
+);
+
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = Object.freeze({
   name: PACKAGE_NAME,
@@ -260,6 +278,7 @@ export const PUBLICATION_PACKAGE: PackageDeclaration<PublishedScope> = Object.fr
     ARCHIVING,
     DESTROYING,
     DESTROYING_COPIES,
+    DROPPING,
   ]),
   idKinds: Object.freeze([CASE_KIND]),
   dependsOn: Object.freeze([CREDENTIALS_PACKAGE.name]),

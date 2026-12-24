@@ -198,11 +198,14 @@ export const readDraft: typeof C.readDraft = look("read_case_draft", PARSE.readD
 export const keptVersions: typeof C.keptVersions = look("kept_draft_versions", PARSE.keptVersions, SESSION);
 export const readReviewCopy: typeof C.readReviewCopy = look("read_review_copy", PARSE.readReviewCopy, SESSION);
 export const exportReviewCopy: typeof C.exportReviewCopy = look("export_review_copy", PARSE.exportReviewCopy, SESSION);
+// An owner takes a grant back by `revokeReview`; what a reader read or saved meanwhile stays with them.
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+// canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
 export const grantReview: typeof C.grantReview = authored(
   "grant_review",
   DRAFT_TARGET,
-  rung("reasoned", { effectOutside: true }),
+  rung("reversible", { effectOutside: true }),
   PARSE.grantReview,
 );
 export const revokeReview: typeof C.revokeReview = authored(

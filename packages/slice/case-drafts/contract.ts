@@ -123,6 +123,7 @@ import {
   takeUpDrafting as takeUpDraftingImpl,
   writeDraft as writeDraftImpl,
 } from "./src/declare.ts";
+import { draftsWorkedAfter as draftsWorkedAfterImpl } from "./src/drafts.ts";
 import { draftsExpungedUnderHold as draftsExpungedUnderHoldImpl } from "./src/expunge.ts";
 import {
   draftFor as draftForImpl,
@@ -1135,7 +1136,8 @@ export type DayMalformed = "day_malformed";
  *  once. A link is the project's id, the grant's and the secret, and the caller hands it over: nothing is sent from
  *  here. The name is a label: it makes nobody a member and opens no account. Admitted to an owner's session, and to no
  *  administrator in an owner's place. Its weight states that its effect outside can't be taken back (`effectOutside`),
- *  so the full dialog opens and says so first (`Leaves`). Rung: reasoned; who it is for is all it asks. */
+ *  so the full dialog opens and says so first (`Leaves`). Rung: reversible, by
+ *  `revokeReview`. */
 // canon:w2wh7f — Anyone with edit permission writes a draft; only the project's owner issues or revokes a grant
 // canon:nehpw2 — A grant is scoped to one case and edition, revocable, read-and-comment only, and attributed
 // canon:qeb31g — A grant is not an account, not membership, and not a weaker class of member
@@ -1598,7 +1600,7 @@ export const expungeFromDraft: Op<
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const draftsResting: (drafts: CaseDrafts) => RestingReader = draftsRestingImpl;
 
-/** A position in one project's feed of expungings. */
+/** A position in one of a project's feeds: of expungings, or of work on its drafts. */
 export type DraftFeedPosition = Branded<number, "DraftFeedPosition">;
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the drafts of
  *  that project something was expunged from while a litigation hold covered it, or could not be asked, in order, for
@@ -1620,6 +1622,26 @@ export const draftsExpungedUnderHold: (
   }[];
   readonly next: DraftFeedPosition | null;
 } = draftsExpungedUnderHoldImpl;
+
+/** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns on which of the
+ *  project's drafts a member worked since, in order: by starting one, changing what it says or its case, drawing its
+ *  evidence, commenting on it or acknowledging it, recording what a reader sent, expunging from it, or setting it aside
+ *  or taking it up. Of one day of UTC only the last of each draft is told. It is for whoever counts the weeks in which
+ *  a project's members worked, and says nothing of who did or what. Internal: it applies no sight. */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+export const draftsWorkedAfter: (
+  drafts: CaseDrafts,
+  project: Id<string>,
+  after: DraftFeedPosition | null,
+  limit: number,
+) => {
+  readonly worked: readonly {
+    readonly position: DraftFeedPosition;
+    readonly draft: CaseDraftId;
+    readonly at: Instant;
+  }[];
+  readonly next: DraftFeedPosition | null;
+} = draftsWorkedAfterImpl;
 
 // ---- what members are told ----
 
