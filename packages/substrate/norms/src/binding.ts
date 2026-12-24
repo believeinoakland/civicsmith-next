@@ -124,8 +124,14 @@ function groundsOf(
       const from = state.normRow(ctx, relation.from_norm);
       if (from === null || seen.has(text(from.id))) continue;
       if (!state.sees(ctx, json<{ document: string }>(relation.cites).document)) continue;
-      restsOn.push({ incorporatedBy: { relation: text(relation.id) as C.FactId, norm: text(from.id) as C.NormId } });
       const inner = groundsOf(state, ctx, from, body, date, seen);
+      restsOn.push({
+        incorporatedBy: {
+          relation: text(relation.id) as C.FactId,
+          norm: text(from.id) as C.NormId,
+          restsOn: inner.restsOn,
+        },
+      });
       if (inner.answer === "binds" && own === "in_force") return { answer: "binds", why: null, restsOn };
       if (inner.answer === "undetermined") unsure("adoption_undetermined");
       else if (inner.answer === "binds" && own === "undetermined") ownUnsure();

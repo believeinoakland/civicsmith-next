@@ -161,8 +161,12 @@ export class Stated {
  *  (`null` where the calculation's period gives none, and nothing was asked), and what it names itself resting on. */
 export type BoundBy = { readonly norm: NormId; readonly on: string | null; readonly restsOn: readonly BindingBasis[] };
 
+/** Everything a binding's basis names: each ground, and those that each incorporating norm's own answer rests on. */
+const groundsIn = (basis: readonly BindingBasis[]): readonly BindingBasis[] =>
+  basis.flatMap((one) => ("incorporatedBy" in one ? [one, ...groundsIn(one.incorporatedBy.restsOn)] : [one]));
+
 /** What the core's answer whether a norm binds a body rests on: that the norm was in force; each norm that incorporates
- *  it, and that it was in force; each adoption, by the passage that states it, its act and the days its events give; and
+ *  it, that it was in force, and what makes it bind in turn; each adoption, by the passage that states it, its act and the days its events give; and
  *  each imposition, by its passage and that the law that imposes it was in force. What puts nothing in force (the
  *  kind's default, a member's declaration of a benchmark) is told to whoever sees the norm. */
 // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
@@ -172,9 +176,10 @@ export type BoundBy = { readonly norm: NormId; readonly on: string | null; reado
 export async function bindingRests(
   state: AnalysisState,
   ctx: CallContext,
-  { norm, on, restsOn: basis }: BoundBy,
+  { norm, on, restsOn }: BoundBy,
 ): Promise<Rests> {
   const stated = new Stated(state, ctx);
+  const basis = groundsIn(restsOn);
   if (on === null || basis.every((one) => "kindDefault" in one || "benchmark" in one)) return stated.all();
   stated.inForce(norm, on);
   const incorporating = basis.flatMap((one) => ("incorporatedBy" in one ? [one.incorporatedBy] : []));

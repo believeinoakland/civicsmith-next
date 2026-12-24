@@ -156,7 +156,7 @@ export const Cases = casesObject({
     });
     assert.deepEqual(value(binds(w.norms, w.ctx.ann, ask)), {
       answer: "binds",
-      restsOn: [{ incorporatedBy: { relation: made.id, norm: law.id } }],
+      restsOn: [{ incorporatedBy: { relation: made.id, norm: law.id, restsOn: [{ issued: true }] } }],
     });
   },
 

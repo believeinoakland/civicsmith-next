@@ -61,7 +61,7 @@ const BOOK = () =>
 function worker(
   values: Readonly<Record<string, string | null>>,
   refuse: string | null = null,
-  of: { readonly doubted?: string; readonly volatile?: string; readonly text?: string } = {},
+  of: { readonly doubted?: string; readonly volatile?: string; readonly kind?: EngineCell["kind"] } = {},
 ): SheetEngine & { readonly asked: string[] } {
   const engine = { name: "test-engine", version: "1.0", agreement: null };
   const asked: string[] = [];
@@ -74,7 +74,7 @@ function worker(
         sheet: "Model",
         cell,
         value: v,
-        kind: v === null ? null : cell === of.text ? "text" : "number",
+        kind: v === null ? null : (of.kind ?? "number"),
         cannotCompute: v === null ? ("function_unsupported" as ForeignCode) : null,
         doubt: cell === of.doubted ? ("function_unsupported" as ForeignCode) : null,
         volatile: cell === of.volatile,
@@ -106,6 +106,13 @@ const dated = (bytes: Uint8Array): Uint8Array =>
   remade(bytes, "xl/styles.xml", "styleSheet", (styles) =>
     styles.replace('"Calibri"', '"Calibr"').replace(/(<cellXfs.*?)numFmtId="0"/, '$1numFmtId="14"'),
   );
+
+/** The spreadsheet with its one cached text given the cell type said. */
+const typed = (bytes: Uint8Array, type: "e" | "str" | "d" | "n"): Uint8Array =>
+  remade(bytes, "xl/worksheets/sheet1.xml", "worksheet", (sheet) => {
+    assert.ok(sheet.includes('t="str"'));
+    return sheet.replace('t="str"', `t="${type}"`.padEnd('t="str"'.length));
+  });
 
 /** The spreadsheet with its second row hidden, whose one cell holds 5.0000000000, made 5 to make room. */
 const secondHidden = (bytes: Uint8Array): Uint8Array =>
@@ -485,7 +492,7 @@ export const Cases = casesObject({
         formula = "1+1",
         text = false,
       ) => {
-        const w = await world(s, { sheets: worker({ A1: "7" }, null, text ? { text: "A1" } : {}) });
+        const w = await world(s, { sheets: worker({ A1: "7" }, null, text ? { kind: "text" } : {}) });
         const id = await added(w, spreadsheet([{ name: "Model", rows: [[{ formula, cached }]] }]));
         const { outcome, counts } = await wrote(w, recomputeWorkbook, { calculation: id });
         return [outcome, counts.agree, counts.differ, counts.uncached];
@@ -496,7 +503,28 @@ export const Cases = casesObject({
       assert.deepEqual(await found({ number: "7" }, "1+1", true), ["differs", 0, 1, 0]);
       assert.deepEqual(await found(null), ["partial", 0, 0, 1]);
       assert.deepEqual(await found({ number: "7" }, "NOW()"), ["partial", 0, 0, 0]);
-      assert.deepEqual(await found({ text: "#N/A" }), ["partial", 0, 0, 0]);
+    },
+
+  // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
+  // canon:pm595q — A cell whose cached value is an error while the engine gives a value is a stale cache, not a disagreement
+  "a cached value is compared as the kind the file types it: an error, a text like one, a date in words, a bare decimal":
+    async (s) => {
+      for (const [cached, type, computed, kind, outcome, staleCache] of [
+        ["#N/A", "e", "7", "number", "partial", 1],
+        ["#N/A", "e", "#N/A", "text", "partial", 1],
+        ["#N/A", "e", "#N/A", "error", "agrees", 0],
+        ["#N/A", "str", "7", "number", "differs", 0],
+        ["#N/A", "str", "#N/A", "error", "differs", 0],
+        ["2024-05-01", "d", "45413", "number", "agrees", 0],
+        ["2024-05-01T12:00:00", "d", "45413.5", "number", "agrees", 0],
+        ["2024-05-01", "d", "45414", "number", "differs", 0],
+        [".5", "n", "0.5", "number", "agrees", 0],
+      ] as const) {
+        const w = await world(s, { sheets: worker({ A1: computed }, null, { kind }) });
+        const book = spreadsheet([{ name: "Model", rows: [[{ formula: "1+1", cached: { text: cached } }]] }]);
+        const made = await wrote(w, recomputeWorkbook, { calculation: await added(w, typed(book, type)) });
+        assert.deepEqual([made.outcome, made.counts.staleCache], [outcome, staleCache], `${cached} as ${type}`);
+      }
     },
 
   // canon:zwwx4j — A method note states purpose, sources, steps and limitations, each required, and every note is kept

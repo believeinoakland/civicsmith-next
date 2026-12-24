@@ -66,8 +66,8 @@ const DIFFERING_LISTED = 20;
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 const AGREE_WITHIN = 1e-9;
 
-/** A workbook as captured, as analysis keeps it. A formula's `stored` is the number behind a cached date, `null` for any
- *  other value; its `kind` is what the file cached, a date being a number, and is absent in a workbook held before a
+/** A workbook as captured, as analysis keeps it. A formula's `stored` is what the file holds behind a cached date, its
+ *  number or an ISO date, `null` for any other value; its `kind` is what the file cached, a date being a number, and is absent in a workbook held before a
  *  text was told from a number. */
 type Envelope = {
   readonly sheets: readonly string[];
@@ -742,21 +742,43 @@ export async function unbindRun(
   return accept({ ...binding, withdrawn });
 }
 
-/** A number as the engine gives one: a plain decimal, with no zero before its whole part. */
-const PLAIN_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?$/;
-/** A number as a file may store one, an exponent included. */
-const STORED_NUMBER = /^-?(0|[1-9]\d*)(\.\d+)?([Ee][+-]?\d+)?$/;
+/** A number as a file may write one, in any form XML gives a double: `.5`, `+7`, `007`, an exponent. */
+const WRITTEN_NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)([Ee][+-]?\d+)?$/;
+/** A date, a time or both, as an XLSX cell of dates may write it. */
+const WRITTEN_DATE = /^(?:(\d{4}-\d\d-\d\d)(?:T|$))?(?:(\d\d):(\d\d)(?::(\d\d(?:\.\d+)?))?Z?)?$/;
+const DAY_MS = 86_400_000;
+
+/** The number a cached number or date stands for, or `null` where it is written as neither. A date is counted as
+ *  spreadsheet programs count one, from 1900 with a 29 February that year never had: the engine recomputes no workbook
+ *  that counts from 1904. */
+function numberOf(written: string): number | null {
+  const plain = written.trim();
+  if (WRITTEN_NUMBER.test(plain)) {
+    const number = Number(plain);
+    return Number.isFinite(number) ? number : null;
+  }
+  const [, date, hours, minutes, seconds] = WRITTEN_DATE.exec(plain) ?? [];
+  if (date === undefined && hours === undefined) return null;
+  let days = 0;
+  if (date !== undefined) {
+    const at = Date.parse(`${date}T00:00:00Z`);
+    if (Number.isNaN(at) || new Date(at).toISOString().slice(0, 10) !== date) return null;
+    days = (at - Date.UTC(1899, 11, 30)) / DAY_MS;
+    if (days <= 60) days -= 1;
+  }
+  return days + (Number(hours ?? 0) * 3600 + Number(minutes ?? 0) * 60 + Number(seconds ?? 0)) / 86_400;
+}
 
 /** Whether what the file cached agrees with what the engine computed: a number with a number within a relative
- *  difference, text with text and a true-or-false value with another exactly. A text `7` is not the number 7. An error is
- *  compared as it is written, since some programs store one as text. */
+ *  difference, text with text and a true-or-false value with another exactly. A text `7` is not the number 7, nor a text
+ *  `#N/A` the error. */
 // canon:56smyt — Numbers agree within a relative difference of 1e-9, and a recompute is recorded as agrees, differs, partial or not recomputed here
 function agrees(cached: string, kind: EngineCell["kind"], computed: string, computedKind: EngineCell["kind"]): boolean {
-  if (kind === "error" || computedKind === "error") return cached === computed;
   if (kind !== computedKind) return false;
   if (cached === computed) return true;
-  if (kind !== "number" || !STORED_NUMBER.test(cached) || !PLAIN_NUMBER.test(computed)) return false;
-  const [a, b] = [Number(cached), Number(computed)];
+  if (kind !== "number") return false;
+  const [a, b] = [numberOf(cached), numberOf(computed)];
+  if (a === null || b === null) return false;
   return Math.abs(a - b) <= AGREE_WITHIN * Math.max(Math.abs(a), Math.abs(b));
 }
 
@@ -848,12 +870,12 @@ export async function recomputeRun(
           counts.uncached++;
           continue;
         }
-        // The engine gives a date as the number the file stores, which the cached text is a reading of.
+        // The engine gives a date as its number, so what the file stores behind the cached text is compared.
         if (agrees(formula.stored ?? formula.cached, formula.kind ?? null, one.value, one.kind)) counts.agree++;
         else if (one.doubt !== null) {
           counts.cannotCompute++;
           cannot.push({ sheet: formula.sheet, cell: formula.cell, cause: one.doubt });
-        } else if (ERROR_VALUE.test(formula.cached.trim()) && !ERROR_VALUE.test(one.value.trim())) counts.staleCache++;
+        } else if (formula.kind === "error" && one.kind !== "error") counts.staleCache++;
         else counts.differ++;
       }
       recompute = {

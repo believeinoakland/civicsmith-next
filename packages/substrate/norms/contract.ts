@@ -1276,13 +1276,19 @@ export const declareBenchmark: Op<
   "authored"
 > = declareBenchmarkImpl;
 
-/** What a binding answer rests on: the body's issue of the norm, an adoption, an incorporating norm that binds the
- *  body (with its own answer's basis), an imposition, a benchmark declaration, or the kind's default when nothing puts
+/** What a binding answer rests on: the body's issue of the norm, an adoption, an incorporating norm (with its
+ *  own answer's basis, `restsOn`), an imposition, a benchmark declaration, or the kind's default when nothing puts
  *  it in force. */
 export type BindingBasis =
   | { readonly issued: true }
   | { readonly adoption: FactId }
-  | { readonly incorporatedBy: { readonly relation: FactId; readonly norm: NormId } }
+  | {
+      readonly incorporatedBy: {
+        readonly relation: FactId;
+        readonly norm: NormId;
+        readonly restsOn: readonly BindingBasis[];
+      };
+    }
   | { readonly imposition: FactId }
   | { readonly benchmark: FactId }
   | { readonly kindDefault: Unbound };

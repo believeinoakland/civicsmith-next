@@ -281,7 +281,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(bound(w, code, board, "2022-01-01"), {
       answer: "binds",
-      restsOn: [{ incorporatedBy: { relation: relation.id, norm: bylaw.id } }],
+      restsOn: [{ incorporatedBy: { relation: relation.id, norm: bylaw.id, restsOn: [{ issued: true }] } }],
     });
     assert.equal(bound(w, code, board, "2019-01-01").answer, "benchmark");
   },
