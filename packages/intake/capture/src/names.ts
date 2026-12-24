@@ -26,3 +26,5 @@ export const LINKS_OPERATION = "capture_links";
 export const CONTINUES = { name: "capture-continue", phase: 20 } as const;
 export const DERIVES = { name: "capture-derive", phase: 40 } as const;
 export const CLEARS = { name: "capture-clear", phase: 60 } as const;
+/** Last, since one archive may take minutes, which whatever runs after it in the same firing waits for. */
+export const UNPACKS = { name: "capture-unpack", phase: 90 } as const;

@@ -1,11 +1,27 @@
 // How archives are opened, and their files cut, filed and told of. They are brought in through the package's own filing
 // act, which every route calls.
 import assert from "node:assert/strict";
+import {
+  cutPacked,
+  listPacked,
+  type PackedArchive,
+  type PackedFormat,
+  type PackedMember,
+  type PackedRow,
+} from "@civicsmith/found-formats-container";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
-import { parseStoreName, purge, sql } from "@civicsmith/kernel-store";
+import { fileKey, parseStoreName, purge, sql } from "@civicsmith/kernel-store";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import { actor, bytesOf, MINUTE, SCHEDULER, TIPS, value, type Who, type World } from "@civicsmith/world";
-import { type ArchiveEntry, archiveEntries, expungeDocument, gradeOf, type InformationId } from "../../contract.ts";
+import {
+  type ArchiveEntry,
+  archiveEntries,
+  expungeDocument,
+  gradeOf,
+  type InformationId,
+  type LargeArchives,
+} from "../../contract.ts";
 import { entriesHolding, filesCut, filesLeft, filesMissing, nextArchive } from "../../src/archives.ts";
 import { type Filed, type Filing, file } from "../../src/filing.ts";
 import { keepStream, kindOf } from "../../src/keep.ts";
@@ -13,7 +29,7 @@ import { update } from "../../src/rows.ts";
 import { arrivalRows, docRow, limitsOf } from "../../src/sight.ts";
 import { DOCUMENT, ENTRY } from "../../src/tables.ts";
 import { workArchives } from "../../src/unpack.ts";
-import { gzip, tar, zip } from "./packed.ts";
+import { gzip, tar, zip, zstdOfWideWindow } from "./packed.ts";
 import { capturingOf, stateOf, world } from "./world.ts";
 
 /** Files bytes given by a clerk, at letter B, and leaves what they begin to the alarm. */
@@ -57,6 +73,7 @@ async function bring(
   };
   return value(state.transact(ctx, (tx) => file(state, tx, ctx, filing)));
 }
+const MiB = 1_048_576;
 const open = (w: World, who: Who, document: string) =>
   w.done(who, archiveEntries, { document, state: null, after: null, limit: 100 });
 /** What each entry says of itself: its state, and the document, the reason or the kind that goes with that. */
@@ -82,6 +99,60 @@ function overBucket(storage: DurableObjectState, env: CasesEnv) {
   });
   return { w: world(storage, { ...env, FILES }), on };
 }
+
+const BY = { build: "1", image: null } as const;
+type Stored = Parameters<LargeArchives["worker"]["list"]>[0];
+/** The archive worker over the team's bucket, as its contract states it: what reads the archives here, with more memory.
+ *  `asked` is all it was given to name an archive by. `busy` is how often it says so first, and `on.member` may meddle
+ *  with a file it cuts. */
+function largeOver(w: World, env: CasesEnv, busy = 0) {
+  const asked: Stored[] = [];
+  const cuts: number[][] = [];
+  const on: { member: (one: PackedMember) => PackedMember } = { member: (one) => one };
+  const roomy = { windowBytes: 1024 * MiB };
+  let left = busy;
+  const reached = async (archive: Stored) => {
+    asked.push(archive);
+    if (left > 0) {
+      left -= 1;
+      return { ok: false, code: "reader-busy", ...BY } as const;
+    }
+    const held = await env.FILES.get(archive.key ?? assert.fail("it is held whole"));
+    if (held === null) return { ok: false, code: "file-not-found", ...BY } as const;
+    const bytes = new Uint8Array(await held.arrayBuffer());
+    if (sha256(bytes) !== archive.digest) return { ok: false, code: "digest-mismatch", ...BY } as const;
+    return bytes;
+  };
+  const worker: LargeArchives["worker"] = {
+    async list(archive, format: PackedFormat) {
+      const bytes = await reached(archive);
+      if (!(bytes instanceof Uint8Array)) return bytes;
+      const listing = await listPacked(bytes, format, roomy);
+      return listing.ok ? { ok: true, listing, ...BY } : assert.fail(listing.code);
+    },
+    async cut(archive, of: PackedArchive, rows: readonly PackedRow[]) {
+      const bytes = await reached(archive);
+      if (!(bytes instanceof Uint8Array)) return bytes;
+      cuts.push(rows.map((row) => row.index));
+      const members = (async function* () {
+        for await (const one of cutPacked(bytes, of, rows, roomy)) yield on.member(one);
+      })();
+      return { ok: true, members, ...BY };
+    },
+  };
+  const large: LargeArchives = { worker, keyOf: (capture) => fileKey(w.filesName, "captured", capture) };
+  return { asked, cuts, on, install: () => void Object.assign(stateOf(w).given, { largeArchives: large }) };
+}
+/** A TAR that no reader opens in the memory there is here. */
+const roomyTar = () =>
+  zstdOfWideWindow(
+    tar(
+      { name: "1.txt", file: "the first letter" },
+      { name: "2.txt", file: "the second letter" },
+      { name: "3.txt", file: "the third letter" },
+      { name: "empty.img", file: new Uint8Array(33 * MiB) },
+    ),
+  );
 
 export const Cases = casesObject({
   "each entry of an archive is a document of its own, or says why it is none": async (storage, env) => {
@@ -330,5 +401,79 @@ export const Cases = casesObject({
     assert.equal(counts.filed, 1);
     assert.deepEqual(limitsOf(state, heldAs(entries.items[0])), [TIPS]);
     assert.equal(nextArchive(state, state.instant()), null);
+  },
+
+  // canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
+  "an archive that needs more memory waits and says why until the archive worker has cut its last file": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const large = largeOver(w, env, 1);
+    const { document, capture } = await bring(w, "ann", roomyTar(), "letters.tar.zst", { limitedTo: [TIPS] });
+    await w.settle();
+    assert.partialDeepStrictEqual(await open(w, "bo", document), {
+      waits: { why: "no_archive_worker" },
+      refused: null,
+      entries: { items: [] },
+    });
+
+    // It is read once there is a worker, with nothing done for it; at first that reads another.
+    large.install();
+    await w.settle();
+    assert.equal((await open(w, "bo", document)).waits?.why, "needs_memory");
+    assert.equal(large.cuts.length, 0);
+    // What comes of the second file is not what the worker proved.
+    large.on.member = (one) =>
+      one.row.index !== 1
+        ? one
+        : {
+            ...one,
+            chunks: (async function* () {
+              for await (const chunk of one.chunks) yield chunk.map((byte) => byte ^ 1);
+            })(),
+          };
+    await w.pass(MINUTE);
+    const broken = await open(w, "bo", document);
+    assert.deepEqual([broken.waits?.why, broken.counts.filed, broken.counts.waiting], ["needs_memory", 1, 3]);
+
+    large.on.member = (one) => one;
+    await w.pass(MINUTE);
+    const { waits, counts, entries } = await open(w, "bo", document);
+    assert.deepEqual([waits, counts.waiting], [null, 0]);
+    assert.deepEqual(entries.items.slice(0, 3).map(said), ["filed", "filed", "filed"]);
+    const second = docRow(stateOf(w), heldAs(entries.items[1]));
+    assert.equal(second?.capture, sha256(bytesOf("the second letter")));
+    assert.deepEqual(limitsOf(stateOf(w), second?.document as never), [TIPS]);
+    // All that is left is cut in one pass, and the archive is named by its key and digest alone.
+    assert.deepEqual(large.cuts, [
+      [0, 1, 2, 3],
+      [1, 2, 3],
+    ]);
+    const named = { key: fileKey(w.filesName, "captured", capture), digest: capture };
+    assert.deepEqual(large.asked, Array(4).fill(named));
+  },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "an archive the worker finds damaged is read back here, and is opened once its bytes come again": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const large = largeOver(w, env);
+    const bytes = roomyTar();
+    const { document, capture } = await bring(w, "ann", bytes, "letters.tar.zst");
+    await w.settle();
+    await env.FILES.put(fileKey(w.filesName, "captured", capture), bytes.slice(0, -1));
+    large.install();
+    await w.settle();
+    assert.partialDeepStrictEqual(await open(w, "bo", document), { waits: { why: "file_unsound" }, refused: null });
+    await w.pass(2 * MINUTE);
+    assert.equal(large.asked.length, 1);
+
+    assert.equal((await bring(w, "bo", bytes, "again.tar.zst")).document, document);
+    await w.settle();
+    const { waits, counts } = await open(w, "bo", document);
+    assert.deepEqual([waits, counts.waiting], [null, 0]);
   },
 });

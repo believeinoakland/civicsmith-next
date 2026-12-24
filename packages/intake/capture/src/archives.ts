@@ -3,11 +3,12 @@
 import type { Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { fileRow } from "./keep.ts";
 import { CAPTURE_LIMITS, type Packed } from "./kinds.ts";
 import { insert, rowOf, runIn, update } from "./rows.ts";
 import { docRow, documentStanding, seenDoc } from "./sight.ts";
 import { page, type Run, type Standing, type State } from "./state.ts";
-import { ARCHIVE, type ArchiveRow, DOCUMENT, type DocRow, ENTRY, type EntryRow, OPENING } from "./tables.ts";
+import { ARCHIVE, type ArchiveRow, DOCUMENT, type DocRow, ENTRY, type EntryRow, FILE, OPENING } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 /** An archive's row, with no sight applied; `null` for a document that is none. */
@@ -52,13 +53,25 @@ export const archiveEntriesRun: Run<typeof C.archiveEntries> = async (
   );
   if (!entries.ok) return entries;
   const { why, limit_n: limit, since } = archive;
+  const waits = whyWaits(state, archive, own);
   return accept({
     counts: listed ? countsOf(state, own.document) : NONE,
     refused: archive.state === "refused" && why !== null ? { why, limit } : null,
-    waits: archive.state === "not_opened" || archive.state === "needs_memory" ? { why: archive.state, since } : null,
+    waits: waits === null ? null : { why: waits, since },
     entries: entries.value,
   });
 };
+
+/** Why an archive waits, `null` where it does not, or where nothing more can be cut from it. */
+// canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
+function whyWaits(state: State, archive: ArchiveRow, { capture }: DocRow): C.ArchiveWaits["why"] | null {
+  const { document, state: is, by_worker, next_at } = archive;
+  if (is === "refused" || next_at === null) return null;
+  if (is === "listed" && entryRows(state, document, "waiting", -1, 1).length === 0) return null;
+  if (capture !== null && fileRow(state, capture)?.state === "unsound") return "file_unsound";
+  if (by_worker) return state.given.largeArchives === null ? "no_archive_worker" : "needs_memory";
+  return is === "not_opened" ? "not_opened" : null;
+}
 
 /** The entries of an archive that stand so, or all for `null`, after the one of an index, in the archive's order. */
 const entryRows = (
@@ -142,6 +155,7 @@ export function archiveFiled(
       opening: from?.opening ?? state.word(),
       since: now,
       state: deep ? "refused" : "not_opened",
+      by_worker: false,
       why: deep ? "container_too_deep" : null,
       next_at: deep ? null : now,
       idle_runs: 0,
@@ -177,11 +191,25 @@ export const countIn = (tx: Transaction, opening: string, files: number, unpacke
     sql`INSERT INTO ${OPENING} (opening, files, unpacked) VALUES (${opening}, ${files}, ${unpacked})
         ON CONFLICT (opening) DO UPDATE SET files = files + excluded.files, unpacked = unpacked + excluded.unpacked`,
   );
-/** When an archive next wants to be listed or cut; one that needs more memory than there is wants nothing. */
-export function nextArchive(state: State, _now: Instant): Instant | null {
-  const [row] = state.rows(sql`SELECT MIN(next_at) AS next FROM ${ARCHIVE}`);
-  return (row?.next ?? null) as Instant | null;
-}
+/** The archives that may be listed or cut from an instant on (`null` for whenever), the longest waiting first. One whose
+ *  bytes are unsound waits until they come again; and one for the archive worker, while there is none, or until its file
+ *  is held whole under its own key, by which alone it is named to the worker. Each goes on by itself once that is so. */
+export const archivesDue = (state: State, by: Instant | null, most: number): readonly ArchiveRow[] =>
+  state
+    .rows(
+      sql`SELECT a.* FROM ${ARCHIVE} AS a
+          WHERE a.next_at IS NOT NULL AND (${by} IS NULL OR a.next_at <= ${by})
+            AND CASE (SELECT f.state FROM ${DOCUMENT} AS d JOIN ${FILE} AS f ON f.digest = d.capture
+                      WHERE d.document = a.document AND f.store = 'captured')
+              WHEN 'whole' THEN a.by_worker = 0 OR ${state.given.largeArchives === null ? 0 : 1} = 1
+              WHEN 'unsound' THEN 0
+              ELSE a.by_worker = 0 END
+          ORDER BY a.next_at, a.since, a.rowid LIMIT ${most}`,
+    )
+    .map((row) => rowOf(ARCHIVE, row));
+/** When an archive next wants to be listed or cut. */
+export const nextArchive = (state: State, _now: Instant): Instant | null =>
+  archivesDue(state, null, 1)[0]?.next_at ?? null;
 
 // ---- what other sections ask ----
 

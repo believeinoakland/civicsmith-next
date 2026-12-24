@@ -145,6 +145,8 @@ export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     special: "Something that is not a file",
     not_opened: "It has not been opened yet.",
     needs_memory: "It waits until there is room to open it.",
+    no_archive_worker: "It waits until your team's Civicsmith has the part that opens archives like this one.",
+    file_unsound: "The copy held is damaged. It is opened once somebody adds the same file again.",
     contemporaneous: "The version the page pointed at",
     superseded: "A later version than the page pointed at",
     undetermined: "Undetermined",

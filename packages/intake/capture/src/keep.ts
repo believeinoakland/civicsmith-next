@@ -608,6 +608,15 @@ function unsound(state: State, { digest, state: was }: FileRow): true {
   return true;
 }
 
+/** Has the whole of a captured file read back anew, since whoever read it from the store found it missing or to be other
+ *  bytes. The word of neither is taken: the reading says whether it is sound. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export const readAnew = (state: State, digest: Sha256Hex): void =>
+  void state.transact(null, (tx) => {
+    const to = { ...NOT_BEING_MADE, state: "assembling", touched: state.instant() } as const;
+    return accept(update(tx, FILE, { digest, store: "captured", state: "whole" }, to));
+  });
+
 /** Enters a file in the ledger that a team's copy put back holds already, for the rebuild, which reads no file. One
  *  that may have been put in parts is read back before anything tells of it, since the copy doesn't say whether it was. */
 export function enterHeld(

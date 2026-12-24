@@ -1,6 +1,7 @@
 // What reaches outside the program, made of what the installation bound: the fleet's clients, the team's own hosts and
 // the network that asks them, the redactor, the spreadsheet engine, and the report on each part.
 import { aiTester } from "@civicsmith/fleet-ai-tester";
+import { archiveWorker } from "@civicsmith/fleet-archive-worker";
 import { browser } from "@civicsmith/fleet-browser";
 import { fileScanner } from "@civicsmith/fleet-file-scanner";
 import { keyholder } from "@civicsmith/fleet-keyholder";
@@ -32,6 +33,7 @@ export function fleetOf(env: Installed) {
   return {
     browser: browser(env.BROWSER),
     scanner: fileScanner(env.FILE_SCANNER),
+    archives: over(env.ARCHIVE_WORKER, archiveWorker),
     pdf: over(env.PDF_WORKER, pdfWorker),
     ocr: over(env.OCR_WORKER, ocrClient),
     sheets: over(env.SHEET_WORKER, sheetWorkerClient),
@@ -193,6 +195,7 @@ export function partsProbe(env: Installed, release: Release, fleet: Fleet): Part
       [
         ["browser", env.BROWSER, () => fleet.browser.version()],
         ["file-scanner", env.FILE_SCANNER, () => fleet.scanner.version()],
+        ["archive-worker", env.ARCHIVE_WORKER, async () => fleet.archives?.version()],
         ["pdf-worker", env.PDF_WORKER, async () => fleet.pdf?.version()],
         ["ocr-worker", env.OCR_WORKER, async () => fleet.ocr?.version()],
         ["sheet-worker", env.SHEET_WORKER, async () => fleet.sheets?.version()],

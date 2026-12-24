@@ -8,6 +8,7 @@
 // `kernel/record` carries that answer. It alone holds the captured files; the bytes leave it through `rawFiles` only,
 // which that one package is given. It lives in the corpus, and every read is answered under the call's sight.
 
+import type { ArchiveWorker } from "@civicsmith/fleet-archive-worker";
 import type { FormatKey } from "@civicsmith/found-formats";
 import type {
   ArchiveRefusal,
@@ -306,13 +307,25 @@ export type KnownSystem = (system: string) => boolean;
 // canon:sqnf2v — No jurisdiction in the product's code
 export type KnownDemand = (kind: string) => boolean;
 
+/** What reads an archive that needs more memory than the main program has: the fleet's archive worker, and the key a
+ *  captured file is held under in the team's bucket, by its digest, composed by the composition root (`kernel/store`'s
+ *  `fileKey`). Only an archive that the main program could not open for memory is named to it, by that key and its
+ *  digest: never its name, its document, who brought it or whom it is limited to. */
+// canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
+// canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
+export type LargeArchives = {
+  readonly worker: Pick<ArchiveWorker, "list" | "cut">;
+  readonly keyOf: (capture: Sha256Hex) => string;
+};
+
 /** What capture is given at startup: its store handle; the captured files, which no other package is given, and its
  *  own space of the files the system derives from them (`kernel/store`'s `derived`); its holds on ops, the record, the
  *  scheduler and the catalog of what is put before members, bound with `CAPTURE_ITEMS`; the handles of provenance, fetch and the log of
  *  looks; the edge kind of a link the source made (`substrate/ties`' `links_to`); the readers of the contribute
  *  capability, of active members, of who has joined a project, of a project's owners, of every project, of an address's
- *  origin system and of the systems there are; the maker of redacted copies, `null` where the runtime has none; the packages that keep something of a document and
- *  must forget it when it goes (`registerDocumentForgetter`); the packages that keep what may rest on a document by
+ *  origin system and of the systems there are; the maker of redacted copies, `null` where the runtime has none; what
+ *  reads an archive that needs more memory than there is here (`LargeArchives`), `null` where the installation has no
+ *  archive worker; the packages that keep something of a document and must forget it when it goes (`registerDocumentForgetter`); the packages that keep what may rest on a document by
  *  something other than an edge of the record (`registerRestingReader`); the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:ddhejm — Three storage roles: the record, blobs and bulk
@@ -337,6 +350,7 @@ export type CaptureStart = {
   readonly systemKnown: KnownSystem;
   readonly demandKnown: KnownDemand;
   readonly redactor: Redactor | null;
+  readonly largeArchives: LargeArchives | null;
   readonly forgetters: readonly PackageName[];
   readonly resting: readonly PackageName[];
   readonly clock: Clock;
@@ -351,19 +365,20 @@ export type RegistrationRefused = "registration_refused";
  *  (`limitToProjects`); registers the producers of
  *  `CAPTURE_ITEMS`; registers with fetch, provenance and the log of looks the one reader of acts of the kind `request`
  *  (`registerNamedRequests`); gives the log the links and the adjacency channels of its frontier (`linkFrontier`,
- *  `adjacentFrontier`); registers the consumers `capture-continue`, `capture-derive` and `capture-clear`; provides
- *  every op below; and returns the handle, or refuses. Called once by the composition root, at startup, with the
+ *  `adjacentFrontier`); registers the consumers `capture-continue`, `capture-derive`, `capture-clear` and
+ *  `capture-unpack`; provides every op below; and returns the handle, or refuses. Called once by the composition root, at startup, with the
  *  record's hold bound with `INFORMATION`.
  *
  *  `capture-continue` finishes what was begun, but asks a source nothing that must be asked signed in: a large or slow
- *  fetch, a page's parts and its rendering, an archive's files, the whole of a file that arrived in parts, and the
- *  requests waiting. A file put in the store in parts is read back whole from there and held to its digest before
+ *  fetch, a page's parts and its rendering, the whole of a file that arrived in parts, and the requests waiting. A file put in the store in parts is read back whole from there and held to its digest before
  *  anything names it as held (`filesArrived`), and one that is not its digest's bytes is put again from the parts it
  *  came in, which are kept until it is: whoever reads one page of it later has no such check to make. Where the parts
  *  no longer make that digest either, the file is given as not sound (`FileArrived.sound`), so that its document says
  *  what is wrong with it and not that it waits. `capture-derive` makes, once a document is released for use, what
  *  `digestsOf`, `companionOf` and `linksOf` answer, and reads what `adjacentFrontier` does. `capture-clear` removes the
- *  files no row names any longer: those of an expunging, a purge or an abandoned upload. Each takes a claim, which
+ *  files no row names any longer: those of an expunging, a purge or an abandoned upload. `capture-unpack` opens archives
+ *  and cuts their files. It is a consumer of its own because the archive worker may take minutes over one, and nothing
+ *  else here waits for it. Each takes a claim, which
  *  expires by itself, before it creates anything, writes what completes a piece of work last, and leaves nothing that a
  *  second run would double. Where more is due than a batch, what has waited longest goes first: capture cannot see what
  *  objective a capture serves. */
@@ -2065,11 +2080,18 @@ export type ArchiveRefused =
   | Exclude<ArchiveRefusal["code"] | PackedRefusal["code"], SourceUnreadableCode | OverInlineCode | "not-the-format">
   | ContainerTooDeep;
 
-/** Why none of an archive's files is listed yet, and since when. `not_opened`: its turn has not come. `needs_memory`:
- *  it is within the published limits and its compression needs more memory than the main program has, so it waits, held
- *  whole, for the fleet's archive worker, and for as long as the team has none. */
+/** Why an archive waits, and since when: why none of its files is listed yet or, for one that the archive worker reads or
+ *  whose bytes are unsound, why files it lists are not cut yet. `not_opened`: its turn has not come. `needs_memory`: it
+ *  is within the published limits and its compression needs more memory than the main program has, so it waits, held
+ *  whole, for the fleet's archive worker, which is asked again by itself until it answers. `no_archive_worker`: it needs
+ *  that worker and this installation has none; it is read once there is one. `file_unsound`: what is held is no longer
+ *  the file's bytes, so it is not opened until the same bytes come again (`FileArrived.sound`). */
 // canon:k2b07q — An archive that needs more memory than the main program has is read in a container, and until then waits and says so
-export type ArchiveWaits = { readonly why: "not_opened" | "needs_memory"; readonly since: Instant };
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export type ArchiveWaits = {
+  readonly why: "not_opened" | "needs_memory" | "no_archive_worker" | "file_unsound";
+  readonly since: Instant;
+};
 
 /** One entry of an archive: its place; its name as the archive states it or, for a single compressed file that states
  *  none, the archive's own name without its ending; its stated size; and where it stands. */
@@ -2087,9 +2109,9 @@ export type ArchiveEntry = {
 export type NotAnArchive = "not_an_archive";
 
 /** Takes an archive's document, a state to list or `null` for all, a position (or `null`) and a limit, and answers the
- *  archive's count of files in each state; why it was refused whole, `null` where it was not; why it waits to be
- *  opened, `null` where it does not, so that it never reads as an archive with nothing in it; and its entries in their
- *  order. A file whose bytes are held only in a document limited otherwise is `filed`, as its own document. Admitted to
+ *  archive's count of files in each state; why it was refused whole, `null` where it was not; why it waits
+ *  (`ArchiveWaits`), `null` where it does not, so that it never reads as an archive with nothing in it, nor as one whose
+ *  files are about to be cut while it waits for the archive worker or for sound bytes; and its entries in their order. A file whose bytes are held only in a document limited otherwise is `filed`, as its own document. Admitted to
  *  a member's session and to the assistant. */
 // canon:2r9zeb — Archive
 // canon:njnvtz — A file that cannot be cut out unambiguously is not filed at all, and the reason is named

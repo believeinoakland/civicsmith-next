@@ -390,7 +390,9 @@ const archive = {
   depth: whole(),
   opening: words(),
   since: instants(),
-  state: words<"not_opened" | "needs_memory" | "listed" | "refused">(),
+  state: words<"not_opened" | "listed" | "refused">(),
+  /** Its compression needs more memory than there is here, so the archive worker alone reads it. */
+  by_worker: flags(),
   why: orNone(words<C.ArchiveRefused>()),
   limit_n: orNone(whole()),
   count_n: orNone(whole()),
