@@ -26,6 +26,7 @@ const METHODS = (binding: ProgramsBinding | null) => {
   return {
     version: () => programs.version(),
     openSignIn: () => programs.openSignIn({ program: COPILOT, member: "m" }),
+    openKey: () => programs.openKey({ program: COPILOT, member: "m" }),
     finishSignIn: () => programs.finishSignIn({ ...REF, code: null }),
     ask: () => programs.ask(ASK),
     standing: () => programs.standing(REF),
@@ -73,7 +74,8 @@ test("a refusal the contract lists is given as it is, on the methods that list i
   const ref = ["sign-in-unknown", "request-malformed", "keyholder-missing"];
   const run = ["program-unknown", "program-not-installed", "version-differs", "container-unavailable", "busy"];
   const listed: Readonly<Record<string, readonly string[]>> = {
-    openSignIn: [...ref.slice(1), ...run.slice(0, 4), "no-sign-in-page"],
+    openSignIn: [...ref.slice(1), ...run.slice(0, 4), "way-not-offered", "no-sign-in-page"],
+    openKey: [...ref.slice(1), ...run.slice(0, 4), "way-not-offered"],
     finishSignIn: [
       ...ref,
       ...run,
@@ -210,6 +212,16 @@ test("a page to sign in on that is not a secure address is not given", async () 
   });
 });
 
+test("a key begun to be given has the form it is given by, or is not given", async () => {
+  const begun = { ok: true, signIn: "s", holder: "h", lapses: "2026-12-22T12:00:00.000Z" };
+  const give = { action: "https://k.test/", ticket: "t", ticketField: "a", givenField: "b" };
+  assert.deepEqual(await METHODS(answering({ ...begun, give })).openKey(), { ...begun, give });
+  assert.deepEqual(await METHODS(answering({ ...begun, give: null })).openKey(), {
+    ok: false,
+    code: "answer-unreadable",
+  });
+});
+
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 test("every program has somewhere to go, and none is offered whose provider rules this use out", () => {
   const programs = programCatalog.map((p) => p.program);
@@ -220,7 +232,15 @@ test("every program has somewhere to go, and none is offered whose provider rule
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 test("a plan whose provider's words leave a doubt is offered with those words, each with its page", () => {
   const withWords = programCatalog.filter(({ words }) => words.length > 0);
-  assert.deepEqual(withWords.map(({ provider }) => provider).sort(), ["Amp", "Mistral", "OpenAI", "Tabnine", "Z.ai"]);
+  assert.deepEqual(withWords.map(({ provider }) => provider).sort(), [
+    "Amp",
+    "Mistral",
+    "Moonshot AI",
+    "OpenAI",
+    "OpenCode",
+    "Tabnine",
+    "Z.ai",
+  ]);
   for (const { words } of withWords) {
     for (const { text, page, read } of words) {
       // No sign of ours stands in a quotation for where a page's table has a line.
@@ -232,5 +252,6 @@ test("a plan whose provider's words leave a doubt is offered with those words, e
 test("the catalog and the limits state what a caller needs", () => {
   assert.equal(new Set(programCatalog.map((p) => p.program)).size, programCatalog.length);
   assert.ok(programCatalog.every((p) => !("memoryMib" in p) && p.promptBytes > 0));
+  assert.ok(programCatalog.every((p) => p.signInEnds !== null || p.takesKey));
   assert.ok(Object.values(programLimits).every((n) => n > 0));
 });
