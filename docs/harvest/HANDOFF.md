@@ -5,7 +5,7 @@ As of 24 December 2026, kept by Port #9, for Port #10. **This is one page of abo
 ## Where the work stands
 
 - **Built:** the kernel, the substrate, the foundations, the fleet (its worker for the assistant is called by nobody yet), intake, and 25 slices.
-- **Merged since the last handoff:** the package template and the shared test setup (`tools/template`, `tools/world`; 483); how packages are built, with the compaction check (488, 492); rulings 484 to 493.
+- **Merged since the last handoff:** the package template and the shared test setup (`tools/template`, `tools/world`; 483); how packages are built, with the compaction check (488, 492); rulings 484 to 494.
 - **The known faults on `main`** (483) are mended, by pull requests 370 and 383, each checked blind twice: 15 of the 17 looked at were real; 21 and 23 were none. Of two, 7 and 22, a part waits for packages without new code: a hidden project's work is flagged when what it cites is retired (`slice/projects`), and `slice/docket` and `slice/case-signing` call `dropCarried`. Two words wait for the canon in `port/owed/p9-kernel.md` and `p9-substrate.md`.
 - **Thrown out:** the code of five slices, never merged (481).
 - **On `main`, by a writer that was compacted, and so not to be trusted** (Bob, 482; 988 workers of ten sessions looked at; pull requests in brackets): `slice/inquiry` (293), `following` (297), `docket` (315), `registers` (318), `ai-accounts` with `fleet/keyholder`, `fleet/provider-programs` and `dist/ai-list` (279); `s-below9`, changes in about 17 packages (303); `intake/acquisition` with `found/reading` (283); `intake/capture` (211; 287 added to it); the readers of old Word and Excel files (228); `substrate/analysis` (155). They are being written anew ("Queued", 1). He has said nothing against what other builders wrote.
@@ -28,7 +28,7 @@ Nothing else runs. The branches `claude/p9-*` but the docket's are merged.
      4. `fleet/keyholder`, `fleet/provider-programs`, `slice/ai-accounts`, `dist/ai-list` (279);
      5. `slice/inquiry` (293), `slice/following` (297), `slice/registers` (318); `slice/docket` (315) is the trial;
      6. the thrown-out `understanding`, `projects`, `determinations`, `case-preparation`, `action`.
-2. **The working frame,** in `ui/interface` and `ui/shell`, brought to its drawing (471, 493): first of the screens. Not covered by any word of Bob's yet: `ui/signing`'s two notices (`nda33y5gm`, `ncafkr7zx`: offer a device's key), and each case's first finding in `list_cases` of `slice/public-read` (`nq8q2ceeg`).
+2. **The working frame,** in `ui/interface` and `ui/shell`, brought to its drawing (471, 493): first of the screens. Asked of Bob and not answered, so yours to decide under 494: `ui/signing`'s two notices (`nda33y5gm`, `ncafkr7zx`: offer a device's key), and each case's first finding in `list_cases` of `slice/public-read` (`nq8q2ceeg`).
 3. **After 1: Wave 3** (`wave3.json`): `case-signing`, `filings`, `escalation`. **Wave 4** (`wave4.json`): `plans`, `assistant`. The files mark which are large.
 4. **The other screens,** in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md). Bob: "the entry screens look right, continue with the other screens" (493), so none waits for a look of his. Each is recreated from its drawing (471); all 91 are in `docs/development/ux-substrate/` of the old repository. They may go beside the rebuilds where the packages they use are written; the rest after those. Then the installer.
 5. **The trial installation and its walks** (454, 457), once everything is built and every notice settled; then **the full development release** (457), and **real AIs** (459). What each still needs is in `OWED.md`.
@@ -36,6 +36,7 @@ Nothing else runs. The branches `claude/p9-*` but the docket's are merged.
 ## Open with Bob
 
 - **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes, carried over from the old code; whether clearing one's own standing question for good should ask the password (462 says yes; Port #8 would drop it); and where he sees the marks against AIs on the published list, for which Port #8 owed him a proposal.
+- **He is away.** A question that would be his is decided by your own recommendation and raised in the viewer in the same step, ending "Do you agree, Bob?" (494; how: the workflows' README). A serious fault in the docket's second check goes to Arch #10 first.
 - No question stands open in the viewer (`canon questions`).
 
 Held: no secret scanning (422); no search engine's results page is fetched (382); publishing at a set time waits until after the beta (82); the browser tool goes to no store until he confirms it (377); StepFun's, Xiaomi's and Warp's programs, and a key for Cursor, aren't offered before they are tried (`OWED.md`).
@@ -46,7 +47,7 @@ Bob wants usage not held back until 26 December. How he works with us, and every
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 494 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 495 |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md) and [`owed/`](../engineering/slices/port/owed/README.md) |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
