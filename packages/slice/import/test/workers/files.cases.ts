@@ -1,6 +1,6 @@
 // Bringing a case in from files a member holds, whole or in part, and completing one that lacks something.
 import assert from "node:assert/strict";
-import { limitToProjects } from "@civicsmith/intake-capture";
+import { limitToProjects } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";

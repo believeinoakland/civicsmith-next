@@ -2,13 +2,8 @@
 // and the openings' texts.
 import type { Id, Instant, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import {
-  type EditionRef,
-  editionsNaming,
-  type Move,
-  movesAfter,
-  type PublishedPosition,
-} from "@civicsmith/slice-publication";
+import type { EditionRef, PublishedPosition } from "@civicsmith/slice-public-docket";
+import { editionsNaming, type Move, movesAfter } from "@civicsmith/slice-publication";
 import {
   OPENING_BYTES,
   OPENING_LINES,

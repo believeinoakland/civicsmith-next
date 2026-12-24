@@ -29,7 +29,7 @@ What its rows name, for an export, is `NETWORK_READINGS`. Once a copy is put bac
 
 ## Dependencies
 
-`slice/seal-format`, `slice/publication`, `intake/fetch` (its `timestampMade` alone, reached in `src/stamp.ts`), `found/signatures` (reading a token), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`. No third-party dependency.
+`slice/seal-format`, `slice/publication`, `slice/public-docket` (types), `intake/attestations` (its `timestampMade` alone, reached in `src/stamp.ts`), `intake/fetch` (types), `found/signatures` (reading a token), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/scheduler`. No third-party dependency.
 
 ## Where things are
 

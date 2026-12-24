@@ -1,6 +1,6 @@
 // The one timestamp of a sealed week: what is asked for, what counts as one, and when it is asked for again.
 import assert from "node:assert/strict";
-import type { AttestFailure } from "@civicsmith/intake-fetch";
+import type { AttestFailure } from "@civicsmith/intake-attestations";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { SEAL_TOKEN_BYTES } from "@civicsmith/slice-seal-format";

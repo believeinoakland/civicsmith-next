@@ -1,7 +1,7 @@
 // What the handle offers the packages above and the composition root: the feeds of what happened and of what went under
 // a hold, what would pause if a member left, what rests on a document about to be limited, and the slot of the package
 // that keeps projects.
-import type { RestingReader } from "@civicsmith/intake-capture";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { type Actor, sql } from "@civicsmith/kernel-store";

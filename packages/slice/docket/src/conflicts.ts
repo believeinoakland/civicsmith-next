@@ -3,14 +3,15 @@
 // consumer.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import type { CaseDocument, ChainFinding } from "@civicsmith/slice-case-document";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
+import type { ChainFinding } from "@civicsmith/slice-case-facts";
 import {
   type ContradictionChanged,
   type ContradictionPosition,
   contradictionsChangedAfter,
   type Side,
 } from "@civicsmith/slice-contradiction";
-import type { EditionRef } from "@civicsmith/slice-publication";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
 import { everyCase, newestToStand, signedFacts } from "./cases.ts";
 import type { DocketState } from "./state.ts";
 import { CONFLICT } from "./tables.ts";

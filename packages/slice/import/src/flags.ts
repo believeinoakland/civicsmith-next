@@ -3,7 +3,8 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import { type QuestionId, restingOn } from "@civicsmith/slice-inquiry";
+import type { QuestionId } from "@civicsmith/slice-inquiry";
+import { restingOn } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { type Edition, editionAsked, editionOf } from "./editions.ts";
 import { findingHeld } from "./findings.ts";

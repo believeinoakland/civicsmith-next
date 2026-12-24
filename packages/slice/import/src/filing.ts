@@ -1,6 +1,9 @@
 // The consumer that files a case's documents with capture, one after another, as they came in that case; that removes
 // from here what was expunged there; and that removes the files nothing names any longer.
-import { admitImported, type CaptureFeedPosition, documentsGone } from "@civicsmith/intake-capture";
+
+import type { CaptureFeedPosition } from "@civicsmith/intake-capture";
+import { admitImported } from "@civicsmith/intake-gathering";
+import { documentsGone } from "@civicsmith/intake-withholding";
 import { type Id, type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ImportedEdition } from "@civicsmith/kernel-provenance";

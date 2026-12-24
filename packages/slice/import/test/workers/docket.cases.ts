@@ -2,8 +2,8 @@
 // it is never told as nothing having changed.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { pauseFetching } from "@civicsmith/slice-operations";
 import { publicDataPath } from "@civicsmith/slice-public-read";
+import { pauseFetching } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {

@@ -1,7 +1,8 @@
 // The documents of a case as the team's own captures: when they are filed, what is said of each, and what follows here
 // when one is expunged there.
 import assert from "node:assert/strict";
-import { expungeDocument, heldDocuments } from "@civicsmith/intake-capture";
+import { heldDocuments } from "@civicsmith/intake-review";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
