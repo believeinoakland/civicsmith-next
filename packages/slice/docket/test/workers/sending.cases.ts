@@ -5,7 +5,7 @@ import { HOUR, member, project, SECOND, STRANGER, TIPS, type World } from "@civi
 import { type About, carried, placed, published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
 import { concluded } from "@civicsmith/world/slice-inquiry";
-import { docketDoor, sendToDocket, setClaimAside, standingOf, subjectsOf } from "../../contract.ts";
+import { docketDoor, sendToDocket, setClaimAside, standingOf, subjectsOf, suggestResponse } from "../../contract.ts";
 import { submissionOf, submissionsWaiting } from "../../src/door.ts";
 import { State } from "../../src/state.ts";
 import { docketOf, world } from "./world.ts";
@@ -146,6 +146,18 @@ export const Cases = casesObject({
         null,
       ],
     );
+    // What a holder sent before the end may be suggested still: the day it came is the member's to state.
+    const { document } = await bring(w, "We disagree.");
+    const holder = { who: "holder", name: "The Tenants" };
+    const suggests = (grant: number) => ({
+      request: null,
+      proposal: {
+        ...{ case: one.case, edition: 1, document, kind: "response", from: { ...holder, grant } },
+        ...{ why: "They answer it.", summary: null },
+      } as never,
+    });
+    await w.done("dee", suggestResponse, suggests(1));
+    assert.equal(await w.refused("dee", suggestResponse, suggests(2)), "no_standing");
     assert.equal(await w.refused("dee", standingOf, { case: one.case, after: "1", limit: 1 }), "position_malformed");
     assert.equal(await w.refused("dee", subjectsOf, { case: one.case, edition: 2 }), "edition_unknown");
   },

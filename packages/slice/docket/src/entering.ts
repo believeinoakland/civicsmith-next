@@ -4,6 +4,7 @@ import { type FileItemCode, fileItem, itemRecorded } from "@civicsmith/intake-so
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import type { DraftMark } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { isStated } from "./declare.ts";
 import { submissionOf } from "./door.ts";
@@ -23,6 +24,7 @@ import {
   owes,
   pressureOf,
   type Seen,
+  sawOf,
   seenAs,
   seenOf,
   shownOf,
@@ -165,7 +167,7 @@ export const readFilingRun: Run<typeof C.readFiling> = async (state, ctx, { fili
   const one = filingSeen(state, ctx, filing);
   if (one === null) return refuse("filing_unknown");
   const copies = await copiesOf(state, ctx, [one]);
-  return accept({ ...shownOf(state, ctx, one, copies), history: historyOf(state, one) });
+  return accept({ ...shownOf(state, ctx, one, copies), history: historyOf(state, ctx, one) });
 };
 
 // ---- acts on a filing ----
@@ -188,8 +190,40 @@ function copyRefused(
   if (one.document === null) return "copy_not_fitting";
   const held = heldDocuments(state.given.capturing, ctx, [copy as Id<string>])[0] ?? null;
   if (held === null) return "document_unknown";
-  const from = held.redactedFrom;
-  return from !== null && (from === one.document || from === one.filedOn) ? null : "copy_not_fitting";
+  // How the copy came still tells its original once that is no longer held.
+  const from =
+    held.redactedFrom ??
+    arrivalsOf(state.given.capturing, held.document).find(({ came }) => came === "redacted")?.from ??
+    null;
+  const isIts = from !== null && (from === one.document || (from === one.filedOn && sawOf(state, ctx, from)));
+  return isIts ? null : "copy_not_fitting";
+}
+
+/** The statement with the filing in place of which its own stands, where the caller was not told that it names one. */
+function linkKept(state: State, ctx: CallContext, states: States, { states: before }: Seen): States {
+  if (states.kind !== "response" || states.inPlaceOf !== null || before?.kind !== "response") return states;
+  const { inPlaceOf } = before;
+  return inPlaceOf === null || filingSeen(state, ctx, inPlaceOf) !== null ? states : { ...states, inPlaceOf };
+}
+/** The statement with the mark of a machine's draft that its words began as, whatever the member said of them. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:711200 — A published case says, from the record, which of its parts the assistant drafted
+function markKept(states: States, before: States | null): States {
+  type Drafted = { readonly words: string; readonly drafted: DraftMark | null };
+  const mark = (now: Drafted, { words, drafted }: Drafted): DraftMark | null => {
+    // Another draft has taken its place.
+    if (drafted === null || (now.drafted !== null && now.drafted.draft !== drafted.draft)) return now.drafted;
+    return { draft: drafted.draft, edited: drafted.edited || now.drafted?.edited === true || now.words !== words };
+  };
+  if (states.kind === "reaction" && before?.kind === "reaction") {
+    if (states.summary === null || before.summary === null) return states;
+    return { ...states, summary: { ...states.summary, drafted: mark(states.summary, before.summary) } };
+  }
+  if ("says" in states && before !== null && "says" in before) {
+    const { says: words, drafted } = states;
+    return { ...states, drafted: mark({ words, drafted }, { words: before.says, drafted: before.drafted }) };
+  }
+  return states;
 }
 
 export const restateFilingRun: Run<typeof C.restateFiling> = async (state, ctx, asked) =>
@@ -208,14 +242,15 @@ export const restateFilingRun: Run<typeof C.restateFiling> = async (state, ctx, 
     const staysOwed = isOwedKind(states.kind, "from" in states ? states.from.who : null);
     if (owes(state, one) && !staysOwed && !owns(state, ctx.caller, one.project)) return refuse("owner_decides");
     const on = { document: asked.copy === null ? one.document : (asked.copy as Id<string>), own: one };
-    const judged = statedJudged(state, ctx, states, on);
+    const judged = statedJudged(state, ctx, linkKept(state, ctx, states, one), on);
     if (!judged.ok) return judged;
+    const kept = markKept(judged.value.states, one.states);
     const reason = state.words(asked.why, "reason");
     if (reason === null) return refuse("text_malformed");
     const already = filedAlready(state, judged.value.states, on);
     if (already !== null) return refuse("filed_already", { items: [already] });
     const { document } = on;
-    actOn(state, tx, one, callerOf(ctx), { did: "restated", states: judged.value.states, document, reason });
+    actOn(state, tx, one, callerOf(ctx), { did: "restated", states: kept, document, reason });
     return accept(filedAs(state, one.filing));
   });
 
@@ -277,10 +312,10 @@ export const markPressureRun: Run<typeof C.markPressure> = async (state, ctx, as
     if (note === null) return refuse("text_malformed");
     const { filing } = one;
     // With no mark on it there is none to take off.
-    if (asked.pressure === null && pressureOf(state, one) === null) return accept({ filing, pressure: null });
+    if (asked.pressure === null && pressureOf(state, ctx, one) === null) return accept({ filing, pressure: null });
     const kind = asked.pressure;
     const did = kind === null ? ({ did: "unmarked_pressure" } as const) : ({ did: "marked_pressure", kind } as const);
     actOn(state, tx, one, callerOf(ctx), { ...did, note });
     const now = filingSeen(state, ctx, filing);
-    return accept({ filing, pressure: now === null ? null : pressureOf(state, now) });
+    return accept({ filing, pressure: now === null ? null : pressureOf(state, ctx, now) });
   });

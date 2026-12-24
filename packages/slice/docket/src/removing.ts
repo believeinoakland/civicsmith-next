@@ -96,9 +96,12 @@ function goingAt(
   const rows = [...written(STATED), ...written(REASON), ...its];
   return some({ what: { filing }, rows, of: { one, part }, item: one.item });
 }
-/** What the hold is asked of: the one document that all the rows go with, or else the whole store. */
+/** What the hold is asked of: the one document that all the rows go with, or else the whole store, as for a filing whose
+ *  document a redacted copy took the place of. */
 function overOf(going: readonly Going[]): OneBundle | WholeStore {
-  const [document, ...others] = new Set(going.flatMap(({ rows }) => rows.map((row) => row.document)));
+  const [document, ...others] = new Set(
+    going.flatMap(({ rows, of }) => [...rows, ...(of?.one.acts ?? [])].map((one) => one.document)),
+  );
   return others.length > 0 || document === null || document === undefined
     ? { form: "whole" }
     : { form: "bundle", bundle: document as Id<string> };

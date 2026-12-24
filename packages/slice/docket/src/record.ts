@@ -147,7 +147,8 @@ export function* textsIn(value: unknown): Generator<string> {
 }
 /** Whether an edition, as it is shown now, names somebody in these words: whole ones, whatever their case and spacing. */
 export function namedIn(state: State, ref: EditionRef, name: string): boolean {
-  const words = plain(name).replace(/[\\^$.*+?()[\]{}|/-]/g, "\\$&");
+  // A hyphen isn't among them: under the flag `u` it can't be escaped.
+  const words = plain(name).replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
   if (words === "") return false;
   const whole = new RegExp(`(?<![\\p{L}\\p{N}])${words}(?![\\p{L}\\p{N}])`, "u");
   for (const one of textsIn(shownFacts(state, ref))) if (whole.test(plain(one))) return true;

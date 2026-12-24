@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
-import { approveRedaction, beginUpload, putUploadPart, redactDocument } from "@civicsmith/intake-capture";
+import {
+  approveRedaction,
+  beginUpload,
+  expungeDocument,
+  putUploadPart,
+  redactDocument,
+} from "@civicsmith/intake-capture";
 import { fileItem, inboxItem } from "@civicsmith/intake-sources";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, id, STRANGER, TIPS, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
@@ -22,13 +29,14 @@ import {
 } from "../../contract.ts";
 import { fileIn } from "../../src/filing.ts";
 import { State } from "../../src/state.ts";
+import { ACT, FILING, MOVED, NOTE, REASON, SESSION, STATED } from "../../src/tables.ts";
 import { accept, refuse } from "../../src/values.ts";
 import { docketOf, world } from "./world.ts";
 
-async function aCase(w: World) {
+async function aCase(w: World, people: readonly string[] = []) {
   const paper = await bring(w, "The Board approved the lease.\n");
   const { question } = await concluded(w, "Was it put to a vote?", "It was not", paper.document as never);
-  return (await published(w, { project: TIPS, question, papers: [paper] })).case;
+  return (await published(w, { project: TIPS, question, papers: [paper], people })).case;
 }
 const response = (of: string, over: object = {}) =>
   ({
@@ -62,6 +70,27 @@ const all = { case: null, stands: null, after: null, limit: 50 } as const;
 const refusal = async (asked: Promise<unknown>) => {
   const { code, items } = (await asked) as { code: string; items?: readonly string[] };
   return [code, items];
+};
+
+/** A redacted copy of a document that the project may hold alone, approved for the whole team. */
+const redacted = async (w: World, document: Id<string>, text: string, removes = "home_address") => {
+  const bytes = bytesOf(text);
+  const file = { sha256: sha256(bytes), bytes: bytes.length, name: "copy.txt", mediaType: null, limitedTo: null };
+  const arrival = { came: "given", from: "me", where: null };
+  const purpose = { question: null, project: null };
+  const { upload } = await w.done("ann", beginUpload, { ...file, ...stated, arrival, purpose } as never);
+  await w.done("ann", putUploadPart, { upload, index: 0, bytes });
+  const removals = [{ place: { at: "page", page: 0 }, class: removes, reason: "A home." }];
+  const copy = { made: "by_member", upload };
+  const { redaction } = await w.done("ann", redactDocument, { document, removals, copy } as never);
+  await w.settle();
+  const { approved } = await w.done("ann", approveRedaction, {
+    redaction,
+    copyTo: "team",
+    reason: "It is covered.",
+  });
+  await w.settle();
+  return approved?.document ?? assert.fail("it was approved");
 };
 
 export const Cases = casesObject({
@@ -183,25 +212,6 @@ export const Cases = casesObject({
   "a redacted copy takes the place of a document the team adds, and of nothing another sent": async (s, env) => {
     const w = world(s, env);
     const of = await aCase(w);
-    const redacted = async (document: Id<string>, text: string, removes = "home_address") => {
-      const bytes = bytesOf(text);
-      const file = { sha256: sha256(bytes), bytes: bytes.length, name: "copy.txt", mediaType: null, limitedTo: null };
-      const arrival = { came: "given", from: "me", where: null };
-      const purpose = { question: null, project: null };
-      const { upload } = await w.done("ann", beginUpload, { ...file, ...stated, arrival, purpose } as never);
-      await w.done("ann", putUploadPart, { upload, index: 0, bytes });
-      const removals = [{ place: { at: "page", page: 0 }, class: removes, reason: "A home." }];
-      const copy = { made: "by_member", upload };
-      const { redaction } = await w.done("ann", redactDocument, { document, removals, copy } as never);
-      await w.settle();
-      const { approved } = await w.done("ann", approveRedaction, {
-        redaction,
-        copyTo: "team",
-        reason: "It is covered.",
-      });
-      await w.settle();
-      return approved?.document ?? assert.fail("it was approved");
-    };
     const outcome = {
       kind: "outcome",
       case: of,
@@ -217,8 +227,8 @@ export const Cases = casesObject({
     const whole = await bring(w, "Dear neighbor, of a home. The vote was held.");
     const letter = await bring(w, "We disagree, at a home.");
     const [ofWhole, ofLetter] = [
-      await redacted(whole.document, "Dear neighbor. The vote was held."),
-      await redacted(letter.document, "We disagree."),
+      await redacted(w, whole.document, "Dear neighbor. The vote was held."),
+      await redacted(w, letter.document, "We disagree."),
     ];
     const restates = async (document: string, states: FilingStated, copy: string, over: object = {}) => {
       const { filing } = await w.done("bo", fileToDocket, { states, rests: { document } });
@@ -245,8 +255,8 @@ export const Cases = casesObject({
       assert.equal(await w.refused("bo", fileToDocket, files(states, ofLetter)), "copy_not_fitting");
     const page = await bring(w, "We disagree. Session 4711. A home.");
     const [keyless, homeless] = [
-      await redacted(page.document, "We disagree. A home.", "security"),
-      await redacted(page.document, "We disagree. Session 4711."),
+      await redacted(w, page.document, "We disagree. A home.", "security"),
+      await redacted(w, page.document, "We disagree. Session 4711."),
     ];
     assert.equal(await w.refused("bo", fileToDocket, files(statement, keyless)), "copy_not_fitting");
     const arrivals = s.storage.sql
@@ -256,6 +266,106 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", fileToDocket, files(statement, homeless)), "copy_not_fitting");
     assert.equal(await w.refused("bo", fileToDocket, files(response(of), keyless)), "copy_not_fitting");
     await w.done("bo", restateFiling, await restates(page.document, statement, keyless));
+  },
+
+  "what was said while a project alone saw a filing isn't opened by its redacted copy, and only the first document's purge takes the filing":
+    async (s, env) => {
+      const w = world(s, env);
+      const of = await aCase(w);
+      const order = await bring(w, "It is ordered of Jane Roe.");
+      await limit(w, order.document, [TIPS]);
+      const states = {
+        kind: "court_order",
+        case: of,
+        edition: 1,
+        reason: "It names Jane Roe.",
+        received: "2026-12-22",
+        origin: "By mail",
+        printed: { is: "to_cover" },
+      } as unknown as FilingStated;
+      const { filing } = await w.done("ann", fileToDocket, { states, rests: { document: order.document } });
+      await w.done("ann", markPressure, { filing, pressure: "legal", note: "They threaten Jane Roe." });
+      assert.equal(await w.refused("dee", readFiling, { filing }), "filing_unknown");
+      const [first, second] = [
+        await redacted(w, order.document, "It is ordered."),
+        await redacted(w, order.document, "Ordered."),
+      ];
+      // An original no longer held is still known as the copy's.
+      const removed = {
+        document: order.document,
+        ground: { ground: "unlawful_to_hold" },
+        reason: "It may not be held.",
+      };
+      await w.done("ann", expungeDocument, removed as never);
+      const restates = async (copy: string) => {
+        const { seen } = await w.done("ann", readFiling, { filing });
+        const again = { ...states, reason: "It binds the team.", printed: { is: "covered" } } as FilingStated;
+        await w.done("ann", restateFiling, { filing, seen, states: again, why: "A name stood in it.", copy });
+      };
+      await restates(first);
+      const told = async (who: string) => {
+        const { history, pressure, document } = await w.done(who, readFiling, { filing });
+        return [history.map(({ reason }) => reason), pressure?.kind, pressure?.note, document];
+      };
+      const [filed, note, why] = ["It names Jane Roe.", "They threaten Jane Roe.", "A name stood in it."];
+      assert.deepEqual(await told("dee"), [[null, null, why], "legal", null, first]);
+      assert.deepEqual(await told("ann"), [[filed, note, why], "legal", note, first]);
+
+      await w.purge(first);
+      assert.equal(await w.refused("dee", readFiling, { filing }), "filing_unknown");
+      const { owed, bars, document } = await w.done("ann", readFiling, { filing });
+      assert.deepEqual([owed, bars.includes("document_gone"), document], [true, true, null]);
+      await restates(second);
+      assert.equal((await w.done("dee", readFiling, { filing })).document, second);
+
+      await w.purge(order.document);
+      assert.deepEqual((await w.done("ann", filings, all)).items, []);
+      const state = State.of(docketOf(w));
+      for (const table of [FILING, ACT, STATED, REASON, NOTE, SESSION, MOVED])
+        assert.deepEqual(state.rows(sql`SELECT * FROM ${table}`), []);
+    },
+
+  "a name with a hyphen is found, and a link to a filing the caller may not see is neither told nor lost": async (
+    s,
+    env,
+  ) => {
+    const w = world(s, env);
+    const of = await aCase(w, ["Ada Winston-Salem"]);
+    const from = (name: string) => ({ from: { who: "subject", name } });
+    const paper = await bring(w, "We disagree.");
+    const files = (over: object) => ({ states: response(of, over), rests: { document: paper.document } });
+    assert.equal(await w.refused("bo", fileToDocket, files(from("Jean-Luc"))), "not_named_in_case");
+    await w.done("bo", fileToDocket, files(from("Ada Winston-Salem")));
+
+    // The receipted one was taken back since, and its document limited.
+    const state = State.of(docketOf(w));
+    const ann = await w.as("ann");
+    const [closed, resent] = [await bring(w, "Ada did it."), await bring(w, "She did it.")];
+    const makes = (document: Id<string>, inPlaceOf: string | null) => {
+      const on = { project: TIPS, document, item: null, suggestion: null, found: "member" } as const;
+      const states = response(of, { inPlaceOf });
+      const made = state.transact(ann, (tx) => accept(fileIn(state, tx, ann, { states, ...on })));
+      return made.ok ? made.value : assert.fail("it is filed");
+    };
+    const received = makes(closed.document, null);
+    const { seen: before } = await w.done("ann", readFiling, { filing: received });
+    await w.done("ann", takeBackFiling, { filing: received, seen: before, reason: "It was listed wrongly." });
+    await limit(w, closed.document, [TIPS]);
+    const filing = makes(resent.document, received);
+    const linkOf = async (who: string) => {
+      const { states } = await w.done(who, readFiling, { filing });
+      return states?.kind === "response" ? states.inPlaceOf : assert.fail("it is a response");
+    };
+    assert.deepEqual([await linkOf("ann"), await linkOf("dee")], [received, null]);
+    for (const [who, inPlaceOf] of [
+      ["dee", null],
+      ["ann", received],
+    ] as const) {
+      const { seen } = await w.done(who, readFiling, { filing });
+      const states = response(of, { inPlaceOf, origin: "Their letter" });
+      await w.done(who, restateFiling, { filing, seen, states, why: "It was a letter.", copy: null });
+      assert.equal(await linkOf("ann"), received);
+    }
   },
 
   "a filing made in another package's commit stands or falls with it, and what it moves is told in order": async (

@@ -38,8 +38,13 @@ type Kept = {
   readonly on: C.FiledWhere["on"] | null;
   readonly contests: boolean;
 };
-/** What an act did, as its row keeps it. */
-type Did = { readonly place: number; readonly by: Actor; readonly at: Instant } & (
+/** What an act did, as its row keeps it, and the document in force then. */
+type Did = {
+  readonly place: number;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly document: InformationId | null;
+} & (
   | { readonly did: "filed" | "restated"; readonly what: Kept }
   | { readonly did: "declined"; readonly what: { readonly because: C.DeclinedFor } }
   | { readonly did: "taken_back"; readonly what: null }
@@ -87,8 +92,8 @@ function heldOf(state: State, row: Row): Held {
   const of = String(row.case_id) as Id<"CASE">;
   const rows = state.rows(sql`SELECT * FROM ${ACT} WHERE filing = ${filing} ORDER BY place`);
   const acts = rows.map(
-    ({ place, did, by_actor, at, what }) =>
-      ({ place: Number(place), did, by: by_actor, at, what: JSON.parse(String(what)) }) as Did,
+    ({ place, did, by_actor: by, at, document, what }) =>
+      ({ place: Number(place), did, by, at, document: maybe(document), what: JSON.parse(String(what)) }) as Did,
   );
   const stated = newest(acts, "filed", "restated");
   if (stated === null) throw new TypeError(`docket: ${filing} was never stated`);
@@ -110,7 +115,7 @@ function heldOf(state: State, row: Row): Held {
     by: row.by_actor as Actor,
     at: row.at as Instant,
     filedOn: maybe(row.document) as InformationId | null,
-    document: maybe(rows.at(-1)?.document) as InformationId | null,
+    document: acts.at(-1)?.document ?? null,
     acts,
     kept: stated.what,
     states: body === null ? null : (JSON.parse(body) as States),
@@ -146,8 +151,14 @@ export function sawGone(state: State, ctx: CallContext, document: Id<string>): b
   const history = bundleHistory(record, ctx, document, 0, 1);
   return history.ok && (history.value.deletion !== null || history.value.expunged.length > 0);
 }
+/** Whether the call may see a document, or could as it last was. */
+export const sawOf = (state: State, ctx: CallContext, document: InformationId): boolean =>
+  heldDocuments(state.given.capturing, ctx, [document])[0] !== null || sawGone(state, ctx, document);
+const isPurged = (state: State, document: Id<string> | null): boolean =>
+  document !== null && purgedBundle(state.given.record, document);
 /** Of the filings given, those the call may see. One on a document it may not see is not there for it; one whose document
- *  was expunged is seen as that document last was; one whose document was purged is seen by nobody. */
+ *  was expunged is seen as that document last was. Of a redacted copy that was purged nothing is known, and sight goes
+ *  by the document the filing was first on; where that one was purged, nothing is left of the filing. */
 export function seenOf(state: State, ctx: CallContext, filings: readonly Held[]): readonly Seen[] {
   const documents = [...new Set(filings.flatMap(({ document }) => document ?? []))];
   const held = new Map(
@@ -155,9 +166,13 @@ export function seenOf(state: State, ctx: CallContext, filings: readonly Held[])
   );
   return filings.flatMap((one) => {
     const document = one.document === null ? null : (held.get(one.document) ?? null);
-    return one.document === null || document !== null || sawGone(state, ctx, one.document)
-      ? [{ ...one, held: document }]
-      : [];
+    const isCopyPurged = one.document !== one.filedOn && isPurged(state, one.document);
+    const isSeen =
+      one.document === null ||
+      document !== null ||
+      sawGone(state, ctx, one.document) ||
+      (isCopyPurged && one.filedOn !== null && sawOf(state, ctx, one.filedOn));
+    return isSeen ? [{ ...one, held: document }] : [];
   });
 }
 /** The only way to a filing for a call: `null` is `filing_unknown`. */
@@ -276,7 +291,7 @@ function statedBars({ states, document }: Held): readonly C.PlacingBar[] {
   return bars;
 }
 /** What of a document bars whatever carries it whole. Nothing here is told: it applies no sight. `sent` marks a response,
- *  which its author sent to be shown. */
+ *  which its author sent to be shown: nobody is asked for that, but a withdrawal that waits holds it too. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:yz1ber — There are no confidential docket entries
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -296,9 +311,10 @@ export function documentBars(
   if (facts.limitedTo !== null) bars.push("document_limited");
   if (!sent) {
     const rests = restsOf(sources, ctx, document, "public");
-    const mayShow = rests.ok && (rests.value === "no_source" || rests.value === "named");
-    if (!mayShow || withdrawalsWaiting(sources, [document]).length > 0) bars.push("source_protected");
+    if (!rests.ok || (rests.value !== "no_source" && rests.value !== "named")) bars.push("source_protected");
   }
+  if (!bars.includes("source_protected") && withdrawalsWaiting(sources, [document]).length > 0)
+    bars.push("source_protected");
   return bars;
 }
 /** What bars a placing under way, asked with the scheduler's own context: what may have changed since it was signed. */
@@ -348,11 +364,19 @@ export function archivedAt(state: State, ctx: CallContext, capture: Sha256Hex | 
 
 // ---- as members see it ----
 
-export function pressureOf(state: State, one: Held): C.Pressure | null {
+/** The words of an act as the call may be told them: only where it may see the document the act stood on. What was
+ *  written while a project alone saw a filing isn't opened by the redacted copy that took its document's place. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+function toldTo(state: State, ctx: CallContext, one: Seen, act: Did, table: TableDeclaration): string | null {
+  const { document, place } = act;
+  const isSeen = document === null || (document === one.document && one.held !== null) || sawOf(state, ctx, document);
+  return isSeen ? wordsAt(state, table, one.filing, place) : null;
+}
+export function pressureOf(state: State, ctx: CallContext, one: Seen): C.Pressure | null {
   const mark = newest(one.acts, "marked_pressure", "unmarked_pressure");
   if (mark?.did !== "marked_pressure") return null;
-  const { place, by, at, what } = mark;
-  return { kind: what.kind, note: wordsAt(state, NOTE, one.filing, place), by, at };
+  const { by, at, what } = mark;
+  return { kind: what.kind, note: toldTo(state, ctx, one, mark, NOTE), by, at };
 }
 export function shownOf(state: State, ctx: CallContext, one: Seen, copies: Copies): C.FilingShown {
   const gone =
@@ -362,9 +386,10 @@ export function shownOf(state: State, ctx: CallContext, one: Seen, copies: Copie
   return {
     filing: one.filing,
     kind: one.kind,
-    states: one.states as C.FilingShown["states"],
+    states: statesShown(state, ctx, one.states) as C.FilingShown["states"],
     removed: removed as C.FilingShown["removed"],
-    document: one.document,
+    // What was purged is named to nobody; the bars tell that it is gone.
+    document: isPurged(state, one.document) ? null : one.document,
     item: one.item,
     grade: one.held?.grade.letter ?? null,
     archived: archivedAt(state, ctx, one.held?.capture ?? null),
@@ -374,14 +399,21 @@ export function shownOf(state: State, ctx: CallContext, one: Seen, copies: Copie
     stands: standsOf(state, one),
     bars: barsOf(state, ctx, one, copies),
     owed: owes(state, one),
-    pressure: pressureOf(state, one),
+    pressure: pressureOf(state, ctx, one),
     project: one.project,
     seen: seenAs(one),
   };
 }
-export const historyOf = (state: State, { filing, acts }: Held): readonly C.FilingAct[] =>
-  acts.map(({ did, by, at, place }) => {
-    const words = (table: TableDeclaration) => wordsAt(state, table, filing, place);
+/** What a filing states, without the id of one that the call may not see. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+function statesShown(state: State, ctx: CallContext, states: States | null): States | null {
+  if (states?.kind !== "response" || states.inPlaceOf === null) return states;
+  return filingSeen(state, ctx, states.inPlaceOf) === null ? { ...states, inPlaceOf: null } : states;
+}
+export const historyOf = (state: State, ctx: CallContext, one: Seen): readonly C.FilingAct[] =>
+  one.acts.map((act) => {
+    const { did, by, at } = act;
+    const words = (table: TableDeclaration) => toldTo(state, ctx, one, act, table);
     const filed = did === "filed" ? words(STATED) : null;
     const reason = filed === null ? (words(REASON) ?? words(NOTE)) : (JSON.parse(filed) as States).reason;
     return { did, by, at, reason };
@@ -395,20 +427,20 @@ type StatedOn = { readonly document: Id<string> | null; readonly own: Held | nul
 
 const NEEDS_DOCUMENT: readonly C.FilingKind[] = ["response", "statement", "reaction", "court_order"];
 
-/** Whom something is from, judged against what the case and its docket say: in a statement, by the day it came; in a
- *  suggestion, which has none, by today. */
+/** Whom something is from, judged against what the case and its docket say, by the day it came. Of a suggestion that is
+ *  `null`: whether the standing had ended by then is judged as a member takes it up. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export function partyRefused(
   state: State,
   ref: { readonly case: Id<"CASE">; readonly edition: number },
   from: EntryFrom,
-  day: string = state.given.today(),
+  day: string | null,
 ): C.NotNamedInCase | C.NoStanding | null {
   if (from.who === "subject") return namedIn(state, ref, from.name) ? null : "not_named_in_case";
   if (from.who === "other") return null;
   const grant = standingGiven(state, ref.case).find((one) => one.grant === from.grant);
   if (grant === undefined || plain(grant.holder) !== plain(from.name)) return "no_standing";
-  return grant.ended !== null && grant.ended.day < day ? "no_standing" : null;
+  return grant.ended !== null && day !== null && grant.ended.day < day ? "no_standing" : null;
 }
 
 /** Whether a redacted copy may be what a filing of that kind rests on: for a document the team adds; and for a statement
@@ -452,7 +484,7 @@ export function statedJudged(
     const refused = partyRefused(state, states, states.from, states.received);
     if (refused !== null) return refuse(refused);
     if (isOwedKind(states.kind, states.from.who) && states.where.on === "record_only") return refuse("must_be_listed");
-    if (states.kind === "response" && states.inPlaceOf !== null) {
+    if (states.kind === "response" && states.inPlaceOf !== null && !isLinked(own, states)) {
       const before = filingSeen(state, ctx, states.inPlaceOf);
       const isTheirs = before?.case === states.case && before.filing !== own?.filing && isFrom(before, states);
       if (!isTheirs || before.ended?.did !== "received") return refuse("nothing_replaced");
@@ -465,6 +497,9 @@ export function statedJudged(
   const kept = worded(state, states, document !== null || isComing === true);
   return kept === null ? refuse("text_malformed") : accept({ states: kept, project: of.project });
 }
+/** Whether a filing states already that it stands in place of that one, and from the same: it was judged then. */
+const isLinked = (own: Held | null, states: Extract<States, { kind: "response" }>): boolean =>
+  own?.states?.kind === "response" && own.states.inPlaceOf === states.inPlaceOf && isFrom(own, states);
 /** Whether a filing is of the same kind and from the same. Of one whose words were expunged, only what they were is left
  *  to compare. */
 function isFrom(one: Held, states: States): boolean {
@@ -592,20 +627,25 @@ export function actOn(
     sql`SELECT what FROM ${ACT} WHERE filing = ${filing} AND did IN ('filed', 'restated') ORDER BY place DESC LIMIT 1`,
   );
   const before = said === undefined ? null : (JSON.parse(String(said.what)) as Kept);
+  const [first] = state.rows(sql`SELECT document FROM ${FILING} WHERE filing = ${filing}`);
+  const filedOn = maybe(first?.document);
   const place = Number(last?.place ?? 0) + 1;
   const document = "states" in act ? act.document : maybe(last?.document);
   const what = whatOf(act);
-  addTo(tx, ACT, { filing, place, did: act.did, document, what: JSON.stringify(what), by_actor: by, at });
-  const write = (table: TableDeclaration, words: string) => addTo(tx, table, { filing, place, document, words });
+  const row = { filing, place, did: act.did, filed_on: filedOn, document, what: JSON.stringify(what) };
+  addTo(tx, ACT, { ...row, by_actor: by, at });
+  const write = (table: TableDeclaration, words: string) =>
+    addTo(tx, table, { filing, place, document: filedOn, words });
   if ("states" in act) write(STATED, JSON.stringify(act.states));
   if ("reason" in act) write(REASON, act.reason);
   if ("note" in act) write(NOTE, act.note);
-  if (session !== null) addTo(tx, SESSION, { act: `${filing}#${place}`, session });
+  if (session !== null) addTo(tx, SESSION, { act: `${filing}#${place}`, session, document: filedOn });
 
   const move = (edition: number, happened: C.DocketMoved["happened"], value: JsonValue) =>
     addTo(tx, MOVED, {
       filing,
       place,
+      document: filedOn,
       case_id: one.case,
       edition,
       project: one.project,

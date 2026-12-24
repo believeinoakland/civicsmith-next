@@ -55,7 +55,7 @@ export const suggestResponseRun: Run<typeof C.suggestResponse> = async (state, c
     if (!about.editions.some((one) => one.edition === edition)) return refuse("edition_unknown");
     const id = document as InformationId;
     if (heldDocuments(state.given.capturing, ctx, [id])[0] === null) return refuse("document_unknown");
-    const refused = partyRefused(state, { case: about.case, edition }, from);
+    const refused = partyRefused(state, { case: about.case, edition }, from, null);
     if (refused !== null) return refuse(refused);
     const already = filedAlready(state, sent as unknown as C.FilingStated, { document: id, own: null });
     if (already !== null) return refuse("filed_already", { items: [already] });

@@ -10,6 +10,8 @@ import {
   type FilingStated,
   openSuggestedResponses,
   type ResponseSuggestion,
+  readFiling,
+  restateFiling,
   setResponseAside,
   suggestResponse,
   takeUpResponse,
@@ -124,6 +126,19 @@ export const Cases = casesObject({
     assert.deepEqual(await files("They held no vote.", "as_proposed"), [true, "edited"]);
     assert.deepEqual(await files(SUMMARY, "own_words"), [false, "own_words"]);
     assert.deepEqual(await files("They held no vote.", "own_words"), [undefined, "own_words"]);
+
+    // Restated, whatever is said of it.
+    const filing = [...filingsSeen(state, await w.as("bo"), null)].at(-1)?.filing ?? assert.fail("it is filed");
+    for (const [words, edited] of [
+      [SUMMARY, false],
+      ["They held no vote.", true],
+      [SUMMARY, true],
+    ] as const) {
+      const { seen } = await w.done("bo", readFiling, { filing });
+      await w.done("bo", restateFiling, { filing, seen, states: states(words), why: "To be plain.", copy: null });
+      const its = filingSeen(state, await w.as("bo"), filing)?.states;
+      assert.equal(its?.kind === "reaction" && its.summary?.drafted?.edited, edited);
+    }
   },
 
   "two members who take up one suggestion at once make one filing, and one set aside is never taken up": async (

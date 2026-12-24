@@ -28,7 +28,8 @@ const ofDocument = { bundleColumn: "document" } as const;
 
 // ---- a filing ----
 
-/** What never changes of a filing. `document` is the one it was filed on; the one in force is in its statement's act. */
+/** What never changes of a filing. `document` is the one it was filed on; the one in force is in its statement's act.
+ *  Every row of a filing goes with the one it was filed on, so that a purge takes the filing whole or leaves it whole. */
 export const FILING = table(
   "filing",
   ["filing"],
@@ -39,16 +40,17 @@ export const FILING = table(
   ],
   ofDocument,
 );
-/** Everything done on a filing, `place` counted from 1. `what` is `filing.ts`'s `Did`, and holds no member's words: they
+/** Everything done on a filing, `place` counted from 1. `document` is the one in force then, and `filed_on` the first.
+ *  `what` is `filing.ts`'s `Did`, and holds no member's words: they
  *  are in `STATED`, `REASON` and `NOTE`, under the same filing and place. */
 export const ACT = table(
   "act",
   ["filing", "place"],
   (t) => [
-    sql`CREATE TABLE ${t} (filing TEXT NOT NULL, place INTEGER NOT NULL, did TEXT NOT NULL, document TEXT, what TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (filing, place))`,
+    sql`CREATE TABLE ${t} (filing TEXT NOT NULL, place INTEGER NOT NULL, did TEXT NOT NULL, filed_on TEXT, document TEXT, what TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (filing, place))`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
   ],
-  ofDocument,
+  { bundleColumn: "filed_on" },
 );
 const words = (name: string) =>
   table(
@@ -66,12 +68,13 @@ export const REASON = words("reason");
 /** What was noted with a mark of pressure, put on or taken off. */
 export const NOTE = words("note");
 
-/** The session that delivered an act: `act` is a placing's id, or a filing's, `#` and the act's place. */
+/** The session that delivered an act: `act` is a placing's id, or a filing's, `#` and the act's place, which alone has a
+ *  `document`. */
 export const SESSION = table(
   "session",
   ["act"],
-  (t) => [sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, session TEXT NOT NULL)`],
-  { exportClass: "administrators_only" },
+  (t) => [sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, session TEXT NOT NULL, document TEXT)`],
+  { ...ofDocument, exportClass: "administrators_only" },
 );
 
 // ---- what was sent, and what the assistant suggested ----
@@ -158,9 +161,14 @@ export const STILL = table("still", ["id"], (t) => [
 // ---- for the packages above ----
 
 /** The feed `docketMovedAfter`; a position is a row's `write_order`. `value` is JSON. */
-export const MOVED = table("moved", ["filing", "place", "edition", "happened"], (t) => [
-  sql`CREATE TABLE ${t} (filing TEXT NOT NULL, place INTEGER NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, project TEXT NOT NULL, happened TEXT NOT NULL, value TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (filing, place, edition, happened))`,
-]);
+export const MOVED = table(
+  "moved",
+  ["filing", "place", "edition", "happened"],
+  (t) => [
+    sql`CREATE TABLE ${t} (filing TEXT NOT NULL, place INTEGER NOT NULL, document TEXT, case_id TEXT NOT NULL, edition INTEGER NOT NULL, project TEXT NOT NULL, happened TEXT NOT NULL, value TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (filing, place, edition, happened))`,
+  ],
+  ofDocument,
+);
 /** The feed `docketExpungedUnderHold`; a position is a row's `write_order`. `what` is JSON. */
 export const UNDER_HOLD = table("under_hold", ["what", "at"], (t) => [
   sql`CREATE TABLE ${t} (what TEXT NOT NULL, ground TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL, PRIMARY KEY (what, at))`,

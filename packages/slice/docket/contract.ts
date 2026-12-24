@@ -511,7 +511,8 @@ type FromOutside<From extends EntryFrom> = {
 
 /** What a filing states, by its kind, beside the case, the edition it concerns and why it is filed:
  *  - a response and a statement say what of anyone's home they tell (`HomeDetails`). Of a reaction no copy is public;
- *  - a response also names the receipted filing it is sent in place of, or `null`;
+ *  - a response also names the receipted filing it is sent in place of, or `null`. A call that may not see that filing
+ *    is answered `null`, and restating it so keeps the link;
  *  - a reaction may have its summary, in the team's words, or `null` until someone writes one;
  *  - an outcome states what came of the matter, the day, and what is said of it;
  *  - a disclosure states what is to be disclosed;
@@ -594,7 +595,8 @@ export type MustBeListed = "must_be_listed";
 /** A filing of that kind rests on a document, and none is given. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 export type DocumentMissing = "document_missing";
-/** The filing named in place of which this one stands was not listed as received without its text, or is another's. */
+/** The filing named in place of which this one stands was not listed as received without its text, or is another's. What
+ *  a filing states of this already isn't judged again as it is restated, from the same. */
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
 export type NothingReplaced = "nothing_replaced";
 /** The same document is filed on that edition already, as the same kind and from the same, by a filing nobody has taken
@@ -683,9 +685,10 @@ export const fileFor: (
 
 /** Why a filing cannot be placed whole as things stand: its document is out of use, as one that waits for its safety
  *  check is; is limited to projects, and so not public whole; is no longer held; came from a person who gave it and
- *  whom nothing allows showing, or whose withdrawal waits in the inbox, for anything but a response, which its author
- *  sent to be shown; names a private person, or tells of anyone's home what is not to be shown, so that a receipt alone
- *  may be placed; gives its author's own home address, and they are still to be asked (`HomeDetails`); is a document the team adds in
+ *  whom nothing allows showing, for anything but a response, which its author sent to be shown, or from one whose
+ *  withdrawal waits in the inbox, until a member records it, for a response and its receipt too; names a private person,
+ *  or tells of anyone's home what is not to be shown, so that a receipt alone may be placed;
+ *  gives its author's own home address, and they are still to be asked (`HomeDetails`); is a document the team adds in
  *  which nobody has looked for a home address or a person's telephone number, or in which one is still to be covered
  *  (`PrintedDetails`); is a document the team adds whose copy, which goes in place of the file a member supplied and of
  *  every photo (`CopyTold`), can't go: it is a photo no member has checked for areas to cover, the copy is still being
@@ -759,7 +762,8 @@ export type FilingStands =
 // canon:3r4djs — How responses are found and placed after publication
 // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
 export type PressureKind = "legal" | "retaliation" | "discrediting" | "other";
-/** That a member marked a filing as pressure: of what kind, with what note, `null` once that was expunged, who and when. */
+/** That a member marked a filing as pressure: of what kind, with what note, `null` once that was expunged or where the
+ *  call isn't told it (`restateFiling`), who and when. */
 // canon:2ch1t7 — Pressure is evidence
 export type Pressure = {
   readonly kind: PressureKind;
@@ -827,8 +831,8 @@ export const filings: Op<
   "look"
 > = filingsImpl;
 
-/** One act on a filing: what, by whom, when, and why, where the act takes a reason. A member's name is told to members
- *  alone. */
+/** One act on a filing: what, by whom, when, and why, where the act takes a reason, `null` once that was expunged or
+ *  where the call isn't told it (`restateFiling`). A member's name is told to members alone. */
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 export type FilingAct = {
   readonly did:
@@ -869,7 +873,11 @@ export type FilingSettled = "filing_settled";
 
 /** Takes a filing, how it stood when read, what it is now to state, why it is changed, and a redacted copy of its
  *  document that is to stand in that one's place from now on, or `null` to leave the document; and states it so. What it
- *  stated before stays in the record. One whose statement was expunged is stated anew so. The case, the kind, the
+ *  stated before stays in the record. Where a copy takes the document's place, all that is stated from then on, its own
+ *  reason and note among it, and why it was changed are told to whoever may see the copy; a reason or a note given
+ *  before is told only to a call that may see the document it was given on, or could, where that is no longer held.
+ *  Words stated in place of a machine's draft keep its mark, as edited where they differ, unless they bring another
+ *  draft's. One whose statement was expunged is stated anew so. The case, the kind, the
  *  document but for such a copy and, for one that was sent, the edition cannot change: one filed wrongly is taken back and filed again.
  *  What the docket owes is restated as what it does not by an owner of the case's project alone. Rung: reasoned. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
@@ -1809,10 +1817,11 @@ export type NothingThere = "nothing_there";
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 /** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, by whom
- *  and when. A filing keeps its id, its case, its edition, its kind and how it stood; one not yet settled can then only
- *  be stated anew, declined as `expunged` or taken back, and one the docket owes is owed until then, so that no
- *  response of the subject's ends without an owner's act. One being placed stops (`FilingBarred`). It reaches the
- *  team's record alone, never the public docket, and not the document, which `intake/capture` expunges: where one is
+ *  and when. Of a filing it takes every word, those the caller isn't told too. A filing keeps its id, its case, its
+ *  edition, its kind and how it stood; one not yet settled can then only be stated anew, taken back or, where it was not
+ *  kept to the record alone, declined as `expunged`, and one the docket owes is owed until then, so that no response of
+ *  the subject's ends without an owner's act. One being placed stops (`FilingBarred`). It reaches the team's
+ *  record alone, never the public docket, and not the document, which `intake/capture` expunges: where one is
  *  removed there that a public entry still carries, the owners are told (`DOCKET_ITEMS`). It answers the inbox items
  *  that still hold the same words, which `intake/sources` expunges. Under a litigation hold the confidential ground
  *  waits, and the other three go on. Rung: irreversible. */
