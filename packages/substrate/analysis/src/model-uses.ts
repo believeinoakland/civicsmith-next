@@ -136,7 +136,8 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
     }),
   },
   read_workbook: {
-    purpose: "Read a workbook a member brought: its sheets, formulas and lint findings.",
+    purpose:
+      "Read a workbook a member brought: what its input cells are bound to and how they compare, its recomputes, its lint findings, and members' notes and checks.",
     args: record("The workbook.", { calculation: text("The workbook's calculation id.") }),
   },
   patterns: { purpose: "Read the patterns that look for irregularities in tables.", args: record("Nothing.", {}) },
@@ -151,7 +152,7 @@ export const modelUses = (lists: Lists): Readonly<Record<string, ModelUse>> => (
   },
   open_analysis_proposals: {
     purpose:
-      "List the proposals of recipes, tables and transcriptions that no member has decided yet. None of them is held as fact.",
+      "List the proposals of recipes, of tables' column types and structures, and of explanations of lint findings, that no member has decided yet. None of them is held as fact.",
     args: openProposalsShape,
   },
   propose_to_analysis: {

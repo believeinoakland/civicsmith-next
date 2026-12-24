@@ -136,6 +136,22 @@ function columns(
   return out;
 }
 
+/** Whether a value from outside is a column with every part of its type. Whether it fits its table is for the
+ *  declaration to judge. */
+export const isColumn = (one: unknown): one is Column =>
+  isObject(one) &&
+  keysAre(one, ["name", "type", "role", "resolves", "unit", "combinedMeasure", "locale"]) &&
+  typeof one.name === "string" &&
+  oneOf<FieldType>(fieldTypes, one.type) &&
+  (one.role === null || oneOf(COLUMN_ROLES, one.role)) &&
+  (one.resolves === null ||
+    (isObject(one.resolves) &&
+      ((keysAre(one.resolves, ["space"]) && typeof one.resolves.space === "string") ||
+        (keysAre(one.resolves, ["crosswalk"]) && shaKey(one.resolves.crosswalk) !== null)))) &&
+  (one.unit === null || typeof one.unit === "string") &&
+  typeof one.combinedMeasure === "boolean" &&
+  (one.locale === null || oneOf(FIGURE_LOCALES, one.locale));
+
 /** How a column resolves, from outside: `null` for none, `undefined` where it is not a space or a crosswalk the call
  *  sees. */
 function resolvesOf(state: AnalysisState, ctx: CallContext, value: unknown): Column["resolves"] | undefined {
@@ -187,7 +203,7 @@ function canonicalCell(column: Column, cell: string | null): string | null {
 /** Why a cell is undetermined as its column's type, or `null`: never coerced, and an empty cell is empty, not
  *  undetermined. A figure two locales read differently is undetermined only where the column states no locale. */
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
-function cellWhy(type: FieldType, cell: string | null, locale: FigureLocale | null): CellWhy | null {
+export function cellWhy(type: FieldType, cell: string | null, locale: FigureLocale | null): CellWhy | null {
   if (cell === null || cell.trim() === "") return null;
   const v = cell.trim();
   switch (type) {

@@ -74,6 +74,23 @@ export const Cases = casesObject({
       await act(w, proposeToAnalysis, { request: requestId(3), proposal: { figure: "42" } }),
       "arguments_malformed",
     );
+    // canon:z4kz1j — Product packages are written in strict TypeScript
+    const recipe = {
+      question: "How many?",
+      kind: "count",
+      terms: { counts: "requests", population: null, definition: null, measuresOn: null },
+      period: YEAR,
+      inputs: [{ name: "requests", ref: { table: t.key } }],
+      recipe: {},
+    };
+    for (const proposal of [
+      { types: { table: t.key, columns: [{ name: "office" }] } },
+      { types: { table: t.key, columns: [column("office"), column("closed", "string", { locale: "de-DE" })] } },
+      { recipe: { ...recipe, kind: "nonsense" } },
+      { recipe: { ...recipe, terms: "requests" } },
+      { recipe: { ...recipe, period: "2025" } },
+    ])
+      refusedWith(await act(w, proposeToAnalysis, { request: null, proposal }), "arguments_malformed");
   },
 
   // canon:vq7txc — The assistant's suggestions in analysis are off until a member switches them on for their own account
@@ -343,6 +360,19 @@ export const Cases = casesObject({
       ).written.key;
       const types = { types: { table: plain, columns: [column("office"), column("closed", "boolean")] } };
       const hidden = { types: { table: secret, columns: [column("office", "string")] } };
+      const walked = value(
+        await table(
+          w,
+          "local,official\r\n1,2\r\n",
+          [
+            column("local", "string", { role: "crosswalk_from" }),
+            column("official", "string", { role: "crosswalk_to" }),
+          ],
+          { capture: capture(w, "local,official\r\n1,2\r\n", true) },
+        ),
+      ).written.key;
+      const payee = column("office", "string", { role: "payee", resolves: { crosswalk: walked } });
+      const crossing = { types: { table: plain, columns: [payee, column("closed")] } };
       const send = async (proposal: unknown, ctx = w.ctx.assistant) =>
         (await looked(w, proposeToAnalysis, { request: requestId(1), proposal }, ctx)).proposal;
       const open = async (ctx = w.ctx.ann) =>
@@ -351,11 +381,16 @@ export const Cases = casesObject({
         act(w, acceptAnalysisProposal, { proposal, taken, reason: "It is so." }, ctx);
       const first = await send(types);
       const second = await send(hidden);
+      const third = await send(crossing);
       w.fakes.suggesting.add("bo");
       assert.deepEqual(await open(), [], "Ann's own suggestions are off");
       refusedWith(await accept(first, { uptake: "as_proposed" }), "proposal_unknown");
       const [found, ...more] = await open(w.ctx.bo);
-      assert.deepEqual(more, [], "the one on a hidden capture is not found");
+      assert.deepEqual(more, [], "neither the one on a hidden capture nor the one through a hidden crosswalk is found");
+      refusedWith(
+        await act(w, setAsideAnalysisProposal, { proposal: third, reason: null }, w.ctx.bo),
+        "proposal_unknown",
+      );
       assert.deepEqual([found?.id, found?.by, found?.machine, found?.proposal], [first, "ai-1", true, types]);
       refusedWith(await accept(second, { uptake: "edited", content: types }, w.ctx.bo), "proposal_unknown");
       w.fakes.suggesting.add("ann");
@@ -365,6 +400,7 @@ export const Cases = casesObject({
         [
           [first, true],
           [second, true],
+          [third, true],
           [own, false],
         ],
       );
@@ -376,7 +412,7 @@ export const Cases = casesObject({
       value(await accept(first, { uptake: "as_proposed" }, w.ctx.bo));
       assert.deepEqual(
         (await open()).map((one) => one.id),
-        [second, own],
+        [second, third, own],
       );
     },
 

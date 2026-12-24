@@ -101,10 +101,10 @@ export const COLUMN_ROLES: readonly C.ColumnRole[] = Object.freeze([
   "crosswalk_to",
 ]);
 
-/** The roles whose values name an entity, so their columns say how they resolve. */
 /** The locales a column may state its figures in. */
 export const FIGURE_LOCALES: readonly C.FigureLocale[] = Object.freeze(["decimal_point", "decimal_comma"]);
 
+/** The roles whose values name an entity, so their columns say how they resolve. */
 // canon:ygwm1a — A join runs only through an identifier space or a captured crosswalk, never on a name alone
 export const RESOLVED_ROLES: readonly C.ColumnRole[] = Object.freeze([
   "payer",

@@ -52,6 +52,7 @@ export const analysis = vocabulary<Met>()({
   type_mismatch: "because it holds something of another kind than its column",
   locale_ambiguous: "because it can't be told whether a point or a comma marks the decimals",
   unreadable: "because it can't be read",
+  not_looked_for: "because Civicsmith does not look for it yet",
   none_settles: "because none of the tables covers that day",
   several_settle: "because several tables cover that day",
   vintage_open: "because it isn't said for how long the table holds",

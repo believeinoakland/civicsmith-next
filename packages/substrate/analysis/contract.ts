@@ -488,11 +488,13 @@ export type Column = {
 export type Vintage = { readonly key: string; readonly valid: AsJson<Validity> };
 
 /** Why a cell is undetermined, a closed list the interface words: it does not parse as its column's declared type, two
- *  locales would read its figure differently and no locale is stated, or `found/formats` could not read its text (an
- *  undecodable byte, a shared string not held, a formula with no cached value). */
-export type CellWhy = "type_mismatch" | "locale_ambiguous" | "unreadable";
+ *  locales would read its figure differently and no locale is stated, `found/formats` could not read its text (an
+ *  undecodable byte, a shared string not held, a formula with no cached value), or, in a frozen table of uses alone,
+ *  nothing was looked up for it (`FrozenUses`). */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export type CellWhy = "type_mismatch" | "locale_ambiguous" | "unreadable" | "not_looked_for";
 
-/** A cell that did not parse as its column's declared type: its row (as its sheet numbered it), its column and why. */
+/** A cell left undetermined: its row (as its sheet numbered it), its column and why. */
 // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
 // canon:xn3q5q — A figure two locales would read differently, with no locale stated, is undetermined
 export type CellUndetermined = { readonly row: number; readonly column: string; readonly why: CellWhy };
@@ -1199,7 +1201,8 @@ export type IdsOver = "ids_over";
 export type SetUnknown = "set_unknown";
 
 /** Takes the saved query in words, the ids it answered and a project as focus (or `null`), and freezes them, as the
- *  caller's act; the same ids again answer the set held. It carries no rung, on the ground of an observation. */
+ *  caller's act; the same ids again, with the same words and focus, answer the freezing held, and with others are a
+ *  freezing of their own under the same key. It carries no rung, on the ground of an observation. */
 export const freezeSet: Op<
   { readonly query: string; readonly ids: readonly string[]; readonly focus: string | null },
   FrozenSet,
@@ -1345,6 +1348,9 @@ export type Estimate = {
 
 /** No item of the draw is judged yet. */
 export type NoneJudged = "none_judged";
+/** More items of the draw are judged than an interval is worked out for (2,000, `found/calc`'s bound); the detail names
+ *  how many and the bound. */
+export type EstimateOver = "estimate_over";
 
 /** Takes a draw and a confidence (or `null` for 0.95), and answers the estimate over its visits with the visits; a
  *  draw the call may not see, or one any of whose visits' testimony or exhibits it may not see, is answered as
@@ -1353,14 +1359,20 @@ export type NoneJudged = "none_judged";
 export const spotCheck: Op<
   { readonly draw: string; readonly confidence: string | null },
   { readonly estimate: Estimate; readonly visits: readonly Visit[] },
-  ArgumentsMalformed | SetUnknown | NoneJudged,
+  ArgumentsMalformed | SetUnknown | NoneJudged | EstimateOver,
   "look"
 > = spotCheckImpl;
 
 /** A frozen table of the held uses of powers: the table it is held as (one row per act, with the decider, subject,
  *  subject's class, date, stated reason, outcome and relationship, an empty relationship reading "none held", and no
  *  date for an act put off whose new day is not known, or canceled), each row's grade (its act's governing
- *  attestation's) and the table's (its weakest row's). */
+ *  attestation's) and the table's (its weakest row's). The decider and the subject are whoever the act states took part
+ *  as such, several joined by `; `; with no decider stated, the power's office. A date less exact than a day is kept as
+ *  the record states it, and undetermined. Nothing answers an act's subject's class, stated reason, outcome or
+ *  relationship yet: each is undetermined in every row as `not_looked_for`, and is no finding that none was stated or is
+ *  held. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
 // canon:4x1he7 — Each row of a frozen table of uses takes its act's governing attestation's grade, and the table its weakest row's
 // canon:b0fwqj — A relationship column that is empty reads "none held", never "none"
 export type FrozenUses = { readonly table: Table; readonly grade: Grade; readonly rowGrades: readonly Grade[] };
@@ -1554,7 +1566,8 @@ export type Recompute = {
   readonly at: Instant;
 };
 
-/** A kind of lint finding, a closed list: a range that stops short of its data, a constant inside a formula, an input
+/** A kind of lint finding, a closed list: a range a formula reads that stops short of its data (a constant number stands
+ *  directly below it, or, for a range of one row, directly to its right), a constant inside a formula, an input
  *  in a hidden row, column or sheet, a number stored as text, an error value, totals that do not cross-foot; and a
  *  formula the file holds in a form that could not be read, so that no other finding covers it and the cells it reads
  *  are not known. */
@@ -1600,10 +1613,11 @@ export type SecondCheck = {
 };
 
 /** A workbook as read: its calculation; its captured file; its bindings and their comparisons; its recomputes, latest
- *  last; its lint findings; its method notes; its second checks; and its grade facts (each bound input its capture
- *  grade capped by derivation, each unbound input testimony, each formula result undetermined as a third-party
- *  engine's value, whatever the recompute found; and, where a formula could not be read, the inputs it may read,
- *  undetermined as `unread`). Nothing about it is a gate. */
+ *  last; its lint findings, and the kinds that were not looked for in it (a number stored as text, which can't be told
+ *  yet), so that having no finding of one says nothing; its method notes; its second checks; and its grade facts (each
+ *  bound input its capture grade capped by derivation, each unbound input testimony, each formula result undetermined
+ *  as a third-party engine's value, whatever the recompute found; and, where a formula could not be read, the inputs it
+ *  may read, undetermined as `unread`). Nothing about it is a gate. */
 // canon:wsb20m — Workbook
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:4zqt8h — A workbook's grade facts: bound inputs by capture, unbound inputs as testimony, formula results undetermined
@@ -1615,6 +1629,7 @@ export type Workbook = {
   readonly comparisons: readonly BindingComparison[];
   readonly recomputes: readonly Recompute[];
   readonly lint: readonly LintFinding[];
+  readonly lintNotChecked: readonly LintKind[];
   readonly methodNotes: readonly MethodNote[];
   readonly checks: readonly SecondCheck[];
   readonly grade: GradeFacts;

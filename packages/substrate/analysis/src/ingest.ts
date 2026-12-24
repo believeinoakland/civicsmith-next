@@ -157,7 +157,7 @@ export async function adoptBindingRun(
   if (!isMember(ctx)) return refuse("not_a_member");
   if (state.hypothesis === null) return refuse("hypotheses_unreadable");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", { detail: "reason" });
   const table = tableRow(state, ctx, args.value.table);
   if (table === null) return refuse("table_unknown");
   const roles = rolesOf(args.value.roles, json<readonly Column[]>(table.columns));
@@ -213,7 +213,7 @@ export async function writeMoneyRun(
   if (asked === null) {
     if (parsed.value.reason === null) return refuse("reason_missing");
     reason = memberText(parsed.value.reason);
-    if (reason === null) return refuse("text_malformed");
+    if (reason === null) return refuse("text_malformed", { detail: "reason" });
   } else {
     const rows = new Set(held);
     if (new Set(asked).size !== asked.length || asked.some((row) => !rows.has(row)))

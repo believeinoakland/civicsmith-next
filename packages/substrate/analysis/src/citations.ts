@@ -55,6 +55,13 @@ export async function readCapture<Over extends string>(
   return refuse("port_refused", { portCode: read.code });
 }
 
+/** Whether the record holds a bundle of that id and the call may see it: a row (an entity, an event, a calculation) is
+ *  no document. */
+export function isBundle(state: AnalysisState, ctx: CallContext, id: string): boolean {
+  const held = heldAndVisible(state.record, ctx, id as Id<string>);
+  return held.ok && held.value.held === "bundle";
+}
+
 /** The refusal of the documents given that are held and not released for use, naming them; `null` where none is. What
  *  is no document, a calculation or an event among the ids of a set, has no use to be released for. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict

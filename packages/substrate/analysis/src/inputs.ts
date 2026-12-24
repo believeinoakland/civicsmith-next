@@ -6,7 +6,7 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import { type Grade, weakerGrade } from "@civicsmith/kernel-dimension";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type Row, sql } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type { AsJson, CitedPassage } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFact, type MoneyFactId } from "@civicsmith/substrate-money";
 import { isMeasure } from "@civicsmith/substrate-norms";
@@ -227,6 +227,7 @@ export function bindInput(
   // A draw carrying its question is bound as its visits stand, one row per drawn item, and each is testimony.
   if (!visitsSeen(state, ctx, text(row.key))) return "unknown";
   const standings = standingsOf(state, text(row.key), sample);
+  const account = accountOf(state, text(row.key), () => true);
   return {
     bound: {
       fields: [
@@ -236,8 +237,8 @@ export function bindInput(
       rows: sample.map((item) => ({ item, standing: standings.get(item) ?? "not_visited" })),
     },
     fingerprint: fingerprintOf(sample.map((item) => [item, standings.get(item) ?? "not_visited"])),
-    grade: { scale: "testimony", letter: "D", author: text(row.author) as never },
-    why: "testimony",
+    grade: account ?? UNDETERMINED_CAPTURE,
+    why: account === null ? "capture" : "testimony",
     people: false,
     withdrawn: 0,
     transfers: false,
@@ -341,6 +342,16 @@ export function visitsSeen(state: AnalysisState, ctx: CallContext, draw: string)
         state.sees(ctx, text(visit.testimony)) &&
         json<readonly string[]>(visit.exhibits).every((exhibit) => state.sees(ctx, exhibit)),
     );
+}
+
+/** The grade of what rests on a draw's visits to the items that `counts` says count: testimony's, naming who made the
+ *  first of them recorded, since a grade names one member and every visit names its own; `null` where there is none. */
+// canon:pygct7 — A visit is a member's own firsthand testimony about one drawn item, and is never changed or removed
+export function accountOf(state: AnalysisState, draw: string, counts: (item: string) => boolean): Grade | null {
+  const first = state
+    .rows(sql`SELECT item, author FROM ${VISIT} WHERE draw = ${draw} ORDER BY seq`)
+    .find((visit) => counts(text(visit.item)));
+  return first === undefined ? null : { scale: "testimony", letter: "D", author: text(first.author) as Actor };
 }
 
 /** Each visited item's standing: yes or no where its visits agree, disagree where they find both, could not tell where

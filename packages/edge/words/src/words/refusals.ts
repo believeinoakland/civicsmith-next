@@ -2121,6 +2121,10 @@ export const REFUSALS = {
     "Choose it again. It is named here.",
   ],
   item_not_drawn: ["This was not part of the sample.", "Judge only what the sample shows."],
+  estimate_over: [
+    "More of this sample has been judged than an estimate can be worked out from.",
+    "Draw a smaller sample, of up to 2,000.",
+  ],
   none_judged: ["Nothing in this sample has been judged yet.", "Judge at least one thing."],
   not_a_contributor: [
     "You have not joined this project, or were not given the ability to add to the record.",

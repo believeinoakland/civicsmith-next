@@ -20,8 +20,9 @@ import type { AnalysisProposal, CalculationId, Column, SourceExtent, TableKey } 
 import { hypothesisFence } from "./acts.ts";
 import { judgeCalculation } from "./calculations.ts";
 import { readCapture } from "./citations.ts";
-import { judgeTable, sourceExtent, tableRow } from "./datasets.ts";
-import { ANALYSIS_WORK_KINDS, parseAcceptAnalysisProposal } from "./declare.ts";
+import { askedOf } from "./compute.ts";
+import { isColumn, judgeTable, sourceExtent, tableRow } from "./datasets.ts";
+import { ANALYSIS_WORK_KINDS, LINT_KINDS, oneOf, parseAcceptAnalysisProposal } from "./declare.ts";
 import { calculationRow, inputsOf, refSeen } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isObject, json, keysAre, memberText, shaKey, text, textOrNull } from "./shapes.ts";
@@ -38,12 +39,14 @@ const suggestionsOn = (state: AnalysisState, member: Actor): boolean => state.su
 
 type Judged = AnalysisProposal | "arguments_malformed" | "table_unknown" | "workbook_unknown";
 
-/** A proposal from outside, judged against what the call may see: its inputs, its table or its workbook must be
- *  material the member brought or chose, which the call sees; its capture is asked for apart (`captureRefused`). Words the machine wrote (`machine`) carry no
- *  figure: a recipe's input written as a figure is refused, since its value would be the model's. */
+/** A proposal from outside, judged against what the call may see: its inputs, its table (and any crosswalk's table a
+ *  column names) or its workbook must be material the member brought or chose, which the call sees; its capture is asked
+ *  for apart (`captureRefused`). One sent to be held (`proposed`) has every part of its type, and carries no figure: a
+ *  recipe's input written as a figure is refused, since its value would be the model's. A member's own edit is judged
+ *  by the act it performs, with that act's codes. */
 // canon:mm1ddk — The assistant produces no figure from its own knowledge
 // canon:pzpn62 — A number a model states in conversation is labeled derived and is not stored
-function judged(state: AnalysisState, ctx: CallContext, value: unknown, machine: boolean): Judged {
+function judged(state: AnalysisState, ctx: CallContext, value: unknown, proposed: boolean): Judged {
   if (!isObject(value) || Object.keys(value).length !== 1) return "arguments_malformed";
   if (isObject(value.recipe)) {
     const p = value.recipe;
@@ -51,8 +54,11 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, machine:
     if (typeof p.question !== "string" || typeof p.kind !== "string" || !Array.isArray(p.inputs) || !isObject(p.recipe))
       return "arguments_malformed";
     const inputs = inputsOf(p.inputs);
-    if (inputs === null || (machine && inputs.some((input) => "figure" in input.ref))) return "arguments_malformed";
+    if (inputs === null || (proposed && inputs.some((input) => "figure" in input.ref))) return "arguments_malformed";
     if (!inputs.every((input) => refSeen(state, ctx, input.ref))) return "table_unknown";
+    const { question, kind, terms, period, recipe } = p;
+    if (proposed && "ok" in askedOf({ question, kind, terms, period, inputs, recipe, threshold: null }))
+      return "arguments_malformed";
     return { recipe: p as unknown as Extract<AnalysisProposal, { recipe: unknown }>["recipe"] };
   }
   if (isObject(value.types)) {
@@ -60,6 +66,13 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, machine:
     if (!keysAre(p, ["table", "columns"]) || !Array.isArray(p.columns)) return "arguments_malformed";
     const key = shaKey(p.table);
     if (key === null || tableRow(state, ctx, key) === null) return "table_unknown";
+    if (proposed) {
+      const crosswalks = p.columns.flatMap((one) =>
+        isObject(one) && isObject(one.resolves) && "crosswalk" in one.resolves ? [shaKey(one.resolves.crosswalk)] : [],
+      );
+      if (crosswalks.some((one) => one === null || tableRow(state, ctx, one) === null)) return "table_unknown";
+      if (!p.columns.every(isColumn)) return "arguments_malformed";
+    }
     return { types: { table: key as TableKey, columns: p.columns as readonly Column[] } };
   }
   if (isObject(value.structure)) {
@@ -78,6 +91,7 @@ function judged(state: AnalysisState, ctx: CallContext, value: unknown, machine:
       return "arguments_malformed";
     const row = calculationRow(state, ctx, String(p.calculation));
     if (row === null || row.workbook === null) return "workbook_unknown";
+    if (proposed && !oneOf(LINT_KINDS, p.kind)) return "arguments_malformed";
     return { lint: p as unknown as Extract<AnalysisProposal, { lint: unknown }>["lint"] };
   }
   return "arguments_malformed";
@@ -242,7 +256,7 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   const reason = memberText(args.value.reason);
-  if (reason === null) return refuse("text_malformed");
+  if (reason === null) return refuse("text_malformed", { detail: "reason" });
   const held = await decidable(state, ctx, args.value.proposal);
   if (held === null) return refuse("proposal_unknown");
   const uptake = judgeUptake(kindOf(held), args.value.taken);

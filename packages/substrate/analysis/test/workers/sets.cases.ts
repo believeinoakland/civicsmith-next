@@ -2,7 +2,8 @@
 // calculations.
 import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { setStatus } from "@civicsmith/substrate-time";
+import { linkUse } from "@civicsmith/substrate-obligations";
+import { addParticipant, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   createCalculation,
@@ -18,6 +19,8 @@ import {
   act,
   captured,
   day,
+  entity,
+  event,
   heldUses,
   looked,
   PROJECT_A,
@@ -27,6 +30,7 @@ import {
   world,
   wrote,
   YEAR,
+  ZONE,
 } from "./support.ts";
 
 /** Freezes the documents given as a set, as Ann. */
@@ -186,7 +190,39 @@ export const Cases = casesObject({
       ),
       "document_unknown",
     );
+    const row = await entity(w);
+    refusedWith(await act(w, recordVisit, { ...base, exhibits: [row], observedAt: null }), "document_unknown");
   },
+
+  // canon:tzemsc — An estimate over visits states its assumption in words, takes testimony's grade, and is refused with no item judged
+  // canon:pygct7 — A visit is a member's own firsthand testimony about one drawn item, and is never changed or removed
+  "an estimate, and a count over the visits, are graded as a visitor's account, never the account of who drew the sample":
+    async (s) => {
+      const w = await world(s);
+      const set = await frozen(w, [captured(w), captured(w)]);
+      const d = await drawn(w, set.key, 2);
+      const counted = async () =>
+        (
+          await wrote(w, createCalculation, {
+            question: "How many?",
+            terms: { counts: "requests", population: null, definition: null, measuresOn: null },
+            period: YEAR,
+            kind: "count",
+            inputs: [{ name: "visited", ref: { draw: d.key } }],
+            recipe: null,
+            threshold: null,
+            methodNote: null,
+            evidenceOf: [],
+            focus: null,
+          })
+        ).grade.grade;
+      assert.deepEqual(await counted(), { scale: "capture", letter: null }, "nobody has visited yet");
+      await visit(w, d.key, d.sample[0] as string, "could_not_tell", w.ctx.ada, "ada");
+      await visit(w, d.key, d.sample[1] as string, "yes", w.ctx.bo, "bo");
+      const { estimate } = await looked(w, spotCheck, { draw: d.key, confidence: "0.90" });
+      assert.deepEqual(estimate.grade, { scale: "testimony", letter: "D", author: "bo" });
+      assert.deepEqual(await counted(), { scale: "testimony", letter: "D", author: "ada" });
+    },
 
   // canon:5cz5s7 — A population estimate is answered only over a recorded draw, with its exact interval
   // canon:1ptkjv — Where visits to one item disagree, both are kept and shown in tension, and neither is picked
@@ -297,6 +333,39 @@ export const Cases = casesObject({
         "class_refused",
       );
     },
+
+  // canon:s1s8ce — A value that does not parse as its column's declared type is undetermined, never coerced
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a frozen act names the subject it states and no other thing, and says what of it is undetermined and why": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const { clerk, power } = await heldUses(w, []);
+    const [applicant, matter] = [await entity(w, "person", "Mara Quill"), await entity(w, "office", "Harbour Ledger")];
+    const spring = { value: "2026-03/2026-05", precision: "edtf", zone: ZONE };
+    const one = await event(w, "waiver", spring, [clerk, matter]);
+    await wrote(w, linkUse, { obligation: power, event: one.id, linked: true, reason: "it cites § 12" });
+    const frozenUse = async () => {
+      const { table } = await wrote(w, freezeUses, { office: clerk, from: null, to: null, focus: null });
+      const read = await looked(w, readTable, { table: table.key, after: null, limit: 10 });
+      return { cells: read.rows.items[0]?.cells, undetermined: read.table.undetermined };
+    };
+    assert.equal((await frozenUse()).cells?.[3], null, "what it concerns is not its subject");
+    const attestation = one.attestations[0]?.id;
+    await wrote(w, addParticipant, { event: one.id, entity: applicant, role: "subject", attestation, vote: null });
+    const { cells, undetermined } = await frozenUse();
+    assert.deepEqual([cells?.[3], cells?.[5]], [applicant, "2026-03/2026-05"]);
+    assert.deepEqual(undetermined, {
+      count: 5,
+      listed: [
+        { row: 1, column: "subject_class", why: "not_looked_for" },
+        { row: 1, column: "date", why: "type_mismatch" },
+        { row: 1, column: "reason", why: "not_looked_for" },
+        { row: 1, column: "outcome", why: "not_looked_for" },
+        { row: 1, column: "relationship", why: "not_looked_for" },
+      ],
+    });
+  },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   "an act put off or canceled is frozen with no date, since it did not happen on the day held": async (s) => {

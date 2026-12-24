@@ -180,6 +180,7 @@ export const Cases = casesObject({
       ["error_value", "B3"],
       ["range_short", "B1"],
     ]);
+    assert.deepEqual(book.lintNotChecked, ["number_as_text"]);
     assert.deepEqual(
       book.grade.inputs.map((one) => [one.name, one.why]),
       [
@@ -346,6 +347,37 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
+  "of two bindings of the same cells made at once, one stands and the other is refused": async (s) => {
+    const w = await world(s);
+    const id = await added(w);
+    const source = { figure: { value: "7", sign: "+", precision: "exact" }, cites: page(captured(w)) };
+    const bind = () => act(w, bindWorkbookInput, { calculation: id, sheet: "Model", range: "A3", source });
+    const both = await Promise.all([bind(), bind()]);
+    assert.deepEqual(both.map((one) => (one.ok ? "bound" : one.code)).sort(), ["bound", "range_refused"]);
+    assert.equal((await looked(w, readWorkbook, { calculation: id })).bindings.length, 1);
+  },
+
+  // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  "a range that stops short of its data is linted in a row or a column, whatever the function that reads it": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const n = (number: string) => ({ number });
+    const read = (formula: string) => ({ formula, cached: n("1") });
+    const rows = [
+      [n("1"), n("2"), n("3"), read("SUM(A1:B1)"), read("SUM(A1:C1)")],
+      [n("4"), n("5"), n("6"), read("AVERAGE(A1:A2)"), read("1+MAX(Model!B1:C2)")],
+      [n("7"), n("8"), { text: "note" }, read("MAX(A1:A3)"), read("MAX(C1:C2)")],
+    ];
+    const id = await added(w, spreadsheet([{ name: "Model", rows }]));
+    const { lint } = await looked(w, readWorkbook, { calculation: id });
+    assert.deepEqual(
+      lint.filter((one) => one.kind === "range_short").map((one) => one.cell),
+      ["D1", "D2", "E2"],
+    );
+  },
+
   // canon:9gak8a — Without the spreadsheet worker, the instance answers that the workbook is not recomputed here, and why
   // canon:40mtmb — A workbook the engine cannot recompute is recorded and disclosed as "not recomputed here", with the reason
   // canon:3xh66w — A workbook is recomputed only by a member's act, never on a read
@@ -357,6 +389,7 @@ export const Cases = casesObject({
       [none.outcome, none.why, none.engine],
       ["not_recomputed_here", { why: "no_worker", code: null }, null],
     );
+    assert.deepEqual([none.counts.volatile, none.volatile.length], [1, 1]);
     const refusing = await world(s, { sheets: worker({}, "workbook_unsupported") });
     const other = await added(refusing);
     const refused = await wrote(refusing, recomputeWorkbook, { calculation: other });
