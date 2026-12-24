@@ -9,6 +9,7 @@ import * as finding from "@civicsmith/slice-find";
 import * as following from "@civicsmith/slice-following";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as looks from "@civicsmith/slice-looks";
+import * as registering from "@civicsmith/slice-registers";
 import * as standing from "@civicsmith/slice-standing";
 import * as analysis from "@civicsmith/substrate-analysis";
 import * as entities from "@civicsmith/substrate-entities";
@@ -17,11 +18,15 @@ import * as norms from "@civicsmith/substrate-norms";
 import * as organisations from "@civicsmith/substrate-organisations";
 import * as ties from "@civicsmith/substrate-ties";
 import * as time from "@civicsmith/substrate-time";
+import * as traverse from "@civicsmith/substrate-traverse";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
+import { ask } from "../src/ask.ts";
+import { explore } from "../src/explore.ts";
 import { find } from "../src/find.ts";
 import { findIn } from "../src/find-in.ts";
 import { OPS } from "../src/ops.ts";
 import { withWords } from "../src/parts.ts";
+import { registers } from "../src/registers.ts";
 
 const MEMBER = {
   member: "ana",
@@ -71,6 +76,7 @@ test("each op is asked for by its own name", () => {
     ...following,
     ...inquiry,
     ...looks,
+    ...registering,
     ...standing,
     ...analysis,
     ...entities,
@@ -79,6 +85,7 @@ test("each op is asked for by its own name", () => {
     ...organisations,
     ...ties,
     ...time,
+    ...traverse,
   };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
 });
@@ -294,4 +301,160 @@ test("words looked for stand only after the # of an address, which no server is 
   const address = withWords("/app/find", 'sewer "fund"');
   assert.deepEqual(new URL(address, "https://team.example").pathname, "/app/find");
   assert.equal(decodeURIComponent(new URL(address, "https://team.example").hash), '#sewer "fund"');
+});
+
+const hop = (id: string, leaves: string, reaches: string, presented: object) => ({
+  id,
+  owner: "@civicsmith/substrate-entities",
+  kind: "proxy_for",
+  leaves,
+  reaches,
+  forward: true,
+  cites: [],
+  presented,
+  undetermined: false,
+  derivation: null,
+});
+const GRADED = { presented: "graded", grade: { scale: "connection", letter: "B" }, ends: null };
+const walked = (over: object = {}) =>
+  yes({
+    given: {
+      paths: [],
+      reached: false,
+      level: null,
+      hubs: [],
+      truncated: null,
+      atDepth: [],
+      visited: 1,
+      depth: 8,
+      ...over,
+    },
+    each: [],
+  });
+const END = { id: "ENT-2", name: "The lease", place: null };
+const chainsTo = (over: object, memory: object = {}) =>
+  drawn(explore, { subject: "ENT-1", memory: { to: END, ...memory }, readings: { between: walked(over) } });
+
+// canon:2t9rhc — The exploration's bounds: depth 8 by default and 10 at most, 1,000 per hop, 5,000 nodes; past them the answer is "truncated"
+test("that nothing joins two ends is said only where the whole of the look was made", () => {
+  assert.ok(chainsTo({ reached: false }).says("screen.explore.none"));
+  const cut = chainsTo({ reached: null, truncated: { bound: "nodes", cut: [] } });
+  assert.ok(cut.says("screen.explore.none-untold") && !cut.says("screen.explore.none"));
+  assert.ok(cut.says("screen.explore.stopped"));
+});
+
+// canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
+test("a chain through a declared step is a lead, and only there can a source be attached", () => {
+  const path = (presented: object, lead: boolean) => ({
+    hops: [hop("REL-1", "ENT-1", "ENT-2", presented)],
+    grade: { scale: "connection", letter: lead ? "D" : "B" },
+    lead,
+    undetermined: false,
+  });
+  const lead = chainsTo({ reached: true, paths: [path({ presented: "declared", letter: "D" }, true)] });
+  assert.ok(lead.says("screen.explore.lead") && lead.says("screen.explore.attach"));
+  const evidenced = chainsTo({ reached: true, paths: [path(GRADED, false)] });
+  assert.ok(!evidenced.says("screen.explore.lead") && !evidenced.says("screen.explore.attach"));
+});
+
+// canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
+test("shorter paths stand beside a chain the member built, and go when they keep theirs", () => {
+  const short = { hops: [hop("REL-9", "ENT-1", "ENT-3", GRADED)], grade: null, lead: false, undetermined: false };
+  const built = (keepMine: boolean) =>
+    drawn(explore, {
+      subject: "ENT-1",
+      memory: {
+        trail: ["ENT-1", "ENT-2", "ENT-3"],
+        steps: { "ENT-2": [hop("REL-1", "ENT-1", "ENT-2", GRADED)], "ENT-3": [hop("REL-2", "ENT-2", "ENT-3", GRADED)] },
+        keepMine,
+      },
+      readings: { shorter: walked({ reached: true, paths: [short] }) },
+    });
+  assert.ok(built(false).says("screen.explore.built") && built(false).says("screen.explore.evidenced"));
+  assert.ok(built(true).says("screen.explore.built") && !built(true).says("screen.explore.evidenced"));
+});
+
+// canon:84jpq6 — Asking a standing question
+test("what was found can be kept asked, and one that ended can be cleared but not stopped", () => {
+  const kept = (state: object) => ({
+    question: "STQ-1",
+    words: "Why?",
+    ask: { search: { query: "sewer" } },
+    every: "weekly",
+    until: "2026-12-31",
+    state,
+    look: null,
+    full: false,
+  });
+  const asking = (state: object) =>
+    drawn(ask, {
+      memory: { words: "sewer" },
+      readings: { found: yes(answer()), kept: yes({ items: [kept(state)], next: null }) },
+    }).acts;
+  assert.deepEqual(asking({ state: "running", next: null }), ["ask_standing", "stop_standing"]);
+  assert.deepEqual(asking({ state: "ended", at: AT, by: "last_day" }), ["ask_standing", "clear_standing"]);
+});
+
+const FIGURE = { figure: 3, how: "stated", at: AT };
+const register = (over: object = {}) => ({
+  register: "fec",
+  kind: "campaign_finance",
+  name: "Donations",
+  source: "A commission",
+  address: "https://example.org/",
+  listed: { from: "profiles", basis: "" },
+  access: "open",
+  bytes: FIGURE,
+  rows: FIGURE,
+  parts: [],
+  columns: [{ heading: "Name", keeps: true, role: { holds: "name", part: null } }],
+  useLimit: null,
+  asksOne: [],
+  waits: null,
+  held: { rows: 3, lastRead: AT },
+  ...over,
+});
+const held = (over: object, memory: object = {}, readings: Readonly<Record<string, Reading<never>>> = {}) =>
+  drawn(registers, {
+    memory: { register: "fec", ...memory },
+    readings: { all: yes({ items: [register(over)], next: null }), ...readings },
+  });
+
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+test("a register of company officers is listed, and can't be brought in", () => {
+  assert.ok(held({}).acts.includes("plan_register_import"));
+  const officers = held({ waits: "officers_wait" });
+  assert.ok(officers.says("screen.registers.officers-wait"));
+  assert.ok(!officers.acts.includes("plan_register_import"));
+});
+
+// canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+test("a row shows the limit on its use, and that nothing was found is said of the rows held alone", () => {
+  const row = {
+    row: "ROW-1",
+    register: "fec",
+    latest: {
+      then: { name: "Donations", source: "", address: "" },
+      document: "INFO-1",
+      place: { kind: "sheet-range", ref: "A2" },
+      source: { origin: { came: "given", at: AT, published: null }, sha256: "a" },
+      line: 2,
+      at: AT,
+      cells: [],
+      heldFrom: null,
+    },
+    versions: 1,
+    standing: { standing: "stands" },
+    matches: [],
+    useLimit: { limit: "fec", law: "11 CFR 104.15", words: "Not for soliciting." },
+  };
+  const found = (items: readonly object[]) =>
+    held(
+      {},
+      { sought: { registers: null, filter: {}, order: "latest" } },
+      { found: yes({ given: { items, next: null, searched: [], cannot: [], undetermined: false }, each: [] }) },
+    );
+  assert.ok(found([row]).says("screen.registers.use-limit"));
+  assert.ok(found([row]).acts.includes("cite_register_row"));
+  assert.ok(found([]).says("screen.registers.none") && found([]).says("screen.registers.none-says"));
 });

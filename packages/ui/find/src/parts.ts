@@ -34,7 +34,7 @@ export const AT = {
   findIn: ["app", "find-in", ":subject", ":within"],
   ask: ["app", "ask", ":subject"],
   explore: ["app", "explore", ":subject"],
-  registers: ["app", "registers", ":subject"],
+  registers: ["app", "registers", ":subject", ":within"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 /** The address of `ui/intake`'s screen that brings material in (its contract states it). */
 export const ADD = "/app/add";

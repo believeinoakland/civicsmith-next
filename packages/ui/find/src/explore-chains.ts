@@ -1,7 +1,6 @@
 // Chains: each step cited and graded, the weakest setting the chain's grade; checking one, attaching a source to a step
 // somebody only declared, asking a question from one, and going on from its end.
 
-import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,

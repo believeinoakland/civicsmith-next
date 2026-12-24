@@ -11,6 +11,7 @@ import { ask as askImpl } from "./src/ask.ts";
 import { explore as exploreImpl } from "./src/explore.ts";
 import { find as findImpl } from "./src/find.ts";
 import { findIn as findInImpl } from "./src/find-in.ts";
+import { registers as registersImpl } from "./src/registers.ts";
 
 // ---- what the record holds ----
 
@@ -44,8 +45,10 @@ export const explore: AnyScreen = defineScreen(exploreImpl);
 
 // ---- the public registers ----
 
-/** The public registers, at `/app/registers`, or at `/app/registers/<register>`, with words to look for after the `#`:
- *  which there are and which the team holds, bringing one in, searching what is held, citing a row, and following what
- *  changes in one. */
+/** The public registers, at `/app/registers`; at `/app/registers/<register>` with one chosen to bring in; and at
+ *  `/app/registers/<project>`, or `/app/registers/<register>/<project>`, where what is brought in and watched is for that
+ *  project, whose question fills in which rows; with a name to look for among the rows held after the `#`. It says which
+ *  there are and which the team holds; brings one in, searches what is held, cites a row, and follows what changes in
+ *  one. */
 // canon:6w0wxd — Public registers
-export declare const registers: AnyScreen;
+export const registers: AnyScreen = defineScreen(registersImpl);

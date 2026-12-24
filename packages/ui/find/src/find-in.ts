@@ -1,7 +1,6 @@
 // Looking through one document, what a member holds together, or a project's documents: where, what to look for, what was
 // found, and having it looked for again as documents arrive.
 
-import { codeWord } from "@civicsmith/edge-words";
 import {
   type Address,
   type Ask,

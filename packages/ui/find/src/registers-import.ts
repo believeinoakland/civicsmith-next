@@ -1,0 +1,429 @@
+// Bringing a register in: which one and which rows, what it would add, and then beginning it, for a project or ahead for
+// the team. Every step is a fixed one, and no machine reader takes part.
+
+import { codeWord } from "@civicsmith/edge-words";
+import {
+  act,
+  called,
+  day,
+  field,
+  figure,
+  form,
+  layout,
+  list,
+  moment,
+  paragraph,
+  press,
+  row,
+  said,
+  section,
+  state,
+  strong,
+  subsection,
+  tag,
+  together,
+  undetermined,
+  type View,
+  withIcon,
+} from "@civicsmith/ui-shell";
+import { choosing } from "./choosing.ts";
+import { OPS } from "./ops.ts";
+import { asked, asText, line, sentences, space, turning } from "./parts.ts";
+import {
+  figureSaid,
+  filterFields,
+  filterOf,
+  filterSaid,
+  type Import,
+  missing,
+  type Plan,
+  projectOf,
+  type Register,
+  type RegistersView,
+  registerIn,
+  registerOf,
+} from "./registers-seen.ts";
+
+const NONE = "none";
+
+/** Why a reading or a count ended early. */
+const cutSaid = (cut: { readonly why: string }): View =>
+  said(codeWord("registers.reading-cut", cut.why as Parameters<typeof codeWord<"registers.reading-cut">>[1]));
+
+/** What the plan would do, with how each figure was come by. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+function planned(view: RegistersView, plan: Plan): View {
+  const { remember } = view;
+  const { counted, watched } = plan;
+  const id = asText(plan.plan);
+  const team = plan.for === "team";
+  return layout(
+    "stack",
+    layout(
+      "sheet",
+      row({
+        mark: withIcon("capture"),
+        words: strong(said("screen.registers.would-add")),
+        beneath: line(
+          figureSaid(plan.adds, "screen.registers.new-rows"),
+          figureSaid(plan.changes, "screen.registers.changed-rows"),
+          figureSaid(plan.holds, "screen.registers.same-rows"),
+          figureSaid(plan.asks, "screen.registers.bytes-asked"),
+          figureSaid(plan.keeps, "screen.registers.bytes-kept"),
+        ),
+        says: layout(
+          "stack",
+          paragraph(filterSaid(plan.filter)),
+          paragraph(
+            plan.minutes === null
+              ? undetermined(said("screen.registers.minutes-untold"))
+              : said({ key: "screen.registers.minutes", values: { count: plan.minutes } }),
+          ),
+          paragraph(
+            watched.watched
+              ? said("screen.registers.will-watch")
+              : together(said("screen.registers.not-watched"), space, said(codeWord("registers", watched.why))),
+          ),
+          plan.leftOut.length === 0
+            ? null
+            : together(
+                paragraph(said("screen.registers.left-out")),
+                list(
+                  plan.leftOut.map(({ heading, why }) =>
+                    together(called(heading), called(": "), said(codeWord("registers", why))),
+                  ),
+                ),
+              ),
+          paragraph(
+            strong(said(codeWord("registers.plan-count", counted.count))),
+            counted.count === "going_on"
+              ? together(
+                  called(". "),
+                  said({ key: "screen.registers.counted-so-far", values: { count: counted.rowsRead } }),
+                )
+              : counted.count === "ended"
+                ? together(called(". "), cutSaid(counted.cut))
+                : null,
+          ),
+        ),
+      }),
+    ),
+    layout(
+      "note",
+      sentences(
+        team ? null : said("screen.registers.rows-are-the-teams"),
+        said("screen.registers.kept-together"),
+        said("screen.registers.contacts-left-out"),
+      ),
+    ),
+    layout(
+      "acts",
+      counted.count === "going_on"
+        ? act(OPS.stopCounting, {
+            key: id,
+            label: "screen.registers.stop-counting",
+            args: () => ({ plan: id }),
+            then: ({ written }) => remember({ plan: written }),
+          })
+        : act(OPS.importRegister, {
+            key: id,
+            label: team ? "screen.registers.read-ahead" : "screen.registers.bring-in-this",
+            tone: "primary",
+            args: () => ({ plan: id }),
+            then: ({ written: { stood } }) => remember({ plan: null, begun: { stood } }),
+          }),
+      press({
+        label: "screen.registers.plan-away",
+        means: "screen.registers.plan-away-means",
+        tone: "quiet",
+        does: () => remember({ plan: null }),
+      }),
+    ),
+  );
+}
+
+/** The form for the register that is chosen. */
+function wanted(view: RegistersView, chosen: Register): View {
+  const { address, memory, readings, remember } = view;
+  const project = projectOf(address);
+  const { register, access, parts, columns, waits } = chosen;
+  const id = asText(register);
+  if (waits !== null) return layout("note", said("screen.registers.officers-wait"));
+  if (columns.every(({ keeps }) => !keeps)) return layout("note", said("screen.registers.columns-unsaid"));
+  const prefill = readings.prefill;
+  const filled = project !== null && prefill?.is === "read" ? prefill.value : null;
+  // The fields are drawn once what fills them has come, since a field keeps what stood in it first.
+  if (project !== null && prefill?.is === "waiting") return state(prefill, () => null);
+  const name = `rows-${id}-${project ?? "team"}`;
+  const closed = access !== "open";
+  const from = closed || memory.document !== null;
+  const planning = (by: "estimate" | "count") =>
+    act(OPS.planImport, {
+      key: `${id}-${by}`,
+      label: by === "estimate" ? "screen.registers.work-out" : "screen.registers.count-every-row",
+      ...(by === "estimate" ? { tone: "primary" as const } : { tone: "quiet" as const }),
+      args: (given) => {
+        if (closed && memory.document === null) return missing("screen.registers.document-needed");
+        const whom = project === null ? "team" : given.chosen("whom");
+        if (whom === null) return missing("screen.registers.whom-needed");
+        const ticked = parts.length > 1 ? given.ticked(`parts-${id}`) : [];
+        return {
+          register: id,
+          parts: ticked.length === 0 ? null : ticked,
+          filter: filterOf(name, given, [chosen]),
+          from:
+            memory.document === null
+              ? { at: "source" as const }
+              : { at: "document" as const, document: memory.document.id },
+          for: whom === "team" || project === null ? ("team" as const) : { project },
+          by,
+        };
+      },
+      then: ({ written: plan }) => remember({ plan, begun: null }),
+    });
+  return layout(
+    "stack",
+    closed
+      ? layout("note", said(codeWord("following", access)), called(" "), said("screen.registers.closed-says"))
+      : null,
+    from
+      ? choosing({
+          name: "document",
+          label: "screen.registers.document",
+          chosen: memory.document,
+          looking: memory.looking,
+          found: readings.looked,
+          look: (looking) => remember({ looking }),
+          choose: (document) => remember({ document }),
+        })
+      : null,
+    form(
+      subsection(
+        "screen.registers.whole-or-part",
+        layout("small", said("screen.registers.leave-empty")),
+        filled === null || filled.filled.length === 0
+          ? null
+          : layout(
+              "small",
+              readings.project?.is === "read"
+                ? said({ key: "screen.registers.filled-in", values: { project: readings.project.value.name } })
+                : said("screen.registers.filled-in-untold"),
+            ),
+        filled?.unread ? layout("small", said("screen.registers.project-unread")) : null,
+        filled !== null && filled.without.length > 0
+          ? layout("small", said({ key: "screen.registers.without", values: { count: filled.without.length } }))
+          : null,
+      ),
+      parts.length < 2
+        ? null
+        : field({
+            name: `parts-${id}`,
+            label: "screen.registers.parts",
+            help: "screen.registers.parts-help",
+            takes: { any: parts.map((part) => ({ value: part.part, words: called(part.name) })) },
+            choices: "plain",
+          }),
+      ...filterFields(name, [chosen], filled?.filter ?? null),
+      project === null
+        ? null
+        : field({
+            name: "whom",
+            label: "screen.registers.whom",
+            takes: {
+              one: [
+                { value: "project", words: projectSaid(view), means: "screen.registers.whom-project-means" },
+                {
+                  value: "team",
+                  words: said("screen.registers.whom-team"),
+                  means: "screen.registers.whom-team-means",
+                },
+              ],
+            },
+          }),
+      layout("acts", planning("estimate"), planning("count")),
+      layout("small", said("screen.registers.count-says")),
+    ),
+  );
+}
+const projectSaid = ({ readings: { project } }: RegistersView): View =>
+  project?.is === "read" ? strong(called(project.value.name)) : said("screen.registers.the-project");
+
+/** Bringing one in. */
+export function bringingIn(view: RegistersView): View {
+  const { address, memory, readings, remember } = view;
+  const chosen = registerOf(address, memory);
+  const { plan } = memory;
+  const now = readings.plan?.is === "read" ? readings.plan.value : plan;
+  const register = registerIn(readings, chosen);
+  return section(
+    "screen.registers.bring-in",
+    together(
+      layout("small", said("screen.registers.bring-in-says")),
+      memory.begun === null
+        ? null
+        : layout(
+            "sheet",
+            row({
+              mark: withIcon("accepted"),
+              words: strong(said(memory.begun.stood ? "screen.registers.stood" : "screen.registers.begun")),
+              beneath: said("screen.registers.begun-says"),
+            }),
+          ),
+      state(readings.all, ({ items }) =>
+        field({
+          name: "which",
+          label: "screen.registers.which",
+          takes: {
+            one: [
+              { value: NONE, words: said("screen.registers.choose-one") },
+              ...items.map((one) => ({ value: asText(one.register), words: called(one.name) })),
+            ],
+          },
+          choices: "menu",
+          atOnce: {
+            stands: register === null ? NONE : asText(register.register),
+            choose: (value) =>
+              remember({ register: value === NONE ? null : value, plan: null, begun: null, document: null }),
+          },
+        }),
+      ),
+      register === null ? null : now === null ? wanted(view, register) : planned(view, now),
+    ),
+  );
+}
+
+// ---- what was brought in ----
+
+/** One import: whose it is, what was asked, how its last reading went, whether it is watched, and what is done with
+ *  it. */
+// canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
+function importRow(view: RegistersView, one: Import): View {
+  const { address, readings } = view;
+  const id = asText(one.import);
+  const { last, watched } = one;
+  const register = registerIn(readings, asText(one.register));
+  const project = one.for === "team" ? null : one.for.project;
+  const going = last.ended === null;
+  const mine = project !== null && project === projectOf(address);
+  const { rows } = last;
+  return row({
+    key: id,
+    mark: withIcon("capture"),
+    words: [
+      strong(register === null ? said("screen.registers.a-register") : called(register.name)),
+      space,
+      tag(codeWord("registers", last.doing), { as: last.doing === "cut" ? "attention" : "plain" }),
+    ],
+    beneath: line(
+      project === null
+        ? said("screen.registers.read-for-team")
+        : mine
+          ? projectSaid(view)
+          : said("screen.registers.for-a-project"),
+      together(said("screen.registers.by"), space, called(asText(one.behind.member))),
+      together(
+        said(going ? "screen.registers.begun-on" : "screen.registers.read-on"),
+        space,
+        moment(asText(last.ended ?? last.began)),
+      ),
+    ),
+    says: layout(
+      "stack",
+      paragraph(
+        said(watched.watched ? "screen.registers.asked-for" : "screen.registers.asked"),
+        called(" "),
+        filterSaid(one.filter),
+      ),
+      paragraph(
+        said({ key: "screen.registers.rows-added", values: { count: rows.added } }),
+        space,
+        said({ key: "screen.registers.rows-changed", values: { count: rows.changed } }),
+        space,
+        said({ key: "screen.registers.rows-gone", values: { count: rows.gone } }),
+        rows.undetermined === 0
+          ? null
+          : together(space, said({ key: "screen.registers.rows-unread", values: { count: rows.undetermined } })),
+      ),
+      last.cut === null ? null : paragraph(strong(cutSaid(last.cut)), called(" "), said("screen.registers.cut-stays")),
+      paragraph(
+        watched.watched
+          ? together(
+              said("screen.registers.watched"),
+              space,
+              watched.turn.runs
+                ? watched.turn.next === null
+                  ? null
+                  : together(said("screen.registers.next"), space, moment(asText(watched.turn.next)))
+                : together(...watched.turn.why.flatMap((why) => [said(codeWord("following", why)), space])),
+            )
+          : together(said("screen.registers.not-watched"), space, said(codeWord("registers", watched.why))),
+        one.until === null
+          ? null
+          : together(called(" "), said("screen.registers.last-day"), space, day(one.until.day), called(".")),
+      ),
+      layout(
+        "acts",
+        going
+          ? act(OPS.stopReading, { on: id, label: "screen.registers.stop-reading", args: () => ({ import: id }) })
+          : act(OPS.readImportAgain, {
+              on: id,
+              label: "screen.registers.read-again",
+              args: () => ({ import: id, from: { at: "source" as const } }),
+            }),
+        watched.watched
+          ? act(OPS.setWatched, {
+              on: id,
+              label: "screen.registers.stop-watching",
+              args: () => ({ import: id, watched: false }),
+            })
+          : watched.why === "member_chose" || watched.why === "ended"
+            ? act(OPS.setWatched, {
+                on: id,
+                label: "screen.registers.watch-again",
+                args: () => ({ import: id, watched: true }),
+              })
+            : null,
+      ),
+    ),
+  });
+}
+
+/** What the team holds, and by which imports the member can see it came. */
+export function heldHere(view: RegistersView): View {
+  const { memory, readings, remember } = view;
+  return section(
+    "screen.registers.held",
+    together(
+      state(readings.all, ({ items }) => {
+        const held = items.flatMap((one) => (one.held === null ? [] : [{ ...one, held: one.held }]));
+        return held.length === 0
+          ? layout("note", said("screen.registers.held-none"))
+          : layout(
+              "sheet",
+              ...held.map((one) =>
+                row({
+                  key: asText(one.register),
+                  mark: withIcon("capture"),
+                  words: strong(called(one.name)),
+                  beneath: line(
+                    together(said("screen.registers.from"), space, called(one.source)),
+                    together(figure(one.held.rows), space, said("screen.registers.rows")),
+                    together(said("screen.registers.read-on"), space, moment(asText(one.held.lastRead))),
+                  ),
+                }),
+              ),
+            );
+      }),
+      state(asked(readings.imports), ({ items, next }) =>
+        items.length === 0
+          ? null
+          : subsection(
+              "screen.registers.imports",
+              layout("small", said("screen.registers.imports-says")),
+              layout("sheet", ...items.map((one) => importRow(view, one))),
+              turning("imports", memory.turned, next, (turned) => remember({ turned })),
+            ),
+      ),
+    ),
+  );
+}
