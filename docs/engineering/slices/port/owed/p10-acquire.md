@@ -12,11 +12,16 @@
 - `slice/inquiry`: after a copy is put back, hand its citations over again (`interpretCited`), or dates still owed then are never drawn.
 - `found/reading`: a letter for a transcribed page whose model is calibrated; pages the PDF worker failed on read as settled though a later try may read them.
 - `found/runtime-limits`: a figure for the OCR confidence floor, once the canon has one; every call here passes none, so a line the engine is least sure of is text, searched and cited.
+- `intake/file-safety`: a way for a reader to say that stored bytes are no longer those captured. The PDF worker answers `digest-mismatch`, and nothing takes it, so this program's own text of those bytes still stands. Possibly serious.
 - `found/readers-civic`: "Bo Birch, Harbour Master" is read as "Bo Birch," with the comma, and goes to entities so.
+
+## Owes
+- `intake/acquisition`: a PDF still over 24 MiB without its pictures ends `not_read` if its index is lost, or if it is encrypted and its page count can't be read; the links of an agenda that large end `over-limit`.
+- `intake/acquisition`: after a copy put back in the midst of pages read again, what the kind's reader named is still from before those pages.
 
 ## For the canon
 
-- `r90enf`, `vvz646`: text below the OCR floor is discarded and never indexed, and no entry says what the floor is, nor that there is none until it is measured. A figure is needed, or those words.
+- `r90enf`, `vvz646`: text below the OCR floor is discarded and never indexed, and no entry says that none is set. Words to add, by harvest map §6 item 392 (b): "Until a floor is measured there is none: what an engine read above the legibility limit is kept, shown and labeled."
 
 ## Must act
 
