@@ -2,7 +2,7 @@
 // handle made; and the slots the packages above fill.
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
-import { type CallContext, type Nature, type Op, provideOp } from "@civicsmith/kernel-ops";
+import { type CallContext, type Nature, type Op, provideOp, type StandingCheck } from "@civicsmith/kernel-ops";
 import { declareMechanicalOperation, registerEdgeKind, registerFileReferences } from "@civicsmith/kernel-record";
 import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
@@ -26,6 +26,7 @@ import { draftRun } from "./report-draft.ts";
 import type { RunOf } from "./runs.ts";
 import * as S from "./selection.ts";
 import { PARSE, type Parser } from "./shapes.ts";
+import { actsAs, joinedAs, ownsAs } from "./sight.ts";
 import { readinessRun, stageRun } from "./stage.ts";
 import * as Q from "./standing.ts";
 import { startRun } from "./start-from.ts";
@@ -54,6 +55,16 @@ function registerWithRecord(state: ProjectsState): { readonly code: string } | n
   return null;
 }
 
+type Gate = typeof actsAs | typeof joinedAs | typeof ownsAs;
+/** What stands in the way of an act for a caller, by their part in the project alone. */
+// canon:9vkpjy — Every act on a project checks the actor's own position
+const standing =
+  (state: ProjectsState, gate: Gate): StandingCheck<string> =>
+  async (ctx, project) => {
+    const may = gate(state, ctx, project);
+    return may.ok ? [] : [{ code: may.code }];
+  };
+
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 export const startProjects: typeof C.startProjects = (start) => {
   const state = new ProjectsState(start);
@@ -74,6 +85,7 @@ export const startProjects: typeof C.startProjects = (start) => {
     op: Op<A, T, Codes, N>,
     parse: Parser<A>,
     run: RunOf<Op<A, T, Codes, N>>,
+    gate: Gate | null = null,
   ) =>
     provideOp(
       start.ops,
@@ -90,60 +102,60 @@ export const startProjects: typeof C.startProjects = (start) => {
           : (args as unknown as Outcome<T, Codes>);
       },
       null,
-      null,
+      gate === null ? null : (standing(state, gate) as StandingCheck<Codes>),
     );
   const provisions = [
-    provide(D.closeProject, PARSE.closeProject, L.closeRun),
-    provide(D.reopenProject, PARSE.reopenProject, L.reopenRun),
+    provide(D.closeProject, PARSE.closeProject, L.closeRun, ownsAs),
+    provide(D.reopenProject, PARSE.reopenProject, L.reopenRun, ownsAs),
     provide(D.projectLife, PARSE.projectLife, L.lifeRun),
     provide(D.projectStage, PARSE.projectStage, stageRun),
     provide(D.caseReadiness, PARSE.caseReadiness, readinessRun),
-    provide(D.stateObjective, PARSE.stateObjective, O.stateRun),
-    provide(D.setCondition, PARSE.setCondition, O.conditionRun),
+    provide(D.stateObjective, PARSE.stateObjective, O.stateRun, actsAs),
+    provide(D.setCondition, PARSE.setCondition, O.conditionRun, actsAs),
     provide(D.objectiveHistory, PARSE.objectiveHistory, O.historyRun),
     provide(D.progressOf, PARSE.progressOf, O.progressRun),
     provide(D.instancesOf, PARSE.instancesOf, O.instancesRun),
     provide(D.gapsOf, PARSE.gapsOf, O.gapsRun),
-    provide(D.declareBar, PARSE.declareBar, declareRun),
+    provide(D.declareBar, PARSE.declareBar, declareRun, ownsAs),
     provide(D.projectBar, PARSE.projectBar, barsRun),
-    provide(D.drawOn, PARSE.drawOn, Q.drawRun),
-    provide(D.setStance, PARSE.setStance, Q.setRun),
-    provide(D.standOn, PARSE.standOn, Q.standRun),
-    provide(D.conclude, PARSE.conclude, Q.concludeRun),
-    provide(D.withdrawConclusion, PARSE.withdrawConclusion, Q.withdrawRun),
-    provide(D.lookedAgain, PARSE.lookedAgain, Q.lookedRun),
-    provide(D.applyInProject, PARSE.applyInProject, Q.applyRun),
+    provide(D.drawOn, PARSE.drawOn, Q.drawRun, actsAs),
+    provide(D.setStance, PARSE.setStance, Q.setRun, actsAs),
+    provide(D.standOn, PARSE.standOn, Q.standRun, actsAs),
+    provide(D.conclude, PARSE.conclude, Q.concludeRun, actsAs),
+    provide(D.withdrawConclusion, PARSE.withdrawConclusion, Q.withdrawRun, actsAs),
+    provide(D.lookedAgain, PARSE.lookedAgain, Q.lookedRun, actsAs),
+    provide(D.applyInProject, PARSE.applyInProject, Q.applyRun, actsAs),
     provide(D.stances, PARSE.stances, R.stancesRun),
     provide(D.readStance, PARSE.readStance, R.readRun),
     provide(D.whereEvidenceStands, PARSE.whereEvidenceStands, R.evidenceRun),
     provide(D.flagsOn, PARSE.flagsOn, P.flagsRun),
-    provide(D.lookedAtFlag, PARSE.lookedAtFlag, P.lookedAtRun),
-    provide(D.changeSelection, PARSE.changeSelection, S.changeRun),
-    provide(D.undoSelection, PARSE.undoSelection, S.undoRun),
+    provide(D.lookedAtFlag, PARSE.lookedAtFlag, P.lookedAtRun, actsAs),
+    provide(D.changeSelection, PARSE.changeSelection, S.changeRun, actsAs),
+    provide(D.undoSelection, PARSE.undoSelection, S.undoRun, actsAs),
     provide(D.selection, PARSE.selection, S.selectionRun),
     provide(D.selectionHistory, PARSE.selectionHistory, S.changesRun),
     provide(D.projectSkeleton, PARSE.projectSkeleton, S.skeletonRun),
-    provide(D.setMilestone, PARSE.setMilestone, M.setRun),
-    provide(D.takeOffMilestone, PARSE.takeOffMilestone, M.takeOffRun),
-    provide(D.remindMeOfMilestone, PARSE.remindMeOfMilestone, M.remindRun),
+    provide(D.setMilestone, PARSE.setMilestone, M.setRun, actsAs),
+    provide(D.takeOffMilestone, PARSE.takeOffMilestone, M.takeOffRun, actsAs),
+    provide(D.remindMeOfMilestone, PARSE.remindMeOfMilestone, M.remindRun, joinedAs),
     provide(D.milestones, PARSE.milestones, M.milestonesRun),
     provide(D.draftReport, PARSE.draftReport, draftRun),
-    provide(D.keepReport, PARSE.keepReport, A.reportRun),
+    provide(D.keepReport, PARSE.keepReport, A.reportRun, actsAs),
     provide(D.reports, PARSE.reports, A.reportsRun),
-    provide(D.keepInterview, PARSE.keepInterview, A.interviewRun),
-    provide(D.shareNote, PARSE.shareNote, A.shareRun),
-    provide(D.recordClaim, PARSE.recordClaim, A.claimRun),
-    provide(D.tieToClaim, PARSE.tieToClaim, A.tieRun),
-    provide(D.withdrawAccount, PARSE.withdrawAccount, A.withdrawRun),
+    provide(D.keepInterview, PARSE.keepInterview, A.interviewRun, actsAs),
+    provide(D.shareNote, PARSE.shareNote, A.shareRun, actsAs),
+    provide(D.recordClaim, PARSE.recordClaim, A.claimRun, actsAs),
+    provide(D.tieToClaim, PARSE.tieToClaim, A.tieRun, actsAs),
+    provide(D.withdrawAccount, PARSE.withdrawAccount, A.withdrawRun, joinedAs),
     provide(D.accounts, PARSE.accounts, A.accountsRun),
-    provide(D.keepOwnWords, PARSE.keepOwnWords, keepRun),
+    provide(D.keepOwnWords, PARSE.keepOwnWords, keepRun, actsAs),
     provide(D.ownWords, PARSE.ownWords, ownRun),
-    provide(D.watchWork, PARSE.watchWork, P.watchRun),
+    provide(D.watchWork, PARSE.watchWork, P.watchRun, actsAs),
     provide(D.readProject, PARSE.readProject, P.readRun),
-    provide(D.startFrom, PARSE.startFrom, startRun),
+    provide(D.startFrom, PARSE.startFrom, startRun, ownsAs),
     provide(D.ifTheyLeave, PARSE.ifTheyLeave, leavesRun),
     provide(D.projectWordsKept, PARSE.projectWordsKept, wordsRun),
-    provide(D.expungeFromProject, PARSE.expungeFromProject, expungeRun),
+    provide(D.expungeFromProject, PARSE.expungeFromProject, expungeRun, actsAs),
   ];
   for (const provided of provisions) if (!provided.ok) return refuse(provided.code);
   const held: object = state;

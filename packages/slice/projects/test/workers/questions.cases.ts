@@ -1,5 +1,6 @@
 // A project and its questions: drawing on one, concluding for itself alone, taking that back, and what each member reads.
 import assert from "node:assert/strict";
+import { needs } from "@civicsmith/kernel-ops";
 import { projectsDrawing, readQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
@@ -206,6 +207,15 @@ export const Cases = casesObject({
     assert.deepEqual((await looks("run", TIPS)).slice(0, 2), ["accepted", "accepted"]);
     assert.equal(await w.refused("run", C.readProject, { project: DUES }), "project_absent");
     assert.equal(await w.refused("run", C.drawOn, { project: TIPS, question: asked }), "assistant_fenced");
+    // A screen is told beforehand what stands in the way of each act, by the member's part in the project.
+    const waits = async (who: "bo" | "cy" | "ann", act: string) => {
+      const all = await needs(w.above, await w.as(who), { kind: "project" as never, id: TIPS });
+      return all.find(({ op }) => op.name === act)?.refusals.map(({ code }) => code);
+    };
+    assert.deepEqual(
+      [await waits("bo", "declare_bar"), await waits("ann", "declare_bar"), await waits("cy", "draw_on_question")],
+      [["not_an_owner"], [], ["not_joined"]],
+    );
     // Whoever has no capability to contribute writes nothing, and one with no part in it learns no more by that.
     w.here.idle.add("bo");
     const args = { project: TIPS, question: asked };

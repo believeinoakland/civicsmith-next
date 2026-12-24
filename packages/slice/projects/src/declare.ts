@@ -64,14 +64,13 @@ export const PROJECTS_PACKAGE: PackageDeclaration<ProjectScope> = Object.freeze(
 
 // ---- the ops ----
 
-/** The kinds of object an act or an item names. */
+/** The kind of object every act here names. */
 export const PROJECT_TARGET = "project";
-export const QUESTION_TARGET = "question";
 
 const LOOKERS: readonly CallerClass[] = ["interface", "assistant"];
 const SESSION: readonly CallerClass[] = ["interface"];
 
-const base = (name: string) => ({ owner: PACKAGE_NAME, name, applies: "one", target: null, dryRun: false }) as const;
+const base = (name: string) => ({ owner: PACKAGE_NAME, name, applies: "one", dryRun: false }) as const;
 const parsed = <A, Codes extends string>(parse: Parser<A>) => parse as (input: unknown) => Outcome<A, Codes>;
 
 function authored<A, T extends JsonValue, Codes extends string>(
@@ -83,6 +82,8 @@ function authored<A, T extends JsonValue, Codes extends string>(
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
       ...base(name),
+      // Every act names its project, by which a screen asks beforehand whether a member may take it.
+      target: PROJECT_TARGET,
       classes: SESSION,
       nature: "authored",
       weight: { rung, neverUndone: isForGood, effectOutside: false } as Weight,
@@ -100,6 +101,7 @@ function look<A, T extends JsonValue, Codes extends string>(
   return must(
     declareOp<A, "one", T, Codes, LookNature>({
       ...base(name),
+      target: null,
       classes,
       nature: "look",
       parse: parsed(parse),

@@ -242,7 +242,7 @@ async function stanceItems(telling: Telling): Promise<readonly Item[]> {
     const [first] = causes;
     if (first === undefined) continue;
     const code = MOVED_AS[first.is];
-    const on = { kind: D.QUESTION_TARGET, id: question };
+    const on = { kind: "question", id: question };
     const values = { words: asked.words, causes: causes.length };
     const dated = causes.flatMap((one) => (one.is === "finding" ? [one.cause.since] : [one.at]));
     const at = dated.find((one): one is Instant => one !== null) ?? null;
@@ -260,9 +260,9 @@ async function stanceItems(telling: Telling): Promise<readonly Item[]> {
       detail: { code, values },
       basis: { rests: [on], derivation: { shown: true, how: { code: "worked_out_from", values } } },
       door: [
-        { op: D.lookedAgain, on },
-        { op: D.conclude, on },
-        { op: D.withdrawConclusion, on },
+        onProject(D.lookedAgain, reading.project),
+        onProject(D.conclude, reading.project),
+        onProject(D.withdrawConclusion, reading.project),
       ],
       options: [],
       raised: at === null ? { at: null, why: code } : { at },
