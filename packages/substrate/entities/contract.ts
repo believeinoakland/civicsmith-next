@@ -631,10 +631,11 @@ export const subjectsNamed: Op<
 /** Takes the kinds to list (or `null` for all), an order, a position and a limit (at most 200), and answers a page of
  *  the entities held of those kinds, each as `readEntity` answers it: `newest`, the latest registered first, and of
  *  those registered at one instant the one whose id is last as text; or `name`, by label, folded as `entitiesByAlias`
- *  folds and compared character by character by code point (so a letter with a mark comes after every plain one), and
- *  of labels that fold alike the one whose id is first as text. Pages read one after another give each entity held
- *  when the first was read exactly once; of those registered meanwhile, only those whose place is after the position.
- *  A position belongs to its order, and is refused once a purge of the whole record has taken its entity. */
+ *  folds and compared character by character by code point, which is no alphabet's own order ("Ángel" comes after
+ *  "Zoe"), and of labels that fold alike the one whose id is first as text. Pages read one after another give each
+ *  entity held when the first was read exactly once; of those registered meanwhile, only those whose place is after the
+ *  position. A position belongs to its order and to the kinds it was read for, however they are listed: with others it
+ *  is refused, as it is once a purge of the whole record has taken its entity. */
 // canon:3j471j — People
 // canon:bhmp07 — People may be searched, sorted and ranked by held facts, and a combined measure never orders people
 export const entityDirectory: Op<

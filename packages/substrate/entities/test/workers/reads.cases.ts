@@ -240,7 +240,7 @@ export const Cases = casesObject({
     assert.deepEqual([every.items.length, every.next], [7, null]);
   },
 
-  "the directory refuses a kind, an order or a limit it does not take, and a position it did not make in that order":
+  "the directory refuses a kind, an order or a limit it does not take, and a position of another order or other kinds":
     async (s) => {
       const w = await world(s);
       const first = await entity(w, "person", "Pat");
@@ -253,8 +253,15 @@ export const Cases = casesObject({
       const { next } = value(await ask({}));
       value(await ask({ after: next }));
       refusedWith(await ask({ order: "newest", after: next }), "position_malformed");
-      for (const forged of ["d:name:", first, "d:name:ENT-2026-0404"])
-        refusedWith(await ask({ after: forged }), "position_malformed", undefined, forged);
+      const people = value(await ask({ kinds: ["person", "body"] })).next;
+      value(await ask({ kinds: ["body", "person"], after: people }));
+      for (const kinds of [["person"], ["person", "body", "office"], null])
+        refusedWith(await ask({ kinds, after: people }), "position_malformed");
+      const ofPeople = { kinds: ["person"] };
+      const council = await entity(w, "body", "Council");
+      for (const forged of ["d:name:person:", first, "d:name:person:ENT-2026-0404", `d:name:person:${council}`])
+        refusedWith(await ask({ ...ofPeople, after: forged }), "position_malformed", undefined, forged);
+      value(await ask({ ...ofPeople, after: `d:name:person:${first}` }));
       await w.purgeWhole();
       refusedWith(await ask({ after: next }), "position_malformed");
     },

@@ -219,13 +219,14 @@ export async function entityDirectoryRun(
   const kinds = [...new Set(args.value.kinds ?? ENTITY_KINDS)];
   if (kinds.some((kind) => !(ENTITY_KINDS as readonly string[]).includes(kind))) return refuse("kind_unknown");
   const newest = order === "newest";
-  const mark = `d:${order}:`;
+  // A position names its order and its kinds: read on with others, it would pass over entities no page had given.
+  const mark = `d:${order}:${kinds.toSorted().join(",")}:`;
   // Before the first of either order: "~" is after every instant as text, and no label folds to nothing.
   let after = { at: newest ? "~" : "", id: "" };
   if (position !== null) {
     const id = position.startsWith(mark) ? entityIdOf(position.slice(mark.length)) : null;
-    const [row] = id === null ? [] : state.rows(sql`SELECT id, made_at, label_fold FROM ${ENTITY} WHERE id = ${id}`);
-    if (row === undefined) return refuse("position_malformed");
+    const [row] = id === null ? [] : state.rows(sql`SELECT id, kind, made_at, label_fold FROM ${ENTITY} WHERE id = ${id}`);
+    if (row === undefined || !kinds.some((kind) => kind === row.kind)) return refuse("position_malformed");
     after = { at: text(newest ? row.made_at : row.label_fold), id: text(row.id) };
   }
   const found = kinds.flatMap((kind) =>
