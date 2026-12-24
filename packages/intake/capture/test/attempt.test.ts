@@ -30,6 +30,7 @@ const CASES: readonly (readonly [
   ["was held after it had asked", { mayHaveAsked: true, met: met as never }, "render", now, met, met, met],
   // It asked nobody.
   ["was held before it asked", { mayHaveAsked: false, met: met as never }, "fetch", now, HELD_NOW, asked, HELD_NOW],
+  ["asks nobody, and goes on with what was fetched", { mayHaveAsked: false }, "file", now, now, asked, held],
   ["had no right to ask", { mayHaveAsked: false, met: null }, "fetch", now, null, asked, held],
 ];
 

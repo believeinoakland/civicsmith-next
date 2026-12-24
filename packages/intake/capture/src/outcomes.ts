@@ -176,7 +176,8 @@ function lookOf(state: State, row: RequestRow, looked: LookedAt): LookGiven {
         };
   const unprotected = refusal === null ? cameUnprotected(served) : refusal.unprotected;
   return {
-    at: served?.observed.at ?? state.instant(),
+    // What was served, perhaps to an earlier call, says when that came, and not when nothing did.
+    at: (refusal === null ? served?.observed.at : null) ?? state.instant(),
     // canon:arfq6z — What each level's looks record
     level: looked.found !== null || looked.before.held ? "documents" : "internet",
     authority: authorityOf(row, looked.found),
@@ -202,11 +203,21 @@ const lookerOf = (ctx: CallContext, row: RequestRow): LookedBy =>
 export const oweLook = (tx: Transaction, { look, who }: UntoldLook): void =>
   insert(tx, LOOK_OWED, { n: nextNumber(tx, "look_owed"), look, by_actor: who.by, by_class: who.class, run: who.run });
 /** Records the look of a request in the commit that lands it: in the caller's name where it is theirs, and else as one
- *  owed to the member who tried. */
-export function recordLook(state: State, tx: Transaction, ctx: CallContext, row: RequestRow, looked: LookedAt): void {
-  const look = lookOf(state, row, looked);
-  const who = lookerOf(ctx, row);
-  if (who.by !== ctx.caller) oweLook(tx, { look, who });
+ *  owed to whoever tried. `of`: the attempt it is of, where that is not the caller's own of this instant. */
+export function recordLook(
+  state: State,
+  tx: Transaction,
+  ctx: CallContext,
+  row: RequestRow,
+  looked: LookedAt,
+  of: UntoldLook | null = null,
+): void {
+  const now = lookOf(state, row, looked);
+  const look = of === null ? now : { ...now, at: of.look.at };
+  const own = lookerOf(ctx, row);
+  const who = of?.who ?? own;
+  const isOwn = who.by === ctx.caller && who.class === own.class && who.run === own.run;
+  if (!isOwn) oweLook(tx, { look, who });
   else recorded(appendLook(state.given.looks, tx, ctx, look));
 }
 /** What the log is told of an attempt that nobody is told of now, if the request ends before there is another: why this
@@ -219,7 +230,7 @@ export function untoldLook(
   refusal: C.NotCaptured = notCaptured("capture_unfinished"),
 ): UntoldLook {
   const look = lookOf(state, row, { found: null, refusal, before: heldThere(state, row, false) });
-  return { look: { ...look, at: state.instant() }, who: lookerOf(ctx, row) };
+  return { look, who: lookerOf(ctx, row) };
 }
 /** A look the log refuses is one made wrong here: thrown, so that the commit it is of goes back with it. */
 const recorded = (answer: { readonly ok: true } | { readonly ok: false; readonly code: LookRefused | string }): void =>

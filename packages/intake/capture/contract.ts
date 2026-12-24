@@ -3095,7 +3095,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  was limited to and, for such a file or an archive that holds them, the digest: by them it is judged who is told, no
  *  screen shows them, and they are cleared once nothing holds the bytes (`documentsGone`). On any ground but the
  *  confidential it is kept for good which published editions and docket entries carried the bytes then
- *  (`registerPublishedReader`), and never which file of them. Whatever cites it is flagged. The bytes are gone from
+ *  (`registerPublishedReader`), as `PublishedPlace` says. Whatever cites it is flagged. The bytes are gone from
  *  the store within the consumer's next run, unless another document holds them still, or a file of the same bytes
  *  waits outside the record: the caller is told of the documents they may see, and `CAPTURE_ITEMS` and `intake/sources`
  *  tell whoever may act on the rest, as far as the ground allows. Where it came signed in, what the member's browser
@@ -3176,8 +3176,9 @@ export const expungedUnderHold: (
  *  the same bytes were, brought in at another time as another document that may be gone long since. It is empty where
  *  none did, where the document held no bytes, and where it was removed before there was a reader to ask
  *  (`registerPublishedReader`). It is kept with the removal and answers the same ever after, in a team's copy put back
- *  too: whether a place stands yet is the reader's to ask. It never says which file of the place that was, and nothing
- *  is kept by which contents could be tried. It is of the document's own bytes alone: of a page's parts nothing is
+ *  too: whether a place stands yet is the reader's to ask. It says of an edition no more than its number, so not which
+ *  of its files that was; but an entry carries one copy, so naming the entry names the file. No digest is kept here;
+ *  what the published record states of such a copy, or shows, is public whatever is kept here. It is of the document's own bytes alone: of a page's parts nothing is
  *  asked; and a place that carries only an archive the document was cut from, or a covered copy made from it, is not
  *  among them. Of a removal on the confidential ground it is always `null`, whether anything carried the bytes or not.
  *  Whoever reads it tells the owners of such a case the ground and when, and nothing else of the document.
@@ -3213,8 +3214,9 @@ export const documentsGone: (
   readonly next: CaptureFeedPosition | null;
 } = documentsGoneImpl;
 
-/** One place in public that carries a file: an edition of a case, or an entry of its docket, by its captured copy. It
- *  never says which file of it. */
+/** One place in public that carries a file: an edition of a case, or an entry of its docket, by its captured copy. Each
+ *  is what an owner can have deleted for cause, an edition whole and an entry's copy alone, so it is named by its
+ *  number. Which of an edition's files it was isn't said. An entry carries one copy, and so the entry names it. */
 export type PublishedPlace =
   { readonly case: Id<"CASE">; readonly edition: number } | { readonly case: Id<"CASE">; readonly entry: number };
 /** Takes the digest of a document's own bytes as the document is removed, and answers each place in public that carries

@@ -16,7 +16,7 @@ import { BY_HAND, BY_LOGIN, cameUnprotected, heldThere, notCaptured, recordLook,
 import { type PageRead, pageOf } from "./pages.ts";
 import { beginParts, workParts } from "./parts.ts";
 import { isOpen } from "./plan.ts";
-import { browserHeld, failedOnce, orderRefused, storeDown, waits } from "./refusals.ts";
+import { browserHeld, failedOnce, mayHaveAsked, orderRefused, storeDown, waits } from "./refusals.ts";
 import { insert } from "./rows.ts";
 import { change, happened, happens, type Job, letLoadsGo, still, type Turn } from "./settle.ts";
 import { docRow, ownSession } from "./sight.ts";
@@ -148,8 +148,8 @@ const render: Step = async (job, row) => {
   const got = await renderPage(state.given.fetching, ctx, order, row.visit, (load) => keepLoad(job, seq++, load));
   const now = still(job);
   if (now === null) return "rest";
+  job.answered ||= got.ok || mayHaveAsked(got, came.observed.servedFrom);
   if (!got.ok) return notRendered(job, now, came, got);
-  job.answered = true;
   const { document, asksPassword, engine, viewport, locale, timeZone, ...facts } = got.value;
   const archived = came.through.route === "archive";
   const moved = !archived && bareNorm(facts.servedFrom) !== bareNorm(came.observed.servedFrom);
@@ -223,15 +223,13 @@ async function notRendered(job: Job, row: RequestRow, came: Came, refused: NotRe
       return orderRefused(job, row, refused.code);
   }
 }
-/** Opens the page's visit anew, or, where fetch no longer knows the page, asks for the page itself again. */
+/** Opens the page's visit anew, or, where fetch no longer knows the page, asks for the page itself again. Opening one
+ *  asks the source nothing, whatever it is refused for. */
 async function visitAgain(job: Job, row: RequestRow, came: Came): Promise<Turn> {
   if (row.visit === null || spent(row, "visit")) return unrendered(job, {});
   const { state, ctx } = job;
   const opened = await openVisit(state.given.fetching, ctx, orderOf(row, job.signIn), row.visit);
-  if (opened.ok) {
-    job.answered = true;
-    return happens(job, "visit_opened", { visit: opened.value });
-  }
+  if (opened.ok) return happens(job, "visit_opened", { visit: opened.value });
   if (opened.code === "visit_over") return happens(job, "visit_unknown", {});
   const now = still(job);
   return now === null ? "rest" : notRendered(job, now, came, opened);

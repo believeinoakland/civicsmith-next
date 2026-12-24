@@ -358,7 +358,7 @@ const goneAfter = (state: State, after: C.CaptureFeedPosition | null, limit: num
     )
     .map((row) => rowOf(GONE, row));
 
-/** A place and nothing more, whatever else its reader answered of it: it is never kept which file was there. */
+/** A place and nothing more, whatever else its reader answered of it, such as which of an edition's files it was. */
 const placeAlone = (one: C.PublishedPlace): C.PublishedPlace =>
   "edition" in one ? { case: one.case, edition: one.edition } : { case: one.case, entry: one.entry };
 const placesOf = (state: State, gone: C.CaptureFeedPosition): readonly C.PublishedPlace[] =>

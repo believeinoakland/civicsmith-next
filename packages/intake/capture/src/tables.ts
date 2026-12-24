@@ -887,7 +887,8 @@ export const STILL_HOLDER = table("still_holder", still_holder, {
   also: "PRIMARY KEY (gone, document)",
 });
 const gone_published = { gone: primary(whole<C.CaptureFeedPosition>()), places: json<readonly C.PublishedPlace[]>() };
-/** Where in public the bytes of one removed stood then, where they did. It names no file, and no digest is kept for it.
+/** Where in public the bytes of one removed stood then, where they did. It names no file of an edition; an entry has one
+ *  copy, which it so names. No digest is kept for it.
  *  A removal on the confidential ground is never here, not even as one of which nothing was asked, since these travel. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground

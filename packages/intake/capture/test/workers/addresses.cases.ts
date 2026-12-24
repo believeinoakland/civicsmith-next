@@ -945,6 +945,86 @@ export const Cases = casesObject({
     assert.deepEqual(await shown({ kind: "request", act: left }), [[actor("bo"), second, "capture_unfinished"]]);
   },
 
+  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+  "an attempt is told of when it was made, by whoever made it, and as the last only where it may have asked": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const { visits } = outsideOf(w);
+    const shown = async (authority = triedUnder(null)) => {
+      await w.settle();
+      return (await looks(w, "dee", authority)).map((one) => [one.by, one.at, one.condition ?? one.state]);
+    };
+    const full = () => ({ ok: false as const, code: "browser-full" as const, until: at(w.clock.now() + HOUR) });
+    const busy = { status: 429, headers: { "retry-after": "86400" } };
+
+    // A page is served, and the browser is full as it is to be rendered: an hour on its visit is opened anew, which asks
+    // nobody, and the browser is full still.
+    const seen = "https://records.example.gov/seen";
+    serves(w, seen, { type: "text/html", body: "<html><body><main><p>The agenda.</p></main></body></html>" });
+    visits.visit = (async () => full()) as never;
+    const served = at(w.clock.now());
+    const { request: page } = came(await capture(w, seen, { page: "as_seen" }), "going_on");
+    await w.settle();
+    w.clock.advance(HOUR);
+    await w.settle();
+    assert.deepEqual([askedFor(w, seen).length, requestRow(stateOf(w), page)?.tries], [1, null]);
+    await w.done("ann", withdrawCaptureRequest, { request: page });
+    assert.deepEqual(await shown(), [[ann, served, "capture_unfinished"]]);
+
+    // The source fails, and an hour on it answers by leading to a host that is held: it was asked then too.
+    serves(w, "https://busy.example.gov/a", busy);
+    came(await capture(w, "https://busy.example.gov/a"), "not_captured");
+    const moved = "https://records.example.gov/moved";
+    const { request: leads } = came(await capture(w, moved), "going_on");
+    serves(w, moved, { status: 302, headers: { location: "https://busy.example.gov/b" } });
+    w.clock.advance(HOUR);
+    const led = at(w.clock.now());
+    await w.settle();
+    await w.done("ann", withdrawCaptureRequest, { request: leads });
+    assert.deepEqual((await shown()).at(-1), [ann, led, "host_held"]);
+
+    // A file breaks off, and as the rest is asked for the source has it no more: nothing was there then, and not before.
+    const long = "https://records.example.gov/long.txt";
+    const headers = { etag: '"long"', "content-length": String(20 * MiB) };
+    const broken = () => {
+      let sent = false;
+      return new ReadableStream<Uint8Array>({
+        pull(on) {
+          if (sent) on.error(new Error("cut", { cause: "broke-off" }));
+          else on.enqueue(new Uint8Array(10 * MiB).fill(97));
+          sent = true;
+        },
+      });
+    };
+    serves(w, long, () => ({ headers, body: broken() }));
+    came(await capture(w, long), "going_on");
+    serves(w, long, { status: 404 });
+    w.clock.advance(HOUR);
+    const gone = at(w.clock.now());
+    await w.settle();
+    assert.equal(headerOf(askedFor(w, long).at(-1), "range"), `bytes=${8 * MiB}-`);
+    assert.deepEqual((await shown()).at(-1), [ann, gone, "looked_absent"]);
+
+    // The third call in a row is cut off, and that is noticed days later, for an act by another than who made it.
+    const { act, order } = sweep(w);
+    const deadly = "https://records.example.gov/deadly";
+    const { request: dies } = came(
+      value(await captureUnder(capturingOf(w), await w.as("ann"), order(deadly))),
+      "going_on",
+    );
+    const row = requestRow(stateOf(w), dies);
+    assert(row?.untold != null);
+    const begun = at(w.clock.now());
+    const claim = { claim_mark: "dead", claim_until: at(w.clock.now() + HOUR), until_at: null };
+    writes(w, dies, { state: "working", ...claim, trying: row.untold, untold: null, tries: { died: 2 } });
+    w.clock.advance(3 * DAY);
+    await w.settle();
+    assert.partialDeepStrictEqual(requestRow(stateOf(w), dies)?.refusal, { why: "capture_stopped" });
+    assert.deepEqual(await shown({ kind: "sweep", act }), [[ann, begun, "capture_stopped"]]);
+  },
+
   "what a request came to is told once: withdrawn, expired, or its document removed as it worked": async (
     storage,
     env,

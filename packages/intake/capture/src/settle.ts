@@ -22,8 +22,13 @@ const ROWS: RequestTable = REQUEST;
 // ---- what happens to a request ----
 
 /** In what a request's row is written: the open transaction, and the call that does it, `null` where nobody's is asked
- *  about. */
-type Within = { readonly tx: Transaction; readonly state: State; readonly ctx: CallContext | null };
+ *  about. `asked`: as `move` takes it, where the call that is at the request does this and knows. */
+type Within = {
+  readonly tx: Transaction;
+  readonly state: State;
+  readonly ctx: CallContext | null;
+  readonly asked?: boolean;
+};
 
 /** Whether nobody whose request it is made this call, so that they are told of what came of it. */
 const unattended = (ctx: CallContext | null, row: RequestRow): boolean => ctx !== null && ctx.caller !== row.member;
@@ -33,21 +38,19 @@ const unattended = (ctx: CallContext | null, row: RequestRow): boolean => ctx !=
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
 export function happened<E extends Happening>(
-  { tx, state, ctx }: Within,
+  { tx, state, ctx, asked = true }: Within,
   row: RequestRow,
   event: E,
   given: Given[E],
 ): Moved {
-  const moved = move(row, event, given, { now: state.now(), away: unattended(ctx, row) });
+  const moved = move(row, event, given, { now: state.now(), away: unattended(ctx, row), asked });
   if (moved === null) throw new TypeError(`capture: a request at ${placeOf(row)} has no line for ${event}`);
-  const { line, ends, asked, owed, to } = moved;
+  const { line, ends, ended, owed, to } = moved;
   const refusal = to?.refusal ?? null;
   if (line.look === "attempt") {
     if (ctx === null || refusal === null || typeof refusal === "string")
       throw new TypeError(`capture: nothing is told of what ended a request by ${event}`);
-    // What a call before was served says nothing of one that asked nobody.
-    const looked = asked ? row : { ...row, served: null };
-    recordLook(state, tx, ctx, looked, { found: null, refusal, before: heldThere(state, row, signedIn(row)) });
+    recordLook(state, tx, ctx, row, { found: null, refusal, before: heldThere(state, row, signedIn(row)) }, ended);
   }
   if (owed !== null) oweLook(tx, owed);
   if (line.lets?.includes("bytes")) letServedGo(tx, state, row);
@@ -139,8 +142,9 @@ export type Job = {
   told: C.Captured | C.AlreadyHeld | null;
   /** The order's refusal, where fetch refused to ask at all. */
   refused: OrderCode | null;
-  /** Whether a source answered this call, or may have been asked by it, or anything came of it: then its order was not refused before anybody was
-   *  asked, whatever refused it later. It is no fact of the row, whose bytes may be of a call before, or gone again. */
+  /** Whether this call may have asked a source, or anything came of it: then its order was not refused before anybody
+   *  was asked, whatever refused it later, and it is an attempt to be told of (`attemptToTell`). It is no fact of the
+   *  row, whose bytes may be of a call before, or gone again. */
   answered: boolean;
 };
 /** Whether the machine goes on with the row's next step, or has put it to rest. */
@@ -176,7 +180,7 @@ export function happens<E extends Happening>(
   let goesOn = false;
   change(job, (within, row) => {
     also(within, row);
-    const { to } = happened(within, row, event, given).line;
+    const { to } = happened({ ...within, asked: job.answered }, row, event, given).line;
     goesOn = to === "same" || to === "work";
   });
   return goesOn ? "on" : "rest";
