@@ -9,7 +9,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Carried, CONTENT_PAGE_MAX, carriageLapsed, carry, originalSeal } from "@civicsmith/slice-content";
 import { type EntryCapture, type EntryCopy, orderOver, unlawfulOver } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { isTeamsCopy, senderAsked } from "./arrival.ts";
+import { isCovered, senderAsked } from "./arrival.ts";
 import { filingHeld, filingSeen, type Seen } from "./filing.ts";
 import { cameBy } from "./record.ts";
 import { State } from "./state.ts";
@@ -121,6 +121,7 @@ function documentBars(state: State, ctx: CallContext, document: Id<string>, isRe
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 function ownBars(
   state: State,
+  ctx: CallContext,
   held: HeldDocument | null,
   printed: C.PrintedDetails | null,
   its: ToCarry | undefined,
@@ -130,8 +131,8 @@ function ownBars(
   // `covered` is true of a redacted copy, of a file cut from one, and of a photo that goes as a copy in which areas are
   // covered.
   const showsAll = its?.is === "capture" || (its?.is === "copy" && !(its.copy.as === "photo_copy" && its.copy.covered));
-  const isCovered = () => !showsAll || held === null || isTeamsCopy(state, held.document);
-  if (printed?.is === "to_cover" || (printed?.is === "covered" && !isCovered())) bars.push("home_to_cover");
+  const isSo = () => !showsAll || held === null || isCovered(state, ctx, held.document);
+  if (printed?.is === "to_cover" || (printed?.is === "covered" && !isSo())) bars.push("home_to_cover");
   if (held !== null && its?.is === "none") bars.push(its.bar);
   return bars;
 }
@@ -153,7 +154,7 @@ function filingBars(state: State, ctx: CallContext, one: Seen, its: ToCarry | un
     if (states.homeDetails === "not_to_show") bars.push("tells_home_details");
     if (states.homeDetails === "own_unasked") bars.push("sender_not_asked");
   }
-  if ("printed" in states && document !== null) bars.push(...ownBars(state, held, states.printed, its));
+  if ("printed" in states && document !== null) bars.push(...ownBars(state, ctx, held, states.printed, its));
   if (states.kind === "reaction" && states.summary === null) bars.push("summary_missing");
   if (document !== null && states.origin === null && (held?.address ?? null) === null) bars.push("origin_missing");
   return [...new Set(bars)];
@@ -269,7 +270,7 @@ function documentJudged(
   // An address is left visible for a reason, or it isn't.
   const isUnreasoned = stated?.is === "left_visible" && state.words(stated.reason, "reason") === null;
   const printed = isUnreasoned ? ({ is: "to_cover" } as const) : stated;
-  const bars = [...documentBars(state, ctx, id, false), ...ownBars(state, held, printed, own?.carries)];
+  const bars = [...documentBars(state, ctx, id, false), ...ownBars(state, ctx, held, printed, own?.carries)];
   const origin = said === null ? (held?.address ?? null) : state.words(said, "origin");
   if (origin === null) bars.push("origin_missing");
   if (held === null && bars.length === 0) bars.push("document_limited");

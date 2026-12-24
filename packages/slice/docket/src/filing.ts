@@ -20,7 +20,7 @@ import type { EntryDay, EntryFrom } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Came, type Covering, coveringsOf, isAsSent, isTeamsCopy, type Other, senderAsked } from "./arrival.ts";
 import { FILING_ID } from "./ids.ts";
-import { cameBy, caseOf, dayOf, entryAt, grantsOf, namedIn } from "./record.ts";
+import { caseOf, dayOf, entryAt, grantsOf, itselfSignedIn, namedIn } from "./record.ts";
 import { addTo, maybe, type State } from "./state.ts";
 import { ACT, FILING, MOVED, NOTE, REASON, SESSION, STATED, UNDER_WAY } from "./tables.ts";
 import { accept, digestOf, must, plain, refuse } from "./values.ts";
@@ -306,7 +306,7 @@ export async function keylessOf(
   // What is added to it on the way is gone through too.
   for (const one of looked) {
     if (heldDocuments(capturing, ctx, [one])[0] === null) continue;
-    for (const covering of coveringsOf(state, one)) {
+    for (const covering of coveringsOf(state, ctx, one)) {
       const { original, copy } = covering;
       looked.add(original);
       const told = await call(ops, ctx, redactionsOf, { document: original });
@@ -336,19 +336,26 @@ function mayStandFor(
 ): boolean {
   if (kind === "outcome" || kind === "disclosure" || kind === "court_order") return true;
   if (kind !== "statement") return false;
-  if (!isTeamsCopy(state, document)) return cameBy(state, ctx, document).signedIn;
-  const all = coveringsOf(state, document);
-  const its = all.filter(({ original }) => own !== null && (original === own.document || original === own.filedOn));
-  const asked = its.length > 0 ? its : all;
-  const held = heldDocuments(
-    state.given.capturing,
-    ctx,
-    asked.map(({ original }) => original),
-  );
-  const seen = asked.filter((_, i) => held[i] !== null);
-  const isFit = (one: Covering): boolean =>
-    keyless.has(madeOf(one)) && mayStandFor(state, ctx, kind, one.original, { own, keyless });
-  return its.length > 0 ? seen.length > 0 && seen.every(isFit) : seen.some(isFit);
+  /** `past` are the documents that led to this one: two may each be a copy of the other, which says nothing of either. */
+  const leavesOutKeys = (one: InformationId, past: readonly string[]): boolean => {
+    const all = coveringsOf(state, ctx, one);
+    const its = all.filter(({ original }) => own !== null && (original === own.document || original === own.filedOn));
+    const asked = its.length > 0 ? its : all;
+    const held = heldDocuments(
+      state.given.capturing,
+      ctx,
+      asked.map(({ original }) => original),
+    );
+    const seen = asked.filter((_, i) => held[i] !== null);
+    const passed = [...past, one];
+    const isFit = (covering: Covering): boolean => {
+      const { original } = covering;
+      if (!keyless.has(madeOf(covering))) return false;
+      return itselfSignedIn(state, original) || (!passed.includes(original) && leavesOutKeys(original, passed));
+    };
+    return its.length > 0 ? seen.length > 0 && seen.every(isFit) : seen.some(isFit);
+  };
+  return leavesOutKeys(document, []);
 }
 
 /** Whether a filing would rest on the team's own copy (`isTeamsCopy`), which its kind doesn't admit. Bytes that somebody
@@ -365,7 +372,7 @@ export function isUnfitCopy(
   came: Came | null | "not_chosen",
 ): boolean {
   const [held = null] = document === null ? [] : heldDocuments(state.given.capturing, ctx, [document]);
-  if (held === null || (own === null && !isTeamsCopy(state, held.document))) return false;
+  if (held === null || (own === null && !isTeamsCopy(state, ctx, held.document))) return false;
   if (mayStandFor(state, ctx, kind, held.document, { own, keyless })) return false;
   return own !== null || !isAsSent(state, ctx, held.document, came);
 }

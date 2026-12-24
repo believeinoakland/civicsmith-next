@@ -9,10 +9,11 @@ import type { EntryBody } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DAY, MINUTE, STRANGER, TIPS, value, type World } from "@civicsmith/world";
 import { carried, placed } from "@civicsmith/world/editions";
-import { bring, capturingOf } from "@civicsmith/world/intake-capture";
+import { bring, capture, capturingOf } from "@civicsmith/world/intake-capture";
 import { contentsOf } from "@civicsmith/world/slice-content";
 import {
   declineFiling,
+  type FilingStated,
   fileToDocket,
   type MayPublish,
   mayPublish,
@@ -304,6 +305,37 @@ export const Cases = casesObject({
       const filing = await files(w, outcome(of, { printed: { is: "covered" } }), cut);
       assert.equal((await may(w, { filing, as: "whole" })).file?.supplied, true);
     },
+
+  // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  "two documents that were each made the other's copy are judged by how each came itself": async (s, env) => {
+    const w = world(s, env);
+    const { case: of } = await aCase(w);
+    const texts = ["The vote was held. One.", "The vote was held. Two."] as const;
+    const first = await capture(w, "https://port.example.org/one", texts[0]);
+    const second = await bring(w, texts[1]);
+    await gives(w, second.document, "no_one");
+    assert.equal(await redacted(w, first.document, texts[1], "security"), second.document);
+    assert.equal(await redacted(w, second.document, texts[0], "security"), first.document);
+    const filing = await files(w, outcome(of), first.document);
+    assert.deepEqual(
+      (({ signedIn, supplied }) => ({ signedIn, supplied }))(
+        (await may(w, { filing, as: "whole" })).file ?? assert.fail(),
+      ),
+      { signedIn: false, supplied: true },
+    );
+
+    const { inPlaceOf, ...said } = response(of);
+    const states = { ...said, kind: "statement" } as unknown as FilingStated;
+    const statement = { states, rests: on(first.document) };
+    assert.equal(await w.refused("bo", fileToDocket, statement), "copy_not_fitting");
+    const arrivals = s.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_capture%_arrival'")
+      .one();
+    const isSignedIn = "came = 'own_browser' WHERE came = 'given' AND document = ?";
+    s.storage.sql.exec(`UPDATE "${String(arrivals.name)}" SET ${isSignedIn}`, second.document);
+    await w.done("bo", fileToDocket, statement);
+  },
 
   // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
   "a part kept of a register's file that a person gave is told as supplied by somebody": async (s, env) => {

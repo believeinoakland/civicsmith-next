@@ -1,5 +1,5 @@
-// What the published record answers of a case, and how a file came at first. It applies no sight: what is published is
-// anybody's.
+// What the published record answers of a case, to which no sight applies, since what is published is anybody's; and how a
+// file came at first, of which a part is told under the call's sight.
 import { bounds, localDay } from "@civicsmith/found-civil-time";
 import { governingZone } from "@civicsmith/found-jurisdictions";
 import { arrivalsOf, heldDocuments } from "@civicsmith/intake-capture";
@@ -158,40 +158,65 @@ export function namedIn(state: State, ref: EditionRef, name: string): boolean | 
 // ---- how a file came ----
 
 type CameBy = { readonly signedIn: boolean; readonly supplied: boolean };
-/** How a file came at first, through what it was taken or made from: each is true too where that can't be told. */
+/** How a file came at first, through what it was taken or made from: each is true too where that can't be told. Whether a
+ *  member made a redacted copy on the way is told under the call's sight. */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-export const cameBy = (state: State, ctx: CallContext, document: Id<string>): CameBy =>
-  howCame(state, ctx, document) ?? { signedIn: true, supplied: true };
-/** `null` for a document that is no longer held, whose arrivals went with it. */
-function howCame(state: State, ctx: CallContext, document: Id<string>): CameBy | null {
+export function cameBy(state: State, ctx: CallContext, document: Id<string>): CameBy {
+  const all = waysOf(state, document, true);
+  return {
+    signedIn: all.some(({ signedIn }) => signedIn),
+    supplied: all.some(({ supplied, copy }) => supplied || (copy !== null && !isMadeHere(state, ctx, copy))),
+  };
+}
+/** Whether a document was fetched signed in, itself or as what it was cut from, or that can't be told; a redacted copy with
+ *  the same bytes says nothing of it. */
+// canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+export const itselfSignedIn = (state: State, document: Id<string>): boolean =>
+  waysOf(state, document, false).some(({ signedIn }) => signedIn);
+/** Whether the system made a redacted copy, and not a member who brought it. That is told of one making alone, and to
+ *  whoever may see the copy. */
+const isMadeHere = (state: State, ctx: CallContext, copy: Id<string>): boolean =>
+  arrivalsOf(state.given.capturing, copy).filter(({ came }) => came === "redacted").length === 1 &&
+  heldDocuments(state.given.capturing, ctx, [copy])[0]?.redacted?.made === "here";
+/** Every arrival behind a document, each document on the way once, since two may each be a copy of the other: `copy` is the
+ *  redacted copy that one is the making of, `null` for any other. Those of a document that is no longer held went with it. */
+function waysOf(
+  state: State,
+  document: Id<string>,
+  throughCopies: boolean,
+): readonly (CameBy & { readonly copy: Id<string> | null })[] {
   const { capturing } = state.given;
-  const arrivals = arrivalsOf(capturing, document);
-  /** Whether the system made a redacted copy, and not a member who brought it. That is told of one making alone, and to
-   *  whoever may see the copy. */
-  const isMadeHere = (): boolean =>
-    arrivals.filter(({ came }) => came === "redacted").length === 1 &&
-    heldDocuments(capturing, ctx, [document])[0]?.redacted?.made === "here";
-  const all = arrivals.map(({ came, from, signedIn }): CameBy => {
-    const maySigned = signedIn !== false;
-    // Made from another: a page's part, a file of an archive, a redacted copy, or a part of a register's file.
-    if (from !== null) {
-      const { signedIn: isSigned, supplied } = howCame(state, ctx, from) ?? { signedIn: maySigned, supplied: true };
-      return { signedIn: isSigned, supplied: supplied || (came === "redacted" && !isMadeHere()) };
+  if (arrivalsOf(capturing, document).length === 0) return [{ signedIn: true, supplied: true, copy: null }];
+  const ways: (CameBy & { readonly copy: Id<string> | null })[] = [];
+  const looked = new Set([document]);
+  // What is added to it on the way is gone through too.
+  for (const one of looked)
+    for (const { came, from, signedIn } of arrivalsOf(capturing, one)) {
+      if (came === "redacted" && !throughCopies) continue;
+      const copy = came === "redacted" ? one : null;
+      const maySigned = signedIn !== false;
+      // Made from another: a page's part, a file of an archive, a redacted copy, or a part of a register's file.
+      if (from !== null) {
+        const isGone = arrivalsOf(capturing, from).length === 0;
+        if (!isGone) looked.add(from);
+        ways.push({ signedIn: isGone && maySigned, supplied: isGone, copy });
+        continue;
+      }
+      switch (came) {
+        case "given":
+        case "in_person":
+        case "pulled":
+        case "cited":
+          ways.push({ signedIn: false, supplied: true, copy });
+          break;
+        case "with_page":
+        case "unpacked":
+        case "redacted":
+          ways.push({ signedIn: maySigned, supplied: true, copy });
+          break;
+        default:
+          ways.push({ signedIn: maySigned, supplied: came === "own_browser" || came === "imported", copy });
+      }
     }
-    switch (came) {
-      case "given":
-      case "in_person":
-      case "pulled":
-      case "cited":
-        return { signedIn: false, supplied: true };
-      case "with_page":
-      case "unpacked":
-      case "redacted":
-        return { signedIn: maySigned, supplied: true };
-      default:
-        return { signedIn: maySigned, supplied: came === "own_browser" || came === "imported" };
-    }
-  });
-  if (all.length === 0) return null;
-  return { signedIn: all.some((one) => one.signedIn), supplied: all.some((one) => one.supplied) };
+  return ways;
 }
