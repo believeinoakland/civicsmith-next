@@ -91,6 +91,7 @@ export const told = (read: Whole): [C.UnitKind, string, string][] =>
 
 export const unreadOf = (code: C.UnreadCode, more: Partial<C.Unread> = {}): C.Unread => ({
   code,
+  textLost: true,
   part: null,
   at: null,
   detail: null,

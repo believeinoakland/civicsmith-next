@@ -36,7 +36,7 @@ export class DocStyles {
   static async read(streams: Streams, fib: Fib): Promise<DocStyles> {
     const styles = new DocStyles();
     const table = await streams.table(fib, "styles");
-    if (table !== null && !styles.take(table, fib)) streams.broken(fib.tables);
+    if (table !== null && !styles.take(table, fib)) streams.broken(fib.tables, fib.old);
     return styles;
   }
 

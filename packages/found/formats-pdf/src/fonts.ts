@@ -188,10 +188,10 @@ const numOf = (doc: PdfDoc, v: Obj | undefined): number | null => {
   return typeof x === "number" ? x : null;
 };
 
-// A code map or width table passed the code ceiling and was read no further.
+// A code map or width table passed the code ceiling and was read no further. A code it lacks is marked where it is shown.
 function overCodes(doc: PdfDoc): void {
   const max = getBound("bfrange_codes");
-  doc.noteOnce(`over-bound:bfrange_codes:${max + 1}:${max}`, "over-bound:bfrange_codes");
+  doc.noteOnce(`over-bound:bfrange_codes:${max + 1}:${max}`, false, "over-bound:bfrange_codes");
 }
 
 /** A name value's name, references followed. */

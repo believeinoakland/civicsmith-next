@@ -40,7 +40,7 @@ export async function readProperties(
   | DocumentRefusal
 > {
   const lost = (part: string, detail: PartDetail | null) =>
-    ({ ok: true, properties: null, unread: unread("properties-unread", { part, detail }) }) as const;
+    ({ ok: true, properties: null, unread: unread("properties-unread", false, { part, detail }) }) as const;
   const stated = relationships.of.get("")?.find((r) => !r.external && CORE.test(r.type ?? ""));
   let part: string = corePropertiesPart;
   if (stated !== undefined) {

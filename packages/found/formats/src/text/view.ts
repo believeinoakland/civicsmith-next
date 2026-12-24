@@ -23,7 +23,7 @@ export type Decoded = { replaced: number; chars: number };
 
 /** The statement that a text was decoded in part, where too many of its characters were replaced. */
 export const partlyDecoded = ({ replaced, chars }: Decoded): readonly Unread[] =>
-  replaced > chars * PARTLY ? [unread("part-partly-decoded", { count: replaced })] : [];
+  replaced > chars * PARTLY ? [unread("part-partly-decoded", true, { count: replaced })] : [];
 
 /** Bytes of the file, and `marks`, one character for each of its units (a byte; a code unit in UTF-16), ASCII as
  * itself. `at` is the unit it begins at, `last` whether the file ends with it. */

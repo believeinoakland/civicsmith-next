@@ -293,7 +293,7 @@ export const deleteForCause: typeof C.deleteForCause = authored(
 export const citationsMoved: typeof C.citationsMoved = look("citations_moved", PARSE.citationsMoved, SESSION);
 export const expungeFromDocket: typeof C.expungeFromDocket = authored(
   "expunge_from_docket",
-  rung("irreversible", { neverUndone: true }),
+  rung("terminal", { neverUndone: true }),
   PARSE.expungeFromDocket,
   null,
   SESSION,

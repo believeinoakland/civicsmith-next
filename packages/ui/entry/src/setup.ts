@@ -65,6 +65,7 @@ import {
   newPasswordFields,
   signsOn,
   wayTo,
+  whetherStands,
 } from "./parts.ts";
 
 /** What is asked for an administrator, once they are one. */
@@ -641,7 +642,8 @@ const offices = ({ memory, remember }: Setup): View => {
               values: { created: memory.offices.created, held: memory.offices.held },
             }),
           ),
-      layout("note", said("screen.setup.offices-check")),
+      layout("note", said(whetherStands("people", "screen.setup.offices-check", "screen.setup.offices-check-until"))),
+      wayTo("people") ?? wayTo("places"),
       memory.added.length === 0 ? null : saved(called(memory.added.join(", "))),
       field({ name: office, label: "screen.setup.office", help: "screen.setup.office-help", takes: "line" }),
       act(OPS.createEntity, {
@@ -708,6 +710,8 @@ const REACH_MEANS = {
   team_and_members: "screen.setup.assistant-both",
 } as const;
 
+const NO_MEANS = whetherStands("providers", "screen.setup.assistant-no-means", "screen.setup.assistant-no-means-until");
+
 /** How members reach the assistant, which is chosen once; or that the material is kept away from AI, which is what "No"
  *  means, and stays open afterwards. */
 // canon:dtzytt — Open “The AI assistant”, read what it is, then choose whether your team uses it
@@ -731,7 +735,11 @@ function assistant(view: Setup): View {
             layout("note", said("screen.setup.kept-away")),
             reason === null ? null : paragraph(written(reason)),
             by === null || at === null ? null : saved(called(by), called(" · "), day(at.slice(0, 10))),
-            layout("note", said("screen.setup.kept-away-undo")),
+            layout(
+              "note",
+              said(whetherStands("providers", "screen.setup.kept-away-undo", "screen.setup.kept-away-undo-until")),
+            ),
+            wayTo("providers"),
           )
         : together(
             layout("note", said("screen.setup.assistant-says")),
@@ -746,12 +754,18 @@ function assistant(view: Setup): View {
                       called(" · "),
                       day(assistantChosen.at.slice(0, 10)),
                     ),
-                    layout("note", said("screen.setup.assistant-connect")),
-                    fold(
-                      "keep-away",
-                      "screen.setup.assistant-no",
-                      together(layout("note", said("screen.setup.assistant-no-means")), keepAway),
+                    layout(
+                      "note",
+                      said(
+                        whetherStands(
+                          "providers",
+                          "screen.setup.assistant-connect",
+                          "screen.setup.assistant-connect-until",
+                        ),
+                      ),
                     ),
+                    wayTo("providers"),
+                    fold("keep-away", "screen.setup.assistant-no", together(layout("note", said(NO_MEANS)), keepAway)),
                   )
                 : together(
                     field({
@@ -767,7 +781,7 @@ function assistant(view: Setup): View {
                           {
                             value: "none",
                             words: said("screen.setup.assistant-no"),
-                            means: "screen.setup.assistant-no-means" as const,
+                            means: NO_MEANS,
                           },
                         ],
                       },

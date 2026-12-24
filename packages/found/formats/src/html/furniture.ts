@@ -7,7 +7,7 @@ import { type Decoded, type TextView, WINDOW, type Window } from "../text/view.t
 import { isVisible } from "../units.ts";
 import { readable } from "./entities.ts";
 import { isNotice, mayBeNotice, type NameTraits, standingOf, traitsOf } from "./names.ts";
-import { Scan, scanned, type Tokens, textEnd } from "./scan.ts";
+import { type Rest, Scan, scanned, type Tokens, textEnd } from "./scan.ts";
 
 /** Places of the page set aside, in order. `parts` says that what stands on either side is apart, as two paragraphs
  * are; else it is told apart as two words are. */
@@ -19,9 +19,13 @@ export type Plan = {
   /** The page's head, and where a tag that never ends begins, from where all is text. */
   readonly head: { readonly from: number; readonly to: number } | null;
   readonly literal: number | null;
-  /** Whether some of the markup never ends, the tags read in part, and whether the page was judged at all. */
-  readonly unended: boolean;
+  /** What of the markup never ends: what is no text, and all after it is then passed over; or a tag, and all after it is
+   * then text. */
+  readonly unended: "passed-over" | "text" | null;
+  /** The tags read in part, and whether the page was judged at all. */
   readonly overlong: number;
+  /** Whether words are set aside that may be the page's content, for all a tag read in part tells. */
+  readonly untold: boolean;
   readonly judged: boolean;
   readonly decoded: Decoded;
 };
@@ -63,6 +67,7 @@ const NAMED = 1 << 6;
 const ROLE_MAIN = 1 << 7;
 const TO_PLACE = 1 << 8;
 const SET_ASIDE = 1 << 9;
+const UNTOLD = 1 << 10;
 // A tag's name, by its number, above them.
 const NAME_AT = 12;
 
@@ -186,10 +191,10 @@ class Page implements Tokens {
         (work << PROSE_AT);
     } else this.add(window.at + from, is);
   }
-  start(name: string, attributes: string, closes: boolean, from: number): void {
+  start(name: string, attributes: string, closes: boolean, from: number, _to: number, rest: Rest | null): void {
     if (this.over) return;
     const number = this.numberOf(name);
-    const s = standingOf(name, attributes);
+    const s = standingOf(name, attributes, rest !== null);
     const is =
       START |
       (closes && number !== null ? CLOSES : 0) |
@@ -198,7 +203,8 @@ class Page implements Tokens {
       (s.overlay ? OVERLAY : 0) |
       (s.named ? NAMED : 0) |
       (s.roleMain ? ROLE_MAIN : 0) |
-      (s.toPlace ? TO_PLACE : 0);
+      (s.toPlace ? TO_PLACE : 0) |
+      (s.untold ? UNTOLD : 0);
     this.add(from, is | ((number ?? MOST_NAMES) << NAME_AT));
   }
   end(name: string, from: number): void {
@@ -291,12 +297,38 @@ class Judged {
     return found.length > 0 ? found : null;
   }
 
+  /** Whether an element of the content has a mark, but for one in an element that may be the page's navigation. */
   async has(mark: number): Promise<boolean> {
     let found = false;
-    await this.each((_, is, aside) => {
-      found ||= !aside && (is & 3) === START && (is & mark) !== 0;
+    let until = 0;
+    await this.each((i, is, aside) => {
+      if (aside || i < until || (is & 3) !== START) return;
+      found ||= (is & mark) !== 0;
+      if ((is & UNTOLD) !== 0) until = this.ends[i] ?? 0;
     });
     return found;
+  }
+
+  /** Whether one of these stretches stands in an element that may be the page's navigation, and words that show in
+   * neither: were it that, they might be the page's content. */
+  async untold(stretches: readonly Stretch[]): Promise<boolean> {
+    let [first, last] = [this.page.count, -1];
+    // Where the last of those elements to begin begins, and where the first of them to end ends.
+    let [from, to] = [-1, this.page.count];
+    let k = 0;
+    await this.each((i, is, aside) => {
+      if (aside) return;
+      while ((stretches[k]?.to ?? i + 1) <= i) k++;
+      const next = stretches[k];
+      if ((is & 3) === TEXT && (is & SHOWS) !== 0 && (next === undefined || i < next.from)) {
+        first = Math.min(first, i);
+        last = i;
+      } else if ((is & 3) === START && (is & UNTOLD) !== 0 && next !== undefined && i < next.from) {
+        const end = this.ends[i] ?? -1;
+        if (end > next.from) [from, to] = [i, Math.min(to, end)];
+      }
+    });
+    return from >= 0 && (first < from || last > to);
   }
 }
 
@@ -321,6 +353,8 @@ const LISTS = 1 << 19;
 const CARDED = 1 << 20;
 /** Text in what a link around the block would make a card. */
 const IN_CARD = 1 << 21;
+/** An element that may be the page's navigation, and then no part of what the block is judged by. */
+const UNSURE = 1 << 22;
 
 // The fields of an open block, side by side in one array: its start tag, what it holds, the links and controls open in
 // it that nothing closes, the length of its text, what that does to a sentence, and its first and last text that shows.
@@ -369,7 +403,8 @@ async function judgeBlocks(judged: Judged, view: TextView, marked: boolean): Pro
     let all =
       field(around, HOLDS) |
       moved(holds & 0xffff, links + (t.link ? 1 : 0), field(around, OPEN_CONTROLS) + (t.control ? 1 : 0));
-    all |= holds & (TEXTED | LINKS | CONTROLS | LISTS | CARDED);
+    all |= holds & (TEXTED | LINKS | CONTROLS | LISTS | CARDED | UNSURE);
+    if (((kept[field(depth, OF)] ?? 0) & UNTOLD) !== 0) all |= UNSURE;
     if (t.link) all |= LINKS;
     if (t.control && !t.label) all |= CONTROLS;
     if (t.listing) all |= LISTS;
@@ -395,8 +430,9 @@ async function judgeBlocks(judged: Judged, view: TextView, marked: boolean): Pro
     const acts = (holds & (LINKS | CONTROLS)) !== 0;
     const listed = (holds & CONTROLS) === 0 && (t.listing || (holds & LISTS) !== 0);
     const named = marked && (is & NAMED) !== 0 && (step(field(depth, PROSE), 0) & FOUND) === 0;
-    if (named || (t.bar && !loose && acts && !listed)) kept[token] = is | SET_ASIDE;
-    else if (short && (t.notice || (is & TO_PLACE) !== 0)) {
+    const sure = (holds & UNSURE) === 0;
+    if (named || (sure && t.bar && !loose && acts && !listed)) kept[token] = is | SET_ASIDE;
+    else if (sure && short && (t.notice || (is & TO_PLACE) !== 0)) {
       const first = field(depth, FIRST);
       if (first >= 0 && ((kept[first] ?? 0) & OPENS_NOTICE) !== 0) asked.push(token, first, field(depth, LAST));
     }
@@ -526,9 +562,9 @@ export async function planOf(view: TextView): Promise<Plan | null> {
     }
   }
   const { overlong } = scan;
-  const unended = scan.unended || literal !== null;
+  const unended: Plan["unended"] = scan.unended ? "passed-over" : literal !== null ? "text" : null;
   const found = { head, literal, unended, overlong, judged: !page.over, decoded: page.decoded };
-  if (page.over) return { ...found, aside: [] };
+  if (page.over) return { ...found, untold: false, aside: [] };
 
   const judged = new Judged(page, stepsOf(view));
   await judged.pair();
@@ -536,10 +572,11 @@ export async function planOf(view: TextView): Promise<Plan | null> {
   await judged.pair();
   const content = (await judged.within("main")) ?? (await judged.within("article"));
   const marked = content !== null || (await judged.has(ROLE_MAIN));
+  const untold = content !== null && overlong > 0 && (await judged.untold(content));
   if (content !== null) judged.stretches = content;
   else await judged.drop(LANDMARK);
   await judged.pair();
   if (!(await judgeBlocks(judged, view, marked))) return null;
   await judged.drop(OVERLAY | SET_ASIDE);
-  return { ...found, aside: await asideOf(judged, view.size) };
+  return { ...found, untold, aside: await asideOf(judged, view.size) };
 }

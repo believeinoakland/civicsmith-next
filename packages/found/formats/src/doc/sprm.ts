@@ -10,9 +10,20 @@ export const SPRM = {
   object: 0x080a,
   plain: 0x2a33,
   hidden: 0x083c,
+  /** Words struck out: asked of the Words whose files don't tell a tracked deletion from them. */
+  struck: 0x0837,
   special: 0x0855,
   embedded: 0x0856,
   characterStyle: 0x4a30,
+  /** A run's style, or a paragraph's, made another by a table of them (`mappedStyle`); and a heading's level, or a
+   * paragraph's outline level, made so many deeper. */
+  mappedCharacterStyle: 0xca31,
+  mappedStyle: 0xc601,
+  deeperHeading: 0x2602,
+  /** A run's formatting taken away; and what of it is as a list of changes says given back to the style, in two codes. */
+  unformatted: 0x2a32,
+  likeStyle: 0xca47,
+  likeStyleOnce: 0xca4c,
   /** The font of a run, by its place in the file's list of them, and the font of its East Asian characters. */
   font: 0x4a4f,
   eastFont: 0x4a50,
@@ -87,31 +98,61 @@ const OLD_LENGTHS: ReadonlyMap<number, Length> = new Map<number, Length>([
 
 /** Word 6's codes for the changes read. The codes a piece of a file saved in haste names its one change by are these
  * too, whichever Word wrote it. */
-const OLD_CODES: ReadonlyMap<number, number> = new Map([
-  [2, SPRM.style],
-  [13, SPRM.numbered],
-  [24, SPRM.inTable],
-  [25, SPRM.rowEnd],
-  [65, SPRM.deleted],
-  [66, SPRM.inserted],
-  [68, SPRM.pictureAt],
-  [69, SPRM.insertedBy],
-  [70, SPRM.insertedAt],
-  [71, SPRM.data],
-  [73, SPRM.charset],
-  [74, SPRM.symbol],
-  [75, SPRM.object],
-  [80, SPRM.characterStyle],
-  [83, SPRM.plain],
-  [92, SPRM.hidden],
-  [93, SPRM.font],
-  [112, SPRM.eastFont],
-  [117, SPRM.special],
-  [118, SPRM.embedded],
-  [153, SPRM.headerKinds],
-  [190, SPRM.row],
-  [197, SPRM.mergeAcross],
-]);
+const OLD = {
+  style: 2,
+  mappedStyle: 3,
+  deeperHeading: 4,
+  numbered: 13,
+  inTable: 24,
+  rowEnd: 25,
+  deleted: 65,
+  inserted: 66,
+  pictureAt: 68,
+  insertedBy: 69,
+  insertedAt: 70,
+  data: 71,
+  charset: 73,
+  symbol: 74,
+  object: 75,
+  characterStyle: 80,
+  mappedCharacterStyle: 81,
+  unformatted: 82,
+  plain: 83,
+  struck: 87,
+  hidden: 92,
+  font: 93,
+  likeStyle: 103,
+  likeStyleOnce: 108,
+  eastFont: 112,
+  special: 117,
+  embedded: 118,
+  headerKinds: 153,
+  row: 190,
+  mergeAcross: 197,
+} as const satisfies { readonly [N in keyof typeof SPRM]?: number };
+const OLD_CODES: ReadonlyMap<number, number> = new Map(
+  Object.entries(OLD).map(([name, code]) => [code, SPRM[name as keyof typeof OLD]]),
+);
+
+/** A change to be written: its name, and its value, as a number, the low byte first, or as its bytes. */
+export type OldChange = readonly [name: keyof typeof OLD, value: number | ArrayLike<number>];
+
+/** Changes written as Word 6 lists them, for what a Word before it says in a form of its own. A number takes the bytes
+ * its change has, and four in one that states its own length. */
+export function list(changes: readonly OldChange[]): Uint8Array {
+  const out: number[] = [];
+  for (const [name, value] of changes) {
+    const code = OLD[name];
+    const length = OLD_LENGTHS.get(code) ?? 0;
+    const size = typeof length === "number" ? length : typeof value === "number" ? 4 : value.length;
+    out.push(code);
+    if (length === "byte") out.push(size);
+    // Such a length counts one byte more than follows it.
+    else if (length === "word") out.push((size + 1) & 0xff, (size + 1) >>> 8);
+    for (let i = 0; i < size; i++) out.push((typeof value === "number" ? value >>> (8 * i) : (value[i] ?? 0)) & 0xff);
+  }
+  return Uint8Array.from(out);
+}
 
 /** Whether Word 6's own way to number a paragraph gives it a number: 0 is none and 11 a bullet, which says none. */
 export const isNumber = (stated: number): boolean => stated !== 0 && stated !== 11;
@@ -122,8 +163,27 @@ export const listOfChange = (stated: number): number =>
   stated === NO_LIST ? 0 : stated > NO_LIST ? 0x1_0000 - stated : stated;
 const NO_LIST = 0xf801;
 
+/** What a piece's short form names in a file of Word 97 or later alone. */
+const SHORT: ReadonlyMap<number, number> = new Map([
+  [12, SPRM.listLevel],
+  [120, SPRM.outline],
+]);
+
 /** The change a piece's own short form names, or null for one not read. */
-export const codeOfShort = (code: number): number | null => OLD_CODES.get(code) ?? null;
+export const codeOfShort = (code: number, old: boolean): number | null =>
+  (old ? null : SHORT.get(code)) ?? OLD_CODES.get(code) ?? null;
+
+const u16 = (b: Uint8Array, at: number): number => (b[at] ?? 0) | ((b[at + 1] ?? 0) << 8);
+
+/** What a table of styles makes of one: it states the first style and the last it is of, then the new one of each, in two
+ * bytes each. One byte stands before them, or by another description two, which the table's length tells. Null for a
+ * table that is not as long as it says. */
+export function mappedStyle(list: Uint8Array, { at, size }: Sprm, style: number): number | null {
+  const from = at + 2 - (size & 1);
+  const [first, last] = [u16(list, from), u16(list, from + 2)];
+  if (last < first || from + 4 + 2 * (last - first + 1) !== at + size) return null;
+  return style < first || style > last ? style : u16(list, from + 4 + 2 * (style - first));
+}
 
 // What the top three bits of a Word 97 code say of its value's length; 6 is one that states its own.
 const LENGTHS = [1, 1, 2, 4, 2, 2, 0, 3];

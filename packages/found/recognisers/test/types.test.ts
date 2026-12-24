@@ -305,6 +305,189 @@ test("a type places a reference only where the locator says, once per reference 
   assert.ok(!("occurrences" in (r.entities.find((e) => e.key === "PA-102") ?? {})));
 });
 
+// ---- where an agenda's items stand ----
+
+/** Each reading of a number in an agenda, in the text's order: the number, the line it opens at and the one it stands on,
+ *  and the line at which what follows the last is no longer its own. */
+function stretchesOf(lines: readonly string[]) {
+  const text = lines.join("\r\n");
+  const lineAt = (offset: number | null | undefined): string | null => {
+    if (offset === null || offset === undefined) return null;
+    assert.ok(offset === 0 || text[offset - 1] === "\n", "an offset is of a line's first character");
+    return text.slice(offset).split("\r\n")[0] ?? null;
+  };
+  const { entities } = parse("meeting_agenda", text, PA);
+  return entities
+    .flatMap(({ key, stretch, stretchesAgain = [] }) =>
+      [stretch, ...stretchesAgain].map((one) => {
+        assert.ok(one);
+        return { key, one };
+      }),
+    )
+    .sort((a, b) => a.one.keyed - b.one.keyed)
+    .map(({ key, one }) => {
+      assert.equal(lineAt(one.keyed), key);
+      return [key, lineAt(one.opens), ...("ends" in one ? [lineAt(one.ends)] : [])];
+    });
+}
+const subjects = (lines: readonly string[]) =>
+  parse("meeting_agenda", lines.join("\n"), PA).entities.map(({ key, facts }) => [key, facts.subject, facts.from]);
+
+test("an agenda's item opens at the label of the one subject read for it, and stands at its number's line", () => {
+  assert.deepEqual(
+    stretchesOf([
+      ...["Call To Order", "PA-101", "View Report"],
+      ...["Subject: Docks", "2.1", "PA-102", "View Report"],
+      // The value of a label may stand on the line after it.
+      ...["Subject:", "Moorings", "From:", "Harbor Master", "2.2", "PA-103"],
+    ]),
+    [
+      ["PA-101", null],
+      ["PA-102", "Subject: Docks"],
+      ["PA-103", "Subject:"],
+    ],
+  );
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("where the number of an item was not read, no other item opens at its subject, nor takes what follows it", () => {
+  const lines = [
+    ...["Subject: Docks", "From: Harbor Master", "2.1", "PA-101"],
+    ...["Subject: Lost", "From: Clerk", "2.2", "(the number is illegible)", "View Lost Report"],
+    ...["Subject: Moorings", "2.3", "PA-102"],
+    ...["Subject: Lost too", "2.4", "View Other Report", "Subject: And this"],
+  ];
+  assert.deepEqual(stretchesOf(lines), [
+    ["PA-101", "Subject: Docks"],
+    ["PA-102", null, "Subject: Lost too"],
+  ]);
+  // An item with no subject of its own is told from the one before it by its number, as a page's number is not one.
+  const bare = ["Subject: Lost", "2.2", "(illegible)", "Closed Session", "2.3", "PA-101"];
+  assert.deepEqual(stretchesOf(bare), [["PA-101", null]]);
+  assert.deepEqual(subjects(bare), [["PA-101", null, null]]);
+  assert.deepEqual(stretchesOf(["Subject: Docks", "4", "2.1", "PA-101"]), [["PA-101", "Subject: Docks"]]);
+  // Nor does a page's number hide the item's.
+  assert.deepEqual(stretchesOf(["Subject: Lost", "4", "2.2", "(illegible)", "2.3", "PA-101"]), [["PA-101", null]]);
+  for (const page of [[], ["5"]]) {
+    const minutes = parse("meeting_minutes", ["2.2", "Subject: Lost", ...page, "2.3", "PA-101"].join("\n"), PA);
+    assert.deepEqual(minutes.entities[0]?.facts.subject, null);
+  }
+  // Its sender may be the lost item's.
+  assert.deepEqual(subjects(lines), [
+    ["PA-101", "Docks", "Harbor Master"],
+    ["PA-102", "Moorings", null],
+  ]);
+});
+
+test("a number read before takes the subject that stands before it, so that the next item does not", () => {
+  const lines = [
+    ...["Subject: Docks", "2.1", "PA-101"],
+    ...["Subject: Docks, continued", "From: Clerk", "2.2", "PA-101"],
+    ...["Closed Session", "PA-102"],
+  ];
+  assert.deepEqual(stretchesOf(lines), [
+    ["PA-101", "Subject: Docks"],
+    ["PA-101", "Subject: Docks, continued"],
+    ["PA-102", null],
+  ]);
+  assert.deepEqual(subjects(lines), [
+    ["PA-101", "Docks", null],
+    ["PA-102", null, null],
+  ]);
+  const minutes = parse("meeting_minutes", [...lines, "Closed Session", "PA-103"].join("\n"), PA);
+  assert.deepEqual(
+    minutes.entities.map(({ facts }) => [facts.subject, facts.from, facts.item]),
+    [
+      ["Docks", null, "2.1"],
+      [null, null, null],
+      [null, null, null],
+    ],
+  );
+});
+
+test("a label with no value takes no item's number for one", () => {
+  const lines = ["Subject:", "PA-101", "Subject: Moorings", "From:", "PA-102", "Closed Session", "PA-103"];
+  const want = [
+    ["PA-101", null, null],
+    ["PA-102", "Moorings", null],
+    ["PA-103", null, null],
+  ];
+  assert.deepEqual(subjects(lines), want);
+  assert.deepEqual(
+    stretchesOf(lines).map(([key, opens]) => [key, opens]),
+    [
+      ["PA-101", "Subject:"],
+      ["PA-102", "Subject: Moorings"],
+      ["PA-103", null],
+    ],
+  );
+  const minutes = parse("meeting_minutes", lines.join("\n"), PA);
+  assert.deepEqual(
+    minutes.entities.map(({ key, facts }) => [key, facts.subject, facts.from]),
+    want,
+  );
+  // Nor the number an agenda gives the item.
+  assert.deepEqual(subjects(["Subject:", "2.1", "PA-101", "Subject: Docks", "From:", "2.2", "PA-102"]), [
+    ["PA-101", null, null],
+    ["PA-102", "Docks", null],
+  ]);
+  assert.deepEqual(stretchesOf(["Subject:", "2.2", "(illegible)", "2.3", "PA-101"]), [["PA-101", null]]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a label's value is read past the end of a page, and no line of the page is taken for it", () => {
+  const head = ["Harbor Commission", "Agenda - FINAL"];
+  const top = [...head, ...head, ...head, "Subject: Docks", "2.1", "PA-101"];
+  const page = ["Page 1", "Town of Port Alder", "Harbor Commission", "Meeting Agenda - FINAL", "March 3, 2026"];
+  const office = "Office of the Town Recorder";
+  const adopt = "Recommendation: Adopt";
+  // What stands between the labels of the second item, and its subject and sender.
+  const cases: [readonly string[], string | null, string | null][] = [
+    [["Subject:", ...page, "Moorings", "From:", ...page, "Clerk", adopt], "Moorings", "Clerk"],
+    [["Subject:", "Town of Port Alder", "Moorings"], "Moorings", null],
+    // A head that no profile knows, told by its standing elsewhere too.
+    [["Draft for review", "Subject:", ...page, "Draft for review", "Moorings"], null, null],
+    [["Subject:", ...page, adopt], null, null],
+    // The office may be the sender or the page's; it is the sender where nothing else may be.
+    [["Subject: Moorings", "From:", office, adopt], "Moorings", office],
+    [["Subject: Moorings", "From:", office, ...page, adopt], "Moorings", office],
+    [["Subject: Moorings", "From:", "Town of Port Alder", ...page, "Clerk", adopt], "Moorings", null],
+  ];
+  for (const [between, subject, from] of cases) {
+    const said = between.join(" / ");
+    assert.deepEqual(subjects([...top, ...between, "2.2", "PA-102"])[1], ["PA-102", subject, from], said);
+    const words = [...top, ...between, "2.2", "PA-102"].map((l) => l.replace(/^(Meeting )?Agenda/, "Minutes"));
+    const { facts } = parse("meeting_minutes", words.join("\n"), PA).entities[1] ?? {};
+    assert.deepEqual([facts?.subject, facts?.from], [subject, from], `minutes: ${said}`);
+  }
+});
+
+test("a number a sentence breaks around is no item's, and one behind an item's number is", () => {
+  assert.deepEqual(
+    stretchesOf([
+      ...["Subject: Docks", "Recommendation: Rescind what was adopted under file", "PA-201", "and set new fees"],
+      ...["As it did for", "PA-201,", "PA-202", "And Others", "2.1", "PA-101", "attachments to follow"],
+    ]),
+    [["PA-101", "Subject: Docks"]],
+  );
+  for (const below of ["a fee schedule of 1990", "herein.", "as: follows", "city-wide fees"])
+    assert.deepEqual(stretchesOf(["Recommendation: Rescind the file", "PA-201", below]), [], below);
+  for (const below of ["a) Staff Report", "ii. Staff Report", "o Staff Report", "https://port-alder.example/1"])
+    assert.deepEqual(stretchesOf(["Closed Session", "PA-101", below]), [["PA-101", null]], below);
+  assert.deepEqual(stretchesOf(["Subject: Docks", "2.1", "", "PA-101", "see attached report"]), [
+    ["PA-101", "Subject: Docks"],
+  ]);
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a number left out that may have been an item's keeps its subject from the next item", () => {
+  for (const subject of ["Subject: Docks", "Subject: repair of docks"]) {
+    const lines = [subject, "PA-101", "see attached report", "Closed Session", "PA-102"];
+    assert.deepEqual(stretchesOf(lines), [["PA-102", null]]);
+    assert.deepEqual(subjects(lines), [["PA-102", null, null]]);
+  }
+});
+
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 test("the calendar's forward-looking connection reads the caller's time", () => {
   const p = parse("meeting_calendar", calendarHtml([["7", "Harbor Commission", "3/2/2026"]]), PA);

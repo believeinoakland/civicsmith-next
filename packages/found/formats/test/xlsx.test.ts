@@ -47,6 +47,19 @@ test("several ranges of one workbook are read together, each as it is read alone
   assert.deepEqual(await C.readSheets(grid, []), []);
 });
 
+test("a constant stored as text that reads as a number is told, and nothing that rests on a country's way of writing", async () => {
+  const texts = ["00123", " -1.5E+3 ", ".5", "1,234", "12 %", "1.2.3", "", "-"];
+  const cell = (i: number): string => `<c r="A${i + 1}" t="s"><v>${i}</v></c>`;
+  const rows = texts.map((_, i) => `<row r="${i + 1}">${cell(i)}</row>`).join("");
+  const last = `<row r="9"><c r="A9"><v>7</v></c><c r="B9" t="inlineStr"><is><t>8</t></is></c><c r="C9" t="b"><v>1</v></c></row>`;
+  const sharedStrings = sst(texts);
+  const { constants } = await book(xlsx({ sheets: [{ name: "S", xml: sheet(rows + last) }], sharedStrings }));
+  assert.deepEqual(
+    constants.filter((c) => c.numberAsText).map((c) => c.cell),
+    ["A1", "A2", "A3", "B9"],
+  );
+});
+
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 test("a sheet's used cells are read from A1 as stored, an empty cell keeping its column and each row its number", async () => {
   const r = await cells(grid, at("Data"));
@@ -306,7 +319,9 @@ test("a workbook's formulas are held beside their cached values, its constants b
   assert.equal(w.format, "xlsx");
   assert.equal(w.variant, null);
   assert.deepEqual(w.sheets, [{ name: "In", state: "visible" }]);
-  assert.deepEqual(w.constants, [{ sheet: "In", cell: "A1", value: "10", kind: null, stored: null }]);
+  assert.deepEqual(w.constants, [
+    { sheet: "In", cell: "A1", value: "10", kind: null, stored: null, numberAsText: false },
+  ]);
   assert.deepEqual(w.formulas, [
     {
       sheet: "In",

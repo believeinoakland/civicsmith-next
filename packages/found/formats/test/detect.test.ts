@@ -241,7 +241,7 @@ test("one too damaged to look into, or older than its container, is what it is d
   await is(file, "application/vnd.ms-powerpoint", unread("legacy-powerpoint", "signature", "same"));
   await is(file, null, unread("legacy-office", "signature"));
   await is(file, "text/csv", unread("legacy-office", "signature", "other"));
-  // Bytes no Word file begins with are named by the declared type alone.
+  // Word before the compound file has no signature: the declared type is all that names it.
   await is(noise(600), "application/msword", unread("legacy-word", "declared-type", "same"));
 });
 

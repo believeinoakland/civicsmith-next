@@ -27,6 +27,24 @@ export const short = (s: string): Uint8Array => cat([s.length], chars(s));
 export const long5 = (s: string): Uint8Array => cat(u16(s.length), latin(s));
 export const short5 = (s: string): Uint8Array => cat([s.length], latin(s));
 
+/** BIFF5's record of an object: its kind, its number, the row and column of its corner, and what is of its kind alone;
+ * the bytes of its name where that is told, which stand in `own`. */
+export const obj5 = (
+  type: number,
+  id: number,
+  at: readonly [row: number, column: number],
+  own: Bytes,
+  { hidden = false, named = 0, macro = 0 }: { hidden?: boolean; named?: number; macro?: number } = {},
+): Uint8Array => {
+  const anchor = u16(at[1], 0, at[0], 0, at[1] + 1, 0, at[0] + 1, 0);
+  return rec(0x005d, u32(1), u16(type, id, hidden ? 0x100 : 0), anchor, u16(macro, 0, named, 0), own);
+};
+/** What a text box's record has of its own: its frame, how long its words are, its name where it has one, and they. */
+export const boxed5 = (text: string, name = "", length = text.length): Uint8Array => {
+  const named = name === "" ? [] : [name.length, ...latin(name), ...(name.length % 2 === 0 ? [0] : [])];
+  return cat(new Uint8Array(10), u16(length), new Uint8Array(24), named, latin(text));
+};
+
 export const bof = (kind: number, version = 0x0600): Uint8Array => rec(0x0809, u16(version, kind, 0, 0), u32(0, 0));
 export const EOF = rec(0x000a);
 

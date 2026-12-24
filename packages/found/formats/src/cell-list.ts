@@ -6,6 +6,8 @@ import { cellName } from "./address.ts";
 import { overLimit } from "./package.ts";
 import { isVolatile, type WalkedCell } from "./sheet.ts";
 
+const NUMBER = /^\s*[+-]?(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?\s*$/;
+
 /** Gathers a workbook's cells into formulas, constants and undetermined cells, bounded by the workbook's cell limit.
  * `unspelled` says that a cell's formula is one its reader could not write out. */
 export class Cells {
@@ -28,7 +30,15 @@ export class Cells {
         volatile: isVolatile(c.formula),
         array: c.array,
       });
-    else if (c.text !== null) this.constants.push({ sheet, cell, value: c.text, kind: c.kind, stored: c.stored });
+    else if (c.text !== null)
+      this.constants.push({
+        sheet,
+        cell,
+        value: c.text,
+        kind: c.kind,
+        stored: c.stored,
+        numberAsText: c.asText && NUMBER.test(c.text),
+      });
     if (unspelled) this.undetermined.push({ sheet, row: c.row, column: c.column, code: "formula-unreadable" });
     if (c.undetermined !== null && c.undetermined !== "formula-uncached")
       this.undetermined.push({ sheet, row: c.row, column: c.column, code: c.undetermined });

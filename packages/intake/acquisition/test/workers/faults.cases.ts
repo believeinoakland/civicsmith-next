@@ -343,6 +343,18 @@ export const Cases = casesObject({
     assert.deepEqual(await standing(w, document, "agenda_files"), [{ stands: "done", found: 1, resolved: null }]);
     assert.equal((await w.done("ann", asserted, { document: paper, limit: 9 })).containment.length, 1);
   },
+  // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "an agenda that is no PDF, whose links have no place on a page, says that nothing looks for its files": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read(docx(AGENDA));
+    await w.done("ann", openPart, { document, part: { kind: "document", ref: "document" } });
+    await w.settle();
+    assert.deepEqual(await standing(w, document, "agenda_files"), [{ stands: "not_done", why: "no_reader" }]);
+  },
   "a part whose place the document has no longer says so": async (state, env) => {
     const w = await world(state, env);
     const document = await w.read("One.\n\nTwo.\n");

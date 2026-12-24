@@ -56,7 +56,7 @@ async function findInText<T extends Stretch>(
   look: Look<T>,
   { yieldNow }: Options,
 ): Promise<Omit<PlacesFound<T>, "ok">> {
-  const { pieces, structure } = await readWhole(bytes, format, charset, yieldNow);
+  const { pieces, images } = await readWhole(bytes, format, charset, yieldNow);
   const found: FoundPlace<T>[] = [];
   const sheets = new Set<string>();
   for (const piece of pieces) {
@@ -75,7 +75,7 @@ async function findInText<T extends Stretch>(
     );
     for (const [i, sheet] of names.entries()) found.push(...inRows(look, sheet, await cellsOf(read[i])));
   }
-  if (format !== "html") return { found, unread: unreadPictures({ pieces, structure }, new Set()) };
+  if (format !== "html") return { found, unread: unreadPictures(images, new Set()) };
   // Menus, headers and footers of a page are no passage of it, and are shown all the same.
   const page = decodeText(bytes as ByteInput, { declared: charset, kind: "html" });
   if (!page.ok) throw unreadable("damaged");

@@ -36,7 +36,7 @@ import type {
 } from "../contract.ts";
 import { better } from "./better.ts";
 import type * as D from "./declare.ts";
-import { isUndecodedPage, isUnlisted, NO_TEXT_LOST } from "./landing.ts";
+import { isUndecodedPage, isUnlisted } from "./landing.ts";
 import { wordsIn } from "./naming.ts";
 import { accept, refuse } from "./outcome.ts";
 import { asText, keyOf, parsePlace, pictureKey, placeFrom, within } from "./places.ts";
@@ -294,7 +294,7 @@ function pageUnread(state: AcquisitionState, reading: string, record: PageRecord
   return unreadPictures > 0 || part.picturesUndetermined || part.partlyLegible || part.undecoded ? part : null;
 }
 
-/** Everything of a reading that was not read, with its place among the rest. */
+/** Everything of a reading that was not read, and what else its reader states of it, with its place among the rest. */
 function* unreadIn(
   state: AcquisitionState,
   { reading, left, why }: ReadingRow,
@@ -311,12 +311,11 @@ function* unreadIn(
   for (const row of state.rows(
     sql`SELECT n, items FROM ${BESIDE} WHERE reading = ${reading} AND what = 'unread' ORDER BY n`,
   ))
-    for (const [n, one] of json<readonly Unread[]>(row.items).entries())
-      if (!NO_TEXT_LOST.has(one.code) && !(allRead && one.code === "picture-unread"))
-        yield {
-          item: { of: "part", code: one.code, part: one.part, at: one.at, detail: one.detail, count: one.count },
-          at: [1, Number(row.n), n],
-        };
+    for (const [n, one] of json<readonly Unread[]>(row.items).entries()) {
+      if (allRead && one.code === "picture-unread") continue;
+      const { code, part, at, detail, count, textLost } = one;
+      yield { item: { of: "part", code, part, at, detail, count, textLost }, at: [1, Number(row.n), n] };
+    }
   if (left?.rest === true) {
     const code = why?.why === "reader-failed" ? why.code : "reader-ended";
     yield { item: { of: "rest", code: code as Extract<UnreadItem, { of: "rest" }>["code"] }, at: [2, 0, 0] };

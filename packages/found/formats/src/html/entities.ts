@@ -49,6 +49,16 @@ const NAMES: ReadonlyMap<string, string> = new Map([
   }),
 ]);
 
+/** The character a reference by number stands for, or null where it is none. */
+function numbered(decimal: string | undefined, hex: string | undefined): string | null {
+  const code = decimal === undefined ? Number.parseInt(hex ?? "", 16) : Number(decimal);
+  if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return null;
+  // Numbers of the C1 controls are written for windows-1252's characters, and browsers read them so.
+  return code >= 0x80 && code <= 0x9f
+    ? (decoder("windows-1252")?.decode(Uint8Array.of(code)) ?? null)
+    : String.fromCodePoint(code);
+}
+
 const REFERENCE = /&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([A-Za-z][A-Za-z0-9]{1,8}));/g;
 
 /** The text with its references put as characters. One that names white space is a space: a page's own line ends no
@@ -56,20 +66,38 @@ const REFERENCE = /&(?:#(\d{1,7})|#[xX]([0-9a-fA-F]{1,6})|([A-Za-z][A-Za-z0-9]{1
 export const decodeReferences = (text: string): string =>
   text.includes("&")
     ? text.replace(REFERENCE, (whole: string, decimal?: string, hex?: string, name?: string) => {
-        let character: string | undefined;
-        if (name !== undefined) character = NAMES.get(name);
-        else {
-          const code = decimal === undefined ? Number.parseInt(hex ?? "", 16) : Number(decimal);
-          if (code === 0 || code > 0x10ffff || (code >= 0xd800 && code <= 0xdfff)) return whole;
-          // Numbers of the C1 controls are written for windows-1252's characters, and browsers read them so.
-          character =
-            code >= 0x80 && code <= 0x9f
-              ? decoder("windows-1252")?.decode(Uint8Array.of(code))
-              : String.fromCodePoint(code);
-        }
-        return character === undefined ? whole : /^\s$/.test(character) ? " " : character;
+        const character = name === undefined ? numbered(decimal, hex) : (NAMES.get(name) ?? null);
+        return character === null ? whole : /^\s$/.test(character) ? " " : character;
       })
     : text;
+
+// The names HTML 5 adds for the characters of ASCII, which addresses are made of: a scheme may be written with one.
+const MARKS: ReadonlyMap<string, string> = new Map(
+  Object.entries({
+    ...{ Tab: "\t", NewLine: "\n", excl: "!", QUOT: '"', num: "#", dollar: "$", percnt: "%", AMP: "&", lpar: "(" },
+    ...{ rpar: ")", ast: "*", midast: "*", plus: "+", comma: ",", period: ".", sol: "/", colon: ":", semi: ";" },
+    ...{ LT: "<", equals: "=", GT: ">", quest: "?", commat: "@", lsqb: "[", lbrack: "[", bsol: "\\", rsqb: "]" },
+    ...{ rbrack: "]", Hat: "^", lowbar: "_", UnderBar: "_", grave: "`", DiacriticalGrave: "`", lcub: "{" },
+    ...{ lbrace: "{", verbar: "|", vert: "|", VerticalLine: "|", rcub: "}", rbrace: "}" },
+  }),
+);
+// The names a browser reads with no `;` too: in an attribute, where no `=`, letter or digit follows.
+const UNENDED: ReadonlyMap<string, string> = new Map(
+  [...LATIN.split(" "), ..."amp lt gt quot AMP LT GT QUOT".split(" ")].map((name): [string, string] => [
+    name,
+    NAMES.get(name) ?? MARKS.get(name) ?? "",
+  ]),
+);
+const IN_ADDRESS = /&(?:#(\d+);?|#[xX]([0-9a-fA-F]+);?|([A-Za-z][A-Za-z0-9]{1,15})(;|(?![=A-Za-z0-9])))/g;
+
+/** An address with its references put as characters, white space as itself. A browser reads one by number with no `;`. */
+export const decodeAddress = (address: string): string =>
+  address.includes("&")
+    ? address.replace(IN_ADDRESS, (whole: string, decimal?: string, hex?: string, name?: string, end?: string) => {
+        if (name === undefined) return numbered(decimal, hex) ?? whole;
+        return (end === ";" ? (NAMES.get(name) ?? MARKS.get(name)) : UNENDED.get(name)) ?? whole;
+      })
+    : address;
 
 // What a page's program would have filled in: `{0}`, `{name}`, `##LOC[...]##`. The last is matched with or without its
 // end, so that one that has none is passed over once and not looked for again from each beginning inside it.

@@ -58,9 +58,10 @@ export type OverLimit = {
 
 /** Why a workbook's package could not be opened as a spreadsheet. */
 export type PackageCode =
-  /** The bytes are neither a readable ZIP nor a compound file; `detail` is the container's own code. */
+  /** The bytes are neither a readable ZIP, nor a compound file, nor an office file older than those; `detail` is the
+   * container's own code. */
   | "not-a-workbook"
-  /** A readable ZIP or compound file that is no spreadsheet the registry knows (a plain ZIP, or another office format);
+  /** A readable file of one of those kinds that is no spreadsheet the registry knows (a plain ZIP, or another office format);
    * `detail` names what it is. */
   | "not-a-spreadsheet"
   /** A ZIP whose flavour cannot be honestly told; `detail` is the container's reason. */
@@ -277,13 +278,17 @@ export type FormulaCell = {
 };
 
 /** One constant cell: its sheet and address, its text as `readCells` gives it, and, for a typed cell, its kind and
- * stored value. */
+ * stored value. `numberAsText` says that the file stores the cell as text and its text reads as a number: digits with at
+ * most one point, a sign before them and an exponent after them, white space around it all aside. So an identifier of
+ * digits alone (`00123`) is one too: whether that is a fault is not told here. What depends on a country's way of writing
+ * is left out (`1,234`, `12 %`, `$5`). It is false of a typed cell. */
 export type ConstantCell = {
   readonly sheet: string;
   readonly cell: string;
   readonly value: string;
   readonly kind: CellKind | null;
   readonly stored: string | null;
+  readonly numberAsText: boolean;
 };
 
 /** A hidden part of a workbook: a sheet and how it is hidden, or a run of rows or columns of a sheet (1-based,
@@ -329,7 +334,8 @@ export type Macros = {
  * relationship's type; an ODS link is a linked sheet's source (`table-source`) or a hyperlink (`a`) whose target is
  * not inside the document. An XLS link is each other file or program its formulas lead to (`SupBook`, stated by the
  * workbook's own part or, before Excel 97, by a sheet's) and each hyperlink out of it (`HLink`), by the names of the
- * records that hold them. A reference to another file written inside a formula is in that formula, not here. */
+ * records that hold them; and, of no kind, each sheet an Excel 4 workbook lists and keeps in a file of its own. A
+ * reference to another file written inside a formula is in that formula, not here. */
 export type ExternalLink = { readonly part: string; readonly type: string | null; readonly target: string };
 
 /** A workbook as captured: its format and variant (`xlsm` and the like; `null` for none), its sheets, formula cells,
@@ -637,7 +643,8 @@ export type Unit = {
   /** In what the file holds and does not show: a hidden slide, a slide its deck's order leaves out, a hidden shape, a
    * hidden sheet or section, or a word-processing document's paragraph, note or box whose every word is formatted as
    * hidden; and with any of these, or with a tracked deletion, the picture, the box or the chart that stands in it. Its
-   * text is read all the same. */
+   * text is read all the same. In a document stated as `hidden-words-untold` or
+   * `styles-untold`, `false` does not say that it shows. */
   readonly hidden: boolean;
   /** A heading's level from 1, `null` where the file gives none and for every other kind. */
   readonly level: number | null;
@@ -669,14 +676,16 @@ export const countWords: (text: string) => number = countWordsImpl;
 
 // ---- what a reader could not read ----
 
-/** Why something in a document that was read is not in its units, or is there in part. */
+/** Why something in a document that was read is not in its units, or is there in part, or what of them cannot be
+ * told. */
 export type UnreadCode =
   | PartCode
   /** A part's text was decoded with more than 1 character in 200 replaced; `count` is how many. */
   | "part-partly-decoded"
   /** A part that may hold text and that this package does not open: an embedded file or another program's object, or one
-   * said to be a chart or a diagram and that is none; the figures of a chart of Excel before 5; and the comments of a
-   * document of Word 4 or 5 for the Macintosh. */
+   * said to be a chart or a diagram and that is none; the figures of a chart of Excel before 5; a sheet that
+   * a workbook of Excel 4 lists and keeps in a file of its own; and the comments of a document of Word 4 or 5 for the
+   * Macintosh. */
   | "part-not-opened"
   /** Numbers that paragraphs in lists are shown with and that are not given: where the list is not defined, counts in a
    * form that is not read, or goes on from one the file does not hold; a Word document's in a note, a header, a comment
@@ -689,9 +698,26 @@ export type UnreadCode =
   /** A word-processing document's paragraph, note or box, at `at`, with words formatted as hidden among others that show:
    * all of them are in its text, and no reader of the document sees the hidden ones. */
   | "hidden-words-kept"
+  /** Whether any words are formatted as hidden cannot be told: a document of the first Word for the Macintosh, or of Word
+   * for DOS, whose styles are in another file; or one of Word for Windows 1 or 2 whose fast save gave formatting back to
+   * the styles, in a form that no description gives. All the words read are in its text, and any not said to be hidden may be.
+   * Stated once, of the whole document. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  | "hidden-words-untold"
+  /** Which style some of the text has cannot be told: in a document of Word for Windows 1 or 2, or for the Macintosh from 3
+   * to 5, saved by its fast save, which can change the styles of a stretch of text in a form that no description gives.
+   * All the words are in its text; whether a paragraph is a heading and of what level, whether it is numbered and
+   * whether a style hides it may each be told wrongly. Stated once, of the whole document. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  | "styles-untold"
+  /** A paragraph, note or box, at `at`, with words struck out that may be deleted with changes tracked, or only shown so,
+   * which cannot be told: in a document of Word for Windows 1, for DOS, or for the Macintosh from 3 to 5. They are in its
+   * text. */
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  | "deleted-words-untold"
   /** A tag longer than `limit.xml.tag`, read as no markup; or, in a web page, one longer than `limit.reading.page_tag`,
    * read by its first characters to that limit, so that a role, class or id after them did not tell whether it is
-   * furniture. `count` is how many. */
+   * furniture, and a link whose address does not end within them is not listed. `count` is how many. */
   | "tag-over-limit"
   /** Markup that never closes, or a part cut short; what stands before it was read, less the one cell, string, note or
    * shape it is cut in, which is not whole. In a delimited file, a quote that never closes: it was read as text that opens
@@ -723,12 +749,31 @@ export type UnreadCode =
   /** Cells whose text is undetermined; `count` is how many, and `detail` why the first is. */
   | "cells-undetermined";
 
-/** One thing not read, stated and never left out silently: why, the container part it is in and the place it is at,
- * each where known, the underlying code where there is one, and a count where one is meant. */
+/**
+ * One thing not read, or not told, stated and never left out silently: why, the container part it is in and the place
+ * it is at, each where known, the underlying code where there is one, and a count where one is meant.
+ *
+ * `textLost` is whether words of the document may be missing for it: words the file shows or keeps that are in no unit,
+ * or stand in one other than as they were written. Its reader says it, who knows what it was reading, and one code may
+ * be said either way, so nobody judges it by the code. `false` is said only where every word is given all the same. So
+ * it is of a list's numbers, a symbol font's signs, words hidden or struck out, menus kept, a deck's order, the file's
+ * properties, a web page's long tag (but not where it holds the content the page marks, and may be of its navigation,
+ * while words that show stand outside both), a tag or a quote that never ends and is read as text with all after it, and
+ * whatever was not read of a part that holds no words: its styles, its lists, its tables' names, those a workbook
+ * defines, what its links lead to, who wrote a comment. Of a workbook's styles it is `true`, since a date is then given
+ * as its number, and of the names of its sheets, which are shown.
+ *
+ * `true` does not say that a word is missing, only that one may be. A reader can't know it of a picture, whose words
+ * nobody has read; of a part it doesn't open, or can't, or that isn't there; of a tag of an office file that is over its
+ * limit, which may have opened words; of what the relationships of a part named, where they could not be read
+ * (`links-unread`), for notes and charts are named there as links are; and of the damaged tables a `doc` tells its
+ * characters by. `at`, else `part`, says where, and with neither it may be anywhere in the document.
+ */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 export type Unread = {
   readonly code: UnreadCode;
+  readonly textLost: boolean;
   readonly part: string | null;
   readonly at: Extent | null;
   readonly detail: PartDetail | CellUndeterminedCode | null;
@@ -817,8 +862,8 @@ export type UnitsPiece = {
  * byte it begins at. A part is 65,536 bytes of the file, counted from its start, as `decodeText` of
  * `found/formats-container` takes them. In a text read as UTF-8 it is told where any byte of it is no UTF-8, and in one
  * read as another encoding where it is UTF-8 throughout; one of ASCII alone says nothing. A file of one part is told
- * by the same rule, where `decodeText` leaves it to the count of characters replaced. `null` where no part is so judged: UTF-16, which is told by its mark or its layout; a `doc`;
- * and a delimited file, whose dialect tells it. */
+ * by the same rule, where `decodeText` leaves it to the count of characters replaced. `null` where no part is so judged: UTF-16, which is told by its mark or its layout; a `doc`
+ * or an `xls`; and a delimited file, whose dialect tells it. */
 // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 export type TextEncodingRead = {
   readonly encoding: string;
@@ -834,7 +879,7 @@ export type TextEncodingRead = {
  * totals); how a text was decoded (`null` for a container, whose parts each state their own; but for a `doc` from
  * before Word 97, whose text has one code page, assumed where the file gives only its language, its country or its
  * machine, and which a run's own font may set aside; and an `xls` from before Excel 97, assumed where the file states no
- * code page, and which a sheet of Excel 4 may state anew for itself); and `head`, the
+ * code page, which a sheet of Excel 4 may state anew for itself, and which a cell's own font may set aside); and `head`, the
  * decoded text of a text format's first window with its markup, which a recognizer of web pages is given (`null` for a
  * container and a delimited file).
  */
@@ -893,8 +938,11 @@ export interface OpenedDocument {
  *   `WordDocument`. Of those, a DOS or a first Macintosh file gives its headers and footers as `header 1` and `footer 1`,
  *   and keeps the names of its styles in another file, so that only its numbered headings are told as headings; what
  *   Word for DOS or for the Macintosh prints for a page's number, a date or a time is in no file; a code of a DOS file
- *   that is not known to be a mark or a sign is given as U+FFFD; whether the first Macintosh Word hid a word is not
- *   told; and a Macintosh's pictures are stated and not listed.
+ *   that is not known to be a mark or a sign is given as U+FFFD; whether the first Macintosh Word or a style of Word for
+ *   DOS hid a word, whether words struck out in Word for DOS, for Windows 1 or for the Macintosh from 3 are deleted, and
+ *   what style a fast save of Word for Windows 1 or 2 or for the Macintosh gave a stretch of text, is not told, and that is
+ *   stated; how Word for DOS, or for the Macintosh before 4, marks a file saved with a password is not known, so such a
+ *   file is not refused, and its text is read as if it were not encrypted; and a Macintosh's pictures are stated and not listed.
  * - `pptx`, `odp`: slides in the deck's declared order, hidden ones included and marked, each slide one unit, then
  *   its text boxes, the words of its hidden shapes and what is said of its pictures, before the next slide; then the
  *   speaker notes, the comments made on them, the master text and the words of its charts and diagrams, each a unit of
@@ -907,8 +955,9 @@ export interface OpenedDocument {
  *   headers and footers, less what a program puts in as it prints, and the words of charts and diagrams. A delimited
  *   file is one sheet named `csv`. An `xls` is Excel's from 2 to 2003. One of Excel 2, 3 or 4 is no compound file,
  *   and is named as if it were one of the single stream `Workbook`; where it is one sheet alone, the file gives the sheet no
- *   name and it is `Sheet1`. An `xls` that is encrypted under the password every spreadsheet program tries by itself is
- *   read, as they open it; under any other it is refused.
+ *   name and it is `Sheet1`. A sheet that a workbook of Excel 4 keeps in a file of its own is stated, and where all are, the
+ *   workbook is refused as a part that is absent. An `xls` that is encrypted under the password every spreadsheet
+ *   program tries by itself is read, as they open it; under any other it is refused.
  * - `html`: the visible text of the page's `main`, else its `article`, else the page, with its furniture set aside.
  *   A script, a style, a template and a comment are no text; an unresolved template token is no passage.
  *   A page of more tags and texts than `limit.reading.page_tokens` is read whole, its furniture with it, and says so. Text that the
@@ -955,11 +1004,26 @@ export type LinkUnresolved =
 /** A link a document makes, never followed: its partition, its target, and the place it is made from (`null` for a fact
  * of the whole document). An `anchor` names a place inside the document, as the file writes it and as an extent where
  * the reader can give one; `intra` an embedded file by its hash; `deferred` a web address, resolved against the store
- * when read; `refused` an address that is not carried; and one that cannot be resolved says why. */
+ * when read; `refused` an address that is not carried; and one that cannot be resolved says why.
+ *
+ * Of a web page, each `a` and `area` with an address (`href`) is one link, two of the same address too, so that each is
+ * tied to its place, in the page's order. `from` is the paragraph its first words that show stand in, a table's row
+ * being one paragraph; or, where it has no such words, as around a picture, the paragraph its tag stands in. A link
+ * that is never closed ends with the table's cell, the button or the object it stands in. `from` is `null` where that
+ * paragraph shows nothing, and for a link in what is set aside as furniture, whose text is in no unit: a paragraph of
+ * nothing but links is, outside a list and a table, as an agenda may have for an item's files. `after` is then the last
+ * paragraph before it that shows something, which says where it stands and not that it belongs to that one; it is
+ * absent where there is none, for a link that has its `from`, and in every other format. The address is as the page
+ * gives it, with the white space around it gone and its character references decoded: those by number, HTML 4's names,
+ * and HTML 5's for the characters of ASCII, any other name being left as written. A relative one is not resolved,
+ * against the page's own address or its `<base>`, which a caller does. An `anchor` is told by its writing alone, being
+ * empty or beginning with `#`; `name` is what follows that, and `to` is always `null`, which does not say that the page
+ * lacks the place. */
 // canon:2c79mb — Every link is put in one of four partitions
 // canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
-export type DocumentLink = { readonly from: Extent | null } & (
+// canon:07z5wt — Site furniture is a classification on a link, never a deletion
+export type DocumentLink = { readonly from: Extent | null; readonly after?: Extent } & (
   | { readonly partition: "anchor"; readonly name: string; readonly to: Extent | null }
   | { readonly partition: "intra"; readonly sha256: Sha256Hex; readonly part: string; readonly name: string }
   | { readonly partition: "deferred" | "refused"; readonly url: string }
@@ -1013,9 +1077,11 @@ export type ActivePart =
  * What a document holds beside its text. `facts` is what a citation's place is judged against, each fact the reader did
  * not establish `null` and never zero; `images` every image the container holds, by its hash, or `null` with why;
  * `named` a workbook's defined names, tables and database ranges that are one rectangle of one sheet. A web page's
- * links, images and active content are `found/html-capture`'s, so its lists here are `null`; a text's are empty.
- * `unread` is what of the document was not read, its charts and diagrams included; a list's numbers, and hidden words
- * among others that show, are of the text alone and are stated with the units.
+ * `links` are listed in the page's order, each with the paragraph it stands in; what became of each address in a
+ * capture, its images and its active content are `found/html-capture`'s, so its lists of images, tables and active
+ * content are `null` here; a text's lists are empty.
+ * `unread` is what of the document was not read, its charts and diagrams included; a list's numbers, hidden words
+ * among others that show, and that hidden words or styles cannot be told, are of the text alone and are stated with the units.
  */
 // canon:2j973e — A container's extents have three states, and are never zero
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document

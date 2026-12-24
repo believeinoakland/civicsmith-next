@@ -103,7 +103,7 @@ test("a text of one place that is very full is read on in long stretches, and sa
   const { kinds, unread, beside } = await within(bytes, "odt");
   assert.equal(kinds.comment, DENSE + COUNT + 6);
   assert.equal(beside.items.envelope, DENSE + COUNT + 6);
-  const symbols = { code: "symbols-unread", part: "content.xml", at: null, detail: null, count: 1 };
+  const symbols = { code: "symbols-unread", textLost: false, part: "content.xml", at: null, detail: null, count: 1 };
   assert.deepEqual([unread, beside.unread], [[symbols], [symbols]]);
 
   // A piece is the same in a new opening, and by no cursor but its own.

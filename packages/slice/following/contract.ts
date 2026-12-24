@@ -820,7 +820,7 @@ export type FollowWordsExpunged = { readonly expunged: true; readonly remains: F
  *  stands, or it cannot be told, the confidential ground is refused: a hold on the follow, on the item flagged or on the
  *  project of a proposal, and any hold in the team for a proposal of no project. The other grounds proceed, the
  *  tombstone saying that a hold stood; a lawful demand only of a kind an active profile lists. Admitted to a member's
- *  session. Rung: irreversible. */
+ *  session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

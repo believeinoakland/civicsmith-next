@@ -1,26 +1,28 @@
 // The words of `slice/following`'s codes.
 
+import type * as FollowReadings from "@civicsmith/slice-follow-readings";
 import type * as Following from "@civicsmith/slice-following";
+import type * as Watches from "@civicsmith/slice-watches";
 import { type AnswerOf, type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | At<Following.FollowSubject, "of">
-  | At<Following.RegisterAbout, "of">
-  | Following.IdentifierIs
-  | Following.FollowAccess
-  | Following.NotRead
-  | At<Following.FollowReading, "because">
-  | At<Following.BodyProgress, "at">
+  | At<FollowReadings.FollowSubject, "of">
+  | At<FollowReadings.RegisterAbout, "of">
+  | FollowReadings.IdentifierIs
+  | FollowReadings.FollowAccess
+  | FollowReadings.NotRead
+  | At<FollowReadings.FollowReading, "because">
+  | At<FollowReadings.BodyProgress, "at">
   | At<Following.FollowEntry, "did">
-  | At<Following.RowChanged, "why">
-  | Following.LeftOut
-  | Following.FollowJudged
-  | At<Following.MeetingsNamed, "next.from">
-  | Following.MeetingUntold
-  | At<Following.WatchRef, "of">
-  | At<Following.WatchLink, "asked.because">
-  | At<Following.WatchAnswer, "answer">
+  | At<FollowReadings.RowChanged, "why">
+  | FollowReadings.LeftOut
+  | FollowReadings.FollowJudged
+  | At<Watches.MeetingsNamed, "next.from">
+  | Watches.MeetingUntold
+  | At<Watches.WatchRef, "of">
+  | At<Watches.WatchLink, "asked.because">
+  | At<Watches.WatchAnswer, "answer">
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -95,7 +97,7 @@ export const following = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>
 );
 
 export const followingRowChangedBecame = vocabulary<
-  Codes<At<Following.RowChanged, "became">>,
+  Codes<At<FollowReadings.RowChanged, "became">>,
   Record<never, never>,
   { following: readonly ["undetermined", "changed"] }
 >()(
@@ -124,7 +126,7 @@ export const followingFollowEntryWhy = vocabulary<
   },
 );
 
-export const followingFollowWrote = vocabulary<Codes<Following.FollowWrote>>()({
+export const followingFollowWrote = vocabulary<Codes<FollowReadings.FollowWrote>>()({
   unchanged: "Unchanged",
   modified: "Changed at its source",
   removed: "Gone from its source",

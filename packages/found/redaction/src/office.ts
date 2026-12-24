@@ -5,7 +5,7 @@
 
 import { readSheets } from "@civicsmith/found-formats";
 import { corePropertiesPart } from "@civicsmith/found-formats-container";
-import { type Extent, extentCovers } from "@civicsmith/found-passages";
+import { type CanonicalExtent, canonicalExtent, type Extent } from "@civicsmith/found-passages";
 import type { LeftOut } from "../contract.ts";
 import { type CellRange, cellsWithin, forgetUnused, readRange, removeCells, sheetsOf } from "./cells.ts";
 import { dropParts, ownWords } from "./office-parts.ts";
@@ -145,7 +145,8 @@ async function probe(
   words: readonly Word[],
   original: Reading,
   yieldNow: (() => unknown) | undefined,
-): Promise<{ readonly pieces: readonly Made[]; readonly envelope: readonly (readonly number[])[] }> {
+  places?: ReadonlySet<CanonicalExtent>,
+): Promise<{ readonly pieces: readonly Made[]; readonly envelope: ReadonlyMap<CanonicalExtent, readonly number[]> }> {
   const edits = new Map<string, Edits>();
   const named = (w: Word): boolean => w.role === "word" && /[\p{L}\p{N}]/u.test(w.says);
   words.forEach((w, i) => {
@@ -161,7 +162,7 @@ async function probe(
       bytes: text === null ? p.bytes : utf8(saysUtf8(text)),
     });
   }
-  const read = await readWhole(await writeZip(members), format, null, yieldNow);
+  const read = await readWhole(await writeZip(members), format, null, yieldNow, places);
   if (read.pieces.length !== original.pieces.length) throw unproven("copy_differs");
   const pieces = read.pieces.map((p, i): Made => {
     const was = original.pieces[i]!;
@@ -204,8 +205,9 @@ async function probe(
     if (last >= 0) signs(p.text.slice(at), -1);
     return made;
   });
-  const envelope = read.structure.envelope.map((e) =>
-    [...(e.text ?? "").matchAll(TOKEN)].map((m) => Number.parseInt(m[1]!, 36)),
+  // An item is known by its place alone: the reader may give the two readings' items in different orders.
+  const envelope = new Map(
+    [...read.envelope].map(([at, text]) => [at, [...text.matchAll(TOKEN)].map((m) => Number.parseInt(m[1]!, 36))]),
   );
   return { pieces, envelope };
 }
@@ -238,9 +240,14 @@ export async function redactOffice(
   const parts = await openParts(bytes);
   if (parts.get("META-INF/manifest.xml")?.markup?.elements.some((e) => e.local === "encryption-data"))
     throw unreadable("encrypted");
-  const original = await readWhole(bytes, format, null, yieldNow);
+  const places = new Set(
+    asked.flatMap(({ place }) =>
+      place.at === "extent" && place.extent.kind === "envelope" ? [canonicalExtent(place.extent)] : [],
+    ),
+  );
+  const original = await readWhole(bytes, format, null, yieldNow, places);
   const words = wordsOf(format, parts);
-  const made = await probe(format, parts, words, original, yieldNow);
+  const made = await probe(format, parts, words, original, yieldNow, places);
 
   // What each place asks: stretches of words, cells, pictures, properties.
   const cut = new Map<number, [number, number][]>();
@@ -274,11 +281,12 @@ export async function redactOffice(
       continue;
     }
     if (extent.kind === "envelope") {
-      const at = original.structure.envelope.findIndex((e) => e.place && extentCovers(extent, e.place));
-      if (at < 0) throw noPlace("place_absent", index);
-      const text = original.structure.envelope[at]!.text ?? "";
+      const at = canonicalExtent(extent);
+      const text = original.envelope.get(at);
+      if (text === undefined) throw noPlace("place_absent", index);
       if (chars) throw noPlace("place_kind", index);
-      const names = made.envelope[at] ?? [];
+      const names = made.envelope.get(at);
+      if (!names) throw unproven("copy_differs", index);
       if (!names.length) throw noPlace("place_empty", index);
       passages.add(index, text);
       for (const w of names) {
@@ -352,7 +360,7 @@ export async function redactOffice(
   if (!cells.length) forgetUnused(parts);
   const black = new Set<string>();
   for (const [part, index] of pictures) {
-    if (!original.structure.images?.some((i) => i.part === part)) throw noPlace("place_absent", index);
+    if (!original.images?.some((i) => i.part === part)) throw noPlace("place_absent", index);
     for (const name of await blackPicture(parts, part, index)) black.add(name);
     passages.unread(index);
   }
@@ -367,12 +375,12 @@ export async function redactOffice(
   return {
     bytes: out,
     stillShown: proved.stillShown,
-    unread: unreadPictures(proved.read, await hashesOf(parts, black)),
+    unread: unreadPictures(proved.read.images, await hashesOf(parts, black)),
   };
 }
 
 // The pictures of the copy that no place named: words in one are not read here.
-export const unreadPictures = ({ structure: { images } }: Reading, black: ReadonlySet<string>): readonly Extent[] =>
+export const unreadPictures = (images: Reading["images"], black: ReadonlySet<string>): readonly Extent[] =>
   images === null
     ? [{ kind: "document", ref: "document" }]
     : images.filter((i) => !black.has(i.part)).map(({ ref, part }) => ({ kind: "image", ref, part }));

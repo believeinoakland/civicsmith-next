@@ -1396,6 +1396,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **529** [All 25 packages over 100 KB are split before the first installation, those already on `main` included](rulings/529.md). 24 December, Bob
 - **530** [Capture, acquisition and the docket are written anew by the standard process; the held code isn't moved](rulings/530.md). 24 December, Bob
 - **531** [Every known flaw on `main` stands as a notice, and the notice says when it is mended](rulings/531.md). 24 December, Bob
+- **532** [Nine flaws whose mends hang on later waves are mended by the job that splits or changes their package](rulings/532.md). 24 December, Bob
+- **533** [A flaw that can be mended at once is mended at once; a notice is for what can't be](rulings/533.md). 24 December, Bob
 
 ### Leaning, not yet firm
 

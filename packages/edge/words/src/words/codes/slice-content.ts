@@ -1,6 +1,7 @@
 // The words of `slice/content`'s codes.
 
 import type * as Content from "@civicsmith/slice-content";
+import type * as Renditions from "@civicsmith/slice-renditions";
 import { type At, type Codes, type Elsewhere, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -18,11 +19,11 @@ type Met = Codes<
   | Content.Affected
   | Content.Relays
   | At<Content.ObservationShown, "grade">
-  | At<Content.PhotoShown, "checked">
-  | Content.AreaShows
-  | At<Content.PhotoCopy, "format">
-  | At<Content.Carried, "as">
-  | At<Content.ContainerCarried, "why">
+  | At<Renditions.PhotoShown, "checked">
+  | Renditions.AreaShows
+  | At<Renditions.PhotoCopy, "format">
+  | At<Renditions.Carried, "as">
+  | At<Renditions.ContainerCarried, "why">
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -96,7 +97,7 @@ export const content = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
   ELSEWHERE,
 );
 
-export const contentCarriedIs = vocabulary<Codes<At<Content.Carried, "is">>>()({
+export const contentCarriedIs = vocabulary<Codes<At<Renditions.Carried, "is">>>()({
   document: "Document",
   photo: "Photo",
   member_document: "Document that a member supplied",
@@ -106,7 +107,7 @@ export const contentCarriedIs = vocabulary<Codes<At<Content.Carried, "is">>>()({
 });
 
 export const contentPhotoCopyStandsIs = vocabulary<
-  Codes<At<Content.PhotoCopyStands, "is">>,
+  Codes<At<Renditions.PhotoCopyStands, "is">>,
   Record<never, never>,
   { content: readonly ["waiting", "cannot"] }
 >()(

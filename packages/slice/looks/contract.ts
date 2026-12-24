@@ -1047,8 +1047,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  so expunging them takes nothing from anyone. It reaches no look that names only what is still held, and a capture
  *  counts as purged when every document that was its home at the look was. It answers `WordsNotSaid` whatever it did, and
  *  neither `look_unknown`, `nothing_to_expunge`, `hold_in_place` nor `hold_unknown`: words a hold keeps stay, and the
- *  answer does not say so. Where it did nothing, no tombstone is left. Admits the interface alone. Rung: irreversible.
- *  */
+ *  answer does not say so. Where it did nothing, no tombstone is left. Admits the interface alone. Rung: terminal;
+ *  it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals

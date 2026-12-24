@@ -112,11 +112,7 @@ const piece = { document: text, address: text };
 // ---- weights ----
 
 // canon:15d877 — Every act that changes the record carries a rung, or states the ground on which it has none
-const rung = (
-  is: Exclude<Weight["rung"], null>,
-  effectOutside = false,
-  neverUndone = is === "irreversible",
-): Weight => ({
+const rung = (is: Exclude<Weight["rung"], null>, effectOutside = false, neverUndone = false): Weight => ({
   rung: is,
   neverUndone,
   effectOutside,
@@ -295,7 +291,7 @@ export const withdrawObservation: typeof C.withdrawObservation = authoredOp({
 });
 export const expungeObservation: typeof C.expungeObservation = authoredOp({
   name: "expunge_observation",
-  weighs: rung("irreversible"),
+  weighs: rung("terminal", false, true),
   asksPassword: true,
   on: OBSERVATION_KIND,
   args: { observation: text, ground, reason: text },

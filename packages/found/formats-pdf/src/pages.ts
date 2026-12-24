@@ -144,7 +144,7 @@ export async function pageContent(doc: PdfDoc, pageMap: PdfDictMap): Promise<Pag
       if (total > bound) return { data: new Uint8Array(0), unread: [], over: { size: total, bound } };
       parts.push(got.data);
     } else {
-      doc.note("content-stream-undecodable");
+      doc.note("content-stream-undecodable", false);
       unread.push("content-stream-undecodable");
     }
   }

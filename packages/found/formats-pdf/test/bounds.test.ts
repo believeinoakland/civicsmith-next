@@ -100,6 +100,10 @@ test("an object stream, a ToUnicode CMap and an embedded file are each held to t
   });
   const r3 = await readPdf(withFile);
   assert.ok(notesOf(r3).includes("stream-over-bound:embedded_file"), JSON.stringify(notesOf(r3)));
+  /* objects may have held a page; a font's map leaves markers on its page, and an attached file is not the document */
+  const lost = (reading: any): boolean =>
+    reading.notes.find((n: any) => n.code === "stream-over-bound" && n.key !== "limit.pdf.page_content").textLost;
+  assert.deepEqual([r, r2, r3].map(lost), [false, true, false]);
   assert.ok(
     r3.links.some((l: any) => l.partition === "undetermined" && l.target.why === "embedded-stream-undecodable"),
   );

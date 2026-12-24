@@ -199,6 +199,19 @@ test("a file cut at 70 percent reads the pages it can find and states the rest (
       JSON.stringify(notesOf(w)),
     );
   }
+  /* a page the tree names and the file has not is told of where no count declares it */
+  const lost = await readPdf(
+    build({
+      1: "<< /Type /Catalog /Pages 2 0 R >>",
+      2: "<< /Type /Pages /Kids [3 0 R 9 0 R] >>",
+      3: "<< /Type /Page >>",
+    }),
+  );
+  assert.equal(lost.pages, 1);
+  assert.deepEqual(
+    lost.notes.filter((n: any) => n.textLost),
+    [{ code: "structure-reconstructed", textLost: true }],
+  );
   /* a range over the same file states it too, and never throws */
   const open = await openPdfRange(cut);
   assert.equal(open.ok, true);

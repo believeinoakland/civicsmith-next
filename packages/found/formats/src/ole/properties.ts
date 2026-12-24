@@ -105,7 +105,11 @@ export async function readSummary(
   const stream = ole.find(SUMMARY_STREAM);
   if (stream === null || stream.kind !== "stream") return { ok: true, properties: null, unread: null };
   const lost = (detail: Unread["detail"]) =>
-    ({ ok: true, properties: null, unread: unread("properties-unread", { part: SUMMARY_STREAM, detail }) }) as const;
+    ({
+      ok: true,
+      properties: null,
+      unread: unread("properties-unread", false, { part: SUMMARY_STREAM, detail }),
+    }) as const;
   if (stream.size > readBounds.office.structural_part_bytes.standard) return lost("over-limit");
   const bytes = await ole.read(stream, 0, stream.size);
   if (!(bytes instanceof Uint8Array)) return bytes.code === "source-unreadable" ? bytes : lost(detailOf(bytes));

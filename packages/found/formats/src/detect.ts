@@ -12,6 +12,7 @@ import {
   type Undetermined,
 } from "@civicsmith/found-formats-container";
 import type { DeclaredAgrees, Detection } from "../contract.ts";
+import { bareFile } from "./ole/bare.ts";
 import { OLE_SIGNATURE, type Ole, openOle } from "./ole/index.ts";
 import { carries, type Head } from "./openings.ts";
 import {
@@ -26,6 +27,7 @@ import {
   OPENINGS,
   PLAIN_TEXT,
   SIGNATURES,
+  type Signature,
   UNSIGNED,
   UNSIGNED_UNREAD,
 } from "./registry.ts";
@@ -56,6 +58,10 @@ function headOf(bytes: Uint8Array, cut: boolean): Head {
 
 const nameOf = (n: Named): Named => ("format" in n ? { format: n.format } : { unread: n.unread });
 
+/** The signature a file's first bytes carry. */
+const signatureOf = (bytes: Uint8Array): Signature | undefined =>
+  SIGNATURES.find((s) => carries(bytes, s.bytes, s.at) && (s.holds?.(bytes) ?? true));
+
 /** What a file's first bytes name, or null, and then the text they are, or null. `declared` only tells one legacy
  * office kind from another. */
 export function readHead(
@@ -63,11 +69,11 @@ export function readHead(
   cut: boolean,
   declared: Named | null,
 ): { readonly named: Named | null; readonly text: string | null } {
-  for (const s of SIGNATURES)
-    if (carries(bytes, s.bytes, s.at) && (s.holds?.(bytes) ?? true)) {
-      const legacy = s.kindDeclared ? legacyOf(declared) : null;
-      return { named: legacy === null ? nameOf(s) : { unread: legacy }, text: null };
-    }
+  const signature = signatureOf(bytes);
+  if (signature !== undefined) {
+    const legacy = signature.kindDeclared ? legacyOf(declared) : null;
+    return { named: legacy === null ? nameOf(signature) : { unread: legacy }, text: null };
+  }
   const head = headOf(bytes, cut);
   for (const o of OPENINGS) if (o.opens(head)) return { named: nameOf(o), text: null };
   return { named: null, text: head.text };
@@ -86,6 +92,17 @@ export async function tellContainer(file: FileSource): Promise<Told> {
 /** What a compound file is, by what its root holds. */
 export function tellCompound(ole: Ole): Named {
   return nameOf(COMPOUND_STREAMS.find(({ stream }) => ole.find(stream)?.kind === "stream") ?? COMPOUND);
+}
+
+/** A file whose first bytes say that it is Word's or Excel's from before they wrote compound files, as one of a single
+ * stream; null for any other. */
+// canon:xycnc7 — The legacy binary office formats .doc and .xls are read in the beta, the versions from before 1993 included
+export function openBare(source: Source, head: Uint8Array): Ole | null {
+  const told = signatureOf(head);
+  if (told === undefined || !("format" in told)) return null;
+  const held = COMPOUND_STREAMS.find((s) => "format" in s && s.format === told.format);
+  const file = held === undefined ? null : fileOf(source);
+  return held === undefined || file === null ? null : bareFile(file, held.stream);
 }
 
 const same = (a: Named, b: Named): boolean =>
