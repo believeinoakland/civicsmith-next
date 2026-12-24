@@ -1,0 +1,135 @@
+[
+ {
+  "id": "H1-1",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/sight.ts:78",
+  "what": "Eyes.target judges a leg on an occurrence by its obligation alone. slice/inquiry calls such a leg not `seen` also where the event that triggers the occurrence is out of the call's sight (inquiry/src/sight.ts:55 seesTarget(target, event); startedBy). Three reads here judge a kept leg by Eyes.target instead of `seen`: bearings.ts:39 seesKept (weighSideBySide shows the leg's key, role and every judgment of it once the leg has left the live basis), reevaluating.ts:31 seesTarget (reevaluationOf shows a closed cause with target, through and the member's note), kept.ts bearing case (wordsKept). So a member who may not see the triggering event is told of a leg that inquiry says of only `withheld`. While the leg is live or the cause stands it is hidden; closing the cause or withdrawing the leg is what discloses it.",
+  "source": "contract header: 'Whatever names something the call may not see is left out whole'; reevaluationOf: 'A re-evaluation that closed anything the call may not be told of is left out whole'; aqdamk"
+ },
+ {
+  "id": "H1-2",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/causes.ts:219",
+  "what": "actedOn takes max(at) over every row of REEVALUATED, with no sight. rests_on_weaker then exists, and its `since` is, by a re-evaluation of the question beneath that closingsOn hides from this very call (one that closed a cause on a hidden project's conflict, a limited leg, an unseen filing). The reader is told the instant of it, and that a cause turned up when nothing they can see was done. slice/inquiry guards the same thing: BasisHeld.at is 'the newest act that questionHistory answers this call'.",
+  "source": "reevaluationOf / Reevaluation ('left out, unsaid'); Cause rests_on_weaker; aqdamk; m3nb22"
+ },
+ {
+  "id": "H1-3",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/causes.ts:459",
+  "what": "A move told from the record's flag (source_moved, annotated, date_moved, participant_corrected) takes `target: first.target`, the first leg this call sees among those the event reaches, and causeId digests the target. Where one event reaches legs on different targets (an event under two obligations' occurrences; a document cited and a law read through it) two readers with different sight get two ids for the same move: one closes X, the other still has Y standing, and the flag (judged by the whole record's id) stays or goes against what either was told. The id also changes when the first leg is withdrawn, so a closed cause comes back. And reachedFrom, which filters by `target`, answers no cause for the second target.",
+  "source": "CauseId: 'the same move of the same thing under the same question has the same id at every reading'; recordReevaluation: 'closed for the team'; reachedFrom; 8a5cd8"
+ },
+ {
+  "id": "H1-4",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/reevaluating.ts:54",
+  "what": "seesClosed asks only of the closed cause's one `target`. `stood` keeps the cause as its closer saw it, with every leg in `through`; for a flag-told cause those legs may rest on other things than the target. A reader who sees the first target but not another leg's is given that leg's key, version and role, and the note written about it.",
+  "source": "reevaluationOf: 'A re-evaluation that closed anything the call may not be told of is left out whole'; aqdamk"
+ },
+ {
+  "id": "H1-5",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/causes.ts:175",
+  "what": "`later_edition`, `edition_withdrawn` and `edition_deleted` are never told of another team's edition. ofConditions makes them only from the leg conditions `superseded`, `edition_withdrawn`, `edition_deleted`, and slice/inquiry gives an imported_finding leg no condition but `acceptance_ended` (inquiry/src/earned.ts #imported); slice/import says a newer edition, a withdrawal or a deletion ends no acceptance. latestOf's imported branch and importedRead.newer are never reached. What is left is import's cascade: ofEvent finds nothing in TOLD_BY and tells `record_flagged`, with event.edition null, so nobody is told which edition or that it was withdrawn; and causesOn leaves record_flagged out, so a project's stance and a case being prepared are told that nothing moved.",
+  "source": "Cause later_edition: 'A published case it cites, the team's own or another's, has a later edition, which `latest` names'; 'The edition cited was withdrawn'; record_flagged: 'none of the other causes'; 39qx6c; evhzgm"
+ },
+ {
+  "id": "H1-6",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/causes.ts:414",
+  "what": "TOLD_BY.source_status is ['out_of_use'] alone. slice/inquiry cascades `source_status` from a question reopened or set aside (inquiry/src/life.ts flagDependents), and slice/content from an observation its author takes back (content/src/observing.ts). ofEvent then finds no answering cause and tells `source_moved` ('Its publisher, or the record, said something new of the source') beside the true `reopened`, `set_aside` or `account_withdrawn`. One move is two causes, one of them false, and the flag stays until the false one is closed too. The test at moved.cases.ts:115 only asks that `reopened` is included.",
+  "source": "Cause: why, 'a closed list'; source_moved; z5zsfd (says which are affected and how)"
+ },
+ {
+  "id": "H1-7",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/consumers.ts:219",
+  "what": "understanding-moves never hears `contested`. lookOnce looks with the whole-record context, which is of the scheduler's class; causes.ts ofPublished asks `readFiling` through looked() -> call(), and that op admits only `interface` and `assistant` (docket LOOKERS), so it is refused, looked() answers null and the cause is dropped. HEARD never holds it, and items.ts itemsFrom starts from the questions in HEARD, so a published finding whose only cause is a contesting response raises no item for its project's owners. The test passes since a conflict and a weakening are heard of the same question.",
+  "source": "startUnderstanding, understanding-moves: 'keeps which findings each move reaches and when, for the item that tells of it'; 3r4djs"
+ },
+ {
+  "id": "H1-8",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/causes.ts:571",
+  "what": "A cause closed before the record's flag reaches the question comes back though nothing moved. Conditions such as out_of_use, gone and account_withdrawn have `since: null` and are seen at once, while the flag for a document is set later, when inquiry's consumer replays the corpus' cascade, at the instant of the replay (kernel/record cascade-feed.ts:103). Closed at T1 under the bare id, the cause then gets a new id with heard = T2 > T1, and isClosed answers false. A member who read the cause before the flag and names it after is refused cause_unknown for the same reason. For a cause with a known `since` (an edition superseded, flagged by the same consumer) the opposite: it stays closed, the flag then arrives answered by a closed cause, and no cause stands by which a member could clear it.",
+  "source": "CauseId (same id at every reading); 8a5cd8 (stays closed until the target moves again); recordReevaluation: 'The record's own flag on the question is cleared with the last cause that set it'; a7tmjt"
+ },
+ {
+  "id": "H1-9",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/reevaluating.ts:64",
+  "what": "The record of a re-evaluation is lost to everybody, its author too, once what it closed is gone. seesClosed for `record_flagged` asks eyes.held(event.source), false for a source expunged or purged, which is what such an event (gated_deletion on a leg withdrawn since) is about; and for `gone` seesTarget wants the leg still in the live basis or an accepted version, so withdrawing the leg on what is gone, the natural next act, hides the closing. reevaluationOf.closed leaves it out and wordsKept/expungeWords cannot reach its note, while the cause stays closed with no sign of who closed it. The standing cause was told by a different test (FlagEvent.seen, leg `seen`).",
+  "source": "reevaluationOf: 'the causes closed, newest first'; ActId ('Every text a member wrote here ... is named by it'); 8a5cd8"
+ },
+ {
+  "id": "H1-10",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/dimension.ts:74",
+  "what": "`during` compares the UTC day of `one.at` with the days asked and ignores the zone it is given. A hypothesis held at 18:00 in Los Angeles is found under the next day and missed under its own; with no zone stated it is answered as certain, not undetermined. slice/inquiry's twin takes the day in the team's zone (dayOf(state, at)).",
+  "source": "UnderstandingStart: 'the team's zone, in which a day asked of a search is read, null where none is stated'; v2aghh"
+ },
+ {
+  "id": "H1-11",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/causes.ts:252",
+  "what": "marksOf drops `more` from tensionsOn, which answers at most 20 marks a side, in_tension, unseen and explained before stale, found_wrong_unseen and held_irreconcilable. A side in over 20 conflicts (a passage has the marks of every passage in or around it) loses found_wrong or conflict_found, and nothing is put in `unread`, so the finding reads as fully looked at.",
+  "source": "Reevaluation: 'With both empty, everything the call may see was read, and none of the causes here stands'; rmtb4v"
+ },
+ {
+  "id": "H1-12",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/hypotheses.ts:45",
+  "what": "fromSystem.proposal is told whatever the call may see of the proposal, while fromFinding is null for one it may not. After takeUpHypothesisForTeam an outsider reads a proposal id that readHypothesisProposal answers proposal_unknown: that tells them it was kept to a hidden project (or rests on limited material). The same where the proposal's `from` or original `about` names something limited and the text taken up does not.",
+  "source": "takeUpHypothesisForTeam: 'saying nothing of the project'; Hypothesis.fromSystem ('by which readHypothesisProposal says how it was worked out'); header: 'Whatever names something the call may not see is left out whole'; yw3b6b"
+ },
+ {
+  "id": "H1-13",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/reevaluating.ts:267",
+  "what": "recordRun works out what stands before the transaction, across several awaits, and inside it checks only that nobody closed the causes, not that they still stand. For a cause told by when the record heard of it, the closing is kept under the bare id with the present instant; a second move of the same thing heard of between the look and the transaction has heard <= that instant and so is closed too, unread. The flag's stamp has moved, so the flag stays, with no standing cause to clear it by.",
+  "source": "CauseUnknown: 'what it is about moved again since'; 8a5cd8"
+ },
+ {
+  "id": "H1-14",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/findings.ts:37",
+  "what": "wait() keeps the earliest instant (coalesce(waits, ...)), and lookOnce (consumers.ts:245) clears a wait not later than when it began. A question already waiting that is asked for again while it is being looked at (a member's recordReevaluation of the question beneath it runs between the look's awaits) keeps the old instant and is cleared, against the comment that one moved while looked at 'waits still'. The act is in no feed read here, so it is heard of only at the next daily look.",
+  "source": "understanding-moves: 'keeps which findings each move reaches and when'; 6vd4ys; t6kyg6"
+ },
+ {
+  "id": "H1-15",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/causes.ts:451",
+  "what": "Where an event is answered at one leg, the other legs it reaches are told of nothing: ofEvent returns own: null as soon as any cause in TOLD_BY meets any reached leg. A document taken out of use that one leg cites and that another leg, on a law, is read through gives out_of_use through the first leg alone; the same event with the second leg by itself is told as source_moved. reachedFrom the law then answers no cause.",
+  "source": "Cause.through: 'The legs through which it is reached'; reachedFrom; z5zsfd ('which findings are affected and how')"
+ },
+ {
+  "id": "H1-16",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/heard.ts:53",
+  "what": "A conflict resolved with both sides held and later reopened stands 'anew' from the reopening, so an edition published while it first stood, and that disclosed it, is told conflict_found: the conflict was neither found since nor undisclosed. Nothing asks what the edition disclosed.",
+  "source": "Cause conflict_found: 'a conflict it does not disclose was found since'; ar00xf"
+ },
+ {
+  "id": "H1-17",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/bearings.ts:163",
+  "what": "A page position in weighSideBySide is the leg's index in the live basis. A leg withdrawn between two pages moves every later one up by one, and the first of the next page is passed over unsaid; a leg withdrawn and moved to the rest is shown twice.",
+  "source": "weighSideBySide: 'Every leg of the question's live basis has a row, judged or not, so that what nobody weighed is seen'"
+ },
+ {
+  "id": "H1-18",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/notes.ts:23",
+  "what": "`became` answers every id kept on the note without asking what the call may see now, though noteBecame asked it when it was written. An author who left the hidden project, or whose hypothesis went with a purge, is still told the id and when; each other read here leaves such a thing out.",
+  "source": "contract header: 'what the call may not see ... is in no list and no count'; 8vc2p7"
+ },
+ {
+  "id": "H1-19",
+  "severity": "standard",
+  "where": "packages/slice/understanding/src/wording.ts:45",
+  "what": "Once a text's words are expunged, `written` answers `drafted: null`: the row with the mark goes and EMPTIED keeps none, so a text that began as a machine's draft reads as one that did not.",
+  "source": "packages/slice/understanding/contract.ts Written ('the words, null once they are expunged; and the mark of a machine's draft of them'); 711200"
+ }
+]

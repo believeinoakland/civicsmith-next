@@ -1,0 +1,121 @@
+[
+ {
+  "id": "H2-1",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/pursuit.ts:131-150",
+  "what": "The pursuit record silently ends at its second page where a registered source holds more. From the second page on, each source is asked for `most + 1` entries before the position's own instant plus 1 ms, so the position's own entry (and any other of that instant already shown) comes back among them and is then filtered out. At most `most` entries of the source remain, pageOf never sees one more, and `next` is null. With 500 measurements and limit 200: pages of 200 and 200, then `next: null`; 100 are never answered and nothing in `unread` says so. With limit 1 the third entry is never reached. It happens whenever the position's entry is a source's and what the package keeps itself does not fill the rest of the page. By reading; not run.",
+  "source": "contract `UnderstandingPage` (`next` is null only when nothing more follows) and `pursuit`; canon 7wj7d7, rmtb4v"
+ },
+ {
+  "id": "H2-2",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/deciding.ts:44-54 (decisionOf), 197-213 (decidedOf)",
+  "what": "The reason of a decision on something noticed is answered after the document it rests on was expunged, until `understanding-orphans` has run, and for as long as a litigation hold delays that run (asked again a day later). Only `said` is guarded (saidOf asks `eyes.held` of what it rested on); `why` is `writtenOrNone(state, act, 'why')` with no check. It shows in noticedDecisions and adoptedInto, and in noticedFindings/readNoticed while the check still tells. The existing test for `nobody is answered any of it from the moment it is gone` compares `decided?.said` alone, not the reason.",
+  "source": "contract `startUnderstanding`: 'From the moment the document is gone nobody is answered any of those words' (every decision on something noticed that rests on it is listed); canon 2tmbhk"
+ },
+ {
+  "id": "H2-3",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/deciding.ts:197-257; kept.ts (actSeen, case 'decision')",
+  "what": "A decision made outside any project is answered to every member, whether or not they may see what was noticed. decisionsRun with `project: null` lists every such row, and decidedOf gives the key, source, check, version and the member's reason with no look at sight. An obligation read from a document limited to project X is seen only by those who see that document; when one of them sets its overdue finding aside outside any project, everybody else reads the obligation's id (`check`) and the reason, which may speak of the limited material. A source above that answers a finding of none only to some has the same leak. noticedFindings and readNoticed treat the same finding as unknown to them.",
+  "source": "contract `NoticedUnknown` ('or the call may not see it; the two answer alike') and `NoticedReader`; package rule 5 (what names something the call may not see is left out whole); canon yw3b6b, p80hn5"
+ },
+ {
+  "id": "H2-4",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/noticed.ts:305-318; deciding.ts:200-209",
+  "what": "`now` of a decision says `no_longer` where the finding is still noticed and the caller merely may not see it: nowOf returns one value for both. The contract gives `no_longer` as a statement about the check, so a member with narrower sight is told that the check fell silent. The same false word comes where the read stopped at its cap (see the finding on PAGES_MOST).",
+  "source": "contract `NoticedDecided.now`; canon rmtb4v"
+ },
+ {
+  "id": "H2-5",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/contacts.ts:53-76 (contactOf), 80-85 (judgmentSeen)",
+  "what": "A judgment made of two aspirations that met only by the order of a hidden project's questions becomes visible to outsiders, with its original date, author and reason, as soon as the two meet in some way the outsider can see: contactOf lists every standing judgment of the pair with no use of `met`, and judgmentSeen passes any where contactOf is not null now. The outsider then sees a judgment dated before any contact they can account for, and so that the pair met somewhere withheld from them; the reason may say where. `met` is kept for exactly this and is not asked here.",
+  "source": "contract `wordsKept` ('given only where the call would see the act it belongs to') and `Contact.orderedDifferently` ('of those the call may see'); canon m3nb22, yw3b6b"
+ },
+ {
+  "id": "H2-6",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/noticed.ts:327-333 (mayShow)",
+  "what": "What a finding of a registered source said is shown while the source cannot be read, so that nobody can tell whether it may be shown at its rate. `fromAbove` gives null, `(null)?.find` gives undefined, and `told === undefined` returns true. For the built-in sources the like case (`known === null`) returns false. So `noticedDecisions` answers `said` for a check whose measured rate has since gone above 20% whenever its source falls silent.",
+  "source": "contract `NoticedDecided.said` ('null ... while its check may not be shown at its measured false-alarm rate'); canon 4ehffh"
+ },
+ {
+  "id": "H2-7",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/noticed.ts:137-150, 160-173, 184-197",
+  "what": "A result of a check version since replaced is answered with `falseAlarms: null`, which the contract reserves for a plain derivation. `interestChecks` and `patterns` answer current versions only, while `checkResults` and `patternResults` still answer results of the old version until the next run; `known.find` misses and the rate falls to null, though it was measured. For money the reverse: every result is given the detector's current version and gate, since the owner's result names none, so results of version 1 read as version 2's, unmeasured (null), after a redefinition.",
+  "source": "contract `NoticedFinding.falseAlarms` ('null for one that is a plain derivation') and `version`; canon 6ema10"
+ },
+ {
+  "id": "H2-8",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/noticed.ts:216-227 and 80; deciding.ts:39-43",
+  "what": "`foundSince` turns true with nothing new found. An instance's mark is a digest of its subject, `rests` and date. (a) For an overdue occurrence, `rests` holds the event that set it off only while `occurrenceAt` can be read; when it answers `occurrence_unread` the instance is made with the obligation alone, so its mark differs from the one kept at the decision (and back again when the decision was made while it was unread). The finding opens again and is put back in the queue. (b) `found` keeps the marks of the instances the deciding member could see; a colleague who may see one more, already there then, reads that more was found since.",
+  "source": "contract `NoticedDecision.foundSince` ('whether more was found since'), `UNDERSTANDING_ITEMS` ('again once more is found'); canon 6t0dsw"
+ },
+ {
+  "id": "H2-9",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/noticed.ts:41-42, 105-118, 201-251",
+  "what": "Each source is read to at most 20 pages of 500, and what lies past that is lost unsaid. `more` is set only on the checks that appear in the part read; a check or an obligation wholly past the cap is in no list, item or `unread`, and readNoticed, decideNoticed and a decision's `now` answer `noticed_unknown` / `no_longer` for it. overdueNoticed answers in the order recorded, oldest first, and a transition met since is still counted against the cap, so it is the newest overdue occurrences that go missing.",
+  "source": "contract `noticedFindings` ('so that an empty answer is never taken for nothing noticed'; newest first), `NoticedUnread`; canon rmtb4v, a3vyxk"
+ },
+ {
+  "id": "H2-10",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/noticed.ts:131-175",
+  "what": "What the owners say was not checked is dropped. `checkResults` answers with every page `cut`, the entities a check did not read to the end, 'whether or not they noticed anything', and `detectorResults` how many evaluations were undetermined. Neither is read, and noticedFindings then answers an empty list with an empty `unread`, as if all had been checked. The contract's answer has no place for either, so the fault may be the contract's.",
+  "source": "contract `noticedFindings` ('so that an empty answer is never taken for nothing noticed'); canon rmtb4v"
+ },
+ {
+  "id": "H2-11",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/deciding.ts:279-288 (decidable)",
+  "what": "decideNoticed, askOfNoticed and surfaceNoticed answer `noticed_unknown`, 'nothing noticed has the key now', where the source could not be read, which readNoticed tells apart as `noticed_unread`. The contract lists no `NoticedUnread` for the three, so the fault may be the contract's.",
+  "source": "contract `NoticedUnread` and `NoticedUnknown`; canon rmtb4v"
+ },
+ {
+  "id": "H2-12",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/deciding.ts:450-455 (askRun)",
+  "what": "A member cannot make a question of a finding the assistant already surfaced one from in the same project. askedOf finds the surfaced question (surfaceRun writes the same ASKED row), so the act answers `already: true`, writes no `asked` decision and leaves the question surfaced, asked by nobody. The finding stays open and in every member's queue. `already` is as the contract words it, but the decision 'as `asked`' never comes, nor is the member told the question still waits to be taken up.",
+  "source": "contract `askOfNoticed` ('The finding is then decided as `asked`'); canon 19phqh, xby15b"
+ },
+ {
+  "id": "H2-13",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/expunge.ts:246-275 (forget)",
+  "what": "When a document is expunged, the statement of a proposal resting on it stays readable in the hypothesis taken from it. A proposal's NAMED rows include its `from` matters; a hypothesis taken up as proposed gets only its joins and `about` (hypotheses.ts keepNamed of mattersOf(said)). Where the document stood in `from` alone, the proposal's words go and the same words stay in the hypothesis, and are answered meanwhile too. The member's act sweeps like words between the two (`alike`); this path does not call it.",
+  "source": "contract `startUnderstanding` ('nobody is answered any of those words', of every proposal that names the document) and `expungeWords` (the hypotheses taken from a proposal); canon 2tmbhk"
+ },
+ {
+  "id": "H2-14",
+  "severity": "gap",
+  "where": "packages/slice/understanding/src/expunge.ts:116-149 (alike); deciding.ts:327; contacts.ts:153",
+  "what": "The same words are not swept from every other text on the same thing for two kinds. A decision's reason is kept with `thing: null`, so the same reason in an earlier or later decision on that finding stays when one is expunged. A contact's `why` is kept under the first aspiration alone, so expunging a like text on the second leaves it there, though wordsKept lists it on both.",
+  "source": "contract `expungeWords` ('The same words go too from every other text on the same thing'); canon 2tmbhk"
+ },
+ {
+  "id": "H2-15",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/positions.ts:28-40 (sealed); used at aspirations.ts:358, contacts.ts:114, deciding.ts:248, items.ts:319",
+  "what": "A sealed position is as long as what it seals (two characters a byte), and several lists seal a bare row number of a table that counts hidden projects' rows: ASPIRATION.n (aspirations, contacts), DECISION.n (noticedDecisions), PROPOSAL.n (items). Its length therefore gives the number's digits: when a hidden project's declaration takes the count from 99 to 100, the position an outsider is given grows by two characters. Coarse, but an outsider's answer changes with what was done in a hidden project.",
+  "source": "contract `UnderstandingPage` ('It says nothing of what it passed over'); canon m3nb22"
+ },
+ {
+  "id": "H2-16",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/expunge.ts:166-198 (expungeRun)",
+  "what": "expungeWords with no act and no proposal is accepted as `expunged: true` (both lists may be empty by declare.ts PARSE.expungeWords). While a litigation hold stands or cannot be asked, keepHold also writes a row to the feed of expungings that went on under a hold, so the hold's placer and the administrators are told of a removal in which nothing was removed.",
+  "source": "contract `expungeWords` and `understandingExpungedUnderHold` ('the expungings here that went on while a litigation hold stood'); canon 5qbxm3"
+ },
+ {
+  "id": "H2-17",
+  "severity": "defect",
+  "where": "packages/slice/understanding/src/kept.ts:79-86, 97-104",
+  "what": "wordsKept says of the latest reason a project gave for holding a team's aspiration again, and of the latest reason for taking an objective off a goal, that it does not stand (`bit(row.departs) && last`, `bit(row.serves) && last`), though nothing has replaced or taken it back. Conversely the reason of an aspiration's or a goal's revision always reads as standing, however often revised since.",
+  "source": "contract `WordsKept.stands` ('whether it still stands, or was replaced or taken back since')"
+ }
+]
