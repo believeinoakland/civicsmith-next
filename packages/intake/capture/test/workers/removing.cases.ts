@@ -8,14 +8,19 @@ import { LOOKS_PACKAGE } from "@civicsmith/slice-looks";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import { actor, aiIn, bytesOf, DUES, HOUR, SCHEDULER, TIPS, value, type Who, type World } from "@civicsmith/world";
 import {
+  type ArrivalNamed,
   approveRedaction,
+  arrivalNamed,
+  arrivalsOf,
   beginUpload,
   CAPTURE_PACKAGE,
   cutPaidAddress,
   documentsGone,
   expungeDocument,
   expungedUnderHold,
+  type FileStated,
   filesArrived,
+  finishUpload,
   flagForRedaction,
   gradeOf,
   handOver,
@@ -147,7 +152,7 @@ export const Cases = casesObject({
     });
     assert.deepEqual(forgottenOf(w), [document]);
     const at = gone(w)[0]?.at;
-    assert.deepEqual(gone(w), [{ position: 1, document, ground: UNLAWFUL, by: bo, at, remains: null }]);
+    assert.deepEqual(gone(w), [{ position: 1, document, ground: UNLAWFUL, by: bo, at, remains: null, stillHeld: [] }]);
     assert.deepEqual(
       expungedUnderHold(capturingOf(w), null, 10).expunged.map(({ hold, document: which }) => [hold, which]),
       [["in_place", document]],
@@ -256,6 +261,85 @@ export const Cases = casesObject({
     );
     assert.deepEqual([heldIn(w, STILL_HELD), heldIn(w, STILL_HOLDER), heldIn(w, GONE_APART)], [0, 0, 0]);
     assert.deepEqual(w.keeps(CAPTURE_PACKAGE, digest), []);
+  },
+
+  "each sending of one file has a name that outlives the file, and a removal says what holds the bytes yet": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const capturing = capturingOf(w);
+    const bytes = bytesOf("sent by two people");
+    const send = async (who: Who, limitedTo: FileStated["limitedTo"] = null) => {
+      w.clock.advance(1);
+      const { upload } = await w.done(who, beginUpload, {
+        sha256: sha256(bytes),
+        bytes: bytes.length,
+        name: "sent.txt",
+        mediaType: null,
+        arrival: { came: "given", from: "a clerk", where: null },
+        evidence: "document",
+        letter: "B",
+        weighing: { classification: "fact", criticality: "supporting" },
+        purpose: { question: null, project: null },
+        limitedTo,
+      });
+      await w.done(who, putUploadPart, { upload, index: 0, bytes });
+      const { document, arrival } = await w.done(who, finishUpload, { upload });
+      return { document, arrival: arrival ?? assert.fail("a sending has no name") };
+    };
+    const shared = await send("ann", [TIPS]);
+    const closed = await send("cy", [DUES]);
+    const first = await send("ann");
+    const second = await send("bo");
+    const { document } = first;
+    assert.equal(second.document, document);
+    assert.equal(new Set([shared, closed, first, second].map((one) => one.arrival)).size, 4);
+
+    const named = ({ arrival }: { readonly arrival: string }): ArrivalNamed | null =>
+      arrivalNamed(capturing, arrival as never);
+    const arrivals = arrivalsOf(capturing, document);
+    assert.deepEqual(
+      arrivals.map(({ arrival, by }) => [arrival, by]),
+      [
+        [first.arrival, ann],
+        [second.arrival, bo],
+      ],
+    );
+    assert.deepEqual(
+      [named(first), named(second)],
+      [
+        { document, arrived: arrivals[0] },
+        { document, arrived: arrivals[1] },
+      ],
+    );
+    for (const never of [document, "ARRV-2026-aaaaaaaaaaaaaaaa", ""]) assert.equal(named({ arrival: never }), null);
+
+    // Of a confidence nothing is said, though the bytes are held by two more.
+    await expunge(w, "ann", shared.document, CONFIDENTIAL);
+    // Another ground names every holder, of whichever sight, and no longer once that one goes too.
+    await expunge(w, "bo", document);
+    assert.deepEqual(
+      [named(first), named(second)],
+      [
+        { document, arrived: null },
+        { document, arrived: null },
+      ],
+    );
+    const told = () => gone(w).map((one) => one.stillHeld);
+    assert.deepEqual(told(), [null, [closed.document]]);
+    // The same bytes sent again are another document, by another name, and no holder from before.
+    const anew = await send("ann");
+    assert.notEqual(anew.document, document);
+    assert.deepEqual(told(), [null, [closed.document]]);
+    await expunge(w, "cy", closed.document);
+    await w.settle();
+    assert.deepEqual(told(), [null, [], [anew.document]]);
+    assert.deepEqual(
+      [shared, first, second, closed].map((one) => named(one)),
+      [shared, first, second, closed].map((one) => ({ document: one.document, arrived: null })),
+    );
+    assert.equal(named(anew)?.arrived?.by, ann);
   },
 
   "places are flagged and passed over, and a copy that can't be made says why to who asked": async (storage, env) => {

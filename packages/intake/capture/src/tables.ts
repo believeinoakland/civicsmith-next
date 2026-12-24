@@ -96,8 +96,10 @@ export type DocRow = RowOf<typeof document>;
 
 const arrival = {
   n: numbered(),
+  /** Its name, given as it is filed and never again. */
+  arrival: unique(words<C.ArrivalId>()),
   document: documents(),
-  /** The receipt's own instant, by which every package names the arrival; unique within its document. */
+  /** The receipt's own instant, unique within its document. */
   at: instants(),
   receipt: flags(),
   first: flags(),
@@ -146,7 +148,8 @@ const arrival = {
 export const ARRIVAL = table("arrival", arrival, {
   ...exported,
   ...onDocument,
-  key: ["n"],
+  // A copy put back never gives an id again that stands in a table's key.
+  key: ["arrival"],
   also: "UNIQUE (document, at)",
   by: [["address_norm"], ["through_norm"], ["from_document"], ["by_actor", "document"]],
 });
@@ -766,6 +769,13 @@ const gone = {
 export const GONE = table("gone", gone, administrators);
 export type GoneRow = RowOf<typeof gone>;
 
+const arrival_gone = { arrival: primary(words<C.ArrivalId>()), document: documents() };
+/** The names of the arrivals of what was removed, which are kept by packages above and answer still. Only a purge of
+ *  everything takes them. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:dcw5xt — An id carries no count and is never issued again
+export const ARRIVAL_GONE = table("arrival_gone", arrival_gone, { ...administrators, key: ["arrival"] });
+
 const still_held = { gone: primary(whole<C.CaptureFeedPosition>()), numbers: json<readonly RemovalNumber[]>() };
 /** What still holds the bytes of one removed: provenance's numbers of the homes. A removal on the confidential ground
  *  is never here, since these travel; it stands in `GONE_APART` whole. */
@@ -862,6 +872,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   COPY_REFUSED,
   COPY_TOLD,
   GONE,
+  ARRIVAL_GONE,
   STILL_HELD,
   STILL_HOLDER,
   GONE_APART,

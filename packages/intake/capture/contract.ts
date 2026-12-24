@@ -204,6 +204,7 @@ import {
 import { filesArrived as filesArrivedImpl } from "./src/feed.ts";
 import { adjacentFrontier as adjacentFrontierImpl, linkFrontier as linkFrontierImpl } from "./src/frontier.ts";
 import {
+  arrivalNamed as arrivalNamedImpl,
   arrivalsOf as arrivalsOfImpl,
   broughtByMember as broughtByMemberImpl,
   documentFacts as documentFactsImpl,
@@ -214,6 +215,7 @@ import {
   transportOf as transportOfImpl,
 } from "./src/held.ts";
 import {
+  ARRIVAL_ID as ARRIVAL_IDImpl,
   CAPTURE_REQUEST_ID as CAPTURE_REQUEST_IDImpl,
   INFORMATION_ID as INFORMATION_IDImpl,
   INFORMATION as INFORMATIONImpl,
@@ -261,9 +263,9 @@ import { CAPTURE_PAGE_MAX as CAPTURE_PAGE_MAXImpl, WORDS_MAX as WORDS_MAXImpl } 
 /** What capture declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its tables,
  *  its id kinds and its dependencies. The rows that say what a capture was made for (`Purpose`), the suggestions
  *  made of held captures and the requests are never exported; nor is what this copy alone needs to know of its files.
- *  What was removed, that other documents still hold the bytes of one removed on any ground but the confidential, and the
- *  last number given to the rows of each table that numbers them are exported for administrators only. Every other table
- *  is exported, or is stated as derived (`captureRebuild`). */
+ *  What was removed, with the names of its arrivals (`arrivalNamed`), that other documents still hold the bytes of one
+ *  removed on any ground but the confidential, and the last number given to the rows of each table that numbers them are
+ *  exported for administrators only. Every other table is exported, or is stated as derived (`captureRebuild`). */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:fycvfs — A project's interest in material is a property of the project
 export const CAPTURE_PACKAGE: PackageDeclaration<CorpusScope> = CAPTURE_PACKAGEImpl;
@@ -579,10 +581,29 @@ export type Completeness = {
   readonly shell: boolean;
 };
 
-/** New bytes were captured, as a new document: the document; its capture; its grade note, whole; for a page, how whole
- *  it is; and the newest document of the same address held before it that the call may see, one whose address was cut
- *  back (`cutPaidAddress`) left out, `null` for none. It is held out of use until its files are judged, and nobody has
- *  vouched for it. */
+/** An arrival's id kind: prefix `ARRV`, opaque and with no slug. An arrival is one coming of a document's bytes, or of
+ *  a source with none: the first, which brought the document in, and each second sighting of it alike, one that has no
+ *  receipt of its own too. Each is given its name as it is filed, in the same commit; the name never changes and is
+ *  never given again, whatever is purged. By it a package above speaks of one sending of one file, where the document's
+ *  id and its digest are the same for everybody who sent it. What came of another document, as a file cut from an
+ *  archive did, was sent by nobody by itself: its arrival names the cutting, and the sendings are the arrivals of the
+ *  document that `Arrived.from` names. The year it was filed in can be read in it, as in every id, and nothing else:
+ *  not which document, how many came before, how it came or by whom. */
+// canon:y3v11t — A canonical id is assigned at creation and never changes
+// canon:dcw5xt — An id carries no count and is never issued again
+// canon:d5fzkw — Source and disclosure
+export const ARRIVAL_ID: IdKind<"ARRV"> = ARRIVAL_IDImpl;
+/** An arrival's id. A member is told only that of an arrival their own act filed, in what that act answers: neither a
+ *  request (`CaptureRequest`) nor the feed of those that ended (`requestsEnded`) gives it, and that others brought the
+ *  same is told without it (`ObservationNoted`). */
+// canon:dcw5xt — An id carries no count and is never issued again
+// canon:m3nb22 — A count is a disclosure
+export type ArrivalId = Id<"ARRV">;
+
+/** New bytes were captured, as a new document: the document; the arrival that brought it in; its capture; its
+ *  grade note, whole; for a page, how whole it is; and the newest document of the same address held before it that the
+ *  call may see, one whose address was cut back (`cutPaidAddress`) left out, `null` for none. It is held out of use until
+ *  its files are judged, and nobody has vouched for it. */
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 // canon:j59hcx — A capture's grade note is shown whole, once, when the capture completes
 // canon:3ztv17 — The system creates a capture record only from named standing intent, and only as held
@@ -590,6 +611,7 @@ export type Completeness = {
 export type Captured = {
   readonly outcome: "captured";
   readonly document: InformationId;
+  readonly arrival: ArrivalId;
   readonly capture: Sha256Hex;
   readonly grade: GradeNote;
   readonly page: Completeness | null;
@@ -603,7 +625,12 @@ export type Captured = {
  *  An arrival is a second sighting only where it and the document are both open to the team, or are limited to the same
  *  projects and were brought in by the same member. Otherwise an observation would tell some of the document's readers
  *  who gave the material, or keep it from those it was brought in for: it is filed as a document of its own, as though
- *  the bytes were new. */
+ *  the bytes were new.
+ *
+ *  `arrival` names this sighting, and never an earlier one: `null` where the act filed none, having only found the
+ *  document that was there already: a page's part that is a document of its own (`fileOnItsOwn`), or a part of a
+ *  limited register's file whose bytes the team holds openly (`admitRegisterPart`). What a member brings or pulls
+ *  always has one. */
 // canon:047g5p — Re-capturing a held document creates an observation, not a new document
 // canon:xpn043 — A member is told in one sentence that the document is already held, and never asked to adjudicate it
 // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
@@ -613,6 +640,7 @@ export type Captured = {
 export type AlreadyHeld = {
   readonly outcome: "already_held";
   readonly document: InformationId;
+  readonly arrival: ArrivalId | null;
   readonly capture: Sha256Hex;
   readonly confirmed: "same_bytes" | "said_unchanged";
   readonly grade: GradeNote;
@@ -1872,7 +1900,8 @@ export const newerDocuments: (capturing: Capturing) => (document: Id<string>) =>
  *  member's own browser, an archive they were cut from, a page they were served with, a redaction that gave the same
  *  copy, a member's own hand or an imported case; and whether the bytes came or the source said
  *  they were unchanged; and the note a stranger sent with them, shown as their words, `null` for none. It names no
- *  member, no act and no archive. */
+ *  member, no act and no archive, and doesn't give the arrival's id: whoever met that id elsewhere could tell by it
+ *  which sending this was. */
 // canon:wb1a0r — Observation
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 // canon:2x4bv8 — Why the evidence is shared and the thinking is not
@@ -2962,8 +2991,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  waits outside the record: the caller is told of the documents they may see, and `CAPTURE_ITEMS` and `intake/sources`
  *  tell whoever may act on the rest, as far as the ground allows. Where it came signed in, what the member's browser
  *  remembers of each place that it or its parts were asked for through is forgotten, and the member signs in there
- *  again. The reason is kept for good, so it never holds what was removed. The ids, its looks in the log and past
- *  published editions stay.
+ *  again. The reason is kept for good, so it never holds what was removed. The document's id and those of its arrivals
+ *  (`arrivalNamed`), its looks in the log and past published editions stay.
  *
  *  The litigation hold is asked of the document through `kernel/store`'s `askHold`. Under one the confidential ground
  *  is refused, and so it is while the hold cannot be asked. The other three proceed, recording the hold, or that it
@@ -3015,17 +3044,27 @@ export const expungedUnderHold: (
 } = expungedUnderHoldImpl;
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns every document expunged,
- *  in order: on what ground, by whom and
- *  when; and what is kept of it while its bytes are still held elsewhere, `null` once they are not: the projects it was
- *  limited to then, `null` where it was open, by which it is judged who could see it; and its digest where a file of
- *  the same bytes waits outside the record (`waitingFiles`), `null` where only documents hold them. In a team's copy put
- *  back it is `null` for each document removed before: no copy carries which removed document's bytes another holds,
- *  and no file that waited; whoever holds bytes removed on any ground but the confidential is told all the same
- *  (`CAPTURE_ITEMS`). Whether a
- *  document is a home of the bytes still is `kernel/provenance`'s to say, by the numbers its `expungeDocument` answered
- *  at the removal (`DocumentExpunged.removals`, read by `removalHolders`). It is for `intake/sources`, whose item that
- *  brought the document in gives up what its sender sent, and which tells whoever may act on an item that still holds
- *  the bytes. Internal: it applies no sight. */
+ *  in order: on what ground, by whom and when; and what is kept of it while its bytes are still held elsewhere, `null`
+ *  once they are not: the projects it was limited to then, `null` where it was open, by which it is judged who could
+ *  see it; and its digest where a file of the same bytes waits outside the record (`waitingFiles`), `null` where only
+ *  documents hold them. In a team's copy put back it is `null` for each document removed before: no copy carries whom a
+ *  removed document was limited to, that bytes removed as confidential are held elsewhere, or a file that waited;
+ *  whoever holds bytes removed on any ground but the confidential is told all the same (`CAPTURE_ITEMS`).
+ *
+ *  `stillHeld` is the documents that held its bytes too as it was removed and hold them yet, counted as `holdersOf`
+ *  counts them: one of the same bytes, an archive it was cut from, or a page it is a part of. It is judged as the feed
+ *  is read, and nothing is told again when one of them goes, but that one's own removal. One that brought the bytes in
+ *  later is not among them. It is empty where none does. Of a removal on the confidential ground it is always `null`,
+ *  here as in a team's copy put back, whether anything holds the bytes or not: of `null` nobody is told anything, and
+ *  whoever could see the removed document hears of one that holds its bytes yet by `CAPTURE_ITEMS` alone. Of a removal
+ *  on another ground a copy put back answers it as before. Whoever reads it tells of such a document only to those who
+ *  may see that document, and of the other nothing but the ground and when.
+ *
+ *  Whether a document is a home of the bytes still is `kernel/provenance`'s to say, by the numbers its
+ *  `expungeDocument` answered at the removal (`DocumentExpunged.removals`, read by `removalHolders`). It is for
+ *  `intake/sources`, whose item that brought the document in gives up what its sender sent, and which tells whoever may
+ *  act on an item that still holds the bytes; and for the packages that must tell where else what was removed still
+ *  stands, as in a published case. Internal: it applies no sight. */
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
@@ -3046,6 +3085,7 @@ export const documentsGone: (
       readonly limitedTo: readonly Id<string>[] | null;
       readonly waits: Sha256Hex | null;
     } | null;
+    readonly stillHeld: readonly InformationId[] | null;
   }[];
   readonly next: CaptureFeedPosition | null;
 } = documentsGoneImpl;
@@ -3064,7 +3104,7 @@ export const holdersOf: (
 /** Removes what one package holds of a document, given the open transaction, which it joins, the document, the ground
  *  of the removal, the member whose act it is, and what the litigation hold's check answered of the document, by which
  *  the package leaves its own tombstones (`kernel/store`'s `expunge`). It awaits nothing; a throw undoes the whole removal. What the
- *  document was is still answered here while it is called (`documentFacts`). */
+ *  document was is still answered here while it is called (`documentFacts`, `arrivalNamed`). */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export type DocumentForgetter = (
@@ -3102,7 +3142,8 @@ export const registerDocumentForgetter: (
 export const registerFileUse: (capturing: Capturing, reader: UseReader) => Outcome<true, UseReaderRegistered> =
   registerFileUseImpl;
 
-/** One arrival of a document, whether it brought the document in or was a second sighting of it: when; the member who
+/** One arrival of a document, whether it brought the document in or was a second sighting of it: its id, the same in a
+ *  team's copy put back; when, no two arrivals of one document having the same instant; the member who
  *  brought it or whom the fetch presented as, `null` where no member stood behind it; how it came, `cited` being a
  *  source with no bytes, and `with_page`, `unpacked` and `redacted` one made from the document that `from` names, the
  *  page, the archive or the original, as is a `register_part` where the record holds the register's file it was kept
@@ -3112,6 +3153,7 @@ export const registerFileUse: (capturing: Capturing, reader: UseReader) => Outco
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type Arrived = {
+  readonly arrival: ArrivalId;
   readonly at: Instant;
   readonly by: Actor | null;
   readonly came:
@@ -3137,6 +3179,26 @@ export type Arrived = {
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[] = arrivalsOfImpl;
+
+/** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it, or
+ *  `null` once that document was expunged. When it came, how, by whom, its note and its address went with the document,
+ *  and only that it was an arrival of that document is left, with the year that its id shows. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export type ArrivalNamed = { readonly document: InformationId; readonly arrived: Arrived | null };
+
+/** Takes the handle and an arrival's id, and returns what it names, or `null` for one that names no arrival here. A
+ *  name whose document is expunged stays gone: the same bytes brought in again are a new arrival of a new document. A
+ *  purge, which leaves nothing, takes the names of what it clears too, and they then name nothing. In a team's copy put
+ *  back each name answers as it did. It answers from the moment the arrival is filed, in that same transaction too, and
+ *  still answers the arrival whole while its document is being removed, when a `DocumentForgetter` asks. Internal: it
+ *  applies no sight, and what it tells is shown to nobody by itself. For the packages that keep something of one
+ *  sending: `intake/sources`, who gave it and whether they withdrew it, and those above that keep which arrival they
+ *  took. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:dcw5xt — An id carries no count and is never issued again
+// canon:d5fzkw — Source and disclosure
+export const arrivalNamed: (capturing: Capturing, arrival: Id<string>) => ArrivalNamed | null = arrivalNamedImpl;
 
 /** One file the record took in: the position; when, from which it is said to be waiting; its digest and size; what it
  *  is: a document's capture, a part of a page, or a redacted copy that waits; the document it belongs to; the name and

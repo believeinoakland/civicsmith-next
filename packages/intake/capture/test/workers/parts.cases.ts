@@ -390,7 +390,7 @@ export const Cases = casesObject({
     const [receipt] = receiptsOf(stateOf(w).given.provenance, await w.as("cy"), first.capture);
     assert.equal(receipt?.route, "with_page");
     const again = await own(first.capture, "dee");
-    assert.partialDeepStrictEqual(again, { outcome: "already_held", document: first.document });
+    assert.partialDeepStrictEqual(again, { outcome: "already_held", document: first.document, arrival: null });
     assert.equal((await parts(w, document))[0]?.document, first.document);
 
     // One that is a page says what of it is not held, which nobody asked for.

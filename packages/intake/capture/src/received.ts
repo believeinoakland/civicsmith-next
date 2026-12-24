@@ -318,7 +318,7 @@ export const admitRegisterPart: typeof C.admitRegisterPart = async (capturing, c
       if (row === null || row.capture === null) return must<never>(answer, "a register's part");
       const { document, capture } = row;
       const grade = gradeNote(state, ctx, document);
-      return accept({ outcome: "already_held", document, capture, confirmed: "same_bytes", grade });
+      return accept({ outcome: "already_held", document, arrival: null, capture, confirmed: "same_bytes", grade });
     }
     case "public_not_limited":
     case "restriction_malformed":

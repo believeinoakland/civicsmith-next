@@ -738,11 +738,15 @@ export const Cases = casesObject({
           signIn: null,
           until: w.clock.now() + HOUR,
         });
+        // Another's comes before the call answers, which still names the arrival its own request made.
+        came(await capture(w, FILE, {}, "bo"), "already_held");
       }
       return (await answers?.(request)) ?? assert.fail("no answer");
     });
     const told = came(await capture(w, FILE), "already_held");
-    assert.partialDeepStrictEqual(told, { document, confirmed: "same_bytes" });
+    const [, own, last, ...more] = arrivalsOf(capturingOf(w), document);
+    assert.deepEqual([own?.by, last?.by, more], [ann, actor("bo"), []]);
+    assert.partialDeepStrictEqual(told, { document, arrival: own?.arrival, confirmed: "same_bytes" });
   },
 
   "what a run fetched for a member is among that member's captures, and its files cut out are theirs too": async (

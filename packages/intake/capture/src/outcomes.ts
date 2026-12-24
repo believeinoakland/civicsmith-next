@@ -69,11 +69,12 @@ export function outcomeOf(state: State, ctx: CallContext, row: RequestRow): C.Ca
   if (row.document !== null) {
     const held = docRow(state, row.document);
     if (held !== null && held.capture !== null) {
-      const { document, capture, entered } = held;
-      // Another call may have landed it, as the alarm does.
-      const arrival = cameBy(state, document, row.request);
-      const { at = entered, receipt = true, confirmed = null } = arrival ?? {};
-      return told(state, ctx, { document, capture, at, receipt, confirmed });
+      const { document, capture } = held;
+      // Another call may have landed it, as the alarm does: the arrival is still the one this request made.
+      const came = cameBy(state, document, row.request);
+      if (came === null) throw new TypeError("capture: a request that brought a document has no arrival");
+      const { arrival, at, receipt, confirmed } = came;
+      return told(state, ctx, { document, arrival, capture, at, receipt, confirmed });
     }
   }
   if (row.state === "refused" && row.refusal !== null && typeof row.refusal !== "string") return row.refusal;

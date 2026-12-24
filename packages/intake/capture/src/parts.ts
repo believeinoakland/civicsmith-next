@@ -82,7 +82,14 @@ function filedAs(state: State, ctx: CallContext, { part }: Asked): C.AlreadyHeld
   if (row === null) return null;
   const { capture } = part;
   const grade = gradeNote(state, ctx, row.document);
-  return { outcome: "already_held", document: row.document, capture, confirmed: "same_bytes", grade };
+  return {
+    outcome: "already_held",
+    document: row.document,
+    arrival: null,
+    capture,
+    confirmed: "same_bytes",
+    grade,
+  };
 }
 /** What provenance records of it: that it was served with the page, by that arrival, whose letter it has. */
 function servedWith({ page, part }: Asked, arrival: NonNullable<ReturnType<typeof pageArrival>>): Observation {

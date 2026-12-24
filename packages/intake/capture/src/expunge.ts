@@ -23,10 +23,11 @@ import { holdersOfBytes } from "./held.ts";
 import { letGo } from "./keep.ts";
 import { holderTold } from "./limited.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
-import { docRow, documentStanding, limitsOf, seenDoc } from "./sight.ts";
+import { arrivalRows, docRow, documentStanding, limitsOf, seenDoc } from "./sight.ts";
 import { armAll, nextNumber, type Run, type Standing, State } from "./state.ts";
 import {
   ARCHIVE,
+  ARRIVAL_GONE,
   BESIDE,
   FOLDER,
   GONE,
@@ -144,6 +145,8 @@ export function expungeIn(
     throw new TypeError(`capture: a document's provenance was not expunged (${from.code})`);
   const { bytes, cutFrom, removals } = from.ok ? from.value : { bytes: [], cutFrom: [], removals: [] };
 
+  // Those that kept something of one sending can ask by its name what became of it.
+  for (const { arrival } of arrivalRows(state, document)) insert(tx, ARRIVAL_GONE, { arrival, document });
   dropRequestsOf(tx, state, document);
   clearDerived(tx, state, document);
   for (const table of TABLES) {
@@ -316,7 +319,10 @@ export const documentsGone: typeof C.documentsGone = (capturing, after, limit) =
   const gone = goneAfter(state, after, limit, 0).map(({ position, document, ground, by_actor: by, at }) => {
     const { apart, holders, waits } = remainsOf(state, position);
     const stands = apart !== null && (holders.length > 0 || waits !== null);
-    return { position, document, ground, by, at, remains: stands ? { limitedTo: apart.limited_to, waits } : null };
+    const remains = stands ? { limitedTo: apart.limited_to, waits } : null;
+    // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+    const stillHeld = ground.ground === "confidential" ? null : [...new Set(holders.map((one) => one.document))];
+    return { position, document, ground, by, at, remains, stillHeld };
   });
   return { gone, next: gone.at(-1)?.position ?? after };
 };

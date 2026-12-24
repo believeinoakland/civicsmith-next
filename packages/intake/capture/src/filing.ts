@@ -28,7 +28,7 @@ import {
   registeredHomes,
 } from "@civicsmith/kernel-provenance";
 import { judge, promote } from "@civicsmith/kernel-record";
-import { type Actor, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, allocateId, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
 import { archiveFiled } from "./archives.ts";
@@ -36,7 +36,7 @@ import { markDue } from "./derive.ts";
 import { giveFile } from "./feed.ts";
 import { gradeNote, keepGradesFrom, keptGrade, keptGradeOfArrival } from "./grade.ts";
 import { capturedAt, holdersOfBytes } from "./held.ts";
-import { INFORMATION } from "./ids.ts";
+import { ARRIVAL_ID, INFORMATION } from "./ids.ts";
 import { intended, isHeld, type Kept } from "./keep.ts";
 import type { FileKind } from "./kinds.ts";
 import { completeness } from "./parts.ts";
@@ -109,10 +109,11 @@ export type Filing = Arriving & {
   /** The archive it was cut from: what it opens under, and how deep that one lies. */
   readonly archive?: { readonly opening: string; readonly depth: number } | null;
 };
-/** What was filed: the document; the instant its arrival is named by, the receipt's own where one was written; and,
- *  for a second sighting, how it was confirmed. */
+/** What was filed: the document; its arrival's name and instant, the receipt's own where one was written; and, for a
+ *  second sighting, how it was confirmed. */
 export type Filed = {
   readonly document: C.InformationId;
+  readonly arrival: C.ArrivalId;
   readonly capture: Sha256Hex;
   readonly at: Instant;
   readonly receipt: boolean;
@@ -522,7 +523,7 @@ export function file(
       was_shut: limits !== null,
     });
   const transport = given.fetched !== null && "transport" in given.fetched ? given.fetched : null;
-  arrived(state, tx, document, at, given, {
+  const arrival = arrived(state, tx, document, at, given, {
     ...said,
     receipt: receipted,
     first: home.value === null,
@@ -560,7 +561,7 @@ export function file(
   }
   intended(tx, [capture]);
   const confirmed = home.value === null ? null : "same_bytes";
-  return accept({ document, capture, at, receipt: receipted, confirmed });
+  return accept({ document, arrival, capture, at, receipt: receipted, confirmed });
 }
 
 const normed = (address: string | null | undefined): string | null => (address == null ? null : normOf(address));
@@ -590,7 +591,9 @@ const PUBLISHED: ReadonlySet<C.Arrived["came"]> = new Set([
   "register_part",
   "with_page",
 ]);
-/** Writes an arrival's row, and what it was captured for. */
+/** Writes an arrival's row, and what it was captured for. Answers the name it gives the arrival: every arrival is
+ *  written here. */
+// canon:y3v11t — A canonical id is assigned at creation and never changes
 // canon:fycvfs — A project's interest in material is a property of the project
 function arrived(
   state: State,
@@ -600,17 +603,19 @@ function arrived(
   { by, asked, ownAct, askedFor }: Arriving,
   row: Omit<
     NewArrival,
-    "n" | "document" | "at" | "by_actor" | "asked" | "own_act" | "cut" | "address_norm" | "published"
+    "n" | "arrival" | "document" | "at" | "by_actor" | "asked" | "own_act" | "cut" | "address_norm" | "published"
   >,
-): void {
+): C.ArrivalId {
   const from = row.from_document ?? null;
   const published =
     PUBLISHED.has(row.came) ||
     (row.address ?? null) !== null ||
     (from !== null && arrivalRows(state, from).some((one) => one.published));
+  const arrival = must(allocateId(tx, ARRIVAL_ID, state.year(), null), "an arrival's id");
   insert(tx, ARRIVAL, {
     ...row,
     n: nextNumber(tx, "arrival"),
+    arrival,
     document,
     at,
     by_actor: by,
@@ -631,6 +636,7 @@ function arrived(
     if (known) continue;
     insert(tx, PURPOSE, { document, question: one.question, project: one.project, asker: one.asker, at: one.at });
   }
+  return arrival;
 }
 
 /** Records that the source said that what is held is unchanged, having served no bytes: an observation and no receipt.
@@ -653,7 +659,7 @@ export function secondSighting(
   const row = seenDoc(state, ctx, document);
   if (row === null || row.capture === null) return refuse("document_unknown");
   const at = instantAfter(state, arrivalRows(state, document));
-  arrived(state, tx, document, at, given, {
+  const arrival = arrived(state, tx, document, at, given, {
     receipt: false,
     first: false,
     came: "fetched",
@@ -671,7 +677,7 @@ export function secondSighting(
   });
   keepPlace(state, tx, document, given);
   changed(tx, state, document);
-  return accept({ document, capture: row.capture, at, receipt: false, confirmed: "said_unchanged" });
+  return accept({ document, arrival, capture: row.capture, at, receipt: false, confirmed: "said_unchanged" });
 }
 
 /** Files a source that can't be captured, as a document that holds no bytes: provenance has nothing of it, so what is
@@ -725,11 +731,11 @@ export function fileCitation(
  *  newest earlier document of the address that the call may see. */
 // canon:j59hcx — A capture's grade note is shown whole, once, when the capture completes
 export function told(state: State, ctx: CallContext, filed: Filed): C.Captured | C.AlreadyHeld {
-  const { document, capture, confirmed } = filed;
+  const { document, arrival, capture, confirmed } = filed;
   const grade = gradeNote(state, ctx, document);
-  if (confirmed !== null) return { outcome: "already_held", document, capture, confirmed, grade };
+  if (confirmed !== null) return { outcome: "already_held", document, arrival, capture, confirmed, grade };
   const page = completeness(state, document);
-  return { outcome: "captured", document, capture, grade, page, earlier: earlierOf(state, ctx, document) };
+  return { outcome: "captured", document, arrival, capture, grade, page, earlier: earlierOf(state, ctx, document) };
 }
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 function earlierOf(state: State, ctx: CallContext, document: C.InformationId): C.InformationId | null {

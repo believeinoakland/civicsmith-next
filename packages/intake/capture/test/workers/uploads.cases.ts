@@ -618,7 +618,7 @@ export const Cases = casesObject({
     assert.partialDeepStrictEqual(gradeOf(capturingOf(w), await w.as("cy"), limited.document), unknown);
     // The same part that the team holds openly is that document, which is told nothing of the limited one.
     const same = value((await admit(SCHEDULER, "name\nA. Lobbyist\n", taken)).answer);
-    assert.partialDeepStrictEqual(same, { outcome: "already_held", document: open.document });
+    assert.partialDeepStrictEqual(same, { outcome: "already_held", document: open.document, arrival: null });
     assert.equal(arrivalRows(state, open.document).length, 1);
 
     const unseen = await admit("cy", "name\nB. Person\n", taken, "cy");

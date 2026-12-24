@@ -14,7 +14,7 @@ import {
 } from "@civicsmith/kernel-ops";
 import type { CorpusScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { CAPTURE_REQUEST_ID, INFORMATION_ID } from "./ids.ts";
+import { ARRIVAL_ID, CAPTURE_REQUEST_ID, INFORMATION_ID } from "./ids.ts";
 import { ON_DOCUMENT, ON_QUESTION, ON_REDACTION, ON_REQUEST, PACKAGE_NAME, packageNamed } from "./names.ts";
 import type { AnswerOf, ArgsOf, CodesOf } from "./state.ts";
 import { TABLES } from "./tables.ts";
@@ -47,7 +47,7 @@ export const CAPTURE_PACKAGE: PackageDeclaration<CorpusScope> = Object.freeze({
   name: PACKAGE_NAME,
   scope: "corpus",
   tables: TABLES,
-  idKinds: Object.freeze([INFORMATION_ID, CAPTURE_REQUEST_ID]),
+  idKinds: Object.freeze([INFORMATION_ID, CAPTURE_REQUEST_ID, ARRIVAL_ID]),
   // Every package whose ops, tables or rows it reaches; a call to any other's op is refused.
   dependsOn: Object.freeze(
     [

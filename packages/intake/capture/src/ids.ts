@@ -16,6 +16,13 @@ export const CAPTURE_REQUEST_ID: IdKind<"CREQ"> = must(
   "the id kind of a capture request",
 );
 
+// canon:y3v11t — A canonical id is assigned at creation and never changes
+// canon:dcw5xt — An id carries no count and is never issued again
+export const ARRIVAL_ID: IdKind<"ARRV"> = must(
+  declareIdKind("ARRV", "opaque", null, false),
+  "the id kind of an arrival",
+);
+
 const states = ["collected", "verified", "retired"] as const satisfies readonly C.InformationState[];
 const type = must(
   declareBundleType(must(parseObjectTypeName("information"), "the type's name"), INFORMATION_ID, [
@@ -45,6 +52,11 @@ export const INFORMATION = type as typeof type & { readonly kind: IdKind<"INFO">
 /** A value from outside as a document's id, or `null`. It says nothing of whether the document is held. */
 export function documentId(value: unknown): C.InformationId | null {
   const id = parseId(INFORMATION_ID, value);
+  return id.ok ? id.value : null;
+}
+/** A value from outside as an arrival's id, or `null`. */
+export function arrivalId(value: unknown): C.ArrivalId | null {
+  const id = parseId(ARRIVAL_ID, value);
   return id.ok ? id.value : null;
 }
 /** A value from outside as a capture request's id, or `null`. */

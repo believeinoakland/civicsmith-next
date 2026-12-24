@@ -10,6 +10,7 @@ import { normOf } from "./address.ts";
 import { entriesHolding, filesCut, filesLeft } from "./archives.ts";
 import { repeatedOf, repeatedWhole, repeating } from "./derive.ts";
 import { gradeNote } from "./grade.ts";
+import { arrivalId } from "./ids.ts";
 import { ITSELF } from "./names.ts";
 import { completeness, isLack, outstanding } from "./parts.ts";
 import { rowOf, sqlOf } from "./rows.ts";
@@ -32,6 +33,7 @@ import { inBatches, latestAct, page, type Run, type Standing, State } from "./st
 import {
   ACT,
   ARRIVAL,
+  ARRIVAL_GONE,
   type ArrivalRow,
   CHANGED,
   COPY_TOLD,
@@ -164,13 +166,30 @@ export const transportOf: typeof C.transportOf = (capturing, ctx, document) => {
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) =>
-  arrivalRows(State.of(capturing), document).map((one) => ({
-    at: one.at,
-    by: one.by_actor,
-    came: one.came,
-    from: one.from_document,
-    signedIn: one.signed_in,
-  }));
+  arrivalRows(State.of(capturing), document).map(arrivedAs);
+const arrivedAs = (one: ArrivalRow): C.Arrived => ({
+  arrival: one.arrival,
+  at: one.at,
+  by: one.by_actor,
+  came: one.came,
+  from: one.from_document,
+  signedIn: one.signed_in,
+});
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+// canon:dcw5xt — An id carries no count and is never issued again
+// canon:d5fzkw — Source and disclosure
+export const arrivalNamed: typeof C.arrivalNamed = (capturing, asked) => {
+  const state = State.of(capturing);
+  const id = arrivalId(asked);
+  if (id === null) return null;
+  const [row] = state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE arrival = ${id}`);
+  if (row !== undefined) {
+    const held = rowOf(ARRIVAL, row);
+    return { document: held.document, arrived: arrivedAs(held) };
+  }
+  const [gone] = state.rows(sql`SELECT * FROM ${ARRIVAL_GONE} WHERE arrival = ${id}`);
+  return gone === undefined ? null : { document: rowOf(ARRIVAL_GONE, gone).document, arrived: null };
+};
 
 // ---- what is told with no sight ----
 

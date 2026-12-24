@@ -114,6 +114,8 @@ For the coordinator to bring to Bob. Those marked * are the likeliest to surpris
 
 25. **A cut is refused under any litigation hold,** as an expunging on the confidential ground is, and is made through the store's own `expunge`, the one way a row that is only added to can go. *Against:* a team under a hold for years marks no paid result meanwhile.
 26. **What is kept to tell who could see a removed document goes once nothing holds its bytes.** *Against:* a second thing to clear.
+27. **An arrival has an id of its own, which outlives an expunging** (`ARRIVAL_ID`, `arrivalNamed`), so that `intake/sources` can speak of one sending of one file. The document and the instant name it too, but go with an expunging, and would keep when it came. *Against:* the names of a removed document's arrivals stay, for administrators, and show how many there were and in which years.
+28. **`documentsGone` says which documents still hold the bytes, and `null` for a removal on the confidential ground,** in a copy put back alike, so that no reader of the feed must apply `3d7khy` itself. *Against:* the owner of a published case is told of such bytes only by capture's own item.
 
 ## What other packages must offer or change
 
