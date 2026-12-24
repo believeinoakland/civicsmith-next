@@ -7422,9 +7422,70 @@ importers:
       '@civicsmith/ui-intake':
         specifier: workspace:*
         version: link:../intake
+      '@civicsmith/ui-published':
+        specifier: workspace:*
+        version: link:../published
       '@civicsmith/ui-settings':
         specifier: workspace:*
         version: link:../settings
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/ui/published:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
+      '@civicsmith/found-signatures':
+        specifier: workspace:*
+        version: link:../../found/signatures
+      '@civicsmith/intake-inbox':
+        specifier: workspace:*
+        version: link:../../intake/inbox
+      '@civicsmith/kernel-grammar':
+        specifier: workspace:*
+        version: link:../../kernel/grammar
+      '@civicsmith/kernel-ops':
+        specifier: workspace:*
+        version: link:../../kernel/ops
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../../slice/basis
+      '@civicsmith/slice-case-document':
+        specifier: workspace:*
+        version: link:../../slice/case-document
+      '@civicsmith/slice-case-facts':
+        specifier: workspace:*
+        version: link:../../slice/case-facts
+      '@civicsmith/slice-docket':
+        specifier: workspace:*
+        version: link:../../slice/docket
+      '@civicsmith/slice-public-docket':
+        specifier: workspace:*
+        version: link:../../slice/public-docket
+      '@civicsmith/slice-public-read':
+        specifier: workspace:*
+        version: link:../../slice/public-read
+      '@civicsmith/slice-publication':
+        specifier: workspace:*
+        version: link:../../slice/publication
+      '@civicsmith/slice-review-copies':
+        specifier: workspace:*
+        version: link:../../slice/review-copies
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

@@ -1,0 +1,337 @@
+// The documents and accounts a case rests on: what each is, how faithfully it was obtained, who vouches for it, where it
+// came from, and how it travels with the case.
+
+import { codeWord } from "@civicsmith/edge-words";
+import type { Material } from "@civicsmith/slice-case-facts";
+import type { Withholding } from "@civicsmith/slice-public-docket";
+import {
+  called,
+  empty,
+  grade,
+  layout,
+  link,
+  list,
+  type Phrase,
+  paragraph,
+  said,
+  strong,
+  tag,
+  together,
+  toKeep,
+  undetermined,
+  type View,
+  type ViewPart,
+  withIcon,
+  written,
+} from "@civicsmith/ui-shell";
+import { fileAt } from "./addresses.ts";
+import { any, each, isWithheld, type Partly, seen, told } from "./facts.ts";
+import type { Held } from "./findings.ts";
+import { coded, credited, joined, layer, line, named, plain, quoted, sentences, when } from "./parts.ts";
+
+/** A draft's evidence may lack how an unnamed source knows, which no owner has said yet. */
+type Shown = Exclude<Partly<Material>, Withholding>;
+type Documented = Exclude<Shown, { readonly is: "observation" }>;
+const isDocument = (held: Shown): held is Documented => held.is !== "observation";
+
+const vouchers = (held: Shown): readonly string[] =>
+  (told(held.attestations as readonly { by: string }[] | Withholding) ?? []).map((one) =>
+    isWithheld(one) ? "" : one.by,
+  );
+
+/** What is asked to vouch for a copy and is lacking: a timestamp of every document, and a public archive's copy of one
+ *  that came from an address. */
+// canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
+function lacking(held: Documented): readonly Phrase[] {
+  const by = vouchers(held);
+  return [
+    ...(by.includes("timestamp") ? [] : (["screen.published.lacks-timestamp"] as const)),
+    ...(held.origin === null || by.includes("archive") ? [] : (["screen.published.lacks-archive"] as const)),
+  ];
+}
+
+/** A document's capture grade, and whether anybody but the team vouches for its copy. */
+// canon:jnt858 — A co-attested Grade B is sufficient to publish
+export const gradeOfCopy = (held: Documented): View =>
+  line(
+    seen(held.captureGrade, (letter) =>
+      letter === null
+        ? undetermined(said("screen.published.grade-untold"))
+        : grade({ scale: "capture", letter: letter as "A" }),
+    ),
+    isWithheld(held.attestations)
+      ? null
+      : lacking(held).length === 0
+        ? tag("screen.published.co-attested", { as: "good" })
+        : tag("screen.published.self-attested", { as: "attention" }),
+  );
+
+/** Who relies on a document though its copy is self-attested only, and why. */
+const reliedOnAnyway = (held: Documented): ViewPart => {
+  const lacks = isWithheld(held.attestations) ? [] : lacking(held);
+  if (lacks.length === 0) return null;
+  return together(
+    paragraph(joined(lacks.map(said), " ")),
+    seen(held.selfAttested as Partly<{ by: never; reason: string; at?: string; day?: string }> | null, (owner) =>
+      owner === null
+        ? null
+        : together(
+            layout("small", said("screen.published.self-attested-by"), called(" "), credited(owner.by)),
+            paragraph(quoted(owner.reason)),
+            layout("small", when((owner.at ?? owner.day ?? "") as Partly<never>)),
+          ),
+    ),
+  );
+};
+
+/** Whether anything that doesn't come from the source supports a finding that rests on their material. */
+// canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+function supportedApart({ chain }: Held, sha256: string | null): boolean {
+  return (told(chain ?? []) ?? []).some((finding) => {
+    const legs = told((told(finding) as { legs?: unknown } | null)?.legs ?? []) as readonly unknown[] | null;
+    return (legs ?? []).some((one) => {
+      const leg = one as { version?: { capture?: unknown }; facts?: { independentOf?: unknown } };
+      return (
+        leg.version?.capture === sha256 && Array.isArray(leg.facts?.independentOf) && leg.facts.independentOf.length > 0
+      );
+    });
+  });
+}
+
+/** Where material came from: from whom, as far as they may be named, and why. */
+// canon:yt47r5 — A detail about a source is shown only by consent or if already public
+function sourceOf(facts: Held, held: Shown): ViewPart {
+  return seen(held.source as Partly<NonNullable<Shown["source"]>> | null, (source) => {
+    if (source === null) return null;
+    if ("named" in source)
+      return named(
+        "screen.published.source",
+        sentences(
+          plain(source.named),
+          seen(source.basis, (basis) => said(codeWord("case-document", basis as "consent"))),
+          "citation" in source ? plain(source.citation) : null,
+        ),
+      );
+    const vouched = (told(held.attestations as readonly Partly<{ knowsSource?: boolean }>[] | Withholding) ?? []).some(
+      (one) => !isWithheld(one) && one.knowsSource === true,
+    );
+    return together(
+      // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
+      named("screen.published.source", strong(said("screen.published.unnamed")), called(". "), quoted(source.reason)),
+      paragraph(
+        seen(source.knows as Partly<{ words: string } | { notSafeToSay: true }> | null, (knows) =>
+          knows === null
+            ? undetermined(said("screen.published.knows-unstated"))
+            : "words" in knows
+              ? named("screen.published.knows", quoted(knows.words))
+              : said("screen.published.knows-unsafe"),
+        ),
+      ),
+      paragraph(said(vouched ? "screen.published.vouched" : "screen.published.vouched-not")),
+      paragraph(
+        said(
+          supportedApart(facts, told(held.sha256) as string | null)
+            ? "screen.published.supported-apart"
+            : "screen.published.supported-apart-not",
+        ),
+      ),
+      "genuine" in source
+        ? seen(source.genuine, (shown) =>
+            shown === null
+              ? paragraph(said("screen.published.genuine-not"))
+              : named(
+                  "screen.published.genuine",
+                  plain(shown.who),
+                  called(" "),
+                  said(codeWord("case-document", (told(shown.by as string) ?? "other") as "issuer")),
+                  called(". "),
+                  quoted(shown.how),
+                ),
+          )
+        : null,
+      "receipts" in source && any(source.receipts)
+        ? together(
+            layout("small", said("screen.published.receipts")),
+            list(each(source.receipts, ({ fingerprint, day: came }) => line(coded(fingerprint), when(came as never)))),
+          )
+        : null,
+      // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
+      "earlierTimestamp" in held
+        ? together(
+            vouchers(held).includes("timestamp") ? null : paragraph(said("screen.published.no-timestamp")),
+            held.earlierTimestamp === "left_out" ? paragraph(said("screen.published.earlier-left-out")) : null,
+          )
+        : null,
+    );
+  });
+}
+
+/** Who vouches for it, a line for each. A signed account can be taken away and checked with the document alone. */
+const vouchedBy = ({ attestations }: Shown): View =>
+  layout(
+    "stack",
+    ...each(attestations as readonly Partly<Record<string, unknown>>[] | Withholding, (given) => {
+      const one = given as Readonly<Record<string, never>> & { readonly by: "member" };
+      const signed = one.signed as Partly<{ statement: string; signature: string }> | null | undefined;
+      return together(
+        line(
+          "credit" in one ? credited(one.credit) : said(codeWord("case-document", one.by)),
+          "authority" in one ? plain(one.authority) : null,
+          "locator" in one ? coded(one.locator) : null,
+          "at" in one ? when(one.at) : "day" in one ? when(one.day) : null,
+        ),
+        signed == null
+          ? null
+          : seen(signed, ({ statement, signature }) =>
+              isWithheld(statement) || isWithheld(signature)
+                ? null
+                : together(
+                    paragraph(written(statement as string)),
+                    toKeep({ text: signature as string, file: "account.sig", shown: false }),
+                  ),
+            ),
+        "token" in one
+          ? seen(one.token as Partly<string>, (token) => link(fileAt(token as string), said("screen.published.token")))
+          : null,
+      );
+    }),
+  );
+
+const custodyOf = ({ custody }: Shown): View =>
+  list(
+    each(custody as readonly Partly<{ who: never; did: string; at?: string | null; day?: string | null }>[], (hop) => {
+      if (isWithheld(hop)) return called("");
+      const at = hop.at ?? hop.day ?? null;
+      return line(
+        seen(hop.who as Partly<{ named: string } | { member: never } | "unrecorded">, (who) =>
+          typeof who === "string"
+            ? undetermined(said("screen.published.custody-untold"))
+            : "named" in who
+              ? plain(who.named)
+              : "member" in who
+                ? credited(who.member)
+                : said("screen.published.unnamed"),
+        ),
+        plain(hop.did),
+        at === null ? said("screen.published.no-date") : when(at as never),
+      );
+    }),
+  );
+
+/** How it travels with the case, and the way to the file where one does. */
+const travelsAs = ({ travels, sha256 }: Shown): ViewPart =>
+  seen(travels, (held) => {
+    const is = said(codeWord("case-document", held.as));
+    const file = (at: Partly<string>): ViewPart =>
+      seen(at, (digest) => link(fileAt(digest as string), withIcon("document", said("screen.published.open-file"))));
+    if (held.as === "whole") return together(paragraph(is), layout("links", file(sha256)));
+    if ("copy" in held)
+      return together(
+        paragraph(is),
+        "leftOut" in held && any(held.leftOut) ? layout("small", said("screen.published.copy-leaves-out")) : null,
+        layout("links", file(held.copy)),
+      );
+    if ("rows" in held)
+      return together(
+        paragraph(is),
+        ...each(held.rows, (extract) =>
+          layout(
+            "box",
+            seen(extract.register, ({ name, source }) => line(strong(plain(name)), plain(source))),
+            namesWithoutKeys(extract.cells as never),
+            // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
+            seen(extract.useLimit, (limit) =>
+              limit === null ? null : layout("small", plain(limit.law), called(": "), quoted(limit.words)),
+            ),
+          ),
+        ),
+      );
+    if ("howToRead" in held)
+      return together(paragraph(is), layout("small", line(plain(held.citedAs), quoted(held.howToRead))));
+    return paragraph(is);
+  });
+/** A register's row, each cell under its own heading, which is the register's word and none of Civicsmith's. */
+const namesWithoutKeys = (cells: readonly { heading: string; written: string | null }[] | Withholding): View =>
+  list(
+    each(cells as readonly { heading: Partly<string>; written: Partly<string | null> }[], (cell) =>
+      together(
+        strong(plain(cell.heading)),
+        called(": "),
+        seen(cell.written, (text) => (text === null ? said("screen.published.cell-left-out") : called(text as string))),
+      ),
+    ),
+  );
+
+/** One document or account, with all that is told of it in a layer beneath. */
+const materialOne = (facts: Held, held: Shown, at: number, printing: boolean): View =>
+  layout(
+    "box",
+    strong(seen(held.title, (title) => (title === null ? said("screen.published.untitled") : called(title as string)))),
+    line(said(codeWord("case-document", held.is)), isDocument(held) ? gradeOfCopy(held) : null),
+    layer(
+      printing,
+      `material-${at}`,
+      "screen.published.about-document",
+      sourceOf(facts, held),
+      isDocument(held) && "genuine" in ((told(held.source as never) ?? {}) as object) ? countsLower(held) : null,
+      isDocument(held) ? reliedOnAnyway(held) : null,
+      isDocument(held)
+        ? seen(held.author as Partly<{ named: string } | { undetermined: true; basis: string }>, (author) =>
+            "named" in author
+              ? named("screen.published.author", plain(author.named))
+              : named("screen.published.author", undetermined(quoted(author.basis))),
+          )
+        : null,
+      held.origin === null ? null : named("screen.published.origin", coded(held.origin as Partly<string>)),
+      held.archivedCopy === null
+        ? null
+        : named("screen.published.archived", coded(held.archivedCopy as Partly<string>)),
+      named("screen.published.vouchers"),
+      vouchedBy(held),
+      named("screen.published.custody"),
+      custodyOf(held),
+      isDocument(held) && any(held.releases)
+        ? together(
+            named("screen.published.released"),
+            list(
+              each(held.releases, (release) =>
+                line(
+                  when(release.day as never),
+                  seen(release.how, (how) => said(codeWord("case-document", how as "members"))),
+                ),
+              ),
+            ),
+          )
+        : null,
+      isDocument(held) && any(held.leftVisible)
+        ? together(...each(held.leftVisible, ({ reason }) => named("screen.published.left-visible", quoted(reason))))
+        : null,
+      travelsAs(held),
+      layout(
+        "small",
+        named(
+          isDocument(held) && held.sealed === true
+            ? "screen.published.fingerprint-sealed"
+            : "screen.published.fingerprint",
+          coded(held.sha256),
+        ),
+      ),
+    ),
+  );
+/** That a document counts a letter lower, where its source isn't named and nothing else shows it to be genuine. */
+const countsLower = (held: Documented): ViewPart => {
+  const source = told(held.source as Partly<{ genuine: unknown }>);
+  return source !== null && source.genuine === null ? layout("small", said("screen.published.counts-lower")) : null;
+};
+
+/** Everything the case rests on. */
+export const evidenceOf = (
+  facts: Held & { readonly materials: NonNullable<Held["materials"]> },
+  printing: boolean,
+): View =>
+  any(facts.materials)
+    ? together(
+        layout("note", said("screen.published.evidence-claims")),
+        ...each(facts.materials, (held, at) => materialOne(facts, held as Shown, at, printing)),
+      )
+    : empty("screen.published.evidence-none");

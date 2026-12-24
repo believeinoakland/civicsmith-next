@@ -1,7 +1,16 @@
 // How a screen is laid out: its heading, sections, lists and rows, and the numbered parts of a long task.
 
 import type { IconName } from "@civicsmith/ui-assets";
-import type { LayoutName, PartState, RowParts, StepWalked, ThingShown, View, ViewPart } from "../../contract.ts";
+import type {
+  ArticleShown,
+  LayoutName,
+  PartState,
+  RowParts,
+  StepWalked,
+  ThingShown,
+  View,
+  ViewPart,
+} from "../../contract.ts";
 import {
   type Content,
   contentOf,
@@ -26,8 +35,10 @@ const CLASSES: Readonly<Record<LayoutName, string>> = {
   card: "mk-card",
   columns: "mk-grid2",
   doors: "mk-doors",
+  explain: "mk-explain",
   links: "mk-links",
   note: "mk-note",
+  onscreen: "mk-screenonly",
   outside: "mk-outlinks",
   pagebar: "mk-pagebar",
   panel: "mk-signin",
@@ -80,8 +91,16 @@ export const checked = (good: boolean, ...given: readonly ViewPart[]): View =>
   );
 
 /** A screen's heading with the line under it, where there is one. */
-const headed = (heading: Content, says: ViewPart | undefined): View => {
+const headed = (heading: Content, says: ViewPart | undefined, large = false): View => {
   const under = parts(says);
+  if (large)
+    return made({
+      is: "headed",
+      heading: element("div", { class: "mk-pubtitle" }, [
+        heading,
+        ...(under.length === 0 ? [] : [element("p", {}, under)]),
+      ]),
+    });
   return made({
     is: "headed",
     heading:
@@ -95,6 +114,7 @@ export const heading = (
   purpose: Phrase,
   named: Phrase | { readonly thing: View; readonly card: readonly ViewPart[] },
   says?: ViewPart,
+  options: { readonly as?: "published" } = {},
 ): View =>
   headed(
     typeof named === "object" && "thing" in named
@@ -104,7 +124,24 @@ export const heading = (
         })
       : element("h1", { class: "t-title" }, [sayIt(named)], { key: "heading", tip: guidance(sayIt(purpose)) }),
     says,
+    options.as === "published",
   );
+
+export const article = ({ key, over, finds, body }: ArticleShown): View => {
+  const found = parts(finds);
+  return made(
+    element(
+      "article",
+      { class: "mk-finding" },
+      [
+        element("h2", { class: "eyebrow" }, [sayIt(over)]),
+        ...(found.length === 0 ? [] : [element("p", { class: "rec mk-fbody" }, found)]),
+        ...parts(body),
+      ],
+      { key: `article-${key}` },
+    ),
+  );
+};
 
 /** The first letters of a name's first and last words. */
 const lettersOf = (name: string): string => {

@@ -49,6 +49,7 @@ import {
   icon,
   type Offers,
   type Phrase,
+  parts,
   sayIt,
   several,
 } from "./view.ts";
@@ -1017,6 +1018,7 @@ class Running {
       path: view === null ? [] : (screen?.path?.(view) ?? []),
       title,
       band: view === null ? null : (screen?.band?.(view) ?? null),
+      foot: view === null || !screen?.foot ? null : several(...parts(screen.foot(view))),
       openItems: (this.#known.get("open") as number | undefined) ?? null,
       test: this.#known.get("test") === true,
       placeAddress: (place) => {
