@@ -14,7 +14,7 @@
 //   unread     it is read again, and gives nothing              unread, as it was
 //   read       a body is read beside it, or a first reading     read there: an engine's or a model's copied, any other
 //              is begun again                                   read anew. The body that had come further is held until then
-//   read       that body can't read it, by no fault of the      read: that body is given up (`isLost`), before it takes
+//   read       that body can't read it, by no fault of the      read: that body is given up (`lossBy`), before it takes
 //              page's                                           the place of this one
 //   part       a body is read beside it, or a first reading     copied, and its picture asked for anew, where an engine or
 //              is begun again                                   a model read it; else read anew
@@ -93,10 +93,13 @@ export const landedInPart = (record: PageRecord, chars: number, glyphs: number):
   refusal: record.unread === null ? null : record.refusal,
 });
 
-/** Whether a page would lose words that stand if it were taken as it was now read: it has fewer than it had, and it was
- *  not the page that gave them but its file, its reader or a worker that failed, or a worker that is no longer there. */
+/** By what a page would lose words that stand if it were taken as it was now read, as a code: where it has fewer than it
+ *  had, and that is no fault of the page's but its file, its reader or a worker failed, or a worker is no longer there.
+ *  `null` where it would lose none so. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-export function isLost(before: PageRow | null, now: PageRecord): boolean {
-  if (before === null || before.units === 0 || now.glyphs >= before.record.glyphs) return false;
-  return now.refusal !== null || now.noPdfWorker === true || now.unread === "page-unreadable";
+export function lossBy(before: PageRow | null, now: PageRecord): string | null {
+  if (before === null || before.units === 0 || now.glyphs >= before.record.glyphs) return null;
+  if (now.refusal !== null) return now.refusal;
+  if (now.noPdfWorker === true) return "no-pdf-worker" satisfies Why;
+  return now.unread === "page-unreadable" ? now.unread : null;
 }

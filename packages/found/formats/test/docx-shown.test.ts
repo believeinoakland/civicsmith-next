@@ -306,10 +306,10 @@ test("a numbering part over its limit is stated, with the paragraphs left withou
   const { units, unread } = await read(docx(p(list(1), r("a")), { numbering }));
   assert.equal(units[0]?.lead, "");
   assert.deepEqual(
-    unread.map((u) => [u.code, u.part, u.detail, u.count]),
+    unread.map((u) => [u.code, u.part, u.detail, u.count, u.misses]),
     [
-      ["part-unreadable", "word/numbering.xml", "over-limit", null],
-      ["list-numbers-unread", "word/document.xml", null, 1],
+      ["part-unreadable", "word/numbering.xml", "over-limit", null, []],
+      ["list-numbers-unread", "word/document.xml", null, 1, []],
     ],
   );
 });

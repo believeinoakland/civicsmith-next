@@ -440,6 +440,44 @@ export const Cases = casesObject({
       assert.deepEqual((await shown(w, document)).better, []);
     },
 
+  "a document refused whole once its first reading was begun again leaves nothing of what had landed": async (
+    it,
+    env,
+  ) => {
+    let given = 0;
+    const w = world(it, env, {
+      pdf: ({ from = 0, count = 1 }) => {
+        if (from >= given) throw new Error("the program was ended");
+        const pages = Array.from({ length: count }, (_, i) => ({
+          ...{ page: from + i, text: `Page ${from + i}`, unread: null, undetermined: 0 },
+        }));
+        return { ok: true, build: "pdf-1", pageCount: 300, from, pages, cutShort: false };
+      },
+    });
+    const file = pdf(
+      Array.from({ length: 300 }, () => ({ lines: ["A page"] })),
+      { locked: true },
+    );
+    const loses = (document: string) =>
+      stateOf(w).transact(null, (tx) =>
+        accept(runIn(tx, sql`DELETE FROM ${LADDER_PART} WHERE document = ${document}`)),
+      );
+    // The first comes furthest, so it is held while the second, which came less far, stands.
+    given = 200;
+    await came(w, file, PDF).catch(() => undefined);
+    const [row] = stateOf(w).rows(sql`SELECT document FROM ${DOCUMENT}`);
+    const document = String(row?.document) as Id<string>;
+    loses(document);
+    given = 100;
+    await w.pass(6 * MINUTE).catch(() => undefined);
+    assert.equal(heldBodies(w, document).length, 2);
+    loses(document);
+    Object.assign(stateOf(w), { given: { ...stateOf(w).given, pdf: null } });
+    await w.pass(HOUR);
+    assert.deepEqual((await shown(w, document)).state, { text: "not_read", why: { why: "encrypted" } });
+    assert.deepEqual(heldBodies(w, document), []);
+  },
+
   "scans are read one after another into their places, and what landed before a stop isn't asked for again": async (
     it,
     env,
@@ -567,6 +605,10 @@ export const Cases = casesObject({
       [["no-pdf-worker", true]],
     );
     assert.deepEqual((await shown(w, without)).better, []);
+    // What it read before stands, and the page is not told as damaged.
+    await ask(w, document, "whole");
+    assert.deepEqual(await textsOf(w, document), [AGENDA]);
+    assert.deepEqual((await past(w, document))[0]?.why, { why: "reader-failed", code: "no-pdf-worker" });
   },
 
   "a worker that says the bytes are others than those captured, which they are, is asked again and takes nothing away":

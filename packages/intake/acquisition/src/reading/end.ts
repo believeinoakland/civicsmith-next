@@ -375,10 +375,11 @@ function aboutAtEnd({ state, ladder }: Ends, tx: Transaction, of: BodyOf, { tota
     ...(isPdf && cut === null ? { lookedFor: listed } : {}),
   });
 }
-/** Has the bodies cleared that this reading was made of or landed in, all but the one that stands. */
-function clearOld({ state, held, ladder }: Ends, tx: Transaction, stands: number | null): void {
-  for (const body of new Set([ladder.body, ladder.input.held?.body]))
-    if (body !== undefined && body !== stands)
+/** Has the bodies cleared that this reading was made of or landed in, and the one that stood until it ended, all but the
+ *  one that stands. */
+function clearOld({ state, held, ladder }: Ends, tx: Transaction, stands: number | null, stood = stands): void {
+  for (const body of new Set([ladder.body, ladder.input.held?.body, stood]))
+    if (body !== undefined && body !== null && body !== stands)
       owe(state, tx, { document: held.document, kind: "clearing", about: `body:${body}` });
 }
 
@@ -391,6 +392,8 @@ function endWithout(run: Ends, why: StatedWhy, done: Finish): void {
   landing(run, null, (tx) => {
     const isRefused = input.lands === "first";
     const stands = isRefused ? null : standingNow(state, document);
+    // Of a reading begun again more than once it need not be the one that it was made of (`furthest`).
+    const stood = documentRow(state, document)?.body ?? null;
     const items = requestItems(state, document).flatMap(({ page }) => page ?? []);
     const counts = input.lands === "pages" ? { read: 0, unread: items.length } : null;
     // Of a document whose bytes had been altered, the reading that was given up.
@@ -417,7 +420,7 @@ function endWithout(run: Ends, why: StatedWhy, done: Finish): void {
       const madeBy = state.given.pdf === null ? WITHOUT_PDF_WORKER : null;
       putContent(tx, { document, body: OF_NO_BODY }, { profile, content: null, run: 0, madeBy });
     }
-    clearOld(run, tx, documentRow(state, document)?.body ?? null);
+    clearOld(run, tx, isRefused ? null : stood, stood);
     finish(state, tx, held);
     textEnded(state, tx, ctx, {
       document,

@@ -9,6 +9,7 @@
 - `slice/looks`: the log keeps the words of each name looked up (`ReferenceSubject.reference`), and expunging the document doesn't reach them, nor are they withheld while it is out of use; a forgetter there.
 - `found/formats`: which of several pictures stands where in an office file; until then all their places are listed as unread till every one has words, and the words of one are said to be hidden only where every place that shows a picture is.
 - `found/formats`: `readCells` reads a delimited file only whole, so of one with more cells than `limit.table.cells` not even a small range can be read, and of a sheet or delimited file over `limit.table.bytes` none, though both are within the published limits; a range of a delimited file, and a source read by parts, would mend it.
+- `found/formats`: of an older Word file (`doc`) it does not tell which list beside the text a damaged table was for, so one that only styles or dates it still has every kind told as not looked for.
 - `found/formats-pdf`: a link's words where its font states no widths or no `/ToUnicode`; without them links on a page of several items are tied to none.
 - `slice/assistant`: `registerTranscriber`; whoever keeps objectives: `registerWorkOrder`. Nothing fills either yet.
 - `slice/inquiry`: after a copy is put back, hand its citations over again (`interpretCited`), or dates still owed then are never drawn.

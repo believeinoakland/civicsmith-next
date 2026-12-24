@@ -768,8 +768,9 @@ export type ListKind = Exclude<keyof StructureLists, "unread">;
  * may lack words or have them otherwise than as written, as for the strings and the styles of a workbook's cells, the
  * tables a `doc` tells its characters by, or what the drop-down of an older form shows; and wherever `textLost` is.
  * `misses` names what else may be missing for it, of the lists of `DocumentStructure`: none, where only words or the
- * properties are; `links` alone, where the rest was read as text; all, of a part nobody opened, or that was lost, whether
- * or not it holds text. Its reader says both, and nobody judges either by the code.
+ * properties are, or a part that only tells of what is given all the same, as how it looks, its number or its author;
+ * `links` alone, where the rest was read as text; all, of any other part nobody opened, or that was lost, whether or not
+ * it holds text. Its reader says both, and nobody judges either by the code.
  */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:66ax1y — What an OpenDocument reader does not open, stated

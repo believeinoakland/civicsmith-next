@@ -687,6 +687,23 @@ export const Cases = casesObject({
     assert.deepEqual(tiedIn(w, agenda, files), [["lease", 0]]);
   },
 
+  // canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
+  "an item is found at a part of its page though a street or a number was left out of its title": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const long = `Repairs ${"and repairs ".repeat(11)}at 100 Quay Street, Suite 5`;
+    const titles = ["Fence at 100 Quay Street, for Bo Birch, 510-555-0107, by May", long, "Lease"];
+    const lines = [...HEAD, ...titles.flatMap((title, i) => [`Matter: ${title}`, `M12${i}/27`])];
+    const agenda = await came(w, pdfOf([lines.map((text) => ({ text }))]), "application/pdf");
+    const part = { kind: "pdf-page", ref: "there", page: 0, rect: [60, 500, 500, 720] } as const;
+    await w.done("ann", openPart, { document: agenda, part: part as never });
+    await w.settle();
+    assert.deepEqual(standsOf((await partsIn(w, agenda))[0], "names"), { stands: "done", found: 3, resolved: 0 });
+    assert.doesNotMatch(JSON.stringify(givenOf(w, agenda, "names")), /Quay|0107/);
+  },
+
   // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
   "items whose number or title stands twice keep their own files, and what stands by a page nobody read is no item's":
     async (state, env) => {

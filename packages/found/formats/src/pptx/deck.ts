@@ -321,7 +321,10 @@ export async function readDeck(file: OfficeFile): Promise<({ readonly ok: true }
       if (absent.has(part)) continue;
       absent.add(part);
       stated.push(
-        unread("part-unreadable", !isAuthors, { part, at: placeOf.get(from) ?? null, detail: "part-absent" }),
+        unread("part-unreadable", !isAuthors, {
+          ...{ part, at: placeOf.get(from) ?? null, detail: "part-absent" },
+          ...(isAuthors ? { misses: [] } : {}),
+        }),
       );
     }
 

@@ -233,7 +233,7 @@ class Beside {
     const lost: Unread[] = [];
     const who = await readAuthors(this.file, this.deck.authors, this.asked, lost);
     if (!who.ok) return who;
-    if (states) addTo(this.unread, ofNoText(lost));
+    if (states) addTo(this.unread, ofNoText(lost, []));
     for (const [i, item] of this.envelope.entries()) {
       if (item.item !== "comment" || item.author === null) continue;
       const author = who.authors.get(item.author);

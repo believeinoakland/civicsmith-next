@@ -244,6 +244,23 @@ function standIn(pieces: Iterable<Piece>, place: Extent, words: string): { reado
   return null;
 }
 
+/** The text at a place, an element at a time, its runs joined, as `wordsStand` reads it: without the envelope's words. */
+export function* elementsAt(state: State, of: BodyOf, place: Extent): Generator<string> {
+  let element: number | null = null;
+  let held = "";
+  for (const { unit, text } of textAt(state, of, place)) {
+    if (unit.says === "envelope" && place.kind !== "doc-part") continue;
+    const [seq] = unit.order;
+    if (element !== null && element !== seq) {
+      yield held;
+      held = "";
+    }
+    held += text;
+    element = seq;
+  }
+  if (element !== null) yield held;
+}
+
 /** Whether words stand now, all of them, at the place they were held to: what `still` says of a statement, which keeps its
  *  place. `null` where nothing is read there: the document has no text, the place lies outside it as it now is, no unit
  *  stands there; or they are not found and its first reading has not ended. A text a machine cleaned is no words of the

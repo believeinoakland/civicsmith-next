@@ -41,7 +41,7 @@ import {
 } from "../documents.ts";
 import { judgeProfile } from "../kinds/index.ts";
 import { putContent, putReadSince } from "../names.ts";
-import { isLost, landedInPart } from "../page-states.ts";
+import { landedInPart, lossBy } from "../page-states.ts";
 import { type PictureRow, pictureNamed, putPicture } from "../pictures.ts";
 import { owe } from "../queue.ts";
 import { itemDone, requestItems } from "../requests.ts";
@@ -146,8 +146,11 @@ function wordsLost({ state, ladder, row }: Run, { pages, kept }: ReadingPiece): 
   const { lands, held } = ladder.input;
   if (lands === "pages" || held === null) return null;
   const of: BodyOf = { document: row.document, body: held.body };
-  const lost = pages.find((now) => !kept.includes(now.page) && isLost(pageRow(state, of, now.page), now));
-  return lost === undefined ? null : (lost.refusal ?? "page-unreadable");
+  for (const now of pages) {
+    const why = kept.includes(now.page) ? null : lossBy(pageRow(state, of, now.page), now);
+    if (why !== null) return why;
+  }
+  return null;
 }
 
 // ---- how a piece is laid out ----

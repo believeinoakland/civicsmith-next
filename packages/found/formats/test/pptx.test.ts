@@ -485,6 +485,15 @@ test("comments are read in both forms PowerPoint writes, a reply after what it a
       },
     ],
   };
+  const broken = (deck.extra ?? []).map((one) => (one.name === "ppt/authors.xml" ? { ...one, data: "&#0;" } : one));
+  assert.deepEqual(
+    (await structureOf({ ...deck, extra: broken })).unread.map(({ part, textLost, misses }) => [
+      part,
+      textLost,
+      misses,
+    ]),
+    [["ppt/authors.xml", false, []]],
+  );
   const { envelope, unread: lacks } = await structureOf(deck);
   // The second author is in no list, so who that is cannot be told.
   assert.deepEqual(lacks, [
@@ -1153,6 +1162,7 @@ test("a slide, notes, comments, authors, a master or a chart that is not there i
     ]),
   );
   assert.ok(lacks.every((u) => u.code === "part-unreadable" && u.detail === "part-absent"));
+  assert.deepEqual(lacks.find((u) => u.part === "ppt/commentAuthors.xml")?.misses, []);
   assert.deepEqual((await whole(deck)).unread, lacks);
 });
 
