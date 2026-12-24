@@ -24,7 +24,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is b
 |---|---|---|
 | [case-document](case-document.md) | 201 | `case-facts` 73, `case-document` 74, `case-judging` 61 |
 | [ai-accounts](ai-accounts.md) | 168 | `ai-catalog` 66, `ai-accounts` 74, `ai-use` 54 |
-| [record](record.md) | 150 | `record-declared` 52, `record` 90, `passages` 19 |
+| [record](record.md) | 150 | `record-declared` 62, `record` 86, `passages` 18 (written) |
 | [operations](operations.md) | 130 | `standing-acts` 54, `operations` 69, `sweeps` 35 |
 | [fetch](fetch.md) | 129 | `fetch` 89 (93), `member-sign-ins` 27, `attestations` 31 |
 | [import](import.md) | 127 | `import` 81, `import-arrivals` 48, `import-lens` 26 |

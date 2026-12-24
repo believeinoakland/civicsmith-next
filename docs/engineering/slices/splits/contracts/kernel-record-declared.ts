@@ -4,10 +4,13 @@
 // write is refused with. It keeps no table and has no handle on the store: whatever is written, read or committed is
 // `kernel/record`'s.
 //
-// Every declaration and registration here is made at startup: once the record has served a read or a write, one is a
-// defect and throws. A name in a comment that this contract doesn't declare is an item of `kernel/record`, but for
-// `projectStore`, which is `kernel/store`'s. `kernel/record` passes on every item here save those of the last section,
-// which are for it and `kernel/passages`; other packages take them from there.
+// Whatever is declared or registered here to a record kernel or through a hold, and the opening of a projector, belongs
+// to startup: once the record has served a read or a write, it is a defect and throws. `declareBundleType` alone is
+// pure: it tells no record anything, and may be called at any time. It is `kernel/record` that asks what is declared
+// and calls the readers and judges, but for the passage reader, which `kernel/passages` takes and calls. A name in a
+// comment that this contract doesn't declare is an item of `kernel/record`, but for `projectStore`, which is
+// `kernel/store`'s. `kernel/record` passes on every item here save those of the last section, which are for it and
+// `kernel/passages`; other packages take them from there.
 
 import type {
   Branded,
@@ -29,8 +32,8 @@ import type { Actor, ExpungeGround, PackageDeclaration, PackageName, Scope } fro
 
 // ---- the record kernel and a package's hold ----
 
-/** The record kernel: every package's bundle types, checks and edge kinds, and the gate that runs them. Held by the
- *  composition root alone. */
+/** The record kernel: every package's bundle types, checks and edge kinds as they are declared here, by which
+ *  `kernel/record` runs its gate. Held by the composition root alone. */
 export type RecordKernel = Branded<object, "RecordKernel">;
 
 /** A package's hold on the record: it writes bundles of the package's own types, registers the package's checks and
@@ -149,8 +152,8 @@ export declare const registerUseReader: (record: RecordKernel, reader: UseReader
 
 // ---- passages ----
 
-/** A passage as the record is asked about it: the document, named by the id of the bundle that holds it, and the extent
- *  within it, which the record holds opaque and passes to the passage reader as given. */
+/** A passage as it is asked about: the document, named by the id of the bundle that holds it, and the extent within
+ *  it, which `kernel/record` never reads and `kernel/passages` passes to its passage reader as given. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 export type PassageRef = { readonly document: Id<string>; readonly extent: JsonValue };
 
@@ -921,21 +924,43 @@ export declare const registerAuditCheck: <C extends string>(
 
 // ---- what the record and `kernel/passages` ask of what is declared ----
 
-/** Which record something is of. A record's kernel, every hold on it and every projector have its one mark, and
- *  nothing of another record has it, so that a package beneath the root can keep beside it what it was given for that
- *  record. It opens nothing and tells nothing. */
-export type RecordMark = Branded<object, "RecordMark">;
+/** A place in every record, for what one package is given for that record as it starts and needs at each call: the
+ *  readers registered with it, the handles it is bound with. What is kept there stands in the record kernel itself,
+ *  which the composition root holds, and goes with it; so the package holds nothing between requests, but only this
+ *  place, which never changes. It is reached with the place alone, so a package gives its place to nobody, and what it
+ *  keeps there is changed by no call. `holds` is never set: it says of what type the place is. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export type RecordPlace<V extends object> = Branded<{ readonly holds?: V }, "RecordPlace">;
+
+/** Returns a new place, empty in every record. A package makes each of its own once, as a constant. */
+export declare const recordPlace: <V extends object>() => RecordPlace<V>;
+
+/** Takes the record kernel and a place, and returns what is kept there, `null` for nothing, while startup lasts. Once
+ *  the record has served a read or a write it is a defect and throws, as every registration does: a package that keeps
+ *  a registration of its own asks this first. */
+// canon:w090xd — The catalog is added to, never changed in place
+export declare const startingAt: <V extends object>(record: RecordKernel, place: RecordPlace<V>) => V | null;
+
+/** Takes the record kernel, a place and what is to be kept there. Called at startup; later, or where something is kept
+ *  there already, it is a defect and throws. */
+// canon:w090xd — The catalog is added to, never changed in place
+export declare const keepAt: <V extends object>(record: RecordKernel, place: RecordPlace<V>, value: V) => void;
+
+/** Takes a record kernel, a hold or a projector, and a place, and returns what is kept there for its record, `null`
+ *  for nothing. It is asked in a call that is served, and ends the record's startup, whatever it returns: so nothing
+ *  is registered after a call was answered without it. A value that this package didn't make is a defect and throws. */
+// canon:w090xd — The catalog is added to, never changed in place
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export declare const keptAt: <V extends object>(
+  of: RecordKernel | RecordHold | Projector,
+  place: RecordPlace<V>,
+) => V | null;
 
 /** Takes the record's own name, under which the kind of edge it registers itself is held (`CITES`), and returns a
  *  record kernel in which nothing else is declared. For `createRecord` alone, which the composition root calls: a
  *  kernel made by this without it serves no call. */
 // canon:x3ec1n — The relationship vocabulary
 export declare const openDeclarations: (self: PackageName) => RecordKernel;
-
-/** Takes the record kernel and returns its mark while startup lasts. Once the record has served a read or a write it
- *  is a defect and throws, as every registration does: a package that keeps a registration of its own asks this first. */
-// canon:w090xd — The catalog is added to, never changed in place
-export declare const startingRecord: (record: RecordKernel) => RecordMark;
 
 /** Takes the record kernel, what a package declares to the store of its name, its scope and its id kinds, and the
  *  bundle types it owns, and returns the package's hold, or refuses. For `bindRecordPackage` alone, which keeps the
@@ -950,10 +975,9 @@ export declare const declarePackage: (
   { readonly heldBy?: PackageName }
 >;
 
-/** What a hold is: the record it is on, its package, that package's scope, and the project it was opened on
- *  (`onProject`; `null` for a team-wide package's, and for one not opened yet). */
+/** What a hold is: its package, that package's scope, and the project it was opened on (`onProject`; `null` for a
+ *  team-wide package's, and for one not opened yet). */
 export type HoldDeclared = {
-  readonly record: RecordMark;
   readonly owner: PackageName;
   readonly scope: Scope;
   readonly project: Id<string> | null;
@@ -963,15 +987,14 @@ export type HoldDeclared = {
  *  defect and throws. */
 export declare const holdDeclared: (hold: RecordHold) => HoldDeclared;
 
-/** What a projector is: the record it reads and the scopes it was opened on. */
-export type ProjectorDeclared = { readonly record: RecordMark; readonly scopes: readonly Scope[] };
-
-/** Takes a projector and returns what it is. A value that `openProjector` didn't return is a defect and throws. */
-export declare const projectorDeclared: (projector: Projector) => ProjectorDeclared;
+/** Takes a projector and returns the scopes it was opened on. A value that `openProjector` didn't return is a defect
+ *  and throws. */
+export declare const projectorScopes: (projector: Projector) => readonly Scope[];
 
 /** Takes a package's hold and returns every row kind registered with its record so far (`registerRowKind`), by which
- *  an id is told to be a row's and of which kind. Neither the owner nor its resolver is given: whether a row is held
- *  and seen is answered by `heldAndVisible`. */
+ *  an id is told to be a row's and of which kind. For `kernel/passages` alone, which has only a hold as it judges how
+ *  a row stands (its `standsOutside`); of what other packages declared, nothing else is answered to a hold. Neither
+ *  the owner nor its resolver is given: whether a row is held and seen is answered by `heldAndVisible`. */
 export declare const rowKinds: (hold: RecordHold) => readonly IdKind<string>[];
 
 /** A bundle type with the package that owns it and what its owner registered for it: the reader of what its files
@@ -986,10 +1009,10 @@ export type DeclaredType = {
   readonly release: ReleaseJudge | null;
 };
 
-/** A check of the catalog as its owner declared it, with its identity and its owner: one the gate runs, and the audit
- *  after it, or one the audit alone runs. */
+/** A check of the catalog as its owner declared it, with its identity: one the gate runs, and the audit after it, or
+ *  one the audit alone runs. */
 // canon:2psv4g — There is one check codebase
-export type DeclaredCheck = { readonly id: CheckId; readonly owner: PackageName } & (
+export type DeclaredCheck = { readonly id: CheckId } & (
   | ({ readonly runs: "gate" } & CheckSpec<string>)
   | ({ readonly runs: "audit" } & AuditCheckSpec<string>)
 );
@@ -1011,7 +1034,6 @@ export type DeclaredCheck = { readonly id: CheckId; readonly owner: PackageName 
 // canon:9dh0gq — Checks are versioned with schema stamps
 // canon:8cyw13 — The vocabulary of edge kinds is closed
 export type Declared = {
-  readonly record: RecordMark;
   readonly team: TeamReader | null;
   readonly project: ProjectReader | null;
   readonly everyProject: EveryProjectReader | null;

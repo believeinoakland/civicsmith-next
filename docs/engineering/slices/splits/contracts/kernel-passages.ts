@@ -4,7 +4,8 @@
 //
 // The bundle, its versions, who cites it and every write are `kernel/record`'s, which this package reads through and is
 // never a way around. It keeps no table and is not started: its two readers are registered with the record kernel, and
-// each call is answered by those of the record its hold is on. A name in a comment that this contract doesn't declare
+// each call is answered by those of the record its hold is on. It calls them and judges what they answer; the call's
+// sight is applied by the record, as it finds each document. A name in a comment that this contract doesn't declare
 // is an item of `kernel/record`.
 
 import type { ExtentBounds } from "@civicsmith/found-passages";
@@ -52,11 +53,11 @@ export type NotCitable = { readonly citable: false; readonly why: NotCitableYet 
 
 /** Answers, at once or when its promise settles, whether that version of the document holds the passage's extent, as
  *  `found/passages`' `checkExtentBounds` judges it: inside; outside, refused by name with the figure where there is
- *  one; or undetermined, at which level and why (the version's text has not been read), which is never read as outside.
- *  Or it answers that no passage of the document can be cited now, and why (`NotCitable`). Read at each use, never kept
- *  by the record; it is given no caller, the record having applied the call's sight first. An answer of no such shape
- *  is read as undetermined, the record holding no fact of the document; one that says it is not citable and gives no
- *  reason listed is read as not citable yet. */
+ *  one; or undetermined, at which level and why (the version's text has not been read), which is never read as
+ *  outside. Or it answers that no passage of the document can be cited now, and why (`NotCitable`). Read at each use
+ *  and never kept; it is given no caller, the call's sight having been applied first. An answer of no such shape is
+ *  read as undetermined, as where no fact of the document is held; one that says it is not citable and gives no reason
+ *  listed is read as not citable yet. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
@@ -71,8 +72,9 @@ export type PassageReaderRegistered = "passage_reader_registered";
 
 /** Takes the record kernel and the reader the package that keeps documents' content offers (`slice/content`), and
  *  registers it; there is one. Called once by the composition root, at startup, so the one judgment of a passage is
- *  read through the record without the record importing that package. Until one is registered, no passage is read;
- *  once the record has served a read or a write, to register one is a defect and throws. */
+ *  read through `readPassage` without `kernel/passages` importing that package. Until one is registered, no passage is
+ *  read; once the record has served a read or a write, `readPassage` among them, to register one is a defect and
+ *  throws. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export declare const registerPassageReader: (
@@ -83,10 +85,10 @@ export declare const registerPassageReader: (
 /** Answers the documents the source served at the address of the document given, or an archive of that address held,
  *  after it was last served that one, the last served first; none where its address's history was read and holds no
  *  later one; or `null` when that history cannot be read. What makes a document newer is when it was served, not when
- *  it was first captured: a source that goes back to an earlier text makes that earlier document the newest again. Each
- *  capture of an address with different bytes is a document of its own, so a later version of the document given is
- *  never an answer. The record takes the order as it is answered. Read at each use, never kept by the record, which
- *  applies the call's sight to what it names. Any other answer, and a throw, is read as `null`. */
+ *  it was first captured: a source that goes back to an earlier text makes that earlier document the newest again.
+ *  Each capture of an address with different bytes is a document of its own, so a later version of the document given
+ *  is never an answer. The order is taken as it is answered. Read at each use and never kept; the call's sight is
+ *  applied to what it names. Any other answer, and a throw, is read as `null`. */
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 // canon:pr6j14 — "No newer version" is said only where the version history was read
@@ -97,9 +99,9 @@ export type NewerDocumentsReaderRegistered = "newer_documents_reader_registered"
 
 /** Takes the record kernel and the reader the package that keeps each address's captures offers (`intake/capture`),
  *  and registers it; there is one. Called once by the composition root, at startup, so a passage's read says whether a
- *  newer document of its address holds it without the record importing that package. Until one is registered, no
- *  address's history is read, and no read says that nothing newer is held (`PassageRead.historyRead`); once the record
- *  has served a read or a write, to register one is a defect and throws. */
+ *  newer document of its address holds it without `kernel/passages` importing that package. Until one is registered,
+ *  no address's history is read, and no read says that nothing newer is held (`PassageRead.historyRead`); once the
+ *  record has served a read or a write, `readPassage` among them, to register one is a defect and throws. */
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 // canon:pr6j14 — "No newer version" is said only where the version history was read
 export declare const registerNewerDocumentsReader: (
@@ -163,7 +165,8 @@ export type DocumentNotInUse = "document_not_in_use";
  *  newest later document of its address (`registerNewerDocumentsReader`), looked for and its sight applied as the
  *  document's are. A fact already held on the document is its owner's to answer, and is not refused for the document's
  *  use. A document held in another project's scope is reached only through a hold opened on that project, and a
- *  project-scoped hold not opened on one reaches none, as `readBundle` does. Writes nothing. */
+ *  project-scoped hold not opened on one reaches none, as `readBundle` does. Writes nothing. Each call counts as a
+ *  read that the record serves, a refused one too, and so ends its startup. */
 // canon:0vn2hx — Every read gives each passage's standing and whether a newer capture of its document holds it
 // canon:ckmj2n — The head computes a member's sight at the start of a call, and each scope applies it in its own SQL
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
