@@ -74,6 +74,9 @@
       "path": "packages/kernel/record/test"
     },
     {
+      "path": "packages/kernel/passages"
+    },
+    {
       "path": "packages/kernel/authority/test"
     },
     {
@@ -110,6 +113,9 @@
       "path": "packages/substrate/time/test"
     },
     {
+      "path": "packages/substrate/calendar"
+    },
+    {
       "path": "packages/substrate/contracts/test"
     },
     {
@@ -120,6 +126,9 @@
     },
     {
       "path": "packages/substrate/norms/test"
+    },
+    {
+      "path": "packages/substrate/norm-binding"
     },
     {
       "path": "packages/substrate/law/test"
@@ -137,13 +146,31 @@
       "path": "packages/substrate/analysis/test"
     },
     {
+      "path": "packages/substrate/datasets"
+    },
+    {
       "path": "packages/substrate/judgments/test"
     },
     {
       "path": "packages/intake/fetch/test"
     },
     {
+      "path": "packages/intake/member-sign-ins"
+    },
+    {
+      "path": "packages/intake/attestations"
+    },
+    {
       "path": "packages/intake/capture/test"
+    },
+    {
+      "path": "packages/intake/gathering"
+    },
+    {
+      "path": "packages/intake/review"
+    },
+    {
+      "path": "packages/intake/withholding"
     },
     {
       "path": "packages/intake/file-safety/test"
@@ -152,7 +179,16 @@
       "path": "packages/intake/sources/test"
     },
     {
+      "path": "packages/intake/inbox"
+    },
+    {
       "path": "packages/intake/acquisition/test"
+    },
+    {
+      "path": "packages/intake/text"
+    },
+    {
+      "path": "packages/intake/interpretation"
     },
     {
       "path": "packages/slice/looks/test"
@@ -168,6 +204,12 @@
     },
     {
       "path": "packages/slice/ai-accounts/test"
+    },
+    {
+      "path": "packages/slice/ai-catalog"
+    },
+    {
+      "path": "packages/slice/ai-use"
     },
     {
       "path": "packages/dist/ai-list/test"
@@ -218,7 +260,16 @@
       "path": "packages/slice/case-document/test"
     },
     {
+      "path": "packages/slice/case-facts"
+    },
+    {
+      "path": "packages/slice/case-judging"
+    },
+    {
       "path": "packages/slice/publication/test"
+    },
+    {
+      "path": "packages/slice/public-docket"
     },
     {
       "path": "packages/slice/seal-format/test"
@@ -242,10 +293,25 @@
       "path": "packages/slice/content/test"
     },
     {
+      "path": "packages/slice/renditions"
+    },
+    {
       "path": "packages/slice/import/test"
     },
     {
+      "path": "packages/slice/import-arrivals"
+    },
+    {
+      "path": "packages/slice/import-lens"
+    },
+    {
       "path": "packages/slice/operations/test"
+    },
+    {
+      "path": "packages/slice/standing-acts"
+    },
+    {
+      "path": "packages/slice/sweeps"
     },
     {
       "path": "packages/slice/find/test"
@@ -254,13 +320,31 @@
       "path": "packages/slice/following/test"
     },
     {
+      "path": "packages/slice/follow-readings"
+    },
+    {
+      "path": "packages/slice/watches"
+    },
+    {
       "path": "packages/slice/registers/test"
+    },
+    {
+      "path": "packages/slice/register-imports"
     },
     {
       "path": "packages/slice/inquiry/test"
     },
     {
+      "path": "packages/slice/question-reading"
+    },
+    {
+      "path": "packages/slice/citing"
+    },
+    {
       "path": "packages/slice/case-drafts/test"
+    },
+    {
+      "path": "packages/slice/review-copies"
     },
     {
       "path": "packages/slice/contradiction/test"

@@ -2,7 +2,7 @@
 
 import { boundOf } from "@civicsmith/found-runtime-limits";
 import { type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
-import { REASON_MAX } from "@civicsmith/slice-operations";
+import { REASON_MAX } from "@civicsmith/slice-standing-acts";
 
 export const SECOND = 1000;
 export const MINUTE = 60 * SECOND;

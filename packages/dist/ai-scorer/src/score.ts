@@ -18,7 +18,7 @@ import {
   type SetAnswers,
 } from "@civicsmith/found-ai-gate";
 import { canonicalJson, type JsonValue, parseInstant, sha256 } from "@civicsmith/kernel-grammar";
-import type { Day } from "@civicsmith/slice-ai-accounts";
+import type { Day } from "@civicsmith/slice-ai-catalog";
 import type { SetUsed } from "../contract.ts";
 
 /** The format this release reads. */

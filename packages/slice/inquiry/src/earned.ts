@@ -3,9 +3,9 @@
 // nothing here says what a caller may see, only which thing each part would tell of (`tells`), for whoever answers one.
 import { extentRelation, readExtent } from "@civicsmith/found-passages";
 import { derivationCap } from "@civicsmith/found-text-chain";
-import { citedFacts } from "@civicsmith/intake-acquisition";
 import { gradeOf } from "@civicsmith/intake-capture";
 import { isShownGenuine, restsOf } from "@civicsmith/intake-sources";
+import { citedFacts } from "@civicsmith/intake-text";
 import { type CitedPassage, neighbours, ownerOf, rederive } from "@civicsmith/kernel-dimension";
 import {
   canonicalJson,
@@ -22,13 +22,8 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import type { Bound, CreditLevel, Leg, LegFacts, LegTarget } from "@civicsmith/slice-basis";
 import { type Content, contentNamed, earnedBy, portionEarns } from "@civicsmith/slice-content";
-import {
-  type EditionRef,
-  type FindingPublished,
-  findingAt,
-  publishedEdition,
-  type Withholding,
-} from "@civicsmith/slice-publication";
+import { type EditionRef, type Withholding } from "@civicsmith/slice-public-docket";
+import { type FindingPublished, findingAt, publishedEdition } from "@civicsmith/slice-publication";
 import { gradeFactsOf, staleSince } from "@civicsmith/substrate-analysis";
 import { type EntityId, mentionsOf } from "@civicsmith/substrate-entities";
 import { normOf, portionOf } from "@civicsmith/substrate-norms";

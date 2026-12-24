@@ -1,9 +1,11 @@
 // What operations hangs on the alarm: the turns of watches, requests and sweeps, the archive fallback, and the settling
 // of what waited, which fetches nothing. Each asks its own rows when it is next wanted, and wants no wake for an act
 // that does not run, so that none can hold the alarm open.
-import { type AcquisitionFeedPosition, readingsAfter } from "@civicsmith/intake-acquisition";
-import { type CaptureFeedPosition, type InformationId, requestsEnded } from "@civicsmith/intake-capture";
+
+import { type CaptureFeedPosition, type InformationId } from "@civicsmith/intake-capture";
 import { type SafetyFeedPosition, useChangesAfter } from "@civicsmith/intake-file-safety";
+import { requestsEnded } from "@civicsmith/intake-gathering";
+import { type AcquisitionFeedPosition, readingsAfter } from "@civicsmith/intake-text";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, type Phase, parsePhase } from "@civicsmith/kernel-scheduler";

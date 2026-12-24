@@ -19,9 +19,10 @@
     "@civicsmith/substrate-time": "workspace:*"
   },
   "devDependencies": {
-    "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-civil-time": "workspace:*",
+    "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",
+    "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-record": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",

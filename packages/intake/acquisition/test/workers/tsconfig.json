@@ -8,7 +8,13 @@
   "include": ["*.ts"],
   "references": [
     {
+      "path": "../.."
+    },
+    {
       "path": "../../../../fleet/file-scanner"
+    },
+    {
+      "path": "../../../../kernel/passages"
     },
     {
       "path": "../../../fetch"
@@ -26,10 +32,10 @@
       "path": "../../../../substrate/traverse"
     },
     {
-      "path": "../.."
+      "path": "../../../../../tools/workers-test/test/workers"
     },
     {
-      "path": "../../../../../tools/workers-test/test/workers"
+      "path": "../../../gathering"
     }
   ]
 }

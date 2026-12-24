@@ -1,13 +1,12 @@
 // The inbox as members see it, and what they do with an item: pull it into the record, discard it, return it.
 import {
   type AlreadyHeld,
-  admitPulled,
   arrivalsOf,
   type Captured,
   type CapturePage,
-  type FileStated,
   type PositionMalformed,
 } from "@civicsmith/intake-capture";
+import { admitPulled, type FileStated } from "@civicsmith/intake-gathering";
 import type { NotASession } from "@civicsmith/kernel-authority";
 import { type Instant, instantAt, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, ItemOutcome } from "@civicsmith/kernel-ops";

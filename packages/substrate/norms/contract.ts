@@ -24,16 +24,14 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
+import type { DocumentNotInUse, PassagesUnreadable, RestingReader } from "@civicsmith/kernel-passages";
 import type { Provenance } from "@civicsmith/kernel-provenance";
 import type {
   BundleType,
-  DocumentNotInUse,
-  PassagesUnreadable,
   ProjectsUnreadable,
   RecordHold,
   ReleaseNotOwner,
   ReleaseUnrestricted,
-  RestingReader,
 } from "@civicsmith/kernel-record";
 import type {
   Actor,

@@ -2,15 +2,10 @@
 // once their safety check cleared them and their first reading ended. Everything a finding sets off is written with it,
 // and the look is marked settled last.
 import type { ChangeKind } from "@civicsmith/found-recognisers";
-import { compareCaptures, kindsTold } from "@civicsmith/intake-acquisition";
-import {
-  type HeldDocument,
-  heldDocuments,
-  recordSourceStatus,
-  type SourceStatus,
-  transportOf,
-} from "@civicsmith/intake-capture";
+import { recordSourceStatus, type SourceStatus, transportOf } from "@civicsmith/intake-capture";
 import { type HeldWhy, useOf } from "@civicsmith/intake-file-safety";
+import { compareCaptures, kindsTold } from "@civicsmith/intake-interpretation";
+import { type HeldDocument, heldDocuments } from "@civicsmith/intake-review";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";

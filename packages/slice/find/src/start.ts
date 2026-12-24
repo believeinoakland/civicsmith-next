@@ -1,7 +1,7 @@
 // Starting find: what it registers with the packages below, every op provided, its handle made, and what other packages
 // then declare to it.
-import { registerTextIndex } from "@civicsmith/intake-acquisition";
-import { registerDocumentForgetter } from "@civicsmith/intake-capture";
+import { registerTextIndex } from "@civicsmith/intake-text";
+import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,

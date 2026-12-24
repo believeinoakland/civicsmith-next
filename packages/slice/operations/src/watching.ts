@@ -1,14 +1,9 @@
 // Watches: asking that a document's address be watched, changing how, until when and how often, and reading them.
 
-import {
-  type DocumentUnknown,
-  documentFacts,
-  type HeldDocument,
-  heldDocuments,
-  type InformationId,
-  type PageAs,
-} from "@civicsmith/intake-capture";
+import { type DocumentUnknown, documentFacts, type InformationId } from "@civicsmith/intake-capture";
 import { type ArchiveSaveChoice, keepBrowser } from "@civicsmith/intake-fetch";
+import { type PageAs } from "@civicsmith/intake-gathering";
+import { type HeldDocument, heldDocuments } from "@civicsmith/intake-review";
 import type { NotAnOwner, NotJoined } from "@civicsmith/kernel-authority";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

@@ -7,12 +7,12 @@ import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
+import { readNorm } from "@civicsmith/substrate-norm-binding";
 import {
   type DeclarationJudged,
   declareNorm,
   type NamedDetail,
   normOf,
-  readNorm,
   recordForce,
 } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";

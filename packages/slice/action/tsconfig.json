@@ -43,9 +43,6 @@
       "path": "../../kernel/work"
     },
     {
-      "path": "../../slice/case-document"
-    },
-    {
       "path": "../../slice/case-drafts"
     },
     {
@@ -67,13 +64,13 @@
       "path": "../../slice/projects"
     },
     {
-      "path": "../../slice/publication"
-    },
-    {
       "path": "../../slice/steps"
     },
     {
       "path": "../../slice/understanding"
+    },
+    {
+      "path": "../../substrate/calendar"
     },
     {
       "path": "../../substrate/entities"
@@ -92,6 +89,15 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../case-facts"
+    },
+    {
+      "path": "../citing"
+    },
+    {
+      "path": "../public-docket"
     }
   ]
 }

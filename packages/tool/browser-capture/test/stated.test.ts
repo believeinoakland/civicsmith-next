@@ -2,7 +2,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
-import { OWN_BROWSER_COSTS } from "@civicsmith/intake-fetch";
+import { OWN_BROWSER_COSTS } from "@civicsmith/intake-member-sign-ins";
 import {
   ALWAYS_TAKEN,
   cleanStated,

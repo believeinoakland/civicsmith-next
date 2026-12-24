@@ -3,7 +3,8 @@
 // waited for is out of date in its transaction.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { heldAndVisible, readPassage } from "@civicsmith/kernel-record";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import type { CitationRefused, CitedPassage, UncheckedBound } from "@civicsmith/substrate-entities";
 import type { DocumentNotInUse, PassageUnknown } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";

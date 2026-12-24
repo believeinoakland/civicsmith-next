@@ -1,6 +1,6 @@
 // The callers' side of the wire. Whatever does not come back whole and in form is no answer.
 import { type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
-import type { ListSource, SendToService } from "@civicsmith/slice-ai-accounts";
+import type { ListSource, SendToService } from "@civicsmith/slice-ai-catalog";
 import type { Challenge, ListActs, ServiceReach } from "../contract.ts";
 import { AI_LIST_ROUTES } from "./routes.ts";
 import { isObject } from "./shapes.ts";

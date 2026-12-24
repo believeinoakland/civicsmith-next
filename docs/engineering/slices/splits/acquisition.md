@@ -1,5 +1,7 @@
 # `intake/acquisition` split (177 KB, branch `claude/p10-acquire`)
 
+> **Written anew, not moved** (item 530, 24 December 2026). The three pieces are written from their contracts, and nobody who writes them opens the branch's code or `main`'s. So the source figures below say how large that code is, not what is moved, and what is said of today's files and calls is for whoever writes the contracts. The order, and where each piece is cut next: [`ORDER.md`](ORDER.md).
+
 **In short**
 - Yes, it can be cut: three packages of about 74, 69 and 64 KB. None passes 75 KB. Two pieces would have to be about 95 KB each, cut where no fact divides.
 - `intake/text` keeps what was read. `intake/interpretation` says what it means and what of it was asked for. `intake/acquisition` does the reading.
@@ -70,7 +72,7 @@ After the four pieces of `intake/capture` and the change of imports in `intake/f
 
 - Whether 304 and 295 KB of source can be written in one job each without compaction. If `interpretation` can't, proposals and stated readings part first (48 KB of source, 19 KB of contract), at the price of one more package that `documentsNaming` must ask. If `acquisition` can't, calibration parts first (27 KB of source, 11 KB of contract) and can then stand lowest, which also ends the slot.
 - The size of the landing promises is an estimate, and the least certain figure here. At 9 KB `text` stands at 74.
-- The seam was checked by the imports of today's files. Of about 60 files, some 15 of `text` or `interpretation` call the queue or the requests today, among them `landing`, `bytes`, `standing/held` and `standing/shown`; those calls must be turned round. No function was traced beyond its imports.
+- The seam was checked by the imports of today's files. Of about 60 files, some 15 of `text` or `interpretation` call the queue or the requests today, among them `landing`, `bytes`, `standing/held` and `standing/shown`; in the new pieces those calls go the other way. No function was traced beyond its imports.
 - Today one consumer, `text-asked`, takes both readings again and parts. It becomes two, so the order between a part and a rereading that wait at the same time is no longer one order.
 
 ## Questions for Bob

@@ -13,7 +13,8 @@ import type {
   TeamZone,
   WantedPlace,
 } from "@civicsmith/kernel-instance";
-import type { AssistantReach, KeptAway, OwnersAi } from "@civicsmith/slice-ai-accounts";
+import type { AssistantReach, OwnersAi } from "@civicsmith/slice-ai-accounts";
+import type { KeptAway } from "@civicsmith/slice-ai-catalog";
 import type { DomainAsked, DomainCheck, DomainClaim, IdentitySettings } from "@civicsmith/slice-public-read";
 import {
   type Ask,
@@ -55,7 +56,16 @@ import {
 import { type CodesLeft, recoveryCodes } from "./codes.ts";
 import { languageName, offeredLanguages } from "./languages.ts";
 import { OPS } from "./ops.ts";
-import { AT, type Computer, computerField, handleTyped, newPassword, newPasswordFields, signsOn } from "./parts.ts";
+import {
+  AT,
+  type Computer,
+  computerField,
+  handleTyped,
+  newPassword,
+  newPasswordFields,
+  signsOn,
+  wayTo,
+} from "./parts.ts";
 
 /** What is asked for an administrator, once they are one. */
 type Reads = {
@@ -887,6 +897,7 @@ const members = (view: Setup): View => {
         "screen.setup.join-link",
         together(
           layout("note", said("screen.setup.join-link-says")),
+          wayTo("settings"),
           mayDo("link-may"),
           capField("link-cap"),
           act(OPS.setJoinLink, {
@@ -930,7 +941,11 @@ const security: View = part(
   "screen.setup.security",
   "screen.setup.security-why",
   "done",
-  together(layout("note", said("screen.setup.security-says")), layout("note", said("screen.setup.security-own"))),
+  together(
+    layout("note", said("screen.setup.security-says")),
+    layout("note", said("screen.setup.security-own")),
+    wayTo("security"),
+  ),
 );
 
 const parts = (view: Setup): View =>
@@ -954,6 +969,7 @@ const parts = (view: Setup): View =>
           mark: withIcon("accepted"),
           words: [strong(said("screen.setup.is-ready")), called(" "), said("screen.setup.ready-says")],
         }),
+        wayTo("settings"),
         whoControls("controls-end"),
         layout("acts", link("/", withIcon("next", said("screen.setup.open")), { as: "primary" })),
       ),

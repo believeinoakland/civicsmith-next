@@ -1,11 +1,13 @@
 // A follow as it is told, the listing of follows, and reading one there and then or by a copy a member gives.
-import { arrivalsOf, documentFacts, documentsAt, heldDocuments, type InformationId } from "@civicsmith/intake-capture";
+import { arrivalsOf, documentFacts, documentsAt, type InformationId } from "@civicsmith/intake-capture";
+import { heldDocuments } from "@civicsmith/intake-review";
 import type { NotJoined } from "@civicsmith/kernel-authority";
 import { type Id, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { VersionKey } from "@civicsmith/kernel-record";
 import { acquireClaim, type Row, releaseClaim, sql } from "@civicsmith/kernel-store";
-import type { ActEnded, AddressClosed, PauseNow, PositionMalformed, TakenUp } from "@civicsmith/slice-operations";
+import type { ActEnded } from "@civicsmith/slice-operations";
+import type { AddressClosed, PauseNow, PositionMalformed, TakenUp } from "@civicsmith/slice-standing-acts";
 import type {
   ActRequired,
   BodyUnread,

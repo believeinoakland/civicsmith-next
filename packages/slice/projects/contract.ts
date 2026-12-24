@@ -23,9 +23,9 @@
 // and of quiet work, to every reader alike, that it is worked out from what that reader may see.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { PurposeWordsReader } from "@civicsmith/intake-acquisition";
 import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
+import type { PurposeWordsReader } from "@civicsmith/intake-interpretation";
 import type {
   ActiveMemberReader,
   ActiveProjectReader,
@@ -95,51 +95,41 @@ import type {
 } from "@civicsmith/slice-basis";
 import type { Bias, LensFingerprint, LensStamp, StatementRef, WorkProductSource } from "@civicsmith/slice-bias";
 import type { CaseDraftId, CaseDrafts } from "@civicsmith/slice-case-drafts";
-import type { PieceAsked, PieceNamed } from "@civicsmith/slice-content";
-import type { Finding, FocusReader, SelectionUnknown, TeamText } from "@civicsmith/slice-find";
-import type { ProjectsReader } from "@civicsmith/slice-import";
 import type {
   ClaimMissing,
   ConcludedElsewhere,
   EffectMalformed,
+  StatementNotInForce,
+  VersionLegless,
+  VersionNotAccepted,
+} from "@civicsmith/slice-citing";
+import type { PieceAsked, PieceNamed } from "@civicsmith/slice-content";
+import type { Finding, FocusReader, SelectionUnknown, TeamText } from "@civicsmith/slice-find";
+import type { ProjectsReader } from "@civicsmith/slice-import-lens";
+import type {
   Inquiries,
   LegKey,
-  LegUncitable,
-  LegUnknown,
   PersonUnacknowledged,
   QuestionAside,
   QuestionDivided,
   QuestionId,
   QuestionState,
   QuestionUnknown,
-  StatementNotInForce,
-  VersionLegless,
-  VersionNotAccepted,
   VersionUnknown,
 } from "@civicsmith/slice-inquiry";
-import type {
-  InvestigationSource,
-  Operating,
-  ProjectStandingReader,
-  RestingReader,
-  SourceNews,
-} from "@civicsmith/slice-operations";
+import type { InvestigationSource, Operating, RestingReader, SourceNews } from "@civicsmith/slice-operations";
 import type { PublicRead } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
-import type { ProjectFactsReader } from "@civicsmith/slice-registers";
+import type { LegUncitable, LegUnknown } from "@civicsmith/slice-question-reading";
+import type { ProjectFactsReader } from "@civicsmith/slice-register-imports";
+import type { ProjectStandingReader } from "@civicsmith/slice-standing-acts";
 import type { StepId, StepState, Steps, StepUnknown } from "@civicsmith/slice-steps";
 import type { Cause, OpenGapReader, PursuitSource, Understanding, Unread } from "@civicsmith/slice-understanding";
+import type { ProgressionKey, ProgressionUnknown, StageReading, StageUnknown } from "@civicsmith/substrate-calendar";
 import type { Entities, EntityId, EntityUnknown, RelationKind } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
 import type { ProjectConcernsReader } from "@civicsmith/substrate-organisations";
-import type {
-  ProgressionKey,
-  ProgressionUnknown,
-  StageReading,
-  StageUnknown,
-  Time,
-  TimelineSource,
-} from "@civicsmith/substrate-time";
+import type { Time, TimelineSource } from "@civicsmith/substrate-time";
 
 // ---- binding ----
 

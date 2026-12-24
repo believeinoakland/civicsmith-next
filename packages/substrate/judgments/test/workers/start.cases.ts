@@ -1,7 +1,8 @@
 // Starting judgments: its package and table, its kinds and its two sets registered with the core, the names of its
 // relationship kinds, and its start's refusal.
 import assert from "node:assert/strict";
-import { binds, declareNorm, registerLayer } from "@civicsmith/substrate-norms";
+import { binds } from "@civicsmith/substrate-norm-binding";
+import { declareNorm, registerLayer } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   CITED_TEXT_MAX,

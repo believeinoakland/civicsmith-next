@@ -1,6 +1,8 @@
 // What is told of who gave a document: what a member states, what a case may say, and what holds one.
 import assert from "node:assert/strict";
-import { admitRegisterPart, arrivalsOf, expungeDocument } from "@civicsmith/intake-capture";
+import { arrivalsOf } from "@civicsmith/intake-capture";
+import { admitRegisterPart } from "@civicsmith/intake-gathering";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

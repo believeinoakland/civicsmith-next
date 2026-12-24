@@ -3,22 +3,18 @@
 // file safety started over them.
 import assert from "node:assert/strict";
 import type { OfferedToolId } from "@civicsmith/fleet-file-scanner";
+import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture } from "@civicsmith/intake-capture";
+import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
   beginUpload,
-  CAPTURE_ITEMS,
-  CAPTURE_PACKAGE,
   captureAddress,
   type FileStated,
   finishUpload,
-  heldInConfidence,
-  INFORMATION,
-  newerDocuments,
   putUploadPart,
-  rawFiles,
-  startCapture,
   UPLOAD_PART_BYTES,
-} from "@civicsmith/intake-capture";
-import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
+} from "@civicsmith/intake-gathering";
+import { newerDocuments } from "@civicsmith/intake-review";
+import { CAPTURE_ITEMS, heldInConfidence } from "@civicsmith/intake-withholding";
 import {
   AUTHORITY_PACKAGE,
   registerConfidentialReader,
@@ -74,6 +70,7 @@ import {
   serve,
   type TargetKind,
 } from "@civicsmith/kernel-ops";
+import { registerNewerDocumentsReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
@@ -81,7 +78,6 @@ import {
   createRecord,
   RECORD_PACKAGE,
   registerEdgeKind,
-  registerNewerDocumentsReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,

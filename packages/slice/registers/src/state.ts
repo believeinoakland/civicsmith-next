@@ -16,7 +16,7 @@ import {
   type Transaction,
   transact,
 } from "@civicsmith/kernel-store";
-import type { SlotFilled } from "@civicsmith/slice-operations";
+import type { SlotFilled } from "@civicsmith/slice-standing-acts";
 import type { InterestTurns, ProjectFactsReader, Registers, RegistersStart } from "../contract.ts";
 import { ITSELF, PRODUCED_BY } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";

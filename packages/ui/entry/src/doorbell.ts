@@ -1,6 +1,6 @@
 // Handing material to the team, from outside and with no account; and a source's answer to what the team asked them.
 
-import type { BoundTold, KnockReceipt } from "@civicsmith/intake-sources";
+import type { BoundTold, KnockReceipt } from "@civicsmith/intake-inbox";
 import {
   act,
   called,
@@ -30,7 +30,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, alreadyIn } from "./parts.ts";
+import { AT, alreadyIn, wayTo } from "./parts.ts";
 
 type IconName = Parameters<typeof withIcon>[0];
 
@@ -253,7 +253,7 @@ export const doorbell: Screen<{ readonly told: Told }, Memory> = {
         said("screen.doorbell.lede"),
       ),
       view.me !== null
-        ? alreadyIn(view.me, "screen.doorbell.signed-in")
+        ? together(alreadyIn(view.me, "screen.doorbell.signed-in"), wayTo("add"))
         : together(
             list([
               said("screen.doorbell.only-here"),

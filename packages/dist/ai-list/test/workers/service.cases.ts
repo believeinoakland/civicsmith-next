@@ -16,7 +16,7 @@ import {
   type TableDeclaration,
   transact,
 } from "@civicsmith/kernel-store";
-import type { AiId, Day, ListedForm, ListedStanding, SendToService } from "@civicsmith/slice-ai-accounts";
+import type { AiId, Day, ListedForm, ListedStanding, SendToService } from "@civicsmith/slice-ai-catalog";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { AI_LIST_ROUTES, askChallenge, listActs, listSource, SEALED_MAX, sendToService } from "../../contract.ts";
 import { TABLES } from "../../src/tables.ts";

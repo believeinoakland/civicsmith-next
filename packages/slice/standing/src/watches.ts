@@ -1,7 +1,7 @@
 // What this package fills for the one that links a watch to the plan that set it running.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import type { StandingQuestions } from "@civicsmith/slice-following";
+import type { StandingQuestions } from "@civicsmith/slice-watches";
 import type { Standing } from "../contract.ts";
 import { changeStanding, stopStanding } from "./acts.ts";
 import { accept, refuse } from "./outcome.ts";

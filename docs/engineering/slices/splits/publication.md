@@ -79,7 +79,7 @@ Unchanged: `action`, `case-preparation`, `contradiction`, `determinations`, `fil
 
 ## Order of building
 
-The pieces of `slice/case-document` (or the package as it is); then `public-docket` with its slot; then `publication`. Neither is of use without the other, so both land before any user moves. Do it after both docket branches are merged: they are its largest users and still move. The drawing in `docket.md` leaves one fact to be moved here at this split, which entry ended a grant of standing: it goes to `public-docket`, with a read for it (`grantEnded` then goes).
+The pieces of `slice/case-document` (or the package as it is); then `public-docket` with its slot; then `publication`. Neither is of use without the other, so both land before any user moves. The docket's two packages are written anew after it, against the new names (item 530). The drawing in `docket.md` leaves one fact to be moved here at this split, which entry ended a grant of standing: it goes to `public-docket`, with a read for it (`grantEnded` then goes).
 
 ## What is not known
 

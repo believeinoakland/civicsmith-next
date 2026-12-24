@@ -3,7 +3,8 @@
 // its document since.
 import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { heldAndVisible, readPassage } from "@civicsmith/kernel-record";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible } from "@civicsmith/kernel-record";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
 import type { PassageUndetermined } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";

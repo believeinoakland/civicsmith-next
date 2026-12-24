@@ -2,7 +2,7 @@
 // `Misshapen` with the first place that did not read; `readAs` turns that into a refusal.
 import { AI_PARTS, type AiPart } from "@civicsmith/found-ai-gate";
 import { type Outcome, parseSha256, type Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { Day } from "@civicsmith/slice-ai-accounts";
+import type { Day } from "@civicsmith/slice-ai-catalog";
 import type { ArgumentsMalformed } from "../contract.ts";
 
 type Loose = { readonly [key: string]: unknown };

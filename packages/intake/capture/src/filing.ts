@@ -1,7 +1,9 @@
 // The one place a file becomes a document, or is found to be one already: the bundle, its home in the register, the
 // receipt of its arrival, what it is owed, and capture's own rows, in the caller's transaction.
 
-import { type ArchiveSaveChoice, keepDocumentPlace, oweAttestations, type SourcePlace } from "@civicsmith/intake-fetch";
+import { oweAttestations } from "@civicsmith/intake-attestations";
+import { type ArchiveSaveChoice, type SourcePlace } from "@civicsmith/intake-fetch";
+import { keepDocumentPlace } from "@civicsmith/intake-member-sign-ins";
 import type { Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {

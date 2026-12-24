@@ -1,7 +1,7 @@
 // What is put before members, each item held by the reader to what its kind promises; and what a look says of a shell, of
 // an archive's copy and of a browser never read.
 import assert from "node:assert/strict";
-import { heldDocument } from "@civicsmith/intake-capture";
+import { heldDocument } from "@civicsmith/intake-review";
 import { looksUnder } from "@civicsmith/slice-looks";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

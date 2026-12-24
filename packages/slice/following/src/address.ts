@@ -1,7 +1,7 @@
 // Addresses: the form two are compared in, and what lies under a prefix.
 import { normalizeAddress } from "@civicsmith/found-html-capture";
 import { readPublicAddress } from "@civicsmith/intake-fetch";
-import { addressClosed } from "@civicsmith/slice-operations";
+import { addressClosed } from "@civicsmith/slice-standing-acts";
 import type { FollowingState } from "./state.ts";
 
 /** The form two addresses are compared in: normalized, and the same whether it is given in http or in https. */

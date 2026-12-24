@@ -8,21 +8,14 @@
 // tell of a source. It lives in the corpus, in tables no other package reads, none of which is ever exported.
 
 import type {
-  AddressKept,
-  AddressNotCut,
   AlreadyHeld,
-  ArrivalMalformed,
   Captured,
   CapturePage,
   Capturing,
-  DemandKindUnlisted,
   DocumentUnknown,
-  FileNotWaiting,
-  FileStated,
   FilesUnavailable,
   HeldOpenly,
   InformationId,
-  KnownDemand,
   LetterMalformed,
   LimitRefused,
   NotTheCapturer,
@@ -34,6 +27,8 @@ import type {
   WaitingFiles,
   WordsMalformed,
 } from "@civicsmith/intake-capture";
+import type { ArrivalMalformed, FileNotWaiting, FileStated } from "@civicsmith/intake-gathering";
+import type { AddressKept, AddressNotCut, DemandKindUnlisted, KnownDemand } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,

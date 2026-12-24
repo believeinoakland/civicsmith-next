@@ -1,6 +1,7 @@
 // What leaves with a document, what a copy put back makes again, and how much one answer holds.
 import assert from "node:assert/strict";
-import { arrivalsOf, cutPaidAddress } from "@civicsmith/intake-capture";
+import { arrivalsOf } from "@civicsmith/intake-capture";
+import { cutPaidAddress } from "@civicsmith/intake-withholding";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { askHold, purge, tombstones, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";

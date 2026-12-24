@@ -1,6 +1,6 @@
 // The figures following works by, and values as rows hold them and as pages give them.
 import { type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
-import { INTERVAL_HOURS, OPERATIONS_PAGE_MAX, REASON_MAX } from "@civicsmith/slice-operations";
+import { INTERVAL_HOURS, OPERATIONS_PAGE_MAX, REASON_MAX } from "@civicsmith/slice-standing-acts";
 import type { FollowCadence } from "../contract.ts";
 
 export const SECOND = 1000;

@@ -1,7 +1,7 @@
 // What the packages above ask of questions by the handle, the readers the composition root hands on, and the slots
 // others fill.
-import type { PurposeWordsReader } from "@civicsmith/intake-acquisition";
-import type { RestingReader } from "@civicsmith/intake-capture";
+import type { PurposeWordsReader } from "@civicsmith/intake-interpretation";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type { QuestionCheck } from "@civicsmith/kernel-credentials";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

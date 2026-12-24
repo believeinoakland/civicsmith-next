@@ -1,6 +1,6 @@
 // Starting acquisition: what it registers with the packages below, every op provided, its handle made, and the slots
 // that other packages fill afterwards.
-import { registerDocumentForgetter } from "@civicsmith/intake-capture";
+import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";

@@ -1,6 +1,6 @@
 // The service's door: each request read, held to its credential and size, and answered; and the upkeep.
 import { type Outcome, sha256 } from "@civicsmith/kernel-grammar";
-import type { AiId, AiPlanId, Day } from "@civicsmith/slice-ai-accounts";
+import type { AiId, AiPlanId, Day } from "@civicsmith/slice-ai-catalog";
 import type { ListActs, OpenAnswers, Published } from "../contract.ts";
 import { fits, isServing, publish, serviceState } from "./issue.ts";
 import { accept, refuse } from "./outcome.ts";

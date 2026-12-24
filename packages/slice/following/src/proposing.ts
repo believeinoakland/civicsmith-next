@@ -19,13 +19,8 @@ import {
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
-import type {
-  AddressClosed,
-  DayRefused,
-  PositionMalformed,
-  ReasonMalformed,
-  TakenUp,
-} from "@civicsmith/slice-operations";
+import type { DayRefused } from "@civicsmith/slice-operations";
+import type { AddressClosed, PositionMalformed, ReasonMalformed, TakenUp } from "@civicsmith/slice-standing-acts";
 import type {
   FollowId,
   FollowingPage,

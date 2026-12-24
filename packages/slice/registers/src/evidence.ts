@@ -2,14 +2,14 @@
 // matched to somebody of the registry by a number; and what the packages below and above ask of the files that keep rows.
 
 import type { Extent } from "@civicsmith/found-passages";
-import type { RestingReader } from "@civicsmith/intake-capture";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
 import { sql } from "@civicsmith/kernel-store";
 import type { PieceNamed } from "@civicsmith/slice-content";
 import { cite, type RowPlaces } from "@civicsmith/slice-content";
-import type { FollowSubject, IdentifierIs } from "@civicsmith/slice-following";
+import type { FollowSubject, IdentifierIs } from "@civicsmith/slice-follow-readings";
 import { addIdentifier, entityOf } from "@civicsmith/substrate-entities";
 import type {
   RegisterRow,

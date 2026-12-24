@@ -43,4 +43,4 @@ Slots, filled once at startup by the composition root: `registerWorkProducts` (t
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/authority`, `kernel/scheduler`, `kernel/work`, `substrate/entities`; `found/jurisdictions` for the phrases of the team's language, `found/passages` for the extents cited. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages`, `kernel/authority`, `kernel/scheduler`, `kernel/work`, `substrate/entities`; `found/jurisdictions` for the phrases of the team's language, `found/passages` for the extents cited. No third-party dependency.

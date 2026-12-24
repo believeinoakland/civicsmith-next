@@ -1,6 +1,6 @@
 // Removing all that is held of a document that is expunged, in the transaction of whoever expunges it: from what every
 // question knows and what it told, and from the documents a question was asked to look in.
-import type { DocumentForgetter } from "@civicsmith/intake-capture";
+import type { DocumentForgetter } from "@civicsmith/intake-withholding";
 import { sql } from "@civicsmith/kernel-store";
 import type { StandingAsk } from "../contract.ts";
 import { beginAgain, makeRoom } from "./looking.ts";

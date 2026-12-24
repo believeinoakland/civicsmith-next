@@ -24,7 +24,7 @@
       "path": "../../kernel/store"
     },
     {
-      "path": "../../slice/ai-accounts"
+      "path": "../../slice/ai-catalog"
     }
   ]
 }

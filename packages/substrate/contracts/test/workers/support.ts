@@ -38,17 +38,16 @@ import {
   registerSightProducer,
   type Sight,
 } from "@civicsmith/kernel-ops";
+import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
   heldAndVisible,
-  type PassageReader,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
-  registerPassageReader,
   registerTeamReader,
   registerUseReader,
 } from "@civicsmith/kernel-record";

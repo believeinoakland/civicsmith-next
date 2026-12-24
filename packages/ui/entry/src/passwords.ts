@@ -13,7 +13,17 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, alreadyIn, done, forgottenLoses, handleTyped, newPassword, newPasswordFields, toSignIn } from "./parts.ts";
+import {
+  AT,
+  alreadyIn,
+  done,
+  forgottenLoses,
+  handleTyped,
+  newPassword,
+  newPasswordFields,
+  toSignIn,
+  wayTo,
+} from "./parts.ts";
 
 type Nothing = Record<never, never>;
 type Memory = { readonly set: boolean };
@@ -34,7 +44,7 @@ export const forgot: Screen<Nothing, Memory> = {
       // canon:rj5yxh — Civicsmith sends no email
       heading("screen.forgot.purpose", "screen.forgot.title", said("screen.forgot.no-email")),
       me !== null
-        ? alreadyIn(me, "screen.forgot.signed-in")
+        ? together(alreadyIn(me, "screen.forgot.signed-in"), wayTo("account"))
         : memory.set
           ? isSet("screen.forgot")
           : together(

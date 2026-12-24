@@ -11,6 +11,9 @@
       "path": "../../intake/fetch"
     },
     {
+      "path": "../../intake/member-sign-ins"
+    },
+    {
       "path": "../../kernel/grammar"
     },
     {

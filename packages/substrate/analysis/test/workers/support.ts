@@ -43,18 +43,17 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
+import { type PassageReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
   heldAndVisible,
-  type PassageReader,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
-  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -81,6 +80,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { bindWorkPackage, createWork, type WorkRequestId } from "@civicsmith/kernel-work";
+import { registerLiveDeadlines } from "@civicsmith/substrate-calendar";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import {
   addIdentifier,
@@ -102,17 +102,16 @@ import {
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
 } from "@civicsmith/substrate-money";
+import { NORMS_WORK_KIND, registerCommitmentsReader } from "@civicsmith/substrate-norm-binding";
 import {
   declareNorm,
   type KindRegistration,
   type LayerRegistration,
   NORM_BUNDLE,
   NORMS_PACKAGE,
-  NORMS_WORK_KIND,
   type Norm,
   type Norms,
   openNorms,
-  registerCommitmentsReader,
   registerLayer,
   startNorms,
 } from "@civicsmith/substrate-norms";
@@ -149,7 +148,6 @@ import {
 import {
   type Event,
   holdEvent,
-  registerLiveDeadlines,
   registerHypothesisTest as registerTimeHypothesisTest,
   startTime,
   TIME_PACKAGE,

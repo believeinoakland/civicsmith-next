@@ -97,8 +97,8 @@ import type {
   TooMany,
   Wording,
 } from "@civicsmith/slice-action";
-import type { ActEstimate } from "@civicsmith/slice-ai-accounts";
-import type { RiskTier } from "@civicsmith/slice-case-document";
+import type { ActEstimate } from "@civicsmith/slice-ai-use";
+import type { RiskTier } from "@civicsmith/slice-case-facts";
 import type {
   DeterminationId,
   Determinations,
@@ -110,10 +110,12 @@ import type {
 import type { EscalationId, EscalationState, Escalations, Stage } from "@civicsmith/slice-escalation";
 import type { Filings } from "@civicsmith/slice-filings";
 import type { TeamText } from "@civicsmith/slice-find";
-import type { Following, MarkableReader, PlanReader, WatchLinkId } from "@civicsmith/slice-following";
+import type { Following } from "@civicsmith/slice-following";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Inquiries, QuestionId, QuestionState, QuestionUnknown } from "@civicsmith/slice-inquiry";
 import type { DemandKindReader, OpenedReader, Projects } from "@civicsmith/slice-projects";
+import type { MarkableReader, PlanReader, WatchLinkId } from "@civicsmith/slice-watches";
+import type { DueDate, RuleUnknown, VenueUnknown } from "@civicsmith/substrate-calendar";
 import type { AsJson, EntityUnknown } from "@civicsmith/substrate-entities";
 import type { NormId, Norms, NormUnknown } from "@civicsmith/substrate-norms";
 import type {
@@ -122,7 +124,7 @@ import type {
   OccurrenceState,
   OccurrenceUnknown,
 } from "@civicsmith/substrate-obligations";
-import type { DueDate, EventUnknown, RuleUnknown, Time, VenueUnknown } from "@civicsmith/substrate-time";
+import type { EventUnknown, Time } from "@civicsmith/substrate-time";
 
 // ---- binding ----
 

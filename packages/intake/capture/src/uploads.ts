@@ -1,5 +1,7 @@
 // A file a member brings: what they state of it, its parts as they come, and its filing once all of them have.
-import { armAttestations, type HandOver, readPublicAddress, takeHandOver } from "@civicsmith/intake-fetch";
+import { armAttestations } from "@civicsmith/intake-attestations";
+import { readPublicAddress } from "@civicsmith/intake-fetch";
+import { type HandOver, takeHandOver } from "@civicsmith/intake-member-sign-ins";
 import {
   type Id,
   type Instant,

@@ -26,10 +26,14 @@
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { Extent } from "@civicsmith/found-passages";
-import type { Acquiring, PurposeWordsReader } from "@civicsmith/intake-acquisition";
-import type { AsideAct, Capturing, RestingReader } from "@civicsmith/intake-capture";
+import type { Acquiring } from "@civicsmith/intake-acquisition";
+import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import type { Audience, Sources } from "@civicsmith/intake-sources";
+import type { Audience } from "@civicsmith/intake-inbox";
+import type { PurposeWordsReader } from "@civicsmith/intake-interpretation";
+import type { AsideAct } from "@civicsmith/intake-review";
+import type { Sources } from "@civicsmith/intake-sources";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ArgumentsMalformed,
@@ -141,7 +145,8 @@ import type {
   Survival,
   UseLimit,
 } from "@civicsmith/slice-content";
-import type { EditionRef, Publication } from "@civicsmith/slice-publication";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
+import type { Publication } from "@civicsmith/slice-publication";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";
 import type { Norms } from "@civicsmith/substrate-norms";

@@ -1,8 +1,9 @@
 // The page that receives a copy from the browser tool: the member sees what came, says what any upload says, and files it.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { FileStated, ReceivedLetter, UPLOAD_PART_BYTES } from "@civicsmith/intake-capture";
-import type { OwnBrowserAddress, OwnBrowserCost } from "@civicsmith/intake-fetch";
+import type { ReceivedLetter } from "@civicsmith/intake-capture";
+import type { FileStated, UPLOAD_PART_BYTES } from "@civicsmith/intake-gathering";
+import type { OwnBrowserAddress, OwnBrowserCost } from "@civicsmith/intake-member-sign-ins";
 import {
   type CopyReceived,
   GIVE_PATH,
@@ -36,7 +37,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, type Computer } from "./parts.ts";
+import { AT, type Computer, wayTo } from "./parts.ts";
 import { signInForm } from "./sign-in.ts";
 
 /** The size of each part of an upload but its last, as capture takes them. */
@@ -362,7 +363,7 @@ function drawn(view: Give): View {
     return signingIn(view, "screen.give.sign-in-again");
   switch (shown.at) {
     case "alone":
-      return paragraph(said("screen.give.alone"));
+      return together(paragraph(said("screen.give.alone")), view.me === null ? null : wayTo("add"));
     case "sign_in":
       return signingIn(view, "screen.give.sign-in");
     case "waiting":

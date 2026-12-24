@@ -10,6 +10,9 @@
       "path": "../../packages/intake/capture"
     },
     {
+      "path": "../../packages/intake/withholding"
+    },
+    {
       "path": "../../packages/kernel/authority"
     },
     {
@@ -22,6 +25,9 @@
       "path": "../../packages/kernel/ops"
     },
     {
+      "path": "../../packages/kernel/passages"
+    },
+    {
       "path": "../../packages/kernel/record"
     },
     {
@@ -29,6 +35,9 @@
     },
     {
       "path": "../../packages/kernel/store"
+    },
+    {
+      "path": "../../packages/slice/citing"
     },
     {
       "path": "../../packages/slice/inquiry"
