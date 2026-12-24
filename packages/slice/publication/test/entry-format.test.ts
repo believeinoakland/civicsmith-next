@@ -35,7 +35,17 @@ const BODIES: { readonly [K in EntryBody["kind"]]: readonly Extract<EntryBody, {
     },
     { kind: "response", ...listed, from: { who: "other", name: "Dee Park" }, received: "2026-12-20", captured: copy },
   ],
-  statement: [{ kind: "statement", ...listed, from: subject, received: "2026-12-20", captured: copy }],
+  statement: [
+    { kind: "statement", ...listed, from: subject, received: "2026-12-20", captured: copy },
+    // A member supplied the file of it, so it goes as a cleaned copy.
+    {
+      kind: "statement",
+      ...listed,
+      from: subject,
+      received: "2026-12-20",
+      captured: { ...copy, sealed: true, copy: cleaned },
+    },
+  ],
   reaction: [
     {
       kind: "reaction",

@@ -770,7 +770,8 @@ export const linkPublished: (
 // ---- the docket's entries ----
 
 /** The format of a public docket entry. A change to a field or its meaning is a new one, and an earlier one is read as it
- *  was signed: a citing team's copy reads another team's entries by it. */
+ *  was signed: a citing team's copy reads another team's entries by it. A version is open until the first entry is signed
+ *  in it: until then no signed text rests on it, and a change is to that version. */
 // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
 // canon:pmnrez — An older case document is read in the form it was signed in
 export type DocketFormat = "civicsmith-docket/1";
@@ -805,10 +806,12 @@ export type EntryCopy = Extract<Travels, { readonly as: "photo_copy" | "cleaned_
  *  `carried` says whether a file is published with the entry: the captured copy, whole, or, where `copy` is not `null`,
  *  that copy made of it, by its own digest, the captured one staying with the team. The fingerprint is the captured
  *  copy's own digest, or, where `sealed`, `slice/case-document`'s `sealedFingerprint` of it, the same that a case states
- *  of the same document. It is sealed where the copy carried is another file, and may be where nothing is carried, since
- *  the plain one would let what a copy leaves out be found by trying; where the captured copy itself is carried it is
+ *  of the same document. It is sealed where the copy carried is another file, since the plain one would let what a copy
+ *  leaves out be found by trying; where the captured copy itself is carried it is plain. Where nothing is carried it is
+ *  sealed of every document that a case would state by a sealed one alone (`slice/case-document`'s `Material`), and else
  *  plain. So one carried with `copy` `null` is said to be as it was captured, and not to be cleaned. That a copy leaves
- *  out what it is said to is the signer's word: the form is all that is judged here. An entry that brings nothing from
+ *  out what it is said to, and that a fingerprint stated alone and plain need not be sealed, is the signer's word, and
+ *  for whoever has the entry placed to judge: the form is all that is judged here. An entry that brings nothing from
  *  outside has none: its own signed text is what is captured, and its origin the team. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
@@ -824,8 +827,9 @@ export type EntryCapture = {
   readonly carried: boolean;
 };
 
-/** What somebody outside the team sent, or said in public: it goes as it came, and no copy is made of it. */
+/** What somebody outside the team sent to the docket: it goes as it came, and no copy is made of it. */
 // canon:yq4kcs — Only the submitter redacts its own material
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export type CapturedAsSent = EntryCapture & {
   readonly sealed: false;
   readonly copy: null;
@@ -917,14 +921,16 @@ export type EntryBody =
       readonly received: EntryDay;
       readonly captured: CapturedAsSent;
     }
-  /** A public statement the subject, or a holder of the subject's rights, made elsewhere, whole. */
+  /** A public statement the subject, or a holder of the subject's rights, made elsewhere, whole; or, since nobody sent it
+   *  to the docket, the copy made of it (`EntryCopy`) where a member supplied its file. */
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   | {
       readonly kind: "statement";
       readonly shelf: "listed";
       readonly from: Extract<EntryFrom, { who: "subject" | "holder" }>;
       readonly received: EntryDay;
-      readonly captured: CapturedAsSent;
+      readonly captured: EntryCapture & { readonly carried: true };
     }
   /** Something said elsewhere: where it is, its archived copy, and a summary in the team's words; never the article. */
   // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole

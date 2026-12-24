@@ -114,7 +114,7 @@ const body: Shape<EntryBody> = tagged<EntryBody, "kind">("kind", {
     ...listed,
     from: fromStanding,
     received: day,
-    captured: captureSent,
+    captured: object({ ...captureFields, carried: word(true) }),
   }),
   reaction: object({
     kind: word("reaction"),
