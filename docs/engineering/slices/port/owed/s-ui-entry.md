@@ -7,6 +7,7 @@
 - `s-entry-needs.md`, the row on `ui/entry`: the invitation read, the language kept, the court notice as somebody joins, the places held and one that isn't.
 - `ui-shell.md`, "Whoever builds the public frame's screens": the short page that says what Civicsmith is, landmark `about`.
 - "The screens", the `/give` page: `judgeOwnBrowserAddress` for `takesAddress`, and files from `CopyReceived.address` and `.stated`.
+- `s-entry-needs.md`, the first row on `ui/shell`: it reads `own_settings` as somebody signs in, and sends what a member changes, alone, by `set_own_settings`. On a device that isn't their own nothing of it stays. The row on the court notice at a first act stands.
 - Two of the three things `s-ui-signing.md` asks of `ui/shell`: a file handed to the member to save (`toKeep`), and whose computer this is (`ScreenView.device`). A button for what is no act of the program's is still owed.
 
 ## Owed by others
@@ -26,3 +27,7 @@
 
 - `0yperj`'s title, "How we work, step by step", and the design's words on the team's page speak as the team ("we", "our"), which `k1v50d` forbids. The screens say "this team"; the title could follow: "How this team works, step by step".
 - `f02fb3`, "Choose this handle", for a founder who claimed before handles were chosen: the claim takes the handle now, so no such founder can be. The act, and that part of the summary, can go.
+
+## Must act
+
+- `ui/shell` * -> none: no package on `main` but `ui/entry` makes a screen yet. `ui/interface`, unmerged, gives `secret` in each `Address` it makes.

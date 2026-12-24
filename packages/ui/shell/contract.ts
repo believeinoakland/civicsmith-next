@@ -747,8 +747,10 @@ export const handedAddress: (kind: HandedLink, secret: string) => string = hande
 /** The address parts of the page each opens. */
 export const HANDED: Readonly<Record<HandedLink, readonly string[]>> = HANDEDImpl;
 
-/** How the member likes the interface on this device: light or dark, or as the device is set; how soon explanations
- *  open; whether it makes sounds; and its language, `en` for English. */
+/** How the member likes the interface: light or dark, or as the device is set; how soon explanations open; whether it
+ *  makes sounds; and its language, always a tag, `en` for English. Whoever is signed in has what they chose on whatever
+ *  device (`ownSettings` of `kernel/authority`), and the device's own language where they chose none. With nobody signed
+ *  in, what this device keeps serves; a member's choices are kept on it only where it is their own. */
 // canon:va8h7j — Member screens follow the device's light or dark setting, with a choice in settings; the public case follows the reader's
 // canon:6214yv — Two levels of explanation: marks and names always, and guidance
 // canon:4v1g1z — Sounds are each member's own choice and are off to start
@@ -768,7 +770,9 @@ export type DeviceKnown = { readonly own: boolean; readonly left: "signed_out" |
 /** A screen as it is being drawn: its address; the member, `null` where nobody is signed in; what it asked, by name; and
  *  its memory, which lasts while the member is on it. `remember` changes some of that memory and draws again. `offers`
  *  says whether the caller is offered an op, for words that turn on it. `go` opens an address; `print` prints. `liking`
- *  is what the member chose for this device, and `choose` changes some of it, for the screen where they do. `device` is
+ *  is what the member chose, and `choose` changes some of it, for the screen where they do: at once here, and for one who
+ *  is signed in on every device they use, by `setOwnSettings`. A change the program didn't keep lasts until the page is
+ *  opened again. `device` is
  *  for the screen where they sign in.
  *
  *  A panel of the dock stands beside a screen: `beside` is that screen's id, and `address` what it is about. Of a screen

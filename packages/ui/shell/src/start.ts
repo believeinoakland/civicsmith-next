@@ -1,7 +1,7 @@
 // The interface, running in a page: which screen is before the member, who they are, and everything around it.
 
 import { say, type Translated } from "@civicsmith/edge-words";
-import type { MemberFacts, ownFacts } from "@civicsmith/kernel-authority";
+import type { MemberFacts, MemberSettings, ownFacts, ownSettings, setOwnSettings } from "@civicsmith/kernel-authority";
 import type { signIn, signOut } from "@civicsmith/kernel-credentials";
 import type { OpDescription } from "@civicsmith/kernel-ops";
 import type {
@@ -52,6 +52,8 @@ import {
 /** The ops the shell itself asks, by their owners' types. */
 export const SHELL_OPS = {
   ownFacts: opRef<typeof ownFacts>("own_facts"),
+  ownSettings: opRef<typeof ownSettings>("own_settings"),
+  setOwnSettings: opRef<typeof setOwnSettings>("set_own_settings"),
   signIn: opRef<typeof signIn>("sign_in"),
   signOut: opRef<typeof signOut>("sign_out"),
 } as const;
@@ -115,6 +117,10 @@ class Running {
   #secret: { readonly path: string; readonly value: string } | null = null;
   /** How the last session ended since the page was opened. */
   #left: "signed_out" | "ended" | null = null;
+  /** What the member likes, on a device that is not their own: it goes with them. On their own the device keeps it. */
+  #mine: Partial<Liking> = {};
+  /** How often a member has chosen since the page was opened. */
+  #chosen = 0;
   #panels: { assistant: Instance | null; guide: Instance | null } = { assistant: null, guide: null };
   #assistantOpen = false;
   #guideShown = false;
@@ -149,7 +155,7 @@ class Running {
     this.#root = root;
     this.#tips = explain(root, box, {
       window: browser.window,
-      pace: () => this.#device.get("pace"),
+      pace: () => this.#likes.pace,
       scale: () => {
         if (this.#device.get("scaleSaid")) return null;
         this.#device.set("scaleSaid", true);
@@ -268,7 +274,10 @@ class Running {
     this.#me = facts.is === "read" ? (facts.value as MemberFacts) : null;
     if (this.#me !== null && this.#isAway()) return this.#foundAway(this.#me.member);
     this.#begun = true;
-    if (this.#me !== null) this.#active(true);
+    if (this.#me !== null) {
+      this.#active(true);
+      void this.#readLiking(this.#me.member);
+    }
     this.#frameAsks();
   }
 
@@ -347,6 +356,8 @@ class Running {
     this.#panels.assistant?.end();
     this.#panels.guide?.end();
     this.#panels = { assistant: null, guide: null };
+    this.#mine = {};
+    void this.#readWords().then(() => this.#dress());
   }
 
   /** The session is over: nothing of the member's stays in the page, and they come back to where they were. A page that is
@@ -572,12 +583,7 @@ class Running {
       redraw: () => this.#redraw(),
       go: (to) => this.go(to),
       print: () => this.#window.print(),
-      liking: () => ({
-        theme: this.#device.get("theme"),
-        pace: this.#device.get("pace"),
-        sounds: this.#device.get("sounds"),
-        language: this.#device.get("language"),
-      }),
+      liking: () => this.#likes,
       choose: (some) => this.#choose(some),
       device: () => ({ own: this.#device.get("kind") === "own", left: this.#left }),
       sessionOver: () => void this.#over(),
@@ -656,7 +662,7 @@ class Running {
     }
     if (!event.altKey || !event.shiftKey || this.#me === null || this.#away !== null) return;
     // canon:6214yv — Two levels of explanation: marks and names always, and guidance
-    if (event.code === "KeyI") this.#setPace(this.#device.get("pace") === "longer" ? "promptly" : "longer");
+    if (event.code === "KeyI") this.#choose({ pace: this.#likes.pace === "longer" ? "promptly" : "longer" });
     // canon:00kyqw — The wizard's guide rings the real control, and a labeled draft has a dashed edge
     else if (event.code === "KeyW" && this.#ring !== null) this.#ringed(this.#ring.op, true);
     else return;
@@ -685,41 +691,63 @@ class Running {
 
   #dress(): void {
     const html = this.#window.document.documentElement;
-    const theme = this.#device.get("theme");
+    const theme = this.#likes.theme;
     // canon:va8h7j — Member screens follow the device's light or dark setting, with a choice in settings; the public case follows the reader's
     if (theme === "device") html.removeAttribute("data-theme");
     else html.setAttribute("data-theme", theme);
     this.#redraw();
   }
-  #setPace(pace: "promptly" | "longer"): void {
-    this.#device.set("pace", pace);
-    this.#device.set("paceAsked", true);
-    this.#redraw();
+  get #likes(): Liking {
+    return {
+      theme: this.#device.get("theme"),
+      pace: this.#device.get("pace"),
+      sounds: this.#device.get("sounds"),
+      language: this.#device.get("language"),
+      ...this.#mine,
+    };
   }
-  /** Changes what the member likes, on this device and in its other tabs. */
+  /** Changes what the member likes, here and, for one who is signed in, on every device they use: what they changed is
+   *  sent alone, so that another device's change stands. */
   #choose(some: Partial<Liking>): void {
-    if (some.theme !== undefined) this.#device.set("theme", some.theme);
-    if (some.pace !== undefined) this.#setPace(some.pace);
-    if (some.sounds !== undefined) this.#device.set("sounds", some.sounds);
+    this.#chosen += 1;
+    if (some.pace !== undefined) this.#device.set("paceAsked", true);
+    this.#like(some);
+    if (this.#me !== null) void this.#program.send(SHELL_OPS.setOwnSettings.name, some, null);
+  }
+  #like(some: Partial<Liking>): void {
+    const { language } = this.#likes;
+    if (this.#me !== null && this.#device.get("kind") === "shared") this.#mine = { ...this.#mine, ...some };
+    else {
+      if (some.theme !== undefined) this.#device.set("theme", some.theme);
+      if (some.pace !== undefined) this.#device.set("pace", some.pace);
+      if (some.sounds !== undefined) this.#device.set("sounds", some.sounds);
+      if (some.language !== undefined) this.#device.set("language", some.language);
+    }
     this.#dress();
-    if (some.language === undefined || some.language === this.#device.get("language")) return;
-    this.#device.set("language", some.language);
-    void this.#readWords().then(() => this.#redraw());
+    if (this.#likes.language !== language) void this.#readWords().then(() => this.#redraw());
+  }
+  /** Reads what the member chose, on whatever device. A choice they make meanwhile is the later one, and stands. */
+  async #readLiking(member: string): Promise<void> {
+    const chosen = this.#chosen;
+    const came = await this.#program.ask({ to: "op", op: SHELL_OPS.ownSettings.name, args: {} });
+    if (this.#ended || came.is !== "read" || this.#me?.member !== member || this.#chosen !== chosen) return;
+    const { language, ...rest } = came.value as MemberSettings;
+    this.#like(language === null ? rest : { ...rest, language });
   }
   async #readWords(): Promise<void> {
-    const language = this.#device.get("language");
+    const language = this.#likes.language;
     const words =
       language === "en" || this.#parts.language === null
         ? null
         : await this.#parts.language(language).catch(() => null);
-    if (this.#ended || language !== this.#device.get("language")) return;
+    if (this.#ended || language !== this.#likes.language) return;
     this.#window.document.documentElement.lang = words === null ? "en" : language;
     this.#words = words === null ? null : (key) => (Object.hasOwn(words, key) ? (words[key] ?? null) : null);
   }
 
   // canon:4v1g1z — Sounds are each member's own choice and are off to start
   #sound(kind: "press" | "refused"): void {
-    if (!this.#device.get("sounds")) return;
+    if (!this.#likes.sounds) return;
     this.#sounds ??= new this.#window.AudioContext();
     const at = this.#sounds;
     const [tone, volume] = [at.createOscillator(), at.createGain()];
@@ -764,7 +792,7 @@ class Running {
     );
   };
   get #language(): string {
-    const language = this.#device.get("language");
+    const language = this.#likes.language;
     return language === "en" ? "en-US" : language;
   }
 
@@ -893,8 +921,8 @@ class Running {
         !this.#device.get("paceAsked") &&
         this.#browser.now() - this.#device.get("firstSeen") >= MONTH,
       look: {
-        theme: this.#device.get("theme"),
-        pace: this.#device.get("pace"),
+        theme: this.#likes.theme,
+        pace: this.#likes.pace,
         rail: this.#device.get("rail"),
         // canon:weh7q9 — Every working screen has the same anatomy: masthead, band, rail, the work and the dock
         dock: this.#ring === null ? this.#device.get("dock") : Math.min(this.#device.get("dock"), DOCK.usual),
@@ -903,11 +931,8 @@ class Running {
       phone: this.#narrow.matches,
       does: {
         menu: () => this.#set(() => (this.#menuOpen = !this.#menuOpen)),
-        theme: (theme) => {
-          this.#device.set("theme", theme);
-          this.#dress();
-        },
-        pace: (pace) => this.#setPace(pace),
+        theme: (theme) => this.#choose({ theme }),
+        pace: (pace) => this.#choose({ pace }),
         assistant: () => this.#set(() => (this.#assistantOpen = !this.#assistantOpen)),
         rail: (width) => this.#set(() => this.#device.set("rail", width)),
         dock: (width) => this.#set(() => this.#device.set("dock", width)),
@@ -954,7 +979,7 @@ class Running {
       if (typeof name === "string") {
         const id = `${instance.screen.id}.${name}`;
         const seen = this.#device.get("folds");
-        open = !seen.includes(id) && this.#device.get("pace") !== "longer";
+        open = !seen.includes(id) && this.#likes.pace !== "longer";
         if (!seen.includes(id)) this.#device.set("folds", [...seen, id]);
       }
       instance.folds.set(kept, open);
