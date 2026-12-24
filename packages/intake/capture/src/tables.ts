@@ -336,6 +336,7 @@ const part = {
   address: words(),
   address_norm: orNone(words()),
   kind: words<C.PagePart["kind"]>(),
+  /** Nothing, and no `why` either, while it is still to come: or for good, where the page's plan is gone or closed. */
   capture: orNone(digests()),
   bytes: orNone(whole()),
   media_type: orNone(words()),
@@ -362,9 +363,21 @@ const page_over = { document: primary(documents()), code: words<C.PartNotHeld>()
 export const PAGE_OVER = table("page_over", page_over, { ...exported, ...onDocument });
 export type PageOverRow = RowOf<typeof page_over>;
 
-const plan = { document: primary(documents()), plan: json<unknown>(), open: flags() };
-/** What a page's capture has asked for and what became of each; `open` while parts may still come. */
-export const PLAN = table("plan", plan, { ...exported, ...onDocument, derivedFrom: ["document", "part"] });
+const plan = {
+  document: documents(),
+  idx: whole(),
+  /** Its text, in as many rows as it takes: one of a page that names thousands of parts is more than a row holds. */
+  plan: words(),
+  open: flags(),
+};
+/** What a page's capture has asked for and what became of each, read and written whole (`planHeld`, `keepPlan`); `open`
+ *  while parts may still come. */
+export const PLAN = table("plan", plan, {
+  ...exported,
+  ...onDocument,
+  also: "PRIMARY KEY (document, idx)",
+  derivedFrom: ["document", "part"],
+});
 export type PlanRow = RowOf<typeof plan>;
 
 // ---- archives ----
@@ -402,6 +415,9 @@ const entry = {
   /** Why it is not filed, or what it is that holds no file. */
   why: orNone(words()),
   limit_n: orNone(whole()),
+  /** It is held already, and is to be cut again: an archive inside one that has come less deep than before, which needs
+   *  a receipt of that way to be opened by. */
+  again: orNone(flags()),
   /** The archive reader's own row, while the file is still to be cut. */
   row_json: orNone(json<unknown>()),
 };
@@ -518,7 +534,12 @@ const waiting = {
   kind: json<FileKind>(),
   /** Of a page: what it is read for as it is pulled, when nothing can be awaited. `begun` holds nothing where the plan is
    *  too large for a row, and is then made with what else is made of the page. */
-  page: orNone(json<{ readonly shell: boolean; readonly begun: PlanRefusal | { readonly plan: unknown } | null }>()),
+  page: orNone(
+    json<{
+      readonly shell: boolean;
+      readonly begun: PlanRefusal | { readonly plan: unknown; readonly order: readonly string[] | null } | null;
+    }>(),
+  ),
   at: instants(),
 };
 /** The files that wait outside the record, for the package that keeps the inbox. */
@@ -599,7 +620,7 @@ const sweep = {
   /** How often its making was begun and never ended. */
   tries: whole(),
   /** It ended the work each time it was tried, or can't be read at all, and isn't tried again. */
-  over: flags(),
+  given_up: flags(),
   /** The instant a companion under way carries, the same when it is made again. */
   pinned: orNone(instants()),
 };

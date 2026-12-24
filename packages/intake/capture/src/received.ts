@@ -33,9 +33,9 @@ const PLAN_MOST = 600_000;
 /** What a page is read for, as a row holds it. */
 function pageKept({ begun, shell }: PageRead): WaitingRow["page"] {
   if (!begun.ok) return { shell, begun };
-  const plan = planJson(begun.plan);
-  const fits = JSON.stringify(plan).length <= PLAN_MOST;
-  return { shell, begun: fits ? { plan } : null };
+  const kept = { plan: planJson(begun.plan), order: begun.order ?? null };
+  const fits = JSON.stringify(kept).length <= PLAN_MOST;
+  return { shell, begun: fits ? kept : null };
 }
 function pageHeld(
   page: WaitingRow["page"],
@@ -44,7 +44,7 @@ function pageHeld(
   const { shell, begun } = page;
   if (begun === null || !("plan" in begun)) return { shell, begun };
   const read = readPlan(begun.plan);
-  return { shell, begun: read.ok ? read : null };
+  return { shell, begun: read.ok ? { ...read, ...(begun.order === null ? {} : { order: begun.order }) } : null };
 }
 
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
