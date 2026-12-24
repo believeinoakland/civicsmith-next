@@ -26,7 +26,7 @@ import { arisingRun, occurrencesRun } from "./occurrences.ts";
 import { accept, refuse } from "./outcome.ts";
 import { linkRun, powersRun, usesRun } from "./powers.ts";
 import { acceptRun, openObligationsProposalsRun, proposeRun, setAsideObligationsProposalRun } from "./proposals.ts";
-import { obligationsOfRun, readRun } from "./reads.ts";
+import { namesRun, obligationsOfRun, readRun } from "./reads.ts";
 import { ObligationsState } from "./state.ts";
 import { transitionsConsumer, transitionsRun } from "./transitions.ts";
 
@@ -96,6 +96,7 @@ export function startObligations(
     provide(D.proposeFromRule, fromRuleRun),
     provide(D.readObligation, readRun),
     provide(D.obligationsOf, obligationsOfRun),
+    provide(D.namesOfObligations, namesRun),
     provide(D.occurrencesOf, occurrencesRun),
     provide(D.matchOccurrence, matchRun),
     provide(D.transitionsOf, transitionsRun),
