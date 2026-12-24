@@ -299,10 +299,22 @@
       "path": "packages/slice/operations/test"
     },
     {
+      "path": "packages/slice/standing-acts"
+    },
+    {
+      "path": "packages/slice/sweeps"
+    },
+    {
       "path": "packages/slice/find/test"
     },
     {
       "path": "packages/slice/following/test"
+    },
+    {
+      "path": "packages/slice/follow-readings"
+    },
+    {
+      "path": "packages/slice/watches"
     },
     {
       "path": "packages/slice/registers/test"

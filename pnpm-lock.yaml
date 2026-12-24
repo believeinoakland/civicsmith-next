@@ -802,6 +802,9 @@ importers:
       '@civicsmith/slice-escalation':
         specifier: workspace:*
         version: link:../../slice/escalation
+      '@civicsmith/slice-follow-readings':
+        specifier: workspace:*
+        version: link:../../slice/follow-readings
       '@civicsmith/slice-plans':
         specifier: workspace:*
         version: link:../../slice/plans
@@ -820,9 +823,18 @@ importers:
       '@civicsmith/slice-renditions':
         specifier: workspace:*
         version: link:../../slice/renditions
+      '@civicsmith/slice-standing-acts':
+        specifier: workspace:*
+        version: link:../../slice/standing-acts
+      '@civicsmith/slice-sweeps':
+        specifier: workspace:*
+        version: link:../../slice/sweeps
       '@civicsmith/slice-understanding':
         specifier: workspace:*
         version: link:../../slice/understanding
+      '@civicsmith/slice-watches':
+        specifier: workspace:*
+        version: link:../../slice/watches
       '@civicsmith/substrate-calendar':
         specifier: workspace:*
         version: link:../../substrate/calendar
@@ -3685,6 +3697,16 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/slice/follow-readings:
+    dependencies:
+      '@civicsmith/slice-following':
+        specifier: workspace:*
+        version: link:../following
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/slice/following:
     dependencies:
       '@civicsmith/found-civil-time':
@@ -5020,6 +5042,16 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/slice/standing-acts:
+    dependencies:
+      '@civicsmith/slice-operations':
+        specifier: workspace:*
+        version: link:../operations
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/slice/steps:
     dependencies:
       '@civicsmith/found-calc':
@@ -5150,6 +5182,16 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/slice/sweeps:
+    dependencies:
+      '@civicsmith/slice-operations':
+        specifier: workspace:*
+        version: link:../operations
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/slice/understanding:
     dependencies:
       '@civicsmith/intake-capture':
@@ -5237,6 +5279,16 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/watches:
+    dependencies:
+      '@civicsmith/slice-following':
+        specifier: workspace:*
+        version: link:../following
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
