@@ -327,7 +327,7 @@ export class GivenHere {
     if (options.choices === "menu" && type === "radio") return this.#menu(options, choices);
     const plain = options.choices === "plain";
     const help = helpOf(options.help);
-    const ticked = this.#ticked.get(name) ?? new Set<string>();
+    const ticked = this.#ticked.get(name) ?? new Set(options.held);
     this.#ticked.set(name, ticked);
     const isOn = (value: string): boolean =>
       type === "checkbox" ? ticked.has(value) : (atOnce?.stands ?? this.#chosen.get(name)) === value;

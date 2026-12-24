@@ -1181,6 +1181,11 @@ button.mk-avatar {
   margin: 0 0 2px;
   font: 600 var(--t-sm) var(--f-sans);
 }
+.rec mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--c-accent) 16%, transparent);
+  box-shadow: inset 0 -2px 0 var(--c-accent);
+}
 .mk-compare p {
   margin: 8px 0 0;
 }
@@ -1644,6 +1649,38 @@ img.mk-thumb {
   margin: 0;
   max-width: 68ch;
 }
+/* The words of a document, which stand in a stack: their lines as they came, each passage apart from the next. */
+.mk-pagetext > p {
+  margin: 0 0 10px;
+  max-width: 68ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mk-pagetext > p[tabindex] {
+  cursor: text;
+}
+.mk-pagetext > .mk-over {
+  font-size: var(--t-sm);
+  color: var(--c-muted);
+}
+.mk-pagetext > .mk-stack {
+  margin: 0 0 10px;
+  font-size: var(--t-md);
+}
+.mk-compare > div {
+  min-width: 0;
+}
+.mk-compare > div > p {
+  margin: 8px 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mk-compare del {
+  color: var(--c-muted);
+}
+.mk-pagebar b {
+  color: var(--c-ink);
+}
 .cs-choice > .help {
   font-size: var(--t-sm);
   color: var(--c-muted);
@@ -1810,6 +1847,16 @@ fieldset.mk-checks .help {
 .mk-more p {
   font-weight: 400;
   margin: 4px 0;
+}
+/* An explanation in two halves, side by side where they fit, both beginning at the top. */
+.mk-more .mk-grid2 {
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 16px;
+  align-items: start;
+  margin-top: 8px;
+}
+.mk-more .mk-grid2 > .mk-stack {
+  gap: 4px;
 }
 .st {
   display: none;

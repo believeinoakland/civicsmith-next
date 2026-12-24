@@ -30,6 +30,8 @@ export type Drawing = {
   readonly figure: (value: number) => string;
   readonly day: (value: string) => string;
   readonly moment: (at: string) => string;
+  readonly hour: (at: string) => string;
+  readonly age: (at: string) => string;
   /** The place this stands in, from the outermost: what tells its acts and folds from those of another. */
   readonly place: string;
   readonly kept: Sizes["kept"];
@@ -88,6 +90,10 @@ function drawOne(given: Content, drawing: Drawing, within: Within): readonly (Dr
       return [drawing.day(content.day)];
     case "moment":
       return [drawing.moment(content.at)];
+    case "hour":
+      return [drawing.hour(content.at)];
+    case "age":
+      return [drawing.age(content.at)];
     case "drawn":
       return content.drawn;
     case "several":
@@ -173,6 +179,8 @@ export const wordsAlone = (say: Drawing["say"], figure: Drawing["figure"] = Stri
   figure,
   day: (value) => value,
   moment: (at) => at,
+  hour: (at) => at,
+  age: (at) => at,
   place: "",
   kept: (_, work) => work(),
   folded: (element) => element,

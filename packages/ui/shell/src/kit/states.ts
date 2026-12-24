@@ -106,6 +106,14 @@ export const refusal = (given: RefusalShown): View => {
     ]),
   );
 };
+// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
+export const turnedAway = (...says: readonly ViewPart[]): View =>
+  made(
+    element("div", { class: "cs-gap", "data-gap": "refused" }, [
+      icon("refused"),
+      element("span", {}, says.flatMap(parts)),
+    ]),
+  );
 
 // canon:922p09 — Every wait names what is awaited, from whom, and the expected or legal date, or that none is set
 export const wait = (given: WaitShown): View =>

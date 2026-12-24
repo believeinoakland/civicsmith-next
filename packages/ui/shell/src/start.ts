@@ -18,6 +18,7 @@ import type {
   TeamShown,
 } from "../contract.ts";
 import { mapOf, type Opened, screenAddress, secretIn } from "./address.ts";
+import { daysBetween } from "./days.ts";
 import { Device, DOCK, SAID } from "./device.ts";
 import { type Drawing, draw, textOf, wordsAlone } from "./drawn.ts";
 import { calledOutside, type FrameState, framed, lockedOver, type Panelled } from "./frame.ts";
@@ -64,6 +65,7 @@ export const SHELL_OPS = {
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 // canon:cagrsg — Your team's page
 const AWAY = { own: 30 * MINUTE, shared: 15 * MINUTE } as const;
 const GONE = 12 * HOUR;
@@ -73,7 +75,7 @@ const LOOKED = 10 * SECOND;
 const FRESH = 45 * SECOND;
 /** When a member is asked whether to keep explanations as they are. */
 // canon:6214yv — Two levels of explanation: marks and names always, and guidance
-const MONTH = 30 * 24 * HOUR;
+const MONTH = 30 * DAY;
 const PHONE = "(max-width: 760px)";
 
 type Said = { readonly said?: unknown };
@@ -114,6 +116,8 @@ class Running {
 
   #offers: Offers | null = null;
   #me: MemberFacts | null = null;
+  /** How often it was asked again what the member may do: the answer to the last time alone counts. */
+  #askedMe = 0;
   #here: Instance | null = null;
   #path = "";
   /** Whether this page was loaded as the one the browser tool hands a copy to, which alone keeps its link to the window
@@ -289,6 +293,22 @@ class Running {
     this.#frameAsks();
   }
 
+  /** Asks again what the member may do, since an act of theirs or of somebody else's can change it while the page is open.
+   *  Whoever steps down has the frame and the screens of a member from then on, and the other way round. */
+  // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
+  async #readMe(): Promise<void> {
+    if (this.#me === null) return;
+    this.#askedMe += 1;
+    const asked = this.#askedMe;
+    const came = await this.#program.ask({ to: "op", op: SHELL_OPS.ownFacts.name, args: {} });
+    if (this.#ended || asked !== this.#askedMe || came.is !== "read") return;
+    const facts = came.value as MemberFacts;
+    // Somebody else signed in from another tab is met as that tab says so.
+    if (this.#me?.member !== facts.member) return;
+    this.#me = facts;
+    this.#redraw();
+  }
+
   /** The page was opened again after its member had been away too long: their session is ended before anything of theirs
    *  is read, and on their own device the page is locked for them. */
   async #foundAway(member: string): Promise<void> {
@@ -394,6 +414,9 @@ class Running {
     const came = await this.#signOutThere();
     // Said as it is: a session that could not be ended still stands, so the member is not shown as signed out.
     if (!wasHeard(came)) return this.#askWhoLater(came);
+    await this.#hasLeft(left);
+  }
+  async #hasLeft(left: "signed_out" | "ended"): Promise<void> {
     this.#left = left;
     await this.#leave();
   }
@@ -593,6 +616,7 @@ class Running {
   #instance({ screen, address }: Opened): Instance {
     const at: Surroundings = {
       window: this.#window,
+      now: () => this.#browser.now(),
       program: this.#program,
       offers: () => this.#offers,
       me: () => this.#me,
@@ -609,6 +633,7 @@ class Running {
         phone: () => this.#narrow.matches,
         moment: (moment) => this.#moment(moment),
         signedIn: (device, opens) => void this.#signedIn(device, opens),
+        signedOut: () => void this.#hasLeft("signed_out"),
         pressed: (op, answered) => {
           if (this.#ring?.op === op) this.#ring = null;
           this.#onAct(op, answered);
@@ -697,6 +722,7 @@ class Running {
   // ---- asking again ----
 
   #refresh(which: "all" | "live"): void {
+    void this.#readMe();
     for (const one of [this.#here, this.#panels.assistant, this.#panels.guide]) one?.refresh(which);
     if (which === "live") this.#frameAsks();
     this.#redraw();
@@ -825,6 +851,22 @@ class Running {
       }) + (stated ? "" : " UTC")
     );
   };
+  #hour = (at: string): string => {
+    const zone = this.#known.get("zone");
+    return new Date(at).toLocaleTimeString(this.#language, {
+      hour: "numeric",
+      timeZone: typeof zone === "string" ? zone : "UTC",
+    });
+  };
+  #age = (at: string): string => {
+    const zone = this.#known.get("zone");
+    const days = daysBetween(at, this.#browser.now(), typeof zone === "string" ? zone : "UTC");
+    if (Number.isNaN(days)) return at;
+    if (days < 1) return this.#say("screen.shell.age-today");
+    return days === 1
+      ? this.#say("screen.shell.age-day")
+      : this.#say({ key: "screen.shell.age-days", values: { days } });
+  };
   get #language(): string {
     const language = this.#likes.language;
     return language === "en" ? "en-US" : language;
@@ -842,6 +884,8 @@ class Running {
           : when.toLocaleDateString(this.#language, { dateStyle: "long", timeZone: "UTC" });
       },
       moment: this.#moment,
+      hour: this.#hour,
+      age: this.#age,
       place: "",
       kept: instance.kept,
       folded: (element, place) => this.#folded(instance, element, place),

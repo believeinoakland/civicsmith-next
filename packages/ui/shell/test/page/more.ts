@@ -1,7 +1,7 @@
 // More screens for these tests: one for each thing a screen can do that the first few don't, and none that a team has.
 
 import type { roster } from "@civicsmith/kernel-authority";
-import type { signIn } from "@civicsmith/kernel-credentials";
+import type { signIn, signOut } from "@civicsmith/kernel-credentials";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import {
   type AnyScreen,
@@ -9,6 +9,7 @@ import {
   called,
   dataAt,
   defineScreen,
+  each,
   field,
   fold,
   form,
@@ -19,10 +20,12 @@ import {
   look,
   type OpRef,
   opRef,
+  pageText,
   paragraph,
   part,
   rows as pickable,
   press,
+  type Reading,
   row,
   said,
   searchBox,
@@ -45,6 +48,7 @@ const rows = ref<Nothing, readonly { readonly id: string; readonly name: string;
 );
 const plain = ref<{ readonly id: string }, Made, "authored">("undoable");
 const reasoned = ref<{ readonly words: string; readonly reason: string }, Made, "authored">("create_project");
+const giving = ref<{ readonly name: string }, Made, "authored">("create_entity");
 const eachRow = ref<{ readonly row: string; readonly reason: string }, Made, "authored">("set_aside_documents");
 const ending = ref<{ readonly id: string }, Made, "authored">("sign_out_everywhere");
 const begin = ref<Nothing, { readonly upload: string }, "authored">("begin_upload");
@@ -372,10 +376,62 @@ const kit = defineScreen<Nothing, Kept>({
     ),
 });
 
+const named = ref<{ readonly id: number }, Made, "look">("named");
+/** Each thing an answer names, asked for by itself; and a passage of text that is chosen. */
+const reading = defineScreen<
+  { readonly things: { readonly given: readonly number[]; readonly each: readonly Reading<Made>[] } },
+  { readonly chosen: string | null; readonly words: string | null }
+>({
+  ...usual,
+  id: "reading",
+  at: ["app", "reading"],
+  memory: { chosen: null, words: null },
+  asks: () => ({ things: each(look(numbers, {}), (all) => all.map((id) => look(named, { id }))) }),
+  draw: ({ readings, memory, remember }) =>
+    together(
+      heading("screen.shell.path", "screen.shell.path"),
+      state(readings.things, ({ given, each: names }) =>
+        paragraph(called(given.map((id, at) => `${id} ${nameIn(names[at])}`).join())),
+      ),
+      pageText({
+        passages: [
+          { key: "a", text: "The first passage." },
+          { key: "b", text: "The second passage." },
+        ],
+        choosing: {
+          chosen: memory.chosen,
+          choose: (chosen, words) => remember({ chosen, words }),
+          beneath: called(`Chosen ${memory.chosen}: ${memory.words}`),
+        },
+      }),
+    ),
+});
+/** Signing out from a screen of its own, boxes the record has as ticked already, and a line for an administrator. */
+const leaving = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "leaving",
+  at: ["app", "leaving"],
+  draw: ({ me }) =>
+    together(
+      me?.administrator === true ? paragraph(called("The team's")) : null,
+      heading("screen.shell.path", "screen.shell.path"),
+      field({
+        name: "kinds",
+        label: "screen.shell.menu",
+        takes: { any: ["one", "two", "three"].map((value) => ({ value, words: called(value) })) },
+        held: ["one", "two"],
+      }),
+      act(giving, { args: ({ ticked }) => ({ name: ticked("kinds").join(" ") }) }),
+      act(opRef<typeof signOut>("sign_out"), { args: () => ({}), ends: true }),
+    ),
+});
+const nameIn = (one: Reading<Made> | undefined): string => (one?.is === "read" ? one.value.name : String(one?.is));
+
 export const MORE: readonly AnyScreen[] = [
   kit,
   handed,
   pressing,
+  reading,
   heavy,
   alike,
   writing,
@@ -386,4 +442,5 @@ export const MORE: readonly AnyScreen[] = [
   about,
   published,
   setup,
+  leaving,
 ];

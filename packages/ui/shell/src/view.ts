@@ -56,6 +56,9 @@ export type Content =
   | { readonly is: "figure"; readonly value: number }
   | { readonly is: "day"; readonly day: string }
   | { readonly is: "moment"; readonly at: string }
+  /** The hour an instant is in, over a column that stands for it. */
+  | { readonly is: "hour"; readonly at: string }
+  | { readonly is: "age"; readonly at: string }
   | { readonly is: "act"; readonly op: string; readonly options: AnyActOptions }
   | { readonly is: "field"; readonly options: FieldOptions }
   | { readonly is: "table"; readonly options: TableOptions<unknown> }

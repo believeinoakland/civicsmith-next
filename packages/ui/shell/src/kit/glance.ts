@@ -4,6 +4,7 @@ import type {
   AreaShown,
   BriefEvent,
   DaysShown,
+  HourGridShown,
   MeterShown,
   NextStep,
   ReadingShown,
@@ -239,6 +240,75 @@ export const days = ({ label, bars: shown, from, until, says }: DaysShown): View
       element("div", { class: "ax" }, [element("span", {}, parts(from)), element("span", {}, parts(until))]),
       ...(under.length === 0 ? [] : [element("span", { class: "mk-small muted" }, under)]),
     ]),
+  );
+};
+
+/** The steps above the usual, by how many times it: up to the first, up to the second, and over it. */
+const STEPS = [5, 50] as const;
+const stepOf = (count: number, usual: number): number => {
+  const times = count / Math.max(1, usual);
+  return count <= usual ? 0 : times <= STEPS[0] ? 1 : times <= STEPS[1] ? 2 : 3;
+};
+/** How many columns lie from one hour that is named above the grid to the next. */
+const NAMED = 6;
+// canon:3xma62 — How hard the team is being tried: the security screen's level and hour grid
+export const hourGrid = ({ label, hours, kinds }: HourGridShown): View =>
+  made({
+    is: "several",
+    parts: [
+      element(
+        "div",
+        { class: "cs-heat", role: "group", "aria-label": { words: [sayIt(label)] }, "data-n": hours.length },
+        [
+          element("span", {}),
+          ...hours.map((at, index) => element("span", { class: "t" }, index % NAMED === 0 ? [{ is: "hour", at }] : [])),
+          ...kinds.flatMap(({ name, counts, usual }) => [
+            element("span", { class: "k" }, [sayIt(name)]),
+            ...hours.map((at, index) => {
+              const [one, often] = [counts[index] ?? 0, usual[index] ?? 0];
+              const says: readonly Content[] = [
+                sayIt(name),
+                { is: "text", text: ", " },
+                { is: "moment", at },
+                { is: "text", text: ": " },
+                count(one),
+                { is: "text", text: ". " },
+                sayIt({ key: "screen.shell.hour-usual", values: { usual: often } }),
+              ];
+              return element("i", { role: "img", "aria-label": { words: says }, "data-x": stepOf(one, often) }, [], {
+                tip: mark(...says),
+              });
+            }),
+          ]),
+        ],
+      ),
+      element(
+        "div",
+        { class: "cs-heatkey" },
+        (["hour-step-0", "hour-step-1", "hour-step-2", "hour-step-3"] as const).map((step, index) =>
+          element("span", {}, [element("i", { "data-x": index }), sayIt(`screen.shell.${step}`)]),
+        ),
+      ),
+    ],
+  });
+
+// canon:rv0aqz — What reads at a glance on a dashboard
+export const ranked = (rows: readonly { readonly name: ViewPart; readonly count: number }[]): View => {
+  const most = Math.max(1, ...rows.map((one) => one.count));
+  return made(
+    element(
+      "div",
+      { class: "mk-where" },
+      rows.flatMap((one) => [
+        element("span", { class: "k" }, parts(one.name)),
+        element("span", {
+          class: "bar",
+          "aria-hidden": "true",
+          "data-share": Math.max(1, Math.round((100 * one.count) / most)),
+        }),
+        element("span", { class: "n" }, [count(one.count)]),
+      ]),
+    ),
   );
 };
 

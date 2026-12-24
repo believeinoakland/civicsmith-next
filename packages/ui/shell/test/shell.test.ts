@@ -369,7 +369,9 @@ test("an act not offered, or not the member's to take, is not drawn; one the thi
 test("an act that can be undone runs on one press, a second press meanwhile does nothing, and its receipt is shown", async () => {
   offer([onThing("undoable", {})]);
   let answer: (told: Told) => void = () => {};
-  here.answers.set("undoable", () => new Promise((resolve) => (answer = resolve)));
+  // Made before the press, so that the answer isn't lost where the request comes later than the button's wait is drawn.
+  const told = new Promise<Told>((resolve) => (answer = resolve));
+  here.answers.set("undoable", () => told);
   const tab = await opened("/app/thing/one");
   await tab.until(q(button("undoable")));
   assert.equal(await tab.run(q(`${button("undoable")} .w`)), null);
@@ -949,5 +951,19 @@ test("a language's words are said where it has them, and English where it has no
   await tab.until(shows("Cola", ".cs-rail"));
   assert.ok(await tab.run(shows(word("screen.shell.place-find"), ".cs-rail")));
   assert.equal(await tab.run("document.documentElement.lang"), "xx");
+  await done(tab);
+});
+
+// canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
+test("boxes that stand ticked in the record begin ticked, and what is sent is what the member leaves ticked", async () => {
+  here.offered.push(described("create_entity", "authored", { rung: null, ground: "observation" }));
+  here.answers.set("create_entity", () => receipt(MADE));
+  const tab = await opened("/app/leaving");
+  await tab.until(q(button("create_entity")));
+  await tab.run("document.querySelectorAll('input[type=checkbox]')[0].click()");
+  await tab.run("document.querySelectorAll('input[type=checkbox]')[2].click()");
+  await tab.run(press(button("create_entity")));
+  await tab.until(q(".cs-state[data-state=done]"));
+  assert.deepEqual(sent("create_entity")[0]?.args, { name: "two three" });
   await done(tab);
 });

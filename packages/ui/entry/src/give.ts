@@ -1,7 +1,7 @@
 // The page that receives a copy from the browser tool: the member sees what came, says what any upload says, and files it.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { FileStated, UPLOAD_PART_BYTES } from "@civicsmith/intake-capture";
+import type { FileStated, ReceivedLetter, UPLOAD_PART_BYTES } from "@civicsmith/intake-capture";
 import type { OwnBrowserAddress, OwnBrowserCost } from "@civicsmith/intake-fetch";
 import {
   type CopyReceived,
@@ -51,14 +51,13 @@ const SIGNED_IN_AS = {
   team: "screen.give.as-team",
 } as const;
 type SignedInAs = keyof typeof SIGNED_IN_AS;
-const LETTERS = { B: "screen.give.letter-b", C: "screen.give.letter-c", D: "screen.give.letter-d" } as const;
-type Letter = keyof typeof LETTERS;
+const LETTERS: Readonly<Record<ReceivedLetter, Phrase>> = { B: "screen.give.letter-b", C: "screen.give.letter-c" };
 const among = <K extends string>(all: Readonly<Record<K, unknown>>, given: string | null): K | null =>
   (Object.keys(all) as K[]).find((one) => one === given) ?? null;
 
 type Choices = Pick<FileStated["weighing"], "classification" | "criticality"> & Pick<FileStated, "evidence">;
 /** What the member stated of the copy. */
-type Stated = { readonly name: string; readonly as: SignedInAs; readonly letter: Letter } & Choices;
+type Stated = { readonly name: string; readonly as: SignedInAs; readonly letter: ReceivedLetter } & Choices;
 /** How far the filing of a copy has come. */
 type Work = {
   /** The mark of the one fetch the member said this copy was. An upload spends it. */
@@ -307,7 +306,7 @@ function filing({ memory }: Give, copy: CopyReceived): View {
                 copy: copy.stated,
               },
               evidence: now.evidence,
-              letter: now.letter as FileStated["letter"],
+              letter: now.letter,
               weighing: { classification: now.classification, criticality: now.criticality },
               purpose: { question: null, project: null },
               limitedTo: null,
