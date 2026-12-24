@@ -1349,6 +1349,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **478** [The screens met before a member is at work](rulings/478.md). 24 December, a session, under Bob's delegation
 - **479** [The interface joined and bundled](rulings/479.md). 24 December, a session, under Bob's delegation
 - **480** [A signing key's passphrase has at least 12 characters](rulings/480.md). 24 December, Bob
+- **481** [Code with known faults isn't accepted: five slices are thrown out, and a way of building that works comes before another try](rulings/481.md). 24 December, Bob
 
 ### Leaning, not yet firm
 
