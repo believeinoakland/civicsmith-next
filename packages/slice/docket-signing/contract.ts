@@ -553,8 +553,8 @@ export type CopyApart = { readonly of: InformationId; readonly copy: Information
  *    withholds there too, as `slice/publication`'s `foreseeEntry` answers them; empty for any other entry;
  *  - `copiesApart`: for the same, each redacted copy that the caller may see of a document it names; empty for any other;
  *  - `copiesUntold`: for the same, whether there may be more of these: `true` of every order that names a document, though
- *    nothing is known of any, since one that the caller may not see, or that was made from a copy no longer held, is told
- *    of to nobody;
+ *    nothing is known of any, since one that the caller may not see, one that was made from a copy no longer held, and a
+ *    file cut from a redacted copy of an archive are told of to nobody;
  *  - `final`: whether it can never be taken back, as a listing can and a withdrawal, an order, a deletion and standing
  *    given cannot;
  *  - `otherLimited`: whether it answers a conflict whose other side not every member may see, so that nothing of that side
@@ -569,10 +569,10 @@ export type CopyApart = { readonly of: InformationId; readonly copy: Information
  *    the owner judges, since an office's may stand and no person's number or home address may;
  *  - `copy`: what is told of the copy it carries, or `null` for none;
  *  - `pointsToOriginal`: whether where its document came from, or its copy in a public archive, as the entry gives them,
- *    may show the original, though the entry carries a copy in which something may be left out, a redacted copy too, or is
- *    an order that goes without its copy: the owner may say where it came from in other words, for a filing by
- *    `restateFiling`. It is `false` of a reaction, whose entry links the original always, and where no document is
- *    stated. */
+ *    may show the original, though the entry carries a copy in which something may be left out, a redacted copy or a
+ *    file cut from one too (`slice/docket`'s `PrintedDetails`, `covered`), or is an order that goes without its copy: the
+ *    owner may say where it came from in other words, for a filing by `restateFiling`. It is `false` of a response, which
+ *    goes as it was sent, of a reaction, whose entry links the original always, and where no document is stated. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -1009,8 +1009,8 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  (`CAPTURE_ITEMS`). Which documents the archives of an edition are is kept as `docket-late` hears of the edition, so
  *  the removal of one raises its own even where what was cut from it is gone; one gone before that raises none. A file
  *  cut from an archive that the record gave up first raises one only where the file was published itself, since the
- *  record no longer says then that the archive held it, though the edition may carry the archive still. Where it can't be told what else holds the bytes, only what stated the document
- *  itself raises one.
+ *  record no longer says then that the archive held it, though the edition may carry the archive still. Where it can't be
+ *  told what else holds the bytes, only what stated the document itself raises one.
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its
  *  published copy was made from, or the same bytes as that one, for each deletion of one here, to whoever `intake/capture`'s `holdersOf` says is told, and

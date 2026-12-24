@@ -2,7 +2,7 @@
 import { isCalendarDate } from "@civicsmith/found-civil-time";
 import { contactFinder } from "@civicsmith/found-jurisdictions";
 import { docketStatement, sha256Hex } from "@civicsmith/found-signatures";
-import { heldDocuments, type InformationId } from "@civicsmith/intake-capture";
+import type { InformationId } from "@civicsmith/intake-capture";
 import { type Id, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -50,7 +50,7 @@ import {
 import { isSession, ownerRefused, type Run, type State } from "./state.ts";
 import { UNDER_WAY } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
-import { brought, type Published, publishedAs, type WeighAgain, weighed, weighedOf } from "./weighing.ts";
+import { brought, mayLeaveOut, type Published, publishedAs, type WeighAgain, weighed, weighedOf } from "./weighing.ts";
 
 declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 
@@ -63,7 +63,7 @@ export type Prepared = {
   readonly text: string;
   readonly sha256: Sha256Hex;
   readonly statement: string;
-  readonly told: Omit<C.EntryTold, "persons" | "truncated" | "copiesApart" | "copiesUntold">;
+  readonly told: Omit<C.EntryTold, "persons" | "truncated" | "pointsToOriginal" | "copiesApart" | "copiesUntold">;
   /** The words the owner wrote themselves, where they say a document came from too. */
   readonly wrote: readonly string[];
   readonly project: Id<string>;
@@ -281,30 +281,27 @@ function saysOf(state: State, ctx: CallContext, of: CaseHeld, asked: Listed, its
 const WEB_ADDRESS =
   /\b[a-z][a-z0-9+.-]*:\/\/|(?<![\p{L}\p{N}_@.-])(?:[\p{L}\p{N}-]+\.)+\p{L}[\p{L}\p{N}-]+(?![\p{L}\p{N}_@-]|\.\S*@)/iu;
 
-/** The copy an entry carries, and whether where its document came from, as the entry gives it, may show the original
- *  though another file goes, or an order's none at all. A reaction links to its original always. */
+/** The copy an entry carries, `null` for none. */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-function copyTold(
-  state: State,
-  ctx: CallContext,
-  { body, brings = null, published = null, printed = null }: Says,
-): Pick<C.EntryTold, "copy" | "pointsToOriginal"> {
+function copyTold({ body, published = null, printed = null }: Says): C.EntryTold["copy"] {
   const captured = "captured" in body ? body.captured : null;
-  if (captured === null || brings === null || body.kind === "reaction") return { copy: null, pointsToOriginal: false };
-  const { carried, sealed, copy, origin, archived } = captured;
-  const redacted = heldDocuments(state.given.capturing, ctx, [brings])[0]?.redacted ?? null;
-  const isOther = !carried || sealed || redacted !== null;
-  const pointsToOriginal = isOther && (archived !== null || WEB_ADDRESS.test(origin));
   const file = published?.file ?? null;
-  if (!carried || file === null) return { copy: null, pointsToOriginal };
-  const cleaned = isMade(copy) ? copy.as : null;
-  const isAsBrought = cleaned === null && (file.supplied || redacted?.made === "by_member");
-  return {
-    copy: { signedIn: file.signedIn, supplied: isAsBrought, cleaned, printed },
-    pointsToOriginal,
-  };
+  if (captured === null || body.kind === "reaction" || !captured.carried || file === null) return null;
+  const cleaned = isMade(captured.copy) ? captured.copy.as : null;
+  return { signedIn: file.signedIn, supplied: cleaned === null && file.supplied, cleaned, printed };
+}
+/** Whether where its document came from, as the entry gives it, may show the original though something may be left out of
+ *  what goes, or nothing goes at all. A response goes as it was sent, whatever copy the team made has the same bytes; and
+ *  a reaction links to its original always. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:yq4kcs — Only the submitter redacts its own material
+async function pointsToOriginal(state: State, ctx: CallContext, { entry, document }: Prepared): Promise<boolean> {
+  const { body } = entry;
+  const captured = "captured" in body ? body.captured : null;
+  if (captured === null || document === null || body.kind === "reaction" || body.kind === "response") return false;
+  if (captured.archived === null && !WEB_ADDRESS.test(captured.origin)) return false;
+  return !captured.carried || captured.sealed || mayLeaveOut(state, ctx, document);
 }
 
 /** Where the words of an entry read as a number or a street. What it quotes of an edition is public already. */
@@ -413,7 +410,7 @@ function made(
     statement: String.fromCharCode(...statement.bytes),
     told: {
       ...foreseen.value,
-      ...copyTold(state, ctx, says),
+      copy: copyTold(says),
       final: FINAL.includes(body.kind),
       otherLimited,
       senderUntold: says.published?.senderUntold ?? false,
@@ -509,6 +506,12 @@ export const prepareEntryRun: Run<typeof C.prepareEntry> = async (state, ctx, as
     text,
     sha256: digest,
     statement,
-    told: { ...told, persons: [...persons.values()], truncated, ...apart },
+    told: {
+      ...told,
+      persons: [...persons.values()],
+      truncated,
+      pointsToOriginal: await pointsToOriginal(state, ctx, prepared.value),
+      ...apart,
+    },
   });
 };

@@ -3,6 +3,8 @@ import {
   approveRedaction,
   beginUpload,
   expungeDocument,
+  holdersOf,
+  type InformationId,
   putUploadPart,
   redactDocument,
 } from "@civicsmith/intake-capture";
@@ -10,9 +12,9 @@ import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { markPhoto } from "@civicsmith/slice-content";
 import { type EntryCapture, readDocketEntry } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { MINUTE, TIPS, type World } from "@civicsmith/world";
+import { bytesOf, MINUTE, TIPS, type World } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
-import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { bring, capture, capturingOf, limit } from "@civicsmith/world/intake-capture";
 import { archived } from "@civicsmith/world/intake-fetch";
 import { paragraph } from "@civicsmith/world/slice-content";
 import { entity } from "@civicsmith/world/substrate-entities";
@@ -23,6 +25,7 @@ import {
   type OrderAsked,
   prepareEntry,
 } from "../../contract.ts";
+import { packed } from "./packed.ts";
 import { PHOTO, takes } from "./photo.ts";
 import { aCase, files, prepares, response } from "./signing.ts";
 import { world } from "./world.ts";
@@ -56,6 +59,31 @@ const orderOn = (of: string, document: string, over: Partial<OrderAsked> = {}): 
 });
 const naming = (...materials: Sha256Hex[]) =>
   ({ effect: "seal", parts: materials.map((material) => ({ part: "material", material })) }) as never;
+/** The copy that a member made of a document, with something left out, approved for the team. */
+async function redacts(w: World, document: string, bytes: Uint8Array, name: string): Promise<InformationId> {
+  const { upload } = await w.done("ann", beginUpload, {
+    sha256: sha256(bytes),
+    bytes: bytes.length,
+    name,
+    mediaType: null,
+    arrival: { came: "given", from: "a clerk at the counter", where: null },
+    evidence: "document",
+    letter: "B",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    limitedTo: null,
+  });
+  await w.done("ann", putUploadPart, { upload, index: 0, bytes });
+  const { redaction } = await w.done("ann", redactDocument, {
+    document,
+    removals: [{ place: { at: "extent", extent: paragraph(0) }, class: "other", reason: "It names a tenant." }],
+    copy: { made: "by_member", upload },
+  });
+  await w.settle();
+  const { approved } = await w.done("ann", approveRedaction, { redaction, copyTo: "team", reason: "It may be read." });
+  await w.settle();
+  return approved?.document ?? assert.fail("it was approved");
+}
 
 export const Cases = casesObject({
   // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
@@ -139,6 +167,32 @@ export const Cases = casesObject({
       }
     },
 
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  // canon:yq4kcs — Only the submitter redacts its own material
+  "an owner is told where the original shows of a file cut from a redacted archive, and not of one the original held or somebody sent":
+    async (s, env) => {
+      const w = world(s, env);
+      const one = await aCase(w);
+      const [same, left] = [bytesOf("The lease was signed.\n"), bytesOf("The tenant is ------.\n")];
+      const whole = packed({ "tenant.txt": bytesOf("The tenant is Joan Marsh.\n"), "same.txt": same });
+      const { document } = await takes(w, whole, "lease.zip");
+      const covered = await redacts(w, document, packed({ "tenant.txt": left, "same.txt": same }), "copy.zip");
+      const archives: readonly string[] = [document, covered];
+      const cut = (bytes: Uint8Array) =>
+        holdersOf(capturingOf(w), sha256(bytes)).find((held) => !archives.includes(held.document))?.document ??
+        assert.fail("it was cut from the archive");
+      await w.pass(MINUTE);
+      const origin = "https://example.org/lease.zip";
+      const points = async (asked: EntryAsked) => (await prepares(w, asked)).told.pointsToOriginal;
+      const of = (bytes: Uint8Array, is: "covered" | "none") =>
+        points(disclosure(one.case, { document: cut(bytes), origin, printed: { is } }));
+      assert.deepEqual([await of(left, "covered"), await of(same, "none")], [true, false]);
+      const { document: letter } = await bring(w, left);
+      assert.equal(letter, cut(left));
+      const filing = await files(w, response(one.case, { origin }), letter);
+      assert.equal(await points({ place: "filing", filing }), false);
+    },
+
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   "an owner is told of a person named in where they say a document came from, and that a file with nothing to clean goes itself":
@@ -200,35 +254,11 @@ export const Cases = casesObject({
       const w = world(s, env);
       const [one, two] = [await aCase(w), await aCase(w)];
       const { document, bytes } = one.paper;
-      const redacted = new TextEncoder().encode("The Board approved the ------\n");
-      const { upload } = await w.done("ann", beginUpload, {
-        sha256: sha256(redacted),
-        bytes: redacted.length,
-        name: "copy.txt",
-        mediaType: null,
-        arrival: { came: "given", from: "a clerk at the counter", where: null },
-        evidence: "document",
-        letter: "B",
-        weighing: { classification: "fact", criticality: "supporting" },
-        purpose: { question: null, project: null },
-        limitedTo: null,
-      });
-      await w.done("ann", putUploadPart, { upload, index: 0, bytes: redacted });
-      const { redaction } = await w.done("ann", redactDocument, {
-        document,
-        removals: [{ place: { at: "extent", extent: paragraph(0) }, class: "other", reason: "It names a tenant." }],
-        copy: { made: "by_member", upload },
-      });
-      await w.settle();
-      const { approved } = await w.done("ann", approveRedaction, {
-        redaction,
-        copyTo: "team",
-        reason: "It may be read.",
-      });
+      const copy = await redacts(w, document, bytesOf("The Board approved the ------\n"), "copy.txt");
       const paper = await bring(w, "It is ordered.\n");
       const order = orderOn(one.case, paper.document, { order: naming(sha256(bytes)) });
       const { told } = await prepares(w, order);
-      assert.deepEqual([told.copiesApart, told.copiesUntold], [[{ of: document, copy: approved?.document }], true]);
+      assert.deepEqual([told.copiesApart, told.copiesUntold], [[{ of: document, copy }], true]);
       // Both cases rest on the one paper.
       assert.deepEqual(new Set(told.reaches.map((at) => at.case)), new Set([one.case, two.case]));
       assert.deepEqual((await prepares(w, orderOn(one.case, paper.document))).told.copiesApart, []);

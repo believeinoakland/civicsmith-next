@@ -1,6 +1,6 @@
 // Whether what an entry brings may go out, and as what: always asked of `slice/docket`, whose answer is only passed on
 // here.
-import type { InformationId } from "@civicsmith/intake-capture";
+import { arrivalsOf, heldDocuments, type InformationId } from "@civicsmith/intake-capture";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
@@ -91,6 +91,19 @@ export function isAddressPublic(state: State, ctx: CallContext, its: Weighed): O
   if (now.may) return accept(true);
   if (now.why.some((one) => "weighAgain" in one)) return refuse("weigh_again");
   return accept(now.why.every((one) => "bar" in one && OF_THE_COPY.includes(one.bar)));
+}
+
+/** Whether something may be left out of a document that goes as the team holds it: it is a redacted copy, or was cut from
+ *  one. Of the second only `slice/docket` can tell, by whether `covered` may be said of what the document prints; where
+ *  another bar hides that, it may be so. */
+export async function mayLeaveOut(state: State, ctx: CallContext, document: InformationId): Promise<boolean> {
+  const { capturing, docket } = state.given;
+  if ((heldDocuments(capturing, ctx, [document])[0]?.redacted ?? null) !== null) return true;
+  if (!arrivalsOf(capturing, document).some(({ came }) => came === "unpacked")) return false;
+  const its = await weigh(docket, ctx, { document, origin: null, printed: { is: "covered" } });
+  if (!its.ok) return true;
+  const now = mayPublish(docket, ctx, its.value);
+  return now.may || !now.why.some((one) => "bar" in one && one.bar === "home_to_cover");
 }
 
 export function weighedOf(its: Weighed | null): Weighed {

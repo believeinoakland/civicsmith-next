@@ -82,7 +82,7 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.docket.order-copies-untold": {
-    en: "Your team may keep other copies, with parts left out, of a document this order names: one you may not see, or one made from a copy that is gone. The order does not reach a copy unless you name it.",
+    en: "Your team may keep other copies, with parts left out, of a document this order names: one you may not see, one made from a copy that is gone, or a file from an archive that was copied with parts left out. The order does not reach a copy unless you name it.",
     protected: true,
   },
   "screen.docket.sender-untold": {
