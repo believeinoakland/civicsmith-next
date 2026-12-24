@@ -347,7 +347,8 @@ export function elsewhere(
   return state(published, (page) => {
     // An older edition of this case is no other case, and what it said is told where the editions are.
     const others = page.published.filter((one) => one.in.case !== edition.case && differs(one.opening, opening));
-    if (others.length === 0) return null;
+    const more = page.next === null ? null : layout("small", said("screen.published.elsewhere-more"));
+    if (others.length === 0) return more;
     return together(
       layout("small", said("screen.published.elsewhere")),
       layout(
@@ -367,6 +368,7 @@ export function elsewhere(
           }),
         ),
       ),
+      more,
     );
   });
 }

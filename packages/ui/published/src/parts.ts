@@ -161,4 +161,4 @@ export function turning(turned: Turned, next: string | null, turn: (to: Turned) 
   );
 }
 /** The most of a list on one page. */
-export const PAGE = 50;
+export const PAGE = 100;

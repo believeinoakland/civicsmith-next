@@ -5577,6 +5577,9 @@ export const SCREEN_WORDS = {
   "screen.published.elsewhere": {
     en: "Another published case gives this finding other grades. Each stands under its own case.",
   },
+  "screen.published.elsewhere-more": {
+    en: "It stands in more published editions than are looked through here. Another may give it other grades.",
+  },
   "screen.published.entry-of": { en: "Entry {entry} on the docket of {case}" },
   "screen.published.evidence": { en: "The evidence" },
   "screen.published.evidence-claims": {
@@ -5816,7 +5819,9 @@ export const SCREEN_WORDS = {
   "screen.published.untitled": { en: "A document with no title" },
   "screen.published.version-untold": { en: "A document, and which version of it isn't recorded" },
   "screen.published.vouched": { en: "A member vouches for the source, and says that they know who it is." },
-  "screen.published.vouched-not": { en: "No member says that they know who the source is, so nobody vouches for them." },
+  "screen.published.vouched-not": {
+    en: "No member says that they know who the source is, so nobody vouches for them.",
+  },
   "screen.published.vouchers": { en: "Who vouches for it" },
   "screen.published.who-else-read": { en: "Who else read this statement" },
   "screen.published.whole": { en: "Back to the whole case" },
