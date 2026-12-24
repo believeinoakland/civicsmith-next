@@ -93,9 +93,27 @@ export function isAddressPublic(state: State, ctx: CallContext, its: Weighed): O
   return accept(now.why.every((one) => "bar" in one && OF_THE_COPY.includes(one.bar)));
 }
 
+/** Whether a document was cut from the team's redacted archive and it can't be looked up any more whether the original held
+ *  the same file, since one of the two is expunged. Each file still tells what it was cut from: where that was the
+ *  original, or once the copy is gone any archive that was no copy, it stood in what was sent, as `slice/docket` has it. */
+function isOriginalUntold(state: State, document: InformationId): boolean {
+  const { capturing } = state.given;
+  const cutFrom = new Set([document]);
+  for (const one of cutFrom)
+    for (const { came, from } of arrivalsOf(capturing, one))
+      if (came === "unpacked" && from !== null) cutFrom.add(from);
+  const isGone = (one: InformationId): boolean => arrivalsOf(capturing, one).length === 0;
+  const stoodElsewhere = arrivalsOf(capturing, document).some(({ fromCopy }) => fromCopy === false);
+  return [...cutFrom].some((one) =>
+    arrivalsOf(capturing, one).some(({ came, from, fromCopy }) => {
+      if (from === null || !isGone(from)) return false;
+      return came === "redacted" ? !cutFrom.has(from) : fromCopy === true && !stoodElsewhere;
+    }),
+  );
+}
 /** Whether something may be left out of a document that goes as the team holds it: it is a redacted copy, or was cut from
- *  one. Of the second only `slice/docket` can tell, by whether `covered` may be said of what the document prints; where
- *  another bar hides that, it may be so. */
+ *  one. Of the second `slice/docket` tells while that copy and its original are held, by whether `covered` may be said of
+ *  what the document prints; where another bar hides that, or either is expunged, it may be so. */
 export async function mayLeaveOut(state: State, ctx: CallContext, document: InformationId): Promise<boolean> {
   const { capturing, docket } = state.given;
   if ((heldDocuments(capturing, ctx, [document])[0]?.redacted ?? null) !== null) return true;
@@ -103,7 +121,8 @@ export async function mayLeaveOut(state: State, ctx: CallContext, document: Info
   const its = await weigh(docket, ctx, { document, origin: null, printed: { is: "covered" } });
   if (!its.ok) return true;
   const now = mayPublish(docket, ctx, its.value);
-  return now.may || !now.why.some((one) => "bar" in one && one.bar === "home_to_cover");
+  if (now.may || !now.why.some((one) => "bar" in one && one.bar === "home_to_cover")) return true;
+  return isOriginalUntold(state, document);
 }
 
 export function weighedOf(its: Weighed | null): Weighed {

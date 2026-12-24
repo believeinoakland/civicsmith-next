@@ -570,11 +570,11 @@ export type CopyApart = { readonly of: InformationId; readonly copy: Information
  *  - `copy`: what is told of the copy it carries, or `null` for none;
  *  - `pointsToOriginal`: whether where its document came from, or its copy in a public archive, as the entry gives them,
  *    may show the original, though the entry carries a copy in which something may be left out, a redacted copy or a
- *    file cut from one too (`slice/docket`'s `PrintedDetails`, `covered`), or is an order that goes without its copy: the
- *    owner may say where it came from in other words, for a filing by `restateFiling`. It is `false` of a response, which
- *    goes as it was sent; of a statement too, but for one fetched signed in, or of which that can't be told, since only
- *    such a one may be a copy the team made (`slice/docket`'s `CopyNotFitting`); of a reaction, whose entry links the
- *    original always; and where no document is stated. */
+ *    file cut from one too (`slice/docket`'s `PrintedDetails`, `covered`), also once that copy or its original is expunged,
+ *    or is an order that goes without its copy: the owner may say where it came from in other words, for a filing by
+ *    `restateFiling`. It is `false` of a response, which goes as it was sent; of a statement too, but for one fetched
+ *    signed in, or of which that can't be told, since only such a one may be a copy the team made (`slice/docket`'s
+ *    `CopyNotFitting`); of a reaction, whose entry links the original always; and where no document is stated. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it

@@ -196,6 +196,13 @@ export const Cases = casesObject({
       };
       const statement = await files(w, said as never, letter);
       assert.equal(await points({ place: "filing", filing: statement }), false);
+      // Neither the original's expunging nor then the copy's takes the warning away, or gives one of what the original held.
+      for (const gone of [document, covered]) {
+        const removal = { document: gone, ground: { ground: "confidential" }, reason: "They asked." } as const;
+        await w.done("ann", expungeDocument, removal);
+        await w.pass(MINUTE);
+        assert.deepEqual([await of(left, "none"), await of(same, "none")], [true, false]);
+      }
     },
 
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
