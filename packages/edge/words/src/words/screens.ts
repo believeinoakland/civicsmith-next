@@ -209,7 +209,7 @@ export const SCREEN_WORDS = {
   "screen.doorbell.receipt-pseudonym": { en: "What the team calls you" },
   "screen.doorbell.received": { en: "Received" },
   "screen.doorbell.received-says": {
-    en: "Keep this receipt: this page doesn't know who you are, so nobody can show it to you again. A published case would name what you gave by the fingerprint of this receipt, as from an unnamed sender. Keep the receipt number to yourself.",
+    en: "Keep this receipt: this page never asks who you are, so nobody can show it to you again. A published case would name what you gave by the fingerprint of this receipt, as from an unnamed sender. Keep the receipt number to yourself.",
   },
   "screen.doorbell.secret": { en: "Your secret" },
   "screen.doorbell.secret-needed": { en: "Enter your secret first." },
@@ -445,7 +445,7 @@ export const SCREEN_WORDS = {
   "screen.setup.court-tells": { en: "members are told" },
   "screen.setup.court-tells-not": { en: "members are not told by themselves" },
   "screen.setup.court-yes": { en: "Yes" },
-  "screen.setup.cover": { en: "Who it is, as your team knows them" },
+  "screen.setup.cover": { en: "Who it is, by the name your team uses for them" },
   "screen.setup.cover-help": {
     en: "Only administrators see it. It need not be a legal name. They choose their own handle when they join.",
     protected: true,
@@ -547,7 +547,7 @@ export const SCREEN_WORDS = {
     en: "Your team can begin now. Whatever you left stands in Settings, where you can also say what kind of team you are and why it exists.",
   },
   "screen.setup.saved": { en: "Saved:" },
-  "screen.setup.second": { en: "Who it would be, as your team knows them" },
+  "screen.setup.second": { en: "Who it would be, by the name your team uses for them" },
   "screen.setup.second-invite": { en: "Invite them as an administrator" },
   "screen.setup.second-says": {
     en: "Your team has one administrator: you. If you are away or lose your way in, everything rests on whoever holds the hosting account. A second administrator, now or later, means it never gets stuck.",
@@ -626,7 +626,7 @@ export const SCREEN_WORDS = {
   "screen.tour.purpose": { en: "How this team works, in six short steps, for anyone." },
   "screen.tour.sources": { en: "Every finding shows its source" },
   "screen.tour.sources-says": {
-    en: "Each finding points to the passage it rests on: a page of a budget, a line of the minutes, a row of an office's own data. Open a finding in a published case and the passage opens with it.",
+    en: "Each finding points to the passage it rests on: a page of a budget, a line of the minutes, a row of an office's own table. Open a finding in a published case and the passage opens with it.",
   },
   "screen.tour.step": { en: "Step {number} of {of}" },
   "screen.tour.strength": { en: "How strong the evidence is" },
