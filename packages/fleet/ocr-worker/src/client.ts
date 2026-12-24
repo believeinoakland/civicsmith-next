@@ -15,8 +15,10 @@ import type {
   PageKind,
   PageReading,
   PageRefusal,
+  PageRequest,
   PictureAbsentWhy,
   ReadingNote,
+  RequestMalformed,
   RouteUnknown,
   Unanswered,
 } from "../contract.ts";
@@ -31,7 +33,6 @@ const filled: Check = (v) => typeof v === "string" && v !== "";
 const count: Check = (v) => Number.isSafeInteger(v) && (v as number) >= 0;
 const size: Check = (v) => Number.isSafeInteger(v) && (v as number) > 0;
 const digest: Check = (v) => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
-const isNull: Check = (v) => v === null;
 const orNull =
   (check: Check): Check =>
   (v) =>
@@ -71,6 +72,14 @@ const kind = oneOf<PageKind>({ page: true, picture: true });
 const fault = oneOf<EngineFault>({ "core-not-compiled": true, "model-not-measured": true });
 const stage = oneOf<FailedStage>({ capture: true, image: true, engine: true });
 const cap = oneOf<CapLetter>({ A: true, B: true, C: true });
+const absent = oneOf<PictureAbsentWhy>({
+  "no-picture-there": true,
+  "several-there": true,
+  "inline-picture": true,
+  encrypted: true,
+  "pictures-unlisted": true,
+  "holds-no-pictures": true,
+});
 const flag: Check = (v) => typeof v === "boolean";
 const notes = listOf(oneOf<ReadingNote>({ "partly-legible": true, "orientation-undetermined": true }));
 const dropped = object<PageReading["dropped"]>({ blank: count, unanchored: count });
@@ -145,7 +154,10 @@ const lineOf = (page: number): Check =>
     },
   });
 
-const reading = (page: number, picture: boolean): Check =>
+/** What an answer is held to of what was asked. */
+type Asked = Pick<PageRequest, "page"> & { readonly picture: PageRequest["picture"] | undefined };
+
+const reading = ({ page, picture }: Asked): Check =>
   object<Omit<PageReading, "ok" | keyof Answerer>>({
     page: (v) => v === page,
     kind,
@@ -155,23 +167,16 @@ const reading = (page: number, picture: boolean): Check =>
     image,
     legibility: orNull(legibility),
     notes,
-    // A letter is of a page: the engine was measured on nothing else.
     // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
-    cap: picture ? isNull : cap,
-    measuredBy: picture ? isNull : filled,
+    cap: picture === undefined ? cap : (v) => v === null,
+    measuredBy: picture === undefined ? filled : (v) => v === null,
   });
 
 const REFUSALS: {
   readonly [R in PageRefusal as R["code"]]: Checks<Omit<R, "ok" | "code" | keyof Answerer>>;
 } = {
   "request-malformed": {
-    field: oneOf<"body" | "key" | "digest" | "page" | "picture">({
-      body: true,
-      key: true,
-      digest: true,
-      page: true,
-      picture: true,
-    }),
+    field: oneOf<RequestMalformed["field"]>({ body: true, key: true, digest: true, page: true, picture: true }),
   },
   "route-unknown": {},
   "store-not-bound": {},
@@ -181,16 +186,7 @@ const REFUSALS: {
   "capture-too-large": { size: count, bound: count, key: boundKey },
   "neither-pdf-nor-picture": {},
   "no-such-page": { pages: count },
-  "picture-not-taken": {
-    why: oneOf<PictureAbsentWhy>({
-      "no-picture-there": true,
-      "several-there": true,
-      "inline-picture": true,
-      encrypted: true,
-      "pictures-unlisted": true,
-      "holds-no-pictures": true,
-    }),
-  },
+  "picture-not-taken": { why: absent },
   "page-not-renderable": {
     why: pixelsCode,
     feature: optional(text),
@@ -214,10 +210,29 @@ const refusal: Check = (v) => {
   );
 };
 
-function isPageAnswer(v: unknown, page: number, picture: boolean): v is PageReading | PageRefusal {
-  if (!answerer(v)) return false;
+/** The refusals that judge the capture or the page as a whole, and so never a picture named: the codes, and why a page
+ *  is not renderable. */
+const OF_A_PAGE: ReadonlySet<unknown> = new Set<PageRefusal["code"] | PixelsCode>([
+  "neither-pdf-nor-picture",
+  "frame-too-large",
+  "page-has-text-layer",
+  "not-image-only",
+  "no-image-on-page",
+  "multiple-images-on-page",
+]);
+
+/** Whether an answer is about the picture named, or, where none was, about the page: a Worker of a build that knows no
+ *  such request reads the page in the picture's place. */
+function isAbout(v: unknown, { picture }: Asked): boolean {
+  const { code, kind: read, why } = v as { readonly code?: unknown; readonly kind?: unknown; readonly why?: unknown };
+  if (picture === undefined) return code !== "picture-not-taken";
+  return (read === undefined || read === "picture") && !OF_A_PAGE.has(code) && !OF_A_PAGE.has(why);
+}
+
+function isPageAnswer(v: unknown, asked: Asked): v is PageReading | PageRefusal {
+  if (!answerer(v) || !isAbout(v, asked)) return false;
   const ok = (v as { readonly ok?: unknown }).ok;
-  return ok === true ? reading(page, picture)(v) : ok === false && refusal(v);
+  return ok === true ? reading(asked)(v) : ok === false && refusal(v);
 }
 
 const isVersion = (v: unknown): v is OcrVersion | RouteUnknown =>
@@ -251,10 +266,10 @@ export function ocrClient(binding: OcrBinding): OcrClient {
 
   return {
     readPage: ({ key, digest, page, picture }) =>
-      ask((v): v is PageReading | PageRefusal => isPageAnswer(v, page, picture !== undefined), PAGE_URL, {
+      ask((v) => isPageAnswer(v, { page, picture }), PAGE_URL, {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ key, digest, page, ...(picture === undefined ? {} : { picture }) }),
+        body: JSON.stringify({ key, digest, page, picture }),
       }),
     version: () => ask(isVersion, VERSION_URL, { method: "GET" }),
   };

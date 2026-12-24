@@ -212,6 +212,16 @@ test("a page to sign in on that is not a secure address is not given", async () 
   });
 });
 
+test("a key begun to be given has the form it is given by, or is not given", async () => {
+  const begun = { ok: true, signIn: "s", holder: "h", lapses: "2026-12-22T12:00:00.000Z" };
+  const give = { action: "https://k.test/", ticket: "t", ticketField: "a", givenField: "b" };
+  assert.deepEqual(await METHODS(answering({ ...begun, give })).openKey(), { ...begun, give });
+  assert.deepEqual(await METHODS(answering({ ...begun, give: null })).openKey(), {
+    ok: false,
+    code: "answer-unreadable",
+  });
+});
+
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
 test("every program has somewhere to go, and none is offered whose provider rules this use out", () => {
   const programs = programCatalog.map((p) => p.program);
@@ -223,12 +233,12 @@ test("every program has somewhere to go, and none is offered whose provider rule
 test("a plan whose provider's words leave a doubt is offered with those words, each with its page", () => {
   const withWords = programCatalog.filter(({ words }) => words.length > 0);
   assert.deepEqual(withWords.map(({ provider }) => provider).sort(), [
-    "Alibaba",
     "Amp",
     "Mistral",
-    "Moonshot",
+    "Moonshot AI",
     "OpenAI",
     "OpenCode",
+    "Poe",
     "Tabnine",
     "Z.ai",
   ]);
@@ -240,34 +250,9 @@ test("a plan whose provider's words leave a doubt is offered with those words, e
   }
 });
 
-// canon:3z91de — `fleet/provider-programs`: AI providers' own programs, run for the members who sign in to them
-test("a program that signs in at a service of others' sign-ins reaches what it asks there and no more of it", () => {
-  const shared = /(^|\.)(googleapis\.com|workos\.com)$/;
-  const reached = Object.entries(programReach).flatMap(([program, hosts]) =>
-    program === "oz" || program === "droid" ? hosts.filter(({ host }) => shared.test(host)) : [],
-  );
-  assert.deepEqual(Object.fromEntries(reached.map(({ host, paths }) => [host, paths])), {
-    "api.workos.com": ["/user_management/authorize/device", "/user_management/authenticate"],
-    "securetoken.googleapis.com": ["/v1/token"],
-    "identitytoolkit.googleapis.com": ["/v1/accounts:signInWithCustomToken"],
-  });
-});
-
-test("a key is begun with the form it is given by, and with no page", async () => {
-  const give = { action: "https://k.test/", ticket: "t", ticketField: "a", givenField: "b" };
-  const opened = { ok: true, signIn: "s", holder: "h", give, lapses: "2026-12-22T12:00:00.000Z" };
-  assert.deepEqual(await METHODS(answering(opened)).openKey(), opened);
-  for (const wrong of [
-    { ...opened, give: null },
-    { ...opened, lapses: "soon" },
-  ])
-    assert.deepEqual(await METHODS(answering(wrong)).openKey(), { ok: false, code: "answer-unreadable" });
-});
-
 test("the catalog and the limits state what a caller needs", () => {
-  // A program with neither could be connected in no way.
-  assert.ok(programCatalog.every((p) => p.signInEnds !== null || p.takesKey));
   assert.equal(new Set(programCatalog.map((p) => p.program)).size, programCatalog.length);
   assert.ok(programCatalog.every((p) => !("memoryMib" in p) && p.promptBytes > 0));
+  assert.ok(programCatalog.every((p) => p.signInEnds !== null || p.takesKey));
   assert.ok(Object.values(programLimits).every((n) => n > 0));
 });

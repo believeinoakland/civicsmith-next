@@ -5,7 +5,7 @@ import { type ChildProcess, spawn } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { once } from "node:events";
 import { readdir, readFile } from "node:fs/promises";
-import { delimiter, join } from "node:path";
+import { delimiter, isAbsolute, join } from "node:path";
 import { createInterface } from "node:readline";
 import type { Writable } from "node:stream";
 
@@ -19,20 +19,22 @@ export interface Runs {
   readonly ca: string | null;
 }
 
+/** A key that a program takes by its environment, and the file it is in. */
+export interface Key {
+  readonly name: string;
+  readonly file: string;
+}
+
 export interface Command {
-  /** The command, by its name in the folder of the programs' commands, or by its whole path, and its arguments. */
+  /** The command's name in `bin`, or the whole path of one of the machine's own, and its arguments. */
   readonly argv: readonly string[];
   readonly home: string;
   readonly env?: Readonly<Record<string, string>>;
   /** Whether it needs a terminal; its error output then comes with its output. */
   readonly terminal?: boolean;
-  /** A key it is given in its environment: the file that has the key, and the name the program knows it by. */
-  readonly key?: { readonly file: string; readonly name: string } | null;
+  /** Left out at a terminal, where a program is only ever signed in to. */
+  readonly key?: Key | undefined;
 }
-
-/** Puts a key where the program looks for it, and becomes the program. The shell runs as the program's own user, so the
- *  key passes from its file to it without coming here. */
-const WITH_KEY = 'value=$(cat "$1") && export "$2=$value" && unset value && shift 2 && exec "$@"';
 
 /** The names under which programs in Node, Python, Go and Rust look for the authorities they trust. */
 const CA_NAMES = ["NODE_EXTRA_CA_CERTS", "SSL_CERT_FILE", "REQUESTS_CA_BUNDLE", "CURL_CA_BUNDLE"] as const;
@@ -42,6 +44,11 @@ export const TEMPORARY = "tmp";
 const TEMPORARY_NAMES = ["TMPDIR", "TMP", "TEMP"] as const;
 
 const quoted = (word: string): string => `'${word.replaceAll("'", `'\\''`)}'`;
+
+// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
+/** Has the machine's shell, as the program's user, take a key from its file into the environment, and then become the
+ *  program: the key passes neither the host nor a list of arguments. */
+const WITH_KEY = 'IFS= read -r key < "$1"; export "$2=$key"; shift 2; exec "$@"';
 
 /** How much of what a program prints is kept to be read: enough for a sign-in page or an error. */
 const HEARD_MAX = 256 * 1024;
@@ -55,22 +62,22 @@ const MARK = "PROGRAM_RUN";
 
 const pause = (ms: number): Promise<void> => new Promise((resolve) => setTimeout(resolve, ms));
 
-/** Which of these processes have a text in their environment, as `grep` finds it: a program's key is in there too, so it
- *  is not read here. */
-// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
-function markedWith(text: string, ids: readonly string[]): Promise<ReadonlySet<string>> {
+/** Which of these processes have a mark in their environment. `grep` looks, and tells of none but its name: an environment
+ *  may hold a key. */
+function marked(names: readonly string[], mark: string): Promise<ReadonlySet<string>> {
   return new Promise((resolve) => {
-    let said = "";
-    const files = ids.map((id) => `/proc/${id}/environ`);
-    const child = spawn("grep", ["-lszxF", "-e", text, "--", ...files], {
+    const files = names.map((name) => `/proc/${name}/environ`);
+    const grep = spawn("grep", ["-lszxF", "--", `${MARK}=${mark}`, ...files], {
       env: { PATH: "/usr/bin:/bin" },
       stdio: ["ignore", "pipe", "ignore"],
     });
-    child.once("error", () => resolve(new Set()));
-    child.once("close", () => resolve(new Set(said.match(/\d+/g) ?? [])));
-    child.stdout.on("data", (chunk: Buffer) => {
+    let said = "";
+    grep.stdout.on("data", (chunk: Buffer) => {
       said += chunk.toString("latin1");
     });
+    const found = () => resolve(new Set([...said.matchAll(/^\/proc\/(\d+)\/environ$/gm)].map(([, name = ""]) => name)));
+    grep.once("error", found);
+    grep.once("close", found);
   });
 }
 
@@ -78,21 +85,19 @@ function markedWith(text: string, ids: readonly string[]): Promise<ReadonlySet<s
  *  started. A terminal's program is in a session of its own, which the end of the terminal does not end. */
 async function living(leader: number, mark: string, known: Set<number>): Promise<readonly number[]> {
   const names = (await readdir("/proc").catch(() => [])).filter((name) => /^\d+$/.test(name));
-  const read = (path: string) => readFile(path, "latin1").catch(() => "");
-  const has = await markedWith(`${MARK}=${mark}`, names);
+  const its = await marked(names, mark);
   const seen = await Promise.all(
     names.map(async (name) => {
-      const stat = await read(`/proc/${name}/stat`);
+      const stat = await readFile(`/proc/${name}/stat`, "latin1").catch(() => "");
       // The fields after the command's name, which is in brackets and may hold any character.
       const [state = "", parent, group] = stat.slice(stat.lastIndexOf(")") + 2).split(" ");
-      const ended = /^[ZX]?$/.test(state);
-      return { id: Number(name), ended, parent: Number(parent), group: Number(group), marked: has.has(name) };
+      return { id: Number(name), ended: /^[ZX]?$/.test(state), parent: Number(parent), group: Number(group) };
     }),
   );
   for (let more = true; more; ) {
     more = false;
-    for (const { id, parent, group, marked } of seen) {
-      if (known.has(id) || !(marked || group === leader || known.has(parent))) continue;
+    for (const { id, parent, group } of seen) {
+      if (known.has(id) || !(its.has(String(id)) || group === leader || known.has(parent))) continue;
       known.add(id);
       more = true;
     }
@@ -112,19 +117,19 @@ export class Program {
 
   constructor(runs: Runs, command: Command) {
     this.user = runs.user;
-    const { argv, home, env = {}, terminal = false, key = null } = command;
-    const [name = "", ...given] = argv;
-    const named = name.startsWith("/") ? name : join(runs.bin, name);
-    const [file, rest] =
-      key === null ? [named, given] : ["/bin/sh", ["-c", WITH_KEY, "sh", key.file, key.name, named, ...given]];
-    const [spawned, args] = terminal
+    const { argv, home, env = {}, terminal = false, key } = command;
+    const [name = "", ...rest] = argv;
+    const file = isAbsolute(name) ? name : join(runs.bin, name);
+    const [spawned, args]: readonly [string, readonly string[]] = terminal
       ? // `script` gives the program a terminal, wide enough that no address in what it prints is broken by a line's end,
         // and one that does not repeat what is typed.
         [
           "script",
           ["-qefc", `stty cols 4000 rows 50 -echo; exec ${[file, ...rest].map(quoted).join(" ")}`, "/dev/null"],
         ]
-      : [file, rest];
+      : key === undefined
+        ? [file, rest]
+        : ["/bin/sh", ["-c", WITH_KEY, "sh", key.file, key.name, file, ...rest]];
     this.child = spawn(spawned, args, {
       cwd: join(home, "work"),
       env: {

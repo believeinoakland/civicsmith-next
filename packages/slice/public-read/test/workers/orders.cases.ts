@@ -95,10 +95,10 @@ export const Cases = casesObject({
         const expected = JSON.parse(
           JSON.stringify({ ...whole, ...differs }).replaceAll('"by"', JSON.stringify(withheld)),
         );
-        const given = await page(w, target);
-        assert.deepEqual(openingAt(given, 0), expected, at);
-        // Another team's copy reads whatever is withheld as that, and not as a page malformed.
-        assert.deepEqual(value(readPulledPage(target, canonicalJson(given as unknown as JsonValue))), given, at);
+        const its = await page(w, target);
+        assert.deepEqual(openingAt(its, 0), expected, at);
+        // Another team's copy reads the page as it is given.
+        assert.deepEqual(value(readPulledPage(target, canonicalJson(its as unknown as JsonValue))), its, at);
         await place(w, of, unseal(entry));
       }
       assert.deepEqual(openingAt(await page(w, target), 0), whole);
@@ -106,6 +106,27 @@ export const Cases = casesObject({
       const [first, second] = (await page(w, target)).findings as readonly unknown[];
       assert.deepEqual(first, { withheld: { case: of, entry: one } });
       assert.equal((second as FindingOpening).key, "dredging");
+    },
+
+  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  "the list of cases gives the first finding each relies on, or the order that withholds it, and never a later one for it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const of = newCase(w);
+      const roles = [{ key: "dredging", role: "supporting" }, { key: "lease" }] as const;
+      await publish(w, caseOf(of, TWO_FINDINGS, [...roles]));
+      const first = async () => (await page(w, { at: "cases", after: null })).cases[0]?.firstReliedOn;
+      assert.equal(await first(), CLAIM);
+      const { chain } = caseOf(of, TWO_FINDINGS, [...roles]);
+      const claim = `chain[${chain.findIndex(({ key }) => key === "lease")}].claim`;
+      const key = claim.replace("claim", "key");
+      for (const at of [claim, key, "findings[1].key", "findings[0].role", "findings[0]", "findings"]) {
+        const entry = await place(w, of, ordered(field(at)));
+        assert.deepEqual(await first(), { withheld: { case: of, entry } }, at);
+        await place(w, of, unseal(entry));
+      }
+      const entry = await place(w, of, ordered({ part: "edition" }));
+      assert.deepEqual(await first(), { withheld: { case: of, entry } });
     },
 
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
