@@ -15,3 +15,4 @@
 
 - `kernel/authority` * -> none: of the items that stood, `AlreadyVoted`, `voteAdministratorRemoval`, `agreeOwner` and `voteOwnerRemoval` now say that one who acted already carries, by acting again, a change that has all it needs, which was refused before; their types are the same, and what a user does with either answer stands. Every other item is new.
 - `kernel/credentials` * -> none: the comments of `registerOwnKey` and `registerMemberKey` name the new reader as what the feed reads. The two other items are new.
+- `slice/looks` `LookWordsExpungedPosition`, `WordsExpungedPosition`, `wordsExpungedUnderHold` -> none: the position of its feed has a name and a brand of its own, no longer those of `kernel/authority`'s. No package names the type yet.
