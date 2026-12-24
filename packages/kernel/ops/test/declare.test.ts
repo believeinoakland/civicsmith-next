@@ -56,8 +56,7 @@ test("a declared op publishes what its declaration states, short of its parser",
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 test("an act asks for the password where it says so, and one that can never be undone says whether it does", () => {
   const asks = (weight: Weight, asksPassword?: boolean) =>
-    describeOp(opOf("authored", { classes: ["interface"], weight, asksPassword }))
-      .asksPassword;
+    describeOp(opOf("authored", { classes: ["interface"], weight, asksPassword })).asksPassword;
   assert.equal(asks(REASONED), "never");
   assert.equal(asks(REASONED, true), "always");
   for (const forGood of [

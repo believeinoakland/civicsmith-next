@@ -22,10 +22,7 @@ import type {
   NotASession,
   PositionReader,
 } from "@civicsmith/kernel-authority";
-import type {
-  AwayCredentials,
-  SigningKey,
-} from "@civicsmith/kernel-credentials";
+import type { AwayCredentials, SigningKey } from "@civicsmith/kernel-credentials";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
