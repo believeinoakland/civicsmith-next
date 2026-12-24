@@ -13,6 +13,9 @@ Bob's plan of 24 December 2026 (harvest map §6 item 483). It governs over `unit
 7. **A package is split where the line is clean:** `understanding` and `projects` into three each; litigation holds and pressure out of `action`. Evidence: the discussion session has it.
 8. **Nothing merges with a fault open** (481). A fault is mended, or shown not to be one; it isn't put off to a list.
 
+9. **The contract stands.** The pull request that first built a package brought its contract in line with what building showed, and a blind checker read it, so a package written anew starts from the contract as it is, and most should need no change. Where a compacted builder's pull request changed it, one worker first reads the changes recorded in the unit's `*-port.md` against the canon, and names only what the canon contradicts. A builder that finds a gap reports it and leaves that point; the change is decided against the canon first and written after. "As built" is no reason.
+10. **A package written anew behind the same contract is nobody else's business:** no notice, no rerun of its users' tests, no hold on work that uses it. A changed contract is told by "Must act" (469).
+
 ## A question to a research worker
 
 An answer is right only for the purpose behind the question, so answers aren't kept for other builders. State:
@@ -34,7 +37,7 @@ The worker stays reachable, and the builder asks it again as the work goes on.
 
 ## The trial
 
-First the template and the shared test setup, and one small try of whether a builder started from a workflow script can start workers of its own; if not, the session starts builders with the Agent tool, which can nest. Then `slice/docket`, written anew from its contract. Nobody on it reads the old code, which stays on `main` until the new replaces it.
+First the template and the shared test setup, and one small try of whether a builder started from a workflow script can start workers of its own. It can't, and no more can one that the Agent tool starts: the environment allows one layer of workers below a session. So the trial's builder has a session of its own (item 484). Then `slice/docket`, written anew from its contract. Nobody on it reads the old code, which stays on `main` until the new replaces it.
 
 **It passes** if no worker passed 500,000 tokens and two blind checkers, each with half of the contract (473), find no serious fault: nobody sees what they may not, nothing is lost or recorded wrongly, nobody is told something false, every promised act works. Every fault found is traced to the question, the answer or the code. **If it fails, everything stops and the plan is changed with Bob.**
 
