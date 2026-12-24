@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { expungeItem } from "@civicsmith/intake-sources";
+import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, MINE, STRANGER, TIPS, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
@@ -21,6 +22,9 @@ import {
   suggestResponse,
   takeUpResponse,
 } from "../../contract.ts";
+import { runIn, State } from "../../src/state.ts";
+import { UNDER_WAY } from "../../src/tables.ts";
+import { accept } from "../../src/values.ts";
 import { docketOf, world } from "./world.ts";
 
 async function aCase(w: World) {
@@ -73,7 +77,15 @@ export const Cases = casesObject({
     await w.done("bo", restateFiling, { filing, seen: (await read()).seen, ...restated });
     await w.done("bo", markPressure, { filing, pressure: "legal", note: "NOTED" });
 
+    // An owner signed it, and it is still on its way.
+    const state = State.of(docketOf(w));
+    const row = sql`INSERT INTO ${UNDER_WAY} (placing, case_id, entry, place, filing, asked, asked_sha256, entry_text, sha256, signature, signer, at) VALUES ('DPLC-1', ${of}, 1, 'filing', ${filing}, '{}', 'a', 'SECRET four', 'b', 'c', 'ann', '2026-12-22T10:00:00.000Z')`;
+    state.transact(null, (tx) => accept(runIn(tx, row)));
+    assert.equal((await read()).stands.is, "placing");
+
     const done = await w.done("bo", expungeFromDocket, asked([{ at: "filing", filing }]));
+    assert.deepEqual(state.rows(sql`SELECT stopped FROM ${UNDER_WAY}`), [{ stopped: "filing_barred" }]);
+    assert.equal((await read()).stands.is, "to_place");
     assert.deepEqual(done.stillInInbox, [item]);
     assert.deepEqual(w.keeps(DOCKET_PACKAGE, "SECRET"), []);
     const now = await read();
