@@ -13,7 +13,7 @@ For the coordinator and the two blind checkers. It goes once it is taken in.
 - New: `ARRIVAL_ID`, `ArrivalId`, `ArrivalNamed`, `arrivalNamed`: an arrival's name, which answers still once its document is expunged.
 - `arrival` in `Captured`, `AlreadyHeld` (`null` where the act filed none) and `Arrived`: used by `intake/sources`; `Arrived` by `slice/content` too.
 - `documentsGone.stillHeld`: used by `intake/sources`, `slice/docket`, `slice/case-drafts`, `slice/contradiction`, `slice/import`.
-- All of them, `edge/words` and `ui/entry` type-check unchanged. The lines below must stand in this unit's page under `docs/engineering/slices/port/owed/`, where the merge reads them.
+- All of them, `edge/words` and `ui/entry` type-check unchanged. The lines below stand in `docs/engineering/slices/port/owed/p10-capture.md` too, where the merge reads them.
 
 ## Must act
 
@@ -25,7 +25,7 @@ For the coordinator and the two blind checkers. It goes once it is taken in.
 ## Technical decisions, each with its cost
 
 - Every fetch is directed as `request`, by the row written before it, so that the alarm can finish it. One row more for each capture.
-- A limited copy's bringer is who approves it, its holder the original's. Two originals of two bringers with the same copy, approved by one member, throw.
+- A limited copy's bringer is who approves it, its holder the original's. The same copy approved again by them, of another original, is a second sighting (by reading, no test), and stays with the first original's holder.
 - Attestations don't count where the call sees a home that some reader of this document doesn't: who sees both reads "not co-attested".
 - A purge of one document clears its files within a day, not at once: finding them at once needs a look over every file.
 - `http` and `https` of an address are compared as one, so two pages may read as versions of each other.
