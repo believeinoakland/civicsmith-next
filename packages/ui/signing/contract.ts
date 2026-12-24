@@ -8,8 +8,10 @@
 // while a key is made and while it signs. Neither it nor the passphrase is ever kept, written to a log, or carried by an
 // answer or a refusal. The passphrase is taken at every signing and never remembered. Nobody can recover it: a key whose passphrase
 // is lost is revoked, and another registered. What can read the page while a member types, such as an add-on, can take
-// both, which is what `KEY_ADVICE` tells them. A device's never leaves the device, which uses it only where its owner
-// confirms it there: neither this package nor anything else in the browser ever has it.
+// both, which is what `KEY_ADVICE` tells them. A device's is made and held by what the member picks in the browser's own
+// window: this device, a security key, or a program that keeps such keys, which may copy it to the member's other
+// devices. It is used only where its owner confirms it there. This package and the page are never given it, and can't
+// ask for it.
 //
 // Rule: the sealed form. On the device and in its file a personal key is one text of JSON: `civicsmith` is "signing-key",
 // `version` 1, `kind` "passphrase", `key` the public half, and `salt` (16 bytes), `iv` (12) and `sealed` in base64, and
@@ -22,7 +24,8 @@
 //
 // Rule: a device's key as it is kept. One text of JSON too: `civicsmith` and `version` as above, `kind` "device", `key`
 // the public half, `credential` the id in base64 by which the browser finds the key again, empty where it isn't known,
-// and `check`, as above over `<key> <credential>`. Nothing in it signs, and none of it is ever sent.
+// and `check`, as above over `<key> <credential>`. Nothing in it signs. The public half is no secret: it is what is
+// registered, and stands in every signature. The id goes to nobody but the browser it came from.
 //
 // Rule: a device's address. A device's key is made for the host of the page it is made at, and signs only at that host,
 // over https. A team that moves to another address has its owners register a key there; what was signed before stays
@@ -63,7 +66,8 @@ export type KeyBrowser = Pick<
 export const KEY_KINDS: readonly KeyKindOffered[] = KEY_KINDS_IMPL;
 
 /** What a key is made with, by its kind: for a personal key, the passphrase as the member typed it; for a device's, the
- *  name its owner will find it by in the device's own list of keys, `DEVICE_KEY_NAME` said in the member's language. */
+ *  name its owner will find it by in the device's own list of keys, `DEVICE_KEY_NAME` said in the member's language. It
+ *  is all that tells the key from others there, so no two keys are given the same. */
 export type Making =
   { readonly kind: "personal"; readonly passphrase: string } | { readonly kind: "device"; readonly named: string };
 
@@ -94,7 +98,8 @@ export const PASSPHRASE_LEAST: 12 = PASSPHRASE_LEAST_IMPL;
 
 /** The passphrase chosen has fewer than `PASSPHRASE_LEAST` characters. */
 export type PassphraseShort = "passphrase_short";
-/** This browser can't make or use an Ed25519 key: it is too old, or the page didn't come over a secure connection. */
+/** This browser can't make or use a personal key, which is an Ed25519 key: it is too old, or the page didn't
+ *  come over a secure connection. */
 export type BrowserCannotSign = "browser_cannot_sign";
 
 /** The device gave no answer: the member declined or took too long, another request was open, or the device has no such
@@ -109,8 +114,8 @@ export type DeviceCannotSign = "device_cannot_sign";
  *  typed twice alike is the screen's to check. A device's is made by the device the member picks in the browser's own
  *  window, for this page's host alone (rule: a device's address); its make and model are not asked for. Either is kept
  *  nowhere: `keepKey` keeps it on this device, and `keyFileOf` gives a personal one as a file. A personal key that is
- *  neither kept nor saved is gone with the page; a device's stays in the device, but some security keys can't sign again
- *  where this browser doesn't keep it. */
+ *  neither kept nor saved is gone with the page; a device's stays where it was made, but some security keys can't sign
+ *  again where this browser doesn't keep it. */
 // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
 export const makeKey: (
   browser: KeyBrowser,
@@ -128,7 +133,8 @@ export const deviceKeyFrom: (key: SigningKey) => DeviceKey | null = deviceKeyFro
 /** The device's storage can't be used: the browser refuses it to this page, or it is full. Nothing was kept or removed,
  *  and whether a key kept earlier is still there isn't known. */
 export type DeviceKeepsNothing = "device_keeps_nothing";
-/** What this device keeps for the member is damaged, or not a key of a form known here. It stays until `removeKey`. */
+/** What this device keeps for the member is damaged, or not a key of a form known here. It stays until `removeKey`.
+ *  The key itself may be whole: a personal one in its file, and a device's where it was made (`deviceKeyFrom`). */
 export type KeptKeyUnreadable = "kept_key_unreadable";
 /** This device keeps another key for this member, or this one with another text, which is never written over: `removeKey`
  *  comes first. */
@@ -153,8 +159,10 @@ export const keepKey: (
 ) => Outcome<true, DeviceKeepsNothing | KeptKeyUnreadable | OtherKeyKept> = keepKeyImpl;
 
 /** Removes what this browser keeps for a member, whatever it is; where it keeps nothing, that is so already. Without its
- *  file a personal key is then gone for good. A device's key stays in the device until its owner deletes it there. Either
- *  stays registered: `revokeOwnKey` ends that. */
+ *  file a personal key is then gone for good. A device's key stays where it was made until its owner deletes it there,
+ *  and signs again by `deviceKeyFrom`; but one on a security key that holds no list of its keys never signs again, since
+ *  only what is removed here could find it. Nothing here tells which keys those are, so a screen says it before it
+ *  removes any device's key. Either kind stays registered: `revokeOwnKey` ends that. */
 export const removeKey: (browser: KeyBrowser, member: Actor) => Outcome<true, DeviceKeepsNothing> = removeKeyImpl;
 
 // ---- as a file ----
@@ -232,7 +240,9 @@ export const signWith: (
 // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
 export const KEY_ADVICE: ScreenWordKey = KEY_ADVICE_IMPL;
 
-/** The word that names a device's key in the device's own list (`Making`), whose value `date` is the day it is made. */
+/** The word that names a device's key in the device's own list (`Making`), whose values are `date`, the day
+ *  and the time it is made, to the minute, and `member`, the name the team knows its owner by: people who share a
+ *  computer share its list. */
 export const DEVICE_KEY_NAME: ScreenWordKey = DEVICE_KEY_NAME_IMPL;
 
 /** Every refusal of this package. */

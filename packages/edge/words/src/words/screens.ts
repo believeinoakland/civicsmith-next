@@ -703,15 +703,15 @@ export const SCREEN_WORDS = {
     en: "Civicsmith couldn't use this browser's storage: your browser's settings refuse it, or it is full. Nothing was kept or removed, and a key you kept here before may still be here. Let this site keep things in your browser's settings and try again. A key opened by a passphrase also works from its file, each time you sign.",
   },
   "screen.signing.kept-key-unreadable": {
-    en: "What this browser keeps as your signing key can't be read. Remove it from this device, then use your key file or register a new key.",
+    en: "What this browser keeps as your signing key can't be read. Remove it from this browser: nothing is deleted from a device or a security key. Then sign with your key's file, or with the device or security key that holds your key. If neither works, register a new key.",
   },
   "screen.signing.other-key-kept": {
-    en: "This browser already keeps another signing key of yours. If you still need it and it has a passphrase, save its file. Then remove it from this browser.",
+    en: "This browser already keeps another signing key of yours. Remove that one first, if you can do without it here. A key opened by a passphrase is gone for good unless you have saved its file. A key on a security key may never sign again, since some sign only in the browser that keeps their key.",
   },
   "screen.signing.key-file-unreadable": {
     en: "This isn't a signing key file, or it is damaged. Choose the file you saved when you made your key.",
   },
-  "screen.signing.device-key-name": { en: "Signing key for Civicsmith, made {date}" },
+  "screen.signing.device-key-name": { en: "Signing key made {date}, {member}" },
   "screen.signing.device-unconfirmed": {
     en: "Your device didn't confirm. Try again, and confirm when your device or security key asks. If you made your key on another device, it may be there alone: use that one.",
   },
@@ -722,7 +722,7 @@ export const SCREEN_WORDS = {
     en: "This key was made when Civicsmith was at another address, and it signs only there. Register a new key here. What you signed before can still be checked.",
   },
   "screen.signing.device-key-other": {
-    en: "Your device used another key than the one you are signing with. Try again, and pick the key you registered.",
+    en: "Your device used another key than the one you are signing with. Try again, and pick the one whose name has your name and the time you made the key you registered.",
   },
   "screen.signing.text-unsignable": {
     en: "One of these texts can't be signed as you see it, most often because it holds a broken character. Find it where it was written, and mend it there.",

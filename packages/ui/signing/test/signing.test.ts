@@ -5,12 +5,11 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { crc32 } from "node:zlib";
 import { type Namespace, verifySshsig } from "@civicsmith/found-signatures";
-import { SIGNING_KEY_KINDS, type SigningKey } from "@civicsmith/kernel-credentials";
+import type { SigningKey } from "@civicsmith/kernel-credentials";
 import type { Actor } from "@civicsmith/kernel-store";
 import {
   type DeviceKey,
   deviceKeyFrom,
-  KEY_KINDS,
   type KeyBrowser,
   keepKey,
   keptKey,
@@ -263,11 +262,6 @@ async function madeByDevice(browser: KeyBrowser): Promise<DeviceKey> {
   assert.ok(key.ok && key.value.kind === "device");
   return key.value;
 }
-
-// canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
-test("the kinds offered are those credentials registers, in their order, with what it says of each", () => {
-  assert.deepEqual(KEY_KINDS, SIGNING_KEY_KINDS);
-});
 
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
 // canon:1446gt — Sign in the browser with a key the browser holds

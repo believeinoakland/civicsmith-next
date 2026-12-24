@@ -1,5 +1,6 @@
-// A key that a device or a security key holds, made and used by Web Authentication. The private half never leaves the
-// device; `found/signatures` writes what the device answers in the form of an SSH signature.
+// A key that a device or a security key holds, made and used by Web Authentication. The private half stays with what
+// holds the key, and never comes to the page; `found/signatures` writes what the device answers in the form of an SSH
+// signature.
 
 import {
   armorDeviceAnswer,
@@ -12,7 +13,6 @@ import {
 import type { SigningKey } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type {
-  BrowserCannotSign,
   DeviceCannotSign,
   DeviceKey,
   DeviceKeyElsewhere,
@@ -90,10 +90,7 @@ export async function signWithDevice(
   namespace: MemberNamespace,
   texts: readonly string[],
 ): Promise<
-  Outcome<
-    Signed,
-    DeviceUnconfirmed | DeviceCannotSign | DeviceKeyElsewhere | DeviceKeyOther | TextUnsignable | BrowserCannotSign
-  >
+  Outcome<Signed, DeviceUnconfirmed | DeviceCannotSign | DeviceKeyElsewhere | DeviceKeyOther | TextUnsignable>
 > {
   const address = addressHere(browser);
   if (address === null) return refuse("device_cannot_sign");
@@ -129,9 +126,7 @@ export async function signWithDevice(
   const signatures = together.after.map((after) => armored.armored + after);
   for (const [at, message] of messages.entries()) {
     const verified = await verifySshsig(signatures[at] as string, message, namespace, [wire]);
-    if (verified.ok) continue;
-    if (verified.code === "bad-signature") return refuse("device_key_other");
-    return refuse(verified.code === "crypto-unavailable" ? "browser_cannot_sign" : "device_cannot_sign");
+    if (!verified.ok) return refuse(verified.code === "bad-signature" ? "device_key_other" : "device_cannot_sign");
   }
   return accept({ key: key.key, signatures });
 }
