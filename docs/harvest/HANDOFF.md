@@ -64,7 +64,7 @@ In [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The s
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 541, given out by Arch |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 542, given out by Arch |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run, and the scripts that merge and move imports | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |

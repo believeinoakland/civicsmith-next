@@ -1405,6 +1405,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **538** [What the readers of files decided when they were joined, beyond items 508, 514 and 519](rulings/538.md). 24 December, a session, under Bob's delegation
 - **539** [What destroys for good inside the record is `terminal` and says that it can never be undone](rulings/539.md). 24 December, a session, under Bob's delegation
 - **540** [How a docket entry says that it carries a cleaned copy](rulings/540.md). 24 December, a session, under Bob's delegation
+- **541** [A contract job checks its package's canon entries where that is necessary, and never where it is already clear that it isn't](rulings/541.md). 24 December, Bob
 
 ### Leaning, not yet firm
 
