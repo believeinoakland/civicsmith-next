@@ -137,7 +137,7 @@ export const formats = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()
     "furniture-kept": "Menus and other surroundings of the page are included.",
     "picture-unread": "A picture was not read.",
     "slide-order-unread": "The order of the slides could not be told.",
-    "links-unread": "The links could not be read.",
+    "links-unread": "Not all of the links could be read or placed.",
     "properties-unread": "What the file says about itself could not be read.",
     "cells-undetermined": "Some cells could not be read.",
     "encoding-undetermined": "because it can't be told how its letters are written",
