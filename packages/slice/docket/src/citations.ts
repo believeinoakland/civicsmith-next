@@ -1,4 +1,4 @@
-// Section E: the passages a published case quotes that a newer copy of their document no longer holds. How one stands
+// The passages a published case quotes that a newer copy of their document no longer holds. How one stands
 // there is worked out at each reading and kept nowhere; `CITED_TOLD` keeps that the owners were told.
 import { contentAddress, type Extent } from "@civicsmith/found-passages";
 import {

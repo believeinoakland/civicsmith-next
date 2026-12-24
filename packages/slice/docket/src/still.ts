@@ -150,7 +150,7 @@ function carrying(state: State, document: InformationId, waits: Sha256Hex | null
 /** Capture's feed of documents expunged. On the confidential ground nothing is told: what was published is public. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 const TOLD = "documents gone";
-export const removalsHeard: Feed = {
+const removalsHeard: Feed = {
   waits: (state) => goneAfter(state, TOLD, 1).length > 0,
   async take(state) {
     const gone = goneAfter(state, TOLD, BATCH);

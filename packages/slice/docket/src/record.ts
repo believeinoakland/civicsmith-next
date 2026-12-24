@@ -41,8 +41,7 @@ export function caseOf(state: State, asked: string): CaseHeld | null {
 /** A published edition as anyone may see it. */
 export const editionAt = (state: State, ref: EditionRef) =>
   must(publishedEdition(state.given.publication, ref), "a published edition");
-export const isWithheldWhole = (state: State, ref: EditionRef): boolean =>
-  editionAt(state, ref).document.shown === "withheld";
+const isWithheldWhole = (state: State, ref: EditionRef): boolean => editionAt(state, ref).document.shown === "withheld";
 /** The case's newest standing edition, by the contract's own rule: an older one never takes its place. */
 export function newestStanding(state: State, of: CaseHeld): Edition | null {
   const { edition, standing } = of.newest;

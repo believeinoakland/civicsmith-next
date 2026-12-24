@@ -1,5 +1,4 @@
-// Section C: a signed entry placed, by the call that signed it and by the consumer that goes on with it.
-
+// A signed entry placed, by the call that signed it and by the consumer that goes on with it.
 import { readForUse } from "@civicsmith/intake-file-safety";
 import {
   type Id,
@@ -411,11 +410,14 @@ async function place(
   const answered = async (row: Row, cleared: ClearedEntry | null): Placing => {
     const placing = String(row.placing) as C.PlacingId;
     const its = { placing, case: String(row.case_id) as Id<"CASE">, entry: Number(row.entry) };
-    const how = await finish(state, ctx, placing, { cleared, inParts: false, mustEnd: !isListing });
+    // However it ends, or is cut off, the consumers have what is left of it, what was put of another that it stopped, and
+    // the cited passages that an order moves.
+    const how = await finish(state, ctx, placing, { cleared, inParts: false, mustEnd: !isListing }).finally(() =>
+      arm(state.given.scheduler),
+    );
     if (how.is === "placed") return accept({ ...its, state: "placed", at: how.at });
     if (how.is === "stopped") return refuse(how.why);
     if (how.is === "deletion_moved") return refuse(how.is);
-    await arm(state.given.scheduler);
     return accept({ ...its, state: "going_on" });
   };
 

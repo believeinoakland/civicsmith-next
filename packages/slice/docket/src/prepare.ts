@@ -1,4 +1,4 @@
-// Section C: the text of every entry, made for the owner to read and again as it comes back signed.
+// The text of every entry, made for the owner to read and again as it comes back signed.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
 import { docketStatement, sha256Hex } from "@civicsmith/found-signatures";
 import { arrivalsOf, type HeldDocument, heldDocuments } from "@civicsmith/intake-capture";

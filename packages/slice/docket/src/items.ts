@@ -1,4 +1,4 @@
-// Section E: what members are told. An item is derived at each reading, under the caller's own sight.
+// What members are told. An item is derived at each reading, under the caller's own sight.
 import { expungeDocument, heldDocuments } from "@civicsmith/intake-capture";
 import { discardItems } from "@civicsmith/intake-sources";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
@@ -35,7 +35,7 @@ import { accept, digestOf, isObject, must, refuse } from "./values.ts";
 
 // An id is never given to another kind: what members did with items is kept under it.
 const base = { owner: PACKAGE_NAME, aboutBody: false, machineWork: false } as const;
-export const SUBMISSION_WAITS = must(
+const SUBMISSION_WAITS = must(
   declareItemKind<C.SubmissionWaitsCode>({
     ...base,
     name: "docket_submission_waits",
@@ -46,7 +46,7 @@ export const SUBMISSION_WAITS = must(
   }),
   "the kind of item for what was sent",
 );
-export const DOCKET_OWES = must(
+const DOCKET_OWES = must(
   declareItemKind<C.DocketOwesCode>({
     ...base,
     name: "docket_owes",
@@ -66,7 +66,7 @@ export const DOCKET_OWES = must(
   }),
   "the kind of item for what is owed",
 );
-export const PLACING_STOPPED = must(
+const PLACING_STOPPED = must(
   declareItemKind<C.PlacingStoppedCode>({
     ...base,
     name: "docket_placing_stopped",
@@ -77,7 +77,7 @@ export const PLACING_STOPPED = must(
   }),
   "the kind of item for a placing that stopped",
 );
-export const PUBLISHED_CITATION = must(
+const PUBLISHED_CITATION = must(
   declareItemKind<C.PublishedCitationCode>({
     ...base,
     name: "docket_cited_passage",
@@ -89,7 +89,7 @@ export const PUBLISHED_CITATION = must(
   }),
   "the kind of item for a cited passage",
 );
-export const STILL_PUBLISHED = must(
+const STILL_PUBLISHED = must(
   declareItemKind<C.StillPublishedCode>({
     ...base,
     name: "docket_still_published",
@@ -100,7 +100,7 @@ export const STILL_PUBLISHED = must(
   }),
   "the kind of item for what is still published",
 );
-export const STILL_HELD = must(
+const STILL_HELD = must(
   declareItemKind<C.StillHeldCode>({
     ...base,
     name: "docket_still_held",

@@ -375,7 +375,7 @@ export const historyOf = (state: State, { filing, acts }: Held): readonly C.Fili
 
 /** What a statement rests on, and the filing it is made on where that is held already. `isComing` marks one judged before
  *  its document is made of what somebody sent. */
-export type StatedOn = { readonly document: Id<string> | null; readonly own: Held | null; readonly isComing?: true };
+type StatedOn = { readonly document: Id<string> | null; readonly own: Held | null; readonly isComing?: true };
 
 const NEEDS_DOCUMENT: readonly C.FilingKind[] = ["response", "statement", "reaction", "court_order"];
 
@@ -488,7 +488,7 @@ export function filedAlready(state: State, states: States, { document, own }: St
 // ---- what is written ----
 
 /** Whose act it is, and the session that delivered it, `null` where a consumer finishes it. */
-export type ActedBy = { readonly by: Actor; readonly session: SessionId | null };
+type ActedBy = { readonly by: Actor; readonly session: SessionId | null };
 export const callerOf = (ctx: CallContext): ActedBy => ({ by: ctx.caller, session: ctx.session });
 
 type Act =

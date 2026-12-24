@@ -1,4 +1,4 @@
-// Section E: what the public docket still owes, worked out at each reading in the owner's own call.
+// What the public docket still owes, worked out at each reading in the owner's own call.
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -300,7 +300,7 @@ async function* dueOf(
 }
 
 /** The published cases of which the caller owns the project, or one of them, by when each was first published. */
-export function casesOwned(state: State, ctx: CallContext): readonly PublishedCase[] {
+function casesOwned(state: State, ctx: CallContext): readonly PublishedCase[] {
   const owned: PublishedCase[] = [];
   let after: PublishedPosition | null = null;
   do {

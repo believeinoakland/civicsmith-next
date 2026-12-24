@@ -1,4 +1,4 @@
-// Section C: a withdrawal and a court order.
+// A withdrawal and a court order.
 import type * as C from "../contract.ts";
 import { placeAtOnce } from "./placing.ts";
 import type { Run } from "./state.ts";
