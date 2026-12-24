@@ -143,7 +143,7 @@ export const CONFLICT = table(
   (t) => [sql`CREATE TABLE ${t} (candidate TEXT PRIMARY KEY, at TEXT NOT NULL)`],
   { exportClass: "never" },
 );
-/** That the owners were told of a cited passage (`passage` is its address) and a newer copy, empty
+/** That the owners were told of a cited passage (`passage` is its address in the edition) and a newer copy, empty
  *  where the newer ones can't be looked for; never how it stands there. */
 export const CITED_TOLD = table("cited_told", ["case_id", "edition", "passage", "newer"], (t) => [
   sql`CREATE TABLE ${t} (case_id TEXT NOT NULL, edition INTEGER NOT NULL, passage TEXT NOT NULL, newer TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (case_id, edition, passage, newer))`,

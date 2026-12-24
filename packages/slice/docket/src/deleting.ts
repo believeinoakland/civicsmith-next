@@ -38,7 +38,7 @@ import {
 } from "./record.ts";
 import { underHoldIn } from "./removing.ts";
 import { addTo, keep, maybe, ownerRefused, type Run, runIn, type State } from "./state.ts";
-import { placesHolding, removalOf, stillIn } from "./still.ts";
+import { carrying, placesHolding, removalOf, stillIn } from "./still.ts";
 import { DELETED_DONE, KEPT, PLACED } from "./tables.ts";
 import { accept, digestOf, must, refuse } from "./values.ts";
 
@@ -386,12 +386,9 @@ export const aroundDeletion =
         const { causes, documents, goes }: Meanwhile = JSON.parse(kept);
         const at = state.instant();
         const ground = "unlawful" in asked.ground ? "unlawful_to_hold" : "court_order";
-        stillIn(
-          state,
-          tx,
-          { places: placesHolding(state, causes), documents },
-          { removal, ground, day: dayOf(state, at) },
-        );
+        // Another copy of the same document, as of a photo marked anew, is another file.
+        const places = [...placesHolding(state, causes), ...documents.flatMap((one) => carrying(state, one, null))];
+        stillIn(state, tx, { places, documents }, { removal, ground, day: dayOf(state, at) });
         if (goes === 0) addTo(tx, DELETED_DONE, { placing, at });
         underHoldIn(state, tx, { placing }, ground, signer, hold);
       });

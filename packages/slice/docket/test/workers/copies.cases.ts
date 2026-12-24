@@ -146,13 +146,21 @@ export const Cases = casesObject({
           reason: "It may not be held.",
         }) as never;
       assert.equal(await w.refused("ann", beforeDeletion, deletes(original)), "nothing_carried");
+      // Marked again, it goes with another entry as another file, which is told of too once the first is deleted.
+      await w.done("bo", markPhoto, { document, areas: [{ box: [16, 16, 24, 24], shows: "person", reason: null }] });
+      await w.pass(MINUTE);
+      const its = { document, origin: "The counter", printed: { is: "none" } } as const;
+      const disclosure = { place: "disclosure", case: one.case, edition: 1, says: "It was left out." } as const;
+      const second = await signs(w, { ...disclosure, drafted: null, document: its, answers: null });
+      assert.notEqual(capturedIn(second.text).copy?.copy, copy.copy);
+      await w.done("ann", placeEntry, sent(second));
       const { held, seen } = await w.done("ann", beforeDeletion, deletes(copy.copy));
       assert.deepEqual(held, [document]);
       await w.done("ann", deleteForCause, { ...sent(await signs(w, deletes(copy.copy))), seen });
       const still = stillOpen(one.state, await w.as("ann"));
       assert.deepEqual(
-        still.map((its) => its.about === "document" && its.document),
-        [document],
+        still.map((one) => (one.about === "document" ? one.document : one.of)),
+        [{ entry: 2 }, document],
       );
     },
 

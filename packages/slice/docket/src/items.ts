@@ -345,7 +345,7 @@ const citations = numbered("cited", async function* (state, ctx, from) {
         ...toOwners(one.project),
         kind: PUBLISHED_CITATION,
         // Without the edition, so that a later one that quotes the same is no second notice.
-        key: digestOf([one.case, one.passage, one.newer ?? ""]),
+        key: digestOf([one.case, one.address, one.newer ?? ""]),
         subject: subjectOf(state, heldCase(state, one.case)),
         summary: {
           code: grade === "C" ? "changed" : grade === "not_found" ? "not_found" : "undetermined",

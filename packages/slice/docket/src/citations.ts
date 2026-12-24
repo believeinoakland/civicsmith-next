@@ -24,11 +24,13 @@ import { addTo, isSession, keep, orderAfter, owns, PHASE, positionAt, type Run, 
 import { CITED_TOLD, KEPT } from "./tables.ts";
 import { accept, isObject, limitOf, refuse } from "./values.ts";
 
-/** A passage an edition quotes: its place among them, its document, its address as the record has it, and its words.
- *  `isLost` where the call can't see the document, or nothing of it is held: then the address is as the edition has it. */
+/** A passage an edition quotes: its place among them, its document, its address as the edition has it, by which it is
+ *  told of, and as the record has it, by which it is compared; and its words. `isLost` where the call can't see the
+ *  document, or nothing of it is held: then the record's own address can't be known. */
 type Cited = {
   readonly n: number;
   readonly document: Id<string>;
+  readonly address: string;
   readonly passage: string;
   readonly quoted: string;
   readonly isLost: boolean;
@@ -75,8 +77,8 @@ function citedIn(state: State, ctx: CallContext, ref: EditionRef): readonly Cite
         material?.sealed === true && its !== null
           ? contentAddress(its, extent as Extent, chain as string | null, (text) => sha256(text))
           : address;
-      const key = `${document} ${passage}`;
-      if (!cited.has(key)) cited.set(key, { n, document, passage, quoted, isLost: its === null });
+      const key = `${document} ${address}`;
+      if (!cited.has(key)) cited.set(key, { n, document, address, passage, quoted, isLost: its === null });
     }
   }
   return [...cited.values()];
@@ -180,7 +182,7 @@ export async function* citationsTold(state: State, ctx: CallContext, from: numbe
     cases.set(id, of);
     if (of === null || of.edition !== Number(row.edition)) continue;
     const newer = row.newer === "" ? null : (String(row.newer) as InformationId);
-    const one = of.cited.find(({ passage }) => passage === row.passage);
+    const one = of.cited.find(({ address }) => address === row.passage);
     const survives = one === undefined ? null : await standsIn(state, ctx, one, newer);
     if (one === undefined || survives === null) continue;
     if (isAffected(survives))
@@ -196,7 +198,7 @@ const pairOf = (ref: EditionRef, cited: Cited, newer: InformationId | null): Pai
   ref,
   cited,
   newer: newer ?? "",
-  key: `${ref.case} ${cited.passage} ${newer ?? ""}`,
+  key: `${ref.case} ${cited.address} ${newer ?? ""}`,
 });
 const isNewestStanding = (state: State, ref: EditionRef): boolean => {
   const of = caseOf(state, ref.case);
@@ -290,7 +292,7 @@ function pairsOfPage(state: State, ctx: CallContext, { seen, at }: Sweep) {
 
 const isTold = (state: State, { ref, cited, newer }: Pair): boolean =>
   state.rows(
-    sql`SELECT 1 FROM ${CITED_TOLD} WHERE case_id = ${ref.case} AND passage = ${cited.passage} AND newer = ${newer}`,
+    sql`SELECT 1 FROM ${CITED_TOLD} WHERE case_id = ${ref.case} AND passage = ${cited.address} AND newer = ${newer}`,
   ).length > 0;
 const isUnread = (survives: Stands): boolean =>
   survives.grade === "undetermined" && ["there_unread", "there_being_read", "not_in_use"].includes(survives.why);
@@ -313,7 +315,7 @@ async function compare(state: State, ctx: CallContext, pair: Pair, beside: (tx: 
         addTo(tx, CITED_TOLD, {
           case_id: ref.case,
           edition: ref.edition,
-          passage: cited.passage,
+          passage: cited.address,
           newer,
           at: state.instant(),
         });

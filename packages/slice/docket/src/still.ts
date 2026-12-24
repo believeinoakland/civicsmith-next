@@ -125,8 +125,9 @@ const goneAfter = (state: State, position: string, limit: number) => {
   const after = held === null ? null : (Number(held) as CaptureFeedPosition);
   return documentsGone(state.given.capturing, after, limit).gone;
 };
-/** What of the published record still carries a document that is held no more. */
-function carrying(state: State, document: InformationId, waits: Sha256Hex | null): readonly Place[] {
+/** What of the published record carries a document, by whichever copy of it. `waits` is its file, where that is still to
+ *  be destroyed. */
+export function carrying(state: State, document: InformationId, waits: Sha256Hex | null): readonly Place[] {
   const { publication } = state.given;
   const files: Sha256Hex[] = waits === null ? [] : [waits];
   let after: PublishedPosition | null = null;
