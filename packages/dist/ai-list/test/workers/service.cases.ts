@@ -246,7 +246,9 @@ export const Cases = casesObject({
     value(await made.keeper.mark({ entry, standing: "lapsed", because: "errors_reported" }));
     const at = (await standing(made))?.from;
     assert.deepEqual(await standing(made), { standing: "lapsed", from: at, because: "errors_reported" });
-    assert.deepEqual(made.told, [{ of: "ai", id: NORTH, standing: "lapsed", because: "errors_reported", at }]);
+    assert.deepEqual(value(await made.bob.state()).unseen, [
+      { mark: 3, of: "ai", id: NORTH, standing: "lapsed", because: "errors_reported", at },
+    ]);
     refused(await made.keeper.mark({ entry, standing: "watch", because: "answers_changed" }), "not_narrower");
     const unknown = { of: "ai", id: SOUTH } as const;
     refused(await made.keeper.mark({ entry: unknown, standing: "watch", because: "answers_changed" }), "entry_unknown");
@@ -257,7 +259,7 @@ export const Cases = casesObject({
     );
     value(await made.bob.admitAi({ ai: NORTH, model: VERSION }));
     assert.equal((await standing(made))?.standing, "listed");
-    assert.equal(made.told.length, 1);
+    assert.equal(value(await made.bob.state()).unseen.length, 1);
   },
 
   "a plan is marked and brought back in the same way": async (state) => {
@@ -271,36 +273,19 @@ export const Cases = casesObject({
     assert.equal((await made.list()).plans[0]?.standing.standing, "listed");
   },
 
-  "Bob is told of a mark later where he could not be told at once, and once": async (state) => {
-    const made = await listing(state);
-    made.world.hears = false;
-    const entry = { of: "ai", id: NORTH } as const;
-    value(await made.keeper.mark({ entry, standing: "watch", because: "answers_changed" }));
-    made.world.hears = false;
-    assert.equal(value(await made.keeper.state()).untold, 1);
-    made.world.hears = true;
-    await made.service.upkeep();
-    await made.service.upkeep();
-    assert.equal(made.told.length, 1);
-    assert.equal(value(await made.keeper.state()).untold, 0);
-  },
-
   // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
-  "Bob is told once of a mark while another act runs, and one message that fails holds up no other": async (state) => {
+  "a mark waits until Bob himself says he has seen it, and one made since he looked stays": async (state) => {
     const made = await listing(state);
     const entry = { of: "ai", id: NORTH } as const;
-    made.world.onTell = () => made.service.upkeep();
     value(await made.keeper.mark({ entry, standing: "watch", because: "answers_changed" }));
-    assert.equal(made.told.length, 1);
-    made.world.hears = ({ of }) => of === "ai";
-    const onPlan = { of: "plan", id: KEYS } as const;
-    value(await made.keeper.mark({ entry: onPlan, standing: "watch", because: "provider_retires_it" }));
+    const upTo = value(await made.bob.state()).unseen.at(-1)?.mark ?? 0;
     value(await made.keeper.mark({ entry, standing: "lapsed", because: "errors_reported" }));
+    refused(await made.keeper.marksSeen({ upTo }), "not_authorised");
+    value(await made.bob.marksSeen({ upTo }));
     assert.deepEqual(
-      made.told.map((mark) => mark.standing),
-      ["watch", "lapsed"],
+      value(await made.bob.state()).unseen.map((mark) => mark.standing),
+      ["lapsed"],
     );
-    assert.equal(value(await made.keeper.state()).untold, 1);
   },
 
   // canon:89h4n5 — Civicsmith keeps the list of AIs, and adding an AI to it or bringing one back is Bob's decision
@@ -346,7 +331,7 @@ export const Cases = casesObject({
     const held = await standing(made);
     assert.deepEqual([held?.standing, held?.because], ["retired", "provider_retires_it"]);
     assert.deepEqual(
-      made.told.map((mark) => mark.standing),
+      value(await made.bob.state()).unseen.map((mark) => mark.standing),
       ["watch", "retired"],
     );
   },

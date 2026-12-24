@@ -234,23 +234,33 @@ export type CountsOfDay = {
 
 // ---- the acts ----
 
+/** A mark Bob did not make: its number, each being higher than those before it; the entry; the standing it was given,
+ *  by which trigger, and when. */
+export type UnseenMark = Entry & {
+  readonly mark: number;
+  readonly standing: Exclude<ListedStanding["standing"], "listed">;
+  readonly because: Trigger;
+  readonly at: Instant;
+};
+
 /** The service as those who keep the list see it: what is published; the public line of the key it signs with, `null`
  *  where it has none, and whether this release's `AI_LIST_KEYS` hold it, without which no copy accepts a list; the AIs
- *  that wait for Bob; every entry's standing; how many sealed results wait to be opened; how many marks Bob has not been
- *  told of; and how many AIs' results the newest list had no room for, room going to the most recently tested first. */
+ *  that wait for Bob; every entry's standing; how many sealed results wait to be opened; the marks Bob has yet to say he
+ *  has seen, the oldest first; and how many AIs' results the newest list had no room for, room going to the most
+ *  recently tested first. */
 export type ServiceState = Published & {
   readonly issued: Instant | null;
   readonly listKey: { readonly line: string; readonly isShipped: boolean } | null;
   readonly candidates: readonly { readonly ai: AiId; readonly model: string }[];
   readonly standings: readonly (Entry & ListedStanding)[];
   readonly waiting: number;
-  readonly untold: number;
+  readonly unseen: readonly UnseenMark[];
   readonly resultsLeftOut: number;
 };
 
 /** The acts by which the list is kept. Each that changes what the list says signs and serves a new list before it
  *  answers. Two credentials are configured: Bob's takes every act; the keeper's takes all but those that are Bob's
- *  own, `admitAi`, `restorePlan` and `checkName`.
+ *  own, `admitAi`, `restorePlan`, `marksSeen` and `checkName`.
  *
  *  Beside these acts, the service applies the standing rule by itself, at least once an hour and at each result
  *  recorded, from what it holds: an announced end marks an AI `watch`, and `retired` when the day comes; a part that
@@ -260,7 +270,8 @@ export type ServiceState = Published & {
  *  Tests are judged so in one form at a time, of those the AI's plans ask it in, and a mark is on the AI whole. A mark
  *  takes effect without anyone confirming it first. One piece of evidence marks an AI once, and what stood when Bob
  *  brought an AI back, whether or not it had made the mark, marks it no more. An AI admitted for the first time is
- *  marked by what stands. Bob is told of every mark he did not make. */
+ *  marked by what stands. Bob is told of every mark he did not make: it stands in what
+ *  `state` answers until he says that he has seen it (`marksSeen`), and the service writes to nobody. */
 // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
 // canon:c14wnp — Each listed AI names an exact version, and Civicsmith watches for it changing or drifting
 export type ListActs = {
@@ -284,6 +295,9 @@ export type ListActs = {
     readonly standing: Exclude<ListedStanding["standing"], "listed">;
     readonly because: Trigger;
   }) => Acted<Published, EntryUnknown | NotNarrower>;
+  /** Bob's word that he has seen every mark up to the one of that number, which `state` then answers no more. One made
+   *  since he looked has a higher number, and stays. */
+  readonly marksSeen: (seen: { readonly upTo: number }) => Acted<null>;
   /** Answers the sealed results nobody has recorded or discarded, the oldest first, at most 100; or, after the one
    *  named, whatever became of it since, those that come next. */
   readonly waitingResults: (after?: { readonly receipt: Sha256Hex }) => Acted<readonly SealedWaiting[], ReceiptUnknown>;

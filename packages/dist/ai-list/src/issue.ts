@@ -8,9 +8,9 @@ import { jobsAcross } from "./figures.ts";
 import { must } from "./outcome.ts";
 import { countingTests, formsOf, inForm, isSame, ownTests, type Test } from "./results.ts";
 import { byPart, bytesOf, ENTRIES_MAX } from "./shapes.ts";
-import { entries, heldFacts } from "./standings.ts";
+import { entries, heldFacts, unseenMarks } from "./standings.ts";
 import type { ServiceState } from "./state.ts";
-import { ISSUE, SEALED, UNTOLD } from "./tables.ts";
+import { ISSUE, SEALED } from "./tables.ts";
 import { combinedVerdicts, ownVerdicts } from "./verdicts.ts";
 
 /** Where the signed list is served from. */
@@ -214,7 +214,7 @@ export function serviceState(state: ServiceState, published: C.Published): C.Ser
       ...ais.map(({ ai, standing }) => ({ of: "ai" as const, id: ai, ...standing })),
     ],
     waiting: count(sql`SELECT COUNT(*) AS n FROM ${SEALED} WHERE state = ${"waiting"}`),
-    untold: count(sql`SELECT COUNT(*) AS n FROM ${UNTOLD}`),
+    unseen: unseenMarks(state),
     resultsLeftOut: newest?.leftOut ?? 0,
   };
 }

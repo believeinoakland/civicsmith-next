@@ -63,6 +63,7 @@ export function listActs(reach: ServiceReach, credential: string): ListActs {
     admitAi: act("admitAi"),
     restorePlan: act("restorePlan"),
     mark: act("mark"),
+    marksSeen: act("marksSeen"),
     waitingResults: act("waitingResults"),
     takeSealed: act("takeSealed"),
     recordResult: act("recordResult"),
