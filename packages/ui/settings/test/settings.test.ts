@@ -54,11 +54,13 @@ type Given = {
   readonly readings?: Readonly<Record<string, Reading<never>>>;
   readonly own?: boolean;
   readonly subject?: string | null;
+  /** The ops the program has not got. */
+  readonly without?: readonly { readonly name: string }[];
 };
 /** A screen as it stands with what is given, by the words it says and the acts it offers. */
 function drawn<R, M>(
   screen: Screen<R, M>,
-  { me = MEMBER, memory, readings = {}, own = true, subject = null }: Given = {},
+  { me = MEMBER, memory, readings = {}, own = true, subject = null, without = [] }: Given = {},
 ) {
   const view = screen.draw({
     address: { subject, within: null, secret: null },
@@ -68,7 +70,7 @@ function drawn<R, M>(
     readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
     memory: { ...screen.memory, ...memory },
     remember: () => {},
-    offers: () => true,
+    offers: ({ name }: { readonly name: string }) => !without.some((op) => op.name === name),
     go: () => {},
     print: () => {},
     liking: { theme: "device", pace: "promptly", sounds: false, language: "en" },
@@ -132,6 +134,15 @@ test("the team's settings are listed for an administrator, and for nobody else",
   assert.equal(drawn(settings).says("screen.settings.team"), 0);
   assert.equal(drawn(settings, { me: ADMINISTRATOR }).says("screen.settings.team"), 1);
   for (const me of [MEMBER, ADMINISTRATOR]) assert.equal(drawn(settings, { me }).says("screen.account.title"), 1);
+});
+
+test("nothing leads to Your notes while the program has nothing that keeps them", () => {
+  for (const screen of [settings, account]) {
+    const at = (without: Given["without"] = []) =>
+      drawn(screen as unknown as Screen<object, object>, { without }).says("screen.notes.title");
+    assert.equal(at(), 1);
+    assert.equal(at([OPS.notes]), 0);
+  }
 });
 
 const KEY = { key: "AAAAkey", kind: "personal", member: "ana", registeredBy: "ana", at: AT, accepted: true, why: null };
@@ -348,20 +359,12 @@ const has = ({ acts }: { readonly acts: readonly string[] }, op: { readonly name
 
 // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
 test("one who doesn't administer is offered no act on the members, the team's settings or its places", () => {
-  for (const { acts } of [
-    drawn(members),
-    drawn(members, { readings: { own: yes(MEMBER) }, me: ADMINISTRATOR }),
-    drawn(teamSettings),
-    drawn(places),
-  ])
-    assert.deepEqual(acts, []);
+  for (const { acts } of [drawn(members), drawn(teamSettings), drawn(places)]) assert.deepEqual(acts, []);
 });
 
-// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
-test("one who came to administer after the page was opened is told so, and waits for nothing that is never asked", () => {
-  const at = drawn(members, { readings: { own: yes(ADMINISTRATOR) } });
-  assert.equal(at.says("screen.members.administers-since"), 1);
-  assert.equal(at.says("screen.members.look-up"), 1);
+test("one who came to administer while on Updates can have the copy checked, and waits for nothing that was never asked", () => {
+  const at = drawn(updates, { me: ADMINISTRATOR, memory: { check: async () => {} } });
+  assert.equal(at.says("screen.updates.check"), 1);
   assert.equal(at.says("screen.shell.loading"), 0);
 });
 

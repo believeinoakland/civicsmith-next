@@ -14,6 +14,7 @@ import {
   pause,
   press,
   q,
+  receipt,
   sent,
   session,
   shows,
@@ -242,5 +243,21 @@ test("whoever signs out by an act of a screen is signed out as from the menu: no
   await tab.run(signIn);
   await tab.run(press(button("sign_in")));
   await tab.until("document.querySelector('main').dataset.screen === 'home'");
+  await done(tab);
+});
+
+// canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
+test("whoever steps down is shown nothing of an administrator's from then on, with no page opened again", async () => {
+  here.answers.set(NAMES.own, () => yes({ ...ANA, administrator: true }));
+  here.answers.set("create_entity", () => {
+    here.answers.set(NAMES.own, () => yes(ANA));
+    return receipt({ name: "made" });
+  });
+  here.offered.push(described("create_entity", "authored", {}));
+  const tab = await opened("/app/leaving");
+  await tab.until(shows("The team's"));
+  await tab.run(press(button("create_entity")));
+  await tab.until(`!(${shows("The team's")})`);
+  assert.equal(await tab.run("document.querySelector('main').dataset.screen"), "leaving");
   await done(tab);
 });

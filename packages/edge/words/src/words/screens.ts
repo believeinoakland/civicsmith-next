@@ -3560,9 +3560,6 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.members.administering": { en: "Administering" },
-  "screen.members.administers-since": {
-    en: "You became an administrator after this page was opened. Open the page again to see every member and what you can do now.",
-  },
   "screen.members.administrator": { en: "administrator" },
   "screen.members.administrator-cover-help": {
     en: "Only administrators see it. Each administrator who agrees enters the same name, letter for letter.",

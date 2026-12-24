@@ -13,6 +13,7 @@ import {
   press,
   type Reading,
   row,
+  type ScreenView,
   said,
   screenAddress,
   strong,
@@ -23,6 +24,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
+import { OPS } from "./ops.ts";
 
 /** The address parts of each screen. */
 export const AT = {
@@ -46,6 +48,11 @@ export type Way = readonly [screen: keyof typeof AT, words: Phrase, icon: IconNa
 /** Ways on, a line for each. */
 export const waysTo = (...ways: readonly Way[]): View =>
   layout("links", ...ways.map(([screen, words, icon]) => link(screenAddress(AT[screen]), withIcon(icon, said(words)))));
+
+/** The way to Your notes, only where the program has what keeps them: until then nothing leads to the screen, since it
+ *  could do nothing. */
+export const toNotes = (offers: ScreenView<unknown, unknown>["offers"]): readonly Way[] =>
+  offers(OPS.notes) ? [["notes", "screen.notes.title", "case"]] : [];
 
 export const space: View = called(" ");
 /** Several facts in one line, a dot between them. */

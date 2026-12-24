@@ -406,13 +406,14 @@ const reading = defineScreen<
       }),
     ),
 });
-/** Signing out from a screen of its own, and boxes the record has as ticked already. */
+/** Signing out from a screen of its own, boxes the record has as ticked already, and a line for an administrator. */
 const leaving = defineScreen<Nothing, Nothing>({
   ...usual,
   id: "leaving",
   at: ["app", "leaving"],
-  draw: () =>
+  draw: ({ me }) =>
     together(
+      me?.administrator === true ? paragraph(called("The team's")) : null,
       heading("screen.shell.path", "screen.shell.path"),
       field({
         name: "kinds",

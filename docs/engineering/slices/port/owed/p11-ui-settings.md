@@ -14,7 +14,6 @@
 - `kernel/authority`: a list of the members for one who doesn't administer, which the drawing has. `roster` is the administrators' alone, so they look a member up by handle.
 - `substrate/organisations`: which offices were seeded and from which profile's entry, by office; `SeededOffice` comes only as `seed_offices` creates it. And an op by which an administrator confirms an office a member named (`8a58kc`, "Confirm this office"; `p8gvwb`). Neither is on Places and offices.
 - `substrate/entities`: a page of the entities of a kind without words to look for. Until then offices are found by name and not listed.
-- `ui/shell`: `me` is not read again after an act, so one who steps down is still shown the frame and the other screens as an administrator until the page is opened again; every act is refused them meanwhile. One who comes to administer is shown a member's screens until then; Members tells them to open the page again.
 - `ui/shell`: an `each` can't be asked of another, so who holds an office is asked for one at a time.
 - The screen "Where else to go" (`6efjwz`), whoever builds it: Places and offices lists whom to turn to, how to reach them, when, in which languages, and the source, and will lead there.
 - `ui/shell`: a `press` is told no password, so a key's file taken from another browser is kept without its passphrase being tried. A wrong one is found out at the first signing.
@@ -23,7 +22,7 @@
 - `ui/wizards`: its line on Settings.
 - `kernel/authority`: whether a member's cover and handle are published together, told to that member. Until then it is said only of one who doesn't administer, by whether they are shown their own cover; and one kept apart isn't told what their cover is. Also since when somebody is a member, which the drawing has under the heading.
 - `kernel/credentials`: when recovery codes were made and how many there were, which the drawing has; and whether two administrators hold theirs, which `btggfk` asks.
-- `slice/understanding`: its code. Your notes is built to its contract (`note_became` and the rest), and works once `claude/s-understanding` merges.
+- `slice/understanding`: its code. Your notes is built to its contract (`note_became` and the rest). Until the program offers `notes`, neither Settings nor Your account leads to it; from then on both do, with nothing changed here.
 - `slice/network`, or nobody's yet: the network directory of `8b7npp`. The screen offers the public page alone.
 - `ui/shell`: a screen can't say a word as plain text in the member's language, which the name of a device's key needs (`DEVICE_KEY_NAME`). It is written in English until the shell gives that.
 - `kernel/instance`, `app/plane` or `dist/installer`: the release ready, with its date, security mark and notes in three parts; Update, Not now and Skip this version with a reason; the link for whoever holds the hosting account; when a new release was last looked for; and the releases installed and skipped, with who allowed each (`x9nkj5`). Until then Updates has the release running and what each part runs, and says that it can't tell of a newer one.
@@ -69,6 +68,6 @@
 
 ## Must act
 
-- `ui/shell` * -> none: `held` of a field, `ends` of an act, `hourGrid` and `ranked` are new, there to be used; so is `now`, the clock, in a screen's view, its `asks` and its desk (`kr2j97`). `ui/intake` reads the browser's own clock in `src/source.ts`, and can take this one when it next changes.
+- `ui/shell` * -> none: `held` of a field, `ends` of an act, `hourGrid` and `ranked` are new, there to be used; so is `now`, the clock, in a screen's view, its `asks` and its desk (`kr2j97`), which `ui/intake` takes here. `me` of a view is read again after each act and from time to time.
 - `edge/words` * -> none: words were added, and some of `slice/bias`, `kernel/credentials` and `fleet/file-scanner` say better what their codes mean, under the same keys.
 - `ui/assets` * -> none: the key of the hour grid has the grid's own colors by `data-x`.

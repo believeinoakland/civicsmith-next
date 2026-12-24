@@ -61,8 +61,6 @@ import { type Answer, OPS } from "./ops.ts";
 import { AT, done, handed, line, memberNamed, space, type Turned, turning, waysTo } from "./parts.ts";
 
 type Reads = Partial<AdministratorReads> & {
-  /** Read again after every act, since what somebody administers can end here. */
-  readonly own: MemberFacts;
   /** The member asked about, as every member may see them. */
   readonly facts?: MemberFacts;
 };
@@ -406,15 +404,6 @@ const administrators = (view: Members, count: number): View => {
 
 // ---- the screen ----
 
-/** Whether the member administers, by what is read again after every act, since one can step down here. One who came to
- *  administer after the page was opened is still drawn as before, and told to open it again: the shell knows who is here
- *  from then, and offers and asks nothing more until it is. */
-const administers = ({ me, readings }: Members): boolean =>
-  me?.administrator === true && (readings.own.is !== "read" || readings.own.value.administrator);
-const administersSince = ({ me, readings }: Members): View | null =>
-  me?.administrator !== true && readings.own.is === "read" && readings.own.value.administrator
-    ? layout("note", said("screen.members.administers-since"))
-    : null;
 const counted = (all: readonly RosterEntry[]): number =>
   all.filter(({ active, administrator }) => active && administrator).length;
 
@@ -471,7 +460,6 @@ const seen = (one: MemberFacts): View =>
 const lookUp = (view: Members): View =>
   together(
     heading("screen.members.purpose-member", "screen.members.title", said("screen.members.says-member")),
-    administersSince(view),
     searchBox(
       { name: "handle", label: "screen.members.handle" },
       press({
@@ -517,7 +505,6 @@ export const members: Screen<Reads, Memory> = {
     const standings = (projects: readonly string[]) =>
       projects.map((project) => look(OPS.projectStanding, { project }));
     return {
-      own: look(OPS.ownFacts, {}),
       ...(me?.administrator === true
         ? {
             roster: each(look(OPS.roster, {}), (all) => standings(projectsOf(all, subject))),
@@ -536,12 +523,12 @@ export const members: Screen<Reads, Memory> = {
   },
   draw: (view) => {
     const { subject } = view.address;
-    if (subject === null) return administers(view) ? everyone(view) : lookUp(view);
+    const administers = view.me?.administrator === true;
+    if (subject === null) return administers ? everyone(view) : lookUp(view);
     return together(
       layout("top", link(screenAddress(AT.members), withIcon("back", said("screen.members.all")))),
       heading("screen.members.one-purpose", { thing: called(subject), card: [called(subject)] }),
-      administersSince(view),
-      administers(view)
+      administers
         ? state(read(view, "roster"), ({ given }) => {
             const one = given.find(({ member }) => member === subject);
             return one === undefined ? empty("screen.members.unknown") : oneMember(view, one, counted(given));

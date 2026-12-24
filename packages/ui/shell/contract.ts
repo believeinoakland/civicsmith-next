@@ -1161,7 +1161,8 @@ export type Liking = {
 export type DeviceKnown = { readonly own: boolean; readonly left: "signed_out" | "ended" | null };
 
 /** A screen as it is being drawn: its address; the member, `null` where nobody is signed in; what it asked, by name; and
- *  its memory, which lasts while the member is on it. `remember` changes some of that memory and draws again. `offers`
+ *  its memory, which lasts while the member is on it. What the member may do is read again after each act and from time to
+ *  time, so `me` can change while they are on the screen. `remember` changes some of that memory and draws again. `offers`
  *  says whether the caller is offered an op, for words that turn on it. `go` opens an address; `print` prints. `liking`
  *  is what the member chose, and `choose` changes some of it, for the screen where they do: at once here, and for one who
  *  is signed in on every device they use, by `setOwnSettings`. A change the program refused lasts until the page is
