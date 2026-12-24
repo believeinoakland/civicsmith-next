@@ -71,8 +71,8 @@ async function notesOf(
   );
 }
 
-/** The first `count` ranges of a table of places within a story. Where one leaves it, or there is no table for a story
- * that has text, that is stated, and the rest of the story is one range, so that its words are read all the same. */
+/** The first `count` ranges of a table of places within a story. Where one leaves it, where they end before it does, or
+ * where there is no table for a story that has text, that is stated, and the rest of the story is one range, so that its words are read all the same. */
 function ranges(streams: Streams, fib: Fib, count: number, cp: (n: number) => number, story: Range): readonly Range[] {
   const all: Range[] = [];
   let last = story.from;
@@ -88,7 +88,8 @@ function ranges(streams: Streams, fib: Fib, count: number, cp: (n: number) => nu
     all.push({ from, to });
     last = to;
   }
-  return all;
+  // The mark that ends the story is in no range; words after the last would be lost unsaid.
+  return story.to - last > 1 ? rest() : all;
 }
 
 async function commentsOf(streams: Streams, fib: Fib): Promise<readonly Side[]> {

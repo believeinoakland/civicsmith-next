@@ -399,11 +399,11 @@ function sectionsOf(table: DataView | null, streams: Streams, body: Body): reado
 const SUMMARY_TEXTS = 20;
 /** The most of it that is read: its texts are lines of a form on the screen. */
 const SUMMARY_BYTES = 4096;
-const DATE = 8;
 
 /** What the file says of itself: null where it says nothing. Its texts follow one another, each ended by a zero: title,
- * author, operator, keywords, comments and version, then the days it was made and last changed. antiword takes the two
- * days the other way round; libwps's order is followed, which is that of the form Word shows. */
+ * author, operator, keywords, comments and version. Two days follow, when it was made and when last changed, and
+ * neither is told: the descriptions take them in opposite orders. */
+// canon:8ghvb1 — Undetermined is a first-class answer
 async function summaryOf(
   streams: Streams,
   page: number,
@@ -423,27 +423,6 @@ async function summaryOf(
     from += said.length + 1;
     return decoder.decode(said).trim() || null;
   };
-  // A day of eight characters has no zero after it.
-  const day = (): string | null => {
-    const field = b.subarray(from, from + DATE);
-    const end = field.indexOf(0);
-    from += end < 0 ? DATE : end + 1;
-    return dayOf(decoder.decode(end < 0 ? field : field.subarray(0, end)));
-  };
   const [title = null, creator = null, , , , revision = null] = Array.from({ length: 6 }, text);
-  const [created, modified] = [day(), day()];
-  return { title, creator, lastModifiedBy: null, created, modified, revision };
-}
-
-/** A day written month, day and year. One written otherwise may have its day first, and a year of two digits that is
- * neither of Word for DOS's time nor of the years since says nothing: such a day is not told. */
-// canon:8ghvb1 — Undetermined is a first-class answer
-function dayOf(said: string): string | null {
-  const [, month, day, written = ""] = /^\s*(\d{1,2})\/(\d{1,2})\/(\d{4}|\d{2})\s*$/.exec(said) ?? [];
-  const short = Number(written);
-  const year = written.length === 4 ? short : short >= 80 ? 1900 + short : short <= 50 ? 2000 + short : null;
-  if (month === undefined || day === undefined || year === null) return null;
-  const iso = `${year}-${month.padStart(2, "0")}-${day.padStart(2, "0")}`;
-  const time = new Date(`${iso}T00:00:00Z`);
-  return !Number.isNaN(time.getTime()) && time.toISOString().startsWith(iso) ? iso : null;
+  return { title, creator, lastModifiedBy: null, created: null, modified: null, revision };
 }

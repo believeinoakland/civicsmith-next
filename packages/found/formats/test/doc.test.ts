@@ -878,6 +878,10 @@ test("text beside the body whose places are damaged is read all the same, and th
     "header headers: Head",
   ]);
   assert.deepEqual(await unreadOf(bytes), ["part-malformed 1Table"]);
+
+  const short = D.doc({ stories, tables: { footnoteTexts: u32(0, 6, 7), footnoteMarks: plc([1, 2], u16(1)) } }).bytes;
+  assert.deepEqual((await linesOf(short)).slice(1, 3), ["footnote footnote 1: First", "footnote footnote 2: Second"]);
+  assert.deepEqual(await unreadOf(short), ["part-malformed 1Table"]);
 });
 
 // ---- drawings and pictures ----

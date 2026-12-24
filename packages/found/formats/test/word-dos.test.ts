@@ -90,8 +90,8 @@ test("a Word for DOS file is read whole, its headers and notes out of the body",
     title: "A title",
     creator: "Ana",
     lastModifiedBy: null,
-    created: "1991-05-06",
-    modified: "1992-07-04",
+    created: null,
+    modified: null,
     revision: "3",
   });
   assert.deepEqual(
@@ -129,21 +129,7 @@ test("the code page is the file's, and assumed where it states none", async () =
   }
 });
 
-test("days that can't be told are not given, and a summary never written is stated", async () => {
-  for (const [day, told] of [
-    ["1/2/1993", "1993-01-02"],
-    ["01/02/60", null],
-    ["13/01/91", null],
-    ["02/30/91", null],
-    ["01.02.91", null],
-    ["01/02/03", "2003-01-02"],
-  ] as const) {
-    const structure = await (
-      await open(dos({ body: [p("x")], summary: summaryOf(["", "", "", "", "", ""], [day, ""]) }), "doc")
-    ).structure();
-    assert.ok(structure.ok);
-    assert.deepEqual([structure.properties?.created, structure.properties?.modified], [told, null], day);
-  }
+test("a summary never written, and bookmarks, are stated", async () => {
   const garbage = dos({ body: [p("x")], summary: [0xf6, 0xf6, ...new Array<number>(40).fill(0xf6)] });
   assert.deepEqual(await unreadOf(garbage), ["properties-unread"]);
   assert.deepEqual(await unreadOf(dos({ body: [p("x")], bookmarks: [1, 0, 1, 0] })), ["part-not-opened"]);
