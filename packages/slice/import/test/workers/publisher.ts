@@ -26,8 +26,8 @@ type Edition = {
   archives: "being_written" | "written";
   withheld: Withholding[];
   deletedBy: EntryRef | null;
-  /** Whether an order withholds its text whole. */
-  isWithheld: boolean;
+  /** The order that withholds it whole. */
+  withheldBy: EntryRef | null;
 };
 
 export class Publisher {
@@ -90,13 +90,17 @@ export class Publisher {
       archives: "written",
       withheld: [],
       deletedBy: null,
-      isWithheld: false,
+      withheldBy: null,
       ...more,
     });
     return this.refresh();
   }
-  #standing({ withheld, deletedBy }: Edition) {
-    const newest = this.editions.at(-1)?.pack.document.edition ?? 1;
+  #standing(one: Edition) {
+    const { deletedBy, withheldBy } = one;
+    const last = this.editions.at(-1);
+    const newest = last === undefined || last === one ? null : last.pack.document.edition;
+    const whole = { part: { part: "edition" }, at: null, effect: "seal", by: withheldBy };
+    const withheld = withheldBy === null ? one.withheld : [...one.withheld, whole];
     return { newest, withdrawn: false, deletedBy, stamps: [], withheld };
   }
   /** Serves every page and file as things stand now. */
@@ -112,7 +116,10 @@ export class Publisher {
       standing: this.#standing(one),
     }));
     for (const one of this.editions) {
-      const { pack, key, archives, deletedBy, isWithheld } = one;
+      const { pack, key, archives, deletedBy, withheldBy } = one;
+      // What is said in the place of the findings and the signatures, both as one, of an edition not given.
+      const notGiven =
+        deletedBy !== null ? { deleted: deletedBy } : withheldBy !== null ? { withheld: withheldBy } : null;
       const { edition } = pack.document;
       const page = {
         at: "case",
@@ -129,24 +136,21 @@ export class Publisher {
           document:
             deletedBy !== null
               ? { shown: "deleted", by: deletedBy }
-              : isWithheld
+              : withheldBy !== null
                 ? { shown: "withheld" }
                 : { shown: "whole", text: pack.text },
           links: [],
           standing: this.#standing(one),
         },
-        findings: deletedBy === null ? [] : { deleted: deletedBy },
-        signatures:
-          deletedBy === null
-            ? [
-                {
-                  over: "case",
-                  statement: "the statement signed",
-                  namespace: NS_RATIFY,
-                  signature: new TextDecoder().decode(this.#signature(pack)),
-                },
-              ]
-            : { deleted: deletedBy },
+        findings: notGiven ?? [],
+        signatures: notGiven ?? [
+          {
+            over: "case",
+            statement: "the statement signed",
+            namespace: NS_RATIFY,
+            signature: new TextDecoder().decode(this.#signature(pack)),
+          },
+        ],
         matterStake: this.stake,
         editions: listed,
         caseFile:

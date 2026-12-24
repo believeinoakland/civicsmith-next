@@ -18,7 +18,16 @@ import { unreadPicturesOf } from "./tiers.ts";
 
 /** The share of a page's words rated as read under which its text is partly legible. */
 // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
-export const LEGIBLE_SHARE = 4 / 5;
+const LEGIBLE_SHARE = 4 / 5;
+
+type Rated = { readonly words: number; readonly read: number } | null;
+
+/** The share of the words an engine found that it rated as read, null where it rated none. */
+const legibleShare = (rated: Rated): number | null =>
+  rated !== null && rated.words > 0 && rated.read >= 0 ? Math.min(1, rated.read / rated.words) : null;
+
+/** Whether what an engine read is partly legible: never said where it rated no word. */
+export const isPartlyLegible = (rated: Rated): boolean => (legibleShare(rated) ?? 1) < LEGIBLE_SHARE;
 
 /** What a page's record is made from: the page as merged; the producers of its text, in chain order; why it has none,
  *  with a worker's refusal code; its pictures' regions; and the words an engine found and rated as read. */
@@ -28,7 +37,7 @@ export interface PageRead {
   readonly unread: PageUnread | null;
   readonly refusal?: string | null;
   readonly pictures: readonly Rect[] | null;
-  readonly legibility?: { readonly words: number; readonly read: number } | null;
+  readonly legibility?: Rated;
 }
 
 /** Makes a page's record. A page of no glyph has no producer and no digest, whoever was asked for it. */
@@ -38,7 +47,6 @@ export async function pageRecord(read: PageRead): Promise<PageRecord> {
   const { page, text, undetermined } = read.page;
   const count = glyphs(text);
   const rated = read.legibility ?? null;
-  const legible = rated !== null && rated.words > 0 && rated.read >= 0 ? Math.min(1, rated.read / rated.words) : null;
   return {
     page,
     producers: count > 0 ? read.producers : [],
@@ -50,8 +58,8 @@ export async function pageRecord(read: PageRead): Promise<PageRecord> {
     refusal: read.refusal ?? null,
     pictures: read.pictures,
     unreadPictures: unreadPicturesOf(read.page),
-    legible,
-    partlyLegible: legible !== null && legible < LEGIBLE_SHARE,
+    legible: legibleShare(rated),
+    partlyLegible: isPartlyLegible(rated),
   };
 }
 

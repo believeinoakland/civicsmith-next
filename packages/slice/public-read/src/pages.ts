@@ -72,8 +72,7 @@ export const PUBLIC_FORMAT: PublicFormat = "civicsmith-public/1";
 export const PUBLIC_PAGE_MOST = 100;
 export const PUBLIC_PAGE_BYTES = 8_388_608;
 export const PUBLIC_PAGE_DEPTH = 32;
-/** The page is three levels above the facts of a document shown in part. */
-export const PUBLIC_CASE_LIMITS = Object.freeze({ bytes: 33_554_432, depth: 36 });
+export const PUBLIC_CASE_LIMITS = Object.freeze({ bytes: 33_554_432, depth: 36 } as const);
 
 // canon:ezdzd5 — Everything public is the team's; its name heads every public page
 const headOf = (kernel: Kernel, target: PageTarget): PageHead => ({
@@ -143,7 +142,12 @@ export function casesPage(
   const page = { ...head, address: project === null ? head.address : null, at: "cases" as const, after };
   const { items, next } = fill(page, limit, (most) => {
     const cases = publishedCases(publication, project, position.value, most);
-    return { ...cases, items: cases.items.map((one) => ({ ...one, matterStake: matterStakeOf(kernel, one.project) })) };
+    const items = cases.items.map((one) => ({
+      ...one,
+      firstReliedOn: new Shown(publication, editionAt(kernel, one.case, one.newest)).firstReliedOn(),
+      matterStake: matterStakeOf(kernel, one.project),
+    }));
+    return { ...cases, items };
   });
   return accept({ ...page, cases: items, next });
 }

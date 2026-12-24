@@ -57,6 +57,8 @@ const answering = (body: unknown, status = 200): OcrBinding => ({
 });
 const ask = (binding: OcrBinding) =>
   ocrClient(binding).readPage({ key: "oakland/captured/a", digest: DIGEST, page: 3 });
+const askPicture = (binding: OcrBinding) =>
+  ocrClient(binding).readPage({ key: "oakland/captured/a", digest: DIGEST, page: 3, picture: { rect: [0, 0, 9, 9] } });
 
 test("importing the contract loads neither the engine nor a decoder", () => {
   assert.ok(loaded.some((url) => url.endsWith("/src/client.ts")));
@@ -119,7 +121,8 @@ test("an answer of another build and engine is taken as it is", async () => {
   };
   for (const [code, more] of Object.entries(refusals)) {
     const refusal = { ok: false, code, ...more, ...who };
-    assert.deepEqual(await ask(answering(refusal)), refusal);
+    const asked = code === "picture-not-taken" ? askPicture : ask;
+    assert.deepEqual(await asked(answering(refusal)), refusal);
   }
   const noRoute = { ok: false, code: "route-unknown", ...who };
   assert.deepEqual(await ocrClient(answering(noRoute, 404)).version(), noRoute);
@@ -138,6 +141,34 @@ test("an answer a Worker of another build made, but this contract does not know,
     code: "worker-unreachable",
     status: 503,
   });
+});
+
+// canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
+test("a page's reading is never taken for the picture named on it, nor a picture's for the page", async () => {
+  // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
+  const picture = { ...reading, kind: "picture", cap: null, measuredBy: null };
+  assert.deepEqual(await askPicture(answering(picture)), picture);
+  const nothing = { ok: false, code: "nothing-read", digestChecked: true, dropped: reading.dropped, notes: [], ...who };
+  const unreadable = { ok: false, code: "answer-unreadable" };
+  for (const [asked, body] of [
+    [askPicture, reading],
+    [askPicture, { ...picture, kind: "page" }],
+    [askPicture, { ...picture, cap: "C", measuredBy: "a measurement" }],
+    [askPicture, { ...nothing, kind: "page" }],
+    [askPicture, { ok: false, code: "neither-pdf-nor-picture", ...who }],
+    [askPicture, { ok: false, code: "page-not-renderable", why: "multiple-images-on-page", ...who }],
+    [askPicture, { ok: false, code: "page-not-renderable", why: "not-image-only", ...who }],
+    [
+      askPicture,
+      {
+        ...{ ok: false, code: "frame-too-large", width: 9, height: 9, size: 2, bound: 1, key: "limit.ocr.frame_bytes" },
+        ...who,
+      },
+    ],
+    [ask, picture],
+    [ask, { ok: false, code: "picture-not-taken", why: "no-picture-there", ...who }],
+  ] as const)
+    assert.deepEqual(await asked(answering(body)), unreadable, JSON.stringify(body));
 });
 
 test("an answer that is not one of the contract's, or is about another page, is unreadable", async () => {

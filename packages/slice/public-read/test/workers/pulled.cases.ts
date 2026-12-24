@@ -23,6 +23,7 @@ import {
   publish,
   refused,
   response,
+  revised,
   settle,
   value,
   type World,
@@ -96,64 +97,57 @@ export const Cases = casesObject({
   },
 
   // canon:t5sg25 — A citation names an edition, and is never silently redirected
-  // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake
-  "a case's page gives its text, archives, manifest and the matter's stake, and is refused where it is of another edition":
+  "a case's page is read at the edition asked, its text held to its digest, whatever else its team may say of it":
     async (state, env) => {
       const w = await world(state, env);
       const of = newCase(w);
       await publish(w, caseOf(of));
-      value(showMatterStake(w.publicRead, PROJECT, { says: "One of us bid.", since: PREPARED }));
-      const first = { at: "case", case: of, edition: 1 } as const;
-      const given = await page(w, first);
-      const its = value(readPulledPage(first, text(given)));
-      assert.deepEqual(its, given);
-      assert.ok(its.edition.document.shown === "whole" && "archives" in its.caseFile);
-      assert.deepEqual(its.matterStake, { says: "One of us bid.", since: PREPARED });
-      const newest = { ...first, edition: null };
+      await publish(w, revised(w, of, { title: "The harbor lease, corrected" }));
       const other = newCase(w);
       await publish(w, caseOf(other, { title: "Another case" }));
-      const refusal = (asked: PulledTarget, its: string, code: string, at: string) =>
-        refused(readPulledPage(asked, its), code, { at }, `${code} ${at}`);
-      refusal({ ...first, case: other }, text(given), "public_page_other", "edition.case");
-      refusal({ ...first, edition: 2 }, text(given), "public_page_other", "edition.edition");
-      refusal(newest, text(given), "public_page_other", "asked");
-      refusal(first, text(await page(w, newest)), "public_page_other", "asked");
-      refusal(
-        first,
-        changed(text(given), ["edition", "document", "text"], "x"),
-        "public_page_malformed",
-        "edition.document.text",
-      );
-      refusal(first, changed(text(given), ["editions"], []), "public_page_malformed", "editions");
-      refusal(
-        first,
-        changed(text(given), ["editions", 0, "document"], "a".repeat(64)),
-        "public_page_malformed",
-        "editions",
-      );
-      // Whichever way a link stands, whatever state the archives are in, and a day in place of the hour of signing.
-      const [ref, finding, as] = [{ case: of, edition: 1 }, "INQ-2026-4k7m2p9qa3xtn6bw", "parent"];
-      const order = { case: of, entry: 2 };
-      const links = [
-        { at: ref, finding, as, to: { case: other, edition: 1, finding }, linkedAt: PREPARED },
-        { at: ref, finding: null, as, withheld: order },
-        { at: ref, finding, as: "sibling", deletedBy: order },
-      ];
-      const linked = changed(text(given), ["edition", "links"], links);
-      value(readPulledPage(first, linked));
-      value(readPulledPage(first, changed(linked, ["edition", "signedAt"], "2026-12-20")));
-      for (const archives of [
-        { state: "being_written" },
-        { state: "written", parts: [{ sha256: "a".repeat(64), bytes: 9 }] },
-        { state: "stopped", lost: "a".repeat(64) },
-      ])
-        value(readPulledPage(first, changed(linked, ["caseFile", "archives"], archives)));
-      refusal(
-        first,
-        changed(linked, ["edition", "links", 1, "finding"], "INQ"),
-        "public_page_malformed",
-        "edition.links[1].finding",
-      );
+      await settle(w);
+      const first = { at: "case", case: of, edition: 1 } as const;
+      const newest = { at: "case", case: of, edition: null } as const;
+      const pages = { first: await page(w, first), newest: await page(w, newest) };
+      assert.equal(value(readPulledPage(first, text(pages.first))).edition.document.shown, "whole");
+      assert.deepEqual(value(readPulledPage(newest, text(pages.newest))), pages.newest);
+      const other1 = text(await page(w, { at: "case", case: other, edition: 1 }));
+      const differs = (asked: PulledTarget, its: string, at: string) =>
+        refused(readPulledPage(asked, its), "public_page_other", { at }, at);
+      differs(first, other1, "edition.case");
+      differs(first, text(pages.newest), "asked");
+      differs(newest, text(pages.first), "asked");
+      differs({ ...first, edition: 2 }, text(pages.first), "edition.edition");
+
+      // A day stands for the hour of signing; a link and the archives are read in every state they may be in.
+      const at = { case: of, edition: 1 };
+      const by = { case: of, entry: 2 };
+      const finding = "INQ-2026-0001-harbor-lease";
+      const digest = "a".repeat(64);
+      for (const [path, to] of [
+        [["edition", "signedAt"], "2026-12-20"],
+        [
+          ["edition", "links"],
+          [
+            { at, finding, as: "parent", to: { case: other, edition: 1, finding }, linkedAt: PREPARED },
+            { at, finding: null, as: "sibling", withheld: by },
+            { at, finding, as: "sibling", deletedBy: by },
+          ],
+        ],
+        [["caseFile", "archives"], { state: "being_written" }],
+        [["caseFile", "archives"], { state: "written", parts: [{ sha256: digest, bytes: 22 }] }],
+        [["caseFile", "archives"], { state: "stopped", lost: digest }],
+        [["docketEntries"], 0],
+      ] as [(string | number)[], JsonValue][])
+        value(readPulledPage(first, changed(text(pages.first), path, to)));
+
+      const long = text(pages.first);
+      const padded = (most: number) => long + " ".repeat(most - new TextEncoder().encode(long).length);
+      value(readPulledPage(first, padded(PUBLIC_CASE_LIMITS.bytes)));
+      refused(readPulledPage(first, `${padded(PUBLIC_CASE_LIMITS.bytes)} `), "public_page_too_large", { at: null });
+      const nested = (levels: number) => "[".repeat(levels) + "]".repeat(levels);
+      refused(readPulledPage(first, nested(PUBLIC_CASE_LIMITS.depth + 1)), "public_page_too_large", { at: null });
+      refused(readPulledPage(first, nested(PUBLIC_CASE_LIMITS.depth)), "public_page_malformed", { at: null });
     },
 
   // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
@@ -188,17 +182,22 @@ export const Cases = casesObject({
 
   "a field that is not as it must be is refused by its path, and so is one no page has": async (state, env) => {
     const w = await world(state, env);
+    const whole = newCase(w);
+    const title = "The lease, whole";
+    await publish(w, caseOf(whole, { title }));
+    await publish(w, revised(w, whole, { title }));
     const of = await published(w);
     const docket = { at: "docket", case: of, after: null } as const;
     const list = { at: "cases", after: null } as const;
+    const signed = { at: "case", case: whole, edition: 1 } as const;
     const given = {
+      case: text(await page(w, signed)),
       docket: text(await page(w, docket)),
       cases: text(await page(w, list)),
       team: text(await page(w, { at: "team" })),
-      case: text(await page(w, { at: "case", case: of, edition: 1 })),
     };
-    const theCase = { at: "case", case: of, edition: 1 } as const;
     const standing = ["cases", 0, "standing"] as const;
+    const by = { case: whole, entry: 1 };
     for (const [asked, path, to, at = path] of [
       [docket, ["title"], 4],
       [docket, ["matterStake"], "none"],
@@ -230,20 +229,6 @@ export const Cases = casesObject({
       [list, [...standing, "deletedBy"], { case: "a case", entry: 1 }, [...standing, "deletedBy", "case"]],
       [list, ["cases", 0, "matterStake", "since"], null],
       [{ at: "team" }, ["identity", "team", "slug"], "Harbor Watch"],
-      [theCase, ["findings", 0, "role"], "decisive"],
-      [theCase, ["findings", 0, "strength", "capture", "state"], "strong"],
-      [theCase, ["findings", 0, "strength", "capture", "letter"], "E"],
-      [theCase, ["findings", 0, "against", "stands"], "above"],
-      [theCase, ["findings", 0, "question"], "PROJ-2026-4k7m2p9qa3xtn6bw"],
-      [theCase, ["signatures", 1, "over"], "edition"],
-      [theCase, ["signatures", 1, "namespace"], "file"],
-      [theCase, ["edition", "signedAt"], "yesterday"],
-      [theCase, ["edition", "document", "shown"], "partly"],
-      [theCase, ["edition", "document", "facts"], "none"],
-      [theCase, ["caseFile", "archives", "state"], "lost"],
-      [theCase, ["caseFile", "manifest"], undefined],
-      [theCase, ["docketEntries"], -1],
-      [theCase, ["matterStake", "says"], 4],
       [
         { at: "team" },
         ["identity", "domain"],
@@ -253,6 +238,34 @@ export const Cases = casesObject({
       [{ at: "team" }, ["account", "kinds"], []],
       [{ at: "team" }, ["account", "kinds", 0], "club"],
       [{ at: "team" }, ["keys", "keys", 0, "revoked"], "no"],
+      [list, ["cases", 0, "firstReliedOn"], 4],
+      [signed, ["edition", "sha256"], "a".repeat(64)],
+      [signed, ["edition", "document", "shown"], "partly"],
+      [signed, ["edition", "signedAt"], "2026-13-01"],
+      [
+        signed,
+        ["edition", "links"],
+        [{ at: { case: whole, edition: 1 }, finding: null }],
+        ["edition", "links", 0, "finding"],
+      ],
+      [signed, ["findings", 0, "role"], "leading"],
+      [signed, ["findings", 0, "bar"], { capture: null, connection: null }],
+      [signed, ["findings", 0, "strength", "capture", "letter"], "E"],
+      [signed, ["findings", 0, "question"], "a question"],
+      [signed, ["signatures", 0, "namespace"], "bio-docket"],
+      [signed, ["signatures", 0, "over"], { material: "abc" }, ["signatures", 0, "over", "material"]],
+      [signed, ["caseFile", "archives", "state"], "lost"],
+      [signed, ["docketEntries"], -1],
+      [signed, ["edition", "document"], { shown: "deleted", by }, ["edition", "standing", "deletedBy"]],
+      [signed, ["edition", "standing", "deletedBy"], by],
+      [signed, ["edition", "document"], { shown: "withheld" }, ["findings"]],
+      [signed, ["findings"], { withheld: by }],
+      [signed, ["signatures"], { withheld: by }],
+      [signed, ["caseFile"], { deleted: by }],
+      [signed, ["editions", 0, "standing", "withdrawn"], true, ["editions", 0, "standing"]],
+      [signed, ["editions"], []],
+      [signed, ["editions", 0, "document"], "a".repeat(64)],
+      [signed, ["editions", 1, "edition"], 1],
     ] as [PulledTarget, (string | number)[], JsonValue | undefined, (string | number)[]?][]) {
       const written = at
         .map((step, i) => (typeof step === "number" ? `[${step}]` : i === 0 ? step : `.${step}`))
@@ -285,12 +298,6 @@ export const Cases = casesObject({
     large('{"a":'.repeat(4_000_000 / 5));
     const padded = given + " ".repeat(PUBLIC_PAGE_BYTES - new TextEncoder().encode(given).length);
     value(readPulledPage({ at: "team" }, padded));
-    // A case's page holds an edition's whole text, and may be larger and deeper.
-    const theirs = { at: "case", case: newCase(w), edition: 1 } as const;
-    refused(readPulledPage(theirs, given + " ".repeat(PUBLIC_PAGE_BYTES)), "public_page_other", { at: "at" });
-    refused(readPulledPage(theirs, " ".repeat(PUBLIC_CASE_LIMITS.bytes + 1)), "public_page_too_large", { at: null });
-    refused(readPulledPage(theirs, "[".repeat(PUBLIC_CASE_LIMITS.depth + 1)), "public_page_too_large", { at: null });
-    refused(readPulledPage(theirs, "[".repeat(PUBLIC_CASE_LIMITS.depth)), "public_page_malformed", { at: null });
     // A bracket within a text is no nesting, whatever is escaped before it.
     const quoted = changed(given, ["account", "why"], `\\"${"[".repeat(PUBLIC_PAGE_DEPTH + 1)}`);
     value(readPulledPage({ at: "team" }, quoted));
