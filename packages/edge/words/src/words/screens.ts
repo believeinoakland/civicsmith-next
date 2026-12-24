@@ -57,7 +57,6 @@ export const SCREEN_WORDS = {
   "screen.looks.web-search-found": { en: "The assistant searched the web and was given results." },
   "screen.looks.web-search-nothing": { en: "The assistant searched the web and was given no results." },
   "screen.looks.web-search-unmade": { en: "The assistant's search of the web was refused or could not be made." },
-  // The advice stands once, where a key is registered, and nowhere else.
   // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
   "screen.signing.advice": {
     en: "A key opened by your passphrase is enough to sign with. It has one risk: an add-on in your browser could copy the key with its passphrase, and sign elsewhere as you. A key held by your device, or a security key, can't be copied that way. Civicsmith advises one, and never requires it.",
@@ -73,7 +72,7 @@ export const SCREEN_WORDS = {
     en: "This browser can't make or use a signing key. Update it, or use another browser, and open Civicsmith at its https address.",
   },
   "screen.signing.device-keeps-nothing": {
-    en: "This browser lets Civicsmith keep nothing on this device, so no key is kept here. Use your key file each time you sign, or let this site keep things in your browser's settings.",
+    en: "Civicsmith couldn't use this browser's storage: your browser's settings refuse it, or it is full. Nothing was kept or removed, and a key you kept here before may still be here. Let this site keep things in your browser's settings and try again, or use your key file each time you sign.",
   },
   "screen.signing.kept-key-unreadable": {
     en: "What this browser keeps as your signing key can't be read. Remove it from this device, then use your key file or register a new key.",

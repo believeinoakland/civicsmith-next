@@ -35,7 +35,7 @@ export function keepKey(
 ): Outcome<true, DeviceKeepsNothing | KeptKeyUnreadable | OtherKeyKept> {
   const kept = keptKey(browser, member);
   if (!kept.ok) return kept;
-  if (kept.value !== null) return kept.value.key === key.key ? accept(true) : refuse("other_key_kept");
+  if (kept.value !== null) return kept.value.text === key.text ? accept(true) : refuse("other_key_kept");
   return stored(browser, (storage) => {
     storage.setItem(nameOf(member), key.text);
     return true;

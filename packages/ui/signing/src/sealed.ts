@@ -3,7 +3,7 @@
 import type { SigningKey } from "@civicsmith/kernel-credentials";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { KeyBrowser, KeyFileUnreadable, MemberKey } from "../contract.ts";
-import { type Bytes, fromBase64, toBase64, utf8 } from "./bytes.ts";
+import { type Bytes, crc32, fromBase64, toBase64, utf8 } from "./bytes.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isSigningKey } from "./sshsig.ts";
 
@@ -20,16 +20,21 @@ export type Sealed = { readonly salt: Bytes; readonly iv: Bytes; readonly sealed
 /** What is sealed is bound to: its form, its kind and its public half. */
 export const boundTo = (key: SigningKey): Bytes => utf8(`civicsmith signing-key 1 passphrase ${key}`);
 
-export function memberKey(key: SigningKey, { salt, iv, sealed }: Sealed): MemberKey {
+/** What tells a damaged text from a whole one. It is no secret's, and keeps nobody from making a text of their own. */
+const checkOf = (...written: readonly string[]): string => crc32(utf8(written.join(" ")));
+
+export function memberKey(key: SigningKey, parts: Sealed): MemberKey {
+  const [salt, iv, sealed] = [toBase64(parts.salt), toBase64(parts.iv), toBase64(parts.sealed)];
   const text = JSON.stringify(
     {
       civicsmith: "signing-key",
       version: 1,
       kind: "passphrase",
       key,
-      salt: toBase64(salt),
-      iv: toBase64(iv),
-      sealed: toBase64(sealed),
+      salt,
+      iv,
+      sealed,
+      check: checkOf(key, salt, iv, sealed),
     },
     null,
     2,
@@ -37,7 +42,7 @@ export function memberKey(key: SigningKey, { salt, iv, sealed }: Sealed): Member
   return Object.freeze({ kind: "passphrase", key, text }) as MemberKey;
 }
 
-/** The public half and the sealed parts a text states, or null where it is not a key in this form. */
+/** The public half and the sealed parts a text states, or null where it is damaged or not a key in this form. */
 export function partsOf(text: string): { readonly key: SigningKey; readonly parts: Sealed } | null {
   let given: unknown;
   try {
@@ -58,6 +63,7 @@ export function partsOf(text: string): { readonly key: SigningKey; readonly part
   const iv = bytes("iv");
   const sealed = bytes("sealed");
   if (salt?.length !== SALT || iv?.length !== IV || sealed === null || sealed.length <= TAG) return null;
+  if (rest.check !== checkOf(key, toBase64(salt), toBase64(iv), toBase64(sealed))) return null;
   return { key, parts: { salt, iv, sealed } };
 }
 

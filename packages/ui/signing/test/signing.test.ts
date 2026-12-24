@@ -2,6 +2,7 @@
 
 import assert from "node:assert/strict";
 import { test } from "node:test";
+import { crc32 } from "node:zlib";
 import { type Namespace, verifySshsig } from "@civicsmith/found-signatures";
 import type { Actor } from "@civicsmith/kernel-store";
 import {
@@ -56,6 +57,13 @@ async function made(browser: KeyBrowser): Promise<MemberKey> {
   return key.value;
 }
 
+/** A key's text with some of it changed on purpose, and the check the contract states made anew over it. */
+function remade(key: MemberKey, changed: Readonly<Record<string, string>>): File {
+  const text = { ...(JSON.parse(key.text) as Record<string, string>), ...changed };
+  const check = crc32(`${text.key} ${text.salt} ${text.iv} ${text.sealed}`).toString(16).padStart(8, "0");
+  return new File([JSON.stringify({ ...text, check })], "key.json");
+}
+
 const verified = (signature: string | undefined, text: string, namespace: Namespace, key: MemberKey) =>
   verifySshsig(signature as string, new TextEncoder().encode(text), namespace, [key.key]);
 
@@ -100,7 +108,7 @@ test("what the device and the file hold is sealed: only the passphrase opens it,
   assert.deepEqual(await signWith(browser, key, WRONG, "bio-ratify", ["a"]), { ok: false, code: "passphrase_wrong" });
   assert.deepEqual(await signWith(browser, key, WRONG, "bio-ratify", []), { ok: false, code: "passphrase_wrong" });
 
-  const swapped = await readKeyFile(new File([key.text.replace(key.key, other.key)], "key.json"));
+  const swapped = await readKeyFile(remade(key, { key: other.key }));
   assert.ok(swapped.ok);
   assert.equal(swapped.value.key, other.key);
   assert.equal((await signWith(browser, swapped.value, OPENING, "bio-ratify", ["a"])).ok, false);
@@ -112,6 +120,10 @@ test("a device keeps one key for each member, tells one nothing of another's, an
   keepKey(browser, ANA, first);
   assert.deepEqual(keptKey(browser, BEN), { ok: true, value: null });
   assert.deepEqual(keepKey(browser, ANA, second), { ok: false, code: "other_key_kept" });
+  const otherwise = await readKeyFile(remade(first, { salt: JSON.parse(second.text).salt }));
+  assert.ok(otherwise.ok);
+  assert.deepEqual(keepKey(browser, ANA, otherwise.value), { ok: false, code: "other_key_kept" });
+  assert.deepEqual(keepKey(browser, ANA, first), { ok: true, value: true });
   assert.equal(keepKey(browser, BEN, second).ok, true);
   assert.equal(removeKey(browser, ANA).ok, true);
   assert.deepEqual(keptKey(browser, ANA), { ok: true, value: null });
@@ -138,7 +150,12 @@ test("a key's file signs on another device, however its letters are typed there;
   assert.equal((await verified(signed.value.signatures[0], "entry\n", "bio-docket", key.value)).ok, true);
 
   const text = await file.text();
-  for (const damaged of ["", text.slice(0, -20), text.replace('"version": 1', '"version": 2'), "x".repeat(20_000)])
+  // One character of each part changed, to another of its alphabet.
+  const changed = ["key", "salt", "iv", "sealed"].map((part) =>
+    text.replace(new RegExp(`("${part}": ".{6})(.)`), (_, before, one) => before + (one === "A" ? "B" : "A")),
+  );
+  const unknown = text.replace('"version": 1', '"version": 2');
+  for (const damaged of ["", text.slice(0, -20), unknown, "x".repeat(20_000), ...changed])
     assert.deepEqual(await readKeyFile(new File([damaged], "key.json")), { ok: false, code: "key_file_unreadable" });
 });
 
@@ -146,6 +163,8 @@ test("what can't be done is told as what it is", async () => {
   const { browser } = device();
   const short = await makeKey(browser, { kind: "passphrase", passphrase: "elevenchars" });
   assert.deepEqual(short, { ok: false, code: "passphrase_short" });
+  const six = await makeKey(browser, { kind: "passphrase", passphrase: "\u{1f33b}".repeat(6) });
+  assert.deepEqual(six, { ok: false, code: "passphrase_short" });
 
   const key = await made(browser);
   const half = await signWith(browser, key, OPENING, "bio-ratify", ["whole", "half \ud83d"]);

@@ -10,7 +10,9 @@
 // both, which is what `KEY_ADVICE` tells them.
 //
 // Rule: the sealed form. On the device and in its file a key is one text of JSON: `civicsmith` is "signing-key",
-// `version` 1, `kind` "passphrase", `key` the public half, and `salt` (16 bytes), `iv` (12) and `sealed` in base64.
+// `version` 1, `kind` "passphrase", `key` the public half, and `salt` (16 bytes), `iv` (12) and `sealed` in base64, and
+// `check`, by which a damaged text is known before any passphrase is tried: the CRC-32, in eight lowercase hexadecimal
+// digits, of the UTF-8 of `<key> <salt> <iv> <sealed>`, each as the text writes it.
 // `sealed` is the private key's PKCS #8 bytes under AES-256-GCM, whose key is PBKDF2-HMAC-SHA-256 of the passphrase's
 // UTF-8, in Unicode's form NFC, with the salt and 600,000 rounds; its additional data is the UTF-8 of
 // `civicsmith signing-key 1 passphrase <key>`, so that no other public half can be put beside it. Other settings are
@@ -72,11 +74,13 @@ export const makeKey: (
 
 // ---- on this device ----
 
-/** The browser lets this page keep nothing, or keeps no more: storage is refused, or full. */
+/** The device's storage can't be used: the browser refuses it to this page, or it is full. Nothing was kept or removed,
+ *  and whether a key kept earlier is still there isn't known. */
 export type DeviceKeepsNothing = "device_keeps_nothing";
-/** What this device keeps for the member is not a key of a form known here. It stays until `removeKey`. */
+/** What this device keeps for the member is damaged, or not a key of a form known here. It stays until `removeKey`. */
 export type KeptKeyUnreadable = "kept_key_unreadable";
-/** This device keeps another key for this member, which is never written over: `removeKey` comes first. */
+/** This device keeps another key for this member, or this one sealed otherwise, which is never written over: `removeKey`
+ *  comes first. */
 export type OtherKeyKept = "other_key_kept";
 
 /** Answers the key this device keeps for a member, or `null` where it keeps none. It tells nothing of a key kept for
@@ -87,7 +91,8 @@ export const keptKey: (
   member: Actor,
 ) => Outcome<MemberKey | null, DeviceKeepsNothing | KeptKeyUnreadable> = keptKeyImpl;
 
-/** Keeps a key on this device for a member, sealed as it is, until it is removed: signing out leaves it. So a screen
+/** Keeps a key on this device for a member, sealed as it is, until it is removed: signing out leaves it. One already kept
+ *  just so is accepted. So a screen
  *  keeps one only where the member said to, and doesn't offer it on a computer others use, where the key's file serves
  *  each time. The browser may still lose what it keeps, as when its data is cleared; the file is what is left then. */
 export const keepKey: (
@@ -147,9 +152,7 @@ export const signWith: (
 
 // ---- words ----
 
-/** The one advice on a member's key: that a personal key is enough, what an add-on could do with it, and that a key held
- *  by the device or a security key is advised and never required. It is drawn once, where a key is registered, and
- *  nowhere else. */
+/** The word that gives the one advice on a member's key. */
 // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
 export const KEY_ADVICE: ScreenWordKey = KEY_ADVICE_IMPL;
 

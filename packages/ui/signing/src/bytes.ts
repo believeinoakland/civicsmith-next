@@ -13,6 +13,16 @@ export function joined(...parts: readonly Uint8Array[]): Bytes {
   return whole;
 }
 
+/** The CRC-32 of some bytes (ISO 3309, as zip and PNG use it), in eight hexadecimal digits. */
+export function crc32(bytes: Uint8Array): string {
+  let rest = 0xffffffff;
+  for (const byte of bytes) {
+    rest ^= byte;
+    for (let bit = 0; bit < 8; bit++) rest = (rest >>> 1) ^ (rest & 1 ? 0xedb88320 : 0);
+  }
+  return (~rest >>> 0).toString(16).padStart(8, "0");
+}
+
 export const toBase64 = (bytes: Uint8Array): string => btoa(String.fromCharCode(...bytes));
 
 /** The bytes a base64 text spells, or null where it is not base64 in its one usual form. */

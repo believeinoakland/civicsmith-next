@@ -39,7 +39,7 @@ export async function makeKey(
   { crypto }: KeyBrowser,
   { passphrase }: Opening,
 ): Promise<Outcome<MemberKey, PassphraseShort | BrowserCannotSign>> {
-  if (inOneForm(passphrase).length < PASSPHRASE_LEAST) return refuse("passphrase_short");
+  if ([...inOneForm(passphrase)].length < PASSPHRASE_LEAST) return refuse("passphrase_short");
   try {
     const { subtle } = crypto;
     const pair = await subtle.generateKey("Ed25519", true, ["sign", "verify"]);
@@ -48,9 +48,12 @@ export async function makeKey(
     const iv = crypto.getRandomValues(new Uint8Array(IV));
     const lock = await lockOf(subtle, passphrase, salt);
     const open = new Uint8Array(await subtle.exportKey("pkcs8", pair.privateKey));
-    const sealed = await subtle.encrypt({ name: "AES-GCM", iv, additionalData: boundTo(key) }, lock, open);
-    open.fill(0);
-    return accept(memberKey(key, { salt, iv, sealed: new Uint8Array(sealed) }));
+    try {
+      const sealed = await subtle.encrypt({ name: "AES-GCM", iv, additionalData: boundTo(key) }, lock, open);
+      return accept(memberKey(key, { salt, iv, sealed: new Uint8Array(sealed) }));
+    } finally {
+      open.fill(0);
+    }
   } catch {
     // The browser has no Ed25519, or no cryptography at all on a page that is not secure.
     return refuse("browser_cannot_sign");
@@ -75,9 +78,11 @@ async function opened(
     } catch {
       return refuse("passphrase_wrong");
     }
-    const held = await subtle.importKey("pkcs8", open, "Ed25519", false, ["sign"]);
-    open.fill(0);
-    return accept(held);
+    try {
+      return accept(await subtle.importKey("pkcs8", open, "Ed25519", false, ["sign"]));
+    } finally {
+      open.fill(0);
+    }
   } catch {
     // As in `makeKey`.
     return refuse("browser_cannot_sign");
