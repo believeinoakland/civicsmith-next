@@ -80,6 +80,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
   weight: Weight = WEIGHT,
+  asksPassword?: boolean,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -91,6 +92,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
       dryRun: false,
       nature: "authored",
       weight,
+      asksPassword,
       parse,
     }),
     `the op ${name}`,
@@ -141,10 +143,15 @@ export const recordOverride: typeof C.recordOverride = authoredOp("record_policy
 /** No act takes a release back, so it publishes that it is never undone. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const parseReleasePolicy = parser<Args<typeof C.releasePolicy>>({ policy: "text", reason: "text" });
-export const releasePolicy: typeof C.releasePolicy = authoredOp("release_policy", parseReleasePolicy, {
-  ...WEIGHT,
-  neverUndone: true,
-});
+export const releasePolicy: typeof C.releasePolicy = authoredOp(
+  "release_policy",
+  parseReleasePolicy,
+  {
+    ...WEIGHT,
+    neverUndone: true,
+  },
+  true,
+);
 
 export const parseReadPolicy = parser<Args<typeof C.readPolicy>>({ policy: "text" });
 export const readPolicy: typeof C.readPolicy = lookOp("read_policy", parseReadPolicy);

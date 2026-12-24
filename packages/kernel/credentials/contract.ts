@@ -394,7 +394,7 @@ export type ResetIssued = { readonly link: ResetSecret; readonly lapses: Instant
  *  own or another administrator's, sets a password that then confirms anything: without it a session left open could
  *  change who administers. Admitted to an administrator's session. */
 // canon:rj5yxh — Civicsmith sends no email
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:4bdaaa — Forgot your password
 // canon:2dn2ej — An administrator's powers over membership
 export const issueResetLink: Op<
@@ -468,7 +468,7 @@ export const firstEntry: (root: CredentialsRoot, custody: CustodyReader) => Firs
  *  for their password (`kernel/ops`' `asksPassword`), because a code sets a new one, which then confirms anything:
  *  without it a session left open could change who administers. Admitted to a session. */
 // canon:btggfk — Recovery codes
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const issueRecoveryCodes: Op<
   Record<never, never>,
   { readonly codes: readonly RecoveryCode[] },
@@ -661,7 +661,7 @@ export type SecurityItemKinds = readonly [ItemKind<SecurityItemCode>, ItemKind<K
  *  their first sign-in of all to this copy: it says when, and never where, for 30 days, and offers to end that sign-in
  *  while it lasts, and to change the password. */
 // canon:a2kr29 — When the team's security level becomes high, administrators are told once, as Noticed
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
 // canon:zxe8k8 — An item about the team's own installation sits under "Your team's Civicsmith", never under "no case"
 export const SECURITY_ITEMS: SecurityItemKinds = SECURITY_ITEMSImpl;
@@ -745,7 +745,7 @@ export const revokeOwnKey: Op<
  *  `not_an_administrator`. The operator's revocation is recorded as the operator's. Approving, the caller's own key
  *  included, asks for their password (`kernel/ops`' `asksPassword`) and is told to every administrator
  *  (`SECURITY_ITEMS`); revoking does neither. */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:2dn2ej — An administrator's powers over membership
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
 export const setKeyStatus: Op<

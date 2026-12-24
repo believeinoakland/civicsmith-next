@@ -9,7 +9,7 @@ Written 22 December 2026 (harvest map §6 items 82, 208, 243, 309-367; survey E 
 ## What a member would meet
 
 ### Settled, with the source
-1. Only an owner signs, in their own session, with their own registered key and their password again; no administrator in their place, no assistant (`ben2x2`, `9exrp4`, `pgs9qk`, `5fms5n`). The key may be held by the device, by a security key, or by the browser under a passphrase. The first two are advised, once where a key is registered and once here, with what a passphrase risks; neither is required (Bob, item 450).
+1. Only an owner signs, in their own session, with their own registered key and their password again, which the door asks for (`asksPassword` of `kernel/ops`); no administrator in their place, no assistant (`ben2x2`, `9exrp4`, `pgs9qk`, `5fms5n`). The key may be held by the device, by a security key, or by the browser under a passphrase. A passphrase is the ordinary way. The first two are advised once, where a key is registered, with what a passphrase risks, and not here (Bob, items 450 and 460).
 2. One confirmation signs the edition, its findings and their evidence, and the owner sees first exactly what is signed (`28se92`, `g3tgmx`).
 3. The checks are made before there is anything to sign, and a missing key is told then (`k69p2v`, `cg6zej`).
 4. A set time is a local date and time. At it everything is checked again; if anything changed it isn't published, once, and the owners are told (`rab5ae`, `e4yyk8`). It is never early, and late rather than never (`f354y7`).
@@ -91,7 +91,7 @@ None found. To tell him in a line: the contract has publishing at a set time, th
 - The package that keeps litigation holds: `registerHolds`, answering at once whether a hold covers the project, the case or anything it carries (`focusOf` of `kernel/record` gives the projects of a document).
 - `slice/action`: `registerOpenRequests`.
 - `slice/network` and `slice/docket` need nothing: a week opens, and a newer edition is owed, from publication's own feed.
-- The root: gives `confirmPassword`, `away`, and `zone` (`found/jurisdictions`' `governingZone` over `kernel/instance`); binds `CASE_SIGNING_ITEMS`; starts this after `slice/case-preparation`.
+- The root: gives `away`, and `zone` (`found/jurisdictions`' `governingZone` over `kernel/instance`); binds `CASE_SIGNING_ITEMS`; starts this after `slice/case-preparation`.
 - The screens: `readPrepared` beside `whatToSign`; that publishing is permanent, what a set time does, and that a large case appears later; no signing on a phone (`3hdj5a`); a key registered where `keys` is empty. `edge/words`: every code here.
 
 **What blocks the code.** The first table, each for its own part, and the code of `slice/case-preparation`, `case-drafts`, `projects` and `inquiry`, contracts alone today. Signing at once, over stand-ins for those, can be written against publication as merged.

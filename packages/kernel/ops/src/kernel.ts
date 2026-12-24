@@ -126,7 +126,7 @@ export class Kernel {
   }
 
   /** Has the password given with a request judged, and notes it as confirmed for this request alone. */
-  // canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+  // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
   async confirm(ctx: CallContext, password: unknown): Promise<Outcome<true, string>> {
     if (this.passwords === null) return refuse<AdmissionUnready>("admission_unready");
     if (password === undefined) return refuse<PasswordRequired>("password_required");

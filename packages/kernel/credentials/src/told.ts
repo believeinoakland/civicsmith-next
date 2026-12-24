@@ -17,7 +17,7 @@ const TOLD = 30 * DAY;
 type Act = Item["options"][number];
 const act = (op: object, on: Act["on"]): Act => ({ op: op as unknown as Act["op"], on });
 
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 function approvals(cr: Credentials, ctx: CallContext, kind: ItemKind<C.KeyItemCode>): readonly Item<C.KeyItemCode>[] {
   if (!cr.administrator(ctx).ok) return [];
   return cr

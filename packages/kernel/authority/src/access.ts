@@ -36,7 +36,7 @@ function declared(): C.AccessItemKinds {
   return Object.freeze([kind.value] as const);
 }
 
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const ACCESS_ITEMS: C.AccessItemKinds = declared();
 
 type Act = {
@@ -125,7 +125,7 @@ function itemOf({ entry, at, by, code, of, id, who, back }: Act): Item<C.AccessI
   };
 }
 
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export function registerAccessItems(root: C.AuthorityRoot, items: ItemHold): ReturnType<typeof C.registerAccessItems> {
   const auth = Authority.of(root);
   return registerItemProducer(items, {

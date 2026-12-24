@@ -255,26 +255,32 @@ const proposeOp = <A, T extends JsonValue, Codes extends string>(
   );
 
 const authoredOp = <A, T extends JsonValue, Codes extends string>(
-  spec: Spec & { readonly weighs: Weight; readonly applies?: "one" | "all_or_nothing" },
+  spec: Spec & {
+    readonly weighs: Weight;
+    readonly asksPassword?: boolean;
+    readonly applies?: "one" | "all_or_nothing";
+  },
 ): Op<A, T, Codes, AuthoredNature> =>
   must(
     declareOp<A, "one" | "all_or_nothing", T, Codes, AuthoredNature>({
       ...common<A, Codes, "one" | "all_or_nothing">(spec, SESSION, spec.applies ?? "one"),
       nature: "authored",
       weight: spec.weighs,
+      asksPassword: spec.asksPassword,
     }),
     `the op ${spec.name}`,
   );
 
 /** An act on several things that answers each by itself. */
 const authoredEach = <A, T extends readonly ItemOutcome<JsonValue, string>[], Codes extends string>(
-  spec: Spec & { readonly weighs: Weight },
+  spec: Spec & { readonly weighs: Weight; readonly asksPassword?: boolean },
 ): Op<A, T, Codes, AuthoredNature> =>
   must(
     declareOp<A, "item_by_item", T, Codes, AuthoredNature>({
       ...common<A, Codes, "item_by_item">(spec, SESSION, "item_by_item"),
       nature: "authored",
       weight: spec.weighs,
+      asksPassword: spec.asksPassword,
     }),
     `the op ${spec.name}`,
   );
@@ -382,6 +388,7 @@ export const limitedDocuments: typeof C.limitedDocuments = lookOp({ name: "limit
 export const openToTeam: typeof C.openToTeam = authoredEach({
   name: "open_to_team",
   weighs: IRREVERSIBLE,
+  asksPassword: false,
   on: DOCUMENT,
   args: { documents: list(text, 1), reason: text },
 });
@@ -621,6 +628,7 @@ export const redactDocument: typeof C.redactDocument = authoredOp({
 export const approveRedaction: typeof C.approveRedaction = authoredOp({
   name: "approve_redaction",
   weighs: IRREVERSIBLE,
+  asksPassword: false,
   args: {
     redaction: text,
     copyTo: oneOf("team", "as_original"),
@@ -634,6 +642,7 @@ export const approveRedaction: typeof C.approveRedaction = authoredOp({
 export const expungeDocument: typeof C.expungeDocument = authoredOp({
   name: "expunge_document",
   weighs: IRREVERSIBLE,
+  asksPassword: true,
   on: DOCUMENT,
   args: { document: text, ground, reason: text },
 });

@@ -202,7 +202,7 @@ export const PATHS: Paths = PATHSImpl;
  *  as one line of JSON, a line feed, and then the bytes, which are put among the arguments where `bytesAt` says, each
  *  step a field's name (`["bytes"]` for a part of an upload, `["material", "file"]` for what a stranger hands in). */
 // canon:4j877t — Every capability is an op, and the interface and the assistant are two clients of the same ops
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export type Asked =
   | {
       readonly op: string;

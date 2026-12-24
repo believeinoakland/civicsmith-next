@@ -353,7 +353,7 @@ test("a refused act says so beside it, with what to do next and that nothing was
   await done(tab);
 });
 
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 test("a password is asked where the op asks for one, sent once beside the arguments, and forgotten when refused", async () => {
   offer([onThing("issue_reset_link", { rung: null, ground: "who_may_act" }, { asksPassword: "always" })]);
   here.answers.set("issue_reset_link", () => no("password_wrong"));
@@ -374,7 +374,7 @@ test("a password is asked where the op asks for one, sent once beside the argume
   await done(tab);
 });
 
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 test("an act whose op asks for the password by its arguments asks for it once the program says so", async () => {
   offer([onThing("undoable", {}, { asksPassword: "by_arguments" })]);
   here.answers.set("undoable", ({ password }) => (password === undefined ? no("password_required") : receipt(MADE)));

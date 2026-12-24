@@ -168,13 +168,14 @@ const lookOp = <A, T extends JsonValue, Codes extends string>(spec: Spec): Op<A,
   );
 
 const authoredOp = <A, T extends JsonValue, Codes extends string>(
-  spec: Spec & { readonly weighs: Weight },
+  spec: Spec & { readonly weighs: Weight; readonly asksPassword?: boolean },
 ): Op<A, T, Codes, AuthoredNature> =>
   must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
       ...common<A, Codes>(spec, SESSION),
       nature: "authored",
       weight: spec.weighs,
+      asksPassword: spec.asksPassword,
     }),
     `the op ${spec.name}`,
   );
@@ -282,6 +283,7 @@ export const myObservations: typeof C.myObservations = lookOp({ name: "my_observ
 export const openObservation: typeof C.openObservation = authoredOp({
   name: "open_observation",
   weighs: rung("reasoned", false, true),
+  asksPassword: false,
   on: OBSERVATION_KIND,
   args: { observation: text, reason: text },
 });
@@ -294,6 +296,7 @@ export const withdrawObservation: typeof C.withdrawObservation = authoredOp({
 export const expungeObservation: typeof C.expungeObservation = authoredOp({
   name: "expunge_observation",
   weighs: rung("irreversible"),
+  asksPassword: true,
   on: OBSERVATION_KIND,
   args: { observation: text, ground, reason: text },
 });

@@ -33,6 +33,7 @@ const NEVER_LEFT = [
   "head__kernel_authority__claim",
   "head__kernel_authority__invitations",
   "head__kernel_credentials__attempt_key",
+  "head__kernel_credentials__browsers",
   "head__kernel_credentials__passwords",
   "head__kernel_credentials__sessions",
   "meaning__slice_bias__position_key",
@@ -76,7 +77,7 @@ export const Cases = casesObject({
       assert.deepEqual(old.rebuilds.map(({ owner }) => owner.slice(owner.indexOf("/") + 1)).sort(), REBUILDING);
       const { project, lead, page } = await filled(old);
       const fay = await old.signedIn("fay");
-      await made(old, fay, endorseAdministrator, { candidate: { member: "ann" }, password: PASSWORD });
+      await made(old, fay, endorseAdministrator, { candidate: { member: "ann" } });
       const reads = async (w: typeof old, ctx: typeof fay) => ({
         requests: value(await call(w.caller, ctx, joinRequests, { project })),
         lead: value(await call(w.caller, ctx, readLead, { lead, after: null, limit: 9 })),
@@ -115,7 +116,7 @@ export const Cases = casesObject({
       const named = await made(w, w.ctx.operator, letFirstIn, { member: "ann", reason });
       await made(w, await w.stranger(), resetPassword, { link: named.link, password: PASSWORD });
       const ann = await w.signedIn("ann");
-      const link = await made(w, ann, issueResetLink, { member: "fay", password: PASSWORD });
+      const link = await made(w, ann, issueResetLink, { member: "fay" });
       await made(w, await w.stranger(), resetPassword, { link: link.link, password: PASSWORD });
       const back = await w.signedIn("fay");
       assert.deepEqual(await reads(w, back), before);

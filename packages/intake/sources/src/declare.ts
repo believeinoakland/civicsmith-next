@@ -167,26 +167,28 @@ const lookOp = <A, T extends JsonValue, Codes extends string>(spec: Spec): Op<A,
   );
 
 const authoredOp = <A, T extends JsonValue, Codes extends string>(
-  spec: Spec & { readonly weighs: Weight },
+  spec: Spec & { readonly weighs: Weight; readonly asksPassword?: boolean },
 ): Op<A, T, Codes, AuthoredNature> =>
   must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
       ...common<A, Codes, "one">(spec, "one"),
       nature: "authored",
       weight: spec.weighs,
+      asksPassword: spec.asksPassword,
     }),
     `the op ${spec.name}`,
   );
 
 /** An act on several things that answers each by itself. */
 const authoredEach = <A, T extends readonly ItemOutcome<JsonValue, string>[], Codes extends string>(
-  spec: Spec & { readonly weighs: Weight },
+  spec: Spec & { readonly weighs: Weight; readonly asksPassword?: boolean },
 ): Op<A, T, Codes, AuthoredNature> =>
   must(
     declareOp<A, "item_by_item", T, Codes, AuthoredNature>({
       ...common<A, Codes, "item_by_item">(spec, "item_by_item"),
       nature: "authored",
       weight: spec.weighs,
+      asksPassword: spec.asksPassword,
     }),
     `the op ${spec.name}`,
   );
@@ -401,6 +403,7 @@ export const mayBeShown: typeof C.mayBeShown = lookOp({ name: "may_be_shown", ar
 export const markPaidResult: typeof C.markPaidResult = authoredOp({
   name: "mark_paid_result",
   weighs: IRREVERSIBLE,
+  asksPassword: false,
   on: DOCUMENT,
   args: { document: text, arrived: text, service: orNull(text), keep: orNull(text) },
 });
@@ -410,6 +413,7 @@ export const paidMarks: typeof C.paidMarks = lookOp({ name: "paid_marks", args: 
 export const expungeItem: typeof C.expungeItem = authoredOp({
   name: "expunge_item",
   weighs: IRREVERSIBLE,
+  asksPassword: true,
   on: ITEM,
   args: { item: text, ground, reason: text },
 });
@@ -417,6 +421,7 @@ export const expungeItem: typeof C.expungeItem = authoredOp({
 export const expungeDetail: typeof C.expungeDetail = authoredOp({
   name: "expunge_detail",
   weighs: IRREVERSIBLE,
+  asksPassword: true,
   on: SOURCE,
   args: { source: text, entry: text, ground, reason: text },
 });

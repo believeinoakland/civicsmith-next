@@ -366,7 +366,7 @@ const HINTS = ["sec-ch-ua", "sec-ch-ua-mobile", "sec-ch-ua-platform"] as const s
 /** Calls an op, and keeps the session's secret in the cookie alone. */
 // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
 // canon:m3nvka — The member's browser identification is read from the member's own browser, never composed
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 async function ask(instance: Instance, request: Request, asked: Loose): Promise<Response> {
   const { headers } = request;
   const from = (name: string) => headers.get(name) ?? undefined;
