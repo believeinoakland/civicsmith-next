@@ -44,9 +44,9 @@ test("no op admits the assistant, the scheduler or the operator, and a person wi
 });
 
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-test("what destroys is irreversible, and what only keeps that something happened carries no rung", () => {
+test("what destroys is terminal and never undone, and what only keeps that something happened carries no rung", () => {
   assert.deepEqual(
-    named(({ weight }) => weight?.rung === "irreversible" && weight.neverUndone),
+    named(({ weight }) => weight?.rung === "terminal" && weight.neverUndone),
     ["expunge_detail", "expunge_item", "mark_paid_result"],
   );
   assert.deepEqual(

@@ -51,8 +51,8 @@ test("every act is at the rung its contract states, and what is public for good 
     "take_up_response",
   ]);
   assert.deepEqual(at("attested"), ["enter_court_order", "place_entry", "withdraw_editions"]);
-  assert.deepEqual(at("irreversible"), ["delete_for_cause", "expunge_from_docket"]);
-  assert.deepEqual(at("terminal"), ["set_response_aside"]);
+  assert.deepEqual(at("irreversible"), ["delete_for_cause"]);
+  assert.deepEqual(at("terminal"), ["expunge_from_docket", "set_response_aside"]);
   assert.deepEqual(namesOf(acts.filter(({ weight }) => weight?.effectOutside)), [
     "delete_for_cause",
     "enter_court_order",

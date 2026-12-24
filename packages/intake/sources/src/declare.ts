@@ -130,7 +130,9 @@ const OBSERVING: Weight = { rung: null, ground: "observation", neverUndone: fals
 const REVERSIBLE = weight("reversible");
 // canon:5jebps — The member reads the inbox and moves the material into the record, or discards it, with a reason
 const REASONED = weight("reasoned");
-const IRREVERSIBLE = weight("irreversible", true);
+/** The act destroys something for good, and publishes nothing. */
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+const FOR_GOOD = weight("terminal", true);
 
 // ---- ops ----
 
@@ -402,7 +404,7 @@ export const mayBeShown: typeof C.mayBeShown = lookOp({ name: "may_be_shown", ar
 
 export const markPaidResult: typeof C.markPaidResult = authoredOp({
   name: "mark_paid_result",
-  weighs: IRREVERSIBLE,
+  weighs: FOR_GOOD,
   asksPassword: false,
   on: DOCUMENT,
   args: { document: text, arrived: text, service: orNull(text), keep: orNull(text) },
@@ -412,7 +414,7 @@ export const paidMarks: typeof C.paidMarks = lookOp({ name: "paid_marks", args: 
 
 export const expungeItem: typeof C.expungeItem = authoredOp({
   name: "expunge_item",
-  weighs: IRREVERSIBLE,
+  weighs: FOR_GOOD,
   asksPassword: true,
   on: ITEM,
   args: { item: text, ground, reason: text },
@@ -420,7 +422,7 @@ export const expungeItem: typeof C.expungeItem = authoredOp({
 
 export const expungeDetail: typeof C.expungeDetail = authoredOp({
   name: "expunge_detail",
-  weighs: IRREVERSIBLE,
+  weighs: FOR_GOOD,
   asksPassword: true,
   on: SOURCE,
   args: { source: text, entry: text, ground, reason: text },

@@ -50,12 +50,14 @@ export { readyEntry } from "@civicsmith/slice-publication";
 // ---- the docket's entries ----
 
 export type {
+  CapturedAsSent,
   CourtOrder,
   DeletionGround,
   DocketEntry,
   DocketFormat,
   EntryBody,
   EntryCapture,
+  EntryCopy,
   EntryDay,
   EntryFrom,
   EntryMalformed,
