@@ -31,6 +31,7 @@ export const ID = {
   filePass: 0x002f,
   continue: 0x003c,
   codePage: 0x0042,
+  font: 0x0031,
   crn: 0x005a,
   obj: 0x005d,
   colInfo: 0x007d,

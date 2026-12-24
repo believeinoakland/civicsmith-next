@@ -377,6 +377,7 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   return {
     ok: true,
     title: titleOf(properties.properties?.title ?? null),
+    encoding: book.encoding,
     sections: [...sheets.flatMap(rowsOf), ...sheets.map(besideSection)],
     unread: opening,
     structure,
@@ -403,9 +404,9 @@ const cellOf = (sheet: string, at: At | null): Extent | null =>
 /** What of a sheet's shapes, notes and links was not read. */
 function unreadBeside(beside: Beside, name: string, part: string): Unread[] {
   const notes: Unread[] = [];
-  const { copied, lost, rough } = beside.outside;
-  const unopened = beside.unopened + copied;
-  if (unopened > 0) notes.push(unread("part-not-opened", { part, count: unopened }));
+  const { copied, lost } = beside.outside;
+  const rough = beside.rough + beside.outside.rough;
+  if (copied > 0) notes.push(unread("part-not-opened", { part, count: copied }));
   if (rough > 0) notes.push(unread("part-partly-decoded", { part, count: rough }));
   const over = beside.charts.filter(({ text }) => text === null);
   notes.push(

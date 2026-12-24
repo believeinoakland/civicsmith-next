@@ -2,14 +2,15 @@
 // that make a number a date, its names, and what its formulas' links lead to.
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { DefinedName, DocumentRefusal, PartRefused } from "../../contract.ts";
+import type { DefinedName, DocumentRefusal, PartRefused, TextEncodingRead } from "../../contract.ts";
+import { encodingIn } from "../doc/charset.ts";
 import { roomOf, StringTable, Taken } from "../rows/held.ts";
 import { BUILTIN_DATE_FORMATS, formatKind } from "../xlsx.ts";
 import { type Cipher, cipherOf } from "./cipher.ts";
 import { spell } from "./formula.ts";
 import { builtinName, Links, type OwnName } from "./links.ts";
 import { ID, KEPT, KIND, Records, type Stream, u16, u32, walkSubstream } from "./records.ts";
-import { roughly, SharedStrings, Texts } from "./strings.ts";
+import { pageOfFont, roughly, SharedStrings, Texts } from "./strings.ts";
 
 /** A sheet as the workbook lists it. `kind` is what it holds: cells, a macro's, a chart alone, or a module of an old
  * program's code. `part` names its own stretch of the stream, from `from`, `bytes` long: up to the place of the next, and
@@ -40,11 +41,17 @@ export type Book = {
   readonly names: readonly Lbl[];
   /** Whether the workbook's own part, or its shared strings, are cut short. */
   readonly cut: boolean;
+  /** How the texts of BIFF5 are decoded, null for BIFF8's. */
+  readonly encoding: TextEncodingRead | null;
   /** How many names, of its sheets, of those it defines and of what its links lead to, hold a character that could not
    * be read. */
   readonly rough: number;
   /** Whether a style shows a number as a date; null where the file does not hold the style, or not its format. */
   dateStyle(style: number): boolean | null;
+  /** How the text of a cell of this style is read, and one in a font by its number: in BIFF5 a font may say that what
+   * is shown in it is in another code page than the workbook's. */
+  textsOf(style: number): Texts;
+  textsIn(font: number): Texts;
 };
 
 /** The records of a sheet's own stretch, which ends where the next sheet's begins, whether or not its records do. */
@@ -82,12 +89,16 @@ export async function readBook(
   if (version !== VERSION_8 && version !== VERSION_5) return malformed(part);
   const biff8 = version === VERSION_8;
   let texts = new Texts(biff8, 1252);
+  let paged = false;
   let date1904 = false;
   let encrypted = false;
   let broken = false;
   const listed: { name: string; state: XlsSheet["state"]; kind: XlsSheet["kind"]; from: number }[] = [];
   let rough = 0;
   const styles: (number | null)[] = [];
+  // The font of each style, and the character set of each font.
+  const fontOf: number[] = [];
+  const charsets: number[] = [];
   // A format or a style's format that its record does not give whole is kept as null.
   const formats = new Map<number, string | null>();
   const names: Lbl[] = [];
@@ -118,12 +129,24 @@ export async function readBook(
           return encrypted ? false : undefined;
         case ID.codePage:
           texts = new Texts(biff8, u16(data, 0));
+          paged = true;
           return;
+        case ID.font: {
+          if (biff8 || charsets.length >= STYLES) return;
+          const page = pageOfFont(data[12] ?? 0);
+          // The first font is the workbook's own, and says the most of its page where nothing states it.
+          if (!paged && charsets.length === 0 && page !== null) texts = new Texts(biff8, page);
+          charsets.push(data[12] ?? 0);
+          return;
+        }
         case ID.date1904:
           date1904 = u16(data, 0) === 1;
           return;
         case ID.xf:
-          if (styles.length < STYLES) styles.push(data.length < 4 ? null : u16(data, 2));
+          if (styles.length < STYLES) {
+            styles.push(data.length < 4 ? null : u16(data, 2));
+            fontOf.push(u16(data, 0));
+          }
           return;
         case ID.format: {
           const code = biff8 ? texts.long(data, 2) : texts.short(data, 2);
@@ -217,6 +240,15 @@ export async function readBook(
     if (code === undefined) return id < OWN_FORMATS ? BUILTIN_DATE_FORMATS.has(id) : null;
     return code === null ? null : formatKind(code) === "date";
   };
+  const byPage = new Map([[texts.codePage, texts]]);
+  const textsIn = (font: number): Texts => {
+    // No file holds a font of the number 4, and those after it are counted as if one did.
+    const charset = font === 4 ? undefined : charsets[font > 4 ? font - 1 : font];
+    const page = (charset === undefined ? null : pageOfFont(charset)) ?? texts.codePage;
+    const known = byPage.get(page) ?? new Texts(biff8, page);
+    byPage.set(page, known);
+    return known;
+  };
   return {
     part,
     stream,
@@ -227,6 +259,7 @@ export async function readBook(
     shared,
     links: linked(),
     names,
+    encoding: biff8 ? null : encodingIn(texts.codePage, !paged),
     cut: walked.cut || stringsCut,
     rough: rough + linked().outside.rough,
     dateStyle(style) {
@@ -237,6 +270,11 @@ export async function readBook(
       }
       return date;
     },
+    textsOf(style) {
+      const font = fontOf[style];
+      return font === undefined ? texts : textsIn(font);
+    },
+    textsIn,
   };
 }
 

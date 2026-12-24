@@ -81,6 +81,7 @@ class Speller {
   private readonly extra: Uint8Array;
   private readonly base: At;
   private readonly scope: Scope;
+  private readonly texts: Texts;
   private readonly biff8: boolean;
   private at = 0;
   private extraAt = 0;
@@ -90,12 +91,13 @@ class Speller {
   private opening = "";
   private closing = "";
 
-  constructor(tokens: Uint8Array, extra: Uint8Array, base: At, scope: Scope) {
+  constructor(tokens: Uint8Array, extra: Uint8Array, base: At, scope: Scope, texts: Texts) {
     this.b = tokens;
     this.extra = extra;
     this.base = base;
     this.scope = scope;
-    this.biff8 = scope.texts.biff8;
+    this.texts = texts;
+    this.biff8 = texts.biff8;
   }
 
   /** Passes `n` bytes and answers where they begin. */
@@ -164,7 +166,7 @@ class Speller {
       case 0x16:
         return this.push("");
       case 0x17: {
-        const told = this.scope.texts.short(this.b, this.at);
+        const told = this.texts.short(this.b, this.at);
         if (told === null || told.text === null) throw new Unspelled();
         this.take(told.end - this.at);
         return this.push(`"${told.text.replace(/"/g, '""')}"`);
@@ -299,7 +301,7 @@ class Speller {
   private element(): string {
     const type = this.extra[this.takeExtra(1)] ?? 0;
     if (type === 2) {
-      const { texts } = this.scope;
+      const { texts } = this;
       const told = texts.biff8 ? texts.long(this.extra, this.extraAt) : texts.short(this.extra, this.extraAt);
       if (told === null || told.text === null) throw new Unspelled();
       this.takeExtra(told.end - this.extraAt);
@@ -363,10 +365,17 @@ const written = (c: At & { readonly rowSign: string; readonly columnSign: string
   `${c.columnSign}${columnLetters(c.column + 1)}${c.rowSign}${c.row + 1}`;
 
 /** The formula `tokens` spell, without its `=`, or null where they cannot be spelled. `extra` is what stands after them
- * in their record; `base` the cell a relative reference of a shared formula is counted from. */
-export function spell(tokens: Uint8Array, extra: Uint8Array, base: At, scope: Scope): string | null {
+ * in their record; `base` the cell a relative reference of a shared formula is counted from; `texts` how its own texts
+ * are read, where that is not as the workbook's. */
+export function spell(
+  tokens: Uint8Array,
+  extra: Uint8Array,
+  base: At,
+  scope: Scope,
+  texts = scope.texts,
+): string | null {
   try {
-    return new Speller(tokens, extra, base, scope).spell();
+    return new Speller(tokens, extra, base, scope, texts).spell();
   } catch (e) {
     if (e instanceof Unspelled) return null;
     throw e;

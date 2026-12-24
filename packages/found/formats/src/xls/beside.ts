@@ -18,7 +18,7 @@ import type { At } from "./formula.ts";
 import { linkOf, type SheetLink } from "./hyperlink.ts";
 import { Links, type Outside } from "./links.ts";
 import { ID, joined, KEPT, type Records, u16, u32, walkSubstream } from "./records.ts";
-import { Texts, textOver } from "./strings.ts";
+import { roughly, Texts, type Told, textOver } from "./strings.ts";
 
 /** The links out of a sheet's cells and its formulas. */
 export type SheetLinks = {
@@ -50,20 +50,61 @@ export type Beside = SheetLinks & {
   /** How many pictures stand at no cell: those its headers and footers show, and the one behind its cells. */
   readonly aroundPictured: number;
   readonly tables: readonly { readonly name: string; readonly range: string }[];
-  /** Shapes that may hold words and that are not opened: those of the older form. */
-  readonly unopened: number;
   /** Tables whose name could not be read. */
   readonly unnamed: number;
-  /** Other records that could not be read as what they are, and notes whose words cannot be told. */
+  /** Other records that could not be read as what they are, and notes whose words cannot be told, or not all. */
   readonly broken: number;
+  /** Notes, headers, boxes and charts whose words hold a character that could not be read. */
+  readonly rough: number;
 };
 
 // What an object is, as its record says (MS-XLS 2.5.143).
 const NOTE = 0x19;
 const CHART = 5;
 const PICTURE = 8;
-// The older form's objects that may hold words: a text box, a button, and the controls of a dialog.
-const WORDED: ReadonlySet<number> = new Set([2, 3, 6, 7, 9, 11, 12, 13, 14, 15, 19, 20]);
+const GROUP = 0;
+
+// The older form's record of an object (as LibreOffice reads it): what it is, its number, its flags, its anchor, how
+// long its macro and its name are, and how it is drawn; then what is of its kind alone. Of a text box, a button, a label
+// and a dialog that is how long its words are, then its name, its macro and they.
+const BOXES: ReadonlySet<number> = new Set([6, 7, 14, 15]);
+const HIDDEN = 0x0100;
+/** The controls that hold words: where the name of each stands; how many things follow it, each after its own length:
+ * its macro, the cell it sets, the cells it lists; and what else stands before its words. */
+const CONTROLS: ReadonlyMap<number, readonly [name: number, sized: number, passed: number]> = new Map([
+  [11, [76, 2, 0]],
+  [12, [88, 2, 0]],
+  [13, [70, 1, 0]],
+  [19, [82, 1, 0]],
+  [20, [110, 3, 14]],
+]);
+const DROP_DOWN = 20;
+const EDITED = 1;
+/** The picture behind a sheet's cells is a hidden one of this name. */
+const BACKGROUND = "__BkgndObj";
+const PICTURE_NAME = 60;
+
+/** The bytes of the words an object's record in the older form holds, none for an object that has none, and null where
+ * the record does not hold them whole. */
+function wordsHeld(b: Uint8Array): Uint8Array | null {
+  const type = u16(b, 4);
+  const control = CONTROLS.get(type);
+  if (control === undefined && !BOXES.has(type)) return b.subarray(0, 0);
+  const [name, sized, passed] = control ?? [70, 0, 0];
+  let at = name;
+  if (u16(b, 30) > 0) at += 1 + (b[at] ?? 0);
+  at += at % 2;
+  let count = u16(b, 44);
+  if (control === undefined) at += u16(b, 26);
+  else {
+    for (let i = 0; i < sized; i++) at += 2 + u16(b, at);
+    // Of a list that drops down only one that may be written in has words of its own.
+    if (type === DROP_DOWN && at + 10 <= b.length && (u16(b, at + 8) & 3) !== EDITED) return b.subarray(0, 0);
+    at += passed + 2;
+    count = u16(b, at - 2);
+  }
+  return at + count > b.length ? null : b.subarray(at, at + count);
+}
 
 // The records whose drawing goes on after them.
 const DRAWN: ReadonlySet<number> = new Set([ID.drawing, ID.obj, ID.txO]);
@@ -92,6 +133,8 @@ type NoteMark = {
   readonly object: number | null;
   readonly author: string | null;
   readonly parts: Uint8Array[];
+  /** How many bytes the parts are said to be together. */
+  readonly total: number;
 };
 
 type Walked = Omit<Beside, "notes"> & { readonly marks: readonly NoteMark[] };
@@ -199,6 +242,7 @@ async function walkBeside(
   const together = new Gathered();
   const endChart = (chart: Chart, on: Drawn): void => {
     broken += chart.broken;
+    rough += chart.rough;
     const text = chart.words(together);
     if (text === "" || !reach.rest) return;
     taken.keep(text);
@@ -223,9 +267,9 @@ async function walkBeside(
   let aroundPictured = 0;
   const linked = new LinkRecords(texts, taken, () => asks() && reach.links, reach.rest);
   const tables: { name: string; range: string }[] = [];
-  let unopened = 0;
   let unnamed = 0;
   let broken = 0;
+  let rough = 0;
   // A note's words are in an object of the drawing, and its record names the object by its number.
   const marks: NoteMark[] = [];
   // The note whose words go on in the records after it, where it is kept.
@@ -240,6 +284,38 @@ async function walkBeside(
   // The last record that is not one going on: what goes on after another than a drawing's is none of the drawing.
   let before = 0;
   let object: ({ readonly type: number; readonly id: number } & Drawn) | null = null;
+  // The older form: the first object after a hidden group, whose own are hidden with it; and whether a picture's object
+  // was met whose bytes may come next.
+  let ungrouped: number | null = null;
+  let awaited = false;
+  const pictured = (at: At | null): void => {
+    if (!reach.rest || pictures.count++ >= STATED) return;
+    taken.keep();
+    pictures.first.push(at);
+  };
+  /** A picture's bytes: where they follow no object of a picture, something in a chart is filled with it. */
+  const imageAt = (r: Records, at: At | null): Promise<undefined> => {
+    if (!awaited) pictured(at);
+    awaited = false;
+    return pictureOf(r);
+  };
+  /** The words of an object of the older form. */
+  const wordsOf5 = async (r: Records): Promise<string> => {
+    const held = wordsHeld(await r.entire());
+    if (held === null) broken++;
+    return held === null ? "" : readable(held);
+  };
+  const readable = (raw: Uint8Array): string => {
+    const text = texts.bytes(raw);
+    if (text === null) rough++;
+    return roughly({ text, raw });
+  };
+  const box = (text: string): void => {
+    const { at, hidden } = object ?? nowhere;
+    if (!visible(text) || !asks("text-box", at)) return;
+    taken.keep(text);
+    shapes.push({ kind: "text-box", text: lines(text).trimEnd(), at, hidden });
+  };
   const drawing = new Drawing({
     anchor(row, column) {
       anchor = onGrid(row, column);
@@ -252,13 +328,15 @@ async function walkBeside(
       gone = hidden;
     },
   });
-  const header = (kind: "header" | "footer", told: { readonly text: string | null } | null): void => {
-    if (told === null || told.text === null) {
+  const header = (kind: "header" | "footer", told: Told | null): void => {
+    if (told === null) {
       broken++;
       return;
     }
-    if (headerPictured(told.text)) aroundPictured++;
-    const text = headerWords(told.text);
+    if (told.text === null) rough++;
+    const written = roughly(told);
+    if (headerPictured(written)) aroundPictured++;
+    const text = headerWords(written);
     if (text === "" || !reach.rest) return;
     taken.keep(text);
     headers.push({ kind, text });
@@ -300,43 +378,52 @@ async function walkBeside(
         case ID.continue:
           // What is left of a drawing after an object or its words may come as records that go on.
           return biff8 && DRAWN.has(before) ? drawing.push(data).then(() => undefined) : undefined;
-        case ID.obj:
-          if (reach.rest && u16(data, 4) === PICTURE && !(biff8 && isLikeness(data)) && pictures.count++ < STATED) {
-            taken.keep();
-            // The older form's record holds its own anchor: the column and the row its corner stands in, and how far.
-            pictures.first.push(biff8 ? anchor : data.length < 16 ? null : onGrid(u16(data, 14), u16(data, 10)));
-          }
+        case ID.obj: {
+          const [type, id] = [u16(data, 4), u16(data, 6)];
+          awaited = type === PICTURE;
           if (biff8) {
-            object = { type: u16(data, 4), id: u16(data, 6), at: anchor, hidden: gone };
+            if (type === PICTURE && !isLikeness(data)) pictured(anchor);
+            object = { type, id, at: anchor, hidden: gone };
             if (said !== null && object.type !== NOTE && visible(said) && asks("picture-text", anchor)) {
               taken.keep(said);
               shapes.push({ kind: "picture-text", text: said, at: anchor, hidden: gone });
             }
             said = null;
-          } else if (WORDED.has(u16(data, 4))) unopened++;
-          return undefined;
+            return undefined;
+          }
+          const own = (u16(data, 8) & HIDDEN) !== 0;
+          if (id === ungrouped) ungrouped = null;
+          // The record holds its own anchor: the column and the row its corner stands in, and how far.
+          const at = data.length < 16 ? null : onGrid(u16(data, 14), u16(data, 10));
+          object = { type, id, at, hidden: own || ungrouped !== null };
+          if (type === GROUP && own && data.length >= 40) ungrouped ??= u16(data, 38);
+          if (type === PICTURE) {
+            const name = u16(data, 30) > 0 ? texts.short(data, PICTURE_NAME) : null;
+            if (own && name?.text === BACKGROUND) aroundPictured++;
+            else pictured(at);
+          }
+          return wordsOf5(r).then((text) => void box(text));
+        }
         case ID.txO:
           return wordsOf(r).then((text) => {
             if (text === null) broken++;
             else if (object?.type === NOTE) reach.says(object.id, text);
-            else if (visible(text) && asks("text-box", (object ?? nowhere).at)) {
-              taken.keep(text);
-              const { at, hidden } = object ?? nowhere;
-              shapes.push({ kind: "text-box", text: lines(text).trimEnd(), at, hidden });
-            }
+            else box(text);
             return undefined;
           });
         case ID.note: {
           const [row, column] = [u16(data, 0), u16(data, 2)];
           if (!biff8 && row === 0xffff) {
             if (going === null) return undefined;
-            going.parts.push(data.slice(6));
+            going.parts.push(data.slice(6, 6 + u16(data, 4)));
           } else {
             const id = biff8 ? u16(data, 6) : null;
             going = null;
             if (!asks("cell-note", { row, column }, id)) return undefined;
             const author = biff8 ? texts.long(data, 8)?.text || null : null;
-            going = { row, column, object: id, author, parts: biff8 ? [] : [data.slice(6)] };
+            // The first part says how long all of them are together, and each other its own length.
+            const total = biff8 ? 0 : u16(data, 4);
+            going = { row, column, object: id, author, parts: biff8 ? [] : [data.slice(6, 6 + total)], total };
             marks.push(going);
           }
           taken.keep();
@@ -357,9 +444,9 @@ async function walkBeside(
         case ID.bkHim:
           // The picture behind a sheet's cells, whose bytes may go on in the records after it.
           aroundPictured++;
-          return undefined;
-        case ID.imData:
           return pictureOf(r);
+        case ID.imData:
+          return imageAt(r, null);
         default:
           return linked.record(r);
       }
@@ -373,7 +460,14 @@ async function walkBeside(
           else chartOf(n).says(lines(text));
           return undefined;
         });
-      chartOf(n).record(records);
+      const chart = chartOf(n);
+      if (records.id === ID.imData) return imageAt(records, drawn.on.at);
+      if (records.id === ID.obj && !biff8) {
+        awaited = u16(records.data, 4) === PICTURE;
+        if (awaited) pictured(drawn.on.at);
+        return wordsOf5(records).then((text) => void chart.says(lines(text)));
+      }
+      chart.record(records);
       return undefined;
     },
   );
@@ -387,14 +481,16 @@ async function walkBeside(
 
   return {
     ...linked.all,
-    ...{ marks, shapes, charts, pictures, headers, aroundPictured, tables, unopened, unnamed, broken },
+    ...{ marks, shapes, charts, pictures, headers, aroundPictured, tables, unnamed, broken, rough },
   };
 
   /** Hands on a picture as its records come. */
   async function pictureOf(r: Records): Promise<undefined> {
-    const extension = PICTURE_FORMS[u16(r.data, 0)];
-    if (extension === undefined || picture === null) return;
-    const taker = picture(extension);
+    if (picture === null) return;
+    const form = u16(r.data, 0);
+    const taker = picture(
+      form === METAFILE && u16(r.data, 2) === OF_MACINTOSH ? "pict" : (PICTURE_FORMS[form] ?? "bin"),
+    );
     let left = u32(r.data, 4);
     for (let b: Uint8Array | null = r.data.subarray(8); b !== null; ) {
       const own = b.subarray(0, left);
@@ -439,10 +535,19 @@ class NoteWords {
     const { texts } = book;
     const used = new Set<number>();
     let broken = 0;
-    const notes = marks.map(({ row, column, object: id, author, parts }): SheetNote => {
+    let rough = 0;
+    const partsOf = ({ parts, total }: NoteMark): string => {
+      const raw = joined(parts);
+      if (raw.length !== total) broken++;
+      const text = texts.bytes(raw);
+      if (text === null) rough++;
+      return roughly({ text, raw });
+    };
+    const notes = marks.map((mark): SheetNote => {
+      const { row, column, object: id, author } = mark;
       // Where two objects have one number nothing says which of them the note's words are in.
       const under = id === null ? [] : (this.words.get(id) ?? []);
-      const text = id === null ? texts.bytes(joined(parts)) : under.length === 1 ? (under[0] ?? null) : null;
+      const text = id === null ? partsOf(mark) : under.length === 1 ? (under[0] ?? null) : null;
       if (id !== null && under.length === 1) used.add(id);
       if (text === null) broken++;
       const onGrid = row < gridRows(texts) && column < GRID_COLUMNS;
@@ -453,7 +558,7 @@ class NoteWords {
         text: lines(text ?? ""),
       };
     });
-    return { notes, broken, used };
+    return { notes, broken, rough, used };
   }
   /** Words of a note no record gives a cell are still words the file holds. */
   without(used: ReadonlySet<number>): readonly SheetNote[] {
@@ -491,8 +596,13 @@ export async function besideOf(
   const reach = { ...REST, to: Number.POSITIVE_INFINITY, links, says, progress: { items: 0 } };
   const read = await walkBeside(book, sheet, taken, reach, picture, breathe);
   if (!("marks" in read)) return read;
-  const { notes, broken, used } = words.notesOf(book, sheet, read.marks);
-  return { ...read, notes: [...notes, ...words.without(used)], broken: read.broken + broken };
+  const { notes, broken, rough, used } = words.notesOf(book, sheet, read.marks);
+  return {
+    ...read,
+    notes: [...notes, ...words.without(used)],
+    broken: read.broken + broken,
+    rough: read.rough + rough,
+  };
 }
 
 /** Where a stretch of what stands beside a sheet's cells begins: of its links, notes and shapes, by their number among
@@ -524,9 +634,9 @@ const NONE: Beside = {
   headers: [],
   aroundPictured: 0,
   tables: [],
-  unopened: 0,
   unnamed: 0,
   broken: 0,
+  rough: 0,
 };
 
 /** A stretch of what stands beside the cells of a sheet that holds more of it than is held at once. */
@@ -564,8 +674,8 @@ export async function besideFrom(
           const told = await walkBeside(book, sheet, taken, { ...none, says, progress: { items: 0 } }, null, breathe);
           if (!("marks" in told)) return { read: told, reached, total: progress.items };
         }
-        const { notes, broken } = words.notesOf(book, sheet, marks);
-        return { read: { ...NONE, links: made, shapes, notes, broken }, reached, total: progress.items };
+        const { notes, broken, rough } = words.notesOf(book, sheet, marks);
+        return { read: { ...NONE, links: made, shapes, notes, broken, rough }, reached, total: progress.items };
       },
       gather,
     );
@@ -637,7 +747,11 @@ export async function besideFrom(
 // An object's number is of two bytes.
 const OBJECTS = 1 << 16;
 
-const PICTURE_FORMS: Readonly<Record<number, string>> = { 2: "wmf", 9: "bmp" };
+// The forms a sheet's own record keeps a picture in; any other is the form of the program that made it, which no part of
+// the file names. A metafile of a Macintosh is its own kind.
+const METAFILE = 2;
+const OF_MACINTOSH = 2;
+const PICTURE_FORMS: Readonly<Record<number, string>> = { [METAFILE]: "wmf", 9: "bmp" };
 
 const TABLE_KIND = 5;
 const WIDE = new Texts(true, 0);

@@ -51,9 +51,11 @@ export const copiesOf = (ole: Ole): readonly string[] =>
 
 const PROJECT = "_VBA_PROJECT_CUR";
 const MODULES = "VBA";
+/** Where Excel 5 and 95 keep a project, whose modules are sheets as well: a form that is not opened. */
+const OLDER_PROJECT = "_VBA_PROJECT";
 
 /** What the workbook's code is, read for its names and never run: its VBA project's, and, for one of Excel 5 or 95, the
- * sheets that hold a module, which are not opened. */
+ * sheets that hold a module and the project they are of, which are not opened. */
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only
 // canon:m378h9 — No macro in a workbook is run, and no external link is followed
 export async function codeOf(ole: Ole, book: Book): Promise<readonly Macros[] | DocumentRefusal> {
@@ -61,6 +63,8 @@ export async function codeOf(ole: Ole, book: Book): Promise<readonly Macros[] | 
   const found: Macros[] = book.sheets
     .filter((s) => s.kind === "module")
     .map(({ part }) => ({ ...none, parts: [part], unread: [{ part, code: "macro-not-read" }] }));
+  if (ole.find(OLDER_PROJECT)?.kind === "storage")
+    found.push({ ...none, parts: [OLDER_PROJECT], unread: [{ part: OLDER_PROJECT, code: "macro-not-read" }] });
   if (ole.find(PROJECT)?.kind !== "storage") return found;
   let lost: DocumentRefusal | null = null;
   const project = await readVbaStreams(PROJECT, async (name) => {

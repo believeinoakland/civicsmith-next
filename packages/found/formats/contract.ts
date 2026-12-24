@@ -277,13 +277,17 @@ export type FormulaCell = {
 };
 
 /** One constant cell: its sheet and address, its text as `readCells` gives it, and, for a typed cell, its kind and
- * stored value. */
+ * stored value. `numberAsText` says that the file stores the cell as text and its text reads as a number: digits with at
+ * most one point, a sign before them and an exponent after them, white space around it all aside. So an identifier of
+ * digits alone (`00123`) is one too: whether that is a fault is not told here. What depends on a country's way of writing
+ * is left out (`1,234`, `12 %`, `$5`). It is false of a typed cell. */
 export type ConstantCell = {
   readonly sheet: string;
   readonly cell: string;
   readonly value: string;
   readonly kind: CellKind | null;
   readonly stored: string | null;
+  readonly numberAsText: boolean;
 };
 
 /** A hidden part of a workbook: a sheet and how it is hidden, or a run of rows or columns of a sheet (1-based,
@@ -823,8 +827,8 @@ export type UnitsPiece = {
  * byte it begins at. A part is 65,536 bytes of the file, counted from its start, as `decodeText` of
  * `found/formats-container` takes them. In a text read as UTF-8 it is told where any byte of it is no UTF-8, and in one
  * read as another encoding where it is UTF-8 throughout; one of ASCII alone says nothing. A file of one part is told
- * by the same rule, where `decodeText` leaves it to the count of characters replaced. `null` where no part is so judged: UTF-16, which is told by its mark or its layout; a `doc`;
- * and a delimited file, whose dialect tells it. */
+ * by the same rule, where `decodeText` leaves it to the count of characters replaced. `null` where no part is so judged: UTF-16, which is told by its mark or its layout; a `doc`
+ * or an `xls`; and a delimited file, whose dialect tells it. */
 // canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
 export type TextEncodingRead = {
   readonly encoding: string;
@@ -840,7 +844,7 @@ export type TextEncodingRead = {
  * totals); how a text was decoded (`null` for a container, whose parts each state their own; but for a `doc` from
  * before Word 97, whose text has one code page, assumed where the file gives only its language, its country or its
  * machine, and which a run's own font may set aside; and an `xls` from before Excel 97, assumed where the file states no
- * code page, and which a sheet of Excel 4 may state anew for itself); and `head`, the
+ * code page, which a sheet of Excel 4 may state anew for itself, and which a cell's own font may set aside); and `head`, the
  * decoded text of a text format's first window with its markup, which a recognizer of web pages is given (`null` for a
  * container and a delimited file).
  */

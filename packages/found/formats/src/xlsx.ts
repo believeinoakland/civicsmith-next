@@ -652,7 +652,8 @@ export function resolveCell(
   array: string | null,
   support: XlsxSupport,
 ): WalkedCell {
-  const base = { row, column, formula: c.f, array };
+  const asText = c.t === "s" || c.t === "inlineStr" || c.t === "str";
+  const base = { row, column, formula: c.f, array, asText };
   const plain = (text: string | null, undetermined: WalkedCell["undetermined"] = null): WalkedCell => ({
     ...base,
     text,

@@ -133,6 +133,14 @@ test("shared strings are read whole wherever a record's end cuts them", async ()
   assert.deepEqual(r.undetermined, [{ row: 1, column: 8, code: "shared-string-absent" }]);
 });
 
+test("a number stored as text is told, whichever record holds the text", async () => {
+  const { constants } = await book(one([str(0, 0, 0), label(0, 1, "12"), num(0, 2, 12)], { strings: ["00123"] }));
+  assert.deepEqual(
+    constants.map((c) => c.numberAsText),
+    [true, true, false],
+  );
+});
+
 test("cells written in any order are given in the order of rows and columns", async () => {
   const all: Uint8Array[] = [];
   for (let c = 2; c >= 0; c--) for (let r = 0; r < 4; r++) all.push(num(r, c, r * 10 + c));
@@ -597,6 +605,9 @@ test("a workbook's code is read for its names, and what is not opened of it is l
   assert.deepEqual(r.macros.parts, ["Workbook/M4", "Workbook/Mod", "_VBA_PROJECT_CUR", "MBD0000000A"]);
   assert.ok(r.macros.modules.length > 0);
   assert.deepEqual(r.macros.unread, [{ part: "Workbook/Mod", code: "macro-not-read" }]);
+  // A project of Excel 5, which may have no module among its sheets.
+  const older = await book(X.xls({ sheets: [{ name: "Data" }], biff5: true }, { _VBA_PROJECT: { dir: u16(1) } }));
+  assert.deepEqual(older.macros.unread, [{ part: "_VBA_PROJECT", code: "macro-not-read" }]);
   const bare = await book(X.xls({ sheets: [{ name: "Data" }] }, { _VBA_PROJECT_CUR: { VBA: {} } }));
   assert.deepEqual(bare.macros.unread, [{ part: "_VBA_PROJECT_CUR", code: "vba-dir-absent" }]);
 });
@@ -637,15 +648,33 @@ test("a workbook of Excel 5 or 95 is read in the code page it states, its refere
   assert.deepEqual(externalLinks, [{ part: "Book/SП", type: "SupBook", target: "D:\\b.xls" }]);
 
   // A page this package does not decode leaves its plain texts read, and no other guessed.
-  const dos = await cells(X.xls({ ...given, before: [rec(0x0042, u16(850))] }), "S\uFFFD");
+  const dos = await cells(X.xls({ ...given, before: [rec(0x0042, u16(1361))] }), "S\uFFFD");
   assert.deepEqual(dos.rows[0], [null, "plain"]);
   assert.deepEqual(dos.undetermined[0], { row: 1, column: 1, code: "encoding-undetermined" });
   // The envelope has no place to say that a name of a sheet, or of what the workbook defines, is read in part.
   const undecodable = { ok: false, code: "part-undecodable", part: "Book", detail: null };
-  const rough = { before: [rec(0x0042, u16(850))], biff5: true };
+  const rough = { before: [rec(0x0042, u16(1361))], biff5: true };
   assert.deepEqual(await C.readWorkbook(X.xls({ sheets: [{ name: "S\xcf" }], ...rough })), undecodable);
   const named = rec(0x0018, u16(0), [0, 2], u16(3, 0, 0), u32(0), X.latin("n\xcf"), INT(1));
   assert.deepEqual(await C.readWorkbook(X.xls({ sheets: [{ name: "S" }], after: [named], ...rough })), undecodable);
+});
+
+test("a cell of Excel 5 is read in the code page of the font it is shown in, else in the workbook's, DOS's too", async () => {
+  const font = (charset: number) => rec(0x0031, new Uint8Array(12), [charset, 0], X.short5("Arial"));
+  const style = (index: number) => rec(0x00e0, u16(index, 0), new Uint8Array(12));
+  // The fifth font a file holds has the number 5.
+  const before = [rec(0x0042, u16(437)), ...[0, 255, 2, 238, 204].map(font), ...[0, 1, 5].map(style)];
+  const text = X.long5("\xcf\xf0\xe8");
+  const records = [
+    ...[0, 1, 2].map((s) => rec(0x0204, u16(0, s, s), text)),
+    // One font from its first letter on, and another from its third.
+    rec(0x00d6, u16(0, 3, 0), text, [2, 0, 5, 2, 0]),
+    formula(1, 0, cat([0x17], X.short5("\xcf")), { value: valued(0), style: 2 }),
+    rec(0x0207, X.long5("\xcf")),
+  ];
+  const bytes = one(records, { before, biff5: true });
+  assert.deepEqual((await cells(bytes)).rows, [["╧≡Φ", "╧≡Φ", "При", "ПрΦ"], ["П"]]);
+  assert.deepEqual((await book(bytes)).formulas[0]?.formula, '"П"');
 });
 
 /** The records of BIFF5's links: one of a sheet or a file; a name it gives; and the tokens that use either. */

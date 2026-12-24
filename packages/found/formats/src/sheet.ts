@@ -12,6 +12,8 @@ export type WalkedCell = {
   readonly text: string | null;
   readonly kind: CellKind | null;
   readonly stored: string | null;
+  /** Whether the file stores the value as text. */
+  readonly asText: boolean;
   readonly formula: string | null;
   readonly array: string | null;
   readonly undetermined: CellUndeterminedCode | null;
