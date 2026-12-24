@@ -22,7 +22,12 @@ test("a compacted worker is told from the others by its own mark, and one withou
     );
   const event = { type: "system", subtype: "compact_boundary" };
   worker("a", "Worker mark: r1 port a\nBuild.", said("1", 900_000), event, said("2", 90_000));
-  worker("b", "Worker mark: r1 port b\nBuild.", said("1", 900_000), said("2", 90_000));
+  worker(
+    "b",
+    "The computed task text follows:\n  Worker mark: r1 port b\n  Build.",
+    said("1", 900_000),
+    said("2", 90_000),
+  );
   // It speaks of the others, and holds what the first wrote.
   worker("c", 'Worker mark: r1 verify a\nThe builder was "r1 port a".', said("1", 400_000), said("1", 400_000));
   const run = (...marks: string[]) => {

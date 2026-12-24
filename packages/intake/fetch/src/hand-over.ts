@@ -33,8 +33,9 @@ export const OWN_BROWSER_COSTS: readonly OwnBrowserCost[] = Object.freeze([
 
 type Begun = OwnBrowserAddress & { readonly ticket: HandOverTicket; readonly until: Instant };
 
+/** The address as a member's own browser would be sent to it, in the scheme it is given in. */
 // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-export function judgeOwnBrowser(state: FetchState, given: string): Outcome<OwnBrowserAddress, AddressCode | OwnHost> {
+export function judgeOwnBrowser(state: FetchState, given: unknown): Outcome<OwnBrowserAddress, AddressCode | OwnHost> {
   const address = readPublicAddress(given);
   if (!address.ok) return address;
   if (heldOwn(state, hostOf(address.value))) return refuse("own_host");
@@ -50,7 +51,6 @@ export function beginOwnBrowser(
 ): Outcome<Begun, AddressCode | OwnHost | CostsUnshown> {
   const judged = judgeOwnBrowser(state, given);
   if (!judged.ok) return judged;
-  const { address } = judged.value;
   if (!OWN_BROWSER_COSTS.every((cost) => costsShown.includes(cost))) return refuse("costs_unshown");
   const ticket = `hand-over-${state.drawn(24)}`;
   const now = state.now();
@@ -59,7 +59,7 @@ export function beginOwnBrowser(
     runIn(tx, sql`DELETE FROM ${HAND_OVER} WHERE until_ms <= ${now}`);
     runIn(
       tx,
-      sql`INSERT INTO ${HAND_OVER} (ticket, address, member, began, until_ms) VALUES (${sha256(ticket)}, ${address}, ${ctx.caller}, ${state.instant()}, ${until})`,
+      sql`INSERT INTO ${HAND_OVER} (ticket, address, member, began, until_ms) VALUES (${sha256(ticket)}, ${judged.value.address}, ${ctx.caller}, ${state.instant()}, ${until})`,
     );
   });
   keepBrowserOf(state, ctx);

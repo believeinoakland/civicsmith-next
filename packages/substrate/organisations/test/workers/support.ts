@@ -725,13 +725,15 @@ export async function event(w: World, kind: string, date: string, concerns: read
   });
 }
 
-/** Records a paid payment of $1,000.00 from the payer to the payee, read from the document; answers its id. */
+/** Records a paid payment of $1,000.00 from the payer to the payee, read from the document, the fields given in place of
+ *  these; answers its id. */
 export async function payment(
   w: World,
   doc: string,
   payer: string,
   payee: string,
   ctx: CallContext = w.ctx.ann,
+  fields: Record<string, unknown> = {},
 ): Promise<MoneyFactId> {
   const side = (entity: string) => ({ stated: true, entity });
   return (
@@ -755,6 +757,7 @@ export async function payment(
         source: { passage: onPage(doc) },
         method: "typed",
         inquiry: null,
+        ...fields,
       },
       ctx,
     )

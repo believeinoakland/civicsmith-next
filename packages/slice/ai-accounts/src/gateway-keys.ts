@@ -9,7 +9,7 @@ import { accept, refuse } from "./outcome.ts";
 const placeOf = (place: C.KeyPlace) => place as unknown as StorePlace;
 
 const byDoor = ({ keyDoor }: C.ListedPlan): GatewayProvider | null =>
-  keyDoors.find(({ id }) => id === keyDoor)?.gateway ?? null;
+  typeof keyDoor === "object" ? keyDoor.gateway : (keyDoors.find(({ id }) => id === keyDoor)?.gateway ?? null);
 
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 export function gatewayKeys(

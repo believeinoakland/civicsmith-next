@@ -718,6 +718,29 @@ export const requestId = (n: number) => `work-${String(n).padStart(32, "0")}` as
 /** A table's or a binding's key: 64 hexadecimal characters. */
 export const hex = (c: string) => c.repeat(64);
 
+/** A detector over the amounts, its one parameter citing what is given. */
+export const detector = (cites: unknown) => ({
+  detector: null,
+  label: "Share paid",
+  population: { subject: "pattern", kinds: null, phases: null },
+  condition: {
+    method: "bio-calc/1",
+    inputs: [
+      { name: "facts", kind: "table" },
+      { name: "share", kind: "figure" },
+    ],
+    steps: [
+      { op: "sum", as: "part", from: "facts", field: "amount" },
+      { op: "ratio", as: "portion", numerator: "part", denominator: "part" },
+      { op: "compare", as: "past", a: "portion", b: "share" },
+    ],
+    output: "past",
+  },
+  parameters: [{ name: "share", value: "0.5", cites }],
+  denominator: "the amounts",
+  derivation: "the amounts over themselves",
+});
+
 /** Makes every marking of a proposal's uptake fail, as a storage failure would; answers what puts it right. */
 export function failUptakes(state: DurableObjectState): () => void {
   const db = state.storage.sql;
@@ -729,4 +752,21 @@ export function failUptakes(state: DurableObjectState): () => void {
     `CREATE TRIGGER fail_uptakes BEFORE UPDATE ON "${table.name}" BEGIN SELECT RAISE(ABORT, 'uptakes fail'); END`,
   );
   return () => void db.exec("DROP TRIGGER fail_uptakes");
+}
+
+/** Copies a fact held as many times as asked, each under an id of 20 characters that begins as given, written behind
+ *  money's back. */
+export function copies(state: DurableObjectState, of: string, prefix: string, n: number): void {
+  const db = state.storage.sql;
+  const [table] = db
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%money%\\_fact' ESCAPE '\\'")
+    .toArray();
+  const columns = db
+    .exec(`SELECT name FROM pragma_table_info('${table?.name}') WHERE name <> 'id'`)
+    .toArray()
+    .map((one) => String(one.name))
+    .join(", ");
+  db.exec(
+    `WITH RECURSIVE k(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM k WHERE i < ${n}) INSERT INTO "${table?.name}" (id, ${columns}) SELECT '${prefix}' || printf('%0${20 - prefix.length}d', i), ${columns} FROM k, "${table?.name}" WHERE id = '${of}'`,
+  );
 }

@@ -24,7 +24,7 @@ import {
 } from "./outside.ts";
 import { followTest } from "./own-ai.ts";
 import { keyOf, memberOf, TEAM } from "./owners.ts";
-import { emptyPlace, PLACE_GRACE, strayPlaces } from "./places.ts";
+import { emptyPlace, PLACE_GRACE, placeMade, strayPlaces } from "./places.ts";
 import { setting } from "./settings.ts";
 import { type AiState, MACHINE } from "./state.ts";
 import {
@@ -213,7 +213,8 @@ async function askKeyholder(state: AiState): Promise<void> {
   }
 }
 
-/** Ends what the accounts of members who left present, and does away with those of projects that were purged. */
+/** Ends what the accounts of members who left present, and does away with those of projects that were purged. A key that
+ *  a member who came back is entering now is waited for still. */
 // canon:szpcqh — A member is never deleted
 function endLeft(state: AiState): void {
   for (const held of accountsBeyondTeam(state)) {
@@ -221,11 +222,13 @@ function endLeft(state: AiState): void {
     if (owner.kind === "member") {
       const { left } = memberOf(state, owner.member);
       const hasLeft = left !== null && compareInstants(left as Instant, held.connected) >= 0;
-      const presents = [held.place, held.keyDue, held.secret, held.connectionName, held.federated];
+      const keyDue = left !== null && isDueSince(state, held.keyDue, left) ? held.keyDue : null;
+      const gone = held.keyDue === keyDue ? null : held.keyDue;
+      const presents = [held.place, gone, held.secret, held.loanSecret, held.connectionName, held.federated];
       if (hasLeft && presents.some((one) => one !== null))
         state.write(MACHINE, (put) =>
           put(
-            sql`UPDATE ${ACCOUNT} SET connection = ${"refused"}, refused_at = ${left}, place = NULL, key_due = NULL, secret = NULL, connection_name = NULL, federated = NULL WHERE account = ${account}`,
+            sql`UPDATE ${ACCOUNT} SET connection = ${"refused"}, refused_at = ${left}, place = NULL, key_due = ${keyDue}, secret = NULL, loan_secret = NULL, connection_name = NULL, federated = NULL WHERE account = ${account}`,
           ),
         );
     }
@@ -247,6 +250,12 @@ function endLeft(state: AiState): void {
       put(sql`DELETE FROM ${ACCOUNT} WHERE owner = ${key}`);
     });
   }
+}
+
+/** Whether a key is due at a place made after an instant. */
+function isDueSince(state: AiState, due: C.KeyPlace | null, since: string): boolean {
+  const made = due === null ? null : placeMade(state, due);
+  return made !== null && made > Date.parse(since);
 }
 
 /** Every project named in a table that no purge of the project clears: as an owner, or as where work was done or a

@@ -94,10 +94,10 @@ export function startFetch(
     provide(D.mendSourceSignIns, async (ctx, secrets) =>
       ownSession(state, ctx) ? mend(state, ctx, secrets) : refuse("not_a_session"),
     ),
+    provide(D.judgeOwnBrowserAddress, async (_ctx, { address }) => judgeOwnBrowser(state, address)),
     provide(D.beginOwnBrowserFetch, async (ctx, { address, costsShown }) =>
       ownSession(state, ctx) ? beginOwnBrowser(state, ctx, address, costsShown) : refuse("not_a_session"),
     ),
-    provide(D.judgeOwnBrowserAddress, async (_ctx, { address }) => judgeOwnBrowser(state, address)),
     provide(D.archiveSaving, async () => accept(archiveSavingNow(state))),
     // canon:y830vm — An administrator's powers beyond membership, and nothing else
     provide(D.setArchiveSaving, async (ctx, { on }) => {

@@ -20,11 +20,12 @@ import {
   damaged,
   digest,
   direct,
-  earlyFromBrowser,
   fetchOf,
+  fromBrowser,
   id,
   inTx,
   receive,
+  recordedBefore,
   refusedWith,
   unpackedFrom,
   uploaded,
@@ -82,18 +83,7 @@ export const Cases = casesObject({
         archive: "web.archive.org",
         archivedAt: "2020-01-02T03:04:05Z" as Instant,
       },
-      own_browser: {
-        route: "own_browser",
-        locator: { locator: "address", address: PAID },
-        source: {
-          source: "own_browser",
-          began: "2026-12-21T09:00:00Z" as Instant,
-          means: "saved_file",
-          signedInAs: "member",
-          unprotected: false,
-          copy: null,
-        },
-      },
+      own_browser: fromBrowser(PAID),
       upload: {
         route: "upload",
         locator: { locator: "address", address: PAID },
@@ -108,14 +98,6 @@ export const Cases = casesObject({
         route: "imported",
         locator: { locator: "address", address: PAID },
         fetch: fetchOf(PAID),
-        publisher: "Partner Team",
-        publisherShown: true,
-        edition: digest("edition"),
-      },
-      imported_as_files: {
-        route: "imported",
-        locator: { locator: "address", address: PAID },
-        fetch: null,
         publisher: "Partner Team",
         publisherShown: true,
         edition: digest("edition"),
@@ -160,7 +142,7 @@ export const Cases = casesObject({
     const kept = tombstones(w.provenanceStore, 0, 100).tombstones;
     assert.deepEqual(
       kept.map((one) => [one.table, one.key, one.ground.ground, one.by]),
-      [2, 3, 4, 5, 6, 7, 8, 9].map((seq) => ["receipts", { seq }, "confidential", "ann"]),
+      [2, 3, 4, 5, 6, 7, 8].map((seq) => ["receipts", { seq }, "confidential", "ann"]),
     );
   },
 
@@ -253,23 +235,40 @@ export const Cases = casesObject({
       assert.ok(!rowsHeld(w).includes("jane"));
     },
 
+  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
+  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
+  "that a member's browser fetched it over http stays said, whatever scheme the shorter address has, and of files cut from it":
+    async (s) => {
+      const w = await world(s);
+      const open = PAID.replace("https:", "http:");
+      for (const kept of [KEPT, KEPT.replace("https:", "http:"), KEPT.replace("https://", "")]) {
+        for (const isEarlier of [false, true]) {
+          const [bytes, file] = [digest(`page ${kept} ${isEarlier}`), digest(`file ${kept} ${isEarlier}`)];
+          const { receipt } = capture(w, bytes, fromBrowser(open));
+          const cutFile = capture(w, file, unpackedFrom(w, bytes, "a.pdf"));
+          if (isEarlier) await recordedBefore(w, receipt, cutFile.receipt);
+          value(await cutting(w, [receipt], kept));
+          const read = [...reading(w, bytes), ...reading(w, file)];
+          assert.ok(!holdsWords(read), "cut in both");
+          assert.deepEqual(
+            read.map(({ source }) => source),
+            [receipt.source, receipt.source],
+            `${kept} ${isEarlier ? "recorded before it was asked" : ""}`,
+          );
+        }
+      }
+      const secure = capture(w, digest("secure"), fromBrowser(PAID)).receipt;
+      await recordedBefore(w, secure);
+      value(await cutting(w, [secure], KEPT.replace("https:", "http:")));
+      assert.deepEqual(reading(w, secure.capture)[0]?.source, secure.source, "nor is it said of one over https");
+    },
+
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "an address given without its scheme is cut wherever it stands, as an origin's name too": async (s) => {
     const w = await world(s);
     const address = "paid.example.org/people/results?name=jane";
     const held = [
-      capture(w, digest("saved"), {
-        route: "own_browser",
-        locator: { locator: "address", address },
-        source: {
-          source: "own_browser",
-          began: "2026-12-21T09:00:00Z" as Instant,
-          means: "saved_file",
-          signedInAs: "member",
-          unprotected: false,
-          copy: null,
-        },
-      }),
+      capture(w, digest("saved"), fromBrowser(address)),
       capture(w, digest("fetched"), direct(address, "paid.example.org", { signedInAs: "member" })),
     ];
     const kept = "paid.example.org/people/results";
@@ -287,47 +286,6 @@ export const Cases = casesObject({
       ["ann", kept].map((who) => [who, { locator: "address", address: kept }]),
     );
   },
-
-  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-  // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  "that an address was unprotected stays said over whichever scheme it is cut back, of a receipt recorded before it was asked too":
-    async (s) => {
-      const w = await world(s);
-      const rest = "old.example.gov/people?name=jane";
-      const page = "old.example.gov/people";
-      for (const [n, [came, kept]] of (
-        [
-          [`http://${rest}`, `https://${page}`],
-          [`http://${rest}`, page],
-          [`https://${rest}`, `http://${page}`],
-          [`http://${rest}`, `http://${page}`],
-        ] as const
-      ).entries()) {
-        const how = `${came} kept as ${kept}`;
-        const unprotected = came.startsWith("http:");
-        const bytes = digest(`early ${n}`);
-        const { document, at, source } = earlyFromBrowser(w, 1000 * (n + 1), bytes, came);
-        const stated = { ...source, unprotected, copy: null };
-        const since = capture(w, digest(`since ${n}`), {
-          route: "own_browser",
-          locator: { locator: "address", address: came },
-          source: stated,
-        });
-        const says = (of: Receipt["capture"], address: string) => {
-          const [read] = reading(w, of);
-          assert.deepEqual(read?.source, stated, how);
-          assert.deepEqual(read?.hops.at(-1)?.asserts.locator, { locator: "address", address }, how);
-        };
-        says(bytes, came);
-        for (const shorter of [kept, kept.replace("/people", "/")]) {
-          value(await cutting(w, [{ document, at } as Receipt, since.receipt], shorter));
-          says(bytes, shorter);
-          says(since.receipt.capture, shorter);
-        }
-        const file = capture(w, digest(`file ${n}`), unpackedFrom(w, bytes, "letter.pdf"));
-        assert.deepEqual(file.receipt.source, stated, `a file cut from it afterwards: ${how}`);
-      }
-    },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
   "an address is another cut back where it ends within the other's path, on the same host": () => {
