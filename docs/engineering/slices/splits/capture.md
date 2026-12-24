@@ -1,5 +1,7 @@
 # `intake/capture` split (222 KB, branch `claude/p10-capture`)
 
+> **Written anew, not moved** (item 530, 24 December 2026). The four pieces are written from their contracts, and nobody who writes them opens the branch's code or `main`'s. So the source figures below say how large that code is, not what is moved, and what is said of today's files and code tells where a fact or a call lies, for whoever writes the contracts. The order, and where each piece is cut next: [`ORDER.md`](ORDER.md).
+
 > **Mended on reading all the drawings together, 24 December 2026.** It was drawn against `intake/fetch` undivided. `capture` calls `intake/attestations` as it files (`oweAttestations`), `gathering` takes hand-overs from `intake/member-sign-ins`, and `withholding` calls `intake/attestations` to forget and to cut. `review` and `withholding` take from `kernel/passages` what stood in `kernel/record`. The 10 KB of new promises are 17 functions; by what such functions take in this contract today (1,034 bytes on average) they come to about 19, so `intake/capture` to about **84 KB**: two checkers.
 
 **In short**
@@ -31,8 +33,8 @@ Today's code has upward calls that types don't show. They end so:
 - **Filing writes a page's parts and an archive's rows.** `capture` declares one slot, *what follows a filing*. `gathering` fills it, joins the same transaction, and answers how whole the page is.
 - **Filing asks who else holds the same bytes, in archives, pages and waiting copies.** `capture` keeps one index: this document names this file, as its capture, an entry, a part or a waiting copy. Every piece writes to it as it names a file. The same index says which files may be cleared, which today is worked out from the rows of each part.
 - **A grade is lowered where a page's part came unprotected.** `gathering` tells `capture`, which keeps that on the document.
-- **Whether an archive is the team's own copy, and ways that no arrival says,** go by arrivals alone, so that code moves down into `capture`.
-- **Giving way to a redacted copy** is called by a route in today's `received.ts`; it moves up whole to `withholding`.
+- **Whether an archive is the team's own copy, and ways that no arrival says,** go by arrivals alone, so that is worked out in `capture`.
+- **Giving way to a redacted copy** is called by a route in today's `received.ts`; it belongs whole to `withholding`.
 
 New promises `capture` must write (about 10 KB): file a document in an open transaction; judge beforehand whether it may be filed; put, read and read back files for the three sibling packages; name a file and let it go; the slot after a filing; a feed of documents judged anew; who holds a document, and to pass that on; limit and open; forget a document; cut the address of arrivals; mark that something changed. `gathering`: how whole a page is; an archive's files; take an upload; stop and cut requests; forget. `review`: forget; cut links and folders.
 
@@ -79,7 +81,7 @@ Counted by the canon's record of uses on `main` (items used of each piece: captu
 
 - Whether `gathering` (345 KB of source) and `capture` (300 KB) can be written in one job each without compaction. If `gathering` can't, archives part first (`unpack`, `archives`, `large`: about 50 KB of source, 6 KB of contract), then uploads. If `capture` can't, the files part first (`keep`, `feed`, `clear`: about 44 KB).
 - The head, binding and new promises are estimates. `capture` may land a few KB above 75, and then needs two checkers.
-- The cycle check goes by type names and by the imports of today's files, each file given to one piece. A few files (`acts`, `held`, `received`, `items`, `consumers`) hold work of several pieces and must be divided by hand; no function was traced beyond its imports.
+- The cycle check goes by type names and by the imports of today's files, each file given to one piece. A few files (`acts`, `held`, `received`, `items`, `consumers`) hold work of several pieces and must be read by hand to see which piece answers for what; no function was traced beyond its imports.
 
 ## Questions for Bob
 

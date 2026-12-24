@@ -1,7 +1,7 @@
 // The work acquisition leaves for the alarm: documents that came into use, first readings, what members asked for, and
 // the engines owed a measurement.
-import { heldDocuments } from "@civicsmith/intake-capture";
 import { type SafetyFeedPosition, useChangesAfter } from "@civicsmith/intake-file-safety";
+import { heldDocuments } from "@civicsmith/intake-review";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, type Phase, parsePhase } from "@civicsmith/kernel-scheduler";

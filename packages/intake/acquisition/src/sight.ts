@@ -3,13 +3,12 @@
 import {
   type DocumentNotInUse,
   type DocumentUnknown,
-  type HeldDocument,
-  heldDocuments,
   INFORMATION_ID,
   type NothingCaptured,
   type Purpose,
 } from "@civicsmith/intake-capture";
 import { type FileUse, type HoldRelease, useOf } from "@civicsmith/intake-file-safety";
+import { type HeldDocument, heldDocuments } from "@civicsmith/intake-review";
 import { type Id, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";

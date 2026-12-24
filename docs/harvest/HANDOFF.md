@@ -2,6 +2,8 @@
 
 As of 24 December 2026, kept by Port #12, which starts no successor (391). **This is one page, replaced whole each time.** Never add a second "Now" section; git keeps the older ones. It carries where the work stands, what runs and the queue, and no rule of process (488): that goes in a skill, `BUILDERS.md` or the workflows' README, a rule of Bob's in its ruling too, and what one package owes another in [`OWED.md`](../engineering/slices/port/OWED.md).
 
+**Later rulings go before this page:** 528 to 531. All 25 packages over 100 KB are split first, in the order of [`ORDER.md`](../engineering/slices/splits/ORDER.md) (529), and wave 1 is running. Capture, acquisition and the docket are written anew; 400, 405, 407 and 410 don't merge, and 406 is moved (530). Every known flaw on `main` stands as a notice (531). 418 has merged.
+
 ## What may merge
 
 Bob, 24 December (524, 525): finished pull requests may merge, `ci` green, the compaction check passed and **no known fault named in the description**, one at a time. A merge that the permission check refuses is left alone and told to him. Merged that day: 390 to 394, 399, 402, 408, 412, 414, 421 and the documents.
@@ -48,7 +50,7 @@ None.
 He can't look a question up by its key: in anything he reads, name it by what it asks (Arch, 24 December).
 
 - **In chat, not in the viewer:** may 418 merge, though the permission check refused it?
-- **Decided under 494 and built so:** `q0dzrhs8j`, `q2ng70h2c`, `qbsjzg1pd`, `qa60sa6pq`, `q682qz4dd`, `qgkh85mgh`, `q09zq0z3g`, `qw3xp18ne`, `qqq4wz4tw`, `q9hz3kaad`, `q2dh28qmq`, `q7n0rvg5d`, `qrsq7qgqv`, `qjmn2740s`, `qp33h3kqn` with `qqbx640ak` (streets in agendas; not yet built so).
+- **Decided under 494 and built so:** `qfaxh2a1r` (which AI account packages are written anew), `qbsjzg1pd`, `qa60sa6pq`, `q682qz4dd`, `qw3xp18ne`, `qqq4wz4tw`, `q9hz3kaad`, `q2dh28qmq`, `q7n0rvg5d`, `qrsq7qgqv`, `qjmn2740s`, `q7d14h1n7` (streets in agendas; not yet built so).
 - **Decided for the designs, nothing built:** `q85w3kpdt`, `qny0exanm`, `q6nvarze9`, `qnyhe57s7`, `qtf3kk4sw`, `qc5c2wp2h`, `qwxyq8vv6` (what becomes of the assistant's work when its member leaves the project).
 - **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes; whether clearing one's own standing question for good should ask the password (462 says yes); and where he sees the marks against AIs on the published list; and whether, before a first team uses the program, one reading is made across all packages for what can't be undone.
 - **He is back at times** (he wrote on 24 December), and 494 stands until he says otherwise. Technical, for you: an expunging's rung is `terminal` in the kernel and the template and `irreversible` in `slice/operations`, `slice/looks` and `intake/capture`; make it `terminal` everywhere, with each package's next change. And a recipe from outside should be held to `found/calc`'s `cells` bound, with a figure in `found/runtime-limits`.
@@ -61,7 +63,7 @@ Bob wants usage not held back until 26 December. How he works with us is in [`wo
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 529, given out by Arch |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 532, given out by Arch |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md). Each open pull request has a page of its own in `port/owed/` on its branch, taken in once it merges |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
