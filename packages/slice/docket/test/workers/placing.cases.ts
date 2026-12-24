@@ -134,9 +134,12 @@ export const Cases = casesObject({
     const code = (asked: ListingAsked) => w.refused("ann", prepareEntry, asked);
     for (const printed of [null, { is: "to_cover" }, { is: "covered" }])
       assert.equal(await code(disclosure({}, printed)), "document_barred");
-    const street = "She lives at 12 Harbor Street.";
-    assert.equal(await code(disclosure({ says: street })), "text_malformed");
-    assert.equal(await code(disclosure({}, { is: "left_visible", reason: street })), "text_malformed");
+    const says = "It was signed at 12 Harbor Street.";
+    const { contacts } = (await signs(w, disclosure({ says }))).prepared.told;
+    assert.deepEqual(contacts, {
+      found: [{ is: "street_address", in: "says", words: "12 Harbor Street." }],
+      readsStreets: true,
+    });
     const given = { document: letter.document, origin: "The clerk", printed: { is: "none" } };
     assert.equal(await code(disclosure({ document: given })), "document_barred");
     const closed = await bring(w, "For you alone.\n");

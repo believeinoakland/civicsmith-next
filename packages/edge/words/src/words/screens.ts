@@ -69,6 +69,14 @@ export const SCREEN_WORDS = {
     en: "A copy of this photo is published, without the camera's details and with the areas your team marked covered. The entry says so, and your team keeps the original.",
     protected: true,
   },
+  "screen.docket.contacts": {
+    en: "These words of the entry read as a phone number or a street address. An office's may stand. Nobody's home address or personal phone number may be published: take it out before you sign.",
+    protected: true,
+  },
+  "screen.docket.contacts-no-streets": {
+    en: "Street addresses could not be looked for in the entry's words. Read them through for anybody's home address before you sign.",
+    protected: true,
+  },
   "screen.docket.quoted-in-editions": {
     en: "Later editions repeat what this one says, and stay readable: {editions}",
     protected: true,

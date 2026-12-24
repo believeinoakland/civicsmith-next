@@ -183,14 +183,14 @@ export const Cases = casesObject({
   "a redacted copy takes the place of a document the team adds, and of nothing another sent": async (s, env) => {
     const w = world(s, env);
     const of = await aCase(w);
-    const redacted = async (document: Id<string>, text: string) => {
+    const redacted = async (document: Id<string>, text: string, removes = "home_address") => {
       const bytes = bytesOf(text);
       const file = { sha256: sha256(bytes), bytes: bytes.length, name: "copy.txt", mediaType: null, limitedTo: null };
       const arrival = { came: "given", from: "me", where: null };
       const purpose = { question: null, project: null };
       const { upload } = await w.done("ann", beginUpload, { ...file, ...stated, arrival, purpose } as never);
       await w.done("ann", putUploadPart, { upload, index: 0, bytes });
-      const removals = [{ place: { at: "page", page: 0 }, class: "home_address", reason: "A home." }];
+      const removals = [{ place: { at: "page", page: 0 }, class: removes, reason: "A home." }];
       const copy = { made: "by_member", upload };
       const { redaction } = await w.done("ann", redactDocument, { document, removals, copy } as never);
       await w.settle();
@@ -233,6 +233,29 @@ export const Cases = casesObject({
     assert.ok(!now.bars.includes("home_to_cover"));
     const theirs = await restates(letter.document, response(of), ofLetter);
     assert.equal(await w.refused("ann", restateFiling, theirs), "copy_not_fitting");
+
+    // Nor is it filed on one from the start; but a statement fetched signed in may leave out a key to that session.
+    const { inPlaceOf, ...said } = response(of);
+    const statement = { ...said, kind: "statement" } as unknown as FilingStated;
+    const reaction = { ...said, ...NEIGHBOR, kind: "reaction", summary: null, homeDetails: undefined };
+    const { homeDetails, ...elsewhere } = reaction;
+    const files = (states: unknown, document: string) =>
+      ({ states: states as FilingStated, rests: { document } }) as const;
+    for (const states of [response(of), statement, elsewhere])
+      assert.equal(await w.refused("bo", fileToDocket, files(states, ofLetter)), "copy_not_fitting");
+    const page = await bring(w, "We disagree. Session 4711. A home.");
+    const [keyless, homeless] = [
+      await redacted(page.document, "We disagree. A home.", "security"),
+      await redacted(page.document, "We disagree. Session 4711."),
+    ];
+    assert.equal(await w.refused("bo", fileToDocket, files(statement, keyless)), "copy_not_fitting");
+    const arrivals = s.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_capture%_arrival'")
+      .one();
+    s.storage.sql.exec(`UPDATE "${String(arrivals.name)}" SET came = 'own_browser' WHERE document = ?`, page.document);
+    assert.equal(await w.refused("bo", fileToDocket, files(statement, homeless)), "copy_not_fitting");
+    assert.equal(await w.refused("bo", fileToDocket, files(response(of), keyless)), "copy_not_fitting");
+    await w.done("bo", restateFiling, await restates(page.document, statement, keyless));
   },
 
   "a filing made in another package's commit stands or falls with it, and what it moves is told in order": async (

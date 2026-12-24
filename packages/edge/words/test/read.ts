@@ -471,6 +471,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   text_malformed: [
     "slice/case-drafts",
     "slice/contradiction",
+    "slice/docket",
     "slice/guides",
     "slice/import",
     "slice/inquiry",

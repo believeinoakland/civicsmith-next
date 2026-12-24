@@ -1,7 +1,8 @@
 // The text of every entry, made for the owner to read and again as it comes back signed.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
+import { contactFinder } from "@civicsmith/found-jurisdictions";
 import { docketStatement, sha256Hex } from "@civicsmith/found-signatures";
-import { arrivalsOf, type HeldDocument, heldDocuments } from "@civicsmith/intake-capture";
+import { type HeldDocument, heldDocuments } from "@civicsmith/intake-capture";
 import { type Id, type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -32,6 +33,7 @@ import { answerable } from "./owed.ts";
 import {
   type CaseHeld,
   type Copies,
+  cameBy,
   caseOf,
   copyToCarry,
   editionOwed,
@@ -115,19 +117,20 @@ type Says = {
 type Said = Outcome<Says, C.PrepareRefused>;
 
 /** What an entry states of a document that no outsider sent: which file it would carry; and its fingerprint, sealed
- *  where that file is another than the capture or can't be told, since the plain one would then tell what is left out. */
+ *  where that file is another than the capture or can't be told, and where an order goes without its copy, since the
+ *  plain one would then tell what is left out. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 type Own = {
   readonly document: Id<string>;
   readonly copies: Copies;
   readonly fingerprint: Pick<EntryCapture, "sha256" | "sealed"> | null;
 };
-async function ownOf(state: State, ctx: CallContext, document: Id<string>): Promise<Own> {
+async function ownOf(state: State, ctx: CallContext, document: Id<string>, isKeptBack: boolean): Promise<Own> {
   const copies = await copyToCarry(state, ctx, [document]);
   const its = copies.get(document);
   const [held = null] = heldDocuments(state.given.capturing, ctx, [document]);
   if (its === undefined || held === null || held.capture === null) return { document, copies, fingerprint: null };
-  if (its.is === "capture" || (its.is === "copy" && its.copy.copy === held.capture))
+  if (!isKeptBack && (its.is === "capture" || (its.is === "copy" && its.copy.copy === held.capture)))
     return { document, copies, fingerprint: { sha256: held.capture, sealed: false } };
   const seal = originalSeal(state.given.contents, ctx, document);
   return { document, copies, fingerprint: seal.ok ? { sha256: seal.value.fingerprint, sealed: true } : null };
@@ -401,26 +404,6 @@ function saysOf(state: State, ctx: CallContext, of: CaseHeld, asked: Listed, giv
 
 // ---- the copy, as an owner is told of it ----
 
-/** How a file came at first, through what it was taken or made from. */
-function cameBy(state: State, document: Id<string>): { readonly signedIn: boolean; readonly supplied: boolean } {
-  const all = arrivalsOf(state.given.capturing, document).map(({ came, from, signedIn }) => {
-    const maySigned = signedIn !== false;
-    switch (came) {
-      case "given":
-      case "in_person":
-      case "pulled":
-      case "cited":
-        return { signedIn: false, supplied: true };
-      case "with_page":
-      case "unpacked":
-      case "redacted":
-        return from === null ? { signedIn: maySigned, supplied: true } : cameBy(state, from);
-      default:
-        return { signedIn: maySigned, supplied: came === "own_browser" || came === "imported" };
-    }
-  });
-  return { signedIn: all.some((one) => one.signedIn), supplied: all.some((one) => one.supplied) };
-}
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 function copyTold(
@@ -432,6 +415,23 @@ function copyTold(
   const { signedIn, supplied } = cameBy(state, document.document);
   const isAsBrought = copy === null && (supplied || document.redacted?.made === "by_member");
   return { signedIn, supplied: isAsBrought, cleaned: copy?.as ?? null, printed };
+}
+
+/** Where the words of an entry read as a number or a street. What it quotes of an edition is public already. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+function contactsTold(state: State, body: EntryBody): C.EntryTold["contacts"] {
+  const finder = contactFinder(state.given.jurisdiction().view);
+  const texts: Partial<Record<C.ContactTold["in"], string>> = {};
+  if ("says" in body) texts.says = body.says;
+  if ("reason" in body) texts.reason = body.reason;
+  if ("summary" in body) texts.summary = body.summary;
+  if ("holder" in body) texts.holder = body.holder;
+  if ("from" in body) texts.name = body.from.name;
+  if ("captured" in body && body.captured !== null) texts.origin = body.captured.origin;
+  const found = Object.entries(texts).flatMap(([field, text]) =>
+    finder.in(text).map(({ is, from, to }) => ({ is, in: field as C.ContactTold["in"], words: text.slice(from, to) })),
+  );
+  return { found, readsStreets: finder.readsStreets };
 }
 
 // ---- the whole entry ----
@@ -465,7 +465,8 @@ async function answeredBy(state: State, ctx: CallContext, asked: C.EntryAsked): 
   const { of, filing } = on.value;
   const asOf = state.instant();
   const document = ownAsked(asked, filing);
-  const own = document === null ? null : await ownOf(state, ctx, document as Id<string>);
+  const isKeptBack = asked.place === "court_order" && !asked.carries;
+  const own = document === null ? null : await ownOf(state, ctx, document as Id<string>, isKeptBack);
   if (asked.place !== "disclosure" || asked.answers === null) return accept({ otherLimited: false, own, asOf });
   if (!of.editions.some(({ edition }) => edition === asked.edition)) return refuse("edition_unknown");
   const its = { case: of.case, project: of.project, edition: asked.edition };
@@ -522,6 +523,7 @@ function made(
       reaches: foreseen.value.reaches,
       final: FINAL.includes(body.kind),
       otherLimited: answered.otherLimited,
+      contacts: contactsTold(state, body),
       copy: captured?.carried === true && document !== undefined ? copyTold(state, document, captured, printed) : null,
     },
     wrote: says.value.wrote ?? [],

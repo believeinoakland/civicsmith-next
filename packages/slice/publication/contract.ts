@@ -902,7 +902,9 @@ export type EntryBody =
       readonly received: EntryDay;
       readonly captured: CapturedAsSent;
     }
-  /** A public statement the subject, or a holder of the subject's rights, made elsewhere, whole. */
+  /** A public statement the subject, or a holder of the subject's rights, made elsewhere, whole; or, of one fetched
+   *  signed in, a redacted copy that leaves out only what may be a key to that session. */
+  // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
   | {
       readonly kind: "statement";

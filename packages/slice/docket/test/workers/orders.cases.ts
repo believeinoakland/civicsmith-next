@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { publishedEdition, readPublishedFile } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS } from "@civicsmith/world";
@@ -68,6 +69,8 @@ export const Cases = casesObject({
 
     const signed = await signs(w, order);
     assert.deepEqual([signed.prepared.told.reaches, signed.prepared.told.copy], [[ref], null]);
+    // What the copy holds could be tried against its plain digest.
+    assert.ok(!signed.text.includes(sha256(paper.bytes)));
     await w.done("ann", enterCourtOrder, sent(signed));
     assert.deepEqual(await stands(w, filing.filing), { is: "placed", entry: 1, takenBackBy: null });
     const shown = () => {

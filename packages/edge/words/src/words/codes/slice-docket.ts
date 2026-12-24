@@ -19,6 +19,8 @@ type Met = Codes<
   | At<Docket.ResponseSuggestion, "kind">
   | At<Docket.Owed, "owes">
   | At<AnswerOf<typeof Docket.docketOwes>, "untold">
+  | Docket.CitedUntold
+  | At<AnswerOf<typeof Docket.citationsMoved>, "of">
   | At<Docket.ListingAsked, "place">
   | At<Docket.WithdrawalAsked, "place">
   | At<Docket.OrderAsked, "place">
@@ -55,6 +57,11 @@ export const docket = vocabulary<Met>()({
   outcome: "What came of the matter",
   disclosure: "Something the case would have had to disclose",
   court_order: "A court order",
+  copies_you_may_see: "Only the copies you can see were compared.",
+  history_unread: "It can't be told which newer copies there are at its address.",
+  not_held: "Your team doesn't hold this document any more, or it is not one you can see.",
+  not_in_use: "This document is held back, or waits for its safety check, so nothing can be compared with it.",
+  words_not_kept: "The record doesn't have this passage's words, so they can't be compared.",
   record_only: "Your team's record alone",
   public: "The public docket",
   both: "The public docket, with a note in your team's record",
@@ -127,6 +134,18 @@ export const docketPrintedDetails = vocabulary<Codes<At<Docket.PrintedDetails, "
   covered: "This is a copy with parts covered, and every home address and personal phone number in it is covered",
   left_visible: "A home address that a member leaves visible, for the reason given, and nobody's personal phone number",
   to_cover: "A home address or a personal phone number that still has to be covered",
+});
+export const docketContact = vocabulary<Codes<At<Docket.ContactTold, "is">>>()({
+  phone: "It reads as a phone number.",
+  street_address: "It reads as a street address.",
+});
+export const docketContactIn = vocabulary<Codes<At<Docket.ContactTold, "in">>>()({
+  says: "What the entry says",
+  reason: "The reason",
+  summary: "The summary",
+  holder: "Who is given the right to have responses listed",
+  name: "Whom it is from",
+  origin: "Where it came from",
 });
 export const docketPressureKind = vocabulary<Codes<Docket.PressureKind>>()({
   legal: "A legal threat",

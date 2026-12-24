@@ -177,16 +177,15 @@ const movedOrSettled = (state: State, one: Seen, seen: string): C.FilingMoved | 
 };
 
 /** Whether a document may take the place of a filing's: a redacted copy of it, or of the one it was filed on, which a
- *  first copy that covered too little was made from. */
+ *  first copy that covered too little was made from. Whether its kind admits one is `statedJudged`'s to say. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-// canon:yq4kcs — Only the submitter redacts its own material
 function copyRefused(
   state: State,
   ctx: CallContext,
   one: Seen,
   copy: string,
 ): C.CopyNotFitting | "document_unknown" | null {
-  if (one.document === null || !["outcome", "disclosure", "court_order"].includes(one.kind)) return "copy_not_fitting";
+  if (one.document === null) return "copy_not_fitting";
   const held = heldDocuments(state.given.capturing, ctx, [copy as Id<string>])[0] ?? null;
   if (held === null) return "document_unknown";
   const from = held.redactedFrom;

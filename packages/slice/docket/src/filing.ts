@@ -22,7 +22,7 @@ import type { EntryFrom } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { FILING_ID } from "./ids.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
-import { type Copies, caseOf, copyToCarry, dayOf, entryAt, namedIn, standingGiven } from "./record.ts";
+import { type Copies, cameBy, caseOf, copyToCarry, dayOf, entryAt, namedIn, standingGiven } from "./record.ts";
 import { addTo, maybe, orderAfter, positionAt, type State } from "./state.ts";
 import { ACT, FILING, MOVED, NOTE, REASON, SESSION, STATED, UNDER_WAY } from "./tables.ts";
 import { accept, digestOf, limitOf, must, plain, refuse } from "./values.ts";
@@ -411,6 +411,21 @@ export function partyRefused(
   return grant.ended !== null && grant.ended.day < day ? "no_standing" : null;
 }
 
+/** Whether a redacted copy may be what a filing of that kind rests on: for a document the team adds; and for a statement
+ *  fetched signed in, where nothing was taken out that is about a person, so that it may be a key to that session. */
+// canon:yq4kcs — Only the submitter redacts its own material
+// canon:yz1ber — There are no confidential docket entries
+// canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+function mayStandFor(state: State, ctx: CallContext, kind: C.FilingKind, copy: HeldDocument): boolean {
+  if (kind === "outcome" || kind === "disclosure" || kind === "court_order") return true;
+  if (kind !== "statement") return false;
+  if (copy.redacted === null) return cameBy(state, copy.document).signedIn;
+  const mayBeKey = copy.redacted.withheld.every((one) => one.class === "security" || one.class === "other");
+  const from = copy.redactedFrom;
+  const [original = null] = from === null ? [] : heldDocuments(state.given.capturing, ctx, [from]);
+  return mayBeKey && original !== null && mayStandFor(state, ctx, kind, original);
+}
+
 /** Judges what a filing would state, its form alone, and answers it as it is kept, with the case's project. It asks at
  *  once, so it is asked in the transaction that writes. */
 export function statedJudged(
@@ -425,8 +440,11 @@ export function statedJudged(
   if (edition === undefined) return refuse("edition_unknown");
   if (document === null) {
     if (!isComing && NEEDS_DOCUMENT.includes(states.kind)) return refuse("document_missing");
-  } else if (document !== own?.document && heldDocuments(state.given.capturing, ctx, [document])[0] === null)
-    return refuse("document_unknown");
+  } else if (document !== own?.document) {
+    const [held = null] = heldDocuments(state.given.capturing, ctx, [document]);
+    if (held === null) return refuse("document_unknown");
+    if (held.redacted !== null && !mayStandFor(state, ctx, states.kind, held)) return refuse("copy_not_fitting");
+  }
 
   const today = state.given.today();
   const isDay = (day: string, first = ""): boolean => isCalendarDate(day) && day <= today && day >= first;

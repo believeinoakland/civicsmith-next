@@ -2,6 +2,7 @@
 // published is anybody's.
 import { localDay } from "@civicsmith/found-civil-time";
 import { governingZone } from "@civicsmith/found-jurisdictions";
+import { arrivalsOf } from "@civicsmith/intake-capture";
 import { type Id, type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
@@ -154,6 +155,27 @@ export function namedIn(state: State, ref: EditionRef, name: string): boolean {
 }
 
 // ---- the copy an entry carries ----
+
+/** How a file came at first, through what it was taken or made from. */
+export function cameBy(state: State, document: Id<string>): { readonly signedIn: boolean; readonly supplied: boolean } {
+  const all = arrivalsOf(state.given.capturing, document).map(({ came, from, signedIn }) => {
+    const maySigned = signedIn !== false;
+    switch (came) {
+      case "given":
+      case "in_person":
+      case "pulled":
+      case "cited":
+        return { signedIn: false, supplied: true };
+      case "with_page":
+      case "unpacked":
+      case "redacted":
+        return from === null ? { signedIn: maySigned, supplied: true } : cameBy(state, from);
+      default:
+        return { signedIn: maySigned, supplied: came === "own_browser" || came === "imported" };
+    }
+  });
+  return { signedIn: all.some((one) => one.signedIn), supplied: all.some((one) => one.supplied) };
+}
 
 /** What an entry carries of a document: the file as it was captured; a copy made of it, with its size; or none, by the
  *  bar that says why. */

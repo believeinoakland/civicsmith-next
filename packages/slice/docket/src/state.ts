@@ -1,6 +1,5 @@
 // The state, which the handle is: what the composition root gave, and what startup filled. It holds nothing read from
 // storage, so nothing outlives a request.
-import { contactFinder } from "@civicsmith/found-jurisdictions";
 import type { InboxHold } from "@civicsmith/intake-sources";
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, Op } from "@civicsmith/kernel-ops";
@@ -84,8 +83,7 @@ export class State {
    *  stands on one line. */
   words(value: string, bound: keyof typeof DOCKET_TEXT_MAX): string | null {
     const line = lineOf(value, DOCKET_TEXT_MAX[bound]);
-    if (line === null || (bound === "name" && /[\n\r\u2028\u2029]/u.test(line))) return null;
-    return contactFinder(this.given.jurisdiction().view).in(line).length === 0 ? line : null;
+    return line === null || (bound === "name" && /[\n\r\u2028\u2029]/u.test(line)) ? null : line;
   }
 }
 

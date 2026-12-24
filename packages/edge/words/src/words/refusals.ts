@@ -2855,8 +2855,8 @@ export const REFUSALS = {
   ],
   deletion_moved: ["What you were told about this deletion has changed since.", "Read it again, then decide."],
   copy_not_fitting: [
-    "This is not a copy of that document with parts covered; or what was filed came from somebody else, and only they may leave anything out of it.",
-    "Choose a copy that was made from this document by covering parts of it. What somebody else sent stays as they sent it.",
+    "This copy with parts covered can't be used here: it was not made from that document, or it is of something somebody else sent or said, and only they may leave anything out of it.",
+    "Choose what somebody else sent or said as it came. Only a public statement that was fetched signed in may have a part covered, where it could let a reader in as whoever was signed in. For a document of your team's own, choose a copy that was made from it.",
   ],
   document_barred: [
     "This document can't be published: it is held back, limited to projects, or came from somebody who has not agreed to be shown; or a home address or a person's phone number in it was not looked for yet, or still has to be covered.",
@@ -3049,10 +3049,6 @@ export const OWNERS_REFUSALS = {
     filed_already: [
       "This document is already filed on this edition.",
       "Open what is filed, and change what it says there.",
-    ],
-    text_malformed: [
-      "The text is empty, longer than fits, or holds a phone number or a street address.",
-      "Write something, shorten it, or leave the number or the address out. Nothing is ever cut off for you.",
     ],
   },
   export: {

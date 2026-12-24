@@ -460,6 +460,8 @@ export const ITEMS = {
       not_found: "A newer copy of the document no longer holds this passage.",
       undetermined: "It can't be told whether a newer copy of the document still holds this passage.",
       newer_copy: "Your team holds a newer copy of a document this case quotes. The published case stays as it is.",
+      newer_copies_unknown:
+        "It can't be told which newer copies there are of a document this case quotes. The published case stays as it is.",
       by_comparison: "The two texts were compared.",
     },
   },
