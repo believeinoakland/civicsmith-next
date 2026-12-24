@@ -35,4 +35,4 @@ Export classes: plans with their matters, options, scenarios, preparation, notes
 
 ## Dependencies
 
-`slice/action`, `slice/ai-accounts` (a type), `slice/case-document`, `slice/determinations`, `slice/escalation`, `slice/filings`, `slice/find`, `slice/following`, `slice/guides`, `slice/inquiry`, `slice/projects`; `substrate/entities`, `substrate/norms`, `substrate/obligations`, `substrate/time`; `found/passages`; `intake/file-safety`; `kernel/authority`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/record`, `kernel/scheduler`, `kernel/store`, `kernel/work`. No third-party dependency.
+`slice/action`, `slice/ai-use` (a type), `slice/case-facts` (a type), `slice/determinations`, `slice/escalation`, `slice/filings`, `slice/find`, `slice/following`, `slice/guides`, `slice/inquiry`, `slice/projects`, `slice/watches` (types); `substrate/calendar` (types), `substrate/entities`, `substrate/norms`, `substrate/obligations`, `substrate/time`; `found/passages`; `intake/file-safety`; `kernel/authority`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/record`, `kernel/scheduler`, `kernel/store`, `kernel/work`. No third-party dependency.

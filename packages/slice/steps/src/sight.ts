@@ -1,6 +1,6 @@
 // What a call may see of steps and of what stands on them. One is made for each call, and remembers what it asked of
 // other packages, since a page names the same few things again and again.
-import { heldAt } from "@civicsmith/intake-capture";
+import { heldAt } from "@civicsmith/intake-review";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";

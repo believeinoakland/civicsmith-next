@@ -1,6 +1,6 @@
 // Starting: what this package registers with those below it, every op provided, and its handle made; and the slot the
 // assistant fills.
-import { registerDocumentForgetter } from "@civicsmith/intake-capture";
+import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import {

@@ -1,7 +1,8 @@
 // Planning a step: what is asked before one is written, which questions one may serve, and how one nobody worked on
 // goes again.
 import assert from "node:assert/strict";
-import { citeLeg, divideQuestion, readQuestion } from "@civicsmith/slice-inquiry";
+import { citeLeg, divideQuestion } from "@civicsmith/slice-citing";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { MINE, type Planning, planning, TIPS, type World, world } from "./support.ts";

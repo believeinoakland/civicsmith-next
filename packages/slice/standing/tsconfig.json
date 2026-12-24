@@ -13,6 +13,9 @@
       "path": "../../intake/capture"
     },
     {
+      "path": "../../intake/withholding"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -40,7 +43,7 @@
       "path": "../../slice/find"
     },
     {
-      "path": "../../slice/following"
+      "path": "../watches"
     }
   ]
 }
