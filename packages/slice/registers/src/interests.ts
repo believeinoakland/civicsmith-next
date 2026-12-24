@@ -111,7 +111,7 @@ function beginWatched(state: RegistersState, ctx: CallContext, row: Row): number
   // The register is not what the filter was made for: the reading says so, and nothing is asked of the source.
   return state.write(null, (tx) => {
     const reading = begin(state, tx, { described, files: [], ...beginning });
-    cutReading(state, tx, reading, { why: "register_changed" });
+    cutReading(state, tx, ctx, reading, { why: "register_changed" });
     return reading;
   });
 }

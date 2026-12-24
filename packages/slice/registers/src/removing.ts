@@ -426,7 +426,7 @@ function forgetImport(
   const row = seenImport(state, ctx, id) as Row;
   const last = readingRow(state, Number(row.last));
   if (last !== null && isUnderWay(String(last.doing)))
-    cutReading(state, tx, Number(row.last), { why: "stopped", by: ctx.caller });
+    cutReading(state, tx, ctx, Number(row.last), { why: "stopped", by: ctx.caller });
   const view = must(readBundle(record, ctx, id), "the reading of an import's bundle");
   must(deleteBundle(record, tx, ctx, { bundle: id, base: view.version, reason }), "the deletion of an import");
   must(expungeHistory(record, tx, ctx, { bundle: id, versions: "every", ground, hold }), "the expunging of an import");
@@ -435,7 +435,7 @@ function forgetImport(
   for (const plan of runIn(tx, sql`SELECT plan, asked, reading FROM ${PLAN}`)) {
     if (written(json<{ readonly filter: object }>(plan.asked).filter) !== row.filter) continue;
     runIn(tx, sql`DELETE FROM ${PLAN} WHERE plan = ${plan.plan ?? null}`);
-    if (plan.reading !== null) forgetCount(state, tx, Number(plan.reading));
+    if (plan.reading !== null) forgetCount(state, tx, ctx, Number(plan.reading));
   }
   // So does the address that answered to one number of it.
   runIn(

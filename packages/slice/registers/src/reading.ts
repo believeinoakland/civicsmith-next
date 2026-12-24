@@ -17,7 +17,7 @@ import { type Id, type Instant, type Sha256Hex, startSha256 } from "@civicsmith/
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { DirectingAct } from "@civicsmith/kernel-provenance";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { appendLook } from "@civicsmith/slice-looks";
+import { appendLook, type LookGiven } from "@civicsmith/slice-looks";
 import type { ColumnRole, ImportReading, ReadingCut, RowFilter, SourceFile } from "../contract.ts";
 import { type Columns, columnsOf, type HasKey, type SetAside, Taker } from "./arriving.ts";
 import { type DelimitedRecord, recordWritten } from "./delimited.ts";
@@ -318,8 +318,26 @@ function clear(state: RegistersState, tx: Transaction, reading: number, n: numbe
 }
 
 /** Ends a reading that did not come to its end: what it had brought in stays, and nothing of the file it was reading
- *  does, since the file's fingerprint is known only once the whole of it has passed. */
-export function cutReading(state: RegistersState, tx: Transaction, reading: number, cut: ReadingCut): void {
+ *  does, since the file's fingerprint is known only once the whole of it has passed. That the file was asked for is
+ *  recorded, unless the caller did (`isLogged`). */
+export function cutReading(
+  state: RegistersState,
+  tx: Transaction,
+  ctx: CallContext,
+  reading: number,
+  cut: ReadingCut,
+  isLogged = false,
+): void {
+  const [row] = isLogged ? [] : runIn(tx, sql`SELECT * FROM ${readingsOf(reading)} WHERE reading = ${reading}`);
+  if (row !== undefined)
+    for (const { address, doing } of runIn(
+      tx,
+      sql`SELECT address, doing FROM ${filesOf(reading)} WHERE reading = ${reading} AND address IS NOT NULL AND (doing IN ('aside', 'matching', 'keeping') OR (doing = 'arriving' AND tally IS NOT NULL))`,
+    )) {
+      const at = String(address);
+      const told: Told = doing === "arriving" ? { ...untold(at, cut.why), state: "partial" } : servedAt(at);
+      logLook(state, tx, ctx, readingOf(row), told);
+    }
   clear(state, tx, reading);
   runIn(
     tx,
@@ -333,8 +351,11 @@ export function cutReading(state: RegistersState, tx: Transaction, reading: numb
     );
 }
 
-/** Forgets a plan's count, with what it asked. */
-export function forgetCount(state: RegistersState, tx: Transaction, reading: number): void {
+/** Forgets a plan's count, with what it asked; one under way is ended first. */
+export function forgetCount(state: RegistersState, tx: Transaction, ctx: CallContext, reading: number): void {
+  const [row] = runIn(tx, sql`SELECT doing FROM ${COUNTING} WHERE reading = ${reading}`);
+  if (row !== undefined && isUnderWay(String(row.doing)))
+    cutReading(state, tx, ctx, reading, { why: "stopped", by: ctx.caller });
   clear(state, tx, reading);
   runIn(tx, sql`DELETE FROM ${COUNTING_FILE} WHERE reading = ${reading}`);
   runIn(tx, sql`DELETE FROM ${COUNTING} WHERE reading = ${reading}`);
@@ -497,17 +518,41 @@ function isStill(tx: Transaction, { reading: { reading }, n, file }: OnFile): bo
   );
   return now !== undefined && isUnderWay(String(now.doing)) && now.on_file === file.doing;
 }
-/** Writes what a step came to, in one commit, unless its reading ended meanwhile, when nothing of it is kept. */
-function settled(on: OnFile, actor: Actor | null, next: Next, work: (tx: Transaction) => void): Next {
-  return on.state.write(actor, (tx) => {
-    if (!isStill(tx, on)) return "cut";
+/** Writes what a step came to, in one commit, unless its reading ended meanwhile, when nothing of it is kept but that the
+ *  source was asked (`asked`). */
+function settled(
+  on: OnFile,
+  actor: Actor | null,
+  next: Next,
+  work: (tx: Transaction) => void,
+  asked: Told | null = null,
+): Next {
+  const { state, ctx, reading } = on;
+  return state.write(actor, (tx) => {
+    if (!isStill(tx, on)) {
+      logLook(state, tx, ctx, reading, asked);
+      return "cut";
+    }
     work(tx);
     return next;
   });
 }
 
-const cut = (on: OnFile, why: ReadingCut): Next =>
-  settled(on, null, "cut", (tx) => cutReading(on.state, tx, on.reading.reading, why));
+/** Ends the reading, with what came of asking its source where that is what ends it. */
+function cut(on: OnFile, why: ReadingCut, asked: Told | null = null): Next {
+  const { state, ctx, reading } = on;
+  const end = (tx: Transaction) => {
+    logLook(state, tx, ctx, reading, asked);
+    cutReading(state, tx, ctx, reading.reading, why, asked !== null);
+  };
+  return settled(on, null, "cut", end, asked);
+}
+/** What came of asking for the file, `null` for a document of the record. */
+const askedOf = <A extends readonly unknown[]>(
+  { file }: OnFile,
+  told: (address: string, ...more: A) => Told,
+  ...more: A
+) => (file.address === null ? null : told(String(file.address), ...more));
 
 /** The filter a file is read by. */
 const filterOf = ({ reading, file }: Pick<OnFile, "reading" | "file">): RowFilter =>
@@ -659,21 +704,24 @@ function validatorsOf(state: RegistersState, reading: Reading, file: Row) {
 
 const TRIES: readonly number[] = [2 * MINUTE, 15 * MINUTE, HOUR];
 
-/** What becomes of a reading whose source gave nothing now: it waits, or is cut once trying again would end so too. */
-function notRead(on: OnFile, { code, later, counts }: Unread): Next {
-  const { state, reading, file } = on;
+/** What becomes of a reading whose source gave nothing now: it waits, or is cut once trying again would end so too.
+ *  `address` is what was asked, `null` for a document. */
+function notRead(on: OnFile, { code, later, counts }: Unread, address = textOrNull(on.file.address)): Next {
+  const { state, ctx, reading, file } = on;
+  const asked = address === null ? null : untold(address, code);
   const tries = Number(readingRow(state, reading.reading)?.tries ?? 0);
   if (later === null || (counts && tries >= TRIES.length)) {
-    logLook(on, null, code);
-    if (file.document !== null && code === "file_not_in_use") return cut(on, { why: "held_from_use" });
-    return cut(on, { why: "source", code });
+    if (file.document !== null && code === "file_not_in_use") return cut(on, { why: "held_from_use" }, asked);
+    return cut(on, { why: "source", code }, asked);
   }
-  state.write(null, (tx) =>
+  state.write(null, (tx) => {
+    // What the team's own pacing or pause held back was not asked.
+    if (counts) logLook(state, tx, ctx, reading, asked);
     runIn(
       tx,
       sql`UPDATE ${readingsOf(reading.reading)} SET tries = ${counts ? tries + 1 : tries}, held_by = ${counts ? null : code} WHERE reading = ${reading.reading}`,
-    ),
-  );
+    );
+  });
   return { wait: counts ? Math.max(later, state.now() + (TRIES[tries] ?? HOUR)) : later };
 }
 
@@ -698,7 +746,10 @@ async function headingsApart(on: OnFile): Promise<readonly string[] | null | Unr
   );
   if (end.end === "unread") return end.unread;
   if (end.end === "left_off" && end.unread !== null) return end.unread;
-  return headings ?? { code: "no_rows" as ForeignCode, later: null, counts: true };
+  if (headings === null) return { code: "no_rows" as ForeignCode, later: null, counts: true };
+  const { address } = form.headings;
+  state.write(null, (tx) => logLook(state, tx, ctx, reading, servedAt(address)));
+  return headings;
 }
 
 async function arrive(on: OnFile): Promise<Next> {
@@ -709,7 +760,12 @@ async function arrive(on: OnFile): Promise<Next> {
   let columns = cursor.columns;
   if (columns === null) {
     const apart = await headingsApart(on);
-    if (apart !== null && "code" in apart) return notRead(on, apart);
+    if (apart !== null && "code" in apart)
+      return notRead(
+        on,
+        apart,
+        form.as === "delimited" && form.headings.stand === "at_address" ? form.headings.address : null,
+      );
     if (apart !== null) {
       columns = columnsOf(described, apart);
       if (columns === null) return cut(on, { why: "headings_changed" });
@@ -757,20 +813,20 @@ async function arrive(on: OnFile): Promise<Next> {
     { until, now: () => state.now(), bytes: STRETCH_BYTES },
     take,
   );
-  if (isOther) return cut(on, { why: "headings_changed" });
+  const others = () => cut(on, { why: "headings_changed" }, askedOf(on, untold, "headings_changed"));
+  if (isOther) return others();
   switch (end.end) {
     case "unread":
       return notRead(on, end.unread);
     case "unchanged":
       return unchanged(on);
     case "cut":
-      logLook(on, null, end.cut.why as string as ForeignCode);
-      return cut(on, end.cut);
+      return cut(on, end.cut, askedOf(on, untold, end.cut.why));
     case "no_rows":
-      return cut(on, { why: "headings_changed" });
+      return others();
   }
   const done = taker as Taker | null;
-  if (done === null || columns === null) return cut(on, { why: "headings_changed" });
+  if (done === null || columns === null) return others();
   await done.flush();
   const facts = end.end === "whole" ? end.facts : end.from.facts;
   const next: Cursor = {
@@ -796,7 +852,7 @@ async function arrive(on: OnFile): Promise<Next> {
     isLessened: came.isLessened || done.tally.isLessened,
   };
   const files = filesOf(reading.reading);
-  const wrote = settled(on, null, "asked", (tx) => {
+  const keep = (tx: Transaction) => {
     for (const [i, piece] of done.pieces.entries()) keepPiece(tx, reading.reading, n, cursor.pieces + i, piece);
     runIn(tx, sql`UPDATE ${files} SET tally = ${written(tally)} WHERE reading = ${reading.reading} AND n = ${n}`);
     sumArrived(tx, reading.reading);
@@ -811,7 +867,11 @@ async function arrive(on: OnFile): Promise<Next> {
     if (known !== null)
       runIn(tx, sql`UPDATE ${NAMED} SET limit_key = ${written(known)} WHERE register = ${reading.register}`);
     writeFile(on, tx, end.end === "whole" ? "aside" : "arriving", next);
-  });
+  };
+  const asked = askedOf(on, (address) =>
+    end.end === "whole" ? servedAt(address) : { ...untold(address, "stopped"), state: "partial" },
+  );
+  const wrote = settled(on, null, "asked", keep, asked);
   if (wrote !== "cut" && end.end === "left_off" && end.unread !== null) return notRead(on, end.unread);
   return wrote;
 }
@@ -865,10 +925,11 @@ function originOf(state: RegistersState, document: string): SourceFile["origin"]
 
 /** Ends a reading whose source says that its one file is as it was last read. */
 function unchanged(on: OnFile): Next {
-  const { state, reading, n } = on;
+  const { state, ctx, reading, n, file } = on;
   const held = countHeld(state, reading);
-  logLook(on, null, null);
-  return settled(on, null, "cut", (tx) => {
+  const asked: Told = { ...servedAt(String(file.address)), change: "unchanged" };
+  const end = (tx: Transaction) => {
+    logLook(state, tx, ctx, reading, asked);
     runIn(
       tx,
       sql`UPDATE ${READING} SET counts = ${written({ ...NO_COUNTS, held })} WHERE reading = ${reading.reading}`,
@@ -878,7 +939,8 @@ function unchanged(on: OnFile): Next {
       sql`UPDATE ${FILE} SET doing = 'done', cursor = (SELECT f.cursor FROM ${FILE} f JOIN ${READING} r ON r.reading = f.reading WHERE r.import = ${reading.import} AND r.doing = 'done' ORDER BY r.reading DESC LIMIT 1), source = NULL WHERE reading = ${reading.reading} AND n = ${n}`,
     );
     settleReading(state, tx, reading.reading);
-  });
+  };
+  return settled(on, null, "cut", end, asked);
 }
 const countHeld = (state: RegistersState, reading: Reading): number => {
   const [last] = state.rows(
@@ -1085,7 +1147,10 @@ async function setAgainst(on: OnFile): Promise<Next> {
     );
     const next = { ...cursor, next: to + 1 };
     if (!isLast) return writeFile(on, tx, "matching", next);
-    if (isCount) return finishFile(on, tx);
+    if (isCount) {
+      logLook(state, tx, ctx, reading, askedOf(on, servedAt, null));
+      return finishFile(on, tx);
+    }
     writeFile(on, tx, "keeping", next);
   });
 }
@@ -1321,10 +1386,11 @@ async function keepNext(on: OnFile): Promise<Next> {
     next = { k, i: (k === cursor.from.k ? cursor.from.i : 0) + i };
     break;
   }
-  if (count === 0) {
-    logLook(on, null, null);
-    return settled(on, null, "did", (tx) => finishFile(on, tx));
-  }
+  if (count === 0)
+    return settled(on, null, "did", (tx) => {
+      logLook(state, tx, ctx, reading, askedOf(on, servedAt, null));
+      finishFile(on, tx);
+    });
   const rows = chosen.flatMap((one) => one.rows);
   const source = json<SourceFile>(file.source);
   const isLessened = (cursor.columns?.leftOut.length ?? 0) > 0 || jsonOrNull<Arrived>(file.tally)?.isLessened !== false;
@@ -1401,9 +1467,9 @@ async function keepNext(on: OnFile): Promise<Next> {
     if (!isStill(tx, on)) return;
     const going: Cursor = { ...cursor, files: cursor.files + 1, from: next ?? cursor.from };
     if (next !== null) return writeFile(on, tx, "keeping", going);
+    logLook(state, tx, ctx, reading, askedOf(on, servedAt, capture));
     finishFile({ ...on, cursor: going }, tx);
   });
-  if (next === null) logLook(on, capture, null);
   await state.arm();
   return "did";
 }
@@ -1433,31 +1499,42 @@ function nextVersion(
 
 // ---- the log of looks ----
 
-/** Records that a file was asked for: what came of it, or why nothing did. A document of the record is no look at a
- *  source. */
+/** What came of asking an address: `present` where all of it was served, `partial` where part of it was. */
+type Told = Pick<LookGiven, "state" | "condition" | "result" | "change"> & { readonly address: string };
+const servedAt = (address: string, capture: Sha256Hex | null = null): Told => ({
+  address,
+  state: "present",
+  condition: null,
+  result: capture === null ? { kind: "address", address } : { kind: "capture", capture },
+  change: null,
+});
+/** What came of asking for an answer that told no rows, by the code of why. */
+const untold = (address: string, why: string): Told => ({
+  address,
+  state: "looked_indeterminate",
+  condition: why as ForeignCode,
+  result: null,
+  change: null,
+});
+
+/** Records what came of asking a source, once for each file however its reading ends, and for each time the source
+ *  gave nothing. A document of the record, which has no address, is no look at a source. */
 // canon:sygewt — Every look is recorded, including one that found nothing
-function logLook(on: OnFile, capture: Sha256Hex | null, code: ForeignCode | null): void {
-  const { state, ctx, reading, file } = on;
-  if (file.address === null) return;
+function logLook(state: RegistersState, tx: Transaction, ctx: CallContext, reading: Reading, told: Told | null): void {
+  if (told === null) return;
+  const { address, ...came } = told;
   const { act } = directedBy(reading);
-  const isOurs = code !== null && (code as string) === "host_held";
-  const address = String(file.address);
-  state.write(ctx.caller, (tx) =>
-    must(
-      appendLook(state.given.looks, tx, ctx, {
-        at: state.instant(),
-        level: "documents",
-        authority: { kind: reading.because === "watched" ? "follow" : "register", act },
-        subject: { kind: "address", address },
-        state: code === null ? "present" : "looked_indeterminate",
-        governed: isOurs,
-        condition: code,
-        bound: null,
-        result: capture !== null ? { kind: "capture", capture } : code === null ? { kind: "address", address } : null,
-        change: null,
-        detail: null,
-      }),
-      "a look",
-    ),
+  must(
+    appendLook(state.given.looks, tx, ctx, {
+      at: state.instant(),
+      level: "documents",
+      authority: { kind: reading.because === "watched" ? "follow" : "register", act },
+      subject: { kind: "address", address },
+      governed: false,
+      bound: null,
+      detail: null,
+      ...came,
+    }),
+    "a look",
   );
 }
