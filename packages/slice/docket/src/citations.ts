@@ -4,7 +4,6 @@ import { contentAddress, type Extent } from "@civicsmith/found-passages";
 import {
   type CaptureFeedPosition,
   documentFacts,
-  documentsAt,
   factsChanged,
   filesArrived,
   type HeldDocument,
@@ -17,14 +16,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ConsumerSpec } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { affectedBy, type Survival, survivesIn } from "@civicsmith/slice-content";
-import {
-  type EditionRef,
-  editionsNaming,
-  movesAfter,
-  type Naming,
-  type PublishedPage,
-  type PublishedPosition,
-} from "@civicsmith/slice-publication";
+import { type EditionRef, movesAfter, type PublishedPosition, restingDocuments } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
 import { caseOf, isWithholding, newestStanding, shownFacts } from "./record.ts";
@@ -40,10 +32,10 @@ type Cited = {
   readonly quoted: string;
 };
 
-/** Every passage an edition quotes from a document the call may see, once each. What an order withholds is left out, as
- *  from the edition itself. */
+/** Every passage an edition quotes from a document the call may see, once each; and in `lost` the documents of which one
+ *  has no words here to compare. What an order withholds is left out of both, as from the edition itself. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-function citedIn(state: State, ctx: CallContext, ref: EditionRef): readonly Cited[] {
+function citedIn(state: State, ctx: CallContext, ref: EditionRef, lost = new Set<Id<string>>()): readonly Cited[] {
   const facts = shownFacts(state, ref);
   if (!isObject(facts)) return [];
   const each = (list: unknown) =>
@@ -71,7 +63,11 @@ function citedIn(state: State, ctx: CallContext, ref: EditionRef): readonly Cite
       const material = materials.find(({ sha256: digest }) => digest === capture);
       const document = material?.document as Id<string> | undefined;
       const its = document === undefined ? null : (held.get(document)?.capture ?? null);
-      if (document === undefined || its === null || typeof quoted !== "string") continue;
+      if (document === undefined || typeof quoted !== "string") continue;
+      if (its === null) {
+        lost.add(document);
+        continue;
+      }
       if (isWithholding(extent) || isWithholding(chain) || typeof address !== "string") continue;
       // Where the edition seals the document's fingerprint, its passages' addresses are not the record's own.
       const passage =
@@ -105,6 +101,20 @@ async function standsIn(
 /** The documents served at the same address after one, oldest first; none where the address's history can't be read. */
 const newerThan = (state: State, document: Id<string>): readonly InformationId[] =>
   [...((newerDocuments(state.given.capturing)(document) ?? []) as readonly InformationId[])].reverse();
+/** The documents an edition cites whose newer copies can't all be looked for. It is asked of each document by itself, so
+ *  that it tells nothing of a newer copy the call may not see. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+async function untoldOf(state: State, ctx: CallContext, cited: readonly Cited[], lost: ReadonlySet<Id<string>>) {
+  const untold = new Set(lost);
+  const history = newerDocuments(state.given.capturing);
+  for (const { document, passage } of cited) {
+    if (untold.has(document)) continue;
+    const piece = { document, address: passage as ReturnType<typeof contentAddress> };
+    if (history(document) === null || !(await survivesIn(state.given.contents, ctx, piece, document)).ok)
+      untold.add(document);
+  }
+  return [...untold];
+}
 
 // ---- for an owner ----
 
@@ -121,22 +131,25 @@ export const citationsMovedRun: Run<typeof C.citationsMoved> = async (state, ctx
   const from = orderAfter(state, list, after, -1);
   if (!from.ok) return from;
   const newest = newestStanding(state, of);
-  if (newest === null) return accept({ items: [], next: null });
+  if (newest === null) return accept({ items: [], next: null, untold: [] });
   const { edition } = newest;
   const most = limitOf(limit, DOCKET_PAGE_MAX);
   const items: C.CitationMoved[] = [];
   let last = -1;
-  for (const one of citedIn(state, ctx, { case: of.case, edition }))
+  const lost = new Set<Id<string>>();
+  const cited = citedIn(state, ctx, { case: of.case, edition }, lost);
+  const untold = await untoldOf(state, ctx, cited, lost);
+  for (const one of cited)
     for (const [i, newer] of newerThan(state, one.document).entries()) {
       const n = one.n * NEWER_MOST + i;
       if (n <= from.value) continue;
       const survives = await standsIn(state, ctx, one, newer);
       if (survives === null || survives === "waits" || affectedBy(survives) === "unaffected") continue;
-      if (items.length === most) return accept({ items, next: positionAt(state, list, last) });
+      if (items.length === most) return accept({ items, next: positionAt(state, list, last), untold });
       items.push({ edition, document: one.document, newer, quoted: one.quoted, survives });
       last = n;
     }
-  return accept({ items, next: null });
+  return accept({ items, next: null, untold });
 };
 
 /** What owners were told of and that the call, an owner's, may still be shown: of its cases' newest standing editions,
@@ -177,29 +190,6 @@ const isNewestStanding = (state: State, ref: EditionRef): boolean => {
   return of !== null && newestStanding(state, of)?.edition === ref.edition;
 };
 
-/** A document that arrived, or was served again, against each passage quoted from one it is newer than. */
-function pairsOfDocument(state: State, ctx: CallContext, newer: InformationId): readonly Pair[] {
-  const { capturing, publication } = state.given;
-  const [facts] = documentFacts(capturing, [newer]);
-  if (facts === null || facts === undefined || facts.address === null || facts.addressCut) return [];
-  const pairs: Pair[] = [];
-  for (const document of documentsAt(capturing, facts.address)) {
-    if (document === newer) continue;
-    const refs = new Map<string, EditionRef>();
-    let after: PublishedPosition | null = null;
-    do {
-      const page: PublishedPage<Naming> = editionsNaming(publication, { id: document }, after, 200);
-      for (const { at, standing } of page.items) if (standing.newest === null) refs.set(at.case, at);
-      after = page.next;
-    } while (after !== null);
-    if (refs.size === 0 || !newerThan(state, document).includes(newer)) continue;
-    for (const ref of refs.values())
-      if (isNewestStanding(state, ref))
-        for (const cited of citedIn(state, ctx, ref))
-          if (cited.document === document) pairs.push(pairOf(ref, cited, newer));
-  }
-  return pairs;
-}
 /** An edition published, or no longer withheld, whose sources may have moved before. */
 function pairsOfEdition(state: State, ctx: CallContext, ref: EditionRef): readonly Pair[] {
   if (!isNewestStanding(state, ref)) return [];
@@ -208,50 +198,82 @@ function pairsOfEdition(state: State, ctx: CallContext, ref: EditionRef): readon
   );
 }
 
-type Heard = {
-  readonly position: string;
-  readonly pairs: ((ctx: CallContext) => readonly Pair[]) | null;
-};
-/** A feed read one by one, by a position of its own; `null` where nothing of it waits. */
-type Source = { readonly name: string; readonly next: (state: State, after: string | null) => Heard | null };
-const position = (after: string | null) => (after === null ? null : (Number(after) as CaptureFeedPosition));
-const heard = (after: string | null, next: unknown, pairs: Heard["pairs"]): Heard | null =>
-  next === null || String(next) === after ? null : { position: String(next), pairs };
-const SOURCES: readonly Source[] = [
-  {
-    name: "cited files",
-    next(state, after) {
-      const { files, next } = filesArrived(state.given.capturing, position(after), 1);
-      const [one] = files;
-      return heard(after, next, one?.is === "document" ? (ctx) => pairsOfDocument(state, ctx, one.document) : null);
-    },
-  },
-  {
-    name: "cited facts",
-    next(state, after) {
-      const { changed, next } = factsChanged(state.given.capturing, position(after), 1);
-      const [one] = changed;
-      return heard(after, next, one === undefined ? null : (ctx) => pairsOfDocument(state, ctx, one.document));
-    },
-  },
-  {
-    name: "cited moves",
-    next(state, after) {
-      const { items, next } = movesAfter(state.given.publication, after as PublishedPosition | null, 1);
-      const [one] = items;
-      const isIn = one?.happened === "published" || one?.happened === "ordered";
-      return heard(after, next, isIn ? (ctx) => pairsOfEdition(state, ctx, one) : null);
-    },
-  },
-];
+/** The newer copies being looked for, and how far: after which page of the documents published findings rest on, and
+ *  after which pair of the page that follows. It is kept, so that a run stopped goes on from there. */
+type Sweep = { readonly seen: readonly string[]; readonly at: string | null; readonly done: string };
 
-const EVENTS = 100;
-const COMPARED = 50;
+const FILES = "cited files";
+const FACTS = "cited facts";
+const MOVES = "cited moves";
 const CURSOR = "cited cursor";
+const SWEEP = "cited sweep";
 const UNREAD = "cited unread ";
+const HEARD = 200;
+const RESTING = 50;
+const COMPARED = 50;
 const DAY = 86_400_000;
 /** How long after a newer copy came its reading is waited for, before the owners are told that it can't be told. */
 const WAITED = 7 * DAY;
+
+const sweepOf = (state: State): Sweep | null => JSON.parse(state.kept(SWEEP) ?? "null");
+const arrived = (state: State, limit: number) => {
+  const after = state.kept(FILES);
+  const position = after === null ? null : (Number(after) as CaptureFeedPosition);
+  const { files, next } = filesArrived(state.given.capturing, position, limit);
+  const documents = files.flatMap((one) => (one.is === "document" ? [one.document] : []));
+  return { name: FILES, documents, next, isMore: next !== null && String(next) !== after };
+};
+/** Those served again among them. */
+const changed = (state: State, limit: number) => {
+  const after = state.kept(FACTS);
+  const position = after === null ? null : (Number(after) as CaptureFeedPosition);
+  const { changed: some, next } = factsChanged(state.given.capturing, position, limit);
+  const documents = some.map(({ document }) => document);
+  return { name: FACTS, documents, next, isMore: next !== null && String(next) !== after };
+};
+const moved = (state: State) => {
+  const after = state.kept(MOVES) as PublishedPosition | null;
+  const { items, next } = movesAfter(state.given.publication, after, 1);
+  return next === null || next === after ? null : { move: items[0], next };
+};
+/** The newer copies to be looked at again, the first due first. */
+const unread = (state: State) =>
+  state.rows(sql`SELECT name, value FROM ${KEPT} WHERE name LIKE ${`${UNREAD}%`} ORDER BY value, name LIMIT ${HEARD}`);
+
+/** Begins to look for what came or was served again since, and for what is to be looked at again by now; `false` where
+ *  there is nothing of these. */
+function begins(state: State): boolean {
+  const feeds = [arrived(state, HEARD), changed(state, HEARD)].filter(({ isMore }) => isMore);
+  const now = state.given.clock.now();
+  const again = unread(state).filter(({ value }) => Date.parse(String(value)) <= now);
+  if (feeds.length === 0 && again.length === 0) return false;
+  const seen = new Set<string>(feeds.flatMap(({ documents }) => documents));
+  for (const { name } of again) seen.add(String(name).slice(UNREAD.length));
+  state.transact(null, (tx) => {
+    for (const { name, next } of feeds) keep(tx, name, String(next));
+    for (const { name } of again) runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${String(name)}`);
+    if (seen.size > 0) keep(tx, SWEEP, JSON.stringify({ seen: [...seen], at: null, done: "" } satisfies Sweep));
+    return accept(true);
+  });
+  return true;
+}
+/** A page of the documents that published findings rest on, each with what is newer than it of the copies looked for. It
+ *  is asked of each document cited, since a copy may be newer than one at an address that is not its own. */
+function pairsOfPage(state: State, ctx: CallContext, { seen, at }: Sweep) {
+  const page = restingDocuments(state.given.publication, at as PublishedPosition | null, RESTING);
+  const sought = new Set(seen);
+  const pairs = page.items.flatMap(({ document, findings }) => {
+    const newer = newerThan(state, document).filter((one) => sought.has(one));
+    if (newer.length === 0) return [];
+    const refs = new Map(findings.map(({ at: ref }) => [`${ref.case} ${ref.edition}`, ref]));
+    return [...refs.values()]
+      .filter((ref) => isNewestStanding(state, ref))
+      .flatMap((ref) => citedIn(state, ctx, ref).map((cited) => ({ ref, cited })))
+      .filter(({ cited }) => cited.document === document)
+      .flatMap(({ ref, cited }) => newer.map((one) => pairOf(ref, cited, one)));
+  });
+  return { pairs, next: page.next };
+}
 
 const isTold = (state: State, { ref, cited, newer }: Pair): boolean =>
   state.rows(
@@ -288,12 +310,9 @@ async function compare(state: State, ctx: CallContext, pair: Pair, beside: (tx: 
   });
 }
 
-/** The newer copies to be looked at again, the first due first. */
-const unread = (state: State) =>
-  state.rows(sql`SELECT name, value FROM ${KEPT} WHERE name LIKE ${`${UNREAD}%`} ORDER BY value, name LIMIT ${EVENTS}`);
-
 export const citedConsumer = (state: State): ConsumerSpec => {
-  const waits = () => SOURCES.some(({ name, next }) => next(state, state.kept(name)) !== null);
+  const waits = () =>
+    state.kept(SWEEP) !== null || moved(state) !== null || arrived(state, 1).isMore || changed(state, 1).isMore;
   const again = () => (unread(state)[0]?.value as Instant | undefined) ?? null;
   return {
     name: "docket-cited",
@@ -304,37 +323,41 @@ export const citedConsumer = (state: State): ConsumerSpec => {
     async run(ctx) {
       let left = COMPARED;
       let endedRows = false;
-      for (const { name, next } of SOURCES)
-        for (let read = 0; read < EVENTS; read++) {
-          const event = next(state, state.kept(name));
-          if (event === null) break;
-          // Its pairs are taken in an order of their own, so that a run stopped among them goes on where it was.
-          const mark = `${name} ${event.position} `;
-          const cursor = state.kept(CURSOR) ?? "";
-          const done = cursor.startsWith(mark) ? cursor.slice(mark.length) : "";
-          const pairs = (event.pairs?.(ctx) ?? []).filter(({ key }) => key > done);
-          for (const pair of pairs.sort((a, b) => (a.key < b.key ? -1 : 1))) {
-            if (isTold(state, pair)) continue;
-            if (left === 0) return { endedRows };
-            left -= 1;
-            await compare(state, ctx, pair, (tx) => keep(tx, CURSOR, `${mark}${pair.key}`));
-          }
-          state.transact(null, (tx) => accept(keep(tx, name, event.position)));
-          endedRows = true;
-        }
-      const now = state.given.clock.now();
-      for (const { name, value } of unread(state)) {
-        if (Date.parse(String(value)) > now || left <= 0) break;
-        const newer = String(name).slice(UNREAD.length) as InformationId;
-        for (const pair of pairsOfDocument(state, ctx, newer)) {
-          if (isTold(state, pair)) continue;
+      /** Compares the pairs after one, in an order of their own; `false` where some are left for the next run. */
+      const through = async (pairs: readonly Pair[], done: string, mark: (tx: Transaction, key: string) => void) => {
+        const rest = pairs.filter((pair) => pair.key > done && !isTold(state, pair));
+        for (const pair of rest.sort((a, b) => (a.key < b.key ? -1 : 1))) {
+          if (left === 0) return false;
           left -= 1;
-          await compare(state, ctx, pair, () => {});
+          await compare(state, ctx, pair, (tx) => mark(tx, pair.key));
         }
-        // One still to be waited for has been given another day by now.
-        state.transact(null, (tx) =>
-          accept(void runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${String(name)} AND value = ${String(value)}`)),
-        );
+        return true;
+      };
+      for (let read = 0; read < HEARD; read++) {
+        const event = moved(state);
+        if (event === null) break;
+        const { move, next } = event;
+        if (move?.happened === "published" || move?.happened === "ordered") {
+          const mine = `${next} `;
+          const cursor = state.kept(CURSOR) ?? "";
+          const done = cursor.startsWith(mine) ? cursor.slice(mine.length) : "";
+          const pairs = pairsOfEdition(state, ctx, move);
+          if (!(await through(pairs, done, (tx, key) => keep(tx, CURSOR, `${mine}${key}`)))) return { endedRows };
+        }
+        state.transact(null, (tx) => accept(keep(tx, MOVES, next)));
+        endedRows = true;
+      }
+      for (let page = 0; page < 4; page++) {
+        const sweep = sweepOf(state) ?? (begins(state) ? sweepOf(state) : null);
+        if (sweep === null) break;
+        const { pairs, next } = pairsOfPage(state, ctx, sweep);
+        const goesOn = (tx: Transaction, to: Partial<Sweep>) => keep(tx, SWEEP, JSON.stringify({ ...sweep, ...to }));
+        if (!(await through(pairs, sweep.done, (tx, done) => goesOn(tx, { done })))) return { endedRows };
+        state.transact(null, (tx) => {
+          if (next === null) runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${SWEEP}`);
+          else goesOn(tx, { at: next, done: "" });
+          return accept(true);
+        });
         endedRows = true;
       }
       return { endedRows };

@@ -260,7 +260,7 @@ export type RegistrationRefused = "registration_refused";
  *    never one of its own; it verifies the signature, the key and the ownership again before the entry is placed.
  *  - `docket-cited` works out, for each document newer than one that a case's newest standing edition cites, whether
  *    each passage quoted from it still stands there, and keeps only that the owners were told (`DOCKET_ITEMS`).
- *  - `docket-late` keeps which findings of a newest standing edition may have a conflict found since it was signed, and
+ *  - `docket-late` keeps when each conflict was first heard of, by which `docketOwes` says since when one is owed, and
  *    which published editions and entries, and which documents of the record, still hold what was removed on a ground
  *    other than confidence: a document the record gave up, or a file deleted here (`DOCKET_ITEMS`). */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
@@ -1630,14 +1630,17 @@ export type CitationMoved = {
 };
 /** Takes a case, a position (or `null`) and a limit, and answers the passages its newest standing edition quotes that
  *  changed since, for an owner of the case's project alone: whoever else asks is refused alike whether or not any did.
- *  A newer document the owner may not see is left out. The edition is neither marked nor altered by it. Admitted to
- *  their session. */
+ *  A newer document the owner may not see is left out. `untold` names, on every page alike, the documents that edition
+ *  cites whose newer copies could not all be looked for, never read as nothing moved: the history of its address can't
+ *  be read, the document is out of use or no longer one the owner may see, or a passage quoted from it can't be
+ *  compared. The edition is neither marked nor altered by it. Admitted to their session. */
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
 // canon:17htym — Publication is one-way
 // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
+// canon:8ghvb1 — Undetermined is a first-class answer
 export const citationsMoved: Op<
   { readonly case: string; readonly after: string | null; readonly limit: number },
-  DocketPageOf<CitationMoved>,
+  DocketPageOf<CitationMoved> & { readonly untold: readonly Id<string>[] },
   ArgumentsMalformed | NotASession | CaseUnknown | NotAnOwner | PositionMalformed,
   "look"
 > = citationsMovedImpl;

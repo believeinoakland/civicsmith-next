@@ -46,7 +46,8 @@ export const Cases = casesObject({
     await w.pass(DAY);
     const [item, ...others] = await told("ann");
     assert.deepEqual([others, item?.summary.code], [[], "not_found"]);
-    const { items } = await w.done("bo", citationsMoved, all(one.case));
+    const { items, untold } = await w.done("bo", citationsMoved, all(one.case));
+    assert.deepEqual(untold, []);
     assert.deepEqual(items, [
       {
         edition: 1,
@@ -64,11 +65,27 @@ export const Cases = casesObject({
     await w.settle();
     assert.deepEqual(await told("ann"), []);
     assert.equal((await w.done("ann", citationsMoved, all(one.case))).items.length, 1);
-    const other = await published(w, { ...about, papers: [papers[1] as Paper] });
+    // One published on a page that had moved already is compared with every copy since. A passage the record doesn't hold
+    // as the case cites it can't be, and each page says of which document.
+    const paper = await bring(w, "The clerk signed.\n");
+    const other = await published(w, { ...about, papers: [papers[1] as Paper, paper] });
     await w.settle();
-    // One published on a page that had moved already is compared with every copy since.
     assert.equal((await told("bo")).length, 2);
-    assert.equal((await w.done("bo", citationsMoved, { ...all(other.case), limit: 1 })).items.length, 1);
+    const page = await w.done("bo", citationsMoved, { ...all(other.case), limit: 1 });
+    const last = await w.done("bo", citationsMoved, { ...all(other.case), limit: 1, after: page.next });
+    assert.deepEqual([page.items.length, last.items.length, last.next], [1, 1, null]);
+    assert.deepEqual([page.untold, last.untold], [[paper.document], [paper.document]]);
+
+    // A page seen again at another address, where a passage cited was served before, is told of too.
+    const elsewhere = `${PAGE}/may`;
+    const old = await capture(w, elsewhere, "The board met in May.\n");
+    const { chain } = value(await cite(contentsOf(w), await w.as("ann"), old.document, paragraph(0)));
+    const third = await published(w, { ...about, papers: [{ ...old, chain }] });
+    const again = await capture(w, elsewhere, "This page was removed by its publisher on Friday.\n");
+    assert.equal(again.document, gone.document);
+    await w.pass(DAY);
+    assert.equal((await w.done("bo", citationsMoved, all(third.case))).items.length, 1);
+    assert.equal((await told("bo")).length, 3);
   },
 
   "what a stranger sent, and a placing that stopped, are told to the owners, and to who signed": async (s, env) => {
