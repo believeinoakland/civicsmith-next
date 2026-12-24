@@ -209,6 +209,9 @@ const observing = (effectOutside: boolean): Weight => ({
 const REVERSIBLE = weight("reversible");
 const REASONED = weight("reasoned");
 const IRREVERSIBLE = weight("irreversible", true);
+/** The act destroys something for good, and publishes nothing. */
+// canon:jzwjqt — An act that can never be undone shows the Irreversible weight, and opens the full dialog where it is not a publication
+const FOR_GOOD = weight("terminal", true);
 
 // ---- ops ----
 
@@ -649,7 +652,7 @@ export const approveRedaction: typeof C.approveRedaction = authoredOp({
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export const expungeDocument: typeof C.expungeDocument = authoredOp({
   name: "expunge_document",
-  weighs: IRREVERSIBLE,
+  weighs: FOR_GOOD,
   asksPassword: true,
   on: DOCUMENT,
   args: { document: text, ground, reason: text },
