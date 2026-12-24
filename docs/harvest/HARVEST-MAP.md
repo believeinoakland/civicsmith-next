@@ -1337,6 +1337,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **466** [A member's own checked words, and the label of a starter letter, as the contracts have them](rulings/466.md). 23 December, a session, under Bob's delegation
 - **467** [Three choices made as the open notices of the lower tiers were settled](rulings/467.md). 23 December, a session, under Bob's delegation
 - **468** [Bob is told of a mark on the list of AIs by the list's own acts](rulings/468.md). 24 December, a session, under Bob's delegation
+- **469** [Whoever changes a contract says which packages must act on it, and contract notices go to those alone](rulings/469.md). 24 December, Bob
 
 ### Leaning, not yet firm
 
