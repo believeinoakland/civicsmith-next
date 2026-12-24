@@ -26,6 +26,7 @@ import {
   said,
   startInterface,
   state,
+  type TeamShown,
   table,
   taken,
   thing,
@@ -278,7 +279,7 @@ if (localStorage.getItem("refuse") !== null)
       },
     });
 const browser: Browser = { window, now: () => Date.now() + window.ahead };
-const teams = ref<Record<never, never>, { readonly name: string | null; readonly logo: string | null }, "look">("team");
+const teams = ref<Record<never, never>, TeamShown, "look">("team");
 const screens = [
   front,
   home,

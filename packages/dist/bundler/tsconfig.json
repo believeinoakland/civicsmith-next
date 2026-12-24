@@ -66,6 +66,15 @@
     },
     {
       "path": "../../tool/team-copy"
+    },
+    {
+      "path": "../../ui/assets"
+    },
+    {
+      "path": "../../ui/interface"
+    },
+    {
+      "path": "../../ui/shell"
     }
   ]
 }

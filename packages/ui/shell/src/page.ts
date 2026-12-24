@@ -16,7 +16,6 @@ export const pageHtml = (script: string): string => `<!DOCTYPE html>
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="referrer" content="same-origin">
 <title>${worded("screen.shell.civicsmith")}</title>
 ${ASSETS.filter(({ type }) => type === "text/css")
   .map(({ address }) => `<link rel="stylesheet" href="${escaped(address)}">`)

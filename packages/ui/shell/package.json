@@ -16,6 +16,7 @@
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-notice": "workspace:*",
     "@civicsmith/kernel-ops": "workspace:*",
+    "@civicsmith/tool-browser-capture": "workspace:*",
     "@civicsmith/ui-assets": "workspace:*"
   },
   "devDependencies": {

@@ -1,24 +1,12 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
-import { symlink } from "node:fs/promises";
-import { join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import { build } from "esbuild";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 import { type Assembled, completeRelease, openRelease, type Signed } from "../contract.ts";
 import { completeRelease as completeWith } from "../src/complete.ts";
-import {
-  assemble,
-  assembled,
-  completed,
-  folderOf,
-  given,
-  NAMESPACES,
-  readOf,
-  signaturesBy,
-  signer,
-} from "./support.ts";
+import { assemble, assembled, completed, given, NAMESPACES, readOf, signaturesBy, signer } from "./support.ts";
 
 const key = signer();
 const utf8 = (text: string) => new TextEncoder().encode(text);
@@ -386,15 +374,13 @@ const refusal = async (other: Parameters<typeof given>[0]) => {
 test("what is given in another form than its own is named", async () => {
   const { notes } = await given();
   const service = { address: "https://list.example.org", resultsKey: "A".repeat(43) };
-  const { images, interface: page } = await given();
+  const { images } = await given();
   const [first = assert.fail()] = images;
   const cases: readonly (readonly [string, Readonly<Record<string, unknown>>])[] = [
     ["notes", { notes: undefined }],
     ["version", { notes: { ...notes, version: "1.2" } }],
     ["date", { notes: { ...notes, date: "2026-02-30" } }],
     ["notes.members", { notes: { ...notes, notes: { ...notes.notes, members: "" } } }],
-    ["interface.folder", { interface: undefined }],
-    ["interface.unknown", { interface: { ...page, unknown: "anything" } }],
     ["list", { list: undefined }],
     ["publishedAt", { publishedAt: "http://releases.example.org" }],
     ["publishedAt", { publishedAt: "https://releases.example.org/" }],
@@ -424,29 +410,6 @@ test("what is given in another form than its own is named", async () => {
 test("a list of AIs that no key of the list signed is not shipped", async () => {
   const list = { text: "{}", signature: key.sign(utf8("{}"), "civicsmith-ai-list") };
   assert.deepEqual(await refusal({ list }), { ok: false, code: "list_refused" });
-});
-
-test("an interface with no first page, or with a file the release or the program has a place of its own for, is refused", async () => {
-  const its = async (files: Readonly<Record<string, string | Uint8Array>>) =>
-    refusal({ interface: { folder: await folderOf(files), unknown: "absent" } });
-  assert.deepEqual(await its({ "other.html": "" }), { ok: false, code: "interface_absent" });
-  const page = { "index.html": "" };
-  const closed = ["api/ask", "release/build.txt", "public/logo", "public/checker/program"];
-  for (const file of [...closed, ".env", ".well-known/a", "assets/a.js.map", "a b.html", "a,b.html"])
-    assert.deepEqual(await its({ ...page, [file]: "" }), { ok: false, code: "interface_file_unfit", file });
-  assert.deepEqual(await its({ ...page, "large.bin": new Uint8Array(25 * 1024 * 1024 + 1) }), {
-    ok: false,
-    code: "interface_file_unfit",
-    file: "large.bin",
-  });
-  // A page whose program is a link would ship without it.
-  const folder = await folderOf({ ...page, "elsewhere.js": "" });
-  await symlink(join(folder, "elsewhere.js"), join(folder, "app.js"));
-  assert.deepEqual(await refusal({ interface: { folder, unknown: "absent" } }), {
-    ok: false,
-    code: "interface_file_unfit",
-    file: "app.js",
-  });
 });
 
 // canon:8fkk1v — The container images a release needs are published in a public registry at each release

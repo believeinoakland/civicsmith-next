@@ -329,6 +329,9 @@
       "path": "packages/ui/feed/test"
     },
     {
+      "path": "packages/ui/interface/test"
+    },
+    {
       "path": "packages/ui/shell/test"
     },
     {

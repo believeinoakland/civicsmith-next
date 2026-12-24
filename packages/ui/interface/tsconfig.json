@@ -1,0 +1,15 @@
+{
+  "extends": "../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "dist",
+    "rootDir": ".",
+    "lib": ["es2023", "dom", "dom.iterable"]
+  },
+  "include": ["contract.ts", "src"],
+  "references": [
+    { "path": "../../kernel/instance" },
+    { "path": "../../slice/public-read" },
+    { "path": "../entry" },
+    { "path": "../shell" }
+  ]
+}

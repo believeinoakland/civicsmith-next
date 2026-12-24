@@ -4,6 +4,7 @@ import { say, type Translated } from "@civicsmith/edge-words";
 import type { MemberFacts, MemberSettings, ownFacts, ownSettings, setOwnSettings } from "@civicsmith/kernel-authority";
 import type { signIn, signOut } from "@civicsmith/kernel-credentials";
 import type { OpDescription } from "@civicsmith/kernel-ops";
+import { TEAM_MARK } from "@civicsmith/tool-browser-capture";
 import type {
   Address,
   Ask,
@@ -979,11 +980,25 @@ class Running {
         : team === null
           ? named
           : this.#say({ key: "screen.shell.tab-title", values: { screen: named, team } });
+    this.#mark();
     here?.given.settle(this.#root.querySelector("main") ?? this.#root, this.#window);
     const dock = this.#root.querySelector<HTMLElement>(".cs-dock");
     if (dock !== null)
       this.#panels[dock.dataset.panel === "guide" ? "guide" : "assistant"]?.given.settle(dock, this.#window);
     this.#focus(kept);
+  }
+
+  /** States at the head of the page whose Civicsmith it is, once that is known. The browser tool finds a team by it. */
+  #mark(): void {
+    const team = this.#known.get("team") as TeamShown | undefined;
+    const stated = team?.name ?? team?.shortName ?? null;
+    if (stated === null) return;
+    const { head } = this.#window.document;
+    const mark =
+      head.querySelector<HTMLMetaElement>(`meta[name="${TEAM_MARK}"]`) ??
+      head.appendChild(this.#window.document.createElement("meta"));
+    mark.name = TEAM_MARK;
+    mark.content = stated;
   }
 
   /** Draws what belongs to an instance (its acts, fields, tables and names) into what the frame then holds. */
