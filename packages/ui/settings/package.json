@@ -18,6 +18,7 @@
     "@civicsmith/kernel-ops": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
+    "@civicsmith/slice-export": "workspace:*",
     "@civicsmith/slice-inquiry": "workspace:*",
     "@civicsmith/slice-public-read": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",

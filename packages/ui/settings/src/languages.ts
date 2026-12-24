@@ -8,7 +8,8 @@ const OFFERED = [
   "th ti tl tr uk ur vi yo zh-Hans zh-Hant",
 ].flatMap((some) => some.split(" "));
 
-function nameOf(tag: string): string {
+/** A language's name as its own readers write it. */
+export function languageName(tag: string): string {
   try {
     return new Intl.DisplayNames([tag], { type: "language" }).of(tag) ?? tag;
   } catch {
@@ -22,7 +23,7 @@ function nameOf(tag: string): string {
 export function languageChoices(teams: readonly string[], now: string): readonly Choice[] {
   const first = [...new Set(["en", now, ...teams])];
   const others = OFFERED.filter((tag) => !first.includes(tag)).toSorted((one, other) =>
-    nameOf(one).localeCompare(nameOf(other)),
+    languageName(one).localeCompare(languageName(other)),
   );
-  return [...first, ...others].map((value) => ({ value, words: called(nameOf(value)) }));
+  return [...first, ...others].map((value) => ({ value, words: called(languageName(value)) }));
 }

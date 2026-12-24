@@ -3,7 +3,17 @@
 import { contradiction, document } from "@civicsmith/ui-document";
 import { about, chooseNewPassword, doorbell, forgot, front, give, join, setup, tour } from "@civicsmith/ui-entry";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
-import { account, identity, notes, recoveryCodes, settings, ties } from "@civicsmith/ui-settings";
+import {
+  account,
+  identity,
+  members,
+  notes,
+  places,
+  recoveryCodes,
+  settings,
+  team,
+  ties,
+} from "@civicsmith/ui-settings";
 import type { AnyScreen } from "@civicsmith/ui-shell";
 
 export const SCREENS: readonly AnyScreen[] = [
@@ -36,4 +46,7 @@ export const SCREENS: readonly AnyScreen[] = [
   ties,
   notes,
   identity,
+  members,
+  team,
+  places,
 ];

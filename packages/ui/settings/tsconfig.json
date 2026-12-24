@@ -32,6 +32,9 @@
       "path": "../../slice/content"
     },
     {
+      "path": "../../slice/export"
+    },
+    {
       "path": "../../slice/inquiry"
     },
     {

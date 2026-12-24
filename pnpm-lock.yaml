@@ -6265,6 +6265,9 @@ importers:
       '@civicsmith/slice-content':
         specifier: workspace:*
         version: link:../../slice/content
+      '@civicsmith/slice-export':
+        specifier: workspace:*
+        version: link:../../slice/export
       '@civicsmith/slice-inquiry':
         specifier: workspace:*
         version: link:../../slice/inquiry

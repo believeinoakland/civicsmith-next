@@ -1,17 +1,24 @@
 // What several of these screens share: their addresses, pages of a list, and the look of what is done.
 
+import type { IdentitySettings } from "@civicsmith/slice-public-read";
 import type { IconName } from "@civicsmith/ui-assets";
 import {
   called,
+  type HandedLink,
+  handedAddress,
   layout,
   link,
   type Phrase,
+  paragraph,
   press,
+  type Reading,
   row,
   said,
   screenAddress,
   strong,
+  thing,
   together,
+  toKeep,
   type View,
   type ViewPart,
   withIcon,
@@ -25,7 +32,7 @@ export const AT = {
   ties: ["app", "ties"],
   notes: ["app", "notes"],
   identity: ["app", "team-identity"],
-  members: ["app", "members"],
+  members: ["app", "members", ":subject"],
   team: ["app", "team"],
   places: ["app", "places"],
   security: ["app", "security"],
@@ -73,3 +80,28 @@ export function turning(name: string, turned: Turned, next: string | null, turn:
     next === null ? null : way("screen.settings.page-next", "next", [...turned, next]),
   );
 }
+
+// ---- members, and what is handed to somebody ----
+
+/** A member by their handle, which leads to what they are in the team; the card says what is given of them. */
+// canon:zyv5at — Other members are named by their handle, as the record shows them
+export const memberNamed = (handle: string, ...card: readonly ViewPart[]): View =>
+  thing({ kind: "member", id: handle, name: called(handle), card: [called(handle), ...card] });
+
+/** A link that was made, shown the one time it is answered, with what it is: whoever made it sends it themselves. It is
+ *  made of the team's public address, or while that is unknown or unread the one this page was opened at, which leads to
+ *  the same place. */
+// canon:rj5yxh — Civicsmith sends no email
+export const handed = (
+  identity: Reading<IdentitySettings>,
+  link: HandedLink,
+  secret: string,
+  ...says: readonly View[]
+) =>
+  layout(
+    "stack",
+    paragraph(...says),
+    toKeep({
+      text: `${(identity.is === "read" ? identity.value.origin : null) ?? globalThis.location?.origin ?? ""}${handedAddress(link, secret)}`,
+    }),
+  );

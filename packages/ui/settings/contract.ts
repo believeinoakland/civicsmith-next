@@ -10,9 +10,12 @@ import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { account as accountImpl } from "./src/account.ts";
 import { identity as identityImpl } from "./src/identity.ts";
+import { members as membersImpl } from "./src/members.ts";
 import { notes as notesImpl } from "./src/notes.ts";
+import { places as placesImpl } from "./src/places.ts";
 import { recoveryCodes as recoveryCodesImpl } from "./src/recovery.ts";
 import { settings as settingsImpl } from "./src/settings.ts";
+import { team as teamImpl } from "./src/team.ts";
 import { ties as tiesImpl } from "./src/ties.ts";
 
 // ---- a member's own ----
@@ -51,18 +54,20 @@ export const notes: AnyScreen = defineScreen(notesImpl);
 export const identity: AnyScreen = defineScreen(identityImpl);
 
 /** The members, at `/app/members`: who they are, invitations and links, what each may do, who administers, their keys and
- *  their expertise. Opens the kind `member`. */
+ *  their expertise. One who doesn't administer looks a member up by their handle. Opens the kind `member`, at
+ *  `/app/members/<handle>`. */
 // canon:3k91tn — Members
-export declare const members: AnyScreen;
+export const members: AnyScreen = defineScreen(membersImpl);
 
 /** The team's own settings, at `/app/team`, where the team's name in the frame leads: its name, logo and domain, its
- *  languages, zone and default bar, what it has at stake, and who holds its hosting. */
+ *  languages, zone and default bar, what it has at stake, who holds its hosting, and the copies taken of its record. An
+ *  administrator changes them; any other member reads them, but for the last two. */
 // canon:2qtvrv — Your team
-export declare const team: AnyScreen;
+export const team: AnyScreen = defineScreen(teamImpl);
 
 /** The places whose rules the team follows, and the offices it deals with, at `/app/places`. */
 // canon:8a58kc — Places and offices
-export declare const places: AnyScreen;
+export const places: AnyScreen = defineScreen(placesImpl);
 
 /** How hard the team is being tried, and its security tools, at `/app/security`. */
 // canon:pe24m0 — Security
