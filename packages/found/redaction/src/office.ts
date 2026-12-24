@@ -5,7 +5,7 @@
 
 import { readSheets } from "@civicsmith/found-formats";
 import { corePropertiesPart } from "@civicsmith/found-formats-container";
-import { type Extent, extentCovers } from "@civicsmith/found-passages";
+import { type Extent, extentCovers, extentRelation } from "@civicsmith/found-passages";
 import type { LeftOut } from "../contract.ts";
 import { type CellRange, cellsWithin, forgetUnused, readRange, removeCells, sheetsOf } from "./cells.ts";
 import { dropParts, ownWords } from "./office-parts.ts";
@@ -145,7 +145,7 @@ async function probe(
   words: readonly Word[],
   original: Reading,
   yieldNow: (() => unknown) | undefined,
-): Promise<{ readonly pieces: readonly Made[]; readonly envelope: readonly (readonly number[])[] }> {
+): Promise<{ readonly pieces: readonly Made[]; readonly envelope: Reading["structure"]["envelope"] }> {
   const edits = new Map<string, Edits>();
   const named = (w: Word): boolean => w.role === "word" && /[\p{L}\p{N}]/u.test(w.says);
   words.forEach((w, i) => {
@@ -204,10 +204,7 @@ async function probe(
     if (last >= 0) signs(p.text.slice(at), -1);
     return made;
   });
-  const envelope = read.structure.envelope.map((e) =>
-    [...(e.text ?? "").matchAll(TOKEN)].map((m) => Number.parseInt(m[1]!, 36)),
-  );
-  return { pieces, envelope };
+  return { pieces, envelope: read.structure.envelope };
 }
 
 // The first text of the paragraph a text is of.
@@ -274,13 +271,16 @@ export async function redactOffice(
       continue;
     }
     if (extent.kind === "envelope") {
-      const at = original.structure.envelope.findIndex((e) => e.place && extentCovers(extent, e.place));
-      if (at < 0) throw noPlace("place_absent", index);
-      const text = original.structure.envelope[at]!.text ?? "";
+      const { place: at, text } =
+        original.structure.envelope.find((e) => e.place && extentCovers(extent, e.place)) ?? {};
+      if (!at) throw noPlace("place_absent", index);
       if (chars) throw noPlace("place_kind", index);
-      const names = made.envelope[at] ?? [];
+      // By its place, which no other item has: the probe's list may be in another order, its texts being of other lengths.
+      const same = made.envelope.find((e) => e.place && extentRelation(at, e.place) === "same");
+      if (!same) throw unproven("copy_differs", index);
+      const names = [...(same.text ?? "").matchAll(TOKEN)].map((m) => Number.parseInt(m[1]!, 36));
       if (!names.length) throw noPlace("place_empty", index);
-      passages.add(index, text);
+      passages.add(index, text ?? "");
       for (const w of names) {
         cutWord(w, 0, words[w]!.says.length);
         made.pieces.forEach((p, i) => {

@@ -4,7 +4,10 @@
 import {
   type DocumentFormat,
   type DocumentStructure,
+  type EnvelopeRead,
+  type OpenedDocument,
   openDocument,
+  type StructureCursor,
   type Unit,
   type UnitsCursor,
 } from "@civicsmith/found-formats";
@@ -23,10 +26,11 @@ export interface Piece {
   readonly runs: readonly { readonly place: Extent; readonly from: number; readonly to: number }[];
 }
 
-/** A document's elements in order, and what stands beside its text. */
+/** A document's elements in order, and of what stands beside its text the lists used here. The order of those may differ
+ *  between two readings of files that differ, so an item is found by its place or its part, never by its index. */
 export interface Reading {
   readonly pieces: readonly Piece[];
-  readonly structure: DocumentStructure;
+  readonly structure: Pick<DocumentStructure, "envelope" | "images">;
 }
 
 /** The caller's pause, one that fails being its own affair. */
@@ -72,9 +76,25 @@ export async function readWhole(
     }
     cursor = read.next;
   } while (cursor !== null);
-  const structure = await opened.structure();
-  if (!structure.ok) throw refusalOf(structure);
-  return { pieces, structure };
+  return { pieces, structure: await structureOf(opened) };
+}
+
+// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
+async function structureOf(opened: OpenedDocument): Promise<Reading["structure"]> {
+  const envelope: EnvelopeRead[] = [];
+  const images: NonNullable<DocumentStructure["images"]>[number][] = [];
+  let unestablished = false;
+  let cursor: StructureCursor | null = null;
+  do {
+    const read = await opened.structurePiece(cursor);
+    if (!read.ok) throw refusalOf(read);
+    // One at a time: a list of any length is no list of arguments.
+    for (const e of read.lists.envelope) envelope.push(e);
+    for (const i of read.lists.images) images.push(i);
+    unestablished ||= read.end?.unestablished.includes("images") ?? false;
+    cursor = read.next;
+  } while (cursor !== null);
+  return { envelope, images: unestablished ? null : images };
 }
 
 const refusalOf = (r: { readonly code: string; readonly detail?: string | null }) =>
