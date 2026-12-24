@@ -33,6 +33,8 @@ type Met = Codes<
   | At<Authority.LifecycleEntry, "kind">
   | Authority.TeamKeptAway
   | Authority.KeepAwayUnreadable
+  | At<Authority.MemberSettings, "pace">
+  | At<Authority.MemberSettings, "theme">
 >;
 
 export const authority = vocabulary<Met>()({
@@ -80,4 +82,9 @@ export const authority = vocabulary<Met>()({
   reopened: "Reopened",
   team_kept_away: "Your team keeps its material away from AI, so no assistant is used here.",
   keep_away_unreadable: "What is kept away from AI can't be read just now, so the assistant is not used.",
+  promptly: "Explain promptly",
+  longer: "Explain on a longer pause",
+  device: "As this device is set",
+  light: "Light",
+  dark: "Dark",
 });

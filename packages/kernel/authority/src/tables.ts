@@ -186,6 +186,22 @@ export const REMOVAL_VOTES = table({
   ]),
 });
 
+/** How each member likes the interface: a row once they have chosen anything, `language` `NULL` while they chose none.
+ *  They are the member's alone to read, so no export carries them. */
+// canon:5eypw9 — Your account
+export const MEMBER_SETTINGS = table({
+  name: "member_settings",
+  mode: "mutable",
+  key: ["member"],
+  purge: "exempt",
+  exportClass: "never",
+  bundleColumn: null,
+  migrations: created((t) => [
+    sql`CREATE TABLE ${t} (member TEXT PRIMARY KEY, language TEXT, pace TEXT NOT NULL, theme TEXT NOT NULL,
+      sounds INTEGER NOT NULL)`,
+  ]),
+});
+
 // canon:yxpsw8 — Setup asks who holds the hosting account and records it
 export const HOSTING = table({
   name: "hosting",
@@ -330,6 +346,7 @@ export const AUTHORITY_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
     INVITATIONS,
     CLAIM,
     EXPERTISE,
+    MEMBER_SETTINGS,
     ADDITIONS,
     ENDORSEMENTS,
     REMOVAL_VOTES,

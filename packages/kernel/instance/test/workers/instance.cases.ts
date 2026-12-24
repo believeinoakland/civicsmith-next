@@ -1,8 +1,9 @@
 // Instance in workerd, over a real store and ops kernel: the team written once, the profiles chosen at install and
 // kept by an update, the team's zone and fiscal year, who it says it is, and the report asked of the runtime at every call.
 import assert from "node:assert/strict";
-import { governingZone, list as heldProfiles, type ProfileId } from "@civicsmith/found-jurisdictions";
+import { get, governingZone, list as heldProfiles, type ProfileId } from "@civicsmith/found-jurisdictions";
 import type { Outcome } from "@civicsmith/kernel-grammar";
+import { bindItemPackage, createItemCatalog, itemReader, readItems } from "@civicsmith/kernel-notice";
 import {
   admitCaller,
   bindOpsPackage,
@@ -49,9 +50,12 @@ import {
   OWN_KIND_MAX,
   type PartReport,
   type PartsProbe,
+  PLACE_ITEMS,
+  PLACE_NAME_MAX,
   profiles,
   profilesReader,
   recordTeam,
+  registerPlaceItems,
   setTeamDefaultBar,
   setTeamDescription,
   setTeamFiscalYear,
@@ -60,6 +64,7 @@ import {
   TEAM_FOCUS_MAX,
   TEAM_FOCUSES_MAX,
   TEAM_KINDS,
+  TEAM_LANGUAGES_MAX,
   TEAM_PURPOSE_MAX,
   teamDefaultBarReader,
   teamDescriptionReader,
@@ -279,6 +284,9 @@ export const Cases = casesObject({
         ["set_team_zone", { zone: "Mars/Olympus_Mons" }],
         ["set_team_fiscal_year", { fiscalYear: { start: "13-45", namedBy: "middle" } }],
         ["set_team_default_bar", { bar: { capture: "D", connection: null }, reason: "" }],
+        ["set_team_languages", { languages: ["en US"] }],
+        ["name_wanted_place", { name: "" }],
+        ["set_court_notice", { tell: true }],
       ] as const;
       for (const [op, args] of sent)
         assert.deepEqual(await ask(w, op, "session-bob", args), { ok: false, code: "not_an_administrator" }, op);
@@ -429,7 +437,7 @@ export const Cases = casesObject({
     assert.equal(w.probes(), 0);
   },
 
-  // canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone
+  // canon:vkm3zt — `kernel/instance`: which team, which profiles, and the team's time zone and fiscal year
   "the team's zone is none until stated, and every class may read it": async (state) => {
     const w = world(state);
     for (const credential of [undefined, "session-bob", "assistant", "scheduler", "operator"])
@@ -954,6 +962,138 @@ export const Cases = casesObject({
           .ok,
         true,
         "a character of two units counts once",
+      );
+    },
+
+  // canon:y1ahmd — Open “Where your team works”: choose your place, and the languages your members read
+  // canon:m3fwrt — The invitee opens the invitation and first chooses their language
+  "the languages an administrator states are read by everyone, an invitee among them, and may be changed and withdrawn":
+    async (state) => {
+      const w = world(state);
+      const read = async (credential?: string) => value(await ask(w, "team_languages", credential));
+      const set = (languages: unknown) => ask(w, "set_team_languages", "session-ann", { languages });
+      assert.deepEqual(await read(), { languages: [] });
+      assert.equal((await set(["en", "ZH-hant", "es"])).ok, true);
+      for (const credential of [undefined, "session-bob", "assistant"])
+        assert.deepEqual(await read(credential), { languages: ["en", "zh-Hant", "es"] }, credential);
+      for (const [languages, code] of [
+        ["en", "arguments_malformed"],
+        [["en", 7], "arguments_malformed"],
+        [["en", "en US"], "language_malformed"],
+        [["es-mx", "es-MX"], "language_repeated"],
+        [Array(TEAM_LANGUAGES_MAX + 1).fill("en"), "languages_over"],
+      ] as const)
+        assert.deepEqual(await set(languages), { ok: false, code });
+      assert.deepEqual(await read(), { languages: ["en", "zh-Hant", "es"] });
+      assert.equal((await set([])).ok, true);
+      assert.deepEqual(await read(), { languages: [] });
+    },
+
+  // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+  "a member is told what a court can reach once on each occasion, only while the team tells, and each knows only of themself":
+    async (state) => {
+      const w = world(state);
+      const notice = async (credential: string) => value(await ask(w, "court_notice", credential));
+      const tell = (choice: unknown) => ask(w, "set_court_notice", "session-ann", { tell: choice });
+      const told = (occasion: unknown) => ask(w, "told_of_court", "session-bob", { occasion });
+      const joining = { occasion: "joining", at: AT };
+      assert.deepEqual(await notice("session-bob"), { tell: null, told: [] });
+      assert.deepEqual(await told("joining"), { ok: false, code: "court_notice_off" }, "nobody has chosen to tell");
+      assert.deepEqual(await tell("yes"), { ok: false, code: "arguments_malformed" });
+      assert.equal((await tell(true)).ok, true);
+      assert.deepEqual(await notice("session-bob"), { tell: true, told: [] }, "choosing tells nobody");
+      for (let again = 0; again < 2; again++)
+        assert.deepEqual(await told("joining"), { ok: true, value: { written: joining, by: "bob", at: AT } });
+      assert.equal((await told("write_note")).ok, true);
+      const both = [joining, { occasion: "write_note", at: AT }];
+      assert.deepEqual(await notice("session-bob"), { tell: true, told: both });
+      assert.deepEqual(await notice("session-ann"), { tell: true, told: [] });
+      for (const occasion of ["", "Joining", "a b", "a".repeat(101)])
+        assert.deepEqual(await told(occasion), { ok: false, code: "occasion_malformed" });
+      assert.equal((await tell(false)).ok, true);
+      assert.deepEqual(await told("open_question"), { ok: false, code: "court_notice_off" });
+      assert.deepEqual(await notice("session-bob"), { tell: false, told: both });
+    },
+
+  // canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+  // canon:8a58kc — Places and offices
+  "a place the team doesn't find is named, and its administrators alone are told of it once Civicsmith holds one of that name":
+    async (state) => {
+      const w = world(state);
+      const catalog = createItemCatalog();
+      value(registerPlaceItems(w.root, value(bindItemPackage(catalog, INSTANCE_PACKAGE.name, PLACE_ITEMS))));
+      const reader = itemReader(catalog);
+      const items = async (credential: string) => {
+        const reading = value(await readItems(reader, await context(w, credential), 20, new Promise<never>(() => {})));
+        const [producer] = reading.producers;
+        return producer?.answered === true ? producer.items : assert.fail(JSON.stringify(producer));
+      };
+      const places = heldProfiles();
+      const real = places.find(({ test }) => !test) ?? assert.fail("no place is held");
+      const madeUp = places.find(({ test }) => test) ?? assert.fail("no made-up place is held");
+      assert.deepEqual(
+        (value(await ask(w, "held_places", "session-bob")) as { profile: string; covers: unknown }[]).map(
+          ({ profile, covers }) => [profile, covers],
+        ),
+        places.map(({ id, covers }) => [id, covers]),
+      );
+
+      const name = (given: unknown) => ask(w, "name_wanted_place", "session-ann", { name: given });
+      const wanted = async () => value(await ask(w, "wanted_place", "session-ann"));
+      assert.deepEqual(await wanted(), { wanted: null });
+      assert.equal((await name("  Lake Shore ")).ok, true);
+      assert.deepEqual(await wanted(), { wanted: { name: "Lake Shore", by: "ann", at: AT, held: [] } });
+      assert.deepEqual(await items("session-ann"), []);
+      assert.deepEqual(await ask(w, "wanted_place", "session-bob"), { ok: false, code: "not_an_administrator" });
+      for (const bad of ["", " ", "two\nlines", "a".repeat(PLACE_NAME_MAX + 1), "half \ud83d"])
+        assert.deepEqual(await name(bad), { ok: false, code: "place_name_malformed" });
+      assert.deepEqual(await name(7), { ok: false, code: "arguments_malformed" });
+      assert.equal((await name(madeUp.name)).ok, true);
+      assert.deepEqual(await items("session-ann"), [], "a made-up place is nobody's");
+
+      const covered = (real.covers[0] ?? assert.fail("it covers nothing")).toUpperCase().replaceAll(" ", "  ");
+      assert.equal((await name(covered)).ok, true);
+      assert.deepEqual(await wanted(), { wanted: { name: covered, by: "ann", at: AT, held: [real.id] } });
+      assert.deepEqual(
+        (await items("session-ann")).map(({ summary }) => summary),
+        [{ code: "place_held_now", values: { place: real.name, named: covered } }],
+      );
+      assert.deepEqual(await items("session-bob"), []);
+      assert.equal((await ask(w, "choose_profiles", "session-ann", { profiles: [real.id] })).ok, true);
+      assert.deepEqual(await items("session-ann"), [], "once it is chosen there is nothing to tell");
+      assert.equal((await name(null)).ok, true);
+      assert.deepEqual(await wanted(), { wanted: null });
+    },
+
+  // canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+  "whom the chosen places list to turn to is answered with what each rests on, and a team with no place is told apart":
+    async (state) => {
+      const w = world(state);
+      const turn = async () =>
+        value(await ask(w, "places_to_turn_to", "session-bob")) as {
+          places: string[];
+          turnTo: { name: string; hours: unknown; bases: unknown }[];
+        };
+      assert.deepEqual(await turn(), { places: [], turnTo: [] });
+      assert.equal((await ask(w, "choose_profiles", "session-ann", { profiles: HELD })).ok, true);
+      const { places, turnTo } = await turn();
+      assert.deepEqual(
+        places,
+        heldProfiles().map((one) => one.name),
+      );
+      const listed = HELD.flatMap((profile) =>
+        (get(profile)?.pointers as { name: string; basis: string; hours?: { weekly: unknown; basis: string } }[]).map(
+          ({ name, basis, hours }) => ({
+            name,
+            hours: hours === undefined ? null : { weekly: hours.weekly, bases: [{ profile, basis: hours.basis }] },
+            bases: [{ profile, basis }],
+          }),
+        ),
+      );
+      assert.ok(listed.some(({ hours }) => hours !== null));
+      assert.deepEqual(
+        turnTo.map(({ name, hours, bases }) => ({ name, hours, bases })),
+        listed,
       );
     },
 
