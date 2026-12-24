@@ -5,7 +5,7 @@ import { expungeDocument, limitToProjects, openToTeam } from "@civicsmith/intake
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { TIPS } from "@civicsmith/world";
+import { bytesOf, TIPS } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
 import { bring, limit } from "@civicsmith/world/intake-capture";
 import {
@@ -25,7 +25,7 @@ import { fileIn } from "../../src/filing.ts";
 import { State } from "../../src/state.ts";
 import { ACT, FILING, MOVED, NOTE, REASON, SESSION, STATED } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
-import { aCase, docketOf, moves, NEIGHBOR, on, outcome, redacted, response, world } from "./world.ts";
+import { aCase, docketOf, fileOf, moves, NEIGHBOR, on, outcome, redacted, response, world, zipped } from "./world.ts";
 
 const all = { case: null, stands: null, after: null, limit: 50 } as const;
 const PLACING = "DPLC-2026-aaaaaaaaaaaaaaaa" as never;
@@ -275,6 +275,43 @@ export const Cases = casesObject({
     const early = files(response(of, earlier), speech.document);
     assert.equal(await w.refused("bo", fileToDocket, early), "day_malformed");
   },
+
+  // canon:yq4kcs — Only the submitter redacts its own material
+  // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+  "what was taken out of an archive counts for a file cut from its copy, and a file of an archive never takes its place":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const { inPlaceOf, ...said } = response(of);
+      const statement = { ...said, kind: "statement" } as unknown as FilingStated;
+      const arrivals = s.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_capture%_arrival'")
+        .one();
+      for (const removes of ["security", "home_address"]) {
+        const whole = await bring(w, await zipped(bytesOf(`We disagree. ${removes}`)), { name: "page.txt.gz" });
+        await w.settle();
+        s.storage.sql.exec(
+          `UPDATE "${String(arrivals.name)}" SET came = 'own_browser' WHERE document = ?`,
+          whole.document,
+        );
+        const copy = await redacted(w, whole.document, await zipped(bytesOf(`We disagree, ${removes}.`)), removes);
+        const files = { states: statement, rests: on(await fileOf(w, copy)) };
+        if (removes === "security") await w.done("bo", fileToDocket, files);
+        else assert.equal(await w.refused("bo", fileToDocket, files), "copy_not_fitting");
+      }
+
+      // The one file of what they sent, which the team makes the copy: all else of the archive would be left out.
+      const text = "We disagree, and enclose this.";
+      const { document } = await bring(w, await zipped(bytesOf(text)), { name: "letter.txt.gz" });
+      await w.settle();
+      const copy = await redacted(w, document, text);
+      assert.equal(copy, await fileOf(w, document));
+      const states = response(of);
+      const { filing } = await w.done("bo", fileToDocket, { states, rests: on(document) });
+      const { seen } = await w.done("bo", readFiling, { filing });
+      const restates = { filing, seen, states, why: "It is shorter.", copy };
+      assert.equal(await w.refused("ann", restateFiling, restates), "copy_not_fitting");
+    },
 
   // canon:yq4kcs — Only the submitter redacts its own material
   // canon:ycvscw — The member who approves publication judges a document that was fetched signed in

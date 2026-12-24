@@ -2,8 +2,9 @@
 // anybody's.
 import { bounds, localDay } from "@civicsmith/found-civil-time";
 import { governingZone } from "@civicsmith/found-jurisdictions";
-import { arrivalsOf } from "@civicsmith/intake-capture";
+import { arrivalsOf, heldDocuments } from "@civicsmith/intake-capture";
 import { type Id, type Instant, instantAt, parseInstant } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import {
   docketEntryAt,
@@ -159,14 +160,24 @@ export function namedIn(state: State, ref: EditionRef, name: string): boolean | 
 type CameBy = { readonly signedIn: boolean; readonly supplied: boolean };
 /** How a file came at first, through what it was taken or made from: each is true too where that can't be told. */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-export const cameBy = (state: State, document: Id<string>): CameBy =>
-  howCame(state, document) ?? { signedIn: true, supplied: true };
+export const cameBy = (state: State, ctx: CallContext, document: Id<string>): CameBy =>
+  howCame(state, ctx, document) ?? { signedIn: true, supplied: true };
 /** `null` for a document that is no longer held, whose arrivals went with it. */
-function howCame(state: State, document: Id<string>): CameBy | null {
-  const all = arrivalsOf(state.given.capturing, document).map(({ came, from, signedIn }): CameBy => {
+function howCame(state: State, ctx: CallContext, document: Id<string>): CameBy | null {
+  const { capturing } = state.given;
+  const arrivals = arrivalsOf(capturing, document);
+  /** Whether the system made a redacted copy, and not a member who brought it. That is told of one making alone, and to
+   *  whoever may see the copy. */
+  const isMadeHere = (): boolean =>
+    arrivals.filter(({ came }) => came === "redacted").length === 1 &&
+    heldDocuments(capturing, ctx, [document])[0]?.redacted?.made === "here";
+  const all = arrivals.map(({ came, from, signedIn }): CameBy => {
     const maySigned = signedIn !== false;
     // Made from another: a page's part, a file of an archive, a redacted copy, or a part of a register's file.
-    if (from !== null) return howCame(state, from) ?? { signedIn: maySigned, supplied: true };
+    if (from !== null) {
+      const { signedIn: isSigned, supplied } = howCame(state, ctx, from) ?? { signedIn: maySigned, supplied: true };
+      return { signedIn: isSigned, supplied: supplied || (came === "redacted" && !isMadeHere()) };
+    }
     switch (came) {
       case "given":
       case "in_person":

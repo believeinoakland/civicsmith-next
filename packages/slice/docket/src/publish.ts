@@ -9,7 +9,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Carried, CONTENT_PAGE_MAX, carriageLapsed, carry, originalSeal } from "@civicsmith/slice-content";
 import { type EntryCapture, type EntryCopy, orderOver, unlawfulOver } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { senderAsked } from "./arrival.ts";
+import { isTeamsCopy, senderAsked } from "./arrival.ts";
 import { filingHeld, filingSeen, type Seen } from "./filing.ts";
 import { cameBy } from "./record.ts";
 import { State } from "./state.ts";
@@ -120,16 +120,18 @@ function documentBars(state: State, ctx: CallContext, document: Id<string>, isRe
  *  `undefined` where it isn't known which copy goes. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 function ownBars(
+  state: State,
   held: HeldDocument | null,
   printed: C.PrintedDetails | null,
   its: ToCarry | undefined,
 ): C.PlacingBar[] {
   const bars: C.PlacingBar[] = [];
   if (printed === null) bars.push("home_not_looked_for");
-  // `covered` is true of a redacted copy, and of a photo that goes as a copy in which areas are covered.
+  // `covered` is true of a redacted copy, of a file cut from one, and of a photo that goes as a copy in which areas are
+  // covered.
   const showsAll = its?.is === "capture" || (its?.is === "copy" && !(its.copy.as === "photo_copy" && its.copy.covered));
-  if (printed?.is === "to_cover" || (printed?.is === "covered" && held?.redacted === null && showsAll))
-    bars.push("home_to_cover");
+  const isCovered = () => !showsAll || held === null || isTeamsCopy(state, held.document);
+  if (printed?.is === "to_cover" || (printed?.is === "covered" && !isCovered())) bars.push("home_to_cover");
   if (held !== null && its?.is === "none") bars.push(its.bar);
   return bars;
 }
@@ -151,7 +153,7 @@ function filingBars(state: State, ctx: CallContext, one: Seen, its: ToCarry | un
     if (states.homeDetails === "not_to_show") bars.push("tells_home_details");
     if (states.homeDetails === "own_unasked") bars.push("sender_not_asked");
   }
-  if ("printed" in states && document !== null) bars.push(...ownBars(held, states.printed, its));
+  if ("printed" in states && document !== null) bars.push(...ownBars(state, held, states.printed, its));
   if (states.kind === "reaction" && states.summary === null) bars.push("summary_missing");
   if (document !== null && states.origin === null && (held?.address ?? null) === null) bars.push("origin_missing");
   return [...new Set(bars)];
@@ -267,7 +269,7 @@ function documentJudged(
   // An address is left visible for a reason, or it isn't.
   const isUnreasoned = stated?.is === "left_visible" && state.words(stated.reason, "reason") === null;
   const printed = isUnreasoned ? ({ is: "to_cover" } as const) : stated;
-  const bars = [...documentBars(state, ctx, id, false), ...ownBars(held, printed, own?.carries)];
+  const bars = [...documentBars(state, ctx, id, false), ...ownBars(state, held, printed, own?.carries)];
   const origin = said === null ? (held?.address ?? null) : state.words(said, "origin");
   if (origin === null) bars.push("origin_missing");
   if (held === null && bars.length === 0) bars.push("document_limited");
@@ -331,7 +333,7 @@ export const mayPublish: typeof C.mayPublish = (docket, ctx, given) => {
     may: true,
     brings: held.document,
     captured,
-    file: isCarried ? fileOf(state, held, own) : null,
+    file: isCarried ? fileOf(state, ctx, held, own) : null,
     senderUntold,
   };
 };
@@ -340,11 +342,10 @@ const hasLapsed = (state: State, { document, carries }: NonNullable<Weighing["ow
   return carriageLapsed(state.given.contents, [stated], asOf).length > 0;
 };
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-function fileOf(state: State, held: HeldDocument, own: Weighing["own"]) {
+function fileOf(state: State, ctx: CallContext, held: HeldDocument, own: Weighing["own"]) {
   const copy = own?.carries.is === "copy" ? own.carries : null;
   const sha256 = copy?.copy.copy ?? held.capture;
   const bytes = copy?.bytes ?? held.bytes;
   if (sha256 === null || bytes === null) throw new TypeError(`docket: ${held.document} has no file to go`);
-  const { signedIn, supplied } = cameBy(state, held.document);
-  return { sha256, bytes, signedIn, supplied: supplied || held.redacted?.made === "by_member" };
+  return { sha256, bytes, ...cameBy(state, ctx, held.document) };
 }

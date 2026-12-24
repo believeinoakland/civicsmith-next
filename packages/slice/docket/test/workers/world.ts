@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import { localDay } from "@civicsmith/found-civil-time";
 import {
   approveRedaction,
+  archiveEntries,
   beginUpload,
   putUploadPart,
   redactDocument,
@@ -131,16 +132,29 @@ export const STATED = {
   letter: "B",
   weighing: { classification: "fact", criticality: "supporting" },
 } as const;
-/** A redacted copy of a document that the project may hold alone, approved for the whole team. */
+export const zipped = async (bytes: Uint8Array) => {
+  const all = new Response(new Blob([new Uint8Array(bytes)]).stream().pipeThrough(new CompressionStream("gzip")));
+  return new Uint8Array(await all.arrayBuffer());
+};
+/** The document that the one file of an archive became. */
+export const fileOf = async (w: World, archive: string) => {
+  const asked = { document: archive, state: null, after: null, limit: 1 };
+  const [entry] = (await w.done("ann", archiveEntries, asked)).entries.items;
+  assert.ok(entry !== undefined && "document" in entry.state && entry.state.document !== null);
+  return entry.state.document as string;
+};
+/** A redacted copy of a document that the project may hold alone, approved for the whole team: a text, or an archive as its
+ *  bytes. */
 export const redacted = async (
   w: World,
   document: Id<string>,
-  text: string,
+  text: string | Uint8Array,
   removes = "home_address",
   copyTo = "team",
 ) => {
-  const bytes = bytesOf(text);
-  const file = { sha256: sha256(bytes), bytes: bytes.length, name: "copy.txt", mediaType: null, limitedTo: null };
+  const bytes = typeof text === "string" ? bytesOf(text) : text;
+  const name = typeof text === "string" ? "copy.txt" : "copy.txt.gz";
+  const file = { sha256: sha256(bytes), bytes: bytes.length, name, mediaType: null, limitedTo: null };
   const arrival = { came: "given", from: "me", where: null };
   const purpose = { question: null, project: null };
   const { upload } = await w.done("ann", beginUpload, { ...file, ...STATED, arrival, purpose } as never);

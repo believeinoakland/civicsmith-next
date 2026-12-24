@@ -2,7 +2,7 @@
 // giver's does to the same sent again.
 import assert from "node:assert/strict";
 import { localDay } from "@civicsmith/found-civil-time";
-import { archiveEntries, arrivalsOf, expungeDocument } from "@civicsmith/intake-capture";
+import { arrivalsOf, expungeDocument } from "@civicsmith/intake-capture";
 import {
   answerAsSource,
   inboxItem,
@@ -30,7 +30,7 @@ import {
 import { ARRIVAL_TABLE } from "../../src/arrival.ts";
 import { filingHeld } from "../../src/filing.ts";
 import { State } from "../../src/state.ts";
-import { aCase, docketOf, NEIGHBOR, redacted, response, STATED, world } from "./world.ts";
+import { aCase, docketOf, fileOf, NEIGHBOR, redacted, response, STATED, world, zipped } from "./world.ts";
 
 const today = (w: World) => new Date(w.clock.now()).toISOString().slice(0, 10);
 const asked = (of: string, document: string, came: CameNamed | null = null, over: object = {}) => ({
@@ -90,17 +90,6 @@ const takesBack = async (w: World, source: unknown, given = iso(w.clock.now())) 
   const evidence = { words: "They wrote to us.", cites: null };
   await w.done("dee", recordWithdrawal, { source, of: "everything", given, evidence } as never);
   w.clock.advance(MINUTE);
-};
-const zipped = async (bytes: Uint8Array) => {
-  const all = new Response(new Blob([new Uint8Array(bytes)]).stream().pipeThrough(new CompressionStream("gzip")));
-  return new Uint8Array(await all.arrayBuffer());
-};
-/** The document that the one file of an archive became. */
-const fileOf = async (w: World, archive: string) => {
-  const asked = { document: archive, state: null, after: null, limit: 1 };
-  const [entry] = (await w.done("ann", archiveEntries, asked)).entries.items;
-  assert.ok(entry !== undefined && "document" in entry.state && entry.state.document !== null);
-  return entry.state.document as string;
 };
 /** Brings in an archive of one file, a text, and answers both documents. */
 const archived = async (w: World, text: string) => {
@@ -554,6 +543,45 @@ export const Cases = casesObject({
       assert.deepEqual((await filedBy(w, of, document, name, from("A second signer"))).kept, came);
       const theirs = await filedBy(w, of, document, covered.name, from("A third signer"));
       assert.equal(theirs.kept, "copy_not_fitting");
+    },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:yq4kcs — Only the submitter redacts its own material
+  "a file cut from an archive that the team covered is the team's copy, unless the original held it too or it came itself":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const { archive } = await archived(w, "We live at 4 Shore Road.");
+      const text = "We live at [covered].";
+      const document = await fileOf(w, await redacted(w, archive as never, await zipped(bytesOf(text))));
+      const { name } = newestOf(w, archive);
+      assert.deepEqual(await w.done("ann", arrivalsToName, { document }), { arrivals: [], whole: true });
+      for (const came of [null, name, "not_told"] as const)
+        assert.equal((await filedBy(w, of, document, came, from("The sender"))).kept, "copy_not_fitting");
+      const { inPlaceOf: _, homeDetails: __, ...outside } = response(of, NEIGHBOR);
+      const states = { ...outside, kind: "reaction", summary: null } as never;
+      assert.equal(
+        await w.refused("ann", fileToDocket, { states, rests: { document, came: null } }),
+        "copy_not_fitting",
+      );
+      await brings(w, text);
+      assert.deepEqual((await filedBy(w, of, document, null, from("The sender"))).kept, newestOf(w, document).came);
+      assert.equal((await filedBy(w, of, document, name, from("A second signer"))).kept, "copy_not_fitting");
+
+      // Something else was taken out of this archive: its name alone, so that the same file stands in both.
+      const letter = await archived(w, "We disagree.");
+      const { came } = newestOf(w, letter.archive);
+      const packed = await zipped(bytesOf("We disagree."));
+      const named = Uint8Array.from([
+        ...packed.slice(0, 3),
+        8,
+        ...packed.slice(4, 10),
+        ...bytesOf("a.txt\0"),
+        ...packed.slice(10),
+      ]);
+      assert.equal(await fileOf(w, await redacted(w, letter.archive as never, named)), letter.document);
+      assert.deepEqual((await filedBy(w, of, letter.document, null, from("The sender"))).kept, came);
+      await w.done("ann", fileToDocket, { states, rests: { document: letter.document, came: null } });
     },
 
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication

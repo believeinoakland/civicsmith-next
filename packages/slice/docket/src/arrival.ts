@@ -55,9 +55,9 @@ type Choice =
 /** What is kept, `it` being the arrival itself and `none` that no person can have given it; or why nothing is filed. */
 type Chosen = "it" | "none" | "not_told" | C.ArrivalUnclear | "arrival_unknown";
 
-/** Of a document with the same bytes as a redacted copy that the team made, the arrival it came by: its `own`; that of
- *  the page or the archive it was cut from; that of the `original` the copy was made of, or one of which it can't be told
- *  that it isn't; none kept; or not told. */
+/** Of a document that is the team's own copy too (`isTeamsCopy`), the arrival it came by: its `own`; that of the page or
+ *  the archive it was cut from; that of the `original` the copy was made of, or one of which it can't be told that it
+ *  isn't; none kept; or not told. */
 type Rests = "own" | "cut_from" | "original" | "none" | "not_told";
 
 /** When a response came to be in the record: through the inbox; or brought in by a member on the day it came, on a later
@@ -149,13 +149,30 @@ function madeFrom(state: State, document: string, isCut: boolean): ReadonlySet<s
       if (from !== null && !(isCut && came === "redacted")) all.add(from);
   return all;
 }
-/** The originals of which a document, or what it was cut from, is a redacted copy. */
-const originalsBehind = (state: State, cut: ReadonlySet<string>): readonly InformationId[] =>
-  [...cut].flatMap((one) =>
-    arrivalsOf(state.given.capturing, one as InformationId).flatMap(({ came, from }) =>
+/** Every document of which one is itself a redacted copy: the same bytes may be a copy of several. How it came still tells
+ *  of one that is no longer held. */
+export const originalsOf = (state: State, copy: Id<string>): readonly InformationId[] => [
+  ...new Set(
+    arrivalsOf(state.given.capturing, copy).flatMap(({ came, from }) =>
       came === "redacted" && from !== null ? [from] : [],
     ),
+  ),
+];
+/** That the team made `copy` by taking something out of `original`. */
+export type Covering = { readonly copy: InformationId; readonly original: InformationId };
+/** Every covering behind a document: of itself, and of the archive or the page it was cut from. */
+export const coveringsOf = (state: State, document: Id<string>): readonly Covering[] =>
+  [...madeFrom(state, document, true)].flatMap((copy) =>
+    originalsOf(state, copy as InformationId).map((original) => ({ copy: copy as InformationId, original })),
   );
+/** Whether a document is the team's own copy, from which something may have been left out: a redacted copy, or cut from
+ *  one, as a file of a redacted archive is. A file that was cut from the original archive as well has all that stood in
+ *  it there. Once a redacted archive is expunged nothing tells that it was one, and a file cut from it isn't known here. */
+// canon:yq4kcs — Only the submitter redacts its own material
+export function isTeamsCopy(state: State, document: Id<string>): boolean {
+  const cut = madeFrom(state, document, true);
+  return coveringsOf(state, document).some(({ copy, original }) => copy === document || !cut.has(original));
+}
 
 /** Every arrival of a document that the call may be told of, and of what it was made from, the first first: those that
  *  `intake/sources` says a person gave, or may have; and beside them each other. A response can have come by those in
@@ -198,7 +215,7 @@ export function arrivalsHere(
   // What `intake/sources` can't tell of may lie behind an original alone, and then none is missing here.
   const cut = madeFrom(state, document, true);
   const isCutKnown = (): boolean =>
-    originalsBehind(state, cut).length > 0 &&
+    coveringsOf(state, document).length > 0 &&
     [...cut].every((one) => heldDocuments(capturing, ctx, [one as InformationId])[0] !== null);
   return accept({
     arrivals: all.filter(isSent),
@@ -292,7 +309,7 @@ function restsOn(state: State, ctx: CallContext, document: Id<string>, arrival: 
   const its = arrivalNamed(capturing, arrival)?.document;
   if (its === document) return "own";
   const cut = madeFrom(state, document, true);
-  const originals = originalsBehind(state, cut);
+  const originals = coveringsOf(state, document).map(({ original }) => original);
   if (originals.length === 0 || (its !== undefined && cut.has(its))) return "cut_from";
   const isBroken = (all: ReadonlySet<string>): boolean =>
     [...all].some((one) => arrivalsOf(capturing, one as InformationId).length === 0);
@@ -309,15 +326,21 @@ function restsOn(state: State, ctx: CallContext, document: Id<string>, arrival: 
   };
   return originals.every(isApart) ? "cut_from" : "original";
 }
-/** Whether a document that has the bytes of a redacted copy the team made is what somebody sent, by the arrival a filing
- *  came by; and while that isn't chosen yet, whether any may be named by which it is. */
+/** Whether a document that is the team's own copy (`isTeamsCopy`) is what somebody sent all the same, by the arrival a
+ *  filing came by; and while that isn't chosen yet, whether any may be named by which it is: one of its own, or of what it
+ *  was cut from, which may have been expunged. */
 export function isAsSent(
   state: State,
   ctx: CallContext,
   document: Id<string>,
   came: Came | null | "not_chosen",
 ): boolean {
-  if (came === "not_chosen") return arrivalsOf(state.given.capturing, document).some((one) => one.came !== "redacted");
+  if (came === "not_chosen") {
+    const ways = [...madeFrom(state, document, true)].map((one) =>
+      arrivalsOf(state.given.capturing, one as InformationId),
+    );
+    return ways.some((all) => all.length === 0 || all.some(({ from }) => from === null));
+  }
   const rests = came === null ? "none" : came === "not_told" ? came : restsOn(state, ctx, document, came.arrival);
   return ARRIVAL_TABLE.rests[rests];
 }

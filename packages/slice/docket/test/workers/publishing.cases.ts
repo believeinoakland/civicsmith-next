@@ -7,7 +7,7 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { markPhoto, readCopy } from "@civicsmith/slice-content";
 import type { EntryBody } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, MINUTE, STRANGER, TIPS, value, type World } from "@civicsmith/world";
+import { bytesOf, DAY, MINUTE, STRANGER, TIPS, value, type World } from "@civicsmith/world";
 import { carried, placed } from "@civicsmith/world/editions";
 import { bring, capturingOf } from "@civicsmith/world/intake-capture";
 import { contentsOf } from "@civicsmith/world/slice-content";
@@ -21,7 +21,20 @@ import {
   type ToPublish,
   weigh,
 } from "../../contract.ts";
-import { aCase, docketOf, NEIGHBOR, on, orders, outcome, redacted, response, STATED, world } from "./world.ts";
+import {
+  aCase,
+  docketOf,
+  fileOf,
+  NEIGHBOR,
+  on,
+  orders,
+  outcome,
+  redacted,
+  response,
+  STATED,
+  world,
+  zipped,
+} from "./world.ts";
 
 /** A small picture, whose file names who took it. */
 const PHOTO = Uint8Array.from(
@@ -272,6 +285,25 @@ export const Cases = casesObject({
     await w.settle();
     assert.equal((await may(w, whole)).file?.signedIn, true);
   },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+  "a file cut from an archive that a member covered is covered, and is told as supplied though the archive was fetched":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const { document } = await bring(w, await zipped(bytesOf("The vote was held at a home.")), {
+        name: "vote.txt.gz",
+      });
+      await gives(w, document, "no_one");
+      const arrivals = s.storage.sql
+        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_capture%_arrival'")
+        .one();
+      s.storage.sql.exec(`UPDATE "${String(arrivals.name)}" SET came = 'fetched' WHERE document = ?`, document);
+      const cut = await fileOf(w, await redacted(w, document, await zipped(bytesOf("The vote was held."))));
+      const filing = await files(w, outcome(of, { printed: { is: "covered" } }), cut);
+      assert.equal((await may(w, { filing, as: "whole" })).file?.supplied, true);
+    },
 
   // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
   "a part kept of a register's file that a person gave is told as supplied by somebody": async (s, env) => {
