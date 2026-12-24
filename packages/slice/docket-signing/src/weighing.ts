@@ -1,7 +1,7 @@
 // Whether what an entry brings may go out, and as what: always asked of `slice/docket`, whose answer is only passed on
 // here.
-import { arrivalsOf, heldDocuments, type InformationId } from "@civicsmith/intake-capture";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import { arrivalsOf, heldDocuments, holdersOf, type InformationId } from "@civicsmith/intake-capture";
+import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   type DocumentUnknown,
@@ -93,36 +93,48 @@ export function isAddressPublic(state: State, ctx: CallContext, its: Weighed): O
   return accept(now.why.every((one) => "bar" in one && OF_THE_COPY.includes(one.bar)));
 }
 
-/** Whether a document was cut from the team's redacted archive and it can't be looked up any more whether the original held
- *  the same file, since one of the two is expunged. Each file still tells what it was cut from: where that was the
- *  original, or once the copy is gone any archive that was no copy, it stood in what was sent, as `slice/docket` has it. */
-function isOriginalUntold(state: State, document: InformationId): boolean {
+/** The archives these documents were cut from, at any depth, as far as they are held. */
+function archivesOf(state: State, documents: readonly InformationId[]): ReadonlySet<InformationId> {
+  const archives = new Set<InformationId>();
+  const add = (one: InformationId) => {
+    for (const { came, from } of arrivalsOf(state.given.capturing, one))
+      if (came === "unpacked" && from !== null) archives.add(from);
+  };
+  documents.forEach(add);
+  // A set gives what is added to it while it is walked.
+  for (const archive of archives) add(archive);
+  return archives;
+}
+/** Whether a document was cut from the team's redacted archive, and it isn't known that the original held the same file,
+ *  since one of the two is expunged. Once the copy is gone nothing tells which archive was its original, so that another
+ *  held the file proves nothing. While the copy is held it names its original, and any document that holds the same bytes
+ *  and was cut from that one shows that the file stood there. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+function isOriginalUntold(state: State, document: InformationId, bytes: Sha256Hex | null): boolean {
   const { capturing } = state.given;
-  const cutFrom = new Set([document]);
-  for (const one of cutFrom)
-    for (const { came, from } of arrivalsOf(capturing, one))
-      if (came === "unpacked" && from !== null) cutFrom.add(from);
-  const isGone = (one: InformationId): boolean => arrivalsOf(capturing, one).length === 0;
-  const stoodElsewhere = arrivalsOf(capturing, document).some(({ fromCopy }) => fromCopy === false);
-  return [...cutFrom].some((one) =>
+  const same = bytes === null ? [] : holdersOf(capturing, bytes).map((one) => one.document);
+  const stoodIn = archivesOf(state, [document, ...same]);
+  return [document, ...archivesOf(state, [document])].some((one) =>
     arrivalsOf(capturing, one).some(({ came, from, fromCopy }) => {
-      if (from === null || !isGone(from)) return false;
-      return came === "redacted" ? !cutFrom.has(from) : fromCopy === true && !stoodElsewhere;
+      if (from === null || arrivalsOf(capturing, from).length > 0) return false;
+      return came === "redacted" ? !stoodIn.has(from) : fromCopy === true;
     }),
   );
 }
 /** Whether something may be left out of a document that goes as the team holds it: it is a redacted copy, or was cut from
  *  one. Of the second `slice/docket` tells while that copy and its original are held, by whether `covered` may be said of
- *  what the document prints; where another bar hides that, or either is expunged, it may be so. */
+ *  what the document prints; where another bar hides that, it may be so, and where either is expunged, unless it is known
+ *  that the original held the same file. */
 export async function mayLeaveOut(state: State, ctx: CallContext, document: InformationId): Promise<boolean> {
   const { capturing, docket } = state.given;
-  if ((heldDocuments(capturing, ctx, [document])[0]?.redacted ?? null) !== null) return true;
+  const held = heldDocuments(capturing, ctx, [document])[0] ?? null;
+  if (held !== null && held.redacted !== null) return true;
   if (!arrivalsOf(capturing, document).some(({ came }) => came === "unpacked")) return false;
   const its = await weigh(docket, ctx, { document, origin: null, printed: { is: "covered" } });
   if (!its.ok) return true;
   const now = mayPublish(docket, ctx, its.value);
   if (now.may || !now.why.some((one) => "bar" in one && one.bar === "home_to_cover")) return true;
-  return isOriginalUntold(state, document);
+  return isOriginalUntold(state, document, held?.capture ?? null);
 }
 
 export function weighedOf(its: Weighed | null): Weighed {

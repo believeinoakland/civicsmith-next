@@ -35,8 +35,8 @@ export const PHOTO = Uint8Array.from(
   (one) => one.charCodeAt(0),
 );
 /** A file a member took from a public counter, so that it came from no person. */
-export async function takes(w: World, file: string | Uint8Array, name: string) {
-  const brought = await bring(w, file, { name });
+export async function takes(w: World, file: string | Uint8Array, name: string, over: object = {}) {
+  const brought = await bring(w, file, { name, ...over });
   await w.done("ann", recordGiver, {
     document: brought.document,
     arrived: arrivedAt(w, brought.document),

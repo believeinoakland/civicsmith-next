@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import {
   approveRedaction,
+  arrivalsOf,
   beginUpload,
   expungeDocument,
   holdersOf,
@@ -196,13 +197,31 @@ export const Cases = casesObject({
       };
       const statement = await files(w, said as never, letter);
       assert.equal(await points({ place: "filing", filing: statement }), false);
-      // Neither the original's expunging nor then the copy's takes the warning away, or gives one of what the original held.
-      for (const gone of [document, covered]) {
+      // Neither the original's expunging nor then the copy's takes the warning away, though another archive held the file.
+      await takes(w, packed({ "found.txt": left }), "found.zip");
+      const kept = bytesOf("The rent is paid.\n");
+      const limitedTo = [one.about.project];
+      const { document: limited } = await takes(w, packed({ "kept.txt": kept }), "kept.zip", { limitedTo });
+      const open = await redacts(w, limited, packed({ "kept.txt": kept, "left.txt": bytesOf("------\n") }), "open.zip");
+      await w.pass(MINUTE);
+      // A document of its own, apart from the limited one: nothing it says of itself leads to the original.
+      const ofOpen = holdersOf(capturingOf(w), sha256(kept)).find(({ document: one }) => {
+        const [first, ...more] = arrivalsOf(capturingOf(w), one);
+        return first?.from === open && more.length === 0;
+      })?.document;
+      assert.ok(ofOpen !== undefined);
+      const ofKept = () => points(disclosure(one.case, { document: ofOpen, origin, printed: { is: "none" } }));
+      const expunges = async (gone: string) => {
         const removal = { document: gone, ground: { ground: "confidential" }, reason: "They asked." } as const;
         await w.done("ann", expungeDocument, removal);
         await w.pass(MINUTE);
-        assert.deepEqual([await of(left, "none"), await of(same, "none")], [true, false]);
-      }
+      };
+      await expunges(document);
+      await expunges(limited);
+      // What either original held is known while its copy is held, and no longer once that is gone: which it was isn't kept.
+      assert.deepEqual([await of(left, "none"), await of(same, "none"), await ofKept()], [true, false, false]);
+      await expunges(covered);
+      assert.deepEqual([await of(left, "none"), await of(same, "none")], [true, true]);
     },
 
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
