@@ -5,7 +5,6 @@
 ## What isn't met
 - **The entry doesn't say that something is covered, or why an address is left visible.** The public entry's format has no place for it; the owner can say so in the entry's words. Owed by `slice/publication`.
 - **A response whose sender's withdrawal was recorded can still be listed,** and its owner isn't told: no call says so. Owed by `intake/sources`; what then becomes of the response is a question for Bob (`MENDED.md`).
-- **A file carried whole for an entry never placed stays.** Owed by `slice/publication`.
 - **An expunged document whose bytes an edition carries only under another document's id** can't be found: no contract gives its digest any more. Owed by `intake/capture`. Nor can the original of a cleaned workbook copy, for `held`.
 - **`found: "watch"`** is said only where no member stands behind the first arrival; capture proves no more.
 - **A passage sealed in one edition and plain in the next** could be told of twice.

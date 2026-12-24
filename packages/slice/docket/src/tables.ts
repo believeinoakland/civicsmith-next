@@ -113,12 +113,12 @@ export const DECIDED_WORDS = table(
 // ---- placing ----
 
 /** A placing under way, or stopped (`stopped` is why): then `asked`, `entry_text` and `signature` are emptied, and an
- *  `upload` still there is to be dropped. Its row goes as its row in `PLACED` is written. */
+ *  `upload` still there is to be dropped, and then the file of the digest `leaves`. Its row goes as its row in `PLACED` is written. */
 export const UNDER_WAY = table(
   "under_way",
   ["placing"],
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, placing TEXT NOT NULL UNIQUE, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, document TEXT, asked TEXT, asked_sha256 TEXT NOT NULL, entry_text TEXT, sha256 TEXT NOT NULL, signature TEXT, signer TEXT NOT NULL, drafted TEXT, at TEXT NOT NULL, upload TEXT, stopped TEXT, stopped_at TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, placing TEXT NOT NULL UNIQUE, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, document TEXT, asked TEXT, asked_sha256 TEXT NOT NULL, entry_text TEXT, sha256 TEXT NOT NULL, signature TEXT, signer TEXT NOT NULL, drafted TEXT, at TEXT NOT NULL, upload TEXT, stopped TEXT, stopped_at TEXT, leaves TEXT)`,
     sql`CREATE INDEX ${t}_by_filing ON ${t} (filing, n)`,
     sql`CREATE INDEX ${t}_by_case ON ${t} (case_id, n)`,
   ],

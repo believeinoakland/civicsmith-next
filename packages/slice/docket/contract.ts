@@ -260,7 +260,8 @@ export type RegistrationRefused = "registration_refused";
  *  may run twice or be stopped at any instant, and wants no wake with nothing to do.
  *  - `docket-placing` finishes each placing that the call that signed it did not: it carries the file on from where it
  *    stood, places the entry, and then does what follows from it here. It does an act of an owner's already signed, and
- *    never one of its own; it verifies the signature, the key and the ownership again before the entry is placed.
+ *    never one of its own; it verifies the signature, the key and the ownership again before the entry is placed. What was put or
+ *    carried of the file of one that stopped it drops, unless something published has that file.
  *  - `docket-cited` works out, for each document newer than one that a case's newest standing edition cites, whether
  *    each passage quoted from it still stands there, and keeps only that the owners were told (`DOCKET_ITEMS`).
  *  - `docket-late` keeps when each conflict was first heard of, by which `docketOwes` says since when one is owed, and

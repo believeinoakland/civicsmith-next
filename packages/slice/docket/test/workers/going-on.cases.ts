@@ -8,10 +8,12 @@ import {
 } from "@civicsmith/intake-capture";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
+import { dropCarried } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DAY, MINUTE, TIPS, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { revoke } from "@civicsmith/world/keys";
+import { publicationOf } from "@civicsmith/world/slice-publication";
 import { enterCourtOrder, placeEntry, placings, prepareEntry, withdrawEditions } from "../../contract.ts";
 import { UNDER_WAY } from "../../src/tables.ts";
 import { aCase, files, inPublic, itemsOf, kindsOf, response, sent, signs, stands, withdrawal } from "./signing.ts";
@@ -81,6 +83,8 @@ async function isStoppedBy(
   assert.deepEqual(await stands(w, filing), { is: "to_place" });
   const kept = sql`SELECT n FROM ${UNDER_WAY} WHERE upload IS NOT NULL OR signature IS NOT NULL OR entry_text IS NOT NULL`;
   assert.deepEqual(state.rows(kept), []);
+  // All of it was put before the run was cut off, and nothing names it.
+  assert.deepEqual(await dropCarried(publicationOf(w), sha256(LARGE)), { ok: true, value: "not_held" });
   const told: string[] = [];
   for (const who of ["ann", "bo", "cy", "dee"])
     for (const { summary } of await itemsOf(w, who, "docket-3")) told.push(`${who} ${summary.code}`);

@@ -31,6 +31,7 @@ import {
   carryFile,
   carryPart,
   clearEntry,
+  dropCarried,
   type EntryBody,
   type EntryCopy,
   filesOwed,
@@ -118,13 +119,15 @@ function publicSince(
   return held !== null && held.sha256 === one.sha256 ? held.publishedAt : null;
 }
 
-/** Stops a placing under way, in the open transaction, and empties what it holds; none that is in public already. */
+/** Stops a placing under way, in the open transaction, and empties what it holds but the digest of its file, which the
+ *  consumer drops; none that is in public already. */
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 export function stopIn(state: State, tx: Transaction, placing: C.PlacingId, why: Why): void {
   const row = rowOf(state, placing);
   if (row === undefined || row.stopped !== null || publicSince(state, goingOf(row)) !== null) return;
   runIn(
     tx,
-    sql`UPDATE ${UNDER_WAY} SET stopped = ${why}, stopped_at = ${state.instant()}, asked = NULL, entry_text = NULL, signature = NULL WHERE placing = ${placing}`,
+    sql`UPDATE ${UNDER_WAY} SET stopped = ${why}, stopped_at = ${state.instant()}, leaves = json_extract(asked, '$.carried'), asked = NULL, entry_text = NULL, signature = NULL WHERE placing = ${placing}`,
   );
 }
 
@@ -442,7 +445,15 @@ async function finish(
   }
   if (how.is === "later" && !mustEnd) return how;
   const why = how.is === "deletion_moved" ? "entry_differs" : how.why;
-  state.transact(null, (tx) => accept(stopIn(state, tx, placing, why)));
+  state.transact(null, (tx) => {
+    stopIn(state, tx, placing, why);
+    // Another run may have stopped it, and its file been dropped, while this one was carrying that.
+    runIn(
+      tx,
+      sql`UPDATE ${UNDER_WAY} SET leaves = ${one.keeps.carried} WHERE placing = ${placing} AND stopped IS NOT NULL`,
+    );
+    return accept(true);
+  });
   return stopped(why);
 }
 
@@ -550,7 +561,8 @@ const NEXT_TURN = "placing: next turn";
 const WAITS = 10 * 60_000;
 const BATCH = 20;
 const isUnderWay = (state: State): boolean =>
-  state.rows(sql`SELECT n FROM ${UNDER_WAY} WHERE stopped IS NULL OR upload IS NOT NULL LIMIT 1`).length > 0;
+  state.rows(sql`SELECT n FROM ${UNDER_WAY} WHERE stopped IS NULL OR upload IS NOT NULL OR leaves IS NOT NULL LIMIT 1`)
+    .length > 0;
 
 export const placingConsumer = (state: State): ConsumerSpec => {
   const next = (now: Instant): Instant | null => {
@@ -585,6 +597,17 @@ export const placingConsumer = (state: State): ConsumerSpec => {
         if (!(await abandonCarrying(state.given.publication, its)).ok) continue;
         state.transact(null, (tx) =>
           accept(runIn(tx, sql`UPDATE ${UNDER_WAY} SET upload = NULL WHERE placing = ${String(placing)}`)),
+        );
+        hasMoved = true;
+      }
+      // One that another placing under way carries too goes with that one.
+      const left = state.rows(
+        sql`SELECT DISTINCT leaves FROM ${UNDER_WAY} WHERE leaves IS NOT NULL AND upload IS NULL AND leaves NOT IN (SELECT json_extract(asked, '$.carried') FROM ${UNDER_WAY} WHERE stopped IS NULL AND json_extract(asked, '$.carried') IS NOT NULL) ORDER BY n LIMIT ${BATCH}`,
+      );
+      for (const { leaves } of left) {
+        if (!(await dropCarried(state.given.publication, String(leaves) as Sha256Hex)).ok) continue;
+        state.transact(null, (tx) =>
+          accept(runIn(tx, sql`UPDATE ${UNDER_WAY} SET leaves = NULL WHERE leaves = ${String(leaves)}`)),
         );
         hasMoved = true;
       }
