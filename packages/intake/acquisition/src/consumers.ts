@@ -8,8 +8,7 @@ import { partsWorkers } from "./parts/index.ts";
 import { takeTurns, type Workers, wakeOf } from "./queue.ts";
 import { readingWorkers } from "./reading/index.ts";
 import { followUse, standingWorkers, useWaits } from "./standing/index.ts";
-import { nothingReads } from "./standing.ts";
-import type { State } from "./state.ts";
+import { nothingReads, type State } from "./state.ts";
 import { must } from "./values.ts";
 
 /** Which section does each kind of work. */

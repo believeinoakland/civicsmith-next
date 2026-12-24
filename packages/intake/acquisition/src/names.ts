@@ -1,8 +1,11 @@
 // What a body is held to be and what it names, and the words that names are found by.
-import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
+import { arrivalsOf } from "@civicsmith/intake-capture";
+import { type Id, type Instant, instantAt, type JsonValue } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Reference } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
-import { documentRow } from "./documents.ts";
+import { type DocumentRow, documentRow } from "./documents.ts";
+import { WHOLE } from "./places.ts";
 import {
   asFlag,
   asJson,
@@ -56,6 +59,12 @@ export function putContent(tx: Transaction, { document, body }: BodyOf, one: Con
     sql`INSERT OR REPLACE INTO ${CONTENT} (document, body, profile, content, run, made_by) VALUES (${document}, ${body}, ${asJson(one.profile)}, ${content}, ${one.run}, ${madeBy})`,
   );
 }
+/** The body, which is none, under which a document refused whole keeps what its bytes were told to be. */
+export const OF_NO_BODY = 0;
+/** What a document taken up is held to be as it stands: by the body that stands, or as it was refused; `null` before its
+ *  first piece landed. */
+export const contentStanding = (state: State, { document, body }: DocumentRow): ContentRow | null =>
+  contentRow(state, { document, body: body ?? OF_NO_BODY });
 type Facts = Readonly<Record<string, JsonValue>>;
 /** The facts the reader found of the document whole, by the run that found them. */
 export const factsFound = (state: State, { document, body }: BodyOf, run: number): Facts =>
@@ -81,15 +90,16 @@ function nameIn(state: State, row: Row): NameRow {
   };
 }
 /** Lands a batch of names under a run, the first of them being the `from`th, with the words they are found by. They are
- *  found once the document's content says that the run stands. `newest` is when the document came into the record. */
+ *  found once the document's content says that the run stands. */
 export function landNames(
   state: State,
   tx: Transaction,
-  of: BodyOf & { readonly run: number; readonly newest: Instant },
+  of: BodyOf & { readonly run: number },
   from: number,
   names: readonly C.Named[],
 ): void {
-  const { document, body, run, newest } = of;
+  const { document, body, run } = of;
+  const newest = newestOf(state, document);
   for (const [i, one] of names.entries()) {
     const at = from + i;
     const owned = { document, body, owner: ownerOf(body, run, at) };
@@ -139,7 +149,34 @@ export const runsHeld = (state: State, { document, body }: BodyOf): readonly num
     .rows(sql`SELECT DISTINCT run FROM ${NAME} WHERE document = ${document} AND body = ${body} ORDER BY run`)
     .map((row) => Number(row.run));
 
+// ---- what a name is looked up by ----
+
+/** The words a name is looked up by, in the log's look (`parts/`) and in the frontier's channel (`standing/`) alike;
+ *  `null` for one with neither. */
+export const lookedUpAs = ({ key, label }: Pick<C.Named, "key" | "label">): string | null => key ?? label;
+/** A name as it is given to entities, once for each place it stands at, or of the document whole where none is known. A
+ *  stated name's text is its quote, any other's its label or key. What was given is given back exactly so, to be marked
+ *  or asked about, the places' own `ref` with it. */
+export function referencesOf(
+  document: Id<string>,
+  { key, label, places }: Pick<C.Named, "key" | "label" | "places">,
+  quote: string | null = null,
+): readonly Reference[] {
+  const text = quote ?? label ?? key;
+  if (text === null || (key === null && label === null)) return [];
+  const at = places.length === 0 ? [WHOLE] : places;
+  return at.map((extent) => ({ passage: { document, extent } as Reference["passage"], text, key, name: label }));
+}
+
 // ---- finding documents by what they name ----
+
+/** The instant a document's own names are ordered by: when it came into the record. A stated name goes by when it was
+ *  stated. */
+export function newestOf(state: State, document: Id<string>): Instant {
+  const [first] = arrivalsOf(state.given.capturing, document);
+  if (first === undefined) throw new TypeError("acquisition: names were to land of a document that never arrived");
+  return first.at;
+}
 
 /** Where a name that can be found stands: in a run of a body (`<body>:<run>`), or in a stated reading (its id); and which
  *  of that it is. */
@@ -155,7 +192,9 @@ export function findable(
   tx: Transaction,
   one: FoundRow & { readonly key: string | null; readonly label: string | null },
 ): void {
-  const { document, source, rowOf, at, newest, key, label } = one;
+  const { document, source, rowOf, at, key, label } = one;
+  // Compared as text, so all in one precision.
+  const newest = instantAt(Date.parse(one.newest), "millisecond");
   unfindable(tx, document, source, rowOf, at);
   const words = foldedWords(label ?? "");
   if (key === null && words.length === 0) return;

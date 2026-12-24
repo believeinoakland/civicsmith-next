@@ -21,7 +21,7 @@ import {
   type State,
   textIn,
 } from "./state.ts";
-import { DOCUMENT, LONG, READING, UNIT, UNREAD } from "./tables.ts";
+import { DOCUMENT, LONG, READING } from "./tables.ts";
 
 /** A document taken up. `waiting`: nothing has landed. `reading`: its first reading, or the first after a refusal, has
  *  landed something and goes on. `read` and `not_read`: that reading ended. `reading` names the reading that stands or
@@ -59,13 +59,35 @@ export const takeUp = (tx: Transaction, document: string, capture: Sha256Hex): v
     tx,
     sql`INSERT INTO ${DOCUMENT} (document, capture, state) VALUES (${document}, ${capture}, 'waiting') ON CONFLICT (document) DO NOTHING`,
   );
-/** Says where a document's text stands from this commit on. The index is told by `standsNow` (`units.ts`), and how much
- *  was read by `judgeComplete`. */
-export const stands = (tx: Transaction, document: string, now: Pick<DocumentRow, "state" | "reading" | "body">): void =>
+/** Writes where a document's text stands. `standsNow` (`units.ts`) alone calls it. */
+export const writeStands = (
+  tx: Transaction,
+  document: string,
+  now: Pick<DocumentRow, "state" | "reading" | "body">,
+): void =>
   void runIn(
     tx,
     sql`UPDATE ${DOCUMENT} SET state = ${now.state}, reading = ${now.reading}, body = ${now.body} WHERE document = ${document}`,
   );
+/** Writes how whole a document's text is, `null` where it has none. `judgeComplete` and `standsNow` alone call it. */
+export const writeComplete = (
+  tx: Transaction,
+  document: string,
+  now: Pick<DocumentRow, "complete" | "picturesUnread" | "onlyPictures" | "overLimit"> | null,
+): void =>
+  void runIn(
+    tx,
+    sql`UPDATE ${DOCUMENT} SET complete = ${now?.complete ?? null}, pictures_unread = ${asFlag(now?.picturesUnread === true)}, only_pictures = ${asFlag(now?.onlyPictures === true)}, over_limit = ${asFlag(now?.overLimit === true)} WHERE document = ${document}`,
+  );
+/** How the capture stands after an attempt, as a look at it says: by the document's row and never by how the attempt
+ *  went, so it is asked once `judgeComplete` has written that. */
+export function lookStands(row: DocumentRow): C.TextLookStands {
+  if (row.state === "not_read") return "no_text_possible";
+  if (row.complete === "whole") return "whole";
+  if (row.complete === "partial") return "part";
+  if (row.complete === "none") return "holds_no_text";
+  throw new TypeError("acquisition: a look was asked for of a text nobody has judged");
+}
 /** The number of a new body of the document's. */
 export function newBody(tx: Transaction, document: string): number {
   const [row] = runIn(
@@ -76,29 +98,12 @@ export function newBody(tx: Transaction, document: string): number {
   return Number(row.body);
 }
 
-/** Works out anew how much of the document was read, from what stands unread in its body and from nothing else, and says
- *  so on its row. It is called in every commit that changes what is unread of a body that stands: one that ends a
- *  reading, lands a page read again or gives a picture's words. */
-export function judgeComplete(state: State, tx: Transaction, document: string): void {
-  const row = documentRow(state, document);
-  if (row === null || row.body === null) return;
-  const found = state.row(
-    sql`SELECT count(*) AS items, coalesce(max(pictures), 0) AS pictures, coalesce(max(others), 0) AS others, coalesce(max(over_limit), 0) AS over_limit FROM ${UNREAD} WHERE document = ${document} AND body = ${row.body}`,
-  );
-  const hasUnits = state.row(sql`SELECT 1 FROM ${UNIT} WHERE document = ${document} AND body = ${row.body} LIMIT 1`);
-  const isPartial = Number(found?.items ?? 0) > 0;
-  const complete: C.TextComplete = isPartial ? "partial" : hasUnits === null ? "none" : "whole";
-  const pictures = flagIn(found?.pictures);
-  runIn(
-    tx,
-    sql`UPDATE ${DOCUMENT} SET complete = ${complete}, pictures_unread = ${asFlag(pictures)}, only_pictures = ${asFlag(pictures && !flagIn(found?.others))}, over_limit = ${asFlag(flagIn(found?.over_limit))} WHERE document = ${document}`,
-  );
-}
-
 // ---- readings ----
 
-/** A reading. `stands`: `landing`, it goes on, in the body that stands or beside it; `current`; `past`; or `failed`, an
- *  attempt that ended in nothing and took no reading's place. `asked` is written as it ends, never before: until then
+/** A reading. `stands`: `landing`, it goes on and has taken no reading's place yet; `current`, the one the document's row
+ *  names, a first one that still goes on among them; `past`; or `failed`, an attempt that ended in nothing, as one
+ *  refused whole. The row of the document decides, and `standsNow` has this follow. How whole it was is `completeOf`'s
+ *  to say. `asked` is written as it ends, never before: until then
  *  who asked is on the request, which doesn't travel. */
 export type ReadingRow = {
   readonly n: number;
@@ -110,9 +115,9 @@ export type ReadingRow = {
   readonly began: Instant;
   readonly ended: Instant | null;
   readonly build: string | null;
-  readonly complete: C.TextComplete | "stated" | null;
+  /** Of a past reading alone. */
+  readonly completeThen: C.TextComplete | null;
   readonly tier: Tier | null;
-  readonly machineRead: boolean;
   readonly counts: Counters;
   readonly words: { readonly read: number; readonly total: number | null };
   readonly why: AsData<StatedWhy> | null;
@@ -129,9 +134,8 @@ const readingIn = (row: Row): ReadingRow => ({
   began: String(row.began) as Instant,
   ended: textIn(row.ended) as Instant | null,
   build: textIn(row.build),
-  complete: textIn(row.complete) as ReadingRow["complete"],
+  completeThen: textIn(row.complete_then) as C.TextComplete | null,
   tier: numberIn(row.tier) as Tier | null,
-  machineRead: flagIn(row.machine_read),
   counts: jsonIn<Counters>(row.counts) ?? NOTHING_READ,
   words: jsonIn<ReadingRow["words"]>(row.words) ?? { read: 0, total: null },
   why: jsonIn(row.why),
@@ -148,8 +152,19 @@ export const readingsBefore = (state: State, document: string, before: number, m
       sql`SELECT * FROM ${READING} WHERE document = ${document} AND ended IS NOT NULL AND n < ${before} ORDER BY n DESC LIMIT ${most}`,
     )
     .map(readingIn);
-export type NewReading = Pick<ReadingRow, "document" | "body" | "stands" | "what" | "began" | "build">;
-/** Writes a reading's row, and answers its new id. */
+/** How whole a reading that ended was: the current one's as the document's row says it now, a picture read since among
+ *  it; a past one's as that stood when another took its place; `stated` for an attempt that ended in nothing. */
+export function completeOf(state: State, one: ReadingRow): C.TextComplete | "stated" {
+  if (one.stands === "failed") return "stated";
+  const complete = one.stands === "past" ? one.completeThen : documentRow(state, one.document)?.complete;
+  if (complete === null || complete === undefined) throw new TypeError("acquisition: a reading was never judged");
+  return complete;
+}
+export type NewReading = Pick<ReadingRow, "document" | "body" | "what" | "began" | "build"> & {
+  /** `failed` for an attempt whose row is written only as it ends in nothing. */
+  readonly stands: "landing" | "failed";
+};
+/** Writes a reading's row, and answers its new id. It becomes the document's by `standsNow`. */
 export function addReading(state: State, tx: Transaction, made: NewReading): C.ReadingId {
   const reading = state.opaque() as C.ReadingId;
   runIn(
@@ -158,19 +173,21 @@ export function addReading(state: State, tx: Transaction, made: NewReading): C.R
   );
   return reading;
 }
-/** Changes the fields given of a reading's row, and leaves the others. */
+/** Changes the fields given of a reading's row, and leaves the others. Of `stands` it writes `failed` alone. */
 export function changeReading(
   state: State,
   tx: Transaction,
   reading: string,
-  to: Partial<Omit<ReadingRow, "n" | "reading" | "document" | "what" | "began" | "build">>,
+  to: Partial<Pick<ReadingRow, "body" | "ended" | "tier" | "counts" | "words" | "why" | "asked">> & {
+    readonly stands?: "failed";
+  },
 ): void {
   const held = readingRow(state, reading);
   if (held === null) throw new TypeError("acquisition: a reading to change is not held");
   const now = { ...held, ...to };
   runIn(
     tx,
-    sql`UPDATE ${READING} SET body = ${now.body}, stands = ${now.stands}, ended = ${now.ended}, complete = ${now.complete}, tier = ${now.tier}, machine_read = ${asFlag(now.machineRead)}, counts = ${asJson(now.counts)}, words = ${asJson(now.words)}, why = ${now.why === null ? null : asJson(now.why)}, asked = ${now.asked === null ? null : asJson(now.asked)} WHERE reading = ${reading}`,
+    sql`UPDATE ${READING} SET body = ${now.body}, stands = ${now.stands}, ended = ${now.ended}, tier = ${now.tier}, counts = ${asJson(now.counts)}, words = ${asJson(now.words)}, why = ${now.why === null ? null : asJson(now.why)}, asked = ${now.asked === null ? null : asJson(now.asked)} WHERE reading = ${reading}`,
   );
 }
 

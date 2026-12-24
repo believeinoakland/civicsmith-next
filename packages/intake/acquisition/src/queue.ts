@@ -11,8 +11,7 @@ import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { ConsumerRun } from "@civicsmith/kernel-scheduler";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { nothingReads } from "./standing.ts";
-import { numberIn, runIn, type State, textIn } from "./state.ts";
+import { nothingReads, numberIn, runIn, type State, textIn } from "./state.ts";
 import { TRY, WORK } from "./tables.ts";
 import {
   accept,
@@ -114,12 +113,13 @@ function remove(tx: Transaction, work: string): void {
 }
 export const isOwed = (state: State, document: string, kind: TaskKind, about = ""): boolean =>
   state.row(sql`SELECT 1 FROM ${WORK} WHERE document = ${document} AND kind = ${kind} AND about = ${about}`) !== null;
-/** Why work on a document stands still, and when it is tried next; `null` while it does not. */
+/** Why work on a document stands still, and when it is tried next; `null` while it does not, as once its turn has come
+ *  again, or where it waits for what is to wake it. Which work a document's state is told by, `workOf` says. */
 export function stalledOf(state: State, document: string, kind: TaskKind, about = ""): C.Stalled | null {
   const nothing = nothingReads(state);
   if (nothing !== null) return { code: nothing, next: null };
   const row = state.row(
-    sql`SELECT code, next FROM ${WORK} WHERE document = ${document} AND kind = ${kind} AND about = ${about} AND code IS NOT NULL AND next IS NOT NULL`,
+    sql`SELECT code, next FROM ${WORK} WHERE document = ${document} AND kind = ${kind} AND about = ${about} AND code IS NOT NULL AND next > ${state.instant()}`,
   );
   return row === null ? null : { code: String(row.code) as ForeignCode, next: String(row.next) as Instant };
 }
@@ -205,7 +205,7 @@ export function claim(state: State, work: string): Held | null {
   };
 }
 /** Whether the claim is still the turn's own. Every transaction of a turn asks it first and writes nothing where it
- *  isn't: the row was taken up by another, or went with its document. */
+ *  isn't: the row was taken up by another, or went with its document. A landing asks `mayLand`, which asks this. */
 export const isOurs = (state: State, held: Held): boolean =>
   state.row(sql`SELECT 1 FROM ${WORK} WHERE work = ${held.work} AND claim = ${held.claim}`) !== null;
 
@@ -248,14 +248,15 @@ export type Go =
 /** The code of a step whose program the platform ended, or that threw. */
 export const ENDED_BY_PLATFORM = "reader-ended";
 /** Writes a step's try, in a transaction of its own, before the step and before the file is asked for: one the platform
- *  ends counts. The step is named by what it asks for with its parameters, never by words. */
-export function beginTry(state: State, held: Held, step: string): Go {
+ *  ends counts. The step is named by what it asks for with its parameters, never by words. One that is paid for is
+ *  `once`: it is spent as soon as a try of it was cut off, since what it asked for may have been given and paid. */
+export function beginTry(state: State, held: Held, step: string, once = false): Go {
   const outcome = state.transact(null, (tx) => {
     if (!isOurs(state, held)) return accept<Go>({ go: false, why: "lost" });
     const row = state.row(sql`SELECT * FROM ${TRY} WHERE work = ${held.work} AND step = ${step}`);
     const tries = numberIn(row?.tries) ?? 0;
     const wasEnded = textIn(row?.began) !== null;
-    if (tries >= STEP_TRIES) {
+    if (tries >= STEP_TRIES || (once && wasEnded)) {
       const code = wasEnded ? ENDED_BY_PLATFORM : (textIn(row?.code) ?? ENDED_BY_PLATFORM);
       return accept<Go>({ go: false, why: "spent", code, ended: wasEnded });
     }

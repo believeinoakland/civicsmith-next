@@ -7,6 +7,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { RowResolver } from "@civicsmith/kernel-record";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
+import type { Reference } from "@civicsmith/substrate-entities";
 import type * as C from "../../contract.ts";
 import type { Handlers } from "../ops.ts";
 import type { PARTS_OPS } from "../ops-parts.ts";
@@ -65,21 +66,17 @@ export const askForParts = (
   _from: { readonly proposal: WorkProposalId; readonly uptake: C.ReadingUptake } | null,
 ): readonly C.InterpretedPart[] => unwritten();
 /** Has the parts on the pages read again (`null`: on any) interpreted once more, in the transaction that ends the reading:
- *  each of their kinds waits again. A reading refused, failed, or of pictures alone changes no part, and calls this
- *  with no page. UNWRITTEN: it does nothing. */
+ *  each of their kinds waits again, though what was given from the reading before stands until it is given anew. A
+ *  reading refused, failed, or of pictures alone changes no part, and calls this with no page. UNWRITTEN: it does nothing. */
 export const partsAfterReading = (
   _state: State,
   _tx: Transaction,
   _document: Id<string>,
   _pages: readonly number[] | null,
 ): void => undefined;
-/** Whether a name a document's reading gives, or a member stated of it, was resolved to an entity here: by its key, its
- *  label and the places it was given at. */
-export const isResolved = (
-  _state: State,
-  _document: string,
-  _name: Pick<C.Named, "key" | "label" | "places">,
-): boolean => unwritten();
+/** Whether a name a document's reading gives, or a member stated of it, was resolved to an entity here: whether any of
+ *  the references it is given by (`referencesOf`, a stated name's with its quote) was, as exactly that was given. */
+export const isResolved = (_state: State, _document: string, _references: readonly Reference[]): boolean => unwritten();
 
 // ---- the contract's own ----
 

@@ -14,6 +14,7 @@ import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import type * as C from "../contract.ts";
 import { type DocumentRow, documentRow } from "./documents.ts";
+import { requestOf } from "./requests.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
@@ -52,11 +53,27 @@ export const isReleased = (state: State, document: string, capture: Sha256Hex): 
 /** Whether a document is a public register's kept file, whose rows are held elsewhere. */
 export const isRegister = (state: State, document: string): boolean =>
   state.registerFiles?.(document as Id<string>) === true;
-/** Why this copy reads nothing of any document, or `null` where it reads. */
-export const nothingReads = (state: State): C.NothingReads | null => {
-  if (state.index === null) return "text_index_absent";
-  return state.listener === null ? "reading_listener_absent" : null;
-};
+
+// ---- how far its text has come ----
+
+/** Where the text of a document in use stands, of the states of the contract's table. A document refused is `waiting`
+ *  from when it is asked for again until its first piece lands. `kindsTold` and `captureAsked` go by the row's own
+ *  state instead, for which it stays refused meanwhile; `textOf` says `register_rows` where an op that wants text is
+ *  refused `text_not_read`. */
+export type Phase = "register" | "waiting" | "reading" | "read" | "not_read";
+export function phaseOf(state: State, document: string): Phase {
+  if (isRegister(state, document)) return "register";
+  const row = documentRow(state, document);
+  if (row === null) return "waiting";
+  return row.state === "not_read" && requestOf(state, document) !== null ? "waiting" : row.state;
+}
+/** Whether a document's first reading has ended, or the first after a refusal: until then nothing of it is cited, and
+ *  what its kind's reader finds is not told. A reading again under way changes nothing here. It is never told by the
+ *  ladder's row or by work owed, neither of which a copy put back has. */
+export function firstEnded(state: State, document: string): boolean {
+  const phase = phaseOf(state, document);
+  return phase === "read" || phase === "not_read";
+}
 
 // ---- what an op on one document begins with ----
 
@@ -84,9 +101,10 @@ export type HeldText = {
 };
 /** The text held of a document, whether or not it may be read: for what applies no sight, and for the consumers. */
 export function textHeld(state: State, document: string): Outcome<HeldText, C.NoText> {
+  const phase = phaseOf(state, document);
+  if (phase === "register" || phase === "not_read") return refuse("text_not_read");
   const row = documentRow(state, document);
-  if (isRegister(state, document) || row?.state === "not_read") return refuse("text_not_read");
-  if (row === null || row.body === null || row.reading === null) return refuse("text_waiting");
+  if (phase === "waiting" || row === null || row.body === null || row.reading === null) return refuse("text_waiting");
   return accept({ document: row.document, row, body: row.body, reading: row.reading });
 }
 /** The text of a document in use, with the releases that whoever shows it shows beside it; or why there is none. */
@@ -127,4 +145,9 @@ export function purposeSeen(state: State, ctx: CallContext, purpose: Purpose): b
   if (project === null) return true;
   const { projects } = ctx.sight;
   return (projects === "all" || projects.includes(project)) && state.given.position(ctx, project) !== null;
+}
+/** Whether the caller has joined a project, or owns it: more than seeing it in full. */
+export function joined(state: State, ctx: CallContext, project: string): boolean {
+  const position = state.given.position(ctx, project as Id<string>);
+  return position === "joined" || position === "owner";
 }

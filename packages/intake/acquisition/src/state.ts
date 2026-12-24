@@ -81,6 +81,12 @@ export class State {
   }
 }
 
+/** Why this copy reads nothing of any document, or `null` where it reads. */
+export const nothingReads = (state: State): C.NothingReads | null => {
+  if (state.index === null) return "text_index_absent";
+  return state.listener === null ? "reading_listener_absent" : null;
+};
+
 /** Runs a statement in a transaction. */
 export const runIn = (tx: Transaction, statement: Statement): readonly Row[] => must(run(tx, statement), "a statement");
 export const keep = (tx: Transaction, name: string, value: string | number): void =>

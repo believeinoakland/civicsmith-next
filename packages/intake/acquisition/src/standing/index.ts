@@ -13,7 +13,9 @@ import { READING_ENDED } from "../items.ts";
 import type { Handlers } from "../ops.ts";
 import type { STANDING_OPS } from "../ops-standing.ts";
 import { PACKAGE_NAME } from "../package.ts";
-import { putOff, type Worker, type Workers, wakeDocument } from "../queue.ts";
+import { putOff, stalledOf, type Worker, type Workers, wakeDocument } from "../queue.ts";
+import { progressOf, requestOf, workOf } from "../requests.ts";
+import type { Standing } from "../standing.ts";
 import type { State } from "../state.ts";
 import { TABLES } from "../tables.ts";
 import { accept } from "../values.ts";
@@ -37,7 +39,7 @@ const later: Worker = {
 
 export const standingHandlers: Handlers<typeof STANDING_OPS> = { textOf: unwrittenAsync };
 /** `clearing`: rows of a body or of names that no longer stand, a batch a turn (`clearSome`, `clearNames`). `leaving`: the
- *  text of a register's kept file leaves the index and these tables. */
+ *  text of a register's kept file leaves the index and these tables, with its request and its ladder. */
 export const standingWorkers: Pick<Workers, "clearing" | "leaving"> = {
   clearing: later,
   leaving: later,
@@ -45,6 +47,24 @@ export const standingWorkers: Pick<Workers, "clearing" | "leaving"> = {
 
 /** What `text-reading` follows before it takes up its lane: whether each document is in use. */
 export { followUse, useWaits } from "./following.ts";
+
+/** Where the text of a document a call sees stands, by `phaseOf` for one in use. Its `since`, while it waits, is the
+ *  request's where one is open, else the instant it came into use; `stalled` is of the work `workOf` names. `textShown`
+ *  and `textStatesOf` both take it. */
+export const textStateOf = (_state: State, _one: Exclude<Standing, { readonly is: "unknown" }>): C.TextState =>
+  unwritten();
+/** The request to read a document again that is not finished, as it is shown of one in use. */
+export function againOf(state: State, document: string): C.Again | null {
+  const request = requestOf(state, document);
+  if (request === null) return null;
+  const { what, asked } = request;
+  const stalled = stalledOf(state, document, workOf(state, document));
+  return { ...asked, what, progress: progressOf(state, document), stalled };
+}
+/** Why a document's text could be read better, in the order `TextRepair` names them: by `pagesReadable`, `picturesOwed`,
+ *  `readersNewer` and `restsOnWorse`. None for one out of use, not captured, waiting, being read for the first time or a
+ *  register's; of one refused whole, which has no body, `readers_newer` alone. */
+export const betterOf = (_state: State, _one: Standing): readonly C.TextRepair[] => unwritten();
 
 /** Where a document's text stands for a call that sees it; `null` where it may not, or none is held. The answer of
  *  `textOf`, and of the acts that ask for a reading. It awaits nothing. */
@@ -72,19 +92,20 @@ export type Ending = {
   readonly bound: { readonly bound: C.TextLookBound; readonly limit: number } | null;
 };
 /** Tells everybody that an attempt ended, in the transaction that ends it, after the document's row says how it stands
- *  and `judgeComplete` how whole it is: the two looks of the text and its indexing, the feed (`putEnded`, only where a
- *  reading ended or pictures were asked for), who asked or brought it in (`putTold`), the parts interpreted
+ *  and `judgeComplete` how whole it is: the two looks of the text and its indexing (`lookStands`), the feed (`putEnded`,
+ *  but for an attempt that failed beside a reading that stands), who asked or brought it in (`putTold`), the parts interpreted
  *  (`partsAfterReading`), what the chain rests on (`restOn`), and whatever waited for the first reading
  *  (`wakeDocument`). `reading/` calls it, once an attempt, and tells the reading listener itself.
  *  UNWRITTEN: it writes the feed and wakes what waited, and nothing else. */
 export const textEnded = (state: State, tx: Transaction, _ctx: CallContext, ending: Ending): void => {
   const reading = ending.now?.reading ?? null;
-  putEnded(state, tx, {
-    document: ending.document,
-    reading,
-    before: ending.before?.reading ?? null,
-    at: state.instant(),
-  });
+  if (ending.what === "pictures" || ending.why === null || reading === null)
+    putEnded(state, tx, {
+      document: ending.document,
+      reading,
+      before: ending.before?.reading ?? null,
+      at: state.instant(),
+    });
   wakeDocument(state, tx, ending.document);
 };
 

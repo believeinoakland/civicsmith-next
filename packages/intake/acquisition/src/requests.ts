@@ -27,6 +27,12 @@ export const WORK_OF: Readonly<Record<C.Again["what"], TaskKind>> = {
   pictures: "pictures",
   transcription: "transcription",
 };
+/** The work by which a document waits, or by which its reading goes on: its request's, or its first reading's. What
+ *  holds it up is `stalledOf` that. */
+export function workOf(state: State, document: string): TaskKind {
+  const request = requestOf(state, document);
+  return request === null ? "first" : WORK_OF[request.what];
+}
 /** One page or picture (by its canonical place) of a request, and whether it gave words: `null` while it is not done. */
 export type RequestItem = {
   readonly at: number;
@@ -52,7 +58,7 @@ export const requestItems = (state: State, document: string): readonly RequestIt
     gave: orNull(row.gave, (gave) => Number(gave) === 1),
   }));
 /** Writes a request, with its pages or pictures, none for the whole, and owes its work. The act has judged in this same
- *  transaction that none is under way (`isUnderWay`), and awaits `arm` after it. */
+ *  transaction that none is under way (`isUnderWay`, `landing.ts`), and awaits `arm` after it. */
 export function putRequest(
   state: State,
   tx: Transaction,
@@ -106,10 +112,6 @@ export function ladderRow(state: State, document: string): LadderRow | null {
     progress: JSON.parse(String(row.progress)) as LadderRow["progress"],
   };
 }
-/** Whether the document is being read, for the first time or again, or is asked to be: another request waits for that. */
-export const isUnderWay = (state: State, document: string): boolean =>
-  ladderRow(state, document) !== null || requestOf(state, document) !== null;
-
 /** How far a document's reading, or its request, has come, and about when it ends: by what was read since it began, or,
  *  for a request's pages and pictures, by what this copy measured of others. */
 export function progressOf(state: State, document: string): C.Progress {
@@ -117,7 +119,8 @@ export function progressOf(state: State, document: string): C.Progress {
   if (items.length > 0) {
     const read = items.filter(({ gave }) => gave !== null).length;
     const isPictures = items[0]?.picture !== null;
-    const left = secondsFor(state, isPictures ? "picture" : "ocr_page", items.length - read);
+    const isModels = requestOf(state, document)?.what === "transcription";
+    const left = secondsFor(state, isPictures ? "picture" : isModels ? "model_page" : "ocr_page", items.length - read);
     const about = left === null ? null : instantIn(state, left * SECOND);
     return { of: isPictures ? "pictures" : "pages", read, total: items.length, about };
   }
@@ -133,8 +136,8 @@ const instantIn = (state: State, milliseconds: number): Instant =>
 
 // ---- how fast this copy reads ----
 
-/** What is measured: a page this program reads, a page and a picture the OCR worker reads. */
-export type Measured = "page" | "ocr_page" | "picture";
+/** What is measured: a page this program reads, a page and a picture the OCR worker reads, a page a model transcribes. */
+export type Measured = "page" | "ocr_page" | "picture" | "model_page";
 export const putSpeed = (tx: Transaction, work: Measured, pieces: number, took: number): void =>
   void runIn(
     tx,

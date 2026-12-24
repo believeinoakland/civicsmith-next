@@ -27,11 +27,12 @@ import {
   textOf,
   textReader,
 } from "../../contract.ts";
-import { addReading, changeReading, judgeComplete, newBody, putChain, stands, takeUp } from "../../src/documents.ts";
+import { judgeComplete } from "../../src/body.ts";
+import { addReading, changeReading, newBody, putChain, takeUp } from "../../src/documents.ts";
 import { putFacts } from "../../src/places.ts";
 import { disown } from "../../src/queue.ts";
 import { State } from "../../src/state.ts";
-import { landUnits, type NewUnit, searched } from "../../src/units.ts";
+import { landUnits, type NewUnit, standsNow } from "../../src/units.ts";
 import { accept } from "../../src/values.ts";
 
 // ---- what stands in ----
@@ -171,7 +172,6 @@ export const paragraph = (para: number, text: string, more: Partial<NewUnit> = {
   anchor: null,
   lineRows: null,
   producers: [{ tier: null, program: "main", build: "build-1", engine: null, version: null }],
-  machineRead: false,
   ...more,
 });
 /** Lands a text by hand, read whole, so that what rests on one is tried without a reading. The document came before, and
@@ -204,22 +204,20 @@ export function landed(
       takeUp(tx, document, more.capture ?? sha256(document));
       const at = state.instant();
       const body = newBody(tx, document);
-      const row = { document, body, stands: "current", what: "first", began: at, build: "build-1" } as const;
+      const row = { document, body, stands: "landing", what: "first", began: at, build: "build-1" } as const;
       const reading = addReading(state, tx, row as never);
+      standsNow(state, tx, document, { state: "read", reading, body });
       landUnits(state, tx, { document, body, reading }, units);
       putChain(state, tx, document, reading, chain);
       const { pageImages: _, ...own } = facts;
       putFacts(state, tx, { document: document as never, body }, own);
-      stands(tx, document, { state: "read", reading, body });
       judgeComplete(state, tx, document);
       const words = units.reduce((sum, unit) => sum + unit.words, 0);
       changeReading(state, tx, reading, {
         ended: at,
-        complete: units.length === 0 ? "none" : "whole",
         counts: { written: units.length, skipped: 0, owed: 0, failed: 0 },
         words: { read: words, total: words },
       });
-      searched(state, tx, document, reading);
       return accept(reading);
     }),
   );

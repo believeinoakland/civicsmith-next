@@ -26,9 +26,19 @@ export type PageAsked<T> = {
   /** What of an item is the document's own words, for the bound on characters; none by default, for an item that holds
    *  only what this program says. */
   readonly says?: (item: T) => string;
+  /** Of a document with pages, which page an item is on: an answer to the assistant then ends by pages and not by
+   *  items. */
+  readonly onPage?: (item: T) => number | null;
   /** How many rows are read at once: few where one may be long. */
   readonly atOnce?: number;
 };
+
+/** How much of a document's words one answer holds: to the assistant so many characters, and to anyone else so many bytes
+ *  of text. For an answer that isn't filled by `pageOf`: the facts of a document whole, and cells. */
+export const roomOf = (ctx: CallContext): { readonly characters: number | null; readonly bytes: number | null } =>
+  ctx.class === "assistant"
+    ? { characters: ASSISTANT_READS.characters, bytes: null }
+    : { characters: null, bytes: ANSWER_BYTES };
 
 /** Answers a page. An answer holds one item at least where there is one, and ends early where the next would carry it
  *  past what one answer holds: to the assistant `ASSISTANT_READS`, and to a member `ANSWER_BYTES` of text. A walk that
@@ -45,10 +55,20 @@ export function pageOf<R, T>(
   if (!from.ok) return from;
   const isAssistant = ctx.class === "assistant";
   const limit = limitOf(asked.limit);
-  const most = isAssistant ? Math.min(limit, asked.assistant ?? ASSISTANT_READS.items) : limit;
+  const isByPage = isAssistant && asked.onPage !== undefined;
+  const most = isAssistant && !isByPage ? Math.min(limit, asked.assistant ?? ASSISTANT_READS.items) : limit;
+  const pages = new Set<number>();
+  /** Whether an item begins a page more than an answer to the assistant holds. */
+  const isPageOver = (item: T): boolean => {
+    const page = isByPage ? (asked.onPage?.(item) ?? null) : null;
+    if (page === null) return false;
+    pages.add(page);
+    return pages.size > ASSISTANT_READS.pages;
+  };
   const says = (item: T): string => asked.says?.(item) ?? "";
-  const sizeOf = (item: T): number => (isAssistant ? [...says(item)].length : bytesIn(says(item)));
-  const room = isAssistant ? ASSISTANT_READS.characters : ANSWER_BYTES;
+  const { characters, bytes } = roomOf(ctx);
+  const sizeOf = (item: T): number => (characters === null ? bytesIn(says(item)) : [...says(item)].length);
+  const room = characters ?? bytes ?? Number.POSITIVE_INFINITY;
   const items: T[] = [];
   let used = 0;
   let passed = 0;
@@ -62,8 +82,8 @@ export function pageOf<R, T>(
       const { order, item } = walk(row);
       if (item !== null) {
         const size = sizeOf(item);
-        if (items.length > 0 && (items.length >= most || used + size > room))
-          return accept({ items, next: next(given) });
+        const isOver = isPageOver(item) || items.length >= most || used + size > room;
+        if (items.length > 0 && isOver) return accept({ items, next: next(given) });
         items.push(item);
         used += size;
         given = order;

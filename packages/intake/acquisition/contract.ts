@@ -766,9 +766,11 @@ export type UnreadItem =
     }
   | { readonly of: "rest"; readonly code: "reader-ended" | ForeignCode };
 
-/** The document's reading was refused whole, so it has no text; `textOf` says why. */
+/** The document has no text here: its reading was refused whole, or its rows are held as a public register's; `textOf`
+ *  says which, and why. */
 export type TextNotRead = "text_not_read";
-/** Nothing of the document is read yet; it is asked for again once a reading has begun. */
+/** Nothing of the document is read yet; it is asked for again once a reading has begun. Of what the reader of its kind
+ *  finds (`contentOf`), which runs over the whole text, that its first reading has not ended. */
 export type TextWaiting = "text_waiting";
 /** Why a document in use has no text to answer from: refused whole, still waiting, or a source never captured. */
 export type NoText = TextNotRead | TextWaiting | NothingCaptured;
@@ -1262,9 +1264,8 @@ export type DocumentNaming = {
  *  row of its own. A proposal nobody has decided, and one set aside, is never among them. It counts nothing, and never
  *  says that no other document names it: one not listed may be unread, or read in part, or name it by what `Named`
  *  leaves out, or only in the words of a picture beside its text, which a search finds and this does not (`contentOf`).
- *  An answer
- *  may hold few or none and still give a place to read on after, where the search stopped short; nothing more may
- *  follow it. Admitted to a member's session and to the assistant. */
+ *  An answer may hold few or none and still give a place to read on after, where the search stopped short; nothing more
+ *  may follow it. Admitted to a member's session and to the assistant. */
 // canon:9h9mg8 — From readings to entities
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:m3nb22 — A count is a disclosure
@@ -1556,7 +1557,7 @@ export type RereadCost = {
 /** The copy has no OCR worker, and pages were asked for that only it reads. */
 // canon:3j1kf7 — Re-reading a held capture to tier 3 happens only at a member's explicit request, with the cost stated, never as a silent sweep
 export type NoOcrWorker = "no_ocr_worker";
-/** Nothing of the document is owed a later reading. */
+/** Nothing of the document is owed a later reading, as nothing is of a public register's kept file. */
 export type NothingUnread = "nothing_unread";
 /** A page asked for is one the document does not have. */
 export type PageAbsent = "page_absent";

@@ -23,7 +23,8 @@ export const proposingHandlers: Handlers<typeof PROPOSING_OPS> = {
   statedReadings: unwrittenAsync,
   documentsNaming: unwrittenAsync,
 };
-/** The names of a stated reading that was not withdrawn, each with whether the document's reading has its words now;
+/** The names of a stated reading that was not withdrawn, each with whether the document's reading has its words now
+ *  (`stillThere`);
  *  `null` where it is gone or withdrawn. It applies no sight: `parts/` gives the names to entities. */
 export const statedNames = (
   _state: State,

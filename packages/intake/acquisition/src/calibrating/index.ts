@@ -36,7 +36,8 @@ export const engineItems = (_state: State): ItemProducerSpec => ({
 /** Keeps which calibrations a document's current chain rests on, in place of those before, in the commit that changes the
  *  chain, and as a copy is put back. UNWRITTEN: it does nothing. */
 export const restOn = (_state: State, _tx: Transaction, _document: string, _chain: Chain | null): void => undefined;
-/** Whether a document's chain rests on a calibration that a worse one took the place of. */
+/** Whether a document's chain rests on a calibration that measures better than the engine's live one, of whatever
+ *  version that is. */
 export const restsOnWorse = (_state: State, _document: string): boolean => unwritten();
 
 // ---- the contract's own ----

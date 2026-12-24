@@ -22,7 +22,7 @@ import { linesOfPage, pageRow, pagesAfter } from "./body.ts";
 import { chainOf } from "./documents.ts";
 import { pictureAt } from "./pictures.ts";
 import { type Block, blockOf, covers, rangeOf, regionOf, shared } from "./regions.ts";
-import type { HeldText } from "./standing.ts";
+import { firstEnded, type HeldText, textHeld } from "./standing.ts";
 import { longJson, putLongJson, type State } from "./state.ts";
 import { LONG } from "./tables.ts";
 import { type BodyOf, type UnitRow, unitHeld, unitsInRegion, unitsWalked } from "./units.ts";
@@ -232,6 +232,25 @@ export function wordsStand(
   for (const one of unitsWalked(state, of))
     if (one.order[1] === 1 && one.text.includes(words)) return { machineRead: true };
   return null;
+}
+
+/** Whether words stand now, all of them, at the place they were held to: what `still` says of a statement, which keeps its
+ *  place. `null` where nothing is read there: the document has no text, the place lies outside it as it now is, no unit
+ *  stands there; or they are not found and its first reading has not ended. A text a machine cleaned is no words of the
+ *  document's: it is held by the text at its place, by a digest its section keeps. */
+export function stillThere(
+  state: State,
+  document: string,
+  place: Extent,
+  words: string | readonly string[],
+): boolean | null {
+  const held = textHeld(state, document);
+  if (!held.ok || !placeIn(state, held.value, place).ok) return null;
+  const isRead = unitsAt(state, held.value, place).next().done !== true;
+  if (!isRead) return null;
+  const all = typeof words === "string" ? [words] : words;
+  if (all.every((one) => wordsStand(state, held.value, place, one) !== null)) return true;
+  return firstEnded(state, document) ? false : null;
 }
 
 // ---- how it was made ----

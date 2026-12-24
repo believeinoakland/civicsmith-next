@@ -47,11 +47,12 @@ export const DOCUMENT = table(
   { key: ["document"] },
 );
 /** A reading a document has, had or was tried for: the first going on, the one that stands, those before, one that waits
- *  beside, and those that ended in nothing. Its long values stand in `long`. */
+ *  beside, and those that ended in nothing. `complete_then` is how whole a past one was as another took its place; of
+ *  the current one the document's row alone says it. Its long values stand in `long`. */
 export const READING = table(
   "reading",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL UNIQUE, document TEXT NOT NULL, body INTEGER, stands TEXT NOT NULL, what TEXT NOT NULL, began TEXT NOT NULL, ended TEXT, build TEXT, complete TEXT, tier INTEGER, machine_read INTEGER NOT NULL DEFAULT 0, counts TEXT, words TEXT, why TEXT, asked TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, reading TEXT NOT NULL UNIQUE, document TEXT NOT NULL, body INTEGER, stands TEXT NOT NULL, what TEXT NOT NULL, began TEXT NOT NULL, ended TEXT, build TEXT, complete_then TEXT, tier INTEGER, counts TEXT, words TEXT, why TEXT, asked TEXT)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
   ],
   { key: ["reading"] },
@@ -95,7 +96,7 @@ export const PAGE = table(
   { key: ["document", "body", "page"] },
 );
 /** What was not read. `pictures` is said of an item that tells of pictures, `others` of one that tells of anything else;
- *  an item may do both. `picture` is the canonical place of the one picture a part's item is about. */
+ *  an item may do both, and one that tells of neither means no text missing. `picture` is the canonical place of the one picture a part's item is about. */
 export const UNREAD = table(
   "unread",
   (t) => [
@@ -150,7 +151,8 @@ export const PICTURE_TRY = table(
 
 /** What a body is held to be, and what the reader of its kind found. `run` names the rows of `name` that stand: a reader
  *  that runs again lands its names under the next, and the row here changes to it in the commit that ends the reading.
- *  `content` is null until a reader ran or was found not to run. The facts of the document stand in `long`. */
+ *  `content` is null until a reader ran or was found not to run. The facts of the document stand in `long`. Of a
+ *  document refused whole the row is under body 0, which is no body (`contentStanding`). */
 export const CONTENT = table(
   "content",
   (t) => [
@@ -304,12 +306,13 @@ export const WORK_REQUEST = table(
   ],
   { key: ["request"], ...STAYS },
 );
-/** What was proposed, kept after it is decided, since a page may be read on after it. `by_actor` is null for a machine's:
- *  its caller's name would name its run. What it proposes stands in `proposal_part`. */
+/** What was proposed, kept after it is decided, since a page may be read on after it. `by_actor` is null for a machine's,
+ *  and for no other: its caller's name would name its run. What it proposes stands in `proposal_part`. What its names
+ *  earn and what its chain's cap is are worked out at each read, and never kept. */
 export const PROPOSAL = table(
   "proposal",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, document TEXT NOT NULL, request TEXT, machine INTEGER NOT NULL, by_actor TEXT, at TEXT NOT NULL, proposes TEXT NOT NULL, question TEXT, project TEXT, grades TEXT NOT NULL, cap TEXT, decided TEXT, decided_by TEXT, decided_at TEXT, reason TEXT, uptake TEXT)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, proposal TEXT NOT NULL UNIQUE, document TEXT NOT NULL, request TEXT, by_actor TEXT, at TEXT NOT NULL, proposes TEXT NOT NULL, question TEXT, project TEXT, decided TEXT, decided_by TEXT, decided_at TEXT, reason TEXT, uptake TEXT)`,
     sql`CREATE INDEX ${t}_open ON ${t} (n) WHERE decided IS NULL`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document, n)`,
   ],
@@ -323,7 +326,8 @@ export const PROPOSAL_PART = table(
   { key: ["document", "owner", "name", "part"], ...STAYS },
 );
 /** A reading a member put their name to. It travels, so it says of a proposal its id, its uptake and its program, and
- *  nothing of a run. A table or a cleaned text stands in `long`, names in `stated_name`. */
+ *  nothing of a run. A table or a cleaned text stands in `long`, names in `stated_name`. What stands behind it
+ *  (`stands`, here and there) is kept as it was when it was stated, a machine's step with its letter among it. */
 export const STATED = table(
   "stated",
   (t) => [
@@ -332,6 +336,7 @@ export const STATED = table(
   ],
   { key: ["document", "n"] },
 );
+/** `machine_read` is what `wordsStand` said of the quote as it was stated: the document may no longer hold it. */
 export const STATED_NAME = table(
   "stated_name",
   (t) => [

@@ -91,7 +91,8 @@ export const picturesRead = (state: State, { document, body }: BodyOf): readonly
       sql`SELECT * FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND words IS NOT NULL ORDER BY seq, at`,
     )
     .map(pictureIn);
-/** Writes a picture's row, in place of the one before. */
+/** Writes a picture's row, in place of the one before, as a piece lands it; once it is there, `settlePicture`
+ *  (`body.ts`) writes what a request made of it. */
 export function putPicture(tx: Transaction, { document, body }: BodyOf, one: PictureRow): void {
   const [seq, at] = one.order;
   const anchor = one.anchor === null ? null : asJson(one.anchor);
@@ -105,11 +106,21 @@ export function putPicture(tx: Transaction, { document, body }: BodyOf, one: Pic
     sql`INSERT OR REPLACE INTO ${PICTURE} (document, body, picture, seq, at, place, anchor, page, readable, unit, words, words_try, unread, owed, tried_since) VALUES (${document}, ${body}, ${one.picture}, ${seq}, ${at}, ${asJson(one.place)}, ${anchor}, ${page}, ${asFlag(one.readable)}, ${one.unit}, ${words}, ${one.wordsTry}, ${unread}, ${asFlag(owed)}, ${since})`,
   );
 }
-/** Whether asking may read some picture beside the text that none has read, as this copy is now. */
-export const picturesOwed = (state: State, { document, body }: BodyOf): boolean =>
-  state.given.ocr !== null &&
-  state.row(sql`SELECT 1 FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND owed = 1 LIMIT 1`) !==
-    null;
+/** The pictures beside the text that none has read and asking may read, as this copy is now, in order: those that
+ *  `"unread"` asks for. One an engine found no text in is none of them. */
+export const picturesToAsk = (
+  state: State,
+  { document, body }: BodyOf,
+  most: number | null = null,
+): readonly PictureRow[] =>
+  state.given.ocr === null
+    ? []
+    : state
+        .rows(
+          sql`SELECT * FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND owed = 1 ORDER BY seq, at LIMIT ${most ?? -1}`,
+        )
+        .map(pictureIn);
+export const picturesOwed = (state: State, of: BodyOf): boolean => picturesToAsk(state, of, 1).length > 0;
 export const askable = (state: State, one: PictureRow): C.PictureShown["askable"] => {
   if (!one.readable) return "picture_not_readable";
   return state.given.ocr === null ? "no_ocr_worker" : true;

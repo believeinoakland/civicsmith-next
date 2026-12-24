@@ -22,9 +22,10 @@ export const kindsHandlers: Handlers<typeof KINDS_OPS> = {
   compareCaptures: unwrittenAsync,
 };
 
-/** Judges what a document is, from the first piece that holds text (`first` stands with the first piece of all, and is
- *  passed on by `reading/` until then), before any transaction. `reading/` writes the answer (`putContent`, with no
- *  content yet) in the commit that lands the piece. It never throws for what a document holds.
+/** Judges what a document is, from the first piece that lands, whatever it holds, before any transaction: one with no
+ *  text has nothing to classify, and its profile says so until the end judges again (`readKind`). `reading/` writes the
+ *  answer (`putContent`, with no content yet) in the commit that lands the piece. It never throws for what a document
+ *  holds.
  *  UNWRITTEN: it tells the format and no kind. */
 export const judgeProfile = async (
   state: State,
@@ -57,7 +58,8 @@ const untold = (state: State, first: FirstFacts | null): C.DocumentProfile => {
     },
   };
 };
-/** What is said a document is whose reading was refused whole: what its bytes were told to be, where they were.
+/** What is said a document is whose reading was refused whole: what its bytes were told to be, where they were. It is
+ *  kept under `OF_NO_BODY`, and read by `contentStanding`.
  *  UNWRITTEN: as above. */
 export const profileRefused = (state: State, _why: StatedWhy, first: FirstFacts | null): C.DocumentProfile =>
   untold(state, first);
@@ -71,7 +73,8 @@ export type KindRead = {
   readonly bound: { readonly bound: C.TextLookBound; readonly limit: number } | null;
 };
 /** Judges the kind again over the whole body, runs the kind's reader over it, and lands what it names in batches of its
- *  own under the body's next run, each asking `isOurs` and use as every landing does. `null` where the claim or the use
+ *  own under the body's next run, each asking `mayLand` as every landing does. It alone writes `ofPart`: the body has
+ *  text missing that is no picture's (`missingOf`, `others`), or is more than the reader takes. `null` where the claim or the use
  *  was lost, and the reading stops where it stands. It may be run again after a stop, and then comes to the same.
  *  `reading/` calls it once the last piece landed, as a step with tries of its own, before the transaction that ends
  *  the reading; `end` says that the step was spent, and gives the reader as failed without running it.
@@ -87,8 +90,9 @@ export const readKind = async (
   const content = { type: null, why: "no_reader", ofPart: false, factsMachineRead: false } as const;
   return { row: { profile, content, run: 0, madeBy: null }, digest: null, names: 0, bound: null };
 };
-/** Keeps what `readKind` answered, in the transaction that ends the reading: the row, the digest stated to capture, the look
- *  at the level of meaning, and the clearing owed of the names of the run before. UNWRITTEN: the row alone. */
+/** Keeps what `readKind` answered, in the transaction that ends the reading, once `judgeComplete` has judged it: the row,
+ *  the digest stated to capture, the look at the level of meaning (`lookStands`), and the clearing owed of the names of
+ *  the run before. UNWRITTEN: the row alone. */
 export const kindEnded = (_state: State, tx: Transaction, _ctx: CallContext, of: BodyOf, read: KindRead): void =>
   putContent(tx, of, read.row);
 /** Whether this copy's readers would judge or read a document otherwise than it was: made by earlier versions, or refused

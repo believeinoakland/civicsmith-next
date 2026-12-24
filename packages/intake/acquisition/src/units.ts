@@ -3,10 +3,12 @@
 import { type ListNumber, unitKinds } from "@civicsmith/found-formats";
 import type { DocTableExtent, Extent } from "@civicsmith/found-passages";
 import type { PageProducer } from "@civicsmith/found-reading";
+import { machineReadKinds } from "@civicsmith/found-text-chain";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { type Row, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { chainOf, documentRow, writeComplete, writeStands } from "./documents.ts";
 import { type Block, blockOf, regionOf } from "./regions.ts";
 import type { HeldText } from "./standing.ts";
 import {
@@ -23,8 +25,8 @@ import {
   type State,
   textIn,
 } from "./state.ts";
-import { DOCUMENT, LONG, UNIT } from "./tables.ts";
-import { BATCH_UNITS, UNIT_CHARACTERS } from "./values.ts";
+import { DOCUMENT, LONG, READING, UNIT } from "./tables.ts";
+import { BATCH_BYTES, BATCH_UNITS, UNIT_CHARACTERS } from "./values.ts";
 
 /** Where a unit stands among its body's: its element's place in the document (a page's index, for a document with
  *  pages); after the element's own runs, the pictures that hang on it; and among those of one kind, in the order they
@@ -52,11 +54,16 @@ export type UnitRow = {
   readonly producers: readonly AsData<PageProducer>[];
   readonly machineRead: boolean;
 };
-export type NewUnit = Omit<UnitRow, "unit" | "says">;
+/** Whose words it has and whether a machine read them, `landUnits` tells from its kind and its producers. */
+export type NewUnit = Omit<UnitRow, "unit" | "says" | "machineRead">;
 
 /** Whose words a kind of unit is. A picture's are the document's. */
 export const saysOf = (kind: C.ReadKind): "document" | "envelope" =>
   kind === "picture-words" ? "document" : unitKinds[kind].says;
+/** Whether a machine read a text from a picture, by who produced it: an engine or a model did, or nothing tells. The PDF
+ *  worker reads text as text. */
+export const readByMachine = (producers: readonly Pick<PageProducer, "program">[]): boolean =>
+  producers.length === 0 || producers.some(({ program }) => program === "ocr-worker" || program === "transcriber");
 /** The page a place is on, `null` for one on none. */
 export const pageOf = (place: Extent): number | null =>
   place.kind === "pdf-page" || (place.kind === "image" && place.page !== undefined) ? (place.page ?? null) : null;
@@ -141,6 +148,7 @@ export function landUnits(
       ...one,
       unit: (Number(row.first) + i) as C.UnitNumber,
       says: saysOf(one.kind),
+      machineRead: readByMachine(one.producers),
     }),
   );
   for (const one of landed) {
@@ -172,7 +180,52 @@ export function dropUnits(state: State, tx: Transaction, document: Id<string>, u
   for (let from = 0; from < units.length; from += BATCH_UNITS)
     indexOf(state).drop(tx, document, units.slice(from, from + BATCH_UNITS));
 }
-/** Tells the index which reading a search answers from this commit on, `null` for none. */
+/** Which reading is a document's from a commit on, and in what body its units stand; or the one that was refused whole,
+ *  which has none. */
+export type StandsNow =
+  | { readonly state: "reading" | "read"; readonly reading: C.ReadingId; readonly body: number }
+  | { readonly state: "not_read"; readonly reading: C.ReadingId; readonly body: null };
+/** Has a reading be the document's, in one step: the document's row, the reading's own and that of the one before, and
+ *  the index. Everything that lands under a new reading lands in the same transaction as this, after it: pages read
+ *  again are cleared (`clearPages`), then this, then `landUnits`; since what the body keeps is given to the index anew
+ *  under the new reading, where one batch holds it, and of a longer one the index asks for itself (`unitsHeld`).
+ *  `judgeComplete` says after it how whole the text is. */
+export function standsNow(state: State, tx: Transaction, document: Id<string>, now: StandsNow): void {
+  const before = documentRow(state, document);
+  if (before === null) throw new TypeError("acquisition: a reading was to stand of a document not taken up");
+  const isAnother = before.reading !== null && before.reading !== now.reading;
+  if (isAnother)
+    runIn(
+      tx,
+      sql`UPDATE ${READING} SET stands = 'past', complete_then = ${before.complete} WHERE reading = ${before.reading} AND stands = 'current'`,
+    );
+  const stands = now.state === "not_read" ? "failed" : "current";
+  runIn(tx, sql`UPDATE ${READING} SET stands = ${stands} WHERE reading = ${now.reading}`);
+  writeStands(tx, document, now);
+  if (now.state === "not_read") writeComplete(tx, document, null);
+  else if (isAnother && before.body === now.body) takeAnew(state, tx, document, now);
+  searched(state, tx, document, now.state === "not_read" ? null : now.reading);
+}
+function takeAnew(
+  state: State,
+  tx: Transaction,
+  document: Id<string>,
+  { reading, body }: Pick<Extract<StandsNow, { readonly body: number }>, "reading" | "body">,
+): void {
+  const held = state.row(
+    sql`SELECT count(*) AS units, count(text) AS short, coalesce(sum(length(CAST(text AS BLOB))), 0) AS bytes FROM ${UNIT} WHERE document = ${document} AND body = ${body}`,
+  );
+  const units = Number(held?.units ?? 0);
+  const isOneBatch = units <= BATCH_UNITS && Number(held?.short) === units && Number(held?.bytes) <= BATCH_BYTES;
+  if (units === 0 || !isOneBatch) return;
+  const kept = unitsFrom(
+    state,
+    sql`SELECT * FROM ${UNIT} WHERE document = ${document} AND body = ${body} ORDER BY seq, beside, at`,
+  );
+  indexOf(state).take(tx, document, reading, kept.map(unitIndexed));
+}
+/** Tells the index which reading a search answers from this commit on, `null` for none. A document that goes out of use
+ *  or comes back calls it by itself; a reading that takes its place is `standsNow`'s. */
 export const searched = (state: State, tx: Transaction, document: Id<string>, reading: C.ReadingId | null): void =>
   indexOf(state).current(tx, document, reading);
 
@@ -245,6 +298,11 @@ export const unitsHeldIn = (state: State, { document, body }: BodyOf): number =>
 export const hasMachineRead = (state: State, { document, body }: BodyOf): boolean =>
   state.row(sql`SELECT 1 FROM ${UNIT} WHERE document = ${document} AND body = ${body} AND machine_read = 1 LIMIT 1`) !==
   null;
+/** Whether a machine read or rewrote any of a document's text as it stands: a unit of it, or, as where a PDF's own layer
+ *  was made by one, a step of its chain. */
+export const readingByMachine = (state: State, held: HeldText): boolean =>
+  hasMachineRead(state, held) ||
+  (chainOf(state, held.document, held.reading) ?? []).some(({ step }) => machineReadKinds.includes(step));
 /** Where the element that holds a place stands in the document, for what hangs on it; the end, where none does. */
 export function seqOf(state: State, of: BodyOf, place: Extent | null): number {
   if (place === null) return Number.MAX_SAFE_INTEGER;
