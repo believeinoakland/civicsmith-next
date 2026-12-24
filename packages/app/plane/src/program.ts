@@ -235,7 +235,8 @@ export const mainProgram = (release: Release): MainProgram => ({
     async fetch(request, env) {
       // Pages are the interface's files, which ask this program for what they show.
       const asked = new URL(request.url);
-      if (env.ASSETS !== undefined && !isObjects(asked)) return guarded(await env.ASSETS.fetch(request), asked.pathname);
+      if (env.ASSETS !== undefined && !isObjects(asked))
+        return guarded(await env.ASSETS.fetch(request), asked.pathname);
       const object = objectOf(env);
       if (object === null) return refused("not_started");
       const headers = new Headers(request.headers);
