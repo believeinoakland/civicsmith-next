@@ -2,10 +2,10 @@
 
 **Brought up to date the same evening** (origin/main at 39f07a5a, pull request 460), as the notices of item 531 were raised, by reading alone. The last column of each table says how each row stands. The text below is as first written, save where it says otherwise.
 
-- **Section 1: 35 of the 47 hold, 10 are mended** (37 to 43, 45 to 47) **and 2 are none** (11, 19).
+- **Section 1: 34 of the 47 hold, 11 are mended** (31, 37 to 43, 45 to 47; 31 by 469, after its notice was raised) **and 2 are none** (11, 19).
 - **Section 2: all 60 hold.** Each was read against its contract. The two of `slice/escalation` `EdgeShown` stand in the canon as well (`ksjztj`, worded by a session), so they are folded first.
 - **Section 3: of the 18, some name several points. 6 points are flaws,** one more is the flaw of `slice/action` `holdCheck` in section 2, and the rest are none. No question for Bob came of them.
-- **Notices raised: 87,** one for each item: 39 on packages with code, 48 on contracts without. Each says what goes wrong, what it breaks, how sure it is, and who mends it and when. **Eight items have none yet:** seven of `slice/filings`, and `slice/action` `RemovedUnderHold`. `edge/words` takes them, so a notice would stand in the way of whatever changes that package, and a job of wave 1 does (what 405 changed under `found/`, with its words).
+- **Notices raised: 95,** one for each item: 39 on packages with code, 56 on contracts without. Each says what goes wrong, what it breaks, how sure it is, and who mends it and when. The last eight, seven on `slice/filings` and the one on `slice/action` `RemovedUnderHold`, were raised once 469 was in, since `edge/words`, which it changed, takes those items. One is closed: row 31's.
 - **Left to mend before wave 2** (531, 532): nothing. Every row that holds is of a package written anew, or one of the nine of item 532.
 
 By reading alone: no test or build was run, and no fault was reproduced. Nothing is installed, so no member or reader has met one.
@@ -50,7 +50,7 @@ Mend: the number is an open pull request. "Held": its code won't be used, since 
 | 28 | `intake/capture` `NotCaptured` | A capture that Civicsmith's own calls broke off is told as the source's failure. | F | anew | 400, held | unit | only written down, not verified | 400 | 24 Dec | Holds, seen in the code, where our own time runs out twice on a file whose source can't go on where it stopped. `nee07ts06` on `NotCaptured` |
 | 29 | `intake/capture` `digestsOf` | For a source that is cited and was never captured it answers "not worked out yet" for good. | F | anew | 400, held | small | only written down, not verified | 400 | 24 Dec | Holds, seen in the code. `n9n5sk9q0` on `digestsOf` |
 | 30 | `intake/capture` `captureUnder` | That a source went back to an earlier text may go untold where only an archive shows it. | F | anew | no | small | only written down, not verified | OWED.md; faults-on-main 18 | 290, 23 Dec | Holds, seen in the code of `slice/operations`. `njh20b4hs` on `captureUnder` |
-| 31 | `intake/acquisition` `interpretPart` | A register behind a fee that Civicsmith fetched signed in stays plain text: its entries aren't read (`x05tda`). | R | anew | 405, held | small | seen in the code | OWED.md; faults-on-main 13 | 285, 23 Dec | Holds. `ntmvtb6bt` on `interpretPart` |
+| 31 | `intake/acquisition` `interpretPart` | A register behind a fee that Civicsmith fetched signed in stays plain text: its entries aren't read (`x05tda`). | R | anew | 405, held | small | seen in the code | OWED.md; faults-on-main 13 | 285, 23 Dec | **Mended** by 469: a register that came signed in is read as one (`isMembersOwn`, `src/recognise.ts`). `ntmvtb6bt` is closed. |
 | 32 | `kernel/provenance` `recordReceipt` | Two arrivals of one document in the same millisecond can't be told apart, so an address may not be cut back. It also makes a test of capture fail at times. | minor | neither | 400 (this part is carried over) | small | only written down, not verified | 400; 403 | 24 Dec | Holds, seen in the code: a cut of one address reaches both arrivals. `nt24c0r7d` on `recordReceipt` |
 | 33 | `substrate/analysis` `calculationForCase`, `CalculationStale` | A calculation whose input changed is refused to a case, where the publisher should be able to disclose it (`v9cwcd`). | R | moved | 396 | unit | seen in the code | contract-findings 7 | 24 Dec | Holds. `ndr821k2t` on `calculationForCase` |
 | 34 | `substrate/analysis` `Workbook` | A stored text `7` is said to agree with the computed number 7 (`56smyt`). | F | moved | 396 | small | only written down (that `found/formats` doesn't tell the two apart was seen) | 396 | 24 Dec | Holds, seen in the code. `n6a7ev269` on `Workbook` |
@@ -63,10 +63,10 @@ Mend: the number is an open pull request. "Held": its code won't be used, since 
 | 41 | `found/formats` `Unread` | A web page with a very long tag says no text was lost where some may be, or leaves a picture unstated. | F | neither | 411 | small | only written down, not verified | 411 | 24 Dec | **Mended** by 457: `textLost` says it for a long tag, and the picture is stated. |
 | 42 | `found/recognisers` `Entity` | An agenda item can get the subject of the item before it, or a line of the page's foot as its subject or sender. | L | neither | 411 | unit | seen in the code | 411 | 24 Dec | **Mended** by 457: an item has its own stretch, and gets no subject where two could be its. |
 | 43 | `found/reading` `Counters` | This package and `intake/acquisition` judge differently whether text was lost, so one document is whole to one and in part to the other. | F | neither | 411 with 405; claude/w1-readers (not pushed) | small | only written down, not verified | 411; Port #13 | 24 Dec | **Mended** by 457: both packages go by the reader's `textLost`, and neither has a list of codes any more. |
-| 44 | `slice/contradiction` `CandidateShown` | A member's first act on what a hidden project's run found opens it to everybody who sees both sides, and the screen (`ui/document`) doesn't warn. Can't happen until the assistant judges pairs. | P | moved | no | small | seen in the code (the words exist, no screen uses them) | OWED.md; owed/p13-small.md; 433 | 306, 23 Dec | Holds. `n0febwv3y` on `CandidateShown` |
+| 44 | `slice/contradiction` `CandidateShown` | A member's first act on what a hidden project's run found opens it to everybody who sees both sides, and the screen (`ui/document`) doesn't warn. Can't happen until the assistant judges pairs. | P | moved | no | small | seen in the code (the words exist, no screen uses them) | OWED.md; 433 | 306, 23 Dec | Holds. `n0febwv3y` on `CandidateShown` |
 | 45 | `slice/public-read` `PUBLIC_CASE_LIMITS` | A value withheld at the deepest place comes to depth 37, past the promised 36. No known field is that deep. | minor | neither | no | small | stated in the contract | OWED.md; 390 | 24 Dec, 390 | **Mended** by 458: the depth is 37. |
 | 46 | `slice/looks` `expungeWords` | Eight packages call an expunging "irreversible", which the ladder keeps for publishing (`21ce86`); it should be "terminal". The password is asked either way. Also: `slice/operations` `expungeStandingWords`, `slice/content` `expungeObservation`, `slice/docket` `expungeFromDocket`, `slice/following` `expungeFollowWords`, `slice/guides` `expungeGuideWords`, `intake/capture` `expungeDocument`, `intake/sources` `expungeItem`. | minor | neither | no | small in each | stated in the contract | OWED.md; HANDOFF.md; 390 | 24 Dec | **Mended** by 459 and 460: all are `terminal` and never undone, `slice/registers` too; no package's act is declared `irreversible`. |
-| 47 | `ui/entry` `setup` | Setup sends members to "AI providers" and "People", screens that don't exist. | minor | neither | no | small | seen in the code | 433; owed/p13-small.md | 24 Dec | **Mended** by 455: a way is offered only to a screen that stands (`whetherStands`, `src/setup.ts`). |
+| 47 | `ui/entry` `setup` | Setup sends members to "AI providers" and "People", screens that don't exist. | minor | neither | no | small | seen in the code | 433 | 24 Dec | **Mended** by 455: a way is offered only to a screen that stands (`whetherStands`, `src/setup.ts`). |
 
 **Rows 4 and 5 stay open** though 401's commit 4a843341 is being brought to `main` now (item 533): it mends notice `n47cy3k68`, that a docket entry can't say it carries a cleaned copy, which is no row here. Judging by document, which mends row 4 and part of row 5, is 401's later commit 1fb0b6d9.
 
@@ -76,7 +76,7 @@ Two columns are judgments of this reading: the size of a mend, and the harm. "Kn
 
 From section 5 of each `docs/engineering/slices/contracts/<package>-build.md` (24 December). Those pages were read; the contracts were not read against them, only that the item exists. No member can meet these: nothing runs. `slice/filings` has only its phrasings as code. Points that only ask for a missing item, or that the page calls possibly Bob's, are left out, so this isn't every point there. Each contract is changed before its code is written.
 
-Read again on the evening of 24 December, now against the contracts: each holds. "None yet" is explained at the top.
+Read again on the evening of 24 December, now against the contracts: each holds.
 
 | Item | Point | What it gets wrong | Notice |
 |---|---|---|---|
@@ -111,7 +111,7 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 | `slice/determinations` `reevaluate` | C10 | looking again is refused where nothing changed | `nm3wfs70r` |
 | `slice/determinations` `CureShown` | C11 | a cure that came before the breach still stands | `nh8xqa8bv` |
 | `slice/action` `holdCheck` | C1 | what belongs to no project escapes every litigation hold (`5qbxm3`) | `nzpr2d8jd` |
-| `slice/action` `RemovedUnderHold` | C3 | whose hold it was isn't told (`5qbxm3`) | none yet, see above |
+| `slice/action` `RemovedUnderHold` | C3 | whose hold it was isn't told (`5qbxm3`) | `nrc1mh7ag` |
 | `slice/action` `releaseHold` | C6 | somebody let in only to look could release a hold for good | `ndrs78cyg` |
 | `slice/action` `remindMe` | C7 | a reminder that nobody can end | `nk3xv3mer` |
 | `slice/action` `startActions` | C9 | an entry that rests on a document doesn't stop its being limited (`72kdx3`) | `n5w9a03y0` |
@@ -126,13 +126,13 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 | `slice/escalation` `escalationActs` | C4 | a published case would tell of what is only planned (`mdzrps`) | `n6gg5r8h0` |
 | `slice/escalation` `escalationActs` | C5 | a published case would tell of a breach not yet public (`m6s7s4`) | `n6gg5r8h0` |
 | `slice/escalation` `Written` | C12 | withheld and removed look alike | `ne97yxsmq` |
-| `slice/filings` `FaceLine` | C2 | findings a text cites are not disclosed | none yet, see above |
-| `slice/filings` `TextSent` | C3 | a sending taken back closes the text for good | none yet, see above |
-| `slice/filings` `TextCite` | C4 | a colleague who sees less strips a cite | none yet, see above |
-| `slice/filings` `TextShown` | C5 | a blank can tell a colleague what they may not see | none yet, see above |
-| `slice/filings` `TextMoved` | C7 | a reason nobody saw counts as answered | none yet, see above |
-| `slice/filings` `Approval` | C12 | removed words can't be said to be removed (`9vk4q9`) | none yet, see above |
-| `slice/filings` `approveText` | C13 | words expunged in an action stay in approved files | none yet, see above |
+| `slice/filings` `FaceLine` | C2 | findings a text cites are not disclosed | `nycr84pmv` |
+| `slice/filings` `TextSent` | C3 | a sending taken back closes the text for good | `nn26qb5gn` |
+| `slice/filings` `TextCite` | C4 | a colleague who sees less strips a cite | `nd769mwqm` |
+| `slice/filings` `TextShown` | C5 | a blank can tell a colleague what they may not see | `npkrne1nr` |
+| `slice/filings` `TextMoved` | C7 | a reason nobody saw counts as answered | `n4n4mt5xs` |
+| `slice/filings` `Approval` | C12 | removed words can't be said to be removed (`9vk4q9`) | `nb42zqkk4` |
+| `slice/filings` `approveText` | C13 | words expunged in an action stay in approved files | `nhhkz177h` |
 | `slice/plans` `PlanShown` | C1 | a suspected matter never becomes determined (`99rc80`) | `nemag8xpe` |
 | `slice/plans` `startPlans` | C2 | a plan keeps its question from ever being dismissed | `n4tscx3jk` |
 | `slice/plans` `MatterStands` | C4 | what is withheld has no form, or is lost | `np8r8egk5` |
@@ -170,7 +170,7 @@ Read again on the evening of 24 December, now against the contracts: each holds.
 - **Of its 58 findings never checked:** settled now by reading: credentials V1 and V2 (a deactivated member's sessions, links and credentials end), b5-kernel V7 (a confidential removal is told only to who could see it), network V8, s-agent V16, readers-pptx V1. The rest of the 58 were judged by what their fixers wrote, not by the code; those that might tell of a broken promise are in section 3.
 - **integration-below7, a law in force from a meeting that was put off:** mended (`substrate/norms` reads no date there).
 - **A use of an AI account that is switched off:** it ends the search now, as `avjdqm` has it.
-- **Listed in `OWED.md` but met:** the rows on Junie, Step Code, Kimi Code and Poe Code (418); those of `ui/intake`, `ui/document`, `ui/settings` and `ui/shell` under "Met" in `owed/p12-ui-faults.md` (421); setup's way to Security, and the chance failure in `found/ai-gate` (433). Port #13 named these; they were read in the pages, not in the code.
+- **Listed in `OWED.md` but met:** the rows on Junie, Step Code, Kimi Code and Poe Code (418); those of `ui/intake`, `ui/document`, `ui/settings` and `ui/shell` that 421 met; setup's way to Security, and the chance failure in `found/ai-gate` (433). Port #13 named these; they were read in the pages, not in the code.
 - **contract-findings.md 1 and 5** are met (389, 390); 6 was rejected.
 
 ## 5. How they got there

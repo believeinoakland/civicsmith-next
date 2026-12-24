@@ -276,7 +276,7 @@ test("a refusal of the file's own is given as its reader gives it", async () => 
 test("a source that does not give the file, or one over a PDF's limit, is a failure and never a rejection", async () => {
   const ask = async (source: RangeSource, step: LocalStep = pagesStep(0, 1)) =>
     ((await localReader(source).answer(step)) as { answer: unknown }).answer;
-  const lost = { ok: false, code: "source-unreadable", again: true, ended: false };
+  const lost = { ok: false, code: "source-unreadable", again: true, ended: false, unavailable: true };
   assert.deepEqual(await ask({ size: 9, read: () => Promise.reject(new Error("gone")) }), lost);
   assert.deepEqual(await ask({ size: 9, read: () => new Uint8Array(3) }), lost);
   const { standard } = readBounds.pdf.bytes;

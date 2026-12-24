@@ -1,13 +1,14 @@
-// The reads of obligations: one as read on a date, an entity's by its place in them, and one for the packages above.
+// The reads of obligations: one as read on a date, an entity's by its place in them, what short names are made of, and
+// one for the packages above.
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { entityOf, type Page } from "@civicsmith/substrate-entities";
-import type { Modality, Obligation } from "../contract.ts";
-import { MODALITIES, oneOf, PLACES, parseObligationsOf, parseRead } from "./declare.ts";
-import { obligationRead, seenHeld, withdrawalOf } from "./held.ts";
+import type { Modality, Obligation, ObligationName } from "../contract.ts";
+import { MODALITIES, oneOf, PLACES, parseNames, parseObligationsOf, parseRead } from "./declare.ts";
+import { fieldsOf, obligationRead, seenHeld, withdrawalOf } from "./held.ts";
 import { accept, refuse } from "./outcome.ts";
-import { idText, isCalendarDateText, pageLimit, text } from "./shapes.ts";
+import { idText, isCalendarDateText, LIST_MAX, pageLimit, text } from "./shapes.ts";
 import type { ObligationsState } from "./state.ts";
 import { OBLIGATION } from "./tables.ts";
 
@@ -73,6 +74,29 @@ export async function obligationsOfRun(
   }
   const last = items.at(-1);
   return accept({ items, next: more && last !== undefined ? last.id : null });
+}
+
+/** Takes ids of any kind, and answers for each in turn what a short name of the obligation is made of, or `null` where
+ *  it names none the call may see. */
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export async function namesRun(
+  state: ObligationsState,
+  ctx: CallContext,
+  given: unknown,
+): Answer<readonly { readonly id: string; readonly name: ObligationName | null }[], "arguments_malformed"> {
+  const args = parseNames(given);
+  if (!args.ok) return args;
+  const { ids } = args.value;
+  if (ids.length > LIST_MAX || !ids.every((id) => typeof id === "string")) return refuse("arguments_malformed");
+  return accept(
+    ids.map((id) => {
+      const held = seenHeld(state, ctx, id);
+      if (held === null) return { id, name: null };
+      const { modality, obligor, performance, source } = fieldsOf(held);
+      const withdrawn = withdrawalOf(held.row) !== null;
+      return { id, name: { modality, obligor, act: performance.act, source: source.kind, withdrawn } };
+    }),
+  );
 }
 
 /** An obligation as read on a date, for the packages above, with a contract's period beside a clause's obligation. */

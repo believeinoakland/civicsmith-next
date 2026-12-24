@@ -781,8 +781,9 @@ export const unreadOf: Op<
 > = unreadOfImpl;
 
 /** Why a picture beside a document's text is unread: nobody asked for it (`not-reached`); no OCR worker was installed;
- *  or it was asked for, and by the ladder's codes the worker failed, refused it, answered as another engine than the
- *  one the request began with, or found nothing legible, no text at all, or none above the floor. */
+ *  or it was asked for, and by the ladder's codes the worker failed, was not given the file, refused it, answered as
+ *  another engine than the one the request began with, or found nothing legible, no text at all, or none above the
+ *  floor. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
 // canon:r90enf — A region read below the floor is undetermined, and its text is discarded
@@ -791,6 +792,7 @@ export type PictureUnread = Extract<
   | "not-reached"
   | "no-ocr-worker"
   | "worker-failed"
+  | "file-unavailable"
   | "refused"
   | "engine-differs"
   | "not-legible"
@@ -1536,7 +1538,8 @@ export type NoOcrWorker = "no_ocr_worker";
 export type NothingUnread = "nothing_unread";
 /** A page asked for is one the document does not have. */
 export type PageAbsent = "page_absent";
-/** A page asked for is no picture: its text is its own, or is there and could not be decoded. */
+/** A page asked for is no picture: its text is its own, or is there and could not be decoded; or the file was not given
+ *  for it, and nothing says that it is one. */
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 export type PageNotAPicture = "page_not_a_picture";
 /** The pictures asked for are none, one of them twice, or more than `ACQUISITION_PAGE_MAX` by their places. */

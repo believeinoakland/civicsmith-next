@@ -29,6 +29,8 @@ export interface LeftUnread {
   /** The pages a later reading may read, and of them those that wait for the PDF worker. */
   readonly owed: number;
   readonly owedPdf: number;
+  /** Of them, those that only a reading of the whole document reads, with whatever workers a copy has. */
+  readonly owedWhole: number;
   /** The rest of the document was lost. */
   readonly rest: boolean;
 }

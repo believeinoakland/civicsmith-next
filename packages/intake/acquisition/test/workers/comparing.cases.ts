@@ -106,31 +106,34 @@ export const Cases = casesObject({
 
   // canon:6ktk56 — A confirmation survives a change: on a list, what did not move is still reported
   // canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
-  "a register its member fetched in their own browser says which row left it, and one that was not is not read as one":
-    async (state, env) => {
-      const made = combine(["oakland-alameda" as never]);
-      if (!made.ok) assert.fail("the profile does not combine");
-      const w = await world(state, env, { view: made.view });
-      const rows = [
-        ["03/04/2024", "Petition for Writ of Mandate filed by Harbour Residents Association."],
-        ["04/11/2024", "Answer filed by Port Ellery Harbour Commission."],
-        ["09/02/2024", "Exhibit B unsealed by order of the court."],
-      ];
-      const register = (of: typeof rows): string =>
-        `<!DOCTYPE html><html><head><title>Case Summary | eCourt Public Portal</title></head><body><h2>Case Summary</h2><dl><dt>Case Number:</dt><dd>24CV000123</dd><dt>Case Title:</dt><dd>Harbour Residents Association vs. Port Ellery Harbour Commission</dd></dl><h3>Parties</h3><table class="parties"><thead><tr><th>Party</th><th>Party Type</th></tr></thead><tbody><tr><td>Harbour Residents Association</td><td>Petitioner</td></tr></tbody></table><h3>Register of Actions</h3><table class="register-of-actions"><thead><tr><th>Date</th><th>Description</th><th>Document</th></tr></thead><tbody>${of.map(([date, words]) => `<tr><td>${date}</td><td>${words}</td><td></td></tr>`).join("")}</tbody></table></body></html>`;
-      const portal = {
-        ...from("https://eportal.alameda.courts.ca.gov/?q=node/410&case=24CV000123"),
-        mediaType: "text/html",
-      };
-      const before = await w.read(register(rows), portal);
-      const after = await w.read(register(rows.slice(0, 2)), portal);
-      const plain = await w.done("ann", compareCaptures, { before, after });
-      assert.notEqual(plain.type, "ecourt_roa");
-      // As the hand-over from the member's own browser records it.
-      const arrivals = w.state.storage.sql
-        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_capture%_arrival'")
-        .one();
-      w.state.storage.sql.exec(`UPDATE "${String(arrivals.name)}" SET came = 'own_browser'`);
+  "a register that came by a member's own act says which row left it, and one that was not is not read as one": async (
+    state,
+    env,
+  ) => {
+    const made = combine(["oakland-alameda" as never]);
+    if (!made.ok) assert.fail("the profile does not combine");
+    const w = await world(state, env, { view: made.view });
+    const rows = [
+      ["03/04/2024", "Petition for Writ of Mandate filed by Harbour Residents Association."],
+      ["04/11/2024", "Answer filed by Port Ellery Harbour Commission."],
+      ["09/02/2024", "Exhibit B unsealed by order of the court."],
+    ];
+    const register = (of: typeof rows): string =>
+      `<!DOCTYPE html><html><head><title>Case Summary | eCourt Public Portal</title></head><body><h2>Case Summary</h2><dl><dt>Case Number:</dt><dd>24CV000123</dd><dt>Case Title:</dt><dd>Harbour Residents Association vs. Port Ellery Harbour Commission</dd></dl><h3>Parties</h3><table class="parties"><thead><tr><th>Party</th><th>Party Type</th></tr></thead><tbody><tr><td>Harbour Residents Association</td><td>Petitioner</td></tr></tbody></table><h3>Register of Actions</h3><table class="register-of-actions"><thead><tr><th>Date</th><th>Description</th><th>Document</th></tr></thead><tbody>${of.map(([date, words]) => `<tr><td>${date}</td><td>${words}</td><td></td></tr>`).join("")}</tbody></table></body></html>`;
+    const portal = {
+      ...from("https://eportal.alameda.courts.ca.gov/?q=node/410&case=24CV000123"),
+      mediaType: "text/html",
+    };
+    const before = await w.read(register(rows), portal);
+    const after = await w.read(register(rows.slice(0, 2)), portal);
+    const plain = await w.done("ann", compareCaptures, { before, after });
+    assert.notEqual(plain.type, "ecourt_roa");
+    // As a fetch signed in for them records it, and the hand-over from their own browser.
+    const arrivals = w.state.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_capture%_arrival'")
+      .one();
+    for (const arrived of ["came = 'fetched', signed_in = 1", "came = 'own_browser', signed_in = 0"]) {
+      w.state.storage.sql.exec(`UPDATE "${String(arrivals.name)}" SET ${arrived}`);
       const change = await w.done("ann", compareCaptures, { before, after });
       assert.deepEqual([change.type, change.why], ["ecourt_roa", "type_assessed"]);
       assert.deepEqual(
@@ -138,7 +141,8 @@ export const Cases = casesObject({
         ["possibly_delisted"],
       );
       assert.equal(change.confirmed?.kind, "type_confirmed");
-    },
+    }
+  },
 
   // canon:602wa6 — A list whose entries cannot be read falls back to a substance check and says it is degraded
   "a list read in part is compared by its substance, and no entry of it is told as gone": async (state, env) => {

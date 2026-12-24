@@ -1,6 +1,6 @@
-// An eCourt register of actions, read only from a member's own capture. The portal's case pages are behind an account
-// and a CAPTCHA, and a name search and document images are paid, so a register is read only from a capture a member
-// made in their own browser, never from a fetch. The row shape is assumed from the portal's own statement of what a
+// An eCourt register of actions, read only from a capture that came by a member's own act. The portal's case pages are
+// behind an account and a CAPTCHA, and a name search and document images are paid, so a register is never read from an
+// unattended fetch. The row shape is assumed from the portal's own statement of what a
 // case page holds: a "Register of Actions" heading over a table with a date and a description column and any document
 // link beside them, and the case's fields as labelled pairs. Every word of the page (its heading, its columns' heads, its
 // field labels, its pagination) is the jurisdiction's `register_words` for this system. Its rows carry no id, so a row is keyed by its date and

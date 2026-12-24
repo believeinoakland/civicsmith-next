@@ -4,7 +4,7 @@
 
 import type { Marker, MarkerReason } from "@civicsmith/found-formats-pdf";
 import { glyphs } from "@civicsmith/found-recognisers";
-import type { LadderPage, MergedPages, MergedPictures, PictureNotMerged } from "../../contract.ts";
+import type { LadderPage, MergedPages, MergedPictures, PageRecord, PictureNotMerged } from "../../contract.ts";
 
 /** What a marker says of a page's pictures: that the page is one, unread; that it paints one beside its text; that its
  *  pictures could not be listed, so it may show one; `null` for a marker about text. */
@@ -37,6 +37,14 @@ const isBarePicture = ({ text, undetermined }: LadderPage): boolean =>
 export const isPicturePage = (page: LadderPage): boolean =>
   isBarePicture(page) ||
   (page.undetermined.some((mark) => ofPicture(mark.reason) === "page") && glyphs(page.text) <= PAGE_NUMBER_GLYPHS);
+
+/** Whether what a page holds is the document's own text: that of a page read, and of one told as unread because the
+ *  file was not given for the rest of it, but no page number beside a picture still unread. */
+export const givesOwnText = ({ unread, glyphs: count, marks }: PageRecord): boolean =>
+  unread === null ||
+  (unread === "file-unavailable" &&
+    count > 0 &&
+    !(count <= PAGE_NUMBER_GLYPHS && marks.some(({ reason }) => ofPicture(reason) === "page")));
 
 /** How many pictures stand unread beside a page's text: each one marked, or one where the page's marker names none
  *  apart; none on a page that is itself a picture, which is unread whole, nor on one with no text. */
