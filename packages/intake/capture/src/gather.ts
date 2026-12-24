@@ -1,0 +1,536 @@
+// Taking up a page's parts: from what its rendering loaded, from an earlier capture of the same host, and else from the
+// source. Each part lands by a transaction of its own, with the plan as it then stands, so that a call that is cut off
+// loses at most the one it was at.
+import {
+  type CapturePlan,
+  captureLimits,
+  type FetchOutcome,
+  type FetchStep,
+  type KnownAsset,
+  nextFetch,
+  reuseDecision,
+  settleFetch,
+} from "@civicsmith/found-html-capture";
+import {
+  type Body,
+  type FetchRefusal,
+  fenceOf,
+  fetchAddress,
+  fetchPart,
+  judgeOrder,
+  keepDocumentPlace,
+  type Order,
+  type OrderCode,
+  openVisit,
+  type Visit,
+} from "@civicsmith/intake-fetch";
+import type { Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { normOf } from "./address.ts";
+import { keepGradesFrom } from "./grade.ts";
+import { giveUp, intended, isHeld, type Kept, letGo, putWhole, readBytes } from "./keep.ts";
+import { LARGEST_FILE } from "./kinds.ts";
+import {
+  closePlan,
+  endPlan,
+  hostOf,
+  isOpen,
+  knownAs,
+  type Loads,
+  loaded,
+  loadsOf,
+  loadsUnder,
+  NEW_PART,
+  pageArrival,
+  partRows,
+  planHeld,
+  whyOf,
+  writePart,
+  writeParts,
+  writePlan,
+} from "./plan.ts";
+import { rowOf, update } from "./rows.ts";
+import { runMember } from "./slots.ts";
+import type { State } from "./state.ts";
+import { type ArrivalRow, DOCUMENT, type NewPart, PART, type PartRow, REQUEST, type RequestRow } from "./tables.ts";
+import { accept } from "./values.ts";
+
+/** What a working of a page's parts came to. `later`: more are to come, at the next working, or from the instant a
+ *  hold ends, with what the browser said where it is that which is waited for. `refused`: fetch refused the order
+ *  itself, and nothing was settled: whether that ends the parts, waits, or needs a login is the machine's to say, and
+ *  it closes the plan where it ends. */
+export type PartsWorked =
+  | { readonly parts: "done" }
+  | { readonly parts: "later"; readonly until: Instant | null; readonly browser: C.GoingOn["browser"] }
+  | { readonly parts: "needs_login" }
+  | { readonly parts: "refused"; readonly code: OrderCode };
+type How = { readonly order: Order; readonly until: number; readonly still: () => RequestRow | null };
+
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+/** The most parts asked of sources in one working, since a call may make only so many requests. */
+const MOST_ASKED = 25;
+/** The most taken up in one working in any way. */
+const MOST_TAKEN = 100;
+const ANSWER_MS = 20_000;
+/** How often the same may go wrong at one piece of work before that ends. */
+const MOST_TRIES = 3;
+
+const DONE = { parts: "done" } as const;
+const later = (until: Instant | null, browser: C.GoingOn["browser"] = null): PartsWorked => ({
+  parts: "later",
+  until,
+  browser,
+});
+
+/** Tries of the part that is next, or of the page's own visit. None of the names is in another section's. */
+type Tried = "part_begun" | "part_stopped" | "part_page";
+const triedOf = (row: RequestRow, what: Tried): number => row.tries?.[what] ?? 0;
+const without = (row: RequestRow, ...gone: readonly Tried[]): RequestRow["tries"] =>
+  Object.fromEntries(Object.entries(row.tries ?? {}).filter(([name]) => !(gone as readonly string[]).includes(name)));
+
+const ORDERS: Readonly<Record<OrderCode, true>> = {
+  fetch_not_callers: true,
+  act_not_in_force: true,
+  address_not_covered: true,
+  unattended_paused: true,
+  member_gone: true,
+  browser_unread: true,
+  own_host: true,
+  login_absent: true,
+  login_other_host: true,
+  not_remembered: true,
+  secret_other: true,
+  opening_over: true,
+  charge_unshown: true,
+  login_not_directed: true,
+  charge_members_act: true,
+};
+const ofTheOrder = (code: string): code is OrderCode => Object.hasOwn(ORDERS, code);
+
+/** Takes up parts of a request's page, a bounded number, settling each. The caller has the request's claim, and the
+ *  order (`orderOf`), the same for every part, which carries the sign-in where there is one. `still` answers the
+ *  request's row as it stands, or `null` once the claim is another's or the request is over: it is asked in each
+ *  transaction before anything is written, and `null` writes nothing and answers `done`, which the caller then
+ *  ignores. The visit is `row.visit`; a new one is written there by whoever opens it, in the same way. A host or a
+ *  browser that holds a part back settles nothing. Tries are kept in `row.tries` under names that begin `part`. */
+// canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
+// canon:mqs8ht — A failed supporting file is recorded as failed
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+export async function workParts(state: State, ctx: CallContext, row: RequestRow, how: How): Promise<PartsWorked> {
+  const { document } = row;
+  const held = document === null ? null : planHeld(state, document);
+  if (document === null || held?.open !== true) return DONE;
+  const judged = judgeOrder(state.given.fetching, ctx, how.order);
+  if (!judged.ok) return { parts: "refused", code: judged.code };
+  const loads = loadsOf(state, loadsUnder(row.request));
+  const work = new Work({ state, ctx, document, how, loads, plan: held.plan, page: pageArrival(state, document) });
+  return work.run();
+}
+
+/** What a part's file is, and what is told to the plan of it. */
+type Found = { readonly outcome: FetchOutcome; readonly part: Omit<NewPart, FixedPart>; readonly kept?: Kept };
+type FixedPart = "document" | "seq" | "address" | "address_norm" | "kind";
+/** A part that is settled, or what stands in the way. `anew`: what stood in for it is gone, and it is asked for. */
+type Taken = "settled" | "anew" | PartsWorked;
+
+class Work {
+  private readonly on: {
+    readonly state: State;
+    readonly ctx: CallContext;
+    readonly document: C.InformationId;
+    readonly how: How;
+    readonly loads: Loads;
+    readonly plan: CapturePlan;
+    /** The arrival the parts came with. */
+    readonly page: ArrivalRow | null;
+  };
+  /** Each visit is good for some minutes, so more than one new one for a part is a defect of what gave it. */
+  private visits = 0;
+  constructor(on: Work["on"]) {
+    this.on = on;
+  }
+
+  /** The request's row, while it is this call's and parts of its page may come; else nothing more is written. */
+  private standing(): RequestRow | null {
+    const { state, document, how } = this.on;
+    const row = how.still();
+    return row !== null && row.document === document && isOpen(state, document) ? row : null;
+  }
+  /** Writes in one transaction, or not at all where the page, its plan or the claim has gone. */
+  private land(work: (tx: Transaction, row: RequestRow) => void): boolean {
+    const { state, ctx } = this.on;
+    let mine = false;
+    state.transact(ctx, (tx) => {
+      const row = this.standing();
+      mine = row !== null;
+      if (row !== null) work(tx, row);
+      return accept(true);
+    });
+    return mine;
+  }
+  private set(to: (row: RequestRow) => Partial<RequestRow>): boolean {
+    return this.land((tx, row) => update(tx, REQUEST, { n: row.n }, to(row)));
+  }
+
+  async run(): Promise<PartsWorked> {
+    const { state, document, how, plan, loads } = this.on;
+    if (!this.keepPlace()) return { parts: "refused", code: "member_gone" };
+    const fence = fenceOf(state.given.fetching);
+    let asked = 0;
+    for (let taken = 0; ; taken += 1) {
+      if (this.standing() === null) return DONE;
+      const step = nextFetch(plan, { fence, at: state.instant() });
+      if (step === null) {
+        this.land((tx) => endPlan(tx, state, document, plan, loads));
+        return DONE;
+      }
+      if (asked >= MOST_ASKED || taken >= MOST_TAKEN || state.now() >= how.until) return later(null);
+      let done = await this.withoutAsking(step);
+      if (done === "anew") {
+        asked += 1;
+        done = await this.ask(step);
+      }
+      if (done !== "settled") return done === "anew" ? later(null) : done;
+    }
+  }
+
+  /** Before anything is asked signed in, the place is kept with the document, so that its expunging forgets that too,
+   *  whatever comes of the asking. */
+  private keepPlace(): boolean {
+    const { state, ctx, document, how } = this.on;
+    const { signIn } = how.order;
+    if (signIn === null) return true;
+    let known = true;
+    this.land((tx, row) => {
+      const member = row.member ?? (row.run === null ? null : runMember(state, ctx, row.run));
+      known = member !== null;
+      if (member !== null) keepDocumentPlace(state.given.fetching, tx, document, { member, place: signIn.place });
+    });
+    return known;
+  }
+
+  // ---- settling ----
+
+  /** Settles the step as held, under bytes that are held as the row is written; `null` where they no longer are. */
+  private keep(step: FetchStep, { outcome, part, kept }: Found): Taken {
+    const { state, ctx, document, plan } = this.on;
+    const { capture = null } = part;
+    let gone = false;
+    const landed = this.land((tx, row) => {
+      // What an earlier copy held may have been removed since it was found, and what was just put, cleared.
+      if (capture === null || !isHeld(state, capture)) {
+        gone = true;
+        return;
+      }
+      const { keep } = settleFetch(plan, outcome);
+      const { kind } = step.reference;
+      const before =
+        part.unprotected && !partRows(state, document).some((one) => one.unprotected && one.capture !== null);
+      if (keep) writePart(tx, state, document, step.url, { ...part, kind, why: null });
+      else writePart(tx, state, document, step.url, { ...NEW_PART, kind, why: "too_large" });
+      if (kept !== undefined) {
+        intended(tx, [kept.digest]);
+        if (!keep) letGo(tx, state, [kept.digest]);
+      }
+      this.settled(tx, row, step);
+      // The page is worth no more than the least of it, and neither is a part of it that is a document by itself.
+      if (keep && before) keepGradesFrom(tx, state, ctx, document);
+    });
+    if (kept !== undefined && (gone || !landed)) giveUp(state, kept);
+    if (gone) return "anew";
+    return landed ? "settled" : DONE;
+  }
+  /** Settles the step as not held. */
+  private lose(step: FetchStep, reason: string | null, status: number | null = null): Taken {
+    const { state, document, plan, how } = this.on;
+    const at = state.instant();
+    const why = whyOf(reason ?? "source_refused");
+    const landed = this.land((tx, row) => {
+      settleFetch(plan, { outcome: "failed", status, ...(reason === null ? {} : { reason }), fetchedAt: at });
+      const { kind } = step.reference;
+      const signed_in = how.order.signIn !== null;
+      writePart(tx, state, document, step.url, { ...NEW_PART, kind, why, status, signed_in, fetched_at: at });
+      this.settled(tx, row, step);
+    });
+    return landed ? "settled" : DONE;
+  }
+  private settled(tx: Transaction, row: RequestRow, step: FetchStep): void {
+    const { state, document, plan } = this.on;
+    // A stylesheet names parts of its own, and takes from what is left of the page's bounds.
+    if (step.reference.kind === "stylesheet") writeParts(tx, state, document, plan, {});
+    writePlan(tx, document, plan, true);
+    update(tx, REQUEST, { n: row.n }, { tries: without(row, "part_begun", "part_stopped", "part_page") });
+  }
+
+  // ---- what needs no source ----
+
+  private async withoutAsking(step: FetchStep): Promise<Taken> {
+    const { state, document, loads } = this.on;
+    const load = loads.of(step.url);
+    if (load?.capture != null) {
+      const found = await this.known(step, load.capture, load.bytes, knownAs(load), loaded(state, document, load));
+      if (found !== "anew") return found;
+    }
+    const before = this.earlier(step);
+    if (before === null) return "anew";
+    const { row, known } = before;
+    // How it came goes with the bytes.
+    const { capture, bytes, media_type, status, fetched_at, fetched_by, unprotected, signed_in } = row;
+    const part = { capture, bytes, media_type, status, fetched_at, fetched_by, unprotected, signed_in, reused: true };
+    return this.known(step, row.capture, bytes, known, part);
+  }
+  /** Settles the step by a file that is held already. Only a stylesheet is read, since it names parts itself. */
+  private async known(
+    step: FetchStep,
+    capture: Sha256Hex | null,
+    size: number | null,
+    known: KnownAsset,
+    part: Found["part"],
+  ): Promise<Taken> {
+    if (capture === null) return "anew";
+    let bytes: Uint8Array | null = null;
+    if (step.reference.kind === "stylesheet" && size !== null && size <= captureLimits.partBytes) {
+      const read = await readBytes(this.on.state, capture, 0, size);
+      if (!read.ok) return read.code === "files_unavailable" ? this.storeAway() : "anew";
+      bytes = read.value;
+    }
+    return this.keep(step, { outcome: { outcome: "reused", known, ...(bytes === null ? {} : { bytes }) }, part });
+  }
+  private storeAway(): PartsWorked {
+    return later(this.on.state.later(10 * MINUTE));
+  }
+
+  /** What the page's host served lately for other pages at this address, where that may stand in. It is never used for
+   *  or from what was signed in to, for an archive's page, whose parts are of its own time, or where it came
+   *  unprotected: the page would be worth less than its own fetch made it. */
+  private earlier(step: FetchStep): { readonly row: PartRow; readonly known: KnownAsset } | null {
+    const { state, document, how, page } = this.on;
+    const norm = normOf(step.url);
+    if (norm === null || how.order.signIn !== null || page?.signed_in !== false || page.route !== "publisher")
+      return null;
+    const from = page.transport?.servedFrom ?? page.address;
+    if (from === null || hostOf(from) !== hostOf(step.url)) return null;
+    const rows = state
+      .rows(
+        sql`SELECT p.* FROM ${PART} AS p JOIN ${DOCUMENT} AS d ON d.document = p.document
+            WHERE p.address_norm = ${norm} AND p.capture IS NOT NULL AND p.fetched_by IS NOT NULL
+              AND p.signed_in = 0 AND p.unprotected = 0 AND d.limited = 0 AND p.document <> ${document}
+            ORDER BY p.fetched_at DESC LIMIT 50`,
+      )
+      .map((row) => rowOf(PART, row))
+      .filter((one) => one.fetched_by?.through.route === "publisher" && one.fetched_at !== null);
+    const [row] = rows;
+    if (row?.capture == null || row.fetched_at === null || !isHeld(state, row.capture)) return null;
+    const documents = new Set(rows.filter((one) => one.capture === row.capture).map((one) => one.document)).size;
+    const known = { ...knownAs(row), documents, lastFetched: row.fetched_at, lastFetchedBy: null };
+    return reuseDecision(step.reference, known, { now: state.now() }).reuse ? { row, known } : null;
+  }
+
+  // ---- asking ----
+
+  private async ask(step: FetchStep): Promise<Taken> {
+    const { state, ctx, how, plan } = this.on;
+    // It is counted before it is asked: where the asking ends this very call, nothing else ever says so.
+    let begun = 0;
+    const counted = this.set((row) => {
+      begun = triedOf(row, "part_begun") + 1;
+      return { tries: { ...row.tries, part_begun: begun } };
+    });
+    if (!counted) return DONE;
+    if (begun > MOST_TRIES) return this.lose(step, "fetch_failed");
+    this.visits = 0;
+    const bounds = { mostBytes: captureLimits.partBytes, answerWithinMs: ANSWER_MS };
+    for (;;) {
+      const visit = this.standing()?.visit ?? null;
+      if (visit === null) {
+        const anew = await this.visitAnew();
+        if (anew !== null) return this.answered(anew);
+        continue;
+      }
+      const served = await fetchPart(state.given.fetching, ctx, how.order, visit, plan, bounds);
+      if (served.ok) return this.serve(step, served.value);
+      const { code } = served;
+      if (code === "visit_over") {
+        const over = await this.reopen(visit);
+        if (over !== null) return this.answered(over);
+        continue;
+      }
+      // Its own part was taken from the same plan, so this can't be, but where the fence has changed meanwhile.
+      if (code === "no_part_left") return this.answered(later(null));
+      if (code === "address_malformed" || code === "address_not_https" || code === "address_not_public")
+        return this.lose(step, code);
+      return this.refused(step, served as FetchRefusal);
+    }
+  }
+  /** An answer came, if none about the part: what counts calls that died starts again. */
+  private answered(worked: Taken): Taken {
+    if (worked === "settled" || worked === "anew" || worked.parts === "done") return worked;
+    return this.set((row) => ({ tries: without(row, "part_begun") })) ? worked : DONE;
+  }
+
+  private async serve(
+    step: FetchStep,
+    { through, observed, made, body }: Extract<Awaited<ReturnType<typeof fetchPart>>, { ok: true }>["value"],
+  ): Promise<Taken> {
+    const { state } = this.on;
+    const read = await wholeOf(body);
+    if (!read.ok)
+      return read.code === "browser_down"
+        ? this.refused(step, read)
+        : this.lose(step, read.code === "body_too_large" ? "too_large" : read.code, observed.status);
+    const bytes = read.value;
+    const kept = await putWhole(state, bytes);
+    if (!kept.ok) return this.answered(this.storeAway());
+    const { digest } = kept.value;
+    const { status, mediaType, at, unprotected } = observed;
+    const type = mediaType === null ? {} : { contentType: mediaType };
+    return this.answered(
+      this.keep(step, {
+        outcome: { outcome: "fetched", bytes, sha256: digest, status, ...type, fetchedAt: at },
+        kept: kept.value,
+        part: {
+          capture: digest,
+          bytes: bytes.length,
+          media_type: mediaType,
+          status,
+          reused: false,
+          unprotected,
+          signed_in: made.signedInAs !== null,
+          fetched_at: at,
+          fetched_by: { through, observed, made },
+        },
+      }),
+    );
+  }
+
+  /** What stands in the way of asking at all, and says nothing of the part; `null` for what is an answer about it. */
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  private waits(refused: FetchRefusal): PartsWorked | null {
+    const { state, how } = this.on;
+    switch (refused.code) {
+      case "host_held":
+        return later(refused.until);
+      case "browser_full":
+        return later(refused.until, "browser_full");
+      case "browser_down": {
+        const { fault } = refused;
+        if (fault === "stopped") return null;
+        const lasts = fault === "absent" || fault === "not_installed" || fault === "other_build";
+        return later(state.later(lasts ? HOUR : 10 * MINUTE), "browser_down");
+      }
+      case "sign_in_asked":
+        return how.order.signIn === null ? null : { parts: "needs_login" };
+      default:
+        return ofTheOrder(refused.code) ? { parts: "refused", code: refused.code } : null;
+    }
+  }
+  private refused(step: FetchStep, refused: FetchRefusal): Taken {
+    const waits = this.waits(refused);
+    if (waits !== null) return this.answered(waits);
+    switch (refused.code) {
+      // It stopped at this very part, which is asked for so three times in all.
+      case "browser_down":
+        return this.again("part_stopped", 10 * MINUTE) ?? this.lose(step, refused.code);
+      case "source_refused":
+        return this.lose(step, null, refused.status);
+      case "sign_in_asked":
+        return this.lose(step, null);
+      case "source_failed":
+        return this.lose(step, refused.code, refused.status);
+      case "body_too_large":
+        return this.lose(step, "too_large");
+      default:
+        return this.lose(step, refused.code);
+    }
+  }
+  /** Counts what went wrong, and puts the rest off; `null` the third time. */
+  private again(what: Tried, milliseconds: number): Taken | null {
+    const { state } = this.on;
+    let times = 0;
+    const mine = this.set((row) => {
+      times = triedOf(row, what) + 1;
+      return { tries: { ...without(row, "part_begun"), [what]: times } };
+    });
+    if (!mine) return DONE;
+    if (times >= MOST_TRIES) return null;
+    return later(state.later(milliseconds), what === "part_stopped" ? "browser_down" : null);
+  }
+
+  // ---- the visit ----
+
+  /** Takes the visit up again; `null` where that was done. */
+  private async reopen(visit: Visit): Promise<Taken | null> {
+    const { state, ctx, how } = this.on;
+    this.visits += 1;
+    if (this.visits > MOST_TRIES) throw new TypeError("capture: a page's visit is over as soon as it is opened");
+    const opened = await openVisit(state.given.fetching, ctx, how.order, visit);
+    if (opened.ok) return this.set(() => ({ visit: opened.value })) ? null : DONE;
+    if (opened.code === "visit_over") return this.visitAnew();
+    return this.pageRefused(opened);
+  }
+  /** Asks for the page itself again, for a visit alone: the one there was is of a member who left, or is no longer
+   *  known. Its parts are then as the source serves them now; those of an archive's copy must be of the same copy. */
+  private async visitAnew(): Promise<Taken | null> {
+    const { state, ctx, how, page } = this.on;
+    const asked = await fetchAddress(state.given.fetching, ctx, how.order, {
+      routes: "any",
+      mostBytes: LARGEST_FILE,
+      answerWithinMs: ANSWER_MS,
+      unlessChanged: null,
+      from: null,
+    });
+    if (!asked.ok) return this.pageRefused(asked);
+    if (asked.value.answer !== "served") return this.end();
+    const { through, visit, body } = asked.value;
+    await body.stop();
+    const was = page?.transport?.through ?? null;
+    const same =
+      was === null || through.route !== "archive" || was.route !== "archive"
+        ? through.route === was?.route
+        : through.archive === was.archive && through.archivedAt === was.archivedAt;
+    if (!same) return this.end();
+    return this.set(() => ({ visit })) ? null : DONE;
+  }
+  private pageRefused(refused: FetchRefusal): Taken {
+    const waits = this.waits(refused);
+    if (waits !== null) return waits;
+    if (refused.code === "source_failed" || refused.code === "browser_down")
+      return this.again("part_page", HOUR) ?? this.end();
+    return this.end();
+  }
+  /** The page can't be asked for any more, so neither can its parts. */
+  private end(): PartsWorked {
+    const { state, document } = this.on;
+    this.land((tx) => closePlan(tx, state, document, "fetch_failed"));
+    return DONE;
+  }
+}
+
+/** Reads a body to its end; what is left of one that isn't read so is stopped. */
+async function wholeOf(
+  body: Body,
+): Promise<Outcome<Uint8Array, never> | Extract<Awaited<ReturnType<Body["next"]>>, { readonly ok: false }>> {
+  const pieces: Uint8Array[] = [];
+  let ended = false;
+  try {
+    for (;;) {
+      const next = await body.next();
+      if (!next.ok) return next;
+      if (next.value === null) break;
+      pieces.push(next.value);
+    }
+    ended = true;
+  } finally {
+    if (!ended) await body.stop();
+  }
+  const whole = new Uint8Array(pieces.reduce((size, one) => size + one.length, 0));
+  let at = 0;
+  for (const piece of pieces) {
+    whole.set(piece, at);
+    at += piece.length;
+  }
+  return accept(whole);
+}

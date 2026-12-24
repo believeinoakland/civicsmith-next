@@ -1,7 +1,7 @@
 // What a page's bytes say as it is filed: the parts it names, and whether it is only an application's shell. It is read
 // here before the page's safety verdict, as completing a capture may be, and nothing of its content is given out.
 import { decodeText } from "@civicsmith/found-formats-container";
-import { asksPassword, beginCapture } from "@civicsmith/found-html-capture";
+import { asksPassword, beginCapture, scanPage } from "@civicsmith/found-html-capture";
 import { stackRegistry } from "@civicsmith/found-recognisers";
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { Outcome } from "@civicsmith/kernel-grammar";
@@ -10,9 +10,12 @@ import { type Kept, readBytes } from "./keep.ts";
 import type { State } from "./state.ts";
 import { accept, must, refuse } from "./values.ts";
 
+/** A page's plan, or why it is read for no parts; with what the page names, in its own order, where that is known: a plan
+ *  has it in the order it is fetched in. */
+export type Begun = ReturnType<typeof beginCapture> & { readonly order?: readonly string[] };
 export type PageRead = {
-  /** What `beginParts` takes: the plan, or why the page is read for no parts. */
-  readonly begun: ReturnType<typeof beginCapture>;
+  /** What `beginParts` takes. */
+  readonly begun: Begun;
   readonly shell: boolean;
   /** It shows a field for a password, by which a page served in a document's place is told for a login's. */
   readonly asksPassword: boolean;
@@ -49,8 +52,10 @@ export async function pageOf(
   if (!decoded.ok) return accept(unread);
   const { text } = decoded;
   const seen = { text, locator: of.address, contentType: of.mediaType, charset, headers: of.headers ?? {} };
+  const begun = beginCapture({ html: text, base: of.address ?? NOWHERE });
+  const named = begun.ok ? scanPage(text) : null;
   return accept({
-    begun: beginCapture({ html: text, base: of.address ?? NOWHERE }),
+    begun: named?.ok ? { ...begun, order: named.references.map((one) => one.ref) } : begun,
     shell: stackRegistry().identify(seen).shell === true,
     asksPassword: asksPassword(text),
   });

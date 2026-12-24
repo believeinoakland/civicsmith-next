@@ -357,6 +357,7 @@ export const PART = table("part", part, {
   by: [["address_norm"], ["capture"], ["filed_as"]],
 });
 export type PartRow = RowOf<typeof part>;
+export type NewPart = NewRow<typeof part>;
 
 const page_over = { document: primary(documents()), code: words<C.PartNotHeld>(), size: whole() };
 /** A page that names more than a page is read for, so that none of its parts was taken up. */
