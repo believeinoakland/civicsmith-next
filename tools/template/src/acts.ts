@@ -41,7 +41,8 @@ export async function noteRun(state: State, ctx: CallContext, args: { readonly n
   return one === null ? refuse("note_unknown") : accept(shown(one));
 }
 
-/** A page is filled past what the call may not see, so that its length tells nothing of that. */
+/** A page is filled past what the call may not see, so that its length tells nothing of that. One document has few
+ *  notes; a list that may be long is read in batches until its page is full. */
 export async function notesRun(
   state: State,
   ctx: CallContext,

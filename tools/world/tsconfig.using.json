@@ -2,6 +2,7 @@
   "extends": "../../tsconfig.base.json",
   "compilerOptions": {
     "composite": false,
+    "rewriteRelativeImportExtensions": false,
     "rootDir": "../..",
     "types": ["@cloudflare/workers-types", "node"],
     "paths": {

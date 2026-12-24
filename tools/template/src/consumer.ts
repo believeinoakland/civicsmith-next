@@ -30,17 +30,18 @@ export const goneConsumer = (state: State): ConsumerSpec => ({
     const { gone } = documentsGone(state.given.capturing, after(state), BATCH);
     for (const one of gone) {
       const over = { form: "bundle", bundle: one.document } as const;
-      await askHold(state.given.store, over, (hold) =>
+      const done = await askHold(state.given.store, over, (hold) =>
         state.transact(null, (tx) => {
           for (const { note } of state.rows(sql`SELECT note FROM ${NOTE} WHERE document = ${one.document}`)) {
             const removed = removeWords(state, tx, String(note), one.ground, one.by, hold);
-            // A confidential one waits for the hold's end: nothing is marked, and the next run tries again.
             if (!removed.ok) return removed;
           }
           keep(tx, FEED, one.position);
           return accept(true);
         }),
       );
+      // One that a hold stops waits for its end: it isn't marked, so nothing after it is read, and a later run tries it.
+      if (!done.ok) return { endedRows: false };
     }
     return { endedRows: gone.length > 0 };
   },

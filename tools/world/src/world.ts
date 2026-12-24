@@ -300,7 +300,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
       return { owners: inOrder(one.owners), active: inOrder([...one.owners].filter(isActive)) };
     }) as Authority.ProjectReader,
     everyProject: (() => [...here.projects.keys()]) as never as Authority.EveryProjectReader,
-    activeMember: ((member) => isActive(member)) as Authority.ActiveMemberReader,
+    activeMember: ((member: Actor) => isActive(member)) as Authority.ActiveMemberReader,
     memberContributes: ((member) => contributes(member)) as Authority.MemberContributesReader,
     joined: ((project, member) => {
       const one = ofProject(project);
@@ -313,7 +313,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
     ownMatter: ((project) => ofProject(project)?.ownMatter ?? true) as Authority.OwnMatterReader,
     counselMatter: ((project) => ofProject(project)?.counsel ?? true) as Authority.CounselMatterReader,
     activeProject: ((project) => ofProject(project)?.active ?? false) as Authority.ActiveProjectReader,
-    cover: ((member) => here.members.get(member)?.cover ?? null) as never as Authority.CoverReader,
+    cover: ((member: Actor) => here.members.get(member)?.cover ?? null) as never as Authority.CoverReader,
     /** Whether a project's own thinking is open to the call: it is in its sight, or anybody may find it. */
     fence: (ctx: CallContext, project: Id<string>): "open" | "fenced" =>
       sees(ctx, project) || ofProject(project)?.hidden === false ? "open" : "fenced",
