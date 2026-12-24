@@ -202,6 +202,7 @@ import {
   expungedUnderHold as expungedUnderHoldImpl,
   holdersOf as holdersOfImpl,
   registerDocumentForgetter as registerDocumentForgetterImpl,
+  registerPublishedReader as registerPublishedReaderImpl,
 } from "./src/expunge.ts";
 import { filesArrived as filesArrivedImpl } from "./src/feed.ts";
 import { adjacentFrontier as adjacentFrontierImpl, linkFrontier as linkFrontierImpl } from "./src/frontier.ts";
@@ -272,8 +273,8 @@ import {
  *  made of held captures, with how many were answered, and the requests are never exported; nor is why a redacted copy
  *  could not be made for a member, or what this copy alone needs to know of its files.
  *  What was removed, with the names of its arrivals (`arrivalNamed`), that other documents still hold the bytes of one
- *  removed on any ground but the confidential, and the last number given to the rows of each table that numbers them are
- *  exported for administrators only. Every other table is exported, or is stated as derived (`captureRebuild`). */
+ *  removed on any ground but the confidential, the places in public that carried those, and the last number given to the
+ *  rows of each table that numbers them are exported for administrators only. Every other table is exported, or is stated as derived (`captureRebuild`). */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:fycvfs — A project's interest in material is a property of the project
 export const CAPTURE_PACKAGE: PackageDeclaration<CorpusScope> = CAPTURE_PACKAGEImpl;
@@ -1107,8 +1108,9 @@ export const withdrawCaptureRequest: Op<
 > = withdrawCaptureRequestImpl;
 
 /** Takes a request paused because its member left, and takes it over: from then on it is the caller's own, presents
- *  as them, and goes on. The record keeps who asked first. It never passes to anyone by itself. Admitted to a
- *  session of a member who holds contribute. */
+ *  as them, and goes on. The record keeps who asked first; and where nothing came in yet, what was tried last for the
+ *  member who left is in the log of looks from then on, in that member's name. It never passes to anyone by itself.
+ *  Admitted to a session of a member who holds contribute. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export const takeOverCaptureRequest: Op<
   { readonly request: string },
@@ -3091,7 +3093,9 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  receipts, its links and what was derived from it, leaving that it was done, on what ground, by whom and when. Beside
  *  that, and only while a document or a file that waits still holds the bytes, it is kept which projects the document
  *  was limited to and, for such a file or an archive that holds them, the digest: by them it is judged who is told, no
- *  screen shows them, and they are cleared once nothing holds the bytes (`documentsGone`). Whatever cites it is flagged. The bytes are gone from
+ *  screen shows them, and they are cleared once nothing holds the bytes (`documentsGone`). On any ground but the
+ *  confidential it is kept for good which published editions and docket entries carried the bytes then
+ *  (`registerPublishedReader`), as `PublishedPlace` says. Whatever cites it is flagged. The bytes are gone from
  *  the store within the consumer's next run, unless another document holds them still, or a file of the same bytes
  *  waits outside the record: the caller is told of the documents they may see, and `CAPTURE_ITEMS` and `intake/sources`
  *  tell whoever may act on the rest, as far as the ground allows. Where it came signed in, what the member's browser
@@ -3168,6 +3172,17 @@ export const expungedUnderHold: (
  *  on another ground a copy put back answers it as before. Whoever reads it tells of such a document only to those who
  *  may see that document, and of the other nothing but the ground and when.
  *
+ *  `publishedIn` is the places in public that carried its bytes as it was removed, whether it was published itself or
+ *  the same bytes were, brought in at another time as another document that may be gone long since. It is empty where
+ *  none did, where the document held no bytes, and where it was removed before there was a reader to ask
+ *  (`registerPublishedReader`). It is kept with the removal and answers the same ever after, in a team's copy put back
+ *  too: whether a place stands yet is the reader's to ask. It says of an edition no more than its number, so not which
+ *  of its files that was; but an entry carries one copy, so naming the entry names the file. No digest is kept here;
+ *  what the published record states of such a copy, or shows, is public whatever is kept here. It is of the document's own bytes alone: of a page's parts nothing is
+ *  asked; and a place that carries only an archive the document was cut from, or a covered copy made from it, is not
+ *  among them. Of a removal on the confidential ground it is always `null`, whether anything carried the bytes or not.
+ *  Whoever reads it tells the owners of such a case the ground and when, and nothing else of the document.
+ *
  *  Whether a document is a home of the bytes still is `kernel/provenance`'s to say, by the numbers its
  *  `expungeDocument` answered at the removal (`DocumentExpunged.removals`, read by `removalHolders`). It is for
  *  `intake/sources`, whose item that brought the document in gives up what its sender sent, and which tells whoever may
@@ -3194,9 +3209,33 @@ export const documentsGone: (
       readonly waits: Sha256Hex | null;
     } | null;
     readonly stillHeld: readonly InformationId[] | null;
+    readonly publishedIn: readonly PublishedPlace[] | null;
   }[];
   readonly next: CaptureFeedPosition | null;
 } = documentsGoneImpl;
+
+/** One place in public that carries a file: an edition of a case, or an entry of its docket, by its captured copy. Each
+ *  is what an owner can have deleted for cause, an edition whole and an entry's copy alone, so it is named by its
+ *  number. Which of an edition's files it was isn't said. An entry carries one copy, and so the entry names it. */
+export type PublishedPlace =
+  { readonly case: Id<"CASE">; readonly edition: number } | { readonly case: Id<"CASE">; readonly entry: number };
+/** Takes the digest of a document's own bytes as the document is removed, and answers each place in public that carries
+ *  those bytes then, each once, whatever a court order withholds. It is asked in the transaction that removes the
+ *  document, before anything of it goes, and never of a removal on the confidential ground. It awaits nothing, writes
+ *  nothing and keeps nothing of the digest; a throw undoes the whole removal. */
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type PublishedReader = (capture: Sha256Hex) => readonly PublishedPlace[];
+/** A reader of what is published is already registered. */
+export type PublishedReaderRegistered = "published_reader_registered";
+/** Takes the handle and the reader the package that keeps published cases' dockets offers (`slice/docket-signing`), and
+ *  registers it; there is one. Until it is, nothing is asked, and `documentsGone` names no place of what is removed. */
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export const registerPublishedReader: (
+  capturing: Capturing,
+  reader: PublishedReader,
+) => Outcome<true, PublishedReaderRegistered> = registerPublishedReaderImpl;
 
 /** Takes the handle and a digest, and returns the documents that hold those bytes now, as `DocumentExpunged` counts
  *  them, each with who is told of it. It is for `intake/sources`, when what it removes may be held here too. Internal:
