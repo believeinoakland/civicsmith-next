@@ -37,7 +37,8 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { OutsideReader, RecordHold, RestingReader } from "@civicsmith/kernel-record";
+import type { OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
+import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,

@@ -4,7 +4,8 @@ import type { CapabilityMissing, NotJoined } from "@civicsmith/kernel-authority"
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type DayRefused, type PositionMalformed, setWatchEnd, stopAct } from "@civicsmith/slice-operations";
+import { type DayRefused, setWatchEnd } from "@civicsmith/slice-operations";
+import { type PositionMalformed, stopAct } from "@civicsmith/slice-standing-acts";
 import type {
   Following,
   FollowingPage,

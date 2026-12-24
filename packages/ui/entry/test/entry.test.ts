@@ -1,13 +1,15 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as capture from "@civicsmith/intake-capture";
-import * as fetching from "@civicsmith/intake-fetch";
+import * as gathering from "@civicsmith/intake-gathering";
+import * as inbox from "@civicsmith/intake-inbox";
+import * as memberSignIns from "@civicsmith/intake-member-sign-ins";
 import * as sources from "@civicsmith/intake-sources";
 import * as authority from "@civicsmith/kernel-authority";
 import * as credentials from "@civicsmith/kernel-credentials";
 import * as instance from "@civicsmith/kernel-instance";
 import * as aiAccounts from "@civicsmith/slice-ai-accounts";
+import * as aiCatalog from "@civicsmith/slice-ai-catalog";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as entities from "@civicsmith/substrate-entities";
 import * as organisations from "@civicsmith/substrate-organisations";
@@ -63,13 +65,15 @@ function drawn<R, M>(screen: Screen<R, M>, { me, secret, memory, readings = {} }
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
   const ops = {
-    ...capture,
-    ...fetching,
+    ...gathering,
+    ...inbox,
+    ...memberSignIns,
     ...sources,
     ...authority,
     ...credentials,
     ...instance,
     ...aiAccounts,
+    ...aiCatalog,
     ...publicRead,
     ...entities,
     ...organisations,

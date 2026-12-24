@@ -8,15 +8,8 @@
 // who the member is. It runs only when pressed. It holds no words, and reaches the browser only through the host its
 // entry gives it.
 
-import type {
-  AddressCode,
-  HandOver,
-  HandOverMeans,
-  OwnBrowserAddress,
-  OwnBrowserCost,
-  OwnHost,
-  readPublicAddress,
-} from "@civicsmith/intake-fetch";
+import type { AddressCode, OwnHost, readPublicAddress } from "@civicsmith/intake-fetch";
+import type { HandOver, HandOverMeans, OwnBrowserAddress, OwnBrowserCost } from "@civicsmith/intake-member-sign-ins";
 import type { Branded, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { Clock, Randomness } from "@civicsmith/kernel-store";
 import {

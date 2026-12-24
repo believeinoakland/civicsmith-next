@@ -31,8 +31,6 @@ import type {
   CoolingOff,
   FailureReason,
   Fetching,
-  HandOverAbsent,
-  HandOverMeans,
   Header,
   MandateReader,
   MemberGone,
@@ -48,6 +46,7 @@ import type {
   Through,
   Tried,
 } from "@civicsmith/intake-fetch";
+import type { HandOverAbsent, HandOverMeans } from "@civicsmith/intake-member-sign-ins";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -82,6 +81,7 @@ import type {
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
+import type { RestingReader as RestsOnDocuments } from "@civicsmith/kernel-passages";
 import type {
   ActReader,
   AssistantCapture,
@@ -106,7 +106,6 @@ import type {
   RestrictionMalformed,
   RestrictionNotProject,
   RestrictionUnseen,
-  RestingReader as RestsOnDocuments,
   RetirementCited,
   UseReader,
   UseReaderRegistered,

@@ -122,6 +122,21 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../case-facts"
+    },
+    {
+      "path": "../case-judging"
+    },
+    {
+      "path": "../public-docket"
+    },
+    {
+      "path": "../renditions"
+    },
+    {
+      "path": "../review-copies"
     }
   ]
 }

@@ -20,7 +20,8 @@ import {
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type { Page } from "@civicsmith/substrate-entities";
-import { type HeldProposal, type NormId, normOf, type ProposalId, readProposal } from "@civicsmith/substrate-norms";
+import { type HeldProposal, readProposal } from "@civicsmith/substrate-norm-binding";
+import { type NormId, normOf, type ProposalId } from "@civicsmith/substrate-norms";
 import type { ObligationFields, ObligationId, ObligationsProposal, OpenObligationsProposal } from "../contract.ts";
 import { holdObligation, judgeForWrite, matterDocument } from "./acts.ts";
 import { type CitationCode, judgeCitations, passageKey } from "./citations.ts";

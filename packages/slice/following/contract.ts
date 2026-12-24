@@ -10,15 +10,8 @@
 // answers a call that may not see one as though it had never been made. What a reading finds of the source itself is
 // evidence and the team's; whose reading found it is not told.
 
-import type { Acquiring, ViewReader } from "@civicsmith/intake-acquisition";
-import type {
-  Capturing,
-  DocumentUnknown,
-  InformationId,
-  PageAs,
-  RestingReader,
-  WatchedReader,
-} from "@civicsmith/intake-capture";
+import type { Acquiring } from "@civicsmith/intake-acquisition";
+import type { Capturing, DocumentUnknown, InformationId } from "@civicsmith/intake-capture";
 import type {
   AddressCode,
   ArchiveSaveChoice,
@@ -29,6 +22,10 @@ import type {
   Through,
 } from "@civicsmith/intake-fetch";
 import type { FileSafety } from "@civicsmith/intake-file-safety";
+import type { PageAs } from "@civicsmith/intake-gathering";
+import type { ViewReader } from "@civicsmith/intake-interpretation";
+import type { WatchedReader } from "@civicsmith/intake-review";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ActiveProjectReader,
@@ -86,22 +83,18 @@ import type {
   WorkRequestId,
 } from "@civicsmith/kernel-work";
 import type { DemandKindUnlisted, KnownDemand, Looks } from "@civicsmith/slice-looks";
+import type { ActEnded, DayRefused, Found, Operating, WatchEnd } from "@civicsmith/slice-operations";
 import type {
-  ActEnded,
   AddressClosed,
   Behind,
-  DayRefused,
-  Found,
   Frequency,
   NotRunning,
-  Operating,
   OperationsPage,
   PauseNow,
   PositionMalformed,
   ReasonMalformed,
   TakenUp,
-  WatchEnd,
-} from "@civicsmith/slice-operations";
+} from "@civicsmith/slice-standing-acts";
 import type { Entities } from "@civicsmith/substrate-entities";
 import type { NormId, Norms } from "@civicsmith/substrate-norms";
 import type { Obligations } from "@civicsmith/substrate-obligations";

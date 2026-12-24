@@ -1,7 +1,7 @@
 // Scan holds: what places one, what its release covers, who may release it or take that back, and what ends one by
 // itself; and a finding carried to another document of the same bytes.
 import assert from "node:assert/strict";
-import { openToTeam } from "@civicsmith/intake-capture";
+import { openToTeam } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

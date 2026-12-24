@@ -12,7 +12,7 @@ import {
   provideOp,
 } from "@civicsmith/kernel-ops";
 import { registerCheck, registerFileReferences, registerFocusReader, registerRowKind } from "@civicsmith/kernel-record";
-import { registerInForceResolver } from "@civicsmith/substrate-time";
+import { registerInForceResolver } from "@civicsmith/substrate-calendar";
 import type * as C from "../contract.ts";
 import { bindsAtRun, whomItBindsRun } from "./binding.ts";
 import { normFormed, normNeverRevised, supersededOnce } from "./checks.ts";

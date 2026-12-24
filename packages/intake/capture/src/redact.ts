@@ -1,7 +1,7 @@
 // Redaction: places flagged, a copy made without them, and its approval, by which the copy becomes a document of its own.
 // The original stays as it is.
 import type { LeftOut } from "@civicsmith/found-redaction";
-import { armAttestations } from "@civicsmith/intake-fetch";
+import { armAttestations } from "@civicsmith/intake-attestations";
 import { type Id, type Instant, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";

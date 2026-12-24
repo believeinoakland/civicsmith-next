@@ -1,7 +1,7 @@
 // What a document's copy is worth: the strongest letter among its receipts, each lowered by itself where it was a paid
 // result, with what it rests on and what is still owed to it. Worked out at each read and never stored.
 
-import { type Attestations, attestationsOf } from "@civicsmith/intake-fetch";
+import { type Attestations, attestationsOf } from "@civicsmith/intake-attestations";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";

@@ -1,8 +1,9 @@
 // Reading what is followed: a reading is begun with the addresses its subject names, each is asked in turn and a look
 // written of it, and what an address leads to is asked after it, over as many runs as that takes. A capture that goes on
 // by itself is taken up once it has ended.
-import { arrivalsOf, type StandingOrder } from "@civicsmith/intake-capture";
+import { arrivalsOf } from "@civicsmith/intake-capture";
 import { askHost, fallbackFigures, readPublicAddress } from "@civicsmith/intake-fetch";
+import { type StandingOrder } from "@civicsmith/intake-gathering";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Found } from "@civicsmith/slice-operations";

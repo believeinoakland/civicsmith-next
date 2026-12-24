@@ -70,49 +70,35 @@ import type {
 import type { Axis, Bar, CreditLevel, FrozenStrength } from "@civicsmith/slice-basis";
 import type { Bias, DebtStands } from "@civicsmith/slice-bias";
 import type {
-  AcceptedWork,
-  CaseDay,
   CaseDetermination,
   CaseDocument,
-  CaseMoment,
   CaseOutcome,
   CaseTooLarge,
-  CheckFault,
-  Credit,
-  DocumentCheck,
   FindingRole,
-  HomeDetail,
-  HourToldBy,
-  HowTheyKnow,
   MachineDraft,
-  OutwardAct,
-  RecordCheck,
-  RiskTier,
   ShownBy,
 } from "@civicsmith/slice-case-document";
 import type {
   CaseDraftId,
   CaseDrafts,
-  DemandKindReader,
   DraftAside,
   DraftPublished,
   DraftStands,
   DraftUnknown,
   EntryKey,
-  EvidencePart,
-  MissingToldTo,
 } from "@civicsmith/slice-case-drafts";
 import type {
-  Contents,
-  CopyUnmade,
-  CoveredCopy,
-  CoverRefused,
-  CoverUnmade,
-  ObservationId,
-  PieceNamed,
-  PrintedDetails,
-  ToCover,
-} from "@civicsmith/slice-content";
+  AcceptedWork,
+  CaseDay,
+  CaseMoment,
+  Credit,
+  HomeDetail,
+  HowTheyKnow,
+  OutwardAct,
+  RiskTier,
+} from "@civicsmith/slice-case-facts";
+import type { CheckFault, DocumentCheck, HourToldBy, RecordCheck } from "@civicsmith/slice-case-judging";
+import type { Contents, ObservationId, PieceNamed } from "@civicsmith/slice-content";
 import type { CandidateId, Contradictions, ToDisclose } from "@civicsmith/slice-contradiction";
 import type { Docket } from "@civicsmith/slice-docket";
 import type { ImportedFindingRef, Importing } from "@civicsmith/slice-import";
@@ -120,9 +106,19 @@ import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { Looks } from "@civicsmith/slice-looks";
 import type { Network, WeeksToOpen } from "@civicsmith/slice-network";
 import type { LookAgain, OpenedTo, Projects } from "@civicsmith/slice-projects";
+import type { EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
 import type { PublicRead } from "@civicsmith/slice-public-read";
-import type { EditionRef, EditionUnknown, OwedFile, Publication } from "@civicsmith/slice-publication";
+import type { OwedFile, Publication } from "@civicsmith/slice-publication";
 import type { Registers } from "@civicsmith/slice-registers";
+import type {
+  CopyUnmade,
+  CoveredCopy,
+  CoverRefused,
+  CoverUnmade,
+  PrintedDetails,
+  ToCover,
+} from "@civicsmith/slice-renditions";
+import type { DemandKindReader, EvidencePart, MissingToldTo } from "@civicsmith/slice-review-copies";
 import type { Understanding } from "@civicsmith/slice-understanding";
 import type { Analysis } from "@civicsmith/substrate-analysis";
 import type { Entities, EntityId } from "@civicsmith/substrate-entities";

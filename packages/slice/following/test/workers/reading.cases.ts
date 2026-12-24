@@ -1,8 +1,8 @@
 // Readings of datasets and registers: what each look finds, how rows are set against each other, what a removal and a
 // redirect are told as, a reading made there and then, and a copy a member gives.
 import assert from "node:assert/strict";
-import { captureAddress } from "@civicsmith/intake-capture";
-import { pauseFetching } from "@civicsmith/slice-operations";
+import { captureAddress } from "@civicsmith/intake-gathering";
+import { pauseFetching } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   compareVersions,

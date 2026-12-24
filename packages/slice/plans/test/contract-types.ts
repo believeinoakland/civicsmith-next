@@ -4,7 +4,7 @@
 import type { Op } from "@civicsmith/kernel-ops";
 import type { WorkKind, WorkRequestId } from "@civicsmith/kernel-work";
 import type { ClockShown, registerReplyFollower } from "@civicsmith/slice-action";
-import type { registerMarkable, registerPlanReader } from "@civicsmith/slice-following";
+import type { registerMarkable, registerPlanReader } from "@civicsmith/slice-watches";
 import type {
   askForOptions,
   beforeReply,

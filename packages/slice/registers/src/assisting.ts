@@ -18,7 +18,8 @@ import {
   type WorkProposalId,
   type WorkRequestId,
 } from "@civicsmith/kernel-work";
-import { type FollowId, followSubject } from "@civicsmith/slice-following";
+import { type FollowId } from "@civicsmith/slice-follow-readings";
+import { followSubject } from "@civicsmith/slice-following";
 import type {
   RegisterId,
   RegisterProposal,

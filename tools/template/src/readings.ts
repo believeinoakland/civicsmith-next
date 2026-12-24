@@ -1,5 +1,5 @@
 // What the exported rows name; what is done over the tables once a copy is put back; and what here rests on documents.
-import { documentOutside, type RestingReader, restingOutside } from "@civicsmith/kernel-record";
+import { documentOutside, type RestingReader, restingOutside } from "@civicsmith/kernel-passages";
 import { type OwnerReadings, SAYS_NOTHING, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { PACKAGE_NAME } from "./declare.ts";

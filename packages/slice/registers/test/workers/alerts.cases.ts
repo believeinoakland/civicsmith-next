@@ -1,6 +1,6 @@
 // Alerts from an outside service: on the team's own free key alone, once a day each, told to whom they are for.
 import assert from "node:assert/strict";
-import { pauseFetching } from "@civicsmith/slice-operations";
+import { pauseFetching } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   alertServices,

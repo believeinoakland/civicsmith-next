@@ -8,29 +8,9 @@ import {
   ACQUISITION_ITEMS,
   ACQUISITION_PACKAGE,
   type AcquisitionStart,
-  READING_WORK,
-  registerReadingListener,
-  registerTextIndex,
   startAcquisition,
-  textReader,
 } from "@civicsmith/intake-acquisition";
-import {
-  beginUpload,
-  CAPTURE_ITEMS,
-  CAPTURE_PACKAGE,
-  captureAddress,
-  expungeDocument,
-  type FileStated,
-  finishUpload,
-  INFORMATION,
-  newerDocuments,
-  putUploadPart,
-  rawFiles,
-  registerRestingReader,
-  registerWatchedReader,
-  startCapture,
-  UPLOAD_PART_BYTES,
-} from "@civicsmith/intake-capture";
+import { CAPTURE_PACKAGE, INFORMATION, rawFiles, startCapture } from "@civicsmith/intake-capture";
 import { FETCH_PACKAGE, registerMandateReader, startFetch } from "@civicsmith/intake-fetch";
 import {
   FILE_SAFETY_ITEMS,
@@ -39,6 +19,18 @@ import {
   TOOL_KEY,
   useReader,
 } from "@civicsmith/intake-file-safety";
+import {
+  beginUpload,
+  captureAddress,
+  type FileStated,
+  finishUpload,
+  putUploadPart,
+  UPLOAD_PART_BYTES,
+} from "@civicsmith/intake-gathering";
+import { READING_WORK } from "@civicsmith/intake-interpretation";
+import { newerDocuments, registerWatchedReader } from "@civicsmith/intake-review";
+import { registerReadingListener, registerTextIndex, textReader } from "@civicsmith/intake-text";
+import { CAPTURE_ITEMS, expungeDocument, registerRestingReader } from "@civicsmith/intake-withholding";
 import {
   bindSecretsPackage,
   CREDENTIALS_PACKAGE,
@@ -79,6 +71,7 @@ import {
   type Sight,
   serve,
 } from "@civicsmith/kernel-ops";
+import { readPassage, registerNewerDocumentsReader, registerPassageReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
@@ -87,9 +80,6 @@ import {
   heldAndVisible,
   promote,
   RECORD_PACKAGE,
-  readPassage,
-  registerNewerDocumentsReader,
-  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
@@ -120,13 +110,13 @@ import {
 import { bindWorkPackage, createWork, registerRoute } from "@civicsmith/kernel-work";
 import { LOOKS_PACKAGE, startLooks } from "@civicsmith/slice-looks";
 import {
-  OPERATIONS_BUNDLES,
   OPERATIONS_ITEMS,
   OPERATIONS_PACKAGE,
   type OperationsStart,
-  STANDING_WORK,
   startOperations,
 } from "@civicsmith/slice-operations";
+import { OPERATIONS_BUNDLES } from "@civicsmith/slice-standing-acts";
+import { STANDING_WORK } from "@civicsmith/slice-sweeps";
 import { CONTRACT_BUNDLE, CONTRACTS_PACKAGE, startContracts } from "@civicsmith/substrate-contracts";
 import {
   addIdentifier,
@@ -143,15 +133,8 @@ import {
   registerHypothesisTest as registerMoneyHypothesisTest,
   startMoney,
 } from "@civicsmith/substrate-money";
-import {
-  declareNorm,
-  NORM_BUNDLE,
-  NORMS_PACKAGE,
-  NORMS_WORK_KIND,
-  type Norm,
-  openNorms,
-  startNorms,
-} from "@civicsmith/substrate-norms";
+import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
+import { declareNorm, NORM_BUNDLE, NORMS_PACKAGE, type Norm, openNorms, startNorms } from "@civicsmith/substrate-norms";
 import {
   declareObligation,
   OBLIGATIONS_PACKAGE,

@@ -391,7 +391,7 @@ export const Cases = casesObject({
     const document = await w.scanned("ann", "the minutes");
     assert.deepEqual(reasonsOf((await w.shown("ann", document)).threat), ["not_fetched"]);
     w.net.on(PAGE, { headers: { "content-type": "text/plain" }, body: "the minutes" });
-    const { captureAddress } = await import("@civicsmith/intake-capture");
+    const { captureAddress } = await import("@civicsmith/intake-gathering");
     const again = await w.done("bo", captureAddress, {
       address: PAGE,
       page: "as_served",

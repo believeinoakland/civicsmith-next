@@ -22,6 +22,12 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {

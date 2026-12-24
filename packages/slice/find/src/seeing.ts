@@ -1,7 +1,7 @@
 // Which things a call still sees, many at a time, and by what each is told to have changed.
 
 import type { Extent } from "@civicsmith/found-passages";
-import { passageText } from "@civicsmith/intake-acquisition";
+import { passageText } from "@civicsmith/intake-text";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { readBundle } from "@civicsmith/kernel-record";

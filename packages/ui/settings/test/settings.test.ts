@@ -12,6 +12,7 @@ import * as sliceExport from "@civicsmith/slice-export";
 import * as find from "@civicsmith/slice-find";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as publicRead from "@civicsmith/slice-public-read";
+import * as questionReading from "@civicsmith/slice-question-reading";
 import * as understanding from "@civicsmith/slice-understanding";
 import * as entities from "@civicsmith/substrate-entities";
 import * as organisations from "@civicsmith/substrate-organisations";
@@ -94,6 +95,7 @@ test("each op is asked for by its own name", () => {
     ...sliceExport,
     ...inquiry,
     ...publicRead,
+    ...questionReading,
     ...understanding,
     ...entities,
     ...organisations,

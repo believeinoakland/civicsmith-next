@@ -38,20 +38,18 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
+import { type PassageReader, readPassage, registerPassageReader } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
   heldAndVisible,
   onProject,
-  type PassageReader,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
   type RecordKernel,
-  readPassage,
-  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,

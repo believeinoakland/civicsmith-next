@@ -1,17 +1,15 @@
 // The marks a member puts on their own arrivals that a paid or account-gated service gave.
 import {
-  type AddressKept,
-  type AddressNotCut,
   type Arrived,
   arrivalsOf,
-  cutPaidAddress,
   type DocumentUnknown,
-  heldDocument,
   type InformationId,
   type NotTheCapturer,
   type PaidReader,
   type WordsMalformed,
 } from "@civicsmith/intake-capture";
+import { heldDocument } from "@civicsmith/intake-review";
+import { type AddressKept, type AddressNotCut, cutPaidAddress } from "@civicsmith/intake-withholding";
 import { type Id, type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import {

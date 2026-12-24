@@ -39,6 +39,9 @@
       "path": "../../../../packages/intake/sources"
     },
     {
+      "path": "../../../../packages/intake/withholding"
+    },
+    {
       "path": "../../../../packages/kernel/authority"
     },
     {
@@ -55,6 +58,9 @@
     },
     {
       "path": "../../../../packages/kernel/ops"
+    },
+    {
+      "path": "../../../../packages/kernel/passages"
     },
     {
       "path": "../../../../packages/kernel/provenance"
@@ -79,6 +85,9 @@
     },
     {
       "path": "../../../../packages/slice/case-document"
+    },
+    {
+      "path": "../../../../packages/slice/citing"
     },
     {
       "path": "../../../../packages/slice/content"

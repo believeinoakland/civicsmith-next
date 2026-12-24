@@ -1,6 +1,7 @@
 // Looking at the addresses of a watch or a named request: each tried in order until one gives the document, a look
 // written for each; and taking up the captures that went on by themselves.
-import { arrivalsOf, type StandingOrder } from "@civicsmith/intake-capture";
+import { arrivalsOf } from "@civicsmith/intake-capture";
+import { type StandingOrder } from "@civicsmith/intake-gathering";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";

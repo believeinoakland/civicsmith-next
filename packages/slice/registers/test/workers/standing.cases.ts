@@ -1,7 +1,7 @@
 // What goes on by itself: watched imports under the pause, to a last day, by whoever stands behind them; and what
 // members are told of it.
 import assert from "node:assert/strict";
-import { pauseFetching, resumeFetching } from "@civicsmith/slice-operations";
+import { pauseFetching, resumeFetching } from "@civicsmith/slice-standing-acts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   expungeRegisterWords,

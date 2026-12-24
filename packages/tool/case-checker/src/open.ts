@@ -4,15 +4,14 @@
 
 import { type ArchiveRow, listArchive, type Source, streamMember } from "@civicsmith/found-formats-container";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { CASE_LIMITS, readCaseDocument } from "@civicsmith/slice-case-document";
 import {
-  CASE_LIMITS,
   caseFilePath,
   MANIFEST_PATH,
   type Manifest,
   type ManifestFile,
-  readCaseDocument,
   readManifest,
-} from "@civicsmith/slice-case-document";
+} from "@civicsmith/slice-case-judging";
 import type { EntryUnreadable, OpenCaseFile, OpenRefused, PartGiven, UnusedFile } from "../contract.ts";
 import { refuse } from "./outcome.ts";
 import { fromUtf8 } from "./platform.ts";

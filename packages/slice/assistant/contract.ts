@@ -32,9 +32,10 @@
 import type { Agent, Bound, Bounds, Desk, StepName } from "@civicsmith/fleet-agent";
 import type { AiPart, Figure } from "@civicsmith/found-ai-gate";
 import type { Transcriber } from "@civicsmith/intake-acquisition";
-import type { Capturing, RunReader } from "@civicsmith/intake-capture";
+import type { Capturing } from "@civicsmith/intake-capture";
 import type { Fetching, MandateReader, SourcePlace } from "@civicsmith/intake-fetch";
 import type { AsData } from "@civicsmith/intake-file-safety";
+import type { RunReader } from "@civicsmith/intake-gathering";
 import type { Sources } from "@civicsmith/intake-sources";
 import type {
   ActiveMemberReader,
@@ -98,19 +99,18 @@ import type {
   AccountCode,
   AccountLine,
   AccountOwner,
+  AiAccountId,
+  SuggestionsReader,
+} from "@civicsmith/slice-ai-accounts";
+import type { AiId, Estimate, Recipient, UseTotals } from "@civicsmith/slice-ai-catalog";
+import type {
   AccountsForWork,
   ActEstimate,
-  AiAccountId,
-  AiId,
   ChooseCode,
   ChooseDetail,
   Chosen,
-  Estimate,
   ProviderTrouble,
-  Recipient,
-  SuggestionsReader,
-  UseTotals,
-} from "@civicsmith/slice-ai-accounts";
+} from "@civicsmith/slice-ai-use";
 import type { Bar } from "@civicsmith/slice-basis";
 import type {
   Bias,
@@ -122,13 +122,13 @@ import type {
   WorkOrder,
   WorkProductSource,
 } from "@civicsmith/slice-bias";
-import type { Translator } from "@civicsmith/slice-content";
-import type { MeasuredReader } from "@civicsmith/slice-contradiction";
+import type { MeasuredReader } from "@civicsmith/slice-contradiction-acts";
 import type { Guides, RulesCheck } from "@civicsmith/slice-guides";
 import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
 import type { FrontierSource, Look, LookId, Looks, LooksPage, PositionMalformed } from "@civicsmith/slice-looks";
 import type { ReplyRuns } from "@civicsmith/slice-plans";
 import type { InterviewQuestion, Projects } from "@civicsmith/slice-projects";
+import type { Translator } from "@civicsmith/slice-renditions";
 import type { StandingNewsId, StandingReader } from "@civicsmith/slice-standing";
 import type { Steps } from "@civicsmith/slice-steps";
 import type { FalseAlarmReader } from "@civicsmith/slice-understanding";

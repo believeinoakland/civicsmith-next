@@ -8,6 +8,9 @@
   "include": ["*.ts"],
   "references": [
     {
+      "path": "../.."
+    },
+    {
       "path": "../../../../fleet/file-scanner"
     },
     {
@@ -20,10 +23,25 @@
       "path": "../../../../intake/fetch"
     },
     {
+      "path": "../../../../intake/gathering"
+    },
+    {
+      "path": "../../../../intake/inbox"
+    },
+    {
+      "path": "../../../../intake/interpretation"
+    },
+    {
       "path": "../../../../intake/sources"
     },
     {
+      "path": "../../../../intake/text"
+    },
+    {
       "path": "../../../../kernel/credentials"
+    },
+    {
+      "path": "../../../../kernel/passages"
     },
     {
       "path": "../../../../slice/basis"
@@ -47,6 +65,9 @@
       "path": "../../../../substrate/money"
     },
     {
+      "path": "../../../../substrate/norm-binding"
+    },
+    {
       "path": "../../../../substrate/norms"
     },
     {
@@ -65,10 +86,13 @@
       "path": "../../../../substrate/traverse"
     },
     {
-      "path": "../.."
+      "path": "../../../../../tools/workers-test/test/workers"
     },
     {
-      "path": "../../../../../tools/workers-test/test/workers"
+      "path": "../../../citing"
+    },
+    {
+      "path": "../../../question-reading"
     }
   ]
 }

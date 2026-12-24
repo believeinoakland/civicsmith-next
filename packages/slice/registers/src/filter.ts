@@ -1,6 +1,6 @@
 // Which rows are wanted: a filter judged as it is given, and asked of a row. One reading of a row serves the arrival, the
 // index and the search, so that they never disagree. Pure.
-import type { IdentifierIs } from "@civicsmith/slice-following";
+import type { IdentifierIs } from "@civicsmith/slice-follow-readings";
 import type { ColumnRole, FilterMalformed, FilterUnanswerable, RowFilter } from "../contract.ts";
 import { amountIn, compareAmounts, dayIn, placeKey, wordsOf } from "./cells.ts";
 import { type AreaBases, addressIn, placesOf } from "./keeping.ts";

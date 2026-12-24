@@ -1,6 +1,6 @@
 // What the packages above ask of steps by the handle, the readers the composition root hands on, and the slots others
 // fill.
-import type { RestingReader } from "@civicsmith/intake-capture";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ActReader } from "@civicsmith/kernel-provenance";

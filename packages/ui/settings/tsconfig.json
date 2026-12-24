@@ -50,6 +50,9 @@
       "path": "../../slice/public-read"
     },
     {
+      "path": "../../slice/question-reading"
+    },
+    {
       "path": "../../slice/understanding"
     },
     {

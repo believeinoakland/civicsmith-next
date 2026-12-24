@@ -2,8 +2,10 @@
 // one within the budget. Every step is written as it is done, so that a run stopped anywhere goes on from there.
 import { decodeText } from "@civicsmith/found-formats-container";
 import { pageBounds, readListing } from "@civicsmith/found-html-capture";
-import { documentFacts, documentsAt, heldDocuments, type StandingOrder, transportOf } from "@civicsmith/intake-capture";
+import { documentFacts, documentsAt, transportOf } from "@civicsmith/intake-capture";
 import { readForUse } from "@civicsmith/intake-file-safety";
+import { type StandingOrder } from "@civicsmith/intake-gathering";
+import { heldDocuments } from "@civicsmith/intake-review";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";

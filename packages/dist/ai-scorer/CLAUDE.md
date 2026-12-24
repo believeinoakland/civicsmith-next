@@ -57,4 +57,4 @@ In workerd through `tools/workers-test`, by the contract's own client over the s
 
 ## Dependencies
 
-`dist/ai-list` (the acts results are taken from and recorded by), `fleet/agent` (the words an AI is told in a set), `fleet/ai-tester` and `fleet/keyholder` (tests of the listed AIs), `found/ai-gate` (the sets and the scoring), `found/calc` (amounts of money), `slice/ai-accounts` (types alone), `kernel/store`, `kernel/grammar`. No third-party dependency.
+`dist/ai-list` (the acts results are taken from and recorded by), `fleet/agent` (the words an AI is told in a set), `fleet/ai-tester` and `fleet/keyholder` (tests of the listed AIs), `found/ai-gate` (the sets and the scoring), `found/calc` (amounts of money), `slice/ai-catalog` (types alone), `kernel/store`, `kernel/grammar`. No third-party dependency.

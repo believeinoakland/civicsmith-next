@@ -3,7 +3,8 @@
 // proposed commitment resting on a member's account cannot be taken up.
 import assert from "node:assert/strict";
 import type { CitedPassage } from "@civicsmith/substrate-entities";
-import { acceptNormsProposal, declareNorm, proposeToNorms, readProposal } from "@civicsmith/substrate-norms";
+import { acceptNormsProposal, proposeToNorms, readProposal } from "@civicsmith/substrate-norm-binding";
+import { declareNorm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { judgeDetail } from "../../contract.ts";
 import {

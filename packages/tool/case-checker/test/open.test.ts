@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { CASE_LIMITS, MANIFEST_PATH, writeCaseDocument, writeManifest } from "@civicsmith/slice-case-document";
+import { CASE_LIMITS, writeCaseDocument } from "@civicsmith/slice-case-document";
+import { MANIFEST_PATH, writeManifest } from "@civicsmith/slice-case-judging";
 import { type OpenCaseFile, openCaseFile } from "../contract.ts";
 import {
   APPROVED,

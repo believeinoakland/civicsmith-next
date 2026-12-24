@@ -59,7 +59,7 @@ import type {
   ReadAsk,
   SearchRefused,
 } from "@civicsmith/slice-find";
-import type { StandingQuestions } from "@civicsmith/slice-following";
+import type { StandingQuestions } from "@civicsmith/slice-watches";
 import {
   askStanding as askStandingImpl,
   changeStanding as changeStandingImpl,

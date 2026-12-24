@@ -28,7 +28,22 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/inbox"
+    },
+    {
+      "path": "../../intake/interpretation"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
       "path": "../../intake/sources"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
     },
     {
       "path": "../../kernel/authority"
@@ -89,6 +104,9 @@
     },
     {
       "path": "../../substrate/ties"
+    },
+    {
+      "path": "../public-docket"
     }
   ]
 }

@@ -3,16 +3,15 @@
 // the answer is made from it once all are done.
 
 import type { Outcome } from "@civicsmith/kernel-grammar";
+import { type CaseDocument } from "@civicsmith/slice-case-document";
+import { type CitedPassage, type Material } from "@civicsmith/slice-case-facts";
 import {
-  type CaseDocument,
   type CaseFileEntry,
-  type CitedPassage,
   caseFilePath,
   checkPassages,
   type ManifestFile,
-  type Material,
   readCaseFilePath,
-} from "@civicsmith/slice-case-document";
+} from "@civicsmith/slice-case-judging";
 import type { CheckOptions, CheckState, OpenCaseFile, ProgressOther } from "../contract.ts";
 import { answerOf } from "./answer.ts";
 import { type Hold, makeAgain } from "./calculations.ts";

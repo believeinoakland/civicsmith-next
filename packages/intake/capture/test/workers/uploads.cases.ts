@@ -1,6 +1,6 @@
 // A file a member brings, or pulls from the inbox: its parts, its filing, what it is limited to, and every refusal.
 import assert from "node:assert/strict";
-import { beginOwnBrowserFetch, OWN_BROWSER_COSTS } from "@civicsmith/intake-fetch";
+import { beginOwnBrowserFetch, OWN_BROWSER_COSTS } from "@civicsmith/intake-member-sign-ins";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { hasFile } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -183,9 +183,7 @@ export const Cases = casesObject({
     assert.deepEqual([second.source.unprotected, second.source.copy], [false, null]);
     for (const wrong of [
       { ...copy, copy: "as_sent" },
-      { ...copy, copy: "as_printed" },
       { ...copy, takenAt: "today" },
-      { ...copy, left: [{ what: "adverts", count: 1 }] },
     ])
       refusedWith(
         await w.ask(
@@ -195,14 +193,15 @@ export const Cases = casesObject({
         ),
         "observation_malformed",
       );
-    assert.equal(
-      await w.atDoor(
-        "ann",
-        "begin_upload",
-        stated(bytesOf("x"), { arrival: { ...arrival, ticket, copy: 7 as never } }),
-      ),
-      "arguments_malformed",
-    );
+    for (const wrong of [7, { ...copy, copy: "as_printed" }, { ...copy, left: [{ what: "adverts", count: 1 }] }])
+      assert.equal(
+        await w.atDoor(
+          "ann",
+          "begin_upload",
+          stated(bytesOf("x"), { arrival: { ...arrival, ticket, copy: wrong as never } }),
+        ),
+        "arguments_malformed",
+      );
   },
 
   "a large file comes in parts, each once, and is held whole under its own digest": async (state, env) => {

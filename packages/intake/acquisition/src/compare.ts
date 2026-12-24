@@ -9,8 +9,8 @@ import {
   type TrailEntry,
 } from "@civicsmith/found-recognisers";
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { HeldDocument } from "@civicsmith/intake-capture";
 import { readForUse } from "@civicsmith/intake-file-safety";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";

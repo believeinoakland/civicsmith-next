@@ -3,7 +3,7 @@ import { isCalendarDate } from "@civicsmith/found-civil-time";
 import { fenceOf, readPublicAddress } from "@civicsmith/intake-fetch";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { AddressClosed } from "@civicsmith/slice-operations";
+import type { AddressClosed } from "@civicsmith/slice-standing-acts";
 import { type Entity, entitiesListed, entityOf } from "@civicsmith/substrate-entities";
 import { type NormId, normOf } from "@civicsmith/substrate-norms";
 import type { FollowSubject, RegisterAbout, SubjectRefused } from "../contract.ts";

@@ -2,7 +2,7 @@
 // awaited, and how it stands is worked out at each read.
 
 import { classifyReference, normalizeAddress } from "@civicsmith/found-html-capture";
-import { heldAt } from "@civicsmith/intake-capture";
+import { heldAt } from "@civicsmith/intake-review";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";

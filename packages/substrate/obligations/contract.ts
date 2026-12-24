@@ -25,7 +25,8 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { OutsideReader, RecordHold, RestingReader } from "@civicsmith/kernel-record";
+import type { OutsideReader, RestingReader } from "@civicsmith/kernel-passages";
+import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -46,6 +47,7 @@ import type {
   WorkKind,
   WorkProposalId,
 } from "@civicsmith/kernel-work";
+import type { DueDate, LiveDeadlineSource } from "@civicsmith/substrate-calendar";
 import type { ClauseRef, Period as ContractPeriod, Contracts } from "@civicsmith/substrate-contracts";
 import type {
   AsJson,
@@ -59,16 +61,10 @@ import type {
   UncheckedBound,
 } from "@civicsmith/substrate-entities";
 import type { Money, MoneyFactId } from "@civicsmith/substrate-money";
-import type {
-  CommitmentsReader,
-  InForceAnswer,
-  Binding as NormBinding,
-  NormId,
-  Norms,
-  ProposalId,
-} from "@civicsmith/substrate-norms";
+import type { CommitmentsReader, Binding as NormBinding } from "@civicsmith/substrate-norm-binding";
+import type { InForceAnswer, NormId, Norms, ProposalId } from "@civicsmith/substrate-norms";
 import type { BindingReader, Organisations } from "@civicsmith/substrate-organisations";
-import type { DueDate, EventId, EventKind, LiveDeadlineSource, Time } from "@civicsmith/substrate-time";
+import type { EventId, EventKind, Time } from "@civicsmith/substrate-time";
 import {
   acceptObligationsProposal as acceptObligationsProposalImpl,
   arisingIn as arisingInImpl,

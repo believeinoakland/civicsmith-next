@@ -23,7 +23,7 @@ import {
   type SetAnswers,
 } from "@civicsmith/found-ai-gate";
 import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import { type AiId, readAiList } from "@civicsmith/slice-ai-accounts";
+import { type AiId, readAiList } from "@civicsmith/slice-ai-catalog";
 import { type RunAsked, scorerActs } from "../../contract.ts";
 import { resultsKeyOf } from "../../src/open.ts";
 import { AiScorer } from "../../src/service.ts";

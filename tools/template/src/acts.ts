@@ -12,7 +12,7 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import { openFor } from "@civicsmith/slice-inquiry";
+import { openFor } from "@civicsmith/slice-citing";
 import type * as C from "../contract.ts";
 import { NOTE_ID } from "./declare.ts";
 import {

@@ -1,7 +1,8 @@
 // What members do with a held document: weigh it, set it aside, vouch for it, retire it, say where it is from, match it
 // with a posted copy, account for its capture, and open to the team what was limited.
 import { captureAccountStatement, NS_RATIFY, verifySshsig } from "@civicsmith/found-signatures";
-import { armAttestations, type SourcePlace } from "@civicsmith/intake-fetch";
+import { armAttestations } from "@civicsmith/intake-attestations";
+import { type SourcePlace } from "@civicsmith/intake-fetch";
 import { keyStanding, type SigningKey } from "@civicsmith/kernel-credentials";
 import type { Id, Instant, JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ItemOutcome } from "@civicsmith/kernel-ops";

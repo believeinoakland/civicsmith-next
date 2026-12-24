@@ -1,6 +1,7 @@
 // What a call may not see moves nothing it is told, and what it may see it finds at once.
 import assert from "node:assert/strict";
-import { openToTeam, setAsideDocuments } from "@civicsmith/intake-capture";
+import { setAsideDocuments } from "@civicsmith/intake-review";
+import { openToTeam } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

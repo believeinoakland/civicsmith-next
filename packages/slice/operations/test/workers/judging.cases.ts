@@ -2,7 +2,8 @@
 // archive's older copy, an address the version did not come from, a removal with an answer between, and a browser of the
 // team's own that stops.
 import assert from "node:assert/strict";
-import { CAPTURE_LIMITS, heldDocument } from "@civicsmith/intake-capture";
+import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
+import { heldDocument } from "@civicsmith/intake-review";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   checkNow,

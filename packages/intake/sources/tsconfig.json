@@ -32,6 +32,15 @@
     },
     {
       "path": "../../kernel/store"
+    },
+    {
+      "path": "../gathering"
+    },
+    {
+      "path": "../review"
+    },
+    {
+      "path": "../withholding"
     }
   ]
 }

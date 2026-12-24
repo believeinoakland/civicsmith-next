@@ -1,7 +1,7 @@
 // Where a search looks and what it is narrowed to: a project's focus, documents named, a selection, what changed, what
 // is marked and what awaits a review; and the browse.
 import assert from "node:assert/strict";
-import { setAsideDocuments } from "@civicsmith/intake-capture";
+import { setAsideDocuments } from "@civicsmith/intake-review";
 import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { browse, holdSelection, type Listed, type ListedBy, type Only, search, type Within } from "../../contract.ts";

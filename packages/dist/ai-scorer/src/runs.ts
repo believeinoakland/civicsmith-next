@@ -4,7 +4,7 @@ import { type PriceLine, TEST_ADAPTERS, type TestFound, type TestResults } from 
 import { FULL_SET, GATE_VERSION } from "@civicsmith/found-ai-gate";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { Day } from "@civicsmith/slice-ai-accounts";
+import type { Day } from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { namesOf, nowKnownAs } from "./results.ts";

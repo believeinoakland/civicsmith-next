@@ -1,6 +1,8 @@
 // Starting operations: what it registers with the packages below, every op provided, and its handle made.
-import { registerDocumentForgetter, registerNamedRequests } from "@civicsmith/intake-capture";
+
 import { registerMandateReader, registerUnattendedGate } from "@civicsmith/intake-fetch";
+import { registerNamedRequests } from "@civicsmith/intake-gathering";
+import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import {

@@ -1,7 +1,7 @@
 // Legs on what is no passage and no question: a calculation, an occurrence of a duty, a connection derived between two
 // documents, another team's finding; what each earns, what becomes of it, and who is told of it.
 import assert from "node:assert/strict";
-import { expungeDocument } from "@civicsmith/intake-capture";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { createCalculation } from "@civicsmith/substrate-analysis";
 import { resolve } from "@civicsmith/substrate-entities";
 import { recordFact, withdrawFact } from "@civicsmith/substrate-money";

@@ -1,6 +1,6 @@
 // Removing a document for good: its bundle and history, what the register holds of it, everything here and everything
 // other packages keep of it, in one commit; and what is told of it while something still holds its bytes.
-import { armAttestations, forgetDocument } from "@civicsmith/intake-fetch";
+import { armAttestations, forgetDocument } from "@civicsmith/intake-attestations";
 import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { expungeDocument, type RemovalNumber, removalHolders } from "@civicsmith/kernel-provenance";
