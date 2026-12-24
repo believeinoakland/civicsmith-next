@@ -856,6 +856,33 @@ export const ACTS = {
   split_event: ["These are two events", "What each rests on is divided between them."],
   withdraw_event_relation: ["Take back this relation", "It stays readable, marked as taken back."],
   withdraw_recurrence: ["Withdraw this repeating date", "It stays readable, marked as withdrawn."],
+  acknowledge_for_case: ["Acknowledge", "The case can go on, and says that your team knows of this."],
+  ask_for_case_credits: [
+    "Ask how they want to be credited",
+    "Each member whose words the case would carry is asked. One outside the project learns that such a case exists, and not which.",
+  ],
+  check_case_home_details: [
+    "Say that you looked through this document",
+    "The home addresses and phone numbers of persons are covered in the copy that is published.",
+  ],
+  choose_case_credit: [
+    "Choose how you are credited",
+    "The case credits you so. You can change it until the case is published, and never afterwards.",
+  ],
+  end_case_hold: ["End this check", "The prepared case is gone. The draft stays."],
+  leave_home_address_visible: [
+    "Leave this home address visible",
+    "Anyone who reads the case can read this person's address, and your reason word for word. Once published, it can't be taken back.",
+  ],
+  leave_out_of_case: [
+    "Leave this out of the case",
+    "Your record keeps it. The case shows that the document lacks it, and doesn't say why.",
+  ],
+  prepare_case: [
+    "Prepare the case",
+    "It is checked and kept, ready to be signed. Nothing of it is public. A case prepared before for the same edition is gone.",
+  ],
+  say_how_source_knows: ["Say how this source knows", "The case says it word for word, beside the unnamed source."],
 } satisfies Readonly<Record<string, ActPair>>;
 
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
@@ -1088,5 +1115,17 @@ export const WARNED_ACTS = {
   release_policy: [
     "Open this policy to the whole team",
     "Every member can read it from now on. This can never be undone.",
+  ],
+  expunge_from_case_preparation: [
+    "Remove these words for good",
+    "They are destroyed, and a prepared case that holds them loses its check. What is already published doesn't change. This can never be undone.",
+  ],
+  expunge_my_case_credit: [
+    "Remove how you are credited, for good",
+    "Your reasons and the name kept with them are destroyed, and no way of crediting you holds until you choose again. What is already published doesn't change. This can never be undone.",
+  ],
+  ready_case_evidence: [
+    "Make the evidence ready",
+    "Outside services are asked to confirm when your documents were captured, and the sites they came from are asked for parts of their pages again. They can see that somebody asked.",
   ],
 } satisfies Readonly<Record<string, ActPair>>;

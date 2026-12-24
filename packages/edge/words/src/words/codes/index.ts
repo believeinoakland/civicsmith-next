@@ -111,6 +111,13 @@ import {
   caseDraftsReadingSentIs,
   caseDraftsUnmet,
 } from "./slice-case-drafts.ts";
+import {
+  casePreparation,
+  casePreparationCaseNoticeNotice,
+  casePreparationExpungedPlaceAt,
+  casePreparationOnlyAReaderIn,
+  casePreparationWantedWant,
+} from "./slice-case-preparation.ts";
 import { content, contentCarriedIs, contentPhotoCopyStandsIs, contentUnmet } from "./slice-content.ts";
 import {
   contradiction,
@@ -305,6 +312,11 @@ export const VOCABULARIES = {
   "case-drafts.expunged-place.at": caseDraftsExpungedPlaceAt,
   "case-drafts.evidence-part": caseDraftsEvidencePart,
   "case-drafts.missing-shown.judged": caseDraftsMissingShownJudged,
+  "case-preparation": casePreparation,
+  "case-preparation.wanted.want": casePreparationWantedWant,
+  "case-preparation.case-notice.notice": casePreparationCaseNoticeNotice,
+  "case-preparation.only-a-reader.in": casePreparationOnlyAReaderIn,
+  "case-preparation.expunged-place.at": casePreparationExpungedPlaceAt,
   content,
   "content.carried.is": contentCarriedIs,
   "content.photo-copy-stands.is": contentPhotoCopyStandsIs,

@@ -604,4 +604,45 @@ export const ITEMS = {
       browser_unread: "Civicsmith hasn't yet seen which browser the member behind this watch uses.",
     },
   },
+  case_credit_asked: {
+    name: "Say how you want to be credited",
+    says: {
+      observation_in_a_case:
+        "A case that is not yet published would carry what you saw. Say how you want to be credited.",
+      word_for_a_document_in_a_case:
+        "A case that is not yet published would carry a document you gave your word for. Say how you want to be credited.",
+    },
+  },
+  case_check_void: {
+    name: "A prepared case has to be checked again",
+    says: {
+      preparer_changed: "Whoever prepared it no longer owns the project, or can't see all of it any more.",
+      counsel_matter: "Part of it is a matter with your team's lawyer now, which is never published.",
+      finding_moved: "A finding in it has changed.",
+      source_lapsed: "What may be said of a source has changed.",
+      acceptance_lapsed: "Another team's finding it rests on is no longer accepted, or its issues changed.",
+      copy_lapsed: "What is covered in a document or a photo has changed.",
+      material_removed: "Something in it was removed or taken out of use.",
+      credit_changed: "A member changed how they are credited.",
+      bar_changed: "The project's bar has changed.",
+      lens_changed: "The declared bias has changed.",
+      stake_changed: "What the team has at stake has changed.",
+      conflict_moved: "A conflict in the record that bears on it has changed.",
+      calculation_changed: "A calculation in it has changed.",
+      standard_changed: "A law, policy or standard in it has changed.",
+      register_changed: "A row of a register in it has changed.",
+      actions_changed: "What the team did in public, or how much harm the case could do if it is wrong, has changed.",
+      determination_changed: "A determination or an outcome in it has changed.",
+      edition_overtaken: "Another edition was published since.",
+      order_moved: "A court order on something in it began or ended.",
+      check_fails: "A check no longer passes.",
+    },
+  },
+  method_note_travels: {
+    name: "A note of yours would be published",
+    says: {
+      method_note_in_a_case:
+        "A case that is not yet published would carry your note on how you calculated something, word for word.",
+    },
+  },
 } satisfies Readonly<Record<string, ItemKindWords>>;

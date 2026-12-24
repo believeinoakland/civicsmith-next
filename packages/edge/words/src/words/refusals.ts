@@ -17,6 +17,7 @@ import type * as Provenance from "@civicsmith/kernel-provenance";
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as Bias from "@civicsmith/slice-bias";
 import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
+import type * as CasePreparation from "@civicsmith/slice-case-preparation";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
 import type * as Docket from "@civicsmith/slice-docket";
@@ -67,6 +68,7 @@ type OfOps =
   | RefusedBy<typeof AiAccounts>
   | RefusedBy<typeof Bias>
   | RefusedBy<typeof CaseDrafts>
+  | RefusedBy<typeof CasePreparation>
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
   | RefusedBy<typeof Docket>
@@ -2967,6 +2969,51 @@ export const REFUSALS = {
   file_withheld: ["A court order withholds this file.", "The docket says which."],
   file_deleted: ["This file was published and has since been deleted.", "The docket says why."],
   file_lost: ["This file was published, and can't be found any more.", "Tell the team that published it."],
+
+  // slice/case-preparation
+  ask_unknown: ["Nobody has asked you that, or the question is no longer there.", "Go back to your list of tasks."],
+  not_in_the_case: ["The case doesn't carry this.", "Read the draft again to see what it carries."],
+  not_your_contribution: [
+    "This was not written by you, or you didn't give your word for it.",
+    "Only whoever did can say how they are credited.",
+  ],
+  tells_no_hour: [
+    "This would not tell when an unnamed source's material came in, so it stays in the case.",
+    "There is nothing more to do.",
+  ],
+  source_not_withheld: [
+    "The case names this source, or it came from nobody who has to stay unnamed.",
+    "There is nothing to say about how they know.",
+  ],
+  detail_unknown: ["The document has nothing like that at this place.", "Read the document's list again."],
+  number_stays_covered: ["A person's phone number is never published.", "Leave it covered."],
+  detail_unplaced: [
+    "This stands in the document where no place can be given for it, so it can't be covered.",
+    "Mark the place yourself, or let the finding do without this document.",
+  ],
+  cover_refused: [
+    "This can't be covered in the document.",
+    "Mark another place, leave a home address visible with your reason, or let the finding do without this document.",
+  ],
+  shown_moved: ["This has changed since you read it.", "Run the checks again, then decide."],
+  not_asked_again: [
+    "Nobody has asked again for what would confirm this document.",
+    "Make the evidence ready first. If it is still missing, you can go on without it.",
+  ],
+  case_too_large: ["The case is larger than one case can be.", "Leave something out, or make two cases of it."],
+  check_moved: [
+    "The draft, or something the case rests on, has changed since the checks were run.",
+    "Run the checks again and read what they say.",
+  ],
+  case_not_ready: ["A check fails, or something is still missing.", "Run the checks to see what."],
+  ties_unattested: [
+    "You have not said whether you have a tie to anyone this case is about.",
+    "Read the list, tell of any tie, then say that there is no other.",
+  ],
+  preparation_unknown: [
+    "There is no such prepared case in a project you have joined.",
+    "Go back to the project's prepared cases.",
+  ],
 } satisfies Readonly<Record<OfOps | OfTheDoor | OfOthers, RefusalPair>>;
 
 /** The codes by which a package means something else than the others do, by its folder's name. */
@@ -2993,6 +3040,20 @@ export const OWNERS_REFUSALS = {
       "Check that you have the whole link, or ask whoever sent it to you for a new one.",
     ],
     entry_unknown: ["That list has no such entry.", "Read the draft again and choose an entry it has."],
+  },
+  "case-preparation": {
+    nothing_there: [
+      "There is nothing at one of these places, or you can't see it.",
+      "Reload the page to see what is there.",
+    ],
+    not_held: [
+      "This case's check no longer holds, or the case is published.",
+      "Run the checks again to prepare it anew.",
+    ],
+    text_malformed: [
+      "The text is empty, longer than fits, or holds a phone number or a street address.",
+      "Write something, shorten it, or leave the number or the address out. Nothing is ever cut off for you.",
+    ],
   },
   content: {
     not_an_owner: [
@@ -3132,6 +3193,7 @@ export const OWNERS_REFUSALS = {
   analysis: OwnRefusals<typeof Analysis>;
   capture: OwnRefusals<typeof Capture>;
   "case-drafts": OwnRefusals<typeof CaseDrafts>;
+  "case-preparation": OwnRefusals<typeof CasePreparation>;
   content: OwnRefusals<typeof Content>;
   contradiction: OwnRefusals<typeof Contradiction>;
   credentials: OwnRefusals<typeof Credentials>;
