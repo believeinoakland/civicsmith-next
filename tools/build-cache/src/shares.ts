@@ -15,7 +15,7 @@ const LEAST = 5;
 const TYPE_CHECK = 3;
 /** The least work that is worth a machine of its own, which takes about 45 seconds to set up and be waited for: a
  *  minute's run and more, four side by side. */
-const WORTH_A_MACHINE = 250;
+const WORTH_A_MACHINE = 20;
 
 /** The tasks in as many shares as they are worth machines, each task in one of them, the longest dealt first and always
  *  to the least laden. The type checks stay together, since one takes what those beneath it write. */
