@@ -1,0 +1,568 @@
+// Capturing an address, by what sources, archives and the team's browser answer: what is held, what each caller is
+// told, what the log of looks says, and what becomes of work that is cut off.
+import assert from "node:assert/strict";
+import type { PlainAnswer, PlainRequest } from "@civicsmith/fleet-browser";
+import { browserNotices } from "@civicsmith/fleet-browser";
+import { beginSourceSignIn, joinSourceSignIn, type Mandate, openSourceSignIn } from "@civicsmith/intake-fetch";
+import type { Id } from "@civicsmith/kernel-grammar";
+import { receiptsOf } from "@civicsmith/kernel-provenance";
+import { sql } from "@civicsmith/kernel-store";
+import { type LookAuthority, looksUnder } from "@civicsmith/slice-looks";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import {
+  actor,
+  aiIn,
+  at,
+  bytesOf,
+  DAY,
+  HOUR,
+  id,
+  MINUTE,
+  SCHEDULER,
+  TIPS,
+  value,
+  type Who,
+  type World,
+} from "@civicsmith/world";
+import { provenanceOf } from "@civicsmith/world/kernel-provenance";
+import { looksOf } from "@civicsmith/world/slice-looks";
+import {
+  CAPTURE_PACKAGE,
+  type CaptureOutcome,
+  captureAddress,
+  captureRequests,
+  captureUnder,
+  gradeOf,
+  requestCapture,
+  requestsEnded,
+  retryCaptureRequest,
+  type StandingOrder,
+} from "../../contract.ts";
+import { normOf } from "../../src/address.ts";
+import { cutRequests, endRequest } from "../../src/advance.ts";
+import { update } from "../../src/rows.ts";
+import { arrivalRows, docRow, requestRow } from "../../src/sight.ts";
+import { ARRIVAL, LOAD, PART, REQUEST, type RequestRow } from "../../src/tables.ts";
+import { capturingOf, outsideOf, stateOf, world } from "./world.ts";
+
+const FILE = "https://records.example.gov/minutes/12.txt";
+const ann = actor("ann");
+const MiB = 1_048_576;
+
+type Said = {
+  readonly status?: number;
+  readonly type?: string;
+  readonly headers?: Readonly<Record<string, string>>;
+  readonly body?: string | Uint8Array | ReadableStream<Uint8Array>;
+};
+const answerOf = (w: World, { status = 200, type = "text/plain", headers = {}, body = "" }: Said): PlainAnswer => ({
+  ok: true,
+  status,
+  headers: Object.entries({ "content-type": type, ...headers }).map(([name, given]) => ({ name, value: given })),
+  body: body instanceof ReadableStream ? body : new Response(body).body,
+  at: at(w.clock.now()),
+});
+/** Has an address answer so from now on, each time anew. */
+const serves = (w: World, address: string, said: Said | ((request: PlainRequest) => Said)) =>
+  outsideOf(w).sources.set(address, (request) => answerOf(w, typeof said === "function" ? said(request) : said));
+const silent = (w: World, address: string) => outsideOf(w).sources.delete(address);
+const headerOf = (request: PlainRequest | undefined, name: string) =>
+  request?.headers.find((one) => one.name === name)?.value;
+const askedFor = (w: World, address: string) => outsideOf(w).asked.filter((one) => one.address === address);
+
+const args = (address: string, over: object = {}) =>
+  ({
+    address,
+    page: "as_served",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    archiveSave: "declined",
+    signIn: null,
+    ...over,
+  }) as const;
+const capture = (w: World, address: string, over: object = {}, who: Who = "ann"): Promise<CaptureOutcome> =>
+  w.done(who, captureAddress, args(address, over) as never);
+const came = <K extends CaptureOutcome["outcome"]>(outcome: CaptureOutcome, as: K) => {
+  assert.equal(outcome.outcome, as, JSON.stringify(outcome));
+  return outcome as Extract<CaptureOutcome, { outcome: K }>;
+};
+const looks = async (w: World, who: Who, authority: LookAuthority) =>
+  value(looksUnder(looksOf(w), await w.as(who), authority, null, 50)).items;
+const triedUnder = (project: Id<string> | null): LookAuthority => ({ kind: "capture", document: null, project });
+const requests = async (w: World, who: Who = "ann") =>
+  (await w.done(who, captureRequests, { which: "all", after: null, limit: 50 })).items;
+const writes = (w: World, request: string, to: Partial<RequestRow>) =>
+  stateOf(w).transact(null, (tx) => ({ ok: true as const, value: update(tx, REQUEST, { request } as never, to) }));
+
+/** An act of a sweep's that stands until it is told not to. */
+function sweep(w: World, over: Partial<StandingOrder> = {}) {
+  const act = id("SWP-2026-1");
+  const stands: { mandate: Mandate | null } = {
+    mandate: { member: ann, covers: () => true, finishes: false, directsLogin: () => false },
+  };
+  outsideOf(w).mandates.set("sweep", (_ctx, asked) => (asked === act ? stands.mandate : null));
+  const order = (address: string): StandingOrder => ({
+    address,
+    directedBy: { directed: "act", kind: "sweep", act },
+    look: { kind: "sweep", act },
+    page: "as_served",
+    weighing: null,
+    purpose: { question: null, project: TIPS },
+    archiveSave: "team_setting",
+    formats: null,
+    archives: "not_yet",
+    ...over,
+  });
+  return { act, stands, order };
+}
+
+/** Signs Ann in at a source, as its page and hers do it together. */
+async function signsIn(w: World) {
+  const place = { site: "records.example.gov", whose: "own" } as const;
+  const { visits, fetching } = outsideOf(w);
+  const later = at(w.clock.now() + 15 * MINUTE);
+  const now = at(w.clock.now());
+  const presents = { identification: "a browser", hints: [] };
+  const remembered = { ...place, way: "page", since: now, used: now, asksAgain: false, saved: false, presents };
+  Object.assign(visits, {
+    beginSignIn: async () => ({ ok: true, ticket: "a-ticket", until: later }),
+    joinSignIn: async () => ({ ok: true, response: new Response(), ended: Promise.resolve({ ok: true, remembered }) }),
+    open: async () => ({ ok: true, opening: "an-opening", until: later }),
+    close: async () => ({ ok: true }),
+    remembered: async () => ({ ok: true, places: [remembered] }),
+  });
+  const { ticket } = await w.done("ann", beginSourceSignIn, {
+    ...place,
+    page: "https://records.example.gov/signin",
+    window: { width: 1000, height: 800 },
+    told: browserNotices,
+    charge: null,
+    secret: "a secret" as never,
+  });
+  const page = new Request("https://team.example.org/join");
+  const { ended } = value(await joinSourceSignIn(fetching, await w.as("ann"), page, ticket));
+  await ended;
+  return place;
+}
+
+export const Cases = casesObject({
+  "an address is captured, asked again by what its source gave, and each time told for what it was": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    serves(w, FILE, { body: "the minutes", headers: { etag: '"one"' } });
+    const first = came(await capture(w, FILE, { purpose: { question: null, project: TIPS } }), "captured");
+    assert.equal(first.page, null);
+    assert.equal(first.grade.letter, "B");
+    assert.equal(first.earlier, null);
+    const [arrival] = arrivalRows(stateOf(w), first.document);
+    assert.partialDeepStrictEqual(arrival, { came: "fetched", route: "publisher", address: FILE, own_act: true });
+    const [request] = await requests(w);
+    assert.partialDeepStrictEqual(request, { state: "captured", document: first.document, until: null });
+    assert.equal(requestRow(stateOf(w), request?.request ?? "")?.served, null);
+    // Whoever sees the document sees that Ann looked.
+    const under = { kind: "capture", document: first.document } as const;
+    const [look] = await looks(w, "dee", under);
+    assert.partialDeepStrictEqual(look, { by: ann, state: "present", change: "first", level: "documents" });
+
+    // Bo asks again: the source says that nothing changed, which is a sighting of its own and no new document.
+    serves(w, FILE, (asked) => (headerOf(asked, "if-none-match") === '"one"' ? { status: 304 } : { body: "other" }));
+    w.clock.advance(HOUR);
+    const again = came(await capture(w, FILE, {}, "bo"), "already_held");
+    assert.deepEqual([again.document, again.confirmed], [first.document, "said_unchanged"]);
+    // The same bytes come from an address of another name, which was never asked: that one is asked whole.
+    const other = "https://records.example.gov/copy.txt";
+    serves(w, other, { body: "the minutes" });
+    assert.equal(came(await capture(w, other), "already_held").confirmed, "same_bytes");
+
+    // New bytes are a new document, which names the one before it.
+    serves(w, FILE, { body: "the minutes, corrected", headers: { etag: '"two"' } });
+    w.clock.advance(HOUR);
+    const second = came(await capture(w, FILE), "captured");
+    assert.equal(second.earlier, first.document);
+    const [changed] = await looks(w, "ann", { kind: "capture", document: second.document });
+    assert.equal(changed?.change, "changed");
+
+    // By a document whose address was cut back, the source is asked nothing about any other page.
+    const state = stateOf(w);
+    state.transact(null, (tx) => ({
+      ok: true as const,
+      value: update(tx, ARRIVAL, { document: second.document }, { cut: true }),
+    }));
+    w.clock.advance(HOUR);
+    await capture(w, FILE);
+    assert.equal(headerOf(askedFor(w, FILE).at(-1), "if-none-match"), undefined);
+  },
+
+  "what a source refuses is told with where it stands, and shown to those who may see why it was tried": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    // Only http is offered there, so anyone on the way could have said it.
+    const gone = "http://old.example.gov/notice.txt";
+    serves(w, gone, { status: 404 });
+    const refused = came(await capture(w, gone, { purpose: { question: null, project: TIPS } }), "not_captured");
+    assert.partialDeepStrictEqual(refused, {
+      why: "source_refused",
+      reason: "not_found",
+      status: 404,
+      unprotected: true,
+    });
+    const [look] = await looks(w, "bo", triedUnder(TIPS));
+    assert.partialDeepStrictEqual(look, { state: "looked_absent", level: "internet", change: null, by: ann });
+    assert.equal(look?.detail?.values.unprotected, true);
+    assert.deepEqual(await looks(w, "cy", triedUnder(TIPS)), []);
+
+    // A page that asks for a password, where another was asked for, is the source's refusal, and says where it is.
+    const report = "https://records.example.gov/report";
+    const login = "https://records.example.gov/signin";
+    serves(w, report, { status: 302, headers: { location: login } });
+    serves(w, login, { type: "text/html", body: "<html><body><form><input type=password></form></body></html>" });
+    const asks = came(await capture(w, report), "not_captured");
+    assert.partialDeepStrictEqual(asks, { why: "source_refused", reason: "login", target: login });
+    assert.deepEqual(
+      asks.next.map((one) => one.step),
+      ["sign_in", "own_browser", "upload"],
+    );
+    const [outside] = await looks(w, "dee", triedUnder(null));
+    assert.partialDeepStrictEqual(outside, { state: "looked_indeterminate", condition: "login", by: ann });
+    assert(!JSON.stringify(outside?.detail).includes("signin"));
+
+    // What can't be asked for is refused before anything is sent, and leaves nothing.
+    const before = (await requests(w)).length;
+    assert.equal(await w.refused("ann", captureAddress, args("https://team.example.org/x") as never), "own_host");
+    assert.equal(
+      await w.refused("ann", captureAddress, args("ftp://records.example.gov") as never),
+      "address_not_https",
+    );
+    assert.equal((await requests(w)).length, before);
+  },
+
+  "a source that fails is asked an hour on and a day on, and then no more; a browser that is down never counts": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const fails = came(await capture(w, FILE), "going_on");
+    assert.deepEqual([fails.doing, fails.until], ["waiting", at(w.clock.now() + HOUR)]);
+    // While its member is gone it is asked for by nobody, and it goes on once they are back.
+    const member = w.here.members.get("ann");
+    assert(member !== undefined);
+    member.active = false;
+    const asked = askedFor(w, FILE).length;
+    await w.pass(2 * HOUR);
+    assert.equal(askedFor(w, FILE).length, asked);
+    member.active = true;
+    outsideOf(w).sources.set(FILE, () => ({ ok: false, code: "browser-unreachable", status: null }));
+    await w.settle();
+    const [held] = await requests(w);
+    assert.partialDeepStrictEqual(held, { state: "waiting", browser: "browser_down" });
+    await w.pass(6 * HOUR);
+    assert.equal((await requests(w))[0]?.state, "waiting");
+    silent(w, FILE);
+    await w.pass(HOUR);
+    const waits = (await requests(w))[0]?.until;
+    assert(waits != null && Date.parse(waits) > w.clock.now() + 20 * HOUR);
+    await w.pass(DAY);
+    const [over] = await requests(w);
+    assert.partialDeepStrictEqual(over, { state: "refused", refusal: { why: "source_failed", reason: "unreachable" } });
+    // The alarm ended it, and the look says who tried: once.
+    await w.settle();
+    const tried = await looks(w, "dee", triedUnder(null));
+    assert.deepEqual(
+      tried.map((one) => [one.by, one.class, one.condition]),
+      [[ann, "interface", "source_unreachable"]],
+    );
+  },
+
+  "a long body that breaks off is taken up where it broke, and is as unprotected as any piece of it": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const whole = new Uint8Array(20 * MiB).fill(97);
+    whole.set(bytesOf("the long report"));
+    const plain = FILE.replace("https:", "http:");
+    const headers = { etag: '"long"', "content-length": String(whole.length) };
+    const broken = () => {
+      let sent = false;
+      return new ReadableStream<Uint8Array>({
+        pull(on) {
+          if (sent) on.error(new Error("cut", { cause: "broke-off" }));
+          else on.enqueue(whole.slice(0, 10 * MiB));
+          sent = true;
+        },
+      });
+    };
+    serves(w, plain, () => ({ headers, body: broken() }));
+    came(await capture(w, FILE), "going_on");
+    silent(w, plain);
+    serves(w, FILE, (request) => {
+      const from = Number(/bytes=(\d+)-/.exec(headerOf(request, "range") ?? "")?.[1] ?? 0);
+      const range = { "content-range": `bytes ${from}-${whole.length - 1}/${whole.length}` };
+      return from === 0
+        ? { headers, body: whole }
+        : { status: 206, headers: { etag: '"long"', ...range }, body: whole.slice(from) };
+    });
+    await w.pass(HOUR);
+    await w.settle();
+    assert.equal(headerOf(askedFor(w, FILE).at(-1), "range"), `bytes=${8 * MiB}-`);
+    const [request] = await requests(w);
+    assert(request?.document != null);
+    const held = docRow(stateOf(w), request.document);
+    assert.equal(held?.bytes, whole.length);
+    assert.equal(arrivalRows(stateOf(w), request.document)[0]?.unprotected, true);
+    const grade = value(gradeOf(capturingOf(w), await w.as("bo"), request.document));
+    assert.equal(grade.letter, "C");
+  },
+
+  "what another package's act asks is judged by that act alone, ends with it, and is told of once": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const { act, stands, order } = sweep(w, { formats: ["pdf"] });
+    const ctx = await w.as(SCHEDULER);
+    const capturing = capturingOf(w);
+    const under = async (address: string) => value(await captureUnder(capturing, ctx, order(address)));
+    serves(w, FILE, { body: "no pdf" });
+    assert.partialDeepStrictEqual(await under(FILE), { why: "format_not_taken", format: "text" });
+    // It counts its own failures, so it is told of each at once.
+    assert.partialDeepStrictEqual(await under("https://down.example.gov/a"), { why: "source_failed" });
+    serves(w, "https://busy.example.gov/a", { status: 429, headers: { "retry-after": "3600" } });
+    assert.partialDeepStrictEqual(await under("https://busy.example.gov/a"), { why: "source_refused" });
+    assert.partialDeepStrictEqual(await under("https://busy.example.gov/b"), { why: "host_held" });
+    const seen = await looks(w, "ann", { kind: "sweep", act });
+    assert.deepEqual(
+      seen.map((one) => [one.condition, one.governed]),
+      [
+        ["format_not_taken", false],
+        ["source_unreachable", false],
+        ["too_many", false],
+        ["host_held", true],
+      ],
+    );
+    const ended = requestsEnded(capturing, null, 10);
+    assert.deepEqual(new Set(ended.ended.map((one) => one.state)), new Set(["refused"]));
+    assert.equal(ended.ended.length, 4);
+
+    // One that waits is asked for no more once its act is over; no request of this package's is another's act.
+    outsideOf(w).sources.set(FILE, () => ({ ok: false, code: "browser-full", until: at(w.clock.now() + MINUTE) }));
+    const waits = came(await under(FILE), "going_on");
+    assert.deepEqual([waits.doing, waits.browser], ["waiting", "browser_full"]);
+    stands.mandate = null;
+    await w.pass(HOUR);
+    const [last, ...more] = requestsEnded(capturing, ended.next, 10).ended;
+    assert.deepEqual([last?.request, last?.state, more], [waits.request, "refused", []]);
+    assert.equal(requestRow(stateOf(w), waits.request)?.refusal, "act_not_in_force");
+    const own = { ...order(FILE), directedBy: { directed: "act", kind: "request", act: waits.request } } as const;
+    assert.partialDeepStrictEqual(await captureUnder(capturing, ctx, own), { code: "act_not_in_force" });
+  },
+
+  "a request whose call was cut off is gone on with once its claim ends, and not for ever; one withdrawn or cut is let go":
+    async (storage, env) => {
+      const w = world(storage, env);
+      const until = () => at(w.clock.now() + HOUR);
+      outsideOf(w).sources.set(FILE, () => ({ ok: false, code: "browser-unreachable", status: null }));
+      const { request } = came(await capture(w, FILE), "going_on");
+      const dies = () => writes(w, request, { state: "working", claim_mark: "a call that died", claim_until: until() });
+      dies();
+      const asked = askedFor(w, FILE).length;
+      await w.pass(HOUR - MINUTE);
+      assert.equal(askedFor(w, FILE).length, asked);
+      serves(w, FILE, { body: "the minutes" });
+      await w.pass(2 * MINUTE);
+      const [done] = await requests(w);
+      assert.partialDeepStrictEqual(done, { state: "captured", request });
+
+      // What ends the call each time is given up after three.
+      const other = "https://records.example.gov/other";
+      outsideOf(w).sources.set(other, () => ({ ok: false, code: "browser-unreachable", status: null }));
+      const deadly = came(await capture(w, other), "going_on").request;
+      writes(w, deadly, { state: "working", claim_mark: "dead", claim_until: until(), tries: { died: 2 } });
+      await w.pass(HOUR);
+      const given = (await requests(w)).find((one) => one.request === deadly);
+      assert.partialDeepStrictEqual(given, { state: "refused", refusal: { why: "source_failed", reason: null } });
+
+      // Withdrawn while a call is at it: what that call then brings is let go, and nothing is filed.
+      const late = "https://records.example.gov/late";
+      serves(w, late, () => {
+        const row = stateOf(w).rows(sql`SELECT n FROM ${REQUEST} WHERE address = ${late}`)[0];
+        stateOf(w).transact(null, (tx) => {
+          endRequest(tx, stateOf(w), Number(row?.n), { state: "withdrawn" }, false);
+          return { ok: true, value: true };
+        });
+        return { body: "too late" };
+      });
+      await capture(w, late);
+      const withdrawn = (await requests(w)).find((one) => one.address === late);
+      assert.partialDeepStrictEqual(withdrawn, { state: "withdrawn", document: null });
+
+      // A cut leaves the shorter address in the request, and the look that is still to be carried.
+      const paid = "https://paid.example.com/search/ann-lee";
+      outsideOf(w).sources.set(paid, () => ({ ok: false, code: "browser-unreachable", status: null }));
+      await capture(w, paid);
+      const norm = normOf(paid);
+      assert(norm !== null);
+      stateOf(w).transact(null, (tx) => {
+        cutRequests(tx, stateOf(w), norm, "https://paid.example.com/", () => true);
+        return { ok: true, value: true };
+      });
+      const cut = (await requests(w)).find((one) => one.address === "https://paid.example.com/");
+      assert.equal(cut?.state, "withdrawn");
+      assert.deepEqual(w.keeps(CAPTURE_PACKAGE, "ann-lee"), []);
+    },
+
+  "what is asked signed in is asked in that call alone: a member's is filed there, and a run's by the system": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const place = await signsIn(w);
+    const secret = "a secret" as never;
+    const signIn = { place, secret, chargeShown: null };
+    const kept = "https://records.example.gov/subscribers/1";
+    const visit = (body: string) => async (asked: { readonly address: string }) => ({
+      ok: true as const,
+      what: "document" as const,
+      observed: {
+        sent: [],
+        redirects: [],
+        servedFrom: asked.address,
+        status: 200,
+        headers: [{ name: "content-type", value: "text/plain" }],
+        at: at(w.clock.now()),
+      },
+      body: new Response(body).body,
+    });
+    const { visits } = outsideOf(w);
+    visits.visit = async () => ({ ok: false, code: "browser-stopped" });
+    const waits = came(await capture(w, kept, { signIn }), "going_on");
+    assert.deepEqual([waits.doing, waits.browser], ["needs_login", "browser_down"]);
+    // The alarm asks nothing for it, signed in or not.
+    await w.pass(DAY);
+    assert.equal(askedFor(w, kept).length, 0);
+    assert.equal((await requests(w))[0]?.state, "needs_login");
+    visits.visit = visit("for subscribers") as never;
+    const again = await w.done("ann", retryCaptureRequest, { request: waits.request, signIn } as never);
+    assert.equal(again.state, "captured");
+    assert(again.document !== null);
+    const [arrival] = arrivalRows(stateOf(w), again.document);
+    assert.partialDeepStrictEqual(arrival, { signed_in: true, public: false });
+
+    // A run's is fetched in its own call, and only the system writes down that it was.
+    const run = aiIn(TIPS);
+    const ctx = await w.as(run);
+    assert(ctx.run !== null);
+    const mandate: Mandate = { member: ann, covers: () => true, finishes: false, directsLogin: () => true };
+    outsideOf(w).mandates.set("run", () => mandate);
+    visits.visit = visit("for subscribers, the second") as never;
+    const { opening } = value(
+      await openSourceSignIn(outsideOf(w).fetching, await w.as("ann"), {
+        place,
+        run: ctx.run.id as string as Id<string>,
+        secret,
+      }),
+    );
+    const second = "https://records.example.gov/subscribers/2";
+    const asked = await w.done(run, requestCapture, {
+      address: second,
+      page: "as_served",
+      signIn: { place, opening },
+    } as never);
+    assert.deepEqual([asked.state, asked.document], ["working", null]);
+    await w.settle();
+    const { ended } = requestsEnded(capturingOf(w), null, 10);
+    assert.deepEqual(
+      ended.map((one) => [one.request, one.state]),
+      [[asked.request, "captured"]],
+    );
+    const document = ended[0]?.document;
+    assert(document != null);
+    const { capture: bytes } = docRow(stateOf(w), document) ?? {};
+    assert(bytes != null);
+    const [receipt] = receiptsOf(provenanceOf(w), await w.as("ann"), bytes);
+    assert(JSON.stringify(receipt).includes('"signedInAs":"member"'));
+  },
+
+  "a shell is rendered and never filed; what stops the browser each time is asked for three times and no more": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const state = stateOf(w);
+    const { visits } = outsideOf(w);
+    const html = (body: string) => ({ type: "text/html", body: `<!doctype html><html><body>${body}</body></html>` });
+    const shell = '<div id="root"></div><script src="/app.js"></script>';
+    const app = "https://records.example.gov/app";
+    let visited = 0;
+    const shows = (document: string, over: object = {}) => {
+      visits.visit = (async (asked: { readonly address: string }) => ({
+        ok: true,
+        what: "rendered",
+        observed: {
+          sent: [],
+          redirects: [],
+          servedFrom: asked.address,
+          status: 200,
+          headers: [{ name: "content-type", value: "text/html" }],
+          at: at(w.clock.now()),
+        },
+        document: bytesOf(html(document).body),
+        ended: "settled",
+        asksPassword: false,
+        engine: "an engine",
+        window: null,
+        locale: null,
+        timeZone: null,
+        origins: null,
+        ...over,
+      })) as never;
+    };
+    const refusalOf = async (request: string) => (await requests(w)).find((one) => one.request === request)?.refusal;
+
+    // Whoever asks isn't kept waiting for the rendering, which the alarm sees to. What it shows is the document.
+    serves(w, app, html(shell));
+    shows("<main><p>The minutes of the meeting, item by item.</p></main>");
+    assert.equal(came(await capture(w, app), "going_on").doing, "rendering");
+    await w.settle();
+    const [shown] = await requests(w);
+    assert(shown?.document != null);
+    assert.partialDeepStrictEqual(docRow(state, shown.document), { page: true, shell: false, rendered: "settled" });
+    const parts = state.rows(sql`SELECT kind FROM ${PART} WHERE document = ${shown.document}`);
+    assert(parts.some(({ kind }) => kind === "served_page"));
+
+    // Still a shell in the browser is nothing at all; one that then asks for a password is the source's refusal.
+    shows(shell);
+    serves(w, `${app}/two`, html(shell));
+    const { request: two } = came(await capture(w, `${app}/two`), "going_on");
+    await w.settle();
+    assert.partialDeepStrictEqual(await refusalOf(two), { why: "application_shell", reason: null });
+    shows("<form><input type=password></form>", { asksPassword: true });
+    serves(w, `${app}/three`, html(shell));
+    const { request: three } = came(await capture(w, `${app}/three`), "going_on");
+    await w.settle();
+    const login = { why: "source_refused", reason: "login", target: `${app}/three` };
+    assert.partialDeepStrictEqual(await refusalOf(three), login);
+
+    // The browser stops at it three times: a shell is then nothing, and any other page is held as it was served.
+    visits.visit = async () => {
+      visited += 1;
+      return { ok: false, code: "browser-stopped" };
+    };
+    serves(w, `${app}/four`, html(shell));
+    const { request: four } = came(await capture(w, `${app}/four`), "going_on");
+    const plain = "https://records.example.gov/plain";
+    serves(w, plain, html("<main><p>The agenda of the meeting, item by item.</p></main>"));
+    const { request: five } = came(await capture(w, plain, { page: "as_seen" }), "going_on");
+    await w.pass(3 * HOUR);
+    assert.equal(visited, 6);
+    assert.partialDeepStrictEqual(await refusalOf(four), { why: "browser_stopped" });
+    const served = (await requests(w)).find((one) => one.request === five);
+    assert(served?.document != null);
+    assert.partialDeepStrictEqual(docRow(state, served.document), { page: true, rendered: null });
+    assert.equal(state.rows(sql`SELECT 1 AS kept FROM ${LOAD} LIMIT 1`).length, 0);
+  },
+});

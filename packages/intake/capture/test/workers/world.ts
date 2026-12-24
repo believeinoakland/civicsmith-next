@@ -54,7 +54,8 @@ const fetchOf = starter("capture's own fetch", (w) => {
   const own = w.holds(FETCH_PACKAGE);
   const provenance = provenanceOf(w);
   const sources = new Map<string, (request: Request) => Answer | Promise<Answer>>();
-  const visits: { visit: Browser["visit"] } = { visit: unreachable };
+  /** The visits, and whatever else of the browser a test has answer. */
+  const visits: Partial<Browser> & { visit: Browser["visit"] } = { visit: unreachable };
   const asked: Request[] = [];
   const browser = {
     send: async (request: Request): Promise<Answer> => {
@@ -74,7 +75,9 @@ const fetchOf = starter("capture's own fetch", (w) => {
       memberContributes: w.authority.memberContributes,
       ownHosts: () => ["team.example.org"],
       locale: () => null,
-      browser: new Proxy(browser, { get: (on, name) => Reflect.get(on, name) ?? unreachable }) as unknown as Browser,
+      browser: new Proxy(browser, {
+        get: (on, name) => Reflect.get(on, name) ?? Reflect.get(visits, name) ?? unreachable,
+      }) as unknown as Browser,
       ownNetwork: async () => ({ ok: false, unanswered: "worker-unreachable" }) as never,
       signingKey: undefined,
       settings: { appetitePerMinute: 60 },
