@@ -3,6 +3,7 @@ import type { RelationshipKindName } from "@civicsmith/kernel-dimension";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { DocumentId, Page } from "@civicsmith/substrate-entities";
+import type * as C from "../contract.ts";
 import type {
   DatedFact,
   DatedFactId,
@@ -36,6 +37,7 @@ import {
 } from "./event-reads.ts";
 import { lateStageOf } from "./lateness.ts";
 import { accept, refuse } from "./outcome.ts";
+import { instancesForRun } from "./progressions.ts";
 import { overdueRaisedRun } from "./scan.ts";
 import { type KindNames, TimeState } from "./state.ts";
 
@@ -181,3 +183,6 @@ export function overdueRaised(
 ): Outcome<{ readonly items: readonly OverdueRaised[]; readonly next: OverduePosition | null }, "position_malformed"> {
   return overdueRaisedRun(TimeState.of(time).serve(), ctx, after, limit);
 }
+
+export const instancesHeld: typeof C.instancesHeld = (time, ctx, asked) =>
+  instancesForRun(TimeState.of(time).serve(), ctx, asked);

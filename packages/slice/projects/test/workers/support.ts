@@ -204,11 +204,11 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         key: stage,
         name: stage,
         after: [],
-        holds: "many",
+        holds: "any",
         timing: null,
         required: "always",
       })),
-      basis: { notStated: true },
+      basis: null,
       revises: null,
     } as never);
   const place = (progression: string, of: string, stage: string, item: string): Promise<unknown> =>

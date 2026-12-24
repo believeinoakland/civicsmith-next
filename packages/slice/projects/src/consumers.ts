@@ -14,13 +14,14 @@ import {
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { askHold, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Drawing, receiveDrawings } from "@civicsmith/slice-inquiry";
+import { workLeft } from "@civicsmith/slice-steps";
 import { hasPublished } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { foldAccount } from "./account.ts";
 import { WAITS } from "./account-words.ts";
 import { bookOf, booksOf, stanceBook } from "./books.ts";
 import { type Gone, removeWords } from "./expunge.ts";
-import { goesOn } from "./goes-on.ts";
+import { drawnOn } from "./goes-on.ts";
 import { standingOf } from "./life.ts";
 import { DAY_MS, FEED_A_FIRING, PROJECTS_A_FIRING } from "./limits.ts";
 import { gapsIn, isFlow, measure } from "./measure.ts";
@@ -276,10 +277,14 @@ const moves: Task = {
 };
 const STANCES_A_FIRING = 50;
 
-/** Keeps since when the work is quiet, for as long as it is: each spell is told once. */
+/** Keeps that the work is quiet, for as long as no step is left to do. Whether a question waits for something is no
+ *  package's to tell but to a member, so a reader's own asking settles that. */
 // canon:p9sry9 — When the work goes quiet, the system shows once where the evidence stands against the condition
 async function weighQuiet(shelf: Shelf, reading: Reading): Promise<void> {
-  const since = isOpen(shelf) ? (await goesOn(reading)).quietSince : null;
+  const { steps } = shelf.state.given;
+  const ended = isOpen(shelf) ? shelf.at(M.STEP_ENDED) : null;
+  const left = ended === null ? null : await workLeft(steps, shelf.whole, shelf.project, drawnOn(reading));
+  const since = left !== null && !left.open && !left.awaited ? ended : null;
   shelf.write(ITSELF, (tx) => {
     shelf.setAt(tx, QUIET, since);
     shelf.setAt(tx, QUIET_AT, shelf.state.now());

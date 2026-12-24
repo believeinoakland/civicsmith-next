@@ -3,16 +3,14 @@
 import { add, compareDecimals, decimalText, type Figure, figureReading, parseDecimal } from "@civicsmith/found-calc";
 import { bounds, type DateTime } from "@civicsmith/found-civil-time";
 import type { GradeLetter, Id } from "@civicsmith/kernel-grammar";
-import { call } from "@civicsmith/kernel-ops";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
-import { type EntityId, relationsOf } from "@civicsmith/substrate-entities";
-import { type MoneyFact, moneyOf, summable } from "@civicsmith/substrate-money";
-import { type Instance, instancesFor, type StageReading } from "@civicsmith/substrate-time";
+import { type EntityId, relationsHeld } from "@civicsmith/substrate-entities";
+import { type MoneyFact, moneyHeld, summableHeld } from "@civicsmith/substrate-money";
+import { type Instance, instancesHeld, type StageReading } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { edgesOf as edgesOfDay } from "./days.ts";
 import { FACTS_MAX, GAPS_KEPT, INSTANCES_MAX } from "./limits.ts";
 import { readingOf } from "./reading.ts";
-import type { ReadOf } from "./runs.ts";
 import type { Reading } from "./sight.ts";
 import { nameOf } from "./values.ts";
 import type { Work } from "./work.ts";
@@ -113,10 +111,10 @@ async function instancesOf(
   { state, ctx }: Reading,
   need: Flow,
 ): Promise<{ readonly matched: readonly Instance[]; readonly isCut: boolean }> {
-  const { ops } = state.given;
+  const { entities, time } = state.given;
   let over: readonly EntityId[] = [need.of];
   if (need.through !== null) {
-    const read = await call(ops, ctx, relationsOf, { entity: need.of });
+    const read = relationsHeld(entities, ctx, need.of);
     const ends = (read.ok ? read.value : [])
       .filter(({ kind }) => kind === need.through)
       .flatMap(({ kind, from, to }) => (to === need.of ? [from] : kind === "overlaps" ? [to] : []));
@@ -126,7 +124,7 @@ async function instancesOf(
   for (let at = 0; at < over.length; at += 500) {
     let after: string | null = null;
     do {
-      const page: ReadOf<typeof instancesFor> = await call(ops, ctx, instancesFor, {
+      const page: Awaited<ReturnType<typeof instancesHeld>> = await instancesHeld(time, ctx, {
         over: over.slice(at, at + 500),
         after,
         limit: 500,
@@ -185,10 +183,10 @@ type Amount = {
 // canon:8ghvb1 — Undetermined is a first-class answer
 async function amountOf(reading: Reading, entity: EntityId, wanted: C.AmountWanted): Promise<Amount> {
   const { state, ctx } = reading;
-  const { ops } = state.given;
+  const { money } = state.given;
   type Why = Extract<Amount["read"], { readonly total: null }>["why"];
   const untold = (why: Why): Amount => ({ read: { total: null, why }, within: null });
-  const page = await call(ops, ctx, moneyOf, {
+  const page = await moneyHeld(money, ctx, {
     entity,
     period: null,
     kinds: wanted.kind === null ? null : [wanted.kind],
@@ -206,7 +204,11 @@ async function amountOf(reading: Reading, entity: EntityId, wanted: C.AmountWant
     if (lies) facts.push(fact);
   }
   if (facts.length === 0) return untold("not_addable");
-  const may = await call(ops, ctx, summable, { facts: facts.map(({ id }) => id) });
+  const may = await summableHeld(
+    money,
+    ctx,
+    facts.map(({ id }) => id),
+  );
   if (!may.ok || may.value.summable !== true)
     return untold(may.ok && may.value.summable === "undetermined" ? "period_undetermined" : "not_addable");
   let total = facts[0]?.figure as unknown as Figure;

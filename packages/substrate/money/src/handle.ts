@@ -8,6 +8,7 @@ import { type Row, sql } from "@civicsmith/kernel-store";
 import type { ContractMoneyReader } from "@civicsmith/substrate-contracts";
 import type { AsJson, CitedPassage, EntityId, Page } from "@civicsmith/substrate-entities";
 import { eventOf, type TimelineItem, type TimelineSource } from "@civicsmith/substrate-time";
+import type * as C from "../contract.ts";
 import type {
   AccountingPeriod,
   BindingResolver,
@@ -23,7 +24,7 @@ import { contractMoney, dateOf, debtService } from "./checks.ts";
 import { MONEY_FACT_ID } from "./declare.ts";
 import { concernsSeen, factSeen, factView, flowEnd, withdrawnOf } from "./facts.ts";
 import { accept, refuse } from "./outcome.ts";
-import { factOfRun, factsOfPartyRun } from "./reads.ts";
+import { factOfRun, factsOfPartyRun, moneyOfRun, summableRun } from "./reads.ts";
 import { json, text } from "./shapes.ts";
 import { MoneyState } from "./state.ts";
 import { CONCERN, FACT, WITHDRAWAL } from "./tables.ts";
@@ -178,3 +179,8 @@ export function moneyLane(money: Money): TimelineSource {
     return accept(items);
   };
 }
+
+export const moneyHeld: typeof C.moneyHeld = (money, ctx, asked) => moneyOfRun(MoneyState.of(money).serve(), ctx, asked);
+
+export const summableHeld: typeof C.summableHeld = (money, ctx, facts) =>
+  summableRun(MoneyState.of(money).serve(), ctx, { facts });

@@ -106,6 +106,9 @@ export const GAPS_DUE = "gaps_due";
 /** Notes that whether the work is quiet is to be looked at again. */
 export const QUIET_DUE = "quiet_due";
 
+/** When a step of the project's, or of a question it draws on, last ended or was set aside. */
+export const STEP_ENDED = "step_ended";
+
 export const stepsPage =
   ({ state }: Shelf, limit: number) =>
   (after: number | null) => {
@@ -119,10 +122,13 @@ export function takeSteps(shelf: Shelf, pages: number): boolean {
     FEEDS.steps,
     stepsPage(shelf, FEED_A_FIRING),
     (tx, changes) => {
-      const isOurs = changes.some(
+      const ours = changes.filter(
         ({ project, questions }) => project === shelf.project || questions.some((one) => mine.has(one)),
       );
-      if (isOurs) shelf.setAt(tx, QUIET_DUE, 1);
+      if (ours.length === 0) return;
+      shelf.setAt(tx, QUIET_DUE, 1);
+      const ended = ours.findLast(({ state }) => state === "ended" || state === "set_aside");
+      if (ended !== undefined) shelf.setAt(tx, STEP_ENDED, ended.at);
     },
     pages,
   );

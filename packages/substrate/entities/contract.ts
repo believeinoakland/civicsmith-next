@@ -57,6 +57,7 @@ import {
   mentionAt as mentionAtImpl,
   mentionsOf as mentionsOfImpl,
   reachedFrom as reachedFromImpl,
+  relationsHeld as relationsHeldImpl,
   resolutionsChangedAfter as resolutionsChangedAfterImpl,
   strongestByDocument as strongestByDocumentImpl,
 } from "./src/handle-reads.ts";
@@ -685,6 +686,14 @@ export const reachedFrom: (
   },
   ArgumentsMalformed | EntityUnknown
 > = reachedFromImpl;
+
+/** Takes the handle, the call's context and an id from outside, and answers what `relationsOf` answers, whatever the
+ *  call's class, so that what a package works out by itself is worked out as for a member; or refuses. */
+export const relationsHeld: (
+  entities: Entities,
+  ctx: CallContext,
+  id: unknown,
+) => Outcome<readonly DeclaredRelation[], ArgumentsMalformed | EntityUnknown> = relationsHeldImpl;
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of every entity, each as the call may see it, in the order of their ids as text, whatever the call's

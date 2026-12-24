@@ -145,6 +145,7 @@ import {
   registerInForceResolver as registerInForceResolverImpl,
   registerLiveDeadlines as registerLiveDeadlinesImpl,
   registerTimelineSource as registerTimelineSourceImpl,
+  instancesHeld as instancesHeldImpl,
 } from "./src/handle.ts";
 import { registerTimeItems as registerTimeItemsImpl, TIME_ITEMS as TIME_ITEMSImpl } from "./src/items.ts";
 import { LATE_STAGE as LATE_STAGEImpl } from "./src/lateness.ts";
@@ -1487,6 +1488,14 @@ export const instancesFor: Op<
   ArgumentsMalformed | PositionMalformed,
   "look"
 > = instancesForImpl;
+
+/** Takes the handle, the call's context and what `instancesFor` takes, and answers what it answers, whatever the call's
+ *  class, so that what a package works out by itself over a flow is worked out as for a member. */
+export const instancesHeld: (
+  time: Time,
+  ctx: CallContext,
+  asked: { readonly over: readonly string[]; readonly after: string | null; readonly limit: number },
+) => Promise<Outcome<Page<Instance>, ArgumentsMalformed | PositionMalformed>> = instancesHeldImpl;
 
 // ---- how often a stage was met late ----
 

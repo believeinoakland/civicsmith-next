@@ -114,6 +114,8 @@ import {
   factOf as factOfImpl,
   factsListed as factsListedImpl,
   factsOfParty as factsOfPartyImpl,
+  moneyHeld as moneyHeldImpl,
+  summableHeld as summableHeldImpl,
   flowKind as flowKindImpl,
   moneyLane as moneyLaneImpl,
   registerBindingResolver as registerBindingResolverImpl,
@@ -797,6 +799,27 @@ export const moneyOf: Op<
   "look"
 > = moneyOfImpl;
 
+/** Takes the handle, the call's context and what `moneyOf` takes, and answers what it answers, whatever the call's
+ *  class, so that what a package works out by itself over an entity's money is worked out as for a member. */
+export const moneyHeld: (
+  money: Money,
+  ctx: CallContext,
+  asked: {
+    readonly entity: string;
+    readonly period: unknown;
+    readonly kinds: readonly string[] | null;
+    readonly phases: readonly string[] | null;
+    readonly withdrawn: boolean;
+    readonly after: string | null;
+    readonly limit: number;
+  },
+) => Promise<
+  Outcome<
+    Page<MoneyFact>,
+    ArgumentsMalformed | EntityUnknown | PeriodMalformed | VocabularyUnknown | PositionMalformed
+  >
+> = moneyHeldImpl;
+
 /** Takes a passage, and answers the standing facts whose source is that passage or lies inside it, for the slice that
  *  reads documents. It is a read, so a document out of use is answered as any other. */
 export const factsFromPassage: Op<
@@ -934,6 +957,14 @@ export const summable: Op<
   ArgumentsMalformed | FactsOver | FactUnknown | FactWithdrawn,
   "look"
 > = summableImpl;
+
+/** Takes the handle, the call's context and up to 500 facts, and answers what `summable` answers, whatever the call's
+ *  class. */
+export const summableHeld: (
+  money: Money,
+  ctx: CallContext,
+  facts: readonly string[],
+) => Promise<Outcome<Summable, ArgumentsMalformed | FactsOver | FactUnknown | FactWithdrawn>> = summableHeldImpl;
 
 /** A dimension two readings may differ in: `amount` where two figures stated at the same precision differ, `rounding`
  *  where two stated at different precisions differ beyond the coarser one's. */

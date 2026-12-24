@@ -6,6 +6,7 @@ import { sql } from "@civicsmith/kernel-store";
 import type {
   ArgumentsMalformed,
   ConcernedDocument,
+  DeclaredRelation,
   DocumentId,
   Entities,
   Entity,
@@ -22,7 +23,7 @@ import type {
 import { accept, refuse } from "./outcome.ts";
 import { mentionsIn, strongestAfter } from "./reads.ts";
 import { entitiesByFolds, entitiesOf, entityIdOf, heldEntity } from "./registry.ts";
-import { reachOf } from "./relations.ts";
+import { reachOf, standingRelations } from "./relations.ts";
 import { referenceKey } from "./shapes.ts";
 import { EntitiesState, text } from "./state.ts";
 import { CHANGE, ENTITY } from "./tables.ts";
@@ -69,6 +70,17 @@ export function reachedFrom(
   if (typeof id !== "string") return refuse("arguments_malformed");
   const entity = heldEntity(state, id);
   return entity === null ? refuse("entity_unknown") : accept({ entity, reaches: reachOf(state, ctx, entity) });
+}
+
+export function relationsHeld(
+  entities: Entities,
+  ctx: CallContext,
+  id: unknown,
+): Outcome<readonly DeclaredRelation[], ArgumentsMalformed | EntityUnknown> {
+  const state = EntitiesState.of(entities);
+  if (typeof id !== "string") return refuse("arguments_malformed");
+  const entity = heldEntity(state, id);
+  return entity === null ? refuse("entity_unknown") : accept(standingRelations(state, ctx, entity));
 }
 
 /** The strongest resolution of each document the call sees, strongest first and then by document id. */
