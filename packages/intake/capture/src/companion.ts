@@ -8,6 +8,8 @@ import {
   type LinkRecord,
   nextFetch,
   pageBounds,
+  planJson,
+  readPlan,
   settleFetch,
 } from "@civicsmith/found-html-capture";
 import { readPublicAddress } from "@civicsmith/intake-fetch";
@@ -92,6 +94,8 @@ export async function makePage(state: State, ctx: CallContext, row: DocRow): Pro
 
   const primarySha = digestOf(row.capture ?? "");
   const named = begun.anew ? partsNamed(begun.plan, text, row.entered) : [];
+  // Finishing writes the page's links and an instant into the plan: what is kept is the plan as it stood before.
+  const plan = begun.anew ? readPlan(planJson(begun.plan)) : null;
   const made = finishCapture(begun.plan, text, { fence, primarySha, at: making.at });
   const kept = await putWhole(state, utf8(made.companion), "derived");
   if (!kept.ok) return away();
@@ -106,9 +110,11 @@ export async function makePage(state: State, ctx: CallContext, row: DocRow): Pro
     const companion = { document, of_capture: primarySha, digest, made: made.generated as Instant, open: begun.open };
     insert(tx, COMPANION, companion, "replace");
     intended(tx, [digest], "derived");
-    // One read against no address names none of the parts as they are held, and is no plan of theirs.
-    const kept = begun.anew && servedAs(state, row).addressed !== null && planHeld(state, document) === null;
-    if (kept) keepPlan(tx, state, document, begun.plan, named, false);
+    // Of a page whose address was cut back, one read against none names no part as it is held, and is no plan of theirs.
+    const isCut = arrivalRows(state, document).some((one) => one.cut);
+    const isTheirs = servedAs(state, row).addressed !== null || !isCut;
+    const kept = isTheirs && planHeld(state, document) === null;
+    if (plan?.ok && kept) keepPlan(tx, state, document, plan.plan, named, false);
     writeLinks(tx, state, row, made.links);
     markDue(tx, state, document, ["edges", "verdicts"]);
     written = true;
