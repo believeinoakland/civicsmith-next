@@ -2,7 +2,7 @@
 
 Written on paper, 24 December 2026, after reading the 25 drawings together (rulings 525, 528 and 529); the 26th, `norms`, was put in afterward. Nothing was built or run. Brought into line the same day with item 530, by which capture, acquisition and the docket are written anew. What becomes of the other held pull requests is still a proposal, Bob's or the session's to decide.
 
-**In short: 68 pieces, 14 waves, 127 jobs:** 26 for contracts, 68 for pieces, 33 for users and landings. 30 pieces are written, 38 moved. (Before item 530: 21 and 47. The jobs are as many.)
+**In short: 69 pieces, 14 waves, 128 jobs:** 26 for contracts, 69 for pieces, 33 for users and landings. 31 pieces are written, 38 moved. (Before item 530: 68 pieces, 21 and 47, and 127 jobs. The one more is `docket-inbox`.)
 
 ## How a split goes
 
@@ -14,7 +14,7 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 4. **Pieces, one job each,** from the lowest up, each checked blind and whole; two checkers from 75 KB. Where the code is moved, each lands by itself. Where it is written or comes from a held branch, the family lands as one pull request, for the old package goes whole: its pieces and `app/plane`, five at most. What a held pull request changed in other packages is carried over in the wave named below, each change checked blind.
 5. Then the old name stops passing on. `kernel/record` and `kernel/authority` go on passing on what went beneath them, for good: 48 and 44 packages use them.
 
-`record-declared` and `members` need no step 1, `docket-signing` and `interest-checks` have no users to move, and the four slices without code get their new contracts at once in step 3.
+`record-declared` and `members` need no step 1, `docket-signing`, `docket-inbox` and `interest-checks` have no users to move, and the four slices without code get their new contracts at once in step 3.
 
 ## The waves
 
@@ -31,7 +31,7 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 | 7 | **M** `standing-acts`, `operations`, `sweeps`; **M** `content`, `renditions` | `registerActKind` | 2 + 5 + 0 |
 | 8 | **W** `inquiry`, `question-reading`, `citing`; **W** `follow-readings`, `following`, `watches` | `HeldQuestion`, `writeHeld`; `registerFollowed`, and who gives the order of what is due | 2 + 6 + 0 |
 | 9 | **W** `found/register-files`, `registers`, `register-imports`; **M** `import`, then `import-arrivals` and `import-lens`; **M** `contradiction`, `contradiction-acts`; **M** `case-drafts`, `review-copies` | the five promises of comparing and filing rows; `keepEdition`; `raiseCandidate`, `keepAct`; the slot of a draft's copy | 4 + 10 + 0 |
-| 10 | **W** `docket`, `docket-signing` | both contracts stand, from the branches of 407 and 410, and take the new names. The docket's is measured first: see below | 1 + 2 + 1 |
+| 10 | **W** `docket`, `docket-inbox`, `docket-signing` | what a filing would be, judged before it is filed; the slot by which an expunged filing takes its suggestion. Otherwise the contracts stand, from the branches of 407 and 410: the docket's is divided, and both take the new names | 1 + 3 + 1 |
 | 11 | **W** `understanding`, then `reevaluation` and `aspirations` | `decisionsBy` | 1 + 3 + 1 |
 | 12 | **W** `project-stances`, `project-journal`, `projects` | `gate`, `registerLife` | 1 + 3 + 2 |
 | 13 | **W** `case-evidence`, `case-checks`, `case-preparation` | `reachOf`, `materialOf`, `composeCase` | 1 + 3 + 1 |
@@ -39,9 +39,9 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 
 - **Side by side:** the families of a wave, except that they land one after another, since each touches `app/plane`. In wave 2 the record lands first. Contracts may be written a wave ahead. A family need not wait for the whole wave before it, only for the packages it uses: `ai-accounts` can go at any time after wave 1, `case-document` too; `publication` waits for `capture` only by the fault of 401.
 - **What each wave makes stale.** After wave 1 the items keep their text and their names, so users run their tests once and have nothing to change. Users that must change are counted above as "others": after `capture` those that #400 names (`file-safety`, `sources`, `operations`, `following`, `restore`; tests of others), after `norms` the tests of `obligations`, `standards`, `analysis`, `judgments`, `law` and `policies` (eight more slices may drop two lines of their test worlds later, each at its own next job), after `publication` those of #401 (`docket`, `public-read`, `import`, `inquiry`, `case-drafts`, `network`), after `acquisition` `content` and `edge/words`, after the docket the root and the words, and after waves 11 to 14 the packages that have a contract alone, `filings` and `ui/settings`.
-- **Not counted:** what a blind check sends back; a piece split again (3 jobs or so); the canon's entries for 42 new packages and their keys, which the architecture role folds before a family lands; what the designs ask of `money`, `obligations`, `steps` and `guides`; and the six slices never built that stand under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`.
+- **Not counted:** what a blind check sends back; a piece split again (3 jobs or so); the canon's entries for 43 new packages and their keys, which the architecture role folds before a family lands; what the designs ask of `money`, `obligations`, `steps` and `guides`; and the six slices never built that stand under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`.
 
-**The likeliest to be compacted,** in this order. All are written. For the nine of item 530 the first figure is what the held code came to when it was first whole, four fifths to nine tenths of what it is now, after its mends, which is the second. A new writing may come out shorter or longer. The other figures are the drawings' estimates. No tests are counted. The largest built singly without compaction had 350 KB, with contracts of 33 and 93.
+**The likeliest to be compacted,** in this order. All are written. For the pieces of item 530 the first figure is what the held code came to when it was first whole, four fifths to nine tenths of what it is now, after its mends, which is the second. A new writing may come out shorter or longer. The other figures are the drawings' estimates. No tests are counted. The largest built singly without compaction had 350 KB, with contracts of 33 and 93.
 
 | Piece | Source, KB | Contract, KB | Where it is cut next |
 |---|---|---|---|
@@ -53,16 +53,16 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 | `registers` | 230, `register-files` being out | 74 | no further cut is drawn |
 | `action` | 225 | 94 | what an action says, and its course (contracts of about 47 and 60) |
 | `docket-signing` | 215 to 246 | 75 | none is clean; "deleting for cause" was looked at and turned down |
-| `docket` | 165 to 206 | 95 | `docket-inbox` (contract about 26, leaving 82) |
 | `text` | 190 to 220 | 74 | none is drawn |
 | `understanding` | 195 | 74 | what the system noticed (contract about 19) |
 | `case-checks` | 190 | 65 | its composing half; not drawn |
+| `docket` | 130 to 170, `docket-inbox` being out | 82 | none is drawn |
 
-`review` (115 to 130) and `withholding` (85 to 95) are small. The first cut takes little from the first four: `gathering` without its archives is still 250 to 295. So if one is compacted, its next cut may need a second.
+`review` (115 to 130), `withholding` (85 to 95) and `docket-inbox` (about 40, a guess) are small. The first cut takes little from the first four: `gathering` without its archives is still 250 to 295. So if one is compacted, its next cut may need a second.
 
-**To settle before wave 10: is the docket cut first?** Its contract is 95.4 KB, and step 3 says that over 90 a piece is cut again before any code. The drawing left it whole partly because its code was already written and read, which item 530 ends; it still says that the cut saves no checker. *Recommended:* take out `docket-inbox` in the contract job. Then there are 69 pieces, 31 of them written, and 128 jobs. The counts above don't have it.
+**The docket is cut before it is written** (decided by the session, 24 December 2026): its contract is 95.4 KB, step 3 cuts anything over 90 again, and nothing of it is written now. `docket-inbox` comes out, as drawn in [`docket.md`](docket.md).
 
-**Canon entries.** The 29 names of wave 1 have theirs since 24 December (item 529); each implements what its old package does until the keys are divided. When a family lands, its old package's own entry is reworded and the keys divided, and with them, where they name it: `ybn987`, `ywmjnp`, `py1ncz`, `xr1qja`, `xcrk91`, `kp42a9`, `prhh8k`, `djmt8c`, `q74d9r`, `rrmfw0`, `n86pp6`, `fzfabr`, and the `see` links of `s614wy` and `cn8n77`.
+**Canon entries.** `docket-inbox` has none yet, since wave 1 makes no name for it; it gets one, with its keys, before wave 10 lands. The 29 names of wave 1 have theirs since 24 December (item 529); each implements what its old package does until the keys are divided. When a family lands, its old package's own entry is reworded and the keys divided, and with them, where they name it: `ybn987`, `ywmjnp`, `py1ncz`, `xr1qja`, `xcrk91`, `kp42a9`, `prhh8k`, `djmt8c`, `q74d9r`, `rrmfw0`, `n86pp6`, `fzfabr`, and the `see` links of `s614wy` and `cn8n77`.
 
 ## The held pull requests
 
@@ -70,10 +70,10 @@ None of the eleven merges as it stands: 525 forbids landing one with a fault, an
 
 ### Decided: 400, 405, 407 and 410 are written anew, and 406 is moved (item 530)
 
-- **Written anew, nine pieces:** `capture`, `gathering`, `review`, `withholding` (400); `text`, `interpretation`, `acquisition` (405); `docket` (407); `docket-signing` (410). Each from its contract alone. **Whoever writes one opens neither the held code nor `main`'s** (`BUILDERS.md`, rule 9), nor the pull requests' descriptions, which tell how that code works.
+- **Written anew, ten pieces:** `capture`, `gathering`, `review`, `withholding` (400); `text`, `interpretation`, `acquisition` (405); `docket` and `docket-inbox` (407); `docket-signing` (410). Each from its contract alone. **Whoever writes one opens neither the held code nor `main`'s** (`BUILDERS.md`, rule 9), nor the pull requests' descriptions, which tell how that code works.
 - **The contracts stay.** The contract job (step 3) takes them from the branches and divides them as drawn.
 - **406 is moved,** into `inbox` and `sources` (wave 5): it changes a package on `main` and rebuilds none.
-- **The checkers of these nine get the faults already found,** each those of its own piece, by the contract item they name. As with a builder's account (rule 7), they read them once their own findings are written:
+- **The checkers of these ten get the faults already found,** each those of its own piece, by the contract item they name. As with a builder's account (rule 7), they read them once their own findings are written:
   - The whole readings, as the checkers returned them, on the branch `claude/p11-evidence`, in `docs/engineering/substrate/workflows/evidence/readings/`: capture 42 findings, acquisition 42, docket 30, docket-signing 28.
   - The earlier docket's checks, on `claude/p9-docket-evidence`, in `docs/engineering/slices/port/owed/p9-docket-qa/`.
   - What was found after those readings stands only in the descriptions of the four pull requests, under "How it was checked" and "Left open". Most of capture's was about which attempt the log of looks is told of, and most of the docket's about a file cut from a redacted archive.
@@ -91,7 +91,7 @@ None of the eleven merges as it stands: 525 forbids landing one with a fault, an
 | 400 | the tests of 16 packages, and `tools/world` | one line to start capture; in `file-safety`, `restore` and `registers` a few cases too | wave 4, by the new contracts, since each piece now has a start of its own |
 | 405 | `found/formats`, `found/formats-pdf`, `found/reading`; comments of `found/readers-civic`; their words | which lists a note spoils (`apart`, `misses`), a page read in part, `file-unavailable`, what a PDF's page source answers | wave 1, a job of its own, after 398, 404 and 411 |
 | 405 | `edge/words`, one test of `slice/content` | acquisition's words; a page and rectangle compared, not a `ref`'s words | wave 6 |
-| 407, 410 | `app/plane`, `edge/words`, `tools/world`, the root's `tsconfig.json` | the docket started in two, its words, and more that a test's edition can state | wave 10 |
+| 407, 410 | `app/plane`, `edge/words`, `tools/world`, the root's `tsconfig.json` | the docket's packages started, their words, and more that a test's edition can state | wave 10 |
 
 **`slice/publication`** and the tests of `public-read`, `inquiry`, `case-drafts`, `network` and `import` differ on the docket's branches too, but by 401's commits alone (and, in three of those tests, 400's one line). They come with 401.
 

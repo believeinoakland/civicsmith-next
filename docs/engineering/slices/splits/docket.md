@@ -1,12 +1,12 @@
-# `slice/docket` and `slice/docket-signing`: is the line right?
+# `slice/docket`, `slice/docket-inbox` and `slice/docket-signing`
 
-> **Written anew, not moved** (item 530, 24 December 2026). Both packages are written from their contracts, which stand on the two branches, and nobody who writes them opens the branches' code or `main`'s. The line between them stands. **One reason below no longer holds:** that taking out `slice/docket-inbox` would open again 210 KB of source written and read already. Whether it is taken out first is in [`ORDER.md`](ORDER.md).
+> **Written anew, not moved** (item 530, 24 December 2026). All three packages are written from the contracts, which stand on the two branches, and nobody who writes them opens the branches' code or `main`'s. The line between them stands. **`slice/docket-inbox` is taken out before the docket is written** (decided by the session, the same day): the main reason against it, that it would open again 210 KB of source written and read already, no longer holds.
 
 > **Mended on reading all the drawings together, 24 December 2026.** Fact 2 moves in this round: which entry ended a grant goes to `slice/public-docket`, and `grantEnded` goes. The docket names four more packages in its imports (217 bytes).
 
 Read from `claude/p11-docket` (b7a0c4d6) and `claude/p11-docket-signing` (6dda7509), 24 December 2026.
 
-**In short.** The line is right. Leave both as they are now. Dividing the docket again would bring it to about 82 KB, not 75, so it would still need two checkers. But it is near the limit and growing: 87.1 KB at 07:48 today, 95.4 at 14:28, about 1 KB for each mend. **If it passes 98 KB, or a mend is coming that would add 3 or more, take out `slice/docket-inbox` (below) first.**
+**In short.** The line between the docket and its signing is right and stays. The docket, at 95.4 KB and growing about 1 KB with each mend, gives up what waits before a filing exists: `slice/docket-inbox`, about 26 KB. That leaves it about 82, still two checkers, with room to grow.
 
 ## Is the line by who holds each fact?
 
@@ -23,11 +23,11 @@ Read from `claude/p11-docket` (b7a0c4d6) and `claude/p11-docket-signing` (6dda75
 1. That an entry is being placed: a row in signing, and a mark in the docket, so that nobody restates the filing meanwhile. It is needed, and only `entryMoved` writes the mark.
 2. Which entry ended a grant of standing: the docket keeps it, though it is a fact about the public docket, because an order may withhold that entry. Its better home is `slice/publication`, which has the entry. Not worth a change now; do it when publication is next divided, and `grantEnded` goes.
 
-## Should the docket give up a part?
+## What the docket gives up
 
 What could leave is what waits *before* a filing exists: what a stranger sends, and what the assistant suggests. The rest can't: how a filing stands, by which arrival it came and whether it may go out are asked of each other in nearly every act. Who has standing (2.1 KB) is asked by filing itself.
 
-**`slice/docket-inbox`,** above the docket, if it is needed:
+**`slice/docket-inbox`** stands above the docket and beneath `slice/docket-signing`, whose tests alone use it:
 
 | | KB |
 |---|---|
@@ -37,11 +37,23 @@ What could leave is what waits *before* a filing exists: what a stranger sends, 
 | **`slice/docket` after,** with its shorter head and two new promises | **about 82** |
 
 - **Holds:** claims set aside, suggestions. The docket keeps every filing.
-- **Acts across the line:** filing an item, and taking up a suggestion, would each file through the docket in one transaction (`fileFor` does this already; the statement on a redacted copy, which must wait, needs a form that is asked first). Expunging a filing also takes the suggestion it came from: one more slot.
-- **Cost:** `fileToDocket` loses its arm for an item, which becomes the inbox's own act; one more package to start, word and check; the docket's 210 KB of source, written and read already, opened again.
-- **Gain:** about 13 KB of room. No fewer checkers.
+- **Acts across the line:** filing what was sent, and taking up a suggestion, each file through the docket in one transaction, as `fileFor` does already.
+- **Two new promises of the docket:**
+  1. *What a filing would be, judged before it is filed.* It waits for what was taken out of a redacted copy, which can't be waited for in a transaction, takes how the filing was found and by which arrival it came, and is then filed in the caller's transaction. A suggestion is judged by it too (`NotNamedInCase`, `NoStanding`, `FiledAlready`).
+  2. *A slot called as a filing is expunged,* by which the inbox takes the suggestion it came from in the same commit. The docket names nothing of the inbox.
+- **`fileToDocket` loses its arm for an item,** which becomes the inbox's own act, `fileSubmission`, with the refusals `SubmissionUnknown`, `SubmissionStanding` and `SubmissionOther`. The docket keeps `SubmissionOther` as well: `restateFiling` refuses with it.
+- **What is held of a claim or a suggestion is expunged by the inbox:** `ExpungedPlace` loses those two places, and `docketExpungedUnderHold` those two kinds. So the root gives `slice/litigation-holds` one feed more.
+- **Cost:** one more package to start, word and check, and two promises. **Gain:** about 13 KB of room in the docket.
 
-So it buys room and nothing else, and isn't worth it while the contract holds still.
+### What moves, by script from the contract on the branch
+
+22 of its 111 items, 13.4 KB with their comments:
+
+- **what somebody outside sends:** `SenderClaims`, `SUBMISSION_BOUNDS`, `SUBMISSION_BYTES_MAX`, `SenderTold`, `docketDoor`, `sendToDocket`, `SubmissionUnknown`, `SubmissionStanding`, `NoClaimMade`, `ClaimSetAsideFor`, `setClaimAside`
+- **what the assistant may suggest:** `ResponseSuggestion`, `RESPONSE_WORK`, `askForResponses`, `suggestResponse`, `openSuggestedResponses`, `SuggestionUnknown`, `SuggestionOther`, `takeUpResponse`, `setResponseAside`
+- **what members are told:** `SubmissionWaitsCode`, `DOCKET_ITEMS`
+
+The other 89 stay. By type the moved ones name eleven of the docket's: `ArrivalUnclear`, `CameNamed`, `DocumentUnknown`, `Filed`, `FiledAlready`, `FilingStated`, `NoStanding`, `NotNamedInCase`, `StatedRefused`, `SubmissionOther`, `TextMalformed`. Its own new names: `DOCKET_INBOX_PACKAGE`, `DOCKET_INBOX_READINGS`, `DocketInbox`, `startDocketInbox`, `fileSubmission`, `expungeFromDocketInbox`, `docketInboxExpungedUnderHold`. None is used elsewhere. `docketDoor` asks the docket for `subjectsOf`.
 
 `slice/docket-signing` is just over 75 KB. If it grows, "deleting for cause" is what looks separate, but the division's design turned that down for good reason: a deletion is prepared, signed and placed as every entry is. It has 25 KB of room.
 
