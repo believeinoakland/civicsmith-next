@@ -937,4 +937,67 @@ export const Cases = casesObject({
     const { observed, made } = await served(w);
     assert.ok(!JSON.stringify([observed, made]).includes(String(BROWSERS.ann)));
   },
+
+  // ---- whether the source was asked ----
+
+  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  "each answer says whether its source was asked, which host and when, whatever the call came to after": async (
+    state,
+  ) => {
+    // One request a minute, so that a host asked once is held as a redirect leads back to it.
+    const w = await world(state, { settings: { appetitePerMinute: 1 } });
+    const [records, files] = ["records.example.gov", "files.example.org"];
+    const there = `https://${files}/03.pdf`;
+    const full = { ok: false, code: "browser-full", until: at(START + DAY) } as const;
+    const asks = async (code: string, source: object, address: string = PAGE) => {
+      w.clock.advance(DAY);
+      const got = await get(w, named(address), { routes: "any", archive: "not_yet" });
+      w.team.down = null;
+      refusedWith(got, code, { source });
+    };
+    const says = (asked: "yes" | "perhaps", host: string, code: string) =>
+      asks(code, { asked, host, at: at(w.clock.now() + DAY) });
+    const saysNo = (code: string, address?: string) => asks(code, { asked: "no", archive: false }, address);
+
+    // Led to another host, and back to the first, held by then.
+    w.net.on(PAGE, { status: 302, headers: { location: there } });
+    w.net.on(there, { status: 302, headers: { location: `${PAGE}?again` } });
+    await says("yes", records, "host_held");
+    // The browser is full, or doesn't start, only once the first host has answered.
+    for (const [down, code] of [
+      [full, "browser_full"],
+      [{ ok: false, code: "browser-not-started" }, "browser_down"],
+    ] as const) {
+      w.net.on(PAGE, () => {
+        w.team.down = down;
+        return { status: 302, headers: { location: there } };
+      });
+      await says("yes", records, code);
+    }
+    // The name of the host it was led to leads to a private network, so nothing was asked there.
+    w.net.on(PAGE, { status: 302, headers: { location: there } });
+    w.team.privately.add(files);
+    await says("yes", records, "redirect_refused");
+    await saysNo("private_address", there);
+
+    // Refused before anything was let go, and where nothing tells whether it arrived.
+    w.team.down = full;
+    await saysNo("browser_full");
+    w.team.down = { ok: false, code: "browser-unreachable", status: null };
+    await says("perhaps", records, "browser_down");
+    w.net.on(PAGE, "unreachable");
+    await says("perhaps", records, "source_failed");
+    w.net.on(PAGE, "no_answer");
+    await says("yes", records, "source_failed");
+    await saysNo("drive_not_a_document", "https://drive.google.com/drive/folders/1AbC_dEf-GhIjKlMnOp");
+
+    // The publisher is held, and another of its routes was asked.
+    const portal = "https://data.example.gov/minutes.json";
+    value(registerOtherRoutes(w.fetching, () => [web(portal)]));
+    w.net.on(PAGE, { status: 429, headers: { "retry-after": String((3 * DAY) / 1000) } });
+    w.net.on(portal, { status: 404 });
+    await says("yes", records, "source_refused");
+    await says("yes", "data.example.gov", "host_held");
+  },
 });

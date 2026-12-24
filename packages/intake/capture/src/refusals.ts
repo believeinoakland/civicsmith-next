@@ -1,12 +1,10 @@
 // What each refusal of fetch's is to a request, of all that may happen to one (`life.ts`): what then becomes of it, and
 // until when it waits, stands there.
-import type { FetchRefusal, NextStep, OrderCode, PublicAddress, Tried } from "@civicsmith/intake-fetch";
+import type { FetchRefusal, NextStep, OrderCode, Tried } from "@civicsmith/intake-fetch";
 import type * as C from "../contract.ts";
 import { CAPTURE_LIMITS, LARGEST_FILE } from "./kinds.ts";
-import { ENDED_IN_USE, type Given } from "./life.ts";
-import { orderOf } from "./order.ts";
+import type { Given } from "./life.ts";
 import { notCaptured, untoldLook } from "./outcomes.ts";
-import { hostOf } from "./plan.ts";
 import { happens, type Job, still, type Turn } from "./settle.ts";
 import type { RequestRow } from "./tables.ts";
 
@@ -25,9 +23,9 @@ const OF_THE_LOGIN: ReadonlySet<OrderCode> = new Set<OrderCode>([
   "charge_members_act",
 ]);
 
-/** Fetch refused the order itself: it asked nobody, but where an opening ended as it was used. What the login is
- *  refused for waits for another; a pause of all that is unattended ends some day, and so may another package's act get
- *  a new member; and else there is no right left to ask by. */
+/** Fetch refused the order itself, before it asked anybody or, where an opening ended as it was used, after: the call
+ *  knows which (`Job.asked`). What the login is refused for waits for another; a pause of all that is unattended ends
+ *  some day, and so may another package's act get a new member; and else there is no right left to ask by. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export function orderRefused(job: Job, row: RequestRow, code: OrderCode): Turn {
@@ -103,36 +101,6 @@ export function told(refused: FetchRefusal, { tried, next }: Explained): C.NotCa
   }
 }
 
-/** Whether a call that fetch refused may have asked the source all the same. `address`: the one it was to ask first, of
- *  the document or of the page to be rendered. */
-// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
-// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-export function mayHaveAsked(
-  refused: FetchRefusal | { readonly ok: false; readonly code: "visit_over" | "render_empty" },
-  address: PublicAddress,
-  tried: readonly Tried[] = [],
-): boolean {
-  // Where the publisher was held back, another of its routes may not have been. An archive is not the source.
-  const byAnother = tried.some(({ route, outcome }) => route !== "archive" && !HELD_BACK.has(outcome));
-  switch (refused.code) {
-    // It is refused so too where a host is held that the source's own answer led to.
-    case "host_held":
-      return byAnother || refused.host !== hostOf(address).replace(/:\d+$/, "");
-    case "browser_down":
-      return byAnother || refused.fault === "stopped";
-    case "browser_full":
-      return byAnother;
-    case "visit_over":
-      return false;
-    case "render_empty":
-    case ENDED_IN_USE:
-      return true;
-    default:
-      return told(refused, { tried, next: [] }) !== null;
-  }
-}
-const HELD_BACK: ReadonlySet<Tried["outcome"]> = new Set(["host_held", "browser_down", "browser_full"]);
-
 /** The browser didn't carry a request. That says nothing of the source and is no failure of it: it is asked again within
  *  the hour, for as long as that lasts. But one that stopped at this very work is asked so a few times in all: `answer`
  *  is what is then told. */
@@ -145,7 +113,9 @@ export function browserHeld(
   const held = notCaptured("capture_unfinished");
   if (refused.code === "browser_full") return waits(job, refused.until, { browser: "browser_full", held });
   const { fault } = refused;
-  if (fault === "stopped") return happens(job, "browser_stopped", { answer });
+  // It may stop before anything was asked, and that was an attempt all the same.
+  const met = job.asked ? null : (still(job)?.trying ?? null);
+  if (fault === "stopped") return happens(job, "browser_stopped", { met, answer });
   const lasts = fault === "absent" || fault === "not_installed" || fault === "other_build";
   return waits(job, job.state.later(lasts ? HOUR : 10 * MINUTE), { browser: "browser_down", held });
 }
@@ -157,7 +127,6 @@ export const failedOnce = (job: Job, row: RequestRow, failure: C.NotCaptured, an
 
 /** What fetch refused as the address itself was asked. */
 export function fetchRefused(job: Job, row: RequestRow, refused: FetchRefusal & Explained): Turn {
-  job.answered ||= mayHaveAsked(refused, orderOf(row, job.signIn).address, refused.tried);
   const answer = told(refused, refused);
   if (answer === null) return orderRefused(job, row, refused.code as OrderCode);
   switch (refused.code) {

@@ -951,9 +951,9 @@ export type RequestState =
   /** What is left must be fetched signed in: a member's own request by that member, in a call of theirs
    *  (`retryCaptureRequest`); a run's by the run, with a login its member directed it to use (`requestCapture`). Its
    *  document may be held already. So stands one whose source asked for the sign-in again once its document
-   *  was in, or whose opening ended while it was used, when the source may have been asked: the member signs in there
-   *  anew first, or the run asks for another opening. It reads `captured` once
-   *  nothing of its page is left to come, whichever request brought that in. */
+   *  was in, or whose opening ended once the source may have been asked: the member signs in there anew first, or the
+   *  run asks for another opening. It reads `captured` once nothing of its page is left to come, whichever request
+   *  brought that in. */
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
   | "needs_login"

@@ -1,7 +1,7 @@
 // What the browser is let ask, one request at a time, as each is about to leave: where a document may be led and at what
 // pace, which parts a page may load, and what each host answered. The browser itself refuses what leads to a private
 // address, and http where a member is signed in.
-import type { Leaving, Oversight, Ruling } from "@civicsmith/fleet-browser";
+import type { Leaving, NotVisited, Oversight, Ruling } from "@civicsmith/fleet-browser";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { AddressCode, AddressNotCovered, FetchRefusal, OwnHost, PublicAddress } from "../contract.ts";
 import {
@@ -18,6 +18,7 @@ import {
 import { ARCHIVE, type Copy, copyAt, rawCopy } from "./memento.ts";
 import { refuse } from "./outcome.ts";
 import { admit, cooling, type Held, heard, heldRefusal } from "./pace.ts";
+import type { Sends, Sent } from "./sends.ts";
 import type { FetchState } from "./state.ts";
 
 /** The most redirects one fetch follows. */
@@ -74,8 +75,17 @@ export type Rules = {
 
 const STOP: Ruling = { go: false };
 
+/** What the browser refuses a visit with only once a host answered, or took the request and gave no answer. */
+const ANSWERED: ReadonlySet<NotVisited["code"]> = new Set<NotVisited["code"]>([
+  "sign-in-asked",
+  "too-large",
+  "no-answer",
+  "not-https",
+]);
+
 export class Overseer implements Oversight {
   readonly #state: FetchState;
+  readonly #sends: Sends;
   readonly #rules: Rules;
   readonly #until = new Map<string, Instant | null>();
   readonly #open = new Set<string>();
@@ -84,14 +94,18 @@ export class Overseer implements Oversight {
   /** Whether each site asked about offers https. */
   readonly #offered = new Map<string, Promise<boolean>>();
   #moves = 0;
+  /** The last request let go of what the visit is of, the document or the one part. What a document loads is not noted:
+   *  it is asked for only once the document came, which is then known to have been asked for. */
+  #sent: Sent | null = null;
   /** The address the document was last let go to. */
   landed: string;
   /** Why the document was not let where it was led, or its host is held. */
   astray: LedAstray | null = null;
   held: Held | null = null;
 
-  constructor(state: FetchState, rules: Rules) {
+  constructor(state: FetchState, sends: Sends, rules: Rules) {
     this.#state = state;
+    this.#sends = sends;
     this.#rules = rules;
     this.landed = rules.asked;
   }
@@ -104,6 +118,7 @@ export class Overseer implements Oversight {
   // canon:9y77tq — During a cool-off the instance sends that host nothing, whatever appetite is configured
   readonly answered = (host: string, status: number, retryAfter: string | null): void => {
     const name = hostOf(`https://${host}/`);
+    if (this.#sent?.host === name) this.#sent.arrived();
     // An archive answers its copy of a refusal with that refusal's own status, and nothing more is told here to know one
     // from the other. Too many requests is what it says for itself.
     if (name === ARCHIVE.name && status >= 400 && status !== 429) return;
@@ -135,6 +150,16 @@ export class Overseer implements Oversight {
     return this.astray ?? (this.held === null ? null : heldRefusal(this.held));
   }
 
+  /** Told what the visit came to, once it is over. */
+  ends(got: { readonly ok: true } | NotVisited): void {
+    if (got.ok || ANSWERED.has(got.code)) this.#sent?.arrived();
+    else if (got.code === "private-address") this.#sent?.neverLeft();
+  }
+
+  #notes(address: string): void {
+    this.#sent = this.#sends.goes(address);
+  }
+
   #goes(address: string, to: string | null): Ruling {
     if (isUnprotected(to ?? address)) this.#open.add(address);
     return { go: true, to };
@@ -143,6 +168,8 @@ export class Overseer implements Oversight {
   async #document({ address, by }: Leaving): Promise<Ruling> {
     const { archive, led } = this.#rules;
     const begins = this.#moves++ === 0;
+    // Only an answer leads it on.
+    this.#sent?.arrived();
     if (!begins) {
       const why = this.#moves > REDIRECTS_MOST + 1 ? "too_many" : this.#astrayAt(address);
       if (why !== null) {
@@ -164,6 +191,7 @@ export class Overseer implements Oversight {
       return STOP;
     }
     if (to !== null) this.#over.set(address, to);
+    this.#notes(to ?? address);
     return this.#goes(address, to);
   }
 
@@ -209,7 +237,10 @@ export class Overseer implements Oversight {
     const led = ledTo(this.#state, address, () => true);
     // The one part a visit is of is told of as a document is.
     const own = this.#rules.of === "part" && (by === "asked" || by === "redirect");
-    if (own) this.#moves++;
+    if (own) {
+      this.#moves++;
+      this.#sent?.arrived();
+    }
     if (!isAddress(led)) {
       if (own)
         this.astray ??= refuse("redirect_refused", { target: shownAddress(address, this.#rules.signedIn), why: led });
@@ -221,7 +252,10 @@ export class Overseer implements Oversight {
       if (own) this.held ??= held;
       return STOP;
     }
-    if (own) this.landed = address;
+    if (own) {
+      this.landed = address;
+      this.#notes(to ?? address);
+    }
     return this.#goes(address, to);
   }
 
@@ -236,6 +270,7 @@ export class Overseer implements Oversight {
     const copy = this.#rules.archive?.answers(address) ?? null;
     if (copy === null) return STOP;
     const url = rawCopy(copy);
+    if (document) this.#notes(url);
     return { go: true, to: url === address ? null : url };
   }
 }

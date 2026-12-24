@@ -9,7 +9,10 @@ const [asked, held] = [{ look: "asked before" }, { look: "held before", held: tr
   Named,
   Named,
 ];
-const HELD_NOW = { ...met, held: true } as const;
+const [UNASKED, HELD_NOW] = [
+  { ...now, held: true },
+  { ...met, held: true },
+] as const;
 
 /** Every case: what the call at it says, at a step that asks the source or at one that goes on with what was fetched,
  *  and the one to tell where nobody is owed an earlier attempt, where an earlier one asked, and where it was held. */
@@ -25,6 +28,8 @@ const CASES: readonly (readonly [
   ["is at its rendering", {}, "render", now, now, now, now],
   ["goes on with what was fetched", {}, "file", now, now, asked, held],
   ["is none", {}, "fetch", null, null, asked, held],
+  // Nor of one that was cut off, but its own look says that an archive answered it in the source's place.
+  ["left no word once an archive had answered it", {}, "fetch", UNASKED, null, asked, held],
   // It asked, and what it met is known.
   ["failed at its source", { met: met as never }, "fetch", now, met, met, met],
   ["was held after it had asked", { mayHaveAsked: true, met: met as never }, "render", now, met, met, met],

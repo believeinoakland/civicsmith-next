@@ -16,9 +16,9 @@ import { BY_HAND, BY_LOGIN, cameUnprotected, heldThere, notCaptured, recordLook,
 import { type PageRead, pageOf } from "./pages.ts";
 import { beginParts, workParts } from "./parts.ts";
 import { isOpen } from "./plan.ts";
-import { browserHeld, failedOnce, mayHaveAsked, orderRefused, storeDown, waits } from "./refusals.ts";
+import { browserHeld, failedOnce, orderRefused, storeDown, waits } from "./refusals.ts";
 import { insert } from "./rows.ts";
-import { change, happened, happens, type Job, letLoadsGo, still, type Turn } from "./settle.ts";
+import { change, happened, happens, hears, type Job, letLoadsGo, still, type Turn } from "./settle.ts";
 import { docRow, ownSession } from "./sight.ts";
 import { LOAD, type RequestRow } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -146,9 +146,9 @@ const render: Step = async (job, row) => {
   let seq = 0;
   const order = orderOf(row, job.signIn);
   const got = await renderPage(state.given.fetching, ctx, order, row.visit, (load) => keepLoad(job, seq++, load));
+  hears(job, got);
   const now = still(job);
   if (now === null) return "rest";
-  job.answered ||= got.ok || mayHaveAsked(got, came.observed.servedFrom);
   if (!got.ok) return notRendered(job, now, came, got);
   const { document, asksPassword, engine, viewport, locale, timeZone, ...facts } = got.value;
   const archived = came.through.route === "archive";
@@ -324,7 +324,7 @@ type Landing = Outcome<Filed, FileRefused | "over" | "gone" | C.DocumentUnknown>
 function landed(job: Job, work: () => Landing): Turn {
   const done = work();
   if (done.ok) {
-    job.answered = true;
+    job.came = true;
     job.filed = done.value;
     job.told = told(job.state, job.ctx, done.value);
     return "on";
@@ -426,8 +426,9 @@ const takeParts: Step = async (job, row) => {
       order,
       until,
       still: () => still(job),
-      answered: () => {
-        job.answered = true;
+      hears: (said) => hears(job, said),
+      came: () => {
+        job.came = true;
       },
     });
     const after = still(job);

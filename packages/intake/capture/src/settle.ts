@@ -1,14 +1,14 @@
 // The one place that writes a request's row. Each thing that happens to a request is one line of the table in `life.ts`,
 // and is done here whole: the row, its files, its page's plan, the log of looks and the feed of ends, in the open
 // transaction. And how a call that has a request's claim does that.
-import type { OrderCode } from "@civicsmith/intake-fetch";
+import type { OrderCode, SaysAsked } from "@civicsmith/intake-fetch";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { Filed } from "./filing.ts";
 import { dropSpool, intended, letGo } from "./keep.ts";
-import { brings, type Given, type Happening, type Moved, move, placeOf, signedIn } from "./life.ts";
+import { brings, type Given, type Happening, type Moved, mayHaveAsked, move, placeOf, signedIn } from "./life.ts";
 import { heldThere, oweLook, recordLook } from "./outcomes.ts";
 import { closePlan } from "./parts.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
@@ -38,12 +38,16 @@ const unattended = (ctx: CallContext | null, row: RequestRow): boolean => ctx !=
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
 export function happened<E extends Happening>(
-  { tx, state, ctx, asked = true }: Within,
+  { tx, state, ctx, asked }: Within,
   row: RequestRow,
   event: E,
   given: Given[E],
 ): Moved {
-  const moved = move(row, event, given, { now: state.now(), away: unattended(ctx, row), asked });
+  const moved = move(row, event, given, {
+    now: state.now(),
+    away: unattended(ctx, row),
+    ...(asked === undefined ? {} : { asked }),
+  });
   if (moved === null) throw new TypeError(`capture: a request at ${placeOf(row)} has no line for ${event}`);
   const { line, ends, ended, owed, to } = moved;
   const refusal = to?.refusal ?? null;
@@ -140,13 +144,21 @@ export type Job = {
    *  while the call still works. */
   filed: Filed | null;
   told: C.Captured | C.AlreadyHeld | null;
-  /** The order's refusal, where fetch refused to ask at all. */
+  /** The order's refusal, where fetch refused that. */
   refused: OrderCode | null;
-  /** Whether this call may have asked a source, or anything came of it: then its order was not refused before anybody
-   *  was asked, whatever refused it later, and it is an attempt to be told of (`attemptToTell`). It is no fact of the
-   *  row, whose bytes may be of a call before, or gone again. */
-  answered: boolean;
+  /** Whether this call may have asked its source, as each answer of fetch's says of itself (`hears`), and nothing else
+   *  does: then it is an attempt to be told of (`attemptToTell`). It is no fact of the row, whose bytes may be of a
+   *  call before, or gone again. */
+  asked: boolean;
+  /** Whether anything came of this call, from its source, from an archive or from what is held. Where nothing did and
+   *  no source was asked, a refusal of its order is all there is to tell. */
+  came: boolean;
 };
+/** Notes what an answer of fetch's says of whether the source was asked. */
+export function hears(job: Job, said: SaysAsked & { readonly ok: boolean }): void {
+  job.asked ||= mayHaveAsked(said);
+  job.came ||= said.ok;
+}
 /** Whether the machine goes on with the row's next step, or has put it to rest. */
 export type Turn = "on" | "rest";
 
@@ -180,7 +192,7 @@ export function happens<E extends Happening>(
   let goesOn = false;
   change(job, (within, row) => {
     also(within, row);
-    const { to } = happened({ ...within, asked: job.answered }, row, event, given).line;
+    const { to } = happened({ ...within, asked: job.asked }, row, event, given).line;
     goesOn = to === "same" || to === "work";
   });
   return goesOn ? "on" : "rest";

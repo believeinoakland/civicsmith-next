@@ -107,7 +107,18 @@ export async function workOn(
 ): Promise<Worked> {
   const mark = take(state, ctx, request, how.signIn);
   if (mark === null) return { told: null, refused: null, nobodyAsked: false };
-  const job: Job = { state, ctx, request, mark, ...how, filed: null, told: null, refused: null, answered: false };
+  const job: Job = {
+    state,
+    ctx,
+    request,
+    mark,
+    ...how,
+    filed: null,
+    told: null,
+    refused: null,
+    asked: false,
+    came: false,
+  };
   try {
     for (let step = 1; ; step += 1) {
       const row = still(job);
@@ -133,7 +144,8 @@ export async function workOn(
     });
     throw error;
   }
-  return { told: toldNow(job), refused: job.refused, nobodyAsked: job.refused !== null && !job.answered };
+  const nobodyAsked = job.refused !== null && !job.asked && !job.came;
+  return { told: toldNow(job), refused: job.refused, nobodyAsked };
 }
 /** What is told of what the call filed: as it is now, or, where it is gone from the call's sight, as it was. */
 const toldNow = ({ state, ctx, filed, told: landed }: Job): Job["told"] =>

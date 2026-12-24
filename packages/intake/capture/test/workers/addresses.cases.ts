@@ -1025,6 +1025,82 @@ export const Cases = casesObject({
     assert.deepEqual(await shown({ kind: "sweep", act }), [[ann, begun, "capture_stopped"]]);
   },
 
+  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+  "whether an attempt asked its source is as fetch says it, by whatever it was then held or refused": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const { sources, visits } = outsideOf(w);
+    // To the minute, since a host's own gap passes within an attempt.
+    const minute = (instant: string) => instant.slice(0, 16);
+    const now = () => minute(at(w.clock.now()));
+    const shown = async (authority = triedUnder(null)) => {
+      await w.settle();
+      return (await looks(w, "dee", authority)).map((one) => [one.by, minute(one.at), one.condition]);
+    };
+    const cools = async () => {
+      serves(w, "https://records.example.gov/busy", { status: 429, headers: { "retry-after": "86400" } });
+      came(await capture(w, "https://records.example.gov/busy"), "not_captured");
+    };
+
+    // The source fails, and later leads to another host and from there back to its own, which is held by then.
+    const round = "https://records.example.gov/round";
+    const { request: leads } = came(await capture(w, round), "going_on");
+    serves(w, round, { status: 302, headers: { location: "https://files.example.gov/round" } });
+    sources.set("https://files.example.gov/round", async () => {
+      await cools();
+      return answerOf(w, { status: 302, headers: { location: "https://records.example.gov/again" } });
+    });
+    w.clock.advance(HOUR);
+    const led = now();
+    await w.settle();
+    await w.done("ann", withdrawCaptureRequest, { request: leads });
+    const [first, ...more] = (await shown()).filter(([, , condition]) => condition !== "too_many");
+    assert.deepEqual([first, more], [[ann, led, "host_held"], []]);
+
+    // The browser is full, and later finds that the host's name leads to a private network: that alone is told.
+    const inside = "https://inside.example.gov/a";
+    sources.set(inside, () => ({ ok: false, code: "browser-full", until: at(w.clock.now() + HOUR) }));
+    came(await capture(w, inside), "going_on");
+    sources.set(inside, () => ({ ok: false, code: "private-address" }));
+    w.clock.advance(HOUR);
+    const tried = now();
+    await w.settle();
+    const told = await shown();
+    assert.deepEqual([told.length, told.at(-1)], [3, [ann, tried, "private_address"]]);
+
+    // The browser stops at one asked signed in before any request of it left: that it was tried is told still.
+    w.clock.advance(2 * DAY);
+    const signIn = { place: await signsIn(w), secret: SECRET, chargeShown: null };
+    visits.visit = (async () => ({ ok: false, code: "browser-stopped", unruled: true })) as never;
+    const began = now();
+    const closed = came(await capture(w, "https://records.example.gov/for-members", { signIn }), "going_on");
+    w.clock.advance(MINUTE);
+    await w.done("ann", withdrawCaptureRequest, { request: closed.request });
+    assert.deepEqual((await shown()).at(-1), [ann, began, "capture_unfinished"]);
+
+    // The source fails, and later its host is held and an archive's copy comes, which the act doesn't take: the archive is
+    // not the source, so both are told, each as it was made and by whom.
+    w.clock.advance(2 * DAY);
+    const { act, order } = sweep(w, { archives: "may", formats: ["pdf"] });
+    const watched = "https://records.example.gov/watched";
+    const failed = now();
+    came(value(await captureUnder(capturingOf(w), await w.as("ann"), order(watched))), "going_on");
+    await cools();
+    sources.set(`https://web.archive.org/web/${watched}`, () => {
+      w.clock.advance(MINUTE);
+      const headers = { "memento-datetime": "Sun, 01 Mar 2026 12:00:00 GMT", link: `<${watched}>; rel="original"` };
+      return answerOf(w, { headers, body: "the minutes" });
+    });
+    w.clock.advance(HOUR);
+    const fell = now();
+    assert.deepEqual(await shown({ kind: "sweep", act }), [
+      [ann, failed, "source_unreachable"],
+      [actor("scheduler"), fell, "format_not_taken"],
+    ]);
+  },
+
   "what a request came to is told once: withdrawn, expired, or its document removed as it worked": async (
     storage,
     env,

@@ -243,6 +243,8 @@ export type ServedKept =
       readonly rendered?: RenderedKept;
       /** All that was served is only an application's shell. */
       readonly shell?: boolean;
+      /** The attempt that fetched it, where that asked the source nothing: an archive served it in the source's place. */
+      readonly attempt?: UntoldLook;
     }
   | {
       readonly answer: "unchanged";
@@ -258,7 +260,7 @@ type RenderedKept = Omit<Rendered, "document" | "asksPassword" | "engine" | "vie
 export type UntoldLook = {
   readonly look: LookGiven;
   readonly who: LookedBy;
-  /** It was held back before it asked the source anything. */
+  /** It asked the source nothing: it was held back before that, though an archive may have been asked in its place. */
   readonly held?: true;
 };
 const request = {
