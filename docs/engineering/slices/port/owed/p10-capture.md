@@ -6,14 +6,16 @@
 
 ## Owed by others
 
-- `fleet/archive-worker`: a call takes no signal and states no time limit, so capture can stop a cut and not a list. It blocks nothing: a list that outlasts the alarm is tried again, and after three such runs once a day.
+- `fleet/archive-worker`: a call takes no signal and states no time limit, and how long a list it answers may be isn't stated, so capture can stop a cut and not a list. It blocks nothing: a list that outlasts the alarm is tried again, and after three such runs once a day.
 - `fleet/archive-worker`: its image has never been built or started on Cloudflare, so an archive that needs more memory (`k2b07q`) is proved read against a stand-in alone.
 - `app/plane`: the report on each part (`partsProbe`) reads an archive worker installed without its file store or its container (`WorkerVersion.bound`) as healthy. Such archives then wait, and their members are told so.
-- The direct deploy (`cye777`): the trial installation as Bob was shown it (`dist`, c, "A trial installation") leaves the archive worker out, and the main program now calls it. Leave it out there, or ask him for a fourth image and an eighth member.
+- The direct deploy (`cye777`): the main program now calls the archive worker, and the trial installation as Bob allowed it (harvest map §6 item 454; `dist.md`) leaves that worker out. So the deploy leaves out the binding `ARCHIVE_WORKER` as well; archives that need more memory then say `no_archive_worker`.
 
 ## Owes
 
 - `intake/capture`: the third route of `c3bj1m`, a web archive that held the target at the date, is given of no link: nothing here keeps which copy an archive had standing at an instant, and the canon doesn't say how near the date one must be.
+- `intake/capture`: an arrival with a receipt that comes in the very millisecond of the same document's last arrival throws, and nothing of it is filed. The act can be made again. It was so before, but more arrivals have receipts now.
+- `intake/capture`: an archive whose unpacking ends `stuck` lists the files still waiting without a reason.
 
 ## Must act
 
