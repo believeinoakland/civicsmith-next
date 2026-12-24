@@ -1,5 +1,7 @@
 # Running units
 
+**First read [`BUILDERS.md`](BUILDERS.md):** Bob's plan of 24 December against compaction (item 483). It governs where this page differs.
+
 `units.js` runs chains of units, each landed by its own pull request. A unit says which it is:
 
 - **`check: 'blind'`,** for a new package or a change to what a package promises: one worker builds, another checks it blind against the canon and the contract, a third fixes, a fourth lands.
