@@ -6,8 +6,7 @@
 #   docker build --platform linux/amd64 -f container/Dockerfile --target image .
 #   docker build --platform linux/amd64 -f container/Dockerfile --target supplied --build-arg PROGRAM=muse \
 #     --build-context program=<a folder with the provider's own file, under the command's name> .
-# Junie's is the folder of what its provider's archive holds, `junie-app` and all, with a link `junie` to
-# `junie-app/bin/junie` beside it.
+# Junie's is the folder of all that its provider's archive holds, as it is.
 # Bases are pinned by digest (each its linux/amd64 manifest) and packages by the hashes in `locks/`. A package's install
 # scripts are not run.
 FROM node:22-bookworm-slim@sha256:3f85f6ebae3420802287ac84c5d8f12390b5b594d1348c23940151ea59a2e3e6 AS node

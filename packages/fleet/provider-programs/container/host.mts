@@ -155,7 +155,8 @@ class Host {
     this.found = this.version();
   }
 
-  /** The version the program itself states: the first number of three parts it prints. */
+  /** The version the program itself states: the first number of three parts it prints, and what marks it as one before a
+   *  release. */
   private async version(): Promise<string | null> {
     const home = await Home.make(this.options);
     try {
@@ -163,7 +164,7 @@ class Host {
       program.feed("");
       const end = new Promise<null>((resolve) => setTimeout(() => resolve(null), VERSION_MS).unref());
       await Promise.race([program.exited, end]);
-      return program.text.match(/\d+\.\d+\.\d+/)?.[0] ?? null;
+      return program.text.match(/\d+\.\d+\.\d+(?:-(?:alpha|beta|rc)[.\d]*\d)?/)?.[0] ?? null;
     } finally {
       await home.remove();
     }

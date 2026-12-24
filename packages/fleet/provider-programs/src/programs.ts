@@ -421,7 +421,7 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     program: "deepseek-harness",
     provider: "DeepSeek",
     name: "DeepSeek Harness",
-    version: "0.3.0",
+    version: "0.3.0-rc.4",
     signInEnds: "address-pasted",
     takesKey: false,
     modelNeeded: false,

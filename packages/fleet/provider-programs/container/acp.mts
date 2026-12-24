@@ -142,7 +142,10 @@ export async function* byAcp(
       const session = await acp.call("session/new", { cwd: `${run.home}/work`, mcpServers: [] });
       const { sessionId } = session;
       if (ask.model !== null) await choose(acp, session, ask.model);
-      const said = await acp.call("session/prompt", { sessionId, prompt: [{ type: "text", text: plain(together(ask)) }] });
+      const said = await acp.call("session/prompt", {
+        sessionId,
+        prompt: [{ type: "text", text: plain(together(ask)) }],
+      });
       const { stopReason } = said;
       const use = fields(said.usage ?? fields(said._meta).usage);
       const { inputTokens, cachedReadTokens, cachedWriteTokens, outputTokens } = use;
