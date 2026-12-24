@@ -211,6 +211,8 @@ export async function defineCheckRun(
   if (name === null) return refuse("text_malformed", { detail: "name" });
   const denominator = memberText(args.value.denominator);
   if (denominator === null) return refuse("text_malformed", { detail: "denominator" });
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed", { detail: "reason" });
   const prior = args.value.check === null ? null : versionsOf(state, args.value.check)[0];
   if (prior === undefined) return refuse("check_unknown");
   const condition = readCondition(args.value.condition);
@@ -230,6 +232,7 @@ export async function defineCheckRun(
         name,
         condition: canonicalJson(condition as unknown as JsonValue),
         denominator,
+        reason,
         shipped: 0,
         author: ctx.caller,
         made_at: state.now(),

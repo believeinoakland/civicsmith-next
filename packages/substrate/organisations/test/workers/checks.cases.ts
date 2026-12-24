@@ -48,7 +48,13 @@ type World = Awaited<ReturnType<typeof world>>;
 
 /** Defines a check of the condition with its gate recorded, so that its results are shown; answers its id. */
 async function gated(w: World, condition: Record<string, unknown>): Promise<string> {
-  const { check } = await wrote(w, defineCheck, { check: null, name: "Check", condition, denominator: "people" });
+  const { check } = await wrote(w, defineCheck, {
+    check: null,
+    name: "Check",
+    condition,
+    denominator: "people",
+    reason: "It is so.",
+  });
   await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
   return check;
 }
@@ -105,6 +111,7 @@ export const Cases = casesObject({
       name: "Revolving door",
       condition: DOOR,
       denominator: "people holding a government post",
+      reason: "It is so.",
     });
     assert.equal(first.version, 1);
     const second = await wrote(w, defineCheck, {
@@ -112,6 +119,7 @@ export const Cases = casesObject({
       name: "Revolving door",
       condition: { ...DOOR, hops: 1 },
       denominator: "the same",
+      reason: "It is so.",
     });
     assert.deepEqual(second, { check: first.check, version: 2 });
     const [current] = await looked<unknown, readonly InterestCheck[], string>(w, interestChecks, {});
@@ -119,7 +127,14 @@ export const Cases = casesObject({
     assert.equal(current?.shipped, false);
     assert.equal(current?.gate, null);
     const define = (fields: Record<string, unknown>) =>
-      act(w, defineCheck, { check: null, name: "x", condition: DOOR, denominator: "y", ...fields });
+      act(w, defineCheck, {
+        check: null,
+        name: "x",
+        condition: DOOR,
+        denominator: "y",
+        ...fields,
+        reason: "It is so.",
+      });
     refusedWith(await define({ condition: { ...DOOR, hops: 3 } }), "condition_refused");
     refusedWith(await define({ condition: { ...DOOR, order: { after: false, withinDays: 10 } } }), "condition_refused");
     refusedWith(await define({ condition: { ...DOOR, from: { line: "knows", sector: null } } }), "vocabulary_unknown");
@@ -138,11 +153,16 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s, { hypothesisTest: false });
       refusedWith(
-        await act(w, defineCheck, { check: null, name: "x", condition: DOOR, denominator: "y" }),
+        await act(w, defineCheck, { check: null, name: "x", condition: DOOR, denominator: "y", reason: "It is so." }),
         "hypotheses_unreadable",
       );
       refusedWith(
-        await act(w, defineCheck, { check: null, name: "x", condition: DOOR, denominator: "y" }, w.ctx.sessionless),
+        await act(
+          w,
+          defineCheck,
+          { check: null, name: "x", condition: DOOR, denominator: "y", reason: "It is so." },
+          w.ctx.sessionless,
+        ),
         "not_a_member",
       );
     },
@@ -152,7 +172,7 @@ export const Cases = casesObject({
   "an administrator who sees a project they never joined does not switch its checks, and does once they have joined":
     async (s) => {
       const w = await world(s);
-      const defined = { check: null, name: "Door", condition: DOOR, denominator: "posts" };
+      const defined = { check: null, name: "Door", condition: DOOR, denominator: "posts", reason: "It is so." };
       const { check } = await wrote(w, defineCheck, defined);
       const off = { check, project: PROJECT_A, on: false };
       w.contributors.add("ada");
@@ -169,7 +189,13 @@ export const Cases = casesObject({
   // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
   "only a joined participant holding contribute switches a check; only an administrator records a gate": async (s) => {
     const w = await world(s);
-    const { check } = await wrote(w, defineCheck, { check: null, name: "Door", condition: DOOR, denominator: "posts" });
+    const { check } = await wrote(w, defineCheck, {
+      check: null,
+      name: "Door",
+      condition: DOOR,
+      denominator: "posts",
+      reason: "It is so.",
+    });
     refusedWith(await act(w, switchCheck, { check, project: PROJECT_A, on: false }), "not_a_contributor");
     w.contributors.add("ann");
     refusedWith(await act(w, switchCheck, { check, project: PROJECT_B, on: false }), "not_a_contributor", "not joined");
@@ -249,6 +275,7 @@ export const Cases = casesObject({
         name: "Door",
         condition: DOOR,
         denominator: "posts in government",
+        reason: "It is so.",
       });
       await fireOnce(w);
       const ask = { project: PROJECT_A, after: null, limit: 10 };
@@ -299,7 +326,13 @@ export const Cases = casesObject({
     await line(w, pat, firm, { valid: days("2021-06-01", null) });
     const basis = { passage: onPage(document(w, true)) };
     await line(w, await entity(w, "person", "Kim Ray"), town, { valid: days("2018-01-01", "2020-12-31"), basis });
-    const { check } = await wrote(w, defineCheck, { check: null, name: "Door", condition: DOOR, denominator: "posts" });
+    const { check } = await wrote(w, defineCheck, {
+      check: null,
+      name: "Door",
+      condition: DOOR,
+      denominator: "posts",
+      reason: "It is so.",
+    });
     await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
     await fireOnce(w);
     const counted = async (ctx: typeof w.ctx.ann, project: string) =>
@@ -395,7 +428,13 @@ export const Cases = casesObject({
     const post = await line(w, pat, town, { valid: days("2018-01-01", "2020-12-31") });
     const next = await line(w, pat, firm, { valid: days("2021-06-01", null) });
     const contract = await line(w, town, firm, { kind: "contracts_with", capacity: null, valid: days(null, null) });
-    const { check } = await wrote(w, defineCheck, { check: null, name: "Door", condition: DOOR, denominator: "posts" });
+    const { check } = await wrote(w, defineCheck, {
+      check: null,
+      name: "Door",
+      condition: DOOR,
+      denominator: "posts",
+      reason: "It is so.",
+    });
     await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
     await fireOnce(w);
     const read = async (ctx: typeof w.ctx.ann, project: string) =>
@@ -525,6 +564,7 @@ export const Cases = casesObject({
         name: "Door",
         condition: DOOR,
         denominator: "posts",
+        reason: "It is so.",
       });
       await wrote(w, recordCheckGate, { check, version: 1, goldSet: "Known cases", falseAlarmRate: 0.1 }, w.ctx.admin);
       const read = async () =>

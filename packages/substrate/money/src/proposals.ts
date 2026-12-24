@@ -9,7 +9,6 @@ import {
   newProposalId,
   type OpenProposal,
   type ProposalSetAside,
-  parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
   parseSettingAside,
@@ -20,7 +19,7 @@ import type { Page } from "@civicsmith/substrate-entities";
 import type { CitationRefused, MoneyFactId, MoneyProposal, MoneySetId } from "../contract.ts";
 import { inTransaction, isMember } from "./acts.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
-import { MONEY_WORK_KINDS } from "./declare.ts";
+import { MONEY_WORK_KINDS, parseAcceptMoneyProposal } from "./declare.ts";
 import { seenRow } from "./facts.ts";
 import { holdFact, type JudgeCode, judgeFact } from "./judge.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -166,9 +165,11 @@ export async function acceptMoneyProposalRun(
   { readonly made: MoneyFactId | null },
   JudgeCode | "not_a_member" | "proposal_unknown" | "own_words_required" | "set_unknown" | "act_standing"
 > {
-  const args = parseAcceptance<MoneyProposal>(given);
+  const args = parseAcceptMoneyProposal(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
   const [row] = state.rows(sql`SELECT proposal, uptake, aside_by FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
   const held = json<MoneyProposal>(row.proposal);
@@ -178,7 +179,7 @@ export async function acceptMoneyProposalRun(
   if (!uptake.ok) return refuse("own_words_required");
   const content = judged(state, ctx, uptake.value.uptake === "as_proposed" ? held : uptake.value.content);
   if (typeof content === "string") return refuse(content);
-  const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
+  const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"], reason };
   if ("fact" in content) {
     const p = content.fact;
     const fact = await judgeFact(state, ctx, {
@@ -207,11 +208,11 @@ export async function acceptMoneyProposalRun(
       return taken.ok ? accept({ made: made.value }) : taken;
     });
   }
-  const { set, fact, reason } = content.inclusion;
+  const { set, fact } = content.inclusion;
   const latest = latestActs(state, null, set).get(fact);
   if (latest !== undefined && latest.act === "include") return refuse("act_standing");
   return inTransaction(state, ctx, (tx) => {
-    // The reason taken up, as proposed or as the member edited it, is the member's own from this act on.
+    // The reason held is the member's own, never the one proposed.
     holdAct(state, tx, ctx, set, fact, "include", reason);
     const taken = takeUp(state, tx, ctx, taking, null);
     return taken.ok ? accept({ made: null }) : taken;

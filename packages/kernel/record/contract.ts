@@ -76,6 +76,7 @@ import {
   declareMechanicalOperation as declareMechanicalOperationImpl,
   onProject as onProjectImpl,
   registerEdgeKind as registerEdgeKindImpl,
+  registerEveryProjectReader as registerEveryProjectReaderImpl,
   registerProjectReader as registerProjectReaderImpl,
   registerTeamReader as registerTeamReaderImpl,
 } from "./src/kernel.ts";
@@ -273,6 +274,23 @@ export const registerProjectReader: (
   record: RecordKernel,
   reader: ProjectReader,
 ) => Outcome<true, ProjectReaderRegistered> = registerProjectReaderImpl;
+
+/** Answers the id of every project there is, hidden and closed ones included. Read at each use, never kept by the
+ *  record, and only to find what cites a bundle for a caller whose sight is every project; a narrower sight names its
+ *  own. No answer shows an id it gave, nor their count, to a caller of a narrower sight. */
+// canon:gse9ge — Retirement is refused while a live edge cites the item
+// canon:m3nb22 — A count is a disclosure
+export type EveryProjectReader = () => readonly Id<string>[];
+
+/** Takes the record kernel and the reader of every project the package that keeps the projects offers, and registers
+ *  it; there is one. Called once by the composition root, at startup. Where a package of the projects' scope is bound
+ *  and none is registered, or it fails, whatever needs it throws and writes nothing: a retirement, a gated deletion
+ *  and the audit of a retired bundle, for a caller whose sight is every project. */
+// canon:gse9ge — Retirement is refused while a live edge cites the item
+export const registerEveryProjectReader: (
+  record: RecordKernel,
+  reader: EveryProjectReader,
+) => Outcome<true, ProjectReaderRegistered> = registerEveryProjectReaderImpl;
 
 // ---- use ----
 
@@ -1492,16 +1510,17 @@ export type TransitionUnauthored = "transition_unauthored";
 export type ReasonMissing = "reason_missing";
 /** The state entered is retired and a live edge from a bundle the caller may see cites the bundle; the detail names
  *  those citing bundles. The citation is withdrawn first, by the path its kind has. The edges read are those held
- *  where the hold is and in each team-wide scope; a citation held in another project's scope is not yet seen. A
- *  revision through `promote` that enters a retired state is refused by the gate alike, with `checks_failed`.
+ *  where the hold is, in each team-wide scope and in the scope of every project the caller sees. A revision through
+ *  `promote` that enters a retired state is refused by the gate alike, with `checks_failed`.
  *
- *  A live citer the caller may not see, a bundle restricted to projects none of which it sees, is counted nowhere
- *  (`jppjc8` over `gse9ge`'s protection, which the flag keeps): it does not refuse the retirement, which, when every
- *  live citer is out of the caller's sight, lands, and each such citer held where the hold is is flagged in the same
- *  commit, with the cause `source_status` and the retired bundle as its source, so that those who see it re-evaluate
- *  what it rests on. One held in another scope is not flagged by that commit, as a cascade's dependents held in another
- *  scope are not: every retirement in a team-wide scope is kept in the feed of cascades (`cascadesSetOff`), whose
- *  replay there flags it. */
+ *  A live citer the caller may not see, one held in the scope of a project it does not see or a bundle restricted to
+ *  projects none of which it sees, is counted nowhere (`jppjc8` over `gse9ge`'s protection, which the flag keeps), and
+ *  a refusal on account of others says nothing of it. It does not refuse the retirement, which, when every live citer
+ *  is out of the caller's sight, lands, and each such citer held where the hold is is flagged in the same commit, with
+ *  the cause `source_status` and the retired bundle as its source, so that those who see it re-evaluate what it rests
+ *  on. One held in another scope is not flagged by that commit, as a cascade's dependents held in another scope are
+ *  not: every retirement in a team-wide scope is kept in the feed of cascades (`cascadesSetOff`), whose replay there
+ *  flags it. */
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 // canon:cqpe2q — A cascade flags every direct dependent
@@ -1555,8 +1574,9 @@ export type DeletionEntry = {
 };
 
 /** What a gated deletion answers: its deletion-record entry, the bundles its cascade flagged, and the dependents it saw
- *  held in another scope, which its commit cannot flag and which it names so that their removal is not silent. Both
- *  name only bundles the caller may see; a restricted dependent it may not see is flagged all the same. */
+ *  held in another scope, a project's included, which its commit cannot flag and which it names so that their removal
+ *  is not silent. Both name only bundles the caller may see; a restricted dependent it may not see is flagged all the
+ *  same. */
 // canon:tnxf4b — The removal of cited material is never silent
 export type Deleted = {
   readonly landed: "deleted";
@@ -1569,10 +1589,10 @@ export type Deleted = {
  *  call's context and a deletion, and, as an authored act in that transaction, adds the reason to the record's
  *  append-only deletion record, removes the bundle from the live record while every version it had stays in its
  *  history, and runs the cascade with the cause `gated_deletion` over every bundle held where the hold is that refers
- *  to it, by an edge of any kind, citations included; a dependent held in another team-wide scope, which this commit
- *  cannot flag, is named in `unreached`, and one held in another project's scope is not yet seen. Returns what landed,
- *  or refuses; a refusal writes nothing. The deleted bundle's id is
- *  never allocated again. Who may make a gated deletion is not promised here: each owner admits the act by its own
+ *  to it, by an edge of any kind, citations included; a dependent held in another team-wide scope or in a project's,
+ *  which this commit cannot flag, is named in `unreached` where the caller may see it, and is flagged by the replay of
+ *  the feed of cascades there (`replayCascade`). Returns what landed, or refuses; a refusal writes nothing. The deleted
+ *  bundle's id is never allocated again. Who may make a gated deletion is not promised here: each owner admits the act by its own
  *  op. */
 // canon:y4j8sg — Gated deletion
 // canon:vts0jw — A deletion needs a reason, preservation and a cascade

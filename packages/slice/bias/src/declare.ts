@@ -127,17 +127,31 @@ function parser<A>(fields: Readonly<Record<string, FieldType>>): Parser<A> {
   };
 }
 
+/** Reads an acceptance, and the member's reason beside it. */
+function parseAcceptStatements(input: unknown): Outcome<ArgsOf<typeof C.acceptStatements>, C.ArgumentsMalformed> {
+  if (!isObject(input) || !isText(input.reason)) return { ok: false, code: "arguments_malformed" };
+  const { reason, ...rest } = input;
+  const read = parseAcceptance<C.StatementsTaken>(rest);
+  return read.ok ? { ok: true, value: { ...read.value, reason } } : read;
+}
+
 // ---- the ops ----
 
-/** The weight every authored op of bias publishes: none has an assigned rung, so each is reasoned. */
+/** An act whose rung no entry assigns, which is treated as reasoned; each takes a reason. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const WEIGHT: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+/** An act of this package takes the result back: a set that was made is retired by `moveBiasSet`, and what a reading
+ *  brings is set aside by `setAsideStatements`. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+// canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
+const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
 
 /** An authored op, admitted to a member's own session alone. */
 // canon:kyqjd5 — No machine credential adopts
 function authored<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: Parser<A>,
+  weight: Weight = REASONED,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -148,7 +162,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       target: null,
       dryRun: false,
       nature: "authored",
-      weight: WEIGHT,
+      weight,
       parse: parse as (input: unknown) => Outcome<A, Codes>,
     }),
     `the op ${name}`,
@@ -244,12 +258,12 @@ export const PARSE = {
   askForPolicyReading: parser<ArgsOf<typeof C.askForPolicyReading>>({ text: "text", source: "any", project: "text?" }),
   proposeStatements: parseProposed<C.StatementsProposed>,
   openStatementProposals: parseOpenProposalsAsked,
-  acceptStatements: parseAcceptance<C.StatementsTaken>,
+  acceptStatements: parseAcceptStatements,
   setAsideStatements: parseSettingAside,
 };
 
 export const checkBiasSet: typeof C.checkBiasSet = look("check_bias_set", PARSE.checkBiasSet, ["interface"]);
-export const createBiasSet: typeof C.createBiasSet = authored("create_bias_set", PARSE.createBiasSet);
+export const createBiasSet: typeof C.createBiasSet = authored("create_bias_set", PARSE.createBiasSet, REVERSIBLE);
 export const reviseBiasSet: typeof C.reviseBiasSet = authored("revise_bias_set", PARSE.reviseBiasSet);
 export const moveBiasSet: typeof C.moveBiasSet = authored("move_bias_set", PARSE.moveBiasSet);
 export const readBiasSet: typeof C.readBiasSet = look("read_bias_set", PARSE.readBiasSet);
@@ -301,6 +315,7 @@ export const proposeStatements: typeof C.proposeStatements = must(
 export const askForPolicyReading: typeof C.askForPolicyReading = authored(
   "ask_for_policy_reading",
   PARSE.askForPolicyReading,
+  REVERSIBLE,
 );
 export const openStatementProposals: typeof C.openStatementProposals = look(
   "open_statement_proposals",

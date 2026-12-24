@@ -232,6 +232,7 @@ class Check {
       if (stated.has(tableKey(table))) this.findings.add("table_misstated", tablePlace(table));
       stated.set(tableKey(table), table);
     }
+    for (const table of manifest.unsettled ?? []) this.remarks.add("table_unsettled", tablePlace(table));
     if (expects === null) return stated;
     const expected = new Set<string>();
     for (const table of expects) {

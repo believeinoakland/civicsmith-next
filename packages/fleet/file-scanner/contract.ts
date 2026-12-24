@@ -5,6 +5,7 @@
 // containers. Every refusal is a returned code, and nothing here carries a sentence a person reads.
 
 import * as client from "./src/client.ts";
+import { workerConfiguration as workerConfigurationImpl } from "./src/configuration.ts";
 import * as limits from "./src/limits.ts";
 import * as verdicts from "./src/verdicts.ts";
 
@@ -1102,3 +1103,41 @@ export interface FileScanner {
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 /** The scanner behind `binding`. An instance with no scanner has no binding: every method then answers `scanner-absent`. */
 export const fileScanner: (binding: ScannerBinding | null | undefined) => FileScanner = client.fileScanner;
+
+// ---- what an installation gives the scanner ----
+
+/** How a class's containers are run: by the platform's own choice of instance, with no shell into one and nothing kept of
+ *  what one writes out; on a machine of the size named; and at most so many at once. */
+export type ContainersRun = {
+  readonly schedulingPolicy: "default";
+  readonly ssh: false;
+  readonly logs: false;
+  readonly machine: string;
+  readonly most: number;
+};
+
+/** What an installation of the scanner sets: the names of its bindings to the file store, to the classes of its two kinds
+ *  of container, and to a private connection, only for a team with a tool on its own network; and of the setting that
+ *  holds its version; how each class's containers are run, with the size of the machine and the most at once; and its
+ *  limits. `cpuMs` is the CPU limit of one invocation, `null` for the platform's own; `schedules` are the cron lines it
+ *  is woken by; and `compatibilityDate` and `compatibilityFlags`, the platform's behavior it runs under. */
+// canon:q4ey8r — A release names its version, the main program's hash and size, and one entry per fleet member copied from the member's own manifest
+export type WorkerConfiguration = {
+  readonly captures: "CAPTURES";
+  readonly scanner: "SCANNER";
+  readonly scannerClass: string;
+  readonly renderer: "RENDERER";
+  readonly rendererClass: string;
+  readonly privateNetwork: "SECURITY_VPC";
+  readonly version: "VERSION";
+  readonly scannerContainers: ContainersRun;
+  readonly rendererContainers: ContainersRun;
+  readonly cpuMs: number | null;
+  readonly schedules: readonly string[];
+  readonly compatibilityDate: string;
+  readonly compatibilityFlags: readonly string[];
+};
+
+/** The scanner's configuration, for the programs that bundle and install it. It names no copy's resource. */
+// canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
+export const workerConfiguration: WorkerConfiguration = workerConfigurationImpl;

@@ -26,7 +26,7 @@ import {
   setProjectSight,
   stepDown,
 } from "../../contract.ts";
-import { actor, refusedWith, world } from "./support.ts";
+import { actor, refusedWith, unnamed, world } from "./support.ts";
 
 const named = (text: string) => text as ProjectName;
 const NOWHERE = "PROJ-2026-zzzzzzzzzzzzzzzz" as ProjectId;
@@ -62,7 +62,7 @@ export const Cases = casesObject({
     assert.deepEqual(await w.look("session:ann", projectHistory, { project }), [], "no setting given, no act recorded");
     const open = await w.project("ann", "Open data", "discoverable");
     const history = await w.look("session:ann", projectHistory, { project: open });
-    assert.deepEqual(history, [
+    assert.deepEqual(unnamed(history), [
       { kind: "sight_set", sight: "discoverable", by: "ann", at: "2026-12-21T09:30:00.000Z", reason: null },
     ]);
   },
@@ -157,7 +157,7 @@ export const Cases = casesObject({
       sight: "discoverable",
     });
     const seenByAdmin = await w.look("session:fay", projectHistory, { project });
-    assert.deepEqual(seenByAdmin, [
+    assert.deepEqual(unnamed(seenByAdmin), [
       { kind: "sight_set", sight: "discoverable", by: "ann", at: "2026-12-21T09:30:00.000Z", reason: "ready to share" },
     ]);
   },
@@ -183,7 +183,7 @@ export const Cases = casesObject({
     const lifecycle = (await w.look("session:bea", projectHistory, { project })).filter(
       (e) => e.kind === "abandoned" || e.kind === "reopened",
     );
-    assert.deepEqual(lifecycle, [
+    assert.deepEqual(unnamed(lifecycle), [
       { kind: "abandoned", by: "ann", at: "2026-12-21T09:30:00.000Z", reason: "abandoned" },
       { kind: "reopened", by: "ann", at: "2026-12-21T09:30:00.000Z", reason: null },
     ]);

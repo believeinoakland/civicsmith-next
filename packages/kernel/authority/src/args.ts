@@ -2,7 +2,7 @@
 // returns the op's own arguments, or one of the op's codes.
 import { type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { Op } from "@civicsmith/kernel-ops";
-import type { Actor } from "@civicsmith/kernel-store";
+import type { Actor, ExpungeGround } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { PROJECT_ID } from "./tables.ts";
@@ -24,6 +24,9 @@ import {
 
 /** The arguments an op takes. */
 export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
+
+/** The longest text that names an order or a demand, in UTF-16 code units. */
+const NAMED_MAX = 2000;
 
 type Malformed = C.ArgumentsMalformed;
 const malformed = (): Outcome<never, Malformed> => refuse("arguments_malformed");
@@ -250,6 +253,36 @@ export function projectAndReason(input: unknown): Outcome<ArgsOf<typeof C.deacti
   const project = projectOf(field?.("project"));
   const reason = optionalRemark(field?.("reason"));
   return project === null || reason === null ? malformed() : accept({ project, reason: reason.remark });
+}
+
+const groundOf = (value: unknown): ExpungeGround | null => {
+  const field = fieldsOf(value);
+  const [ground, order, demandKind, demand] = ["ground", "order", "demandKind", "demand"].map((name) => field?.(name));
+  const isNamed = (text: unknown): text is string => typeof text === "string" && text.length <= NAMED_MAX;
+  if (ground === "unlawful_to_hold" || ground === "confidential") return { ground };
+  if (ground === "court_order") return isNamed(order) ? { ground, order } : null;
+  if (ground !== "lawful_demand") return null;
+  return isNamed(demandKind) && isNamed(demand) ? { ground, demandKind, demand } : null;
+};
+
+const wordsItemOf = (value: unknown): C.WordsItem | null => {
+  const field = fieldsOf(value);
+  const [project, member, votesOn] = [
+    projectOf(field?.("project")),
+    memberOf(field?.("member")),
+    memberOf(field?.("votesOn")),
+  ];
+  const words = field?.("words");
+  if (project === null) return member === null ? null : { member };
+  if (typeof words === "string") return { project, words: words as C.WordsId };
+  return votesOn === null ? null : { project, votesOn };
+};
+
+export function expungeArgs(input: unknown): Outcome<ArgsOf<typeof C.expungeWords>, Malformed> {
+  const field = fieldsOf(input);
+  const item = wordsItemOf(field?.("item"));
+  const ground = groundOf(field?.("ground"));
+  return item === null || ground === null ? malformed() : accept({ item, ground });
 }
 
 export function counselArgs(input: unknown): Outcome<ArgsOf<typeof C.setCounselMatter>, Malformed> {

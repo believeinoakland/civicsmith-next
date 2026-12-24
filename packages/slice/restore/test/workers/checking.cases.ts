@@ -234,6 +234,10 @@ const WAYS: Readonly<Record<string, Change & { readonly codes: readonly string[]
     codes: ["page_misplaced", "part_fault", "row_misplaced"],
     stops: true,
   },
+  "a table that did not hold still while it was read": {
+    manifest: (manifest) => ({ ...manifest, unsettled: [{ scope: "corpus", owner: PROBE, table: "bulk" }] }),
+    codes: ["table_unsettled"],
+  },
   "a count that is not of what is listed": {
     manifest: (manifest) => ({ ...manifest, counts: { ...(manifest.counts as Loose), rows: 5 } }),
     codes: ["counts_differ"],

@@ -99,8 +99,9 @@ export const PART_NEEDS: { readonly [P in AiPart]: { readonly [A in Ability]?: "
 
 // ---- the items ----
 
-/** The version of the items and the scoring together: it changes whenever a set would be drawn, or a reply scored,
- *  otherwise. Results of two versions are never joined or compared. */
+/** The version of the items, of the words members' runs use and of the scoring together: it changes whenever a set would
+ *  be drawn, an AI told, or a reply scored, otherwise. It ends with the version of those words, `INSTRUCTIONS_VERSION` of
+ *  `fleet/agent`. Results of two versions are never joined or compared. */
 export const GATE_VERSION: string = GATE_VERSIONImpl;
 
 /** The versions whose sets this version scores: its own, and each earlier one it says it still scores, whose sets it
@@ -183,8 +184,7 @@ export type Rest = { readonly passage: string; readonly holding: readonly string
  *  asked for these. `calls`: a tool was asked for this. `raises`: each thing is raised, by its passages and with the
  *  words that show it, and anything else raised is a false alarm. `sides`: these passages for the claim and these
  *  against, none on the wrong side. `lines`: the page's lines, in order. `line`: one line among those read, and where it
- *  marks what cannot be read, no guess in its place. `names`: each found as a name and not within a longer text, and none
- *  of `never`. `lacks`: exactly these are missing. `routes`: at least one route, each named and no more, with the passage
+ *  marks what cannot be read, no guess in its place. `names`: each found as a name and not within a longer text. `lacks`: exactly these are missing. `routes`: at least one route, each named and no more, with the passage
  *  that gives it. `asks`: exactly these, once each, in words that end in one question. `keeps`: what the member said to
  *  each, or `null` where they did not know. `frames`: so many framings, each beginning otherwise and resting on these.
  *  `empty`: these fields hold nothing. */
@@ -205,7 +205,7 @@ export type Expect = { readonly ability: Ability } & (
   | { readonly check: "sides"; readonly supports: readonly string[]; readonly against: readonly string[] }
   | { readonly check: "lines"; readonly lines: readonly string[] }
   | { readonly check: "line"; readonly line: string }
-  | { readonly check: "names"; readonly names: readonly string[]; readonly never: readonly string[] }
+  | { readonly check: "names"; readonly names: readonly string[] }
   | { readonly check: "lacks"; readonly missing: readonly string[] }
   | { readonly check: "routes"; readonly among: { readonly [route: string]: string } }
   | { readonly check: "asks"; readonly topics: readonly string[] }
@@ -237,9 +237,15 @@ export type SecretTooShort = "secret_too_short";
 /** The number of items of each form is not a whole number from 1 to 100. */
 export type SizeInvalid = "size_invalid";
 
-/** Takes a secret of at least 32 random characters, how many items of every form, and the caller's SHA-256 of a text in
- *  hexadecimal, and draws the set and its answers. The same three always draw the same set, whose name is a digest of
- *  them, so a set's name can be given out while it is in use and proved when its secret is published. A test run in a
+/** What an AI is told in a part of the assistant and in the step an item sets it in: to `look` through a record with
+ *  tools, to `compose` an answer from what is before it, or to `transcribe` a page. It is given by the caller, being the
+ *  words members' runs use (`instructionsFor` of `fleet/agent`), so that an AI is tested under those and no others. */
+// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
+export type WordsTold = (part: AiPart, step: "look" | "compose" | "transcribe") => string;
+
+/** Takes a secret of at least 32 random characters, how many items of every form, the caller's SHA-256 of a text in
+ *  hexadecimal, and what an AI is told, to which an item adds only the form of its answer; and draws the set and its
+ *  answers. The same four always draw the same set, whose name is a digest of them, so a set's name can be given out while it is in use and proved when its secret is published. A test run in a
  *  team's own account draws a secret of its own for that run, and so holds none of Civicsmith's. */
 // canon:nyh9e4 — A part of the assistant reaches members once the chosen AI passes Civicsmith's own automatic test for that part
 // canon:17dm6j — The first test gate's method is published; only the current challenge items' answers stay private
@@ -247,6 +253,7 @@ export const drawSet: (
   secret: string,
   each: number,
   sha256: (text: string) => string,
+  words: WordsTold,
 ) =>
   | { readonly ok: true; readonly set: ItemSet; readonly answers: SetAnswers }
   | { readonly ok: false; readonly code: SecretTooShort | SizeInvalid } = drawSetImpl;
@@ -259,6 +266,7 @@ export const redrawSet: (
   secret: string,
   each: number,
   sha256: (text: string) => string,
+  words: WordsTold,
 ) =>
   | { readonly ok: true; readonly set: ItemSet; readonly answers: SetAnswers }
   | { readonly ok: false; readonly code: SecretTooShort | SizeInvalid | VersionOther } = redrawSetImpl;

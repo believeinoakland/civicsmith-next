@@ -29,6 +29,8 @@ export const workerConfiguration = Object.freeze({
   keyStoreToken: "KEY_STORE_TOKEN",
   version: "VERSION",
   invocationLogs: false,
+  cpuMs: null,
+  schedules: Object.freeze([]),
   compatibilityDate: "2026-12-01",
   compatibilityFlags: Object.freeze(["global_fetch_strictly_public"]),
 }) satisfies WorkerConfiguration;

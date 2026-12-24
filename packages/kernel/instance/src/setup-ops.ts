@@ -5,7 +5,7 @@ import { type CallerClass, declareOp, type ModelUse, type Op, type Weight } from
 import type * as C from "../contract.ts";
 import { listOfStrings } from "./checks.ts";
 import { INSTANCE_NAME, settled } from "./declaration.ts";
-import { EVERY_CLASS, memberOf, type Nothing, SESSION, takesNothing, tells } from "./ops.ts";
+import { EVERY_CLASS, memberOf, type Nothing, SESSION, SETTING, takesNothing, tells } from "./ops.ts";
 
 type Parsed<A, K extends string> = (input: unknown) => Outcome<A, K>;
 
@@ -39,10 +39,6 @@ const acts = <A, T extends JsonValue, K extends string>(
     name,
   );
 
-// Each setting is taken back by the same act, given the earlier value.
-// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-// canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
-const SETTING: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
 /** The act records only what the caller was shown, for the caller alone. */
 const OWN: Weight = { rung: null, ground: "own_settings", neverUndone: false, effectOutside: false };
 

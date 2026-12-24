@@ -51,7 +51,7 @@ const sealing = (
   );
 
 /** Where the reading of each feed stands: a team-wide scope's by its name, a project's by its id, and the published
- *  record's as `published`; `null` for a project seen whose feed was not read yet. A copy made from an export reads
+ *  record's as `published`, that of the steps as `steps`, and a project's of its drafts by `drafts` and its id; `null` for a project seen whose feed was not read yet. A copy made from an export reads
  *  them from their start. */
 export const POSITIONS = sealing("positions", "mutable", [], { derivedFrom: [RECORD_NAME] }, (t) => [
   sql`CREATE TABLE ${t} (feed TEXT NOT NULL PRIMARY KEY, position TEXT)`,
@@ -100,6 +100,27 @@ export const LINES = sealing(
   (t) => [
     sql`CREATE TABLE ${t} (week TEXT NOT NULL, project TEXT NOT NULL, record TEXT NOT NULL, kind TEXT NOT NULL, salt TEXT NOT NULL, place INTEGER NOT NULL, beside BLOB NOT NULL)`,
     sql`CREATE INDEX ${t}_by_record ON ${t} (project, record)`,
+  ],
+);
+
+/** The work of the weeks not sealed yet, as far as it is gathered, on what a package keeps as rows of its own, a step or
+ *  a draft: each with its project, whose purge clears it. It holds no more than `ROW_LINES` does of a sealed week, and
+ *  travels as that does, since the feeds it is read from never do (`gatherWorked`). */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+export const ROWS_GATHERED = sealing("rows_gathered", "mutable", [], { bundleColumn: "project" }, (t) => [
+  sql`CREATE TABLE ${t} (week TEXT NOT NULL, project TEXT NOT NULL, record TEXT NOT NULL, PRIMARY KEY (week, project, record))`,
+]);
+
+/** The lines of a project's sealed week that name such a row, each as `LINES` holds one. They stand apart since no
+ *  published case names one, so none is opened or told of, and since a purge clears them with their project. */
+// canon:0c6kn6 — Purge
+export const ROW_LINES = sealing(
+  "row_lines",
+  "append-only",
+  ["week", "project", "record"],
+  { bundleColumn: "project" },
+  (t) => [
+    sql`CREATE TABLE ${t} (week TEXT NOT NULL, project TEXT NOT NULL, record TEXT NOT NULL, salt TEXT NOT NULL, place INTEGER NOT NULL, beside BLOB NOT NULL)`,
   ],
 );
 
@@ -161,6 +182,8 @@ export const NETWORK_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
     GATHERED,
     PURGED,
     LINES,
+    ROWS_GATHERED,
+    ROW_LINES,
     PROJECTS,
     WEEKS,
     STAMPS,

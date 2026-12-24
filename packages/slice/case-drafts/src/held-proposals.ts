@@ -87,3 +87,19 @@ export function moveDecided(
 /** What a proposal cites, by which it is judged who may see it. Sentences flagged cite nothing of their own. */
 export const citesIn = (proposal: Drafting): readonly DraftCite[] =>
   proposal.is === "flags" ? [] : proposal.sentences.flatMap(({ cites }) => cites as readonly DraftCite[]);
+
+/** What every proposal held for a draft cites, decided on or not, but one whose words were expunged. */
+export const citesProposed = (shelf: Shelf, draft: string): readonly DraftCite[] =>
+  (
+    [
+      [PROPOSAL, PROPOSAL_WORDS],
+      [DECIDED, DECIDED_WORDS],
+    ] as const
+  ).flatMap(([table, words]) =>
+    shelf
+      .rows(sql`SELECT proposal FROM ${table} WHERE project = ${shelf.project} AND draft = ${draft}`)
+      .flatMap(({ proposal }) => {
+        const text = getText(shelf, words, String(proposal));
+        return text === null ? [] : citesIn(json<Drafting>(text));
+      }),
+  );

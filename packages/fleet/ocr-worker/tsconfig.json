@@ -4,7 +4,7 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "files": ["contract.ts", "src/client.ts", "src/wire.ts"],
+  "files": ["contract.ts", "src/client.ts", "src/configuration.ts", "src/wire.ts"],
   "references": [
     {
       "path": "../../found/images"

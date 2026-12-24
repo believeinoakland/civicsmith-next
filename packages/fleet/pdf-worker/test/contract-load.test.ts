@@ -19,6 +19,15 @@ test("the contract loads none of the engine", async () => {
   } finally {
     hooks.deregister();
   }
-  const files = loaded.map((url) => url.replace(/^.*\/pdf-worker\//, "")).sort();
-  assert.deepEqual(files, ["contract.ts", "src/client.ts", "src/routes.ts"]);
+  // The table of limits, which its configuration quotes, is the one other package it brings.
+  const from = (url: string): string =>
+    url.replace(/^.*\/pdf-worker\//, "").replace(/^.*\/(found\/runtime-limits)\/.*$/, "$1");
+  const files = [...new Set(loaded.map(from))].sort();
+  assert.deepEqual(files, [
+    "contract.ts",
+    "found/runtime-limits",
+    "src/client.ts",
+    "src/configuration.ts",
+    "src/routes.ts",
+  ]);
 });

@@ -62,6 +62,7 @@ export class ExportState {
   readonly start: ExportStart;
   readonly readings = new Map<PackageName, OwnerReadings>();
   readonly leavesOut: OwnerLeavesOut[] = [];
+  readonly before: (() => void)[] = [];
   isClosed = false;
 
   constructor(start: ExportStart) {
@@ -148,6 +149,14 @@ export function registerLeftOut(
   if (state.leavesOut.some(({ owner, what }) => owner === leavesOut.owner && what === leavesOut.what))
     return refuse("left_out_registered");
   state.leavesOut.push(leavesOut);
+  return accept(true);
+}
+
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export function registerBeforeExport(exporting: Exporting, work: () => void): Outcome<true, SlotClosed> {
+  const state = ExportState.of(exporting);
+  if (state.isClosed) return refuse("slot_closed");
+  state.before.push(work);
   return accept(true);
 }
 

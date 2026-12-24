@@ -81,6 +81,7 @@ import {
   readyEntry as readyEntryImpl,
 } from "./src/carry.ts";
 import { armCaseFiles as armCaseFilesImpl } from "./src/case-files.ts";
+import { dropCarried as dropCarriedImpl } from "./src/deletion.ts";
 import {
   appendDocketEntry as appendDocketEntryImpl,
   docketEntryAt as docketEntryAtImpl,
@@ -144,7 +145,7 @@ export const CASE_KIND: IdKind<"CASE"> = CASE_KINDImpl;
 /** What publication declares to the store, the record, ops and the scheduler: its name, the published scope, its tables,
  *  its one id kind and its dependencies. No table is cleared by a purge, and none can be expunged, but for the texts of
  *  an edition deleted for cause. Each is exported, save what is rebuilt from the signed texts, which travels as its
- *  rule. */
+ *  rule, and which files are being dropped just now (`dropCarried`), which never leaves. */
 // canon:3a0xv6 — Published: signed editions, pinned by hash and read-only, all the public door reads
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
@@ -474,8 +475,8 @@ export type WordsUnderOrder = "words_under_order";
 // canon:wbh9js — The public page of an edition shows when it was signed and when it was published
 export type SigningMisdated = "signing_misdated";
 
-/** A file the act would carry was carried by an edition since deleted and not yet destroyed, or was destroyed while the
- *  act was under way; the detail names it. The act is cleared again shortly, and carries it anew. */
+/** A file the act would carry was carried by an edition since deleted and not yet destroyed, or was destroyed, or dropped
+ *  since nothing named it (`dropCarried`), while the act was under way; the detail names it. The act is cleared again shortly, and carries it anew. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export type FileBeingDestroyed = "file_being_destroyed";
 
@@ -549,8 +550,9 @@ export type FileNotNamed = "file_not_named";
 
 /** Takes the handle, a cleared edition or entry, a digest it carries and the file's bytes, and holds the file among the
  *  published files, or refuses. The file is not public yet: nothing answers for it until the act itself is committed.
- *  It is never removed either, so its caller judges everything that this package cannot, a consent or a check of the
- *  record, before the first file. One already held is accepted. */
+ *  Its caller judges everything that this package cannot, a consent or a check of the record, before the first file; and
+ *  where the act is then refused, withdrawn or stopped and will not be tried again, drops each file it carried
+ *  (`dropCarried`), since nothing else ever removes one that nothing names. One already held is accepted. */
 // canon:md8pv8 — Nothing crosses to the public outside a signed case
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
@@ -593,6 +595,22 @@ export const abandonCarrying: (
   publication: Publication,
   upload: FileUpload,
 ) => Promise<Outcome<true, FilesUnavailable>> = abandonCarryingImpl;
+
+/** What became of a file a refused act carried: it was dropped; the store held none; or something committed names it, an
+ *  edition or an entry, deleted since or not, so it stays. */
+export type CarriedDropped = "dropped" | "not_held" | "named";
+
+/** Takes the handle and the digest of a file carried for an act that was then refused, withdrawn, stopped by an order or
+ *  expunged, and removes it from the published files, unless anything ever committed names it. No ground is asked, since
+ *  nothing was published. An upload of it still open is abandoned first (`abandonCarrying`). Another act under way that
+ *  carries the same file is refused as it is committed (`file_being_destroyed`) or made ready (`file_not_carried`), and
+ *  carries it anew. The caller calls again until this accepts. */
+// canon:2fvj3r — Expunging
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export const dropCarried: (
+  publication: Publication,
+  sha256: Sha256Hex,
+) => Promise<Outcome<CarriedDropped, FilesUnavailable>> = dropCarriedImpl;
 
 // ---- ready to commit ----
 

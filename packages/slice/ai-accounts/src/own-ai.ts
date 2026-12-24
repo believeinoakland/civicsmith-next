@@ -1,5 +1,6 @@
 // A team's own AI, which the list does not name: what an administrator states of it, its test in the locked container,
 // and the results sent or kept.
+import { instructionsFor } from "@civicsmith/fleet-agent";
 import type { AiTester, Disclosure, Started, TestState } from "@civicsmith/fleet-ai-tester";
 import type { KeyholderLimit } from "@civicsmith/fleet-keyholder";
 import { type AiPart, drawSet, FULL_SET, readMeasure, sizeOf } from "@civicsmith/found-ai-gate";
@@ -163,7 +164,7 @@ export async function estimateTest(
   if (no !== null) return refuse(no);
   const row = ownRow(state, ai);
   if (row === null) return refuse("ai_unknown");
-  const drawn = drawSet(SIZED_BY, FULL_SET, sha256);
+  const drawn = drawSet(SIZED_BY, FULL_SET, sha256, instructionsFor);
   if (!drawn.ok) throw new TypeError(`ai-accounts: no items to measure a test by (${drawn.code})`);
   const { calls, characters, pictures } = sizeOf(drawn.set.items.filter((item) => parts.includes(item.part)));
   const tokensAt = (end: "low" | "high"): number =>

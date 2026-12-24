@@ -27,6 +27,7 @@ import type {
   PeriodInverted,
   RecordAbsent,
   RecordHeld,
+  TextMalformed,
   VersionNumber,
   VersionStale,
   VersionUnknown,
@@ -45,13 +46,22 @@ import {
   versionCount,
 } from "./bundle.ts";
 import { citePassage, documentsInUse } from "./citations.ts";
-import { isKind, PRODUCED_BY, parseClause, parseKind, parsePeriod, parseTerms } from "./declare.ts";
+import {
+  isKind,
+  PRODUCED_BY,
+  parseClause,
+  parseKind,
+  parsePeriod,
+  parseRecordContract,
+  parseTerms,
+} from "./declare.ts";
 import { accept, refuse } from "./outcome.ts";
 import { documentId, heldWithin, passage, passages, requirements, unpublishedAtSource } from "./passages.ts";
 import { boundOf, type GivenBound, periodInverted, periodOf, UNSTATED } from "./period.ts";
 import { seen } from "./sight.ts";
 import type { ContractsState } from "./state.ts";
 import { runIn, text } from "./state.ts";
+import { REASON_MAX } from "./subcontracts.ts";
 import { CONTRACT } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -92,16 +102,18 @@ export async function recordContractRun(
   state: ContractsState,
   ctx: CallContext,
   given: unknown,
-): Answer<ContractRecord, ArgumentsMalformed | NotAContract | RecordHeld | KindUnknown> {
-  const args = parseKind(given);
+): Answer<ContractRecord, ArgumentsMalformed | NotAContract | RecordHeld | KindUnknown | TextMalformed> {
+  const args = parseRecordContract(given);
   if (!args.ok) return args;
   const contract = contractOf(state, ctx, args.value.contract);
   if (contract === null) return refuse("not_a_contract");
   const kind = args.value.kind;
   if (!isKind(kind)) return refuse("kind_unknown");
+  const reason = args.value.reason.trim();
+  if (reason.length === 0 || reason.length > REASON_MAX) return refuse("text_malformed");
   return transact(state.store, attribution(ctx), (tx) => {
     if (indexed(state, contract, tx) !== null) return refuse("record_held");
-    createRecord(state, tx, ctx, { contract, kind, instrument: null, period: UNSTATED });
+    createRecord(state, tx, ctx, { contract, kind, instrument: null, period: UNSTATED }, reason);
     return accept({ contract, kind, terms: null, period: UNSTATED, grade: earned([]) });
   });
 }

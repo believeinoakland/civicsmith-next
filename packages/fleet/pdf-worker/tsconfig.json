@@ -4,5 +4,10 @@
     "outDir": "dist",
     "rootDir": "."
   },
-  "include": ["contract.ts", "src/client.ts", "src/routes.ts"]
+  "include": ["contract.ts", "src/client.ts", "src/configuration.ts", "src/routes.ts"],
+  "references": [
+    {
+      "path": "../../found/runtime-limits"
+    }
+  ]
 }

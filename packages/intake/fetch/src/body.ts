@@ -21,9 +21,8 @@ export type BodyEnd = BodyInterrupted | BodyTooLarge | BrowserDown;
 
 type Stopped = Refused<BrowserDown, { readonly fault: BrowserFault }>;
 
-/** Whether a body ended because the browser stopped, by what its reading threw. */
-const isBrowsers = (why: unknown): boolean =>
-  why instanceof Error && why.cause === ("browser-stopped" satisfies EndedEarly);
+/** Whether a body ended early for this cause, by what its reading threw. */
+const endedBy = (why: unknown, cause: EndedEarly): boolean => why instanceof Error && why.cause === cause;
 
 export class Arriving implements Body {
   readonly begins: number;
@@ -75,8 +74,9 @@ export class Arriving implements Body {
         if (read.value.length > 0) piece = read.value;
       }
     } catch (why) {
+      if (endedBy(why, "too-large")) return await this.#tooLarge(tell);
       // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-      const stopped = isBrowsers(why);
+      const stopped = endedBy(why, "browser-stopped");
       if (tell) this.#told(stopped ? "browser_down" : "body_interrupted");
       return await this.#end(
         stopped ? refuse("browser_down", { fault: "stopped" }) : refuse("body_interrupted" satisfies BodyInterrupted),
@@ -85,6 +85,10 @@ export class Arriving implements Body {
     this.#arrived += piece.length;
     if (this.#arrived <= this.#limit) return accept(piece);
     await this.#drop();
+    return await this.#tooLarge(tell);
+  }
+
+  #tooLarge(tell: boolean): Promise<Ended> {
     if (tell) this.#told("body_too_large");
     // A size the source stated was within the bound, or the body would have been refused by it, so it has been passed.
     const over: OverLimit = { statedBytes: null, limitBytes: this.#limit };

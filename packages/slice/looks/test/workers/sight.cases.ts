@@ -11,6 +11,7 @@ import {
   recordLead,
   recordLeadLook,
   registerAuthority,
+  registerEntityReader,
   shareLead,
   subjectsLooked,
 } from "../../contract.ts";
@@ -128,18 +129,40 @@ export const Cases = casesObject({
       [EVENT, TEAM],
       [TIPS_EVENT, IN_TIPS],
       [id("EVT-2026-9999"), []],
-    ] as const)
-      for (const given of [
-        { authority: made, subject: { kind: "entity", entity: event } },
-        { authority: made, state: "present", result: { kind: "record", id: event } },
-      ] satisfies readonly Partial<LookGiven>[])
-        assert.deepEqual(seenBy(w, logged(w, absent(w, given))), seen, JSON.stringify(given));
+    ] as const) {
+      const given = { authority: made, state: "present", result: { kind: "record", id: event } } as const;
+      assert.deepEqual(seenBy(w, logged(w, absent(w, given))), seen, event);
+    }
     for (const given of [
       { authority: { kind: "link", document: id("DOC-2026-9999") } },
       { authority: made, subject: { kind: "capture", capture: digest("never held") } },
     ] satisfies readonly Partial<LookGiven>[])
       assert.deepEqual(seenBy(w, logged(w, absent(w, given))), [], "something never held is seen by no one");
   },
+
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  "a look that names an entity is seen as the registry of entities answers, and an entity never stands for a document":
+    async (s) => {
+      const w = await world(s);
+      const open = capture(w, "open");
+      const made = { kind: "extraction", document: open.document } as const;
+      const [board, unknown] = [id("ENT-2026-0001"), id("ENT-2026-0002")];
+      const naming = (one: typeof board) => [
+        logged(w, absent(w, { authority: made, subject: { kind: "entity", entity: one } })),
+        logged(w, absent(w, { authority: made, state: "present", result: { kind: "record", id: one } })),
+      ];
+      const [named, others] = [naming(board), naming(unknown)];
+      const asDocument = logged(w, absent(w, { authority: { kind: "link", document: board } }));
+      for (const one of named) assert.deepEqual(seenBy(w, one), [], "nobody answers for entities yet");
+      value(registerEntityReader(w.looks, (ctx, one) => one === board && ctx.class !== "assistant"));
+      const answered = TEAM.filter((who) => !who.startsWith("run"));
+      for (const one of named) assert.deepEqual(seenBy(w, one), answered);
+      for (const one of [...others, asDocument]) assert.deepEqual(seenBy(w, one), []);
+      refusedWith(
+        registerEntityReader(w.looks, () => true),
+        "entity_reader_registered",
+      );
+    },
 
   "a capture that brought nothing in is seen by those who see the project it was made in, or by the team": async (
     s,

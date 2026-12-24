@@ -7,6 +7,8 @@ import type {
   ActAuthorityKind,
   AuthorityRegistered,
   ChannelMisplaced,
+  EntityReader,
+  EntityReaderRegistered,
   FrontierChannel,
   FrontierSource,
   FrontierSourceRegistered,
@@ -30,6 +32,13 @@ export const registerAuthority = (
   reader: ActReader,
 ): Outcome<true, AuthorityRegistered> =>
   fill(LooksState.of(looks).acts, kind, reader) ? accept(true) : refuse("authority_registered");
+
+export function registerEntityReader(looks: Looks, reader: EntityReader): Outcome<true, EntityReaderRegistered> {
+  const state = LooksState.of(looks);
+  if (state.entities !== null) return refuse("entity_reader_registered");
+  state.entities = reader;
+  return accept(true);
+}
 
 export function registerFrontierSource(
   looks: Looks,

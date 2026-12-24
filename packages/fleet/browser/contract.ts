@@ -145,10 +145,12 @@ export type PlainRequest = {
   readonly answerWithinMs: number;
 };
 
-/** Why a body ended early, which the error it ends in carries as its `cause`: what the source sent `broke-off`, or
- *  passed the bound; or the browser stopped at its work, a fact about the team's copy and never about the source. */
+/** Why a body ended early, which the error it ends in carries as its `cause`: what the source sent `broke-off`; a
+ *  visit's body passed its `mostBytes`, by which it is `too-large`; or the browser stopped at its work, a fact about the
+ *  team's copy and never about the source. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
-export type BodyEnd = "broke-off" | "browser-stopped";
+// canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+export type BodyEnd = "broke-off" | "too-large" | "browser-stopped";
 
 /** What a source answered: its status; its headers, in the order received; its body as it arrives, any compression the
  *  transfer used undone, `null` for none; and when the request left. A body that ends early ends in an error, whose
@@ -272,8 +274,9 @@ export type Observed = {
 };
 
 /** A document or a part, whatever its status, a refusal of the source's among them. A body that ends early, or passes
- *  `mostBytes` on the way, ends in an error whose `cause` is a `BodyEnd`, never short; but where a source states no length and says that it closes
- *  its connection to end an answer, or ends one in no other way, a break and an end are the same to every browser. */
+ *  `mostBytes` on the way, ends in an error whose `cause` is a `BodyEnd`, never short; but where a source states no
+ *  length and says that it closes its connection to end an answer, or ends one in no other way, a break and an end are
+ *  the same to every browser. */
 export type Fetched = {
   readonly ok: true;
   readonly what: "document" | "part";
@@ -761,7 +764,10 @@ export const browserLimits: BrowserLimits = browserLimitsImpl;
  *
  *  Two logs are off. `invocationLogs` is the platform's own line for each call. `containerLogs` is what the containers
  *  write out, which the platform keeps unless each is told otherwise, and where an engine writes the addresses it opens
- *  and what pages say; the image also throws its engine's output away. This program's own log is the Worker's. */
+ *  and what pages say; the image also throws its engine's output away. This program's own log is the Worker's.
+ *
+ *  `cpuMs` is the CPU limit of one invocation, `null` for the platform's own; `schedules` are cron lines, of which it
+ *  has none; and `compatibilityDate` and `compatibilityFlags`, the platform's behavior it runs under. */
 // canon:p762cz — Logs carry codes, keys, ids and measured numbers only
 // canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
 export type BrowserConfiguration = {
@@ -775,6 +781,10 @@ export type BrowserConfiguration = {
   readonly version: "VERSION";
   readonly invocationLogs: false;
   readonly containerLogs: false;
+  readonly cpuMs: number | null;
+  readonly schedules: readonly string[];
+  readonly compatibilityDate: string;
+  readonly compatibilityFlags: readonly string[];
 };
 
 /** The browser's configuration, for the programs that bundle and install it. It names no copy's resource. */

@@ -18,6 +18,7 @@ import { INVITATION_DAYS, issueInvitation, recordEvent } from "./members.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ADDITIONS, ENDORSEMENTS, MEMBERS, REMOVAL_VOTES } from "./tables.ts";
 import { WORKING } from "./values.ts";
+import { reasonHeld } from "./words.ts";
 
 type Candidate = MemberCandidate | InviteeCandidate;
 
@@ -173,7 +174,7 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
         exec(tx, sql`UPDATE ${MEMBERS} SET administrator = 0 WHERE member = ${member}`);
         closeVotes(tx, member);
         const deciders = votes.map((vote) => String(vote.voter)).sort();
-        recordEvent(auth, tx, member, "administrator_removed", voter, String(votes[0]?.reason ?? reason), deciders);
+        recordEvent(auth, tx, member, "administrator_removed", voter, reasonHeld(votes, reason), deciders);
         return accept({ votes: votes.length, needed, removed: true });
       });
     }) ??

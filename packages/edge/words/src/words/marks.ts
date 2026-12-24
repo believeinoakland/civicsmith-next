@@ -104,7 +104,7 @@ export const MARKS = {
   band: ["Where you are", "This band says who can see what you are working on."],
   dots: [
     "Weight",
-    "The dots show how much an act weighs, from two to five. A button without dots does something you can undo.",
+    "The dots show how much an act weighs, from two to five. A button without dots weighs less, and most of what it does can be undone.",
   ],
   outward: ["Outward", "This leaves your team's Civicsmith. Someone outside will see it."],
   "never-undone": ["Can't be undone", "Whatever its weight, nothing takes this back."],

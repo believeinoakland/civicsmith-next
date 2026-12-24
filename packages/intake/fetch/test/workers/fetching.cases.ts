@@ -147,6 +147,18 @@ export const Cases = casesObject({
     ]);
   },
 
+  "a body the team's browser stopped at its bound is refused as too large, and no failure of the source's": async (
+    state,
+  ) => {
+    const w = await world(state);
+    w.net.on(PAGE, { body: ["min"], breaks: "too-large" });
+    const { body } = await served(w, named(), { mostBytes: 1000 });
+    value(await body.next());
+    refusedWith(await body.next(), "body_too_large", { statedBytes: null, limitBytes: 1000 });
+    assert.deepEqual(attempts(w).at(-1), [PAGE, "publisher", "not_taken", "body_too_large", null]);
+    assert.equal(reachabilityOf(w.fetching, web(PAGE))?.failures, 0);
+  },
+
   "a body that breaks off is refused once and for all, and recorded as a failure when it does": async (state) => {
     const w = await world(state);
     w.net.on(PAGE, { body: ["min"], breaks: "broke-off" });

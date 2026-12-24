@@ -34,7 +34,7 @@ import { SUBCONTRACT } from "./tables.ts";
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
 /** The most characters a reason holds. */
-const REASON_MAX = 2000;
+export const REASON_MAX = 2000;
 
 /** The hub bound of `subcontract_of`. */
 // canon:n3kccs — A hub is named "too common to walk" by its measured size

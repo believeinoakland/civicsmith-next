@@ -51,21 +51,30 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const t = value(await table(w, CSV, COLUMNS)).written;
-    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES });
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
     assert.deepEqual([binding.table, binding.by, binding.roles.kind], [t.key, "ann", { value: "payment" }]);
-    assert.deepEqual(await wrote(w, adoptBinding, { table: t.key, roles: ROLES }), binding);
+    assert.deepEqual(await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." }), binding);
     const refused = async (roles: unknown) =>
-      refusedWith(await act(w, adoptBinding, { table: t.key, roles }), "binding_roles_refused");
+      refusedWith(await act(w, adoptBinding, { table: t.key, roles, reason: "It is so." }), "binding_roles_refused");
     await refused({ ...ROLES, payee: { column: "amount" } });
     await refused({ ...ROLES, kind: { value: "loan" } });
     await refused({ ...ROLES, payer: { value: "V-999" } });
     const { currency: _c, ...missing } = ROLES;
     await refused(missing);
     await refused({ ...ROLES, colour: { value: "red" } });
-    refusedWith(await act(w, adoptBinding, { table: sha256("none"), roles: ROLES }), "table_unknown");
-    refusedWith(await act(w, adoptBinding, { table: t.key, roles: ROLES }, w.ctx.sessionless), "not_a_member");
+    refusedWith(
+      await act(w, adoptBinding, { table: sha256("none"), roles: ROLES, reason: "It is so." }),
+      "table_unknown",
+    );
+    refusedWith(
+      await act(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." }, w.ctx.sessionless),
+      "not_a_member",
+    );
     const untested = await world(s, { hypothesisTest: false });
-    refusedWith(await act(untested, adoptBinding, { table: t.key, roles: ROLES }), "hypotheses_unreadable");
+    refusedWith(
+      await act(untested, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." }),
+      "hypotheses_unreadable",
+    );
   },
 
   // canon:r4txre — Rows that could not be written are listed with their reasons, and taking every row needs a stated reason
@@ -82,7 +91,7 @@ export const Cases = casesObject({
     await identifier(w, vendor, "vendor", "V-100");
     await identifier(w, sewer, "fund", "231-00");
     const t = value(await table(w, CSV, COLUMNS)).written;
-    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES });
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
     refusedWith(
       await act(w, writeMoneyFromTable, { binding: binding.key, rows: null, reason: null }),
       "reason_missing",
@@ -144,7 +153,7 @@ export const Cases = casesObject({
     const t = value(await table(w, CSV, COLUMNS)).written;
     const document = w.fakes.captures.get(t.capture)?.document as string;
     const { payer_fund: _f, ...roles } = ROLES;
-    const binding = await wrote(w, adoptBinding, { table: t.key, roles });
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles, reason: "It is so." });
     const ask = () => act(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
     const outcomes = async (ingest: string) => {
       const read = await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 });
@@ -197,7 +206,7 @@ export const Cases = casesObject({
       ]),
     ).written;
     const { payer_fund: _f, ...roles } = ROLES;
-    const binding = await wrote(w, adoptBinding, { table: t.key, roles });
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles, reason: "It is so." });
     const { ingest } = await wrote(w, writeMoneyFromTable, { binding: binding.key, rows: [2], reason: null });
     await fireOnce(w);
     const [outcome] = (await looked(w, readMoneyIngest, { ingest, after: null, limit: 10 })).outcomes.items;
@@ -211,7 +220,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const t = value(await table(w, CSV, COLUMNS)).written;
-    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES });
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
     const resolver = bindingResolver(w.analysis);
     const document = w.fakes.captures.get(t.capture)?.document;
     assert.deepEqual(value(resolver(w.ctx.ann, t.key, binding.key)), {
@@ -237,7 +246,7 @@ export const Cases = casesObject({
     const t = value(
       await table(w, "", COLUMNS, { capture: capture(w, spreadsheet([{ name: "Ledger", rows: cells }])), extent }),
     ).written;
-    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES });
+    const binding = await wrote(w, adoptBinding, { table: t.key, roles: ROLES, reason: "It is so." });
     const named = () => value(bindingResolver(w.analysis)(w.ctx.ann, t.key, binding.key))?.passage;
     const first = w.fakes.captures.get(t.capture)?.document as string;
     const ranged = { kind: "sheet-range", sheet: "Ledger", range: "A1:E4", ref: "Ledger!A1:E4" };

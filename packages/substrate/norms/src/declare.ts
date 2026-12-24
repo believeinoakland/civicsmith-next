@@ -174,14 +174,18 @@ function parser<A>(fields: Readonly<Record<string, FieldType>>): (input: unknown
 
 type Args<O> = O extends Op<infer A, JsonValue, string, "look" | "authored" | "propose"> ? A : never;
 
-/** The weight every authored op of the core publishes: none has an assigned rung, so each is reasoned. */
+/** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const WEIGHT: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+/** An act that records what was observed, and that no act takes back. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
 
 /** Declares an authored op, admitted to a member's own session only. */
 function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, Codes>,
+  weight: Weight = REASONED,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -192,7 +196,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
       target: null,
       dryRun: false,
       nature: "authored",
-      weight: WEIGHT,
+      weight,
       parse,
     }),
     `the op ${name}`,
@@ -246,7 +250,7 @@ export const parseHoldPortion = parser<Args<typeof C.holdPortion>>({
   passage: "any",
   requires: "list",
 });
-export const holdPortion: typeof C.holdPortion = authoredOp("hold_norm_portion", parseHoldPortion);
+export const holdPortion: typeof C.holdPortion = authoredOp("hold_norm_portion", parseHoldPortion, OBSERVATION);
 
 export const parseRecordForce = parser<Args<typeof C.recordForce>>({
   norm: "text",

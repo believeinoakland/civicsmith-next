@@ -2,7 +2,7 @@
 // for a period a member follows. A row imported before is matched by its identifier, and where its date moved, the
 // cascade is set off over the event's direct dependents.
 import type { DateTime } from "@civicsmith/found-civil-time";
-import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import { canonicalJson, type Id, type JsonValue, type Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { EntityId } from "@civicsmith/substrate-entities";
@@ -39,7 +39,6 @@ import {
   isEventKind,
   isEventStatus,
   isRole,
-  nextSeq,
   type PutOffFrom,
   rebuildWhen,
   standing,
@@ -47,7 +46,7 @@ import {
 import { accept, refuse } from "./outcome.ts";
 import { boundedList, idText, isObject, json, keysAre, memberText, NAME_MAX, text } from "./shapes.ts";
 import { runIn, type TimeState } from "./state.ts";
-import { ATTESTATION, PARTICIPANT, STATED } from "./tables.ts";
+import { ATTESTATION, EVENT, PARTICIPANT, STATED } from "./tables.ts";
 
 /** A source's row as judged: its identifier, the event it states, and who took part as the source states it. */
 type SourceRow = {
@@ -56,6 +55,8 @@ type SourceRow = {
   readonly kind: EventKind;
   readonly status: EventStatus;
   readonly date: DateTime | null;
+  /** Whether the row wrote its date plainly, so that its zone is the team's and not the source's word. */
+  readonly inTeamZone: boolean;
   readonly where: Where;
   readonly within: string | null;
   readonly participants: readonly { readonly entity: EntityId; readonly role: Role; readonly vote: string | null }[];
@@ -104,6 +105,7 @@ function sourceRow(state: TimeState, ctx: CallContext, value: unknown): SourceRo
     kind: value.kind,
     status,
     date,
+    inTeamZone: typeof value.date === "string" && !value.date.endsWith("Z"),
     where: stated === null ? null : { stated },
     within: inside,
     participants,
@@ -111,8 +113,8 @@ function sourceRow(state: TimeState, ctx: CallContext, value: unknown): SourceRo
 }
 
 /** Brings an event to the status a source's row now states, as the latest stated, in place of the one the row stated
- *  before. A status stated again is the same statement, which keeps what the event was put off from: its new day is no
- *  less known for the row being read twice. */
+ *  before. A status stated again is the same statement, so one a member stated since stands, and what the event was put
+ *  off from is kept: its new day is no less known for the row being read twice. */
 // canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 function bringStatus(
@@ -126,14 +128,53 @@ function bringStatus(
 ): void {
   const [stated] = runIn(
     tx,
-    sql`SELECT seq, value FROM ${STATED} WHERE event = ${event} AND part = 'status' AND attestation = ${row} ORDER BY seq DESC LIMIT 1`,
+    sql`SELECT seq, value FROM ${STATED} WHERE event = ${event} AND part = 'status' AND attestation = ${row} AND by_row = 1 ORDER BY seq DESC LIMIT 1`,
   );
-  if (stated !== undefined && json(stated.value) === status) {
-    runIn(tx, sql`UPDATE ${STATED} SET seq = ${nextSeq(tx, STATED)} WHERE seq = ${Number(stated.seq)}`);
-    return;
-  }
-  holdStated(state, tx, ctx, event, row, { status }, before);
+  if (stated !== undefined && json(stated.value) === status) return;
+  holdStated(state, tx, ctx, event, row, { status }, before, true);
   if (stated !== undefined) runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(stated.seq)}`);
+}
+
+/** Keeps whether the row writes its date plainly, so that the zone held with it is known for the team's. */
+// canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+const readPlainly = (tx: Transaction, attestation: string, row: SourceRow) =>
+  runIn(tx, sql`UPDATE ${ATTESTATION} SET in_team_zone = ${row.inTeamZone ? 1 : 0} WHERE id = ${attestation}`);
+
+/** Brings the day a source's row gave, from which an event was put off, to the zone the row is now read in, so that the
+ *  same day in another zone is never taken for a new one. */
+// canon:0sqc31 — Nothing is owed for a meeting that did not happen
+function putOffInZone(tx: Transaction, event: EventId, row: string, was: string, zone: string): void {
+  runIn(
+    tx,
+    sql`UPDATE ${STATED} SET put_off_from = json_set(put_off_from, '$.row.zone', ${zone}) WHERE event = ${event} AND json_extract(put_off_from, '$.by') = ${row} AND json_extract(put_off_from, '$.row.zone') = ${was}`,
+  );
+}
+
+/** Brings an event to the place a source's row now states, as the latest stated, in place of the one the row stated
+ *  before, the change kept in the event's history. A place stated again is the same statement, so one a member
+ *  stated since stands, and no member's, not even one citing this row, is ever taken away; a row that states no
+ *  place says nothing against the one held. */
+// canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+function bringPlace(
+  state: TimeState,
+  tx: Transaction,
+  ctx: CallContext,
+  event: EventId,
+  row: AttestationId,
+  place: Where,
+): void {
+  if (place === null) return;
+  const [stated] = runIn(
+    tx,
+    sql`SELECT seq, value FROM ${STATED} WHERE event = ${event} AND part = 'place' AND attestation = ${row} AND by_row = 1 ORDER BY seq DESC LIMIT 1`,
+  );
+  const now = canonicalJson(place as unknown as JsonValue);
+  if (stated !== undefined && text(stated.value) === now) return;
+  holdStated(state, tx, ctx, event, row, { place }, undefined, true);
+  if (stated === undefined) return;
+  runIn(tx, sql`DELETE FROM ${STATED} WHERE seq = ${Number(stated.seq)}`);
+  const was = text(stated.value) === "null" ? null : text(stated.value);
+  logChange(state, tx, ctx, event, "source_changed", was, "the source's row states another place");
 }
 
 /** The roles a source's row states of one participant alone, so that another stated in it takes the first one's place. */
@@ -141,9 +182,9 @@ const HELD_BY_ONE: readonly Role[] = ["mover", "seconder"];
 
 type Stated = SourceRow["participants"][number];
 
-/** The standing participants held for somebody the row names in a role: those the row named so before, whomever a member
- *  has since resolved them to; or, where it named nobody so, those a member resolved to that entity from somebody the row
- *  no longer names. */
+/** The standing participants held for somebody the row names in a role: those the row named so before, whomever a
+ *  member has since resolved them to; or, where it named nobody so, those a member resolved to that entity from
+ *  somebody the row no longer names. */
 function heldFor(tx: Transaction, attestation: string, { entity, role }: Stated, alike: readonly Stated[]) {
   const held = runIn(
     tx,
@@ -181,10 +222,10 @@ function bringVote(
   ];
 }
 
-/** Brings a participant the row states into the event: its vote corrected where the row stated another before; put in
- *  the place of the one the row stated before in a role only one holds; or, where the event holds nobody so, added.
- *  Answers what a cascade is set off over where one was corrected. A row that states one entity in a role with two votes
- *  says nothing of which is the later, so each is held. */
+/** Brings a participant the row states into the event: its vote corrected where the row stated another before; put
+ *  in the place of the one the row stated before in a role only one holds; or, where the event holds nobody so,
+ *  added. Answers what a cascade is set off over where one was corrected. A row that states one entity in a role
+ *  with two votes says nothing of which is the later, so each is held. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
 function bringParticipant(
@@ -220,10 +261,10 @@ function bringParticipant(
 }
 
 /** Writes the events a followed body's rows state, attested by those rows, and answers the events written, those
- *  whose date moved, those of whom somebody was corrected, and what the cascade reached. A row imported before has its attestation brought to the date the
- *  row now states, written over the earlier one, which the event's history keeps, and whom it now states otherwise
- *  corrected; a row whose larger event lies within
- *  it is not set within it, and the event's history says so. */
+ *  whose date moved, those of whom somebody was corrected, and what the cascade reached. A row imported before has
+ *  its attestation brought to the date the row now states, written over the earlier one, which the event's history
+ *  keeps, and whom it now states otherwise corrected; a row whose larger event lies within it is not set within it,
+ *  and the event's history says so. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 export async function importSourceRowsRun(
@@ -274,23 +315,36 @@ export async function importSourceRowsRun(
     for (const row of rows) {
       const [held] = runIn(
         tx,
-        sql`SELECT id, event, value, precision, zone FROM ${ATTESTATION} WHERE form = 'source_row' AND system = ${row.system} AND source_key = ${row.key}`,
+        sql`SELECT id, event, value, precision, zone, in_team_zone FROM ${ATTESTATION} WHERE form = 'source_row' AND system = ${row.system} AND source_key = ${row.key}`,
       );
       const event = held === undefined ? null : standing(state, held.event, tx);
       if (held !== undefined && event !== null) {
         eventOf.set(`${row.system}\u0000${row.key}`, { event, attestation: text(held.id) });
-        const before = dayGivenBy(state, tx, event);
         const was = held.value === null ? null : `${text(held.value)}|${text(held.precision)}|${text(held.zone)}`;
         const now = row.date === null ? null : `${row.date.value}|${row.date.precision}|${row.date.zone}`;
+        // A date the row writes plainly is read in the team's zone: where that zone alone differs, the source says the
+        // same, and the event is only read anew.
+        const sameSaid =
+          row.inTeamZone &&
+          Number(held.in_team_zone) === 1 &&
+          held.value === row.date?.value &&
+          held.precision === row.date?.precision &&
+          was !== now;
+        const given = dayGivenBy(state, tx, event);
+        readPlainly(tx, text(held.id), row);
         if (was !== now) {
           runIn(
             tx,
             sql`UPDATE ${ATTESTATION} SET value = ${row.date?.value ?? null}, precision = ${row.date?.precision ?? null}, zone = ${row.date?.zone ?? null} WHERE id = ${text(held.id)}`,
           );
-          logChange(state, tx, ctx, event, "source_changed", was, "the source's row states another date");
+          if (sameSaid && row.date !== null) putOffInZone(tx, event, text(held.id), text(held.zone), row.date.zone);
+          else logChange(state, tx, ctx, event, "source_changed", was, "the source's row states another date");
         }
+        // What the row says is the same day in the zone it is now read in, and so is what an event is put off from.
+        const before = sameSaid ? dayGivenBy(state, tx, event) : given;
         bringStatus(state, tx, ctx, event, text(held.id) as AttestationId, row.status, before);
-        if (rebuildWhen(state, tx, event).moved) moved.push(event);
+        bringPlace(state, tx, ctx, event, text(held.id) as AttestationId, row.where);
+        if (rebuildWhen(state, tx, event).moved && !sameSaid) moved.push(event);
         continue;
       }
       const id = newEventId(state, tx);
@@ -314,7 +368,8 @@ export async function importSourceRowsRun(
         },
         null,
       );
-      holdStated(state, tx, ctx, id, attestation, { status: row.status, place: row.where });
+      holdStated(state, tx, ctx, id, attestation, { status: row.status, place: row.where }, undefined, true);
+      readPlainly(tx, attestation, row);
       addConcerns(tx, id, attestation, [body as Id<string>]);
       rebuildWhen(state, tx, id);
       written.push(id);
@@ -333,6 +388,12 @@ export async function importSourceRowsRun(
       );
       const up = larger === undefined ? null : standing(state, larger.event, tx);
       if (up === null || up === own.event) continue;
+      // Held within a larger event by another statement, a member's among them, it stays there.
+      const [placed] = runIn(
+        tx,
+        sql`SELECT 1 AS held FROM ${EVENT} WHERE id = ${own.event} AND within IS NOT NULL AND within_by <> ${own.attestation}`,
+      );
+      if (placed !== undefined) continue;
       // An event never lies within itself: a row whose larger event lies within it is kept out, and the change logged.
       // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
       if (withinLoops(state, tx, own.event, up))

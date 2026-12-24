@@ -601,6 +601,7 @@ export async function placeInStageRun(
   Instance,
   | "arguments_malformed"
   | "not_a_member"
+  | "text_malformed"
   | "progression_unknown"
   | "entity_unknown"
   | "stage_unknown"
@@ -614,6 +615,8 @@ export async function placeInStageRun(
   const args = parsePlace(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
   const def = definition(state, args.value.progression, null);
   if (def === null) return refuse("progression_unknown");
   const entity = entityHeld(state, ctx, args.value.entity);
@@ -641,7 +644,7 @@ export async function placeInStageRun(
     const done = inTransaction(state, ctx, (tx) => {
       runIn(
         tx,
-        sql`INSERT INTO ${PLACEMENT} (progression, entity, stage, item, author, made_at) VALUES (${def.key}, ${entity}, ${stage.key}, ${placed}, ${ctx.caller}, ${state.now()})`,
+        sql`INSERT INTO ${PLACEMENT} (progression, entity, stage, item, reason, author, made_at) VALUES (${def.key}, ${entity}, ${stage.key}, ${placed}, ${reason}, ${ctx.caller}, ${state.now()})`,
       );
       return accept(true);
     });

@@ -142,9 +142,11 @@ function bodyOf(next: () => Promise<Frame | null>, line: Line, over: () => void)
         }
         over();
         if (frame?.head.t === "end") to.close();
-        // The container says itself where the source broke off; one that stopped says nothing.
+        // The container says itself where the source broke off or the bound was passed; one that stopped says nothing.
         else {
-          const cause: BodyEnd = frame?.head.t === "broken" ? "broke-off" : "browser-stopped";
+          const said = frame?.head.t;
+          const cause: BodyEnd =
+            said === "broken" ? "broke-off" : said === "too-large" ? "too-large" : "browser-stopped";
           to.error(new Error("the body ended early", { cause }));
         }
       },

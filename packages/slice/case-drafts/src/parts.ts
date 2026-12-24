@@ -186,3 +186,14 @@ export const machineDrafts = (parts: DraftParts): readonly MachineDraft[] =>
 /** The sentences of a part that has any, with what was left out among them. */
 export const sentencesIn = (parts: DraftParts, part: SentencePart | "left_out"): readonly DraftSentence[] =>
   part === "left_out" ? (parts.left_out.words?.sentences ?? []) : (parts[part].words ?? []);
+/** What the words of one part cite, as they are held. */
+export function citedIn(part: DraftPart, words: DraftWords[DraftPart]): readonly DraftCite[] {
+  if (words === null) return [];
+  const citing: readonly { readonly cites: readonly (DraftCite | Unseen)[] }[] =
+    part === "left_out"
+      ? (words as NonNullable<DraftWords["left_out"]>).sentences
+      : part === "people" || (SENTENCE_PARTS as readonly string[]).includes(part)
+        ? (words as NonNullable<DraftWords["people"]> | readonly DraftSentence[])
+        : [];
+  return citing.flatMap((one) => one.cites.map(cited));
+}

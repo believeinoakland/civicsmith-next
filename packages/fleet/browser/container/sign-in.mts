@@ -286,14 +286,9 @@ export class SignIn {
         return void (await mouse("mouseWheel", act.x, act.y, { button: "none", deltaX: 0, deltaY: act.by }));
       case "type":
         return typeIn(page, page.session, act.text);
-      case "back": {
-        const { currentIndex, entries } = await page.send("Page.getNavigationHistory");
-        const entry = (entries as readonly Fields[])[Number(currentIndex) - 1];
-        if (entry !== undefined && String(entry.url) !== "about:blank")
-          await page.send("Page.navigateToHistoryEntry", { entryId: entry.id });
-        else if (this.#pages.length > 1) page.close();
+      case "back":
+        if (!(await page.back()) && this.#pages.length > 1) page.close();
         return;
-      }
       case "open-link":
         return page.go(act.address.trim(), "member");
     }
