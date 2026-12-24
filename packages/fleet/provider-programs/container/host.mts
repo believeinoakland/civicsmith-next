@@ -289,6 +289,7 @@ class Host {
     /** Has the files kept anew where they changed; false when the keyholder did not answer. It refuses files that are gone
      *  or not whole, which are no sign-in. */
     const look = async (): Promise<boolean> => {
+      await adapter.renews?.(home).catch(() => {});
       const now = await places();
       const said = asOne(now);
       if (said === seen) return true;
@@ -320,7 +321,6 @@ class Host {
     clearInterval(looks);
     await home.stop();
     await looking.catch(() => {});
-    await adapter.renews?.(home).catch(() => {});
     for (let tries = 1; !(await look()) && tries < TRIES; tries++) await pause(TRY_MS);
     await home.remove();
     return end.kind === "text" ? end : { ...end, use };

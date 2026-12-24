@@ -14,7 +14,6 @@ const CONFIG = JSON.stringify({
   enabled_providers: PROVIDERS,
 });
 
-/** Written by its published source: the program's own host gives it to nobody here. */
 export const adapter: Adapter = {
   version: ["mimo", "--version"],
   keeps: [CREDENTIALS],

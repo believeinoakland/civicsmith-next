@@ -14,6 +14,18 @@ const CREDENTIALS = "credentials.json";
 const WRITES =
   'umask 077; opencode auth export opencode > "$1.new" && grep -q \'"access"\' "$1.new" && { cmp -s "$1.new" "$1" || mv "$1.new" "$1"; }';
 const written = (run: Run): Promise<boolean> => byShell(run, WRITES, `${run.home}/${CREDENTIALS}`);
+/** Its log tells of each renewal, and holds no token. Writing the sign-in out may renew it too, and a token renewed by two
+ *  at once may end it, so it is written out only once the program that answers has renewed it. */
+const NOT_RENEWED =
+  'n=$(grep -c \'message="credential updated"\' "$2" 2>/dev/null); [ "${n:-0}" = "$(cat "$1.seen" 2>/dev/null || echo 0)" ]';
+const LOG = ".local/share/opencode/log/opencode.log";
+const renews = (run: Run): Promise<boolean> =>
+  byShell(
+    run,
+    `${NOT_RENEWED} || { ${WRITES} && echo "$n" > "$1.seen"; }`,
+    `${run.home}/${CREDENTIALS}`,
+    `${run.home}/${LOG}`,
+  );
 const readIn = (run: Run): Promise<boolean> => byShell(run, 'opencode auth import "$1"', `${run.home}/${CREDENTIALS}`);
 
 export const adapter: Adapter = {
@@ -55,7 +67,7 @@ export const adapter: Adapter = {
     const model = ask.model === null || ask.model.includes("/") ? ask.model : `opencode/${ask.model}`;
     yield* byAcp(run, { argv: ["opencode", "acp"] }, { ...ask, model }, { cachedApart: true });
   },
-  renews: written,
+  renews,
 
   signOut: async (run) =>
     (await readIn(run)) &&

@@ -1,7 +1,6 @@
 import { parsed } from "../../src/wire.ts";
 import { type Adapter, byCommand, fields, pageIn, reasonOf, together } from "../adapter.mts";
 
-/** Written by its published source: the program's own host gives it to nobody here. */
 export const adapter: Adapter = {
   version: ["oz", "--version"],
   // Without a place for secrets on the machine, a file for each, named by what it holds.

@@ -56,7 +56,8 @@ export interface Adapter {
   readonly signIn?: (run: Run) => Promise<SigningIn | null>;
   answer(run: Run, ask: Ask): AsyncGenerator<Heard, void>;
   /** For a program that has its sign-in and what it was asked in one file, which is not kept: has the program write the
-   *  sign-in alone, as it stands, where `keeps` says. It is called when an answer is over, however it ended. */
+   *  sign-in alone, as it stands, where `keeps` says, once it has renewed it. It is called every few seconds of an answer,
+   *  and when it is over, however it ended. */
   readonly renews?: (run: Run) => Promise<unknown>;
   /** The program's own sign-out: whether it ended well; null where the program has none that runs by itself. */
   readonly signOut: readonly string[] | ((run: Run) => Promise<boolean>) | null;

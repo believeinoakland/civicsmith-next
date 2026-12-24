@@ -114,7 +114,7 @@ function hears(update: Fields): Heard | null {
 
 /** A text that begins as a command of the program's own does, begun with a sign of no width so that it is not taken for
  *  one: the programs look past spaces and the ends of lines. */
-const plain = (text: string): string => (text.trimStart().startsWith("/") ? `\u200b${text}` : text);
+export const plain = (text: string): string => (text.trimStart().startsWith("/") ? `\u200b${text}` : text);
 
 /** An answer over the protocol: a new session, the prompt, and its updates to the end of its turn. */
 export async function* byAcp(

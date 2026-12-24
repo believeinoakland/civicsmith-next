@@ -480,7 +480,7 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
         read: READ_SINCE,
       },
       {
-        text: "automatically or programmatically extracts data or Output (defined below);",
+        text: "You represent, warrant, and agree that you will not provide or contribute anything, including any Content (as that term is defined below), to the Services, or otherwise use or interact with the Services, in a manner that: [...] automatically or programmatically extracts data or Output (defined below);",
         page: "https://opencode.ai/legal/terms-of-service",
         read: READ_SINCE,
       },
@@ -502,7 +502,13 @@ const stated: readonly (Omit<ProgramRow, "program"> & { readonly program: string
     statesUse: true,
     toolsOff: "none-offered",
     known: { signIn: "run", answers: "run", toolsOff: "run" },
-    words: [],
+    words: [
+      {
+        text: "You agree not to use Poe, including any bot, game, experience, Joiner feature, or communication feature, to: [...] use Poe in an automated manner except as expressly permitted by us, including by exceeding rate limits or using unauthorized bots, scripts, scraping, web harvesting, or data extraction;",
+        page: "https://poe.com/tos",
+        read: READ_SINCE,
+      },
+    ],
     memoryMib: 1024,
     source: "npm",
   },

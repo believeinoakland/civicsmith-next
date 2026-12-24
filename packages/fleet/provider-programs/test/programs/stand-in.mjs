@@ -102,7 +102,11 @@ async function asked(text, own = {}) {
   if (CHATS[name] !== undefined) keep(CHATS[name], JSON.stringify([text]));
   // One has both in one file.
   if (name === "opencode") appendFileSync(join(HOME, FILE), text);
-  if (text.includes("RENEW")) keep(FILE, "token-1");
+  if (text.includes("RENEW")) {
+    keep(FILE, "token-1");
+    if (name === "opencode")
+      keep(".local/share/opencode/log/opencode.log", 'level=INFO message="credential updated"\n');
+  }
   took({ text, token: text.includes("RENEW") ? TOKEN : token() });
   if (text.includes("OUTSIDE")) {
     // In the folder it is told of for such files, and in the one it was not.
@@ -747,7 +751,11 @@ const RUNS = {
     }
     if (kept(".kimi-code/config.toml") === null) fail("error: failed to run prompt: no model is configured");
     const agent = readFileSync(args.find((a) => a.startsWith("--agent-file=")).slice(13), "utf8");
-    const text = `${agent.split("\n---\n")[1]}\n${args.find((a) => a.startsWith("--prompt=")).slice(9)}`;
+    const told = agent.split("\n---\n")[1].trim();
+    if (told === "") fail("error: Missing prompt body");
+    const prompt = args.find((a) => a.startsWith("--prompt=")).slice(9);
+    if (/^\/goal(\s|$)/.test(prompt.trim())) fail("it works at a goal without end");
+    const text = `${told.replace(/\$\{(cwd|os|base_prompt)\}/g, "its own")}\n${prompt}`;
     print({ role: "meta", type: "system.version", version: "2.10.2" });
     await asked(text, {
       limit: () => fail("error: failed to run prompt: rate_limit_exceeded: You have reached your usage limit"),

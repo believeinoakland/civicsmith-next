@@ -57,7 +57,7 @@ A key given in place of a sign-in is one more such file, `.program-key` under th
 Three things some programs need:
 
 - **A key** (`takesKey`): `keyName` in the adapter is the variable the program reads it from. Only a key that starts the program and that no model's address takes counts. A program with no sign-in of its own that works from another machine leaves `signIn` out.
-- **A sign-in in one file with the conversations** (OpenCode's), or sealed so that no other container opens it (Poe Code's): the file is not named in `keeps`. The program is had to write the sign-in out alone, by a shell of its own user; `renews` does it again after each answer.
+- **A sign-in in one file with the conversations** (OpenCode's), or sealed so that no other container opens it (Poe Code's): the file is not named in `keeps`. The program is had to write the sign-in out alone, by a shell of its own user; `renews` does it again whenever the program has renewed it.
 - **Another runtime**: DeepSeek Harness and Kimi Code ask for a newer Node than the program host's, which `link-npm.mts` puts beside them. Junie has a Java of its own that trusts only its own store, so `main.mts` puts the platform's certificate there at start.
 
 Droid is told each of its tools by name (`TOOLS` in its adapter), since it has no word for none: make the list again, from the first line it prints, at every version.

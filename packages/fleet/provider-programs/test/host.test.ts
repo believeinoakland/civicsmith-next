@@ -330,22 +330,25 @@ test("nothing the host says has the program's sign-in or its code in it, or what
 });
 
 test("a token the program renews is kept while it still works", async () => {
-  const at = await rig("copilot");
-  try {
-    const ref = await signedIn(at);
-    const answer = await post(at, "/ask", asking(ref, "RENEW SLOWLY"));
-    // It answers only once its renewed token was kept.
-    await until(async () => JSON.stringify(at.door.filesOf(ref)).includes("token-1"));
-    await at.go();
-    assert.equal(heard(await lines(answer)).end?.kind, "done");
-    assert.equal(at.door.times, 2);
-    await post(at, "/ask", asking(ref, "Greet me.")).then(lines);
-    assert.deepEqual(
-      (await at.calls()).map((c) => c.token),
-      ["token-0", "token-1"],
-    );
-  } finally {
-    await at.close();
+  // The second has its sign-in in one file with what it is asked.
+  for (const program of ["copilot", "opencode"]) {
+    const at = await rig(program);
+    try {
+      const ref = await signedIn(at);
+      const answer = await post(at, "/ask", asking(ref, "RENEW SLOWLY"));
+      // It answers only once its renewed token was kept.
+      await until(async () => JSON.stringify(at.door.filesOf(ref)).includes("token-1"));
+      await at.go();
+      assert.equal(heard(await lines(answer)).end?.kind, "done");
+      assert.equal(at.door.times, 2);
+      await post(at, "/ask", asking(ref, "Greet me.")).then(lines);
+      assert.deepEqual(
+        (await at.calls()).map((c) => c.token),
+        ["token-0", "token-1"],
+      );
+    } finally {
+      await at.close();
+    }
   }
 });
 
@@ -553,6 +556,7 @@ test("a program is given the caller's words alone, and none is taken for an opti
     ["cursor", "--yolo"],
     ["zcode", "/yolo"],
     ["kimi-code", "--yolo"],
+    ["kimi-code", "/goal is what it says"],
     ["oz", "--yolo"],
     ["opencode", "/init"],
     ["junie", "/help"],
@@ -565,10 +569,27 @@ test("a program is given the caller's words alone, and none is taken for an opti
       assert.equal(end?.kind, "done", program);
       // A sign of no width may stand before it, and Kimi Code takes no empty instructions.
       const text = (await at.calls())[0]?.text ?? "";
-      assert.equal(text.replace(/^(?:\u200b|Answer what you are asked\.)/, "").trim(), prompt, program);
+      assert.equal(text.replace(/^(?:Answer what you are asked\.\s*)?\u200b?/, "").trim(), prompt, program);
     } finally {
       await at.close();
     }
+  }
+});
+
+test("instructions reach the model as they were given, whatever the program would put in them", async () => {
+  const at = await rig("kimi-code");
+  try {
+    const ref = await signedIn(at);
+    for (const instructions of ["Keep ${cwd} and ${base_prompt}.", " \n"]) {
+      const ask = { instructions, prompt: "Greet me.", model: null };
+      const { end } = heard(await lines(await post(at, "/ask", asking(ref, "", { ask }))));
+      assert.equal(end?.kind, "done");
+    }
+    const [call] = await at.calls();
+    // A sign of no width may stand within them.
+    assert.equal(call?.text?.replaceAll("\u200b", ""), "Keep ${cwd} and ${base_prompt}.\nGreet me.");
+  } finally {
+    await at.close();
   }
 });
 

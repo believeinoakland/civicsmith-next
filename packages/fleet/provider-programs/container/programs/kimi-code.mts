@@ -1,4 +1,4 @@
-import { byAcpLogout } from "../acp.mts";
+import { byAcpLogout, plain } from "../acp.mts";
 import { type Adapter, byCommand, byLines, list, pageIn } from "../adapter.mts";
 
 const CREDENTIALS = ".kimi-code/credentials/kimi-code.json";
@@ -24,13 +24,16 @@ export const adapter: Adapter = {
   // Its other way to be asked, a protocol, puts its own words on a failing provider into the answer.
   async *answer(run, ask) {
     // An agent of ours, whose words are all the model is told, and whose empty list offers it no tool.
-    const agent = `---\nname: host\ndescription: host\ntools: []\n---\n${ask.instructions || "Answer what you are asked."}\n`;
+    // It puts values of its own where `${` and a name stand, unless a sign of no width parts the two.
+    const told = ask.instructions.trim().replaceAll("${", "$\u200b{") || "Answer what you are asked.";
+    const agent = `---\nname: host\ndescription: host\ntools: []\n---\n${told}\n`;
     const argv = [
       "kimi",
       "--output-format=stream-json",
       `--agent-file=${await run.write("work/agent.md", agent)}`,
       ...(ask.model === null ? [] : [`--model=${ask.model.includes("/") ? "" : "kimi-code/"}${ask.model}`]),
-      `--prompt=${ask.prompt}`,
+      // It would work at a prompt that begins with `/goal` until it held the goal to be met.
+      `--prompt=${plain(ask.prompt)}`,
     ];
     for await (const heard of byLines(run, { argv }, "", ({ role, type, content, tool_calls }) => {
       if (role === "tool" || list(tool_calls).length > 0) return [{ kind: "tool" }];

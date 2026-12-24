@@ -238,6 +238,7 @@ test("a plan whose provider's words leave a doubt is offered with those words, e
     "Moonshot AI",
     "OpenAI",
     "OpenCode",
+    "Poe",
     "Tabnine",
     "Z.ai",
   ]);

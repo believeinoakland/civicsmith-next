@@ -3,7 +3,6 @@ import { type Adapter, PAGE_MS, soon } from "../adapter.mts";
 
 const CREDENTIALS = ".stepcode/auth.json";
 
-/** Written by its published source: the program's own host gives it to nobody here. */
 export const adapter: Adapter = {
   version: ["step", "--version"],
   keeps: [CREDENTIALS, ".stepcode/step-login.json"],
