@@ -6,8 +6,12 @@
     ".": "./contract.ts"
   },
   "scripts": {
-    "typecheck": "tsc -b test",
-    "test": "node ../../../tools/build-cache/src/suite.ts"
+    "typecheck": "tsc -b test test/workers",
+    "test": "node ../../../tools/build-cache/src/suite.ts",
+    "test:crediting": "node ../../../tools/build-cache/src/suite.ts crediting",
+    "test:preparing": "node ../../../tools/build-cache/src/suite.ts preparing",
+    "test:protecting": "node ../../../tools/build-cache/src/suite.ts protecting",
+    "test:voiding": "node ../../../tools/build-cache/src/suite.ts voiding"
   },
   "dependencies": {
     "@civicsmith/found-calc": "workspace:*",
@@ -56,6 +60,20 @@
     "@civicsmith/substrate-time": "workspace:*"
   },
   "devDependencies": {
+    "@civicsmith/fleet-file-scanner": "workspace:*",
+    "@civicsmith/found-signatures": "workspace:*",
+    "@civicsmith/kernel-credentials": "workspace:*",
+    "@civicsmith/kernel-dimension": "workspace:*",
+    "@civicsmith/kernel-work": "workspace:*",
+    "@civicsmith/slice-find": "workspace:*",
+    "@civicsmith/slice-following": "workspace:*",
+    "@civicsmith/slice-operations": "workspace:*",
+    "@civicsmith/slice-steps": "workspace:*",
+    "@civicsmith/substrate-contracts": "workspace:*",
+    "@civicsmith/substrate-policies": "workspace:*",
+    "@civicsmith/substrate-traverse": "workspace:*",
+    "@civicsmith/workers-test": "workspace:*",
+    "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "typescript": "7.1.2"
   }

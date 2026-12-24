@@ -51,7 +51,7 @@ export const CHECK_VOIDS: typeof C.CHECK_VOIDS = Object.freeze({
   contradiction_undisclosed: ["conflict_moved"],
   material_not_in_use: ["material_removed"],
   source_not_consented: ["source_lapsed"],
-  withheld_source_misstated: ["check_fails"],
+  withheld_source_misstated: ["source_lapsed"],
   self_attested_misstated: ["check_fails"],
   withdrawal_waiting: ["source_lapsed"],
   person_without_basis: ["check_fails"],

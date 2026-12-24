@@ -1306,7 +1306,7 @@ export const CHECK_VOIDS: {
   readonly contradiction_undisclosed: readonly ["conflict_moved"];
   readonly material_not_in_use: readonly ["material_removed"];
   readonly source_not_consented: readonly ["source_lapsed"];
-  readonly withheld_source_misstated: readonly ["check_fails"];
+  readonly withheld_source_misstated: readonly ["source_lapsed"];
   readonly self_attested_misstated: readonly ["check_fails"];
   readonly withdrawal_waiting: readonly ["source_lapsed"];
   readonly person_without_basis: readonly ["check_fails"];

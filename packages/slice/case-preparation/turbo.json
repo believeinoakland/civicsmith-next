@@ -1,0 +1,41 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "!test/**/{crediting,preparing,protecting,voiding}.{test,cases}.ts"]
+    },
+    "test:crediting": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{declared,preparing,protecting,shapes,voiding}.{test,cases}.ts"
+      ]
+    },
+    "test:preparing": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{crediting,declared,protecting,shapes,voiding}.{test,cases}.ts"
+      ]
+    },
+    "test:protecting": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{crediting,declared,preparing,shapes,voiding}.{test,cases}.ts"
+      ]
+    },
+    "test:voiding": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{crediting,declared,preparing,protecting,shapes}.{test,cases}.ts"
+      ]
+    }
+  }
+}

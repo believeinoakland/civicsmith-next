@@ -84,9 +84,9 @@ export const askNames: Same<keyof Takes<typeof creditAsked>, "ask"> = true;
 /** A credit's words are removed by the contribution, so that no name can be tried. */
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
 export const removedBy: Same<keyof Extract<ExpungedPlace, { readonly at: "credit" }>, "at" | "draft" | "for"> = true;
-/** Making evidence ready says that a timestamp waits, and not when nor why. */
+/** Making evidence ready says that a timestamp waits, and not when nor why; and what came of a page's reused parts. */
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
-export const saidOfReadying: Same<keyof MadeReady, "document" | "lacking" | "waits"> = true;
+export const saidOfReadying: Same<keyof MadeReady, "document" | "lacking" | "waits" | "parts"> = true;
 
 /** A member's own matter is a thing wanted, and no notice an owner may pass over. */
 // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
