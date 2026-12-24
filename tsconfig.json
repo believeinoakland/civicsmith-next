@@ -266,6 +266,9 @@
       "path": "packages/slice/contradiction/test"
     },
     {
+      "path": "packages/slice/contradiction-acts"
+    },
+    {
       "path": "packages/slice/steps/test"
     },
     {

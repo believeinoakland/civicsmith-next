@@ -105,6 +105,7 @@
     "@civicsmith/slice-assistant": "workspace:*",
     "@civicsmith/slice-case-preparation": "workspace:*",
     "@civicsmith/slice-case-signing": "workspace:*",
+    "@civicsmith/slice-contradiction-acts": "workspace:*",
     "@civicsmith/slice-docket": "workspace:*",
     "@civicsmith/slice-escalation": "workspace:*",
     "@civicsmith/slice-plans": "workspace:*",
