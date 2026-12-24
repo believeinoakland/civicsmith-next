@@ -30,7 +30,7 @@ import { actor, DAY, value, world } from "./support.ts";
 const never = () => new Promise<never>(() => {});
 
 export const Cases = casesObject({
-  // canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+  // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
   "each act that changes administrators or gives someone access asks for the password, and shutting a door asks nothing":
     async (state) => {
       const w = world(state);
@@ -62,7 +62,7 @@ export const Cases = casesObject({
         assert.equal(await asked(op, args), false, op);
     },
 
-  // canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+  // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
   "each act that gave someone access is told to every administrator, and to nobody else, for 30 days": async (
     state,
   ) => {

@@ -277,7 +277,7 @@ export const registerSourceKey: <R extends string, P extends string>(
 /** The password given is judged: takes the call's context and the password as presented, and accepts it where it is that
  *  of the member whose own session makes the call, or refuses with one of its owner's codes `K`. It answers for the
  *  caller alone and for this once, and counts and pauses wrong ones as its owner states. */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export type PasswordCheck<K extends string> = (ctx: CallContext, password: unknown) => Promise<Outcome<true, K>>;
 
 /** A check of passwords is already registered. */
@@ -286,7 +286,7 @@ export type PasswordCheckRegistered = "password_check_registered";
 /** Takes the ops kernel and the check of a member's own password, which the package that holds passwords gives, and
  *  registers it; there is one. Until it is registered, an act that asks for the password is refused at the door
  *  `admission_unready`. */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const registerPasswordCheck: <R extends string, P extends string, K extends string>(
   ops: Ops<R, P>,
   check: PasswordCheck<K>,
@@ -457,7 +457,7 @@ export type ModelUse = { readonly purpose: string; readonly args: RecordShape };
 /** Whether an act asks for the password of the member whose session makes the call: always, never, or by its arguments,
  *  as one that lets somebody in and also shuts them out does. The door asks it, once for each call and before the act
  *  runs; no handler sees it. */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:t6q5xx — Friction is as low as it can be, and rises with the rung
 export type AsksPassword = "always" | "by_arguments" | "never";
 
@@ -476,17 +476,19 @@ type SpecBase<A, C extends string, M extends Applies> = {
   readonly model?: ModelUse | undefined;
 };
 
-/** A declaration of an op of nature `N`: an authored op also states its weight, and `asksPassword` where the act changes
- *  who administers the team or gives someone access: `true`, or, where only some of its arguments do, which. An act that
- *  can never be undone, by its weight's `neverUndone` or its rung, always asks, and states nothing for it. */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+/** A declaration of an op of nature `N`: an authored op also states its weight, and `asksPassword`: `true` where the act
+ *  changes who administers the team, gives someone access, destroys something for good, releases a policy or publishes,
+ *  or, where only some of its arguments do so, which. An act that can never be undone, by its weight's `neverUndone` or
+ *  its rung, always states it, `false` where it does none of these: left out, the declaration throws. Any other act that
+ *  leaves it out asks for none. */
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:t6q5xx — Friction is as low as it can be, and rises with the rung
 export type OpSpec<A, C extends string, N extends Nature, M extends Applies> = SpecBase<A, C, M> &
   (N extends AuthoredNature
     ? {
         readonly nature: N;
         readonly weight: Weight;
-        readonly asksPassword?: true | ((args: A) => boolean);
+        readonly asksPassword?: boolean | ((args: A) => boolean) | undefined;
       }
     : { readonly nature: N });
 
@@ -688,7 +690,7 @@ export type SessionRequired = "session_required";
 /** The op does not admit the caller's class; the detail names the class. */
 export type ClassRefused = "class_refused";
 /** The act asks for the member's password again, and none was given: nothing was judged, counted or done. */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export type PasswordRequired = "password_required";
 
 /** The caller is the assistant and no gate is registered to judge its call. */

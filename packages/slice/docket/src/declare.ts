@@ -75,6 +75,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
   parse: Parser<A>,
   target: string | null = null,
   classes: readonly CallerClass[] = SESSION,
+  asksPassword?: boolean,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -82,6 +83,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       classes,
       nature: "authored",
       weight,
+      asksPassword,
       parse: parsed(parse),
     }),
     `the op ${name}`,
@@ -245,21 +247,37 @@ export const setResponseAside: typeof C.setResponseAside = authored(
   "set_response_aside",
   rung("terminal", { neverUndone: true }),
   PARSE.setResponseAside,
+  null,
+  SESSION,
+  false,
 );
 export const subjectsOf: typeof C.subjectsOf = look("subjects_of", PARSE.subjectsOf);
 export const standingOf: typeof C.standingOf = look("standing_of", PARSE.standingOf);
 export const docketOwes: typeof C.docketOwes = look("docket_owes", PARSE.docketOwes, SESSION);
 export const prepareEntry: typeof C.prepareEntry = look("prepare_entry", PARSE.prepareEntry, SESSION);
-export const placeEntry: typeof C.placeEntry = authored("place_entry", rung("attested", IN_PUBLIC), PARSE.placeEntry);
+export const placeEntry: typeof C.placeEntry = authored(
+  "place_entry",
+  rung("attested", IN_PUBLIC),
+  PARSE.placeEntry,
+  null,
+  SESSION,
+  true,
+);
 export const withdrawEditions: typeof C.withdrawEditions = authored(
   "withdraw_editions",
   rung("attested", FOR_GOOD),
   PARSE.withdrawEditions,
+  null,
+  SESSION,
+  true,
 );
 export const enterCourtOrder: typeof C.enterCourtOrder = authored(
   "enter_court_order",
   rung("attested", FOR_GOOD),
   PARSE.enterCourtOrder,
+  null,
+  SESSION,
+  true,
 );
 export const placings: typeof C.placings = look("placings", PARSE.placings, SESSION);
 export const beforeDeletion: typeof C.beforeDeletion = look("before_deletion", PARSE.beforeDeletion, SESSION);
@@ -268,12 +286,18 @@ export const deleteForCause: typeof C.deleteForCause = authored(
   "delete_for_cause",
   rung("irreversible", FOR_GOOD),
   PARSE.deleteForCause,
+  null,
+  SESSION,
+  true,
 );
 export const citationsMoved: typeof C.citationsMoved = look("citations_moved", PARSE.citationsMoved, SESSION);
 export const expungeFromDocket: typeof C.expungeFromDocket = authored(
   "expunge_from_docket",
   rung("irreversible", { neverUndone: true }),
   PARSE.expungeFromDocket,
+  null,
+  SESSION,
+  true,
 );
 
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started

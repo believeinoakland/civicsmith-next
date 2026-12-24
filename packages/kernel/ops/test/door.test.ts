@@ -399,7 +399,7 @@ function asking() {
   return { ask, judged, register };
 }
 
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 // canon:t6q5xx — Friction is as low as it can be, and rises with the rung
 test("an act that asks for the password runs only once the member gave their own, for that request alone", async () => {
   const { ask, judged, register } = asking();
@@ -417,7 +417,7 @@ test("an act that asks for the password runs only once the member gave their own
   assert.equal(await ask("key_set", "give", { dryRun: true }), "accepted", "a dry run writes nothing");
 });
 
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 test("an act that asks for the password can't be reached without it through another package's act", async () => {
   const { ask, register } = asking();
   value(register());

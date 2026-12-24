@@ -133,7 +133,7 @@ const MODES: Readonly<Record<Exclude<OpDescription["applies"], "one">, Phrase>> 
 
 /** What the shell asks of the member for an act: a reason, and their password, which its op asks for or takes among its
  *  arguments. One that asks by its arguments is asked for only once the program said so. */
-// canon:0ww3af — Changing administrators, giving someone access, and an act that can never be undone ask for the member's password again
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 const asksOf = (op: OpDescription, options: AnyActOptions, at: Standing) => ({
   reason: asksReason(op, options.reason),
   password: options.password === true || op.asksPassword === "always" || at.wantsPassword,

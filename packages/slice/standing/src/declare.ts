@@ -134,13 +134,14 @@ const lookOp = <A, T extends JsonValue, Codes extends string>(spec: Spec): Op<A,
   must(declareOp<A, "one", T, Codes, LookNature>({ ...common<A, Codes>(spec), nature: "look" }), `the op ${spec.name}`);
 
 const authoredOp = <A, T extends JsonValue, Codes extends string>(
-  spec: Spec & { readonly weight: Weight },
+  spec: Spec & { readonly weight: Weight; readonly asksPassword?: boolean },
 ): Op<A, T, Codes, AuthoredNature> =>
   must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
       ...common<A, Codes>(spec),
       nature: "authored",
       weight: spec.weight,
+      asksPassword: spec.asksPassword,
     }),
     `the op ${spec.name}`,
   );
@@ -176,6 +177,7 @@ export const clearStanding: typeof C.clearStanding = authoredOp({
   args: { question: text },
   target: TARGET,
   weight: { rung: "terminal", neverUndone: true, effectOutside: false },
+  asksPassword: true,
 });
 export const standingQuestions: typeof C.standingQuestions = lookOp({
   name: "standing_questions",
