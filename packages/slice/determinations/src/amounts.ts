@@ -8,11 +8,11 @@ import { accept, type Judged, refuse } from "./outcome.ts";
 export type Amount = { readonly least: string; readonly most: string };
 type Figure = Extract<Value, { readonly figure: unknown }>["figure"];
 
-/** The longest an amount is written, in characters. */
+/** The longest an amount is typed, in characters. One a calculation gives, or that is added up, may be longer. */
 const DIGITS_MAX = 60;
 
 const decimal = (text: string) => {
-  const read = text.length > DIGITS_MAX ? null : parseDecimal(text);
+  const read = parseDecimal(text);
   if (read === null) throw new TypeError("determinations: a figure held is no decimal");
   return read;
 };

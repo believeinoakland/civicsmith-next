@@ -17,24 +17,17 @@ import {
   partsOf,
   type SaysDetermination,
 } from "./held.ts";
-import {
-  askedByDetermination,
-  type Draft,
-  judgeAct,
-  judgeDetermination,
-  judgeFindings,
-  judgeForce,
-} from "./judging.ts";
+import { askedByDetermination, type Draft, judgeDetermination, judgeFindings, judgeForce } from "./judging.ts";
 import { DETERMINATIONS_TEXT_MAX } from "./limits.ts";
 import { type Answer, accept, each, type Judged, refuse } from "./outcome.ts";
 import { Penned } from "./penned.ts";
 import { determinationShown, shownAtOnce } from "./shown.ts";
 import { Eyes } from "./sight.ts";
-import { determinationStoodNow, restNow, unsettledBy } from "./standing.ts";
+import { determinationStoodNow, restNow, unplaced, unsettledBy } from "./standing.ts";
 import { type DeterminationsState, runIn } from "./state.ts";
 import { ACT, CONSEQUENCE, CURE, DETERMINATION, JUDGED, LOOKED, WORDS } from "./tables.ts";
 import { plain } from "./values.ts";
-import { act, keepAct, keepRests, markWhatRestsOn, newAct, tell } from "./write.ts";
+import { act, keepAct, keepRests, markWhatRestsOn, newAct, noteRepublished, tell } from "./write.ts";
 
 type ActRefused =
   | "arguments_malformed"
@@ -258,11 +251,13 @@ export async function reevaluateRun(
 
     const says: SaysDetermination = { ...before.says, rests: rests.value };
     const at = state.instant();
+    // What the consumer has not told yet is told here, since what it would tell it by is written anew.
+    noteRepublished(state, tx, before);
     if (before.unsettledAt === null && unsettledBy(state, before).length > 0) tell(state, tx, before, "unsettled", at);
     const stood = determinationStoodNow(state, { ...before, says });
     runIn(
       tx,
-      sql`UPDATE ${DETERMINATION} SET says = ${kept(says)}, looked_by = ${ctx.caller}, looked_at = ${at}, stood = ${kept(stood)}, unsettled_at = NULL WHERE determination = ${before.id}`,
+      sql`UPDATE ${DETERMINATION} SET says = ${kept(says)}, looked_by = ${ctx.caller}, looked_at = ${at}, stood = ${kept(stood)}, unsettled_at = NULL, unread = 0 WHERE determination = ${before.id}`,
     );
     runIn(
       tx,
@@ -280,9 +275,7 @@ export async function reevaluateRun(
 
 /** Whether each outcome could still be given of the act as its norms read now. */
 function stillInForce(eyes: Eyes, held: Determination): Judged<true, C.NormRefused> {
-  const event = judgeAct(eyes, held);
-  // An event or office no longer to be read leaves every norm undetermined, which no outcome of these is refused for.
-  if (!event.ok) return accept(true);
-  const read = each(held.says.norms, (one) => judgeForce(eyes, event.value, one));
+  const event = eyes.event(held.event) ?? unplaced(held.event);
+  const read = each(held.says.norms, (one) => judgeForce(eyes, { event, office: held.office }, one));
   return read.ok ? accept(true) : read;
 }

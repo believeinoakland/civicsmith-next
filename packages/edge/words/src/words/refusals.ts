@@ -1532,6 +1532,10 @@ export const REFUSALS = {
     "Nobody has settled whether this rule binds the office, so the act can't be found to break it.",
     "Settle that on the rule's own page first.",
   ],
+  norm_not_a_measure: [
+    "Your team doesn't hold the text of this rule, or you may not read it, so no act can be judged against it.",
+    "Add the rule with its own text first, or ask somebody who may read it.",
+  ],
   norm_not_binding: [
     "This rule doesn't bind the office, so the act can't be found to break it.",
     "Compare the act with it instead: a row can say that the act falls below it.",

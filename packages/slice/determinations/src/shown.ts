@@ -9,7 +9,7 @@ import type * as C from "../contract.ts";
 import { resultsOf } from "./evidence.ts";
 import { type Cure, curesWhere, type Determination, determinationHeld, type HeldNorm, type HeldRow } from "./held.ts";
 import type { Eyes, View } from "./sight.ts";
-import { normAnswers, restNow, standingOf, unsettledBy } from "./standing.ts";
+import { normAnswers, restNow, standingOf, unplaced, unsettledBy } from "./standing.ts";
 import { LOOKED } from "./tables.ts";
 import { json, plain } from "./values.ts";
 
@@ -54,27 +54,42 @@ export function rowShown(view: View, { requires, did, reading, note }: HeldRow, 
   };
 }
 
-/** Whether the rows all point the other way from what the member found. */
-const isAtOdds = ({ outcome, rows }: HeldNorm): boolean =>
-  outcome === "compliant"
-    ? rows.some(({ reading }) => reading === "diverges")
-    : outcome === "noncompliant" && rows.length > 0 && rows.every(({ reading }) => reading === "aligns");
+/** Whether the rows point the other way from what the member found: one that diverges from a norm found kept, or none
+ *  but rows that align with one found not kept. Where a row is withheld and those told don't decide it, `null`. */
+// canon:m3nb22 — A count is a disclosure
+function isAtOdds({ outcome, rows }: HeldNorm, told: readonly HeldRow[]): boolean | null {
+  if (outcome === "unclear") return false;
+  const isDecided =
+    outcome === "compliant"
+      ? told.some(({ reading }) => reading === "diverges")
+      : told.some(({ reading }) => reading !== "aligns");
+  if (isDecided) return outcome === "compliant";
+  if (told.length < rows.length) return null;
+  return outcome === "noncompliant" && rows.length > 0;
+}
 
 function normShown(view: View, held: Determination, one: HeldNorm, isUnsettled: boolean): C.NormShown | null {
   if (view.thing(one.norm) === null) return null;
-  const event = view.eyes.event(held.event);
-  const placed = event ?? { id: held.event, putOff: false, status: null, when: null };
-  const answers = normAnswers(view.eyes, one, placed, held.office);
+  // What a norm answers tells of the act's date, so it is withheld with the act; that a row reads below a benchmark, and
+  // not as a breach, never is.
+  const act = view.event(held.event);
+  const eyes = act === null ? view.eyes.whole : view.eyes;
+  const answers = normAnswers(eyes, one, act ?? eyes.event(held.event) ?? unplaced(held.event), held.office);
   if (answers === null) return view.shown(null, false);
   const isBenchmark = answers.binds.answer === "benchmark";
+  const rows = one.rows.map((row) => ({ row, shown: rowShown(view, row, isBenchmark) }));
   return {
     norm: one.norm,
     portion: one.portion,
     outcome: isUnsettled ? "undetermined" : one.outcome,
     determined: one.outcome,
-    ...answers,
-    rows: seen(one.rows.map((row) => rowShown(view, row, isBenchmark))),
-    disagrees: isAtOdds(one),
+    inForce: act === null ? null : answers.inForce,
+    binds: act === null ? null : answers.binds,
+    rows: seen(rows.map(({ shown }) => shown)),
+    disagrees: isAtOdds(
+      one,
+      rows.flatMap(({ row, shown }) => (shown === null ? [] : [row])),
+    ),
     questions: seen(one.questions.map((question) => view.question(question))),
   };
 }
@@ -93,8 +108,8 @@ export function cureStands(eyes: Eyes, { norm, portion, curedBy, ended }: Cure):
 /** A cure as a call reads it on one of its two determinations, `null` where it may not see the other. */
 export function cureShown(view: View, cure: Cure): C.CureShown | null {
   const { eyes } = view;
-  const both = [cure.breach, cure.curedBy].every((id) => eyes.determination(id) !== null);
-  if (!both || view.thing(cure.norm) === null) return view.shown(null, false);
+  const both = [cure.breach, cure.curedBy].every((id) => view.determination(id) !== null);
+  if (!both || view.thing(cure.norm) === null) return null;
   return {
     cure: cure.id,
     breach: cure.breach,
@@ -119,16 +134,18 @@ export function shownAtOnce(eyes: Eyes, held: Determination): C.DeterminationSho
   const { says } = held;
   const standing = standingOf(view, held);
   const isUnsettled = standing.is === "undetermined";
-  const event = view.shown(eyes.event(held.event), eyes.event(held.event) !== null);
+  const event = view.event(held.event);
   // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
-  const actors = event?.participants.filter(({ entity }) => entity !== held.office) ?? [];
+  const actors = (event?.participants ?? []).filter(
+    ({ entity }) => entity !== held.office && view.entity(entity) !== null,
+  );
   const looked = eyes.state.rows(sql`SELECT * FROM ${LOOKED} WHERE determination = ${held.id} ORDER BY n`);
   const shown: Omit<C.DeterminationShown, "seen" | "withheld"> = {
     determination: held.id,
     project: held.project as C.DeterminationShown["project"],
     act: {
-      event: held.event,
-      office: held.office,
+      event: event === null ? null : held.event,
+      office: view.entity(held.office),
       shownBy: view.pieces(says.shownBy),
       actors: actors as readonly AsData<Participant>[],
     },

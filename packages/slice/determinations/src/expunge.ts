@@ -28,7 +28,7 @@ import { Penned } from "./penned.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, DeterminationsState, nextPosition, runIn } from "./state.ts";
 import { COMPARISON, COMPARISON_WORDS, UNDER_HOLD, WORDS } from "./tables.ts";
-import { limitOf } from "./values.ts";
+import { json, limitOf } from "./values.ts";
 import { keepAct, newAct, tell } from "./write.ts";
 
 type GroundRefused = "ground_incomplete" | C.DemandKindUnlisted;
@@ -55,6 +55,13 @@ type Going = {
   readonly isNamed: boolean;
 };
 
+/** What is written in a comparison: its notes, its questions, and why it was set aside. */
+function writtenIn({ comparison, reason }: Row): readonly string[] {
+  const { norms, unanswered } = json<C.ComparisonProposal>(comparison);
+  const notes = norms.flatMap(({ rows }) => rows.flatMap(({ note }) => (note === null ? [] : [note.words])));
+  return [...notes, ...unanswered, ...(reason == null ? [] : [String(reason)])];
+}
+
 /** Reads what is named, or says which of it holds no words for the member. The same words go with it wherever they
  *  stand in the project's records and its comparisons. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -65,15 +72,14 @@ function goingOf(eyes: Eyes, what: What): Judged<readonly Going[], Barred | C.No
   const absent: string[] = [];
   const words = new Map<string, Row>();
   const comparisons = new Map<string, string>();
+  const compared: string[] = [];
   const projects = new Set<string>();
   for (const one of what) {
     const isAct = "act" in one;
     const id = isAct ? one.act : one.comparison;
     const rows = isAct
       ? state.rows(sql`SELECT * FROM ${WORDS} WHERE act = ${id}`)
-      : state.rows(
-          sql`SELECT c.* FROM ${COMPARISON} c JOIN ${COMPARISON_WORDS} w ON w.proposal = c.proposal WHERE c.proposal = ${id}`,
-        );
+      : state.rows(sql`SELECT * FROM ${COMPARISON_WORDS} WHERE proposal = ${id}`);
     const project = rows.length === 0 ? null : String(rows[0]?.project);
     if (project === null || eyes.sees(project) === null) {
       absent.push(id);
@@ -81,7 +87,10 @@ function goingOf(eyes: Eyes, what: What): Judged<readonly Going[], Barred | C.No
     }
     projects.add(project);
     if (isAct) for (const row of rows) words.set(`${row.act} ${row.place}`, row);
-    else comparisons.set(id, project);
+    else {
+      comparisons.set(id, project);
+      for (const row of rows) compared.push(...writtenIn(row));
+    }
   }
   if (absent.length > 0) return refuseOf("nothing_there", absent);
   for (const project of projects) {
@@ -89,14 +98,14 @@ function goingOf(eyes: Eyes, what: What): Judged<readonly Going[], Barred | C.No
     if (barred !== null) return refuse(barred);
   }
   const named = new Set([...words.values()].map((row) => String(row.bundle)));
-  const texts = JSON.stringify([...words.values()].map((row) => String(row.words)));
+  const texts = JSON.stringify([...[...words.values()].map((row) => String(row.words)), ...compared]);
   for (const project of projects) {
     for (const row of state.rows(
       sql`SELECT * FROM ${WORDS} WHERE project = ${project} AND words IN (SELECT value FROM json_each(${texts}))`,
     ))
       words.set(`${row.act} ${row.place}`, row);
     for (const row of state.rows(
-      sql`SELECT proposal FROM ${COMPARISON_WORDS} w WHERE project = ${project} AND EXISTS (SELECT 1 FROM json_tree(w.comparison) t WHERE t.type = 'text' AND t.value IN (SELECT value FROM json_each(${texts})))`,
+      sql`SELECT proposal FROM ${COMPARISON_WORDS} w WHERE project = ${project} AND (w.reason IN (SELECT value FROM json_each(${texts})) OR EXISTS (SELECT 1 FROM json_tree(w.comparison) t WHERE t.type = 'text' AND t.value IN (SELECT value FROM json_each(${texts}))))`,
     ))
       comparisons.set(String(row.proposal), project);
   }

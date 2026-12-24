@@ -29,11 +29,12 @@ const table = (
 
 /** Every determination, by the order they were made in. `says` is what it states (`HeldDetermination`). `looked_by`
  *  and `looked_at` are the last look at it that a member recorded, its making at first, and `stood` is how what it
- *  names stood then (`Stood`). `untold` counts the times it was noted as come to read undetermined, and `unsettled_at`
- *  is since when, `null` while it isn't noted so. */
+ *  names stood then (`Stood`). `unsettled` counts the times it was noted as come to read undetermined, and `unsettled_at`
+ *  is since when, `null` while it isn't noted so. `unread` says that a check behind it couldn't be read when it was
+ *  noted, which leaves it undetermined until the next look. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const DETERMINATION = table("determination", "determination", "exported", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, determination TEXT NOT NULL UNIQUE, project TEXT NOT NULL, event TEXT NOT NULL, office TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, act TEXT NOT NULL, says TEXT NOT NULL, supersedes TEXT, superseded_by TEXT, looked_by TEXT NOT NULL, looked_at TEXT NOT NULL, stood TEXT NOT NULL, unsettled_at TEXT, unsettled INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, determination TEXT NOT NULL UNIQUE, project TEXT NOT NULL, event TEXT NOT NULL, office TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, act TEXT NOT NULL, says TEXT NOT NULL, supersedes TEXT, superseded_by TEXT, looked_by TEXT NOT NULL, looked_at TEXT NOT NULL, stood TEXT NOT NULL, unsettled_at TEXT, unsettled INTEGER NOT NULL, unread INTEGER NOT NULL DEFAULT 0)`,
   sql`CREATE INDEX ${t}_by_project ON ${t} (project)`,
   sql`CREATE INDEX ${t}_by_event ON ${t} (event)`,
   sql`CREATE INDEX ${t}_by_office ON ${t} (office)`,

@@ -13,7 +13,7 @@ const REASON = "It tells of somebody's health.";
 async function told(w: World) {
   const scene = await w.scene();
   const { stated, shown, norm, requires, event, office } = scene;
-  const row = { requires, did: { piece: shown }, reading: "diverges", note: by(SECRET) } as const;
+  const row = { requires, did: { piece: shown }, reading: "diverges", note: by(`${SECRET}\n`) } as const;
   const comparison = { project: TIPS, event, office, norms: [{ norm, portion: null, rows: [row] }], unanswered: [] };
   const sent = await w.ask("run", C.proposeComparison as never, { request: null, proposal: comparison } as never);
   assert.ok(sent.ok);
@@ -76,6 +76,21 @@ export const Cases = casesObject({
       assert.equal(!again.ok && again.code, "nothing_there");
     },
 
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a comparison expunged takes its words from a determination and from why another comparison was set aside": async (
+    state,
+    env: CasesEnv,
+  ) => {
+    const w = await world(state, env);
+    const { determination, proposal, event, office, norm, expunge } = await told(w);
+    const plain = { project: TIPS, event, office, norms: [{ norm, portion: null, rows: [] }], unanswered: [] };
+    const sent = await w.ask("bo", C.proposeComparison as never, { request: null, proposal: plain } as never);
+    assert.ok(sent.ok);
+    await w.done("bo", C.setComparisonAside, { ...(sent.value as object), reason: SECRET } as never);
+    assert.ok((await expunge({ what: [{ comparison: proposal }] })).ok);
+    assert.deepEqual([w.keeps(SECRET), (await w.shownOf(determination)).cause?.says.words], [[], null]);
+  },
+
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   "a hold on the record stops an expunging for confidentiality alone, and one that goes on is told of to who keeps the holds":
     async (state, env: CasesEnv) => {
@@ -106,7 +121,7 @@ export const Cases = casesObject({
   "once a project's publisher opens its thinking to the team any member reads its records and acts on none, and what tells of a source is withheld":
     async (state, env: CasesEnv) => {
       const w = await world(state, env);
-      const { determination, act, shown, norm, stated } = await told(w);
+      const { determination, act, shown, norm, stated, event } = await told(w);
       let to: "closed" | "team" = "closed";
       const tells = new Set<string>();
       const reader = (project: string) =>
@@ -127,6 +142,11 @@ export const Cases = casesObject({
         [outside.withheld, outside.cause, outside.act.shownBy, outside.norms[0]?.rows],
         [true, { says: { act, words: null, drafted: null }, shownBy: [] }, [], []],
       );
+      tells.add(event).add(norm);
+      const covered = await w.shownOf(determination, "dee");
+      assert.deepEqual([covered.act.event, covered.act.actors, covered.norms], [null, [], []]);
+      for (const by_ of [{ event }, { norm }])
+        assert.deepEqual((await w.done("dee", C.determinations, { ...LISTING, ...by_ })).items, []);
       assert.equal((await w.shownOf(determination)).cause?.says.words, SECRET, "a participant reads it whole");
     },
 

@@ -1,5 +1,5 @@
 // The work on the scheduler's alarm: it reads what moved in the published record, in imported cases and in each
-// project's held cases, and notes once which determinations that moved. One thing that moved is noted in one commit with
+// project's held cases, asks which held cases can't be read, and notes once which determinations that moved. One thing that moved is noted in one commit with
 // how far its feed was read, so that a run stopped at any instant goes on from what it had done.
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -9,10 +9,11 @@ import { movesAfter, type PublishedPosition } from "@civicsmith/slice-publicatio
 import type { DeterminationsConsumer } from "../contract.ts";
 import { type Determination, determinationRead } from "./held.ts";
 import { must } from "./outcome.ts";
-import { causeOf, HEARD_IMPORTS, importsAfterHeard, restNow, unsettledBy } from "./standing.ts";
+import { causeOf, HEARD_IMPORTS, importsAfterHeard, unsettledBy } from "./standing.ts";
 import { type DeterminationsState, runIn, setReached } from "./state.ts";
 import { DETERMINATION, IMPORT_MOVED, RESTED } from "./tables.ts";
-import { markWhatRestsOn, tell } from "./write.ts";
+import { idOf } from "./values.ts";
+import { markWhatRestsOn, noteRepublished, tell } from "./write.ts";
 
 /** After the packages whose editions, imports and questions it follows. */
 const PHASE = must(parsePhase(7), "the phase of determinations' consumer");
@@ -21,10 +22,10 @@ const PHASE = must(parsePhase(7), "the phase of determinations' consumer");
 const PIECES = 200;
 
 /** One thing that moved and nobody has noted: when, which determinations it may have moved, and how far it brings its
- *  feed. */
+ *  feed, `null` for what no feed tells. */
 type Moved = {
   readonly at: Instant;
-  readonly reach: { readonly name: string; readonly to: string };
+  readonly reach: { readonly name: string; readonly to: string } | null;
   readonly keep?: (tx: Transaction) => void;
   readonly under: () => readonly Determination[];
 };
@@ -92,6 +93,18 @@ function* held(state: DeterminationsState): Generator<Moved> {
   }
 }
 
+/** The held cases whose check can't be read, under a determination not yet noted. No feed tells of one, so each is
+ *  asked of; once noted, it is asked of no more until a member has looked. */
+// canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
+function* unread(state: DeterminationsState): Generator<Moved> {
+  const resting = state.rows(
+    sql`SELECT DISTINCT d.project, r.preparation FROM ${DETERMINATION} d JOIN ${RESTED} r ON r.determination = d.determination WHERE r.kind = 'held' AND r.republished = 0 AND d.superseded_by IS NULL AND d.unsettled_at IS NULL ORDER BY d.project, r.preparation`,
+  );
+  for (const { project, preparation } of resting)
+    if (state.given.held.stands(idOf(project), idOf(preparation))?.is === "undetermined")
+      yield { at: state.instant(), reach: null, under: () => restingOn(state, "preparation", String(preparation)) };
+}
+
 /** What moved first of all that nobody has noted; `null` where nothing did, or where no determination rests on
  *  anything. */
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
@@ -99,31 +112,23 @@ function* held(state: DeterminationsState): Generator<Moved> {
 // canon:aqe6nw — What a consumer costs a team
 function next(state: DeterminationsState): Moved | null {
   if (state.row(sql`SELECT 1 AS held FROM ${DETERMINATION} WHERE superseded_by IS NULL LIMIT 1`) === null) return null;
-  const waiting = [published(state), imported(state), ...held(state)].filter((one) => one !== null);
+  const waiting = [published(state), imported(state), ...held(state), ...unread(state)].filter((one) => one !== null);
   return waiting.reduce<Moved | null>((first, one) => (first === null || one.at < first.at ? one : first), null);
 }
 
 /** Notes what became of one determination, once: that a held case it rests on was published, and that it came to read
  *  undetermined. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
-// canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
 function noteOne(state: DeterminationsState, tx: Transaction, ctx: CallContext, determination: Determination): void {
-  const { id, project, says } = determination;
-  for (const [place, rest] of says.rests.entries()) {
-    if (rest.from !== "held" || restNow(state, project, rest).from !== "published") continue;
-    const [row] = runIn(
-      tx,
-      sql`SELECT republished FROM ${RESTED} WHERE determination = ${id} AND place = ${place} AND republished = 0`,
-    );
-    if (row === undefined) continue;
-    runIn(tx, sql`UPDATE ${RESTED} SET republished = 1 WHERE determination = ${id} AND place = ${place}`);
-    tell(state, tx, determination, "republished");
-  }
-  if (determination.unsettledAt !== null || unsettledBy(state, determination).length === 0) return;
+  noteRepublished(state, tx, determination);
+  const because = determination.unsettledAt === null ? unsettledBy(state, determination) : [];
+  if (because.length === 0) return;
+  const { id } = determination;
   const at = state.instant();
+  const unread = because.includes("check_unread") ? 1 : 0;
   runIn(
     tx,
-    sql`UPDATE ${DETERMINATION} SET unsettled_at = ${at}, unsettled = unsettled + 1 WHERE determination = ${id}`,
+    sql`UPDATE ${DETERMINATION} SET unsettled_at = ${at}, unsettled = unsettled + 1, unread = ${unread} WHERE determination = ${id}`,
   );
   tell(state, tx, determination, "unsettled", at);
   markWhatRestsOn(state, tx, ctx, id);
@@ -137,7 +142,7 @@ function takeOne(state: DeterminationsState, ctx: CallContext): boolean {
   state.write(ctx, (tx) => {
     moved.keep?.(tx);
     for (const determination of moved.under()) noteOne(state, tx, ctx, determination);
-    setReached(tx, moved.reach.name, moved.reach.to);
+    if (moved.reach !== null) setReached(tx, moved.reach.name, moved.reach.to);
   });
   return true;
 }

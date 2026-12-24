@@ -110,6 +110,10 @@ export class View {
     this.#tells = opened == null ? () => false : (what) => opened.tellsOfSource(what as ActId | Id<string>, []);
   }
 
+  /** Whether a thing would tell of a source, and so is withheld from this call. */
+  covers(id: string): boolean {
+    return this.#tells(id);
+  }
   /** The value where the call may see it, and otherwise `null`, saying so. */
   shown<T>(value: T, seen: boolean): T | null {
     if (seen) return value;
@@ -118,6 +122,17 @@ export class View {
   }
   thing<T extends string>(id: T): T | null {
     return this.shown(id, !this.#tells(id) && this.eyes.thing(id));
+  }
+  event(id: string): Event | null {
+    const event = this.#tells(id) ? null : this.eyes.event(id);
+    return this.shown(event, event !== null);
+  }
+  /** An entity is under no project, and is withheld only where it would tell of a source. */
+  entity<T extends string>(id: T): T | null {
+    return this.shown(id, !this.#tells(id));
+  }
+  determination<T extends string>(id: T): T | null {
+    return this.shown(id, !this.#tells(id) && this.eyes.determination(id) !== null);
   }
   piece(piece: PieceNamed): PieceNamed | null {
     return this.shown(piece, !this.#tells(piece.document) && this.eyes.piece(piece) !== null);

@@ -105,6 +105,10 @@ export const Cases = casesObject({
         [{ norm: (await w.law(office)).norm }, "not_a_breach"],
       ] as const)
         assert.equal(await refused(over as Partial<States>), code);
+      // What is added up may be longer than an amount may be typed.
+      for (let i = 0; i < 3; i += 1)
+        await record({ measure: { in: "money", currency: "EUR" }, extent: assessed("9".repeat(60)) });
+      assert.equal((await sums()).totals.at(-1)?.least, `2${"9".repeat(59)}7`);
       const compliant = await w.determines({ ...stated, norms: [kept(norm, requires, shown)] });
       const states = { ...breachless(norm) };
       assert.equal(await w.refused("bo", C.recordConsequence, { determination: compliant, states }), "not_a_breach");
@@ -145,7 +149,7 @@ export const Cases = casesObject({
       assert.deepEqual([(await sums()).addressed, now?.addressed.length], ["not_addressed", 1]);
 
       // A part revised keeps what was said of it with the earlier one.
-      const states = { ...breachless(harm.norm) };
+      const states = { ...breachless(String(harm.norm)) };
       const revising = { consequence, states, reason: by("We counted again.") };
       const { consequence: revised } = await w.done("bo", C.reviseConsequence, revising);
       assert.deepEqual(
@@ -173,6 +177,8 @@ export const Cases = casesObject({
       assert.equal(await refused(harmed(other)), "person_not_named");
       const asClass = { is: "class", says: by("The clerk"), entity: clerk } as const;
       assert.equal(await refused(part({ affected: asClass })), "entity_unknown");
+      const asBody = { is: "body", entity: await w.entity("parcel", "Berth 4") } as const;
+      assert.equal(await refused(part({ affected: asBody })), "entity_unknown");
       const { consequence } = await w.done("ann", C.recordConsequence, { determination, states: harmed(named) });
       assert.deepEqual(
         [consequence.affected, consequence.withheld],
@@ -222,7 +228,7 @@ export const Cases = casesObject({
       // It stands no longer once the determination given as the cure finds otherwise.
       const { project: _project, ...rest } = stated;
       const { event } = (await w.shownOf(curing)).act;
-      const otherwise = { ...rest, act: { event, office, shownBy: [shown] }, norms: still };
+      const otherwise = { ...rest, act: { event: String(event), office, shownBy: [shown] }, norms: still };
       await w.done("bo", C.supersede, { determination: curing, by: otherwise, reason: by("We misread it.") });
       const [, second] = (await w.shownOf(breached_)).curedBy;
       assert.deepEqual([second?.cure, second?.stands], [again.cure, false]);

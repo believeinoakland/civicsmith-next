@@ -47,8 +47,8 @@ export const Cases = casesObject({
           one.portion,
           one.outcome,
           one.determined,
-          one.inForce.answer,
-          one.binds.answer,
+          one.inForce?.answer,
+          one.binds?.answer,
           one.disagrees,
         ]),
         [
@@ -107,6 +107,7 @@ export const Cases = casesObject({
       assert.ok(published?.from === "published");
       const unbound = await w.law(null);
       const later = await w.law(office, { from: "2026-06-01" });
+      const named = await w.law(office, { text: false });
       const against = (one: { norm: string; requires: typeof requires }) => ({
         norms: [breached(one.norm, one.requires, shown)],
       });
@@ -126,6 +127,7 @@ export const Cases = casesObject({
         [against({ norm: "STD-none", requires }), "norm_unknown"],
         [{ norms: [{ ...breached(norm, requires, shown), portion: "9" }] }, "portion_unknown"],
         [against(later), "norm_not_in_force"],
+        [{ norms: [{ ...kept(named.norm, requires, shown), rows: [] }] }, "norm_not_a_measure"],
         [against(unbound), "norm_binding_undetermined"],
         [{ norms: [kept(norm, { ...requires, address: "0".repeat(64) }, shown)] }, "content_unknown"],
         [{ cause: { ...cause, shownBy: [{ question: open }] } }, "cause_unshown"],
@@ -150,7 +152,7 @@ export const Cases = casesObject({
       const row = { ...kept(unbound.norm, unbound.requires, shown), rows: breached("", unbound.requires, shown).rows };
       const read = await w.shownOf(await w.determines({ ...stated, norms: [row] }));
       assert.deepEqual(
-        [read.norms[0]?.binds.answer, read.norms[0]?.rows[0]?.reading],
+        [read.norms[0]?.binds?.answer, read.norms[0]?.rows[0]?.reading],
         ["benchmark", "below_benchmark"],
       );
       // An act whose day is not known leaves each norm's force undetermined, with why.
@@ -167,6 +169,26 @@ export const Cases = casesObject({
         reason: { eventUndated: undated.event },
         version: null,
       });
+    },
+
+  // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a law amended within the month an act is dated to is not said to have been in force in either of its versions":
+    async (state, env: CasesEnv) => {
+      const w = await world(state, env);
+      const { stated, shown, office } = await w.scene();
+      const citation = "P.E.B.L. § 900";
+      const before = await w.law(office, { citation, to: "2026-04-10" });
+      await w.law(office, { citation, from: "2026-04-11" });
+      const answers = async (on: string) => {
+        const { event } = await w.event(office, on);
+        const act = { ...stated.act, event };
+        const norms = [kept(before.norm, before.requires, shown)];
+        const [norm] = (await w.shownOf(await w.determines({ ...stated, act, norms }))).norms;
+        return [norm?.inForce?.answer, norm?.inForce?.version];
+      };
+      assert.deepEqual(await answers("2026-03"), ["in_force", before.norm]);
+      assert.deepEqual(await answers("2026-04"), ["undetermined", null]);
     },
 
   // canon:p61btm — Action's records live in a team-wide scope, each naming its project, and who sees the project sees them

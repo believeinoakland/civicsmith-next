@@ -10,8 +10,8 @@ import type { ImportedFindingRef } from "@civicsmith/slice-import";
 import { openFor, type QuestionId } from "@civicsmith/slice-inquiry";
 import { type EditionRef, findingAt, publishedEdition } from "@civicsmith/slice-publication";
 import type { CalculationId } from "@civicsmith/substrate-analysis";
-import { entityOf } from "@civicsmith/substrate-entities";
-import { type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
+import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
+import { isMeasure, type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type Event, eventOf } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { comparisonDrawn } from "./comparing.ts";
@@ -21,7 +21,7 @@ import { DETERMINATIONS_MAX, DETERMINATIONS_TEXT_MAX } from "./limits.ts";
 import { accept, each, type Items, type Judged, refuse, refuseOf } from "./outcome.ts";
 import type { Penned } from "./penned.ts";
 import type { Eyes } from "./sight.ts";
-import { isAccepted, normAnswers } from "./standing.ts";
+import { isAccepted, normAnswers, type Placed } from "./standing.ts";
 import type { DeterminationsState } from "./state.ts";
 import { lineOf } from "./values.ts";
 
@@ -30,7 +30,7 @@ const tooMany = (over: C.TooManyOf) => refuseOf("too_many", [over]);
 
 // ---- the act ----
 
-export type ActJudged = { readonly event: Event; readonly office: C.ActShown["office"] };
+export type ActJudged = { readonly event: Event; readonly office: EntityId };
 
 // canon:ca7gvc — The act a determination judges is an event
 // canon:7qve85 — The determination judges the office's duty, and the people who acted are recorded as its actors
@@ -115,15 +115,19 @@ export function judgeNorm(
   return accept({ norm: id, portion: portion.value.path });
 }
 
-/** Whether a norm may be found so of the act: it was in force then, and binds the office where the outcome is that it
- *  was not kept. */
+/** Whether a norm may be found so of the act: the member may read its text, it was in force then, and it binds the
+ *  office where the outcome is that it was not kept. */
+// canon:rp75ea — A norm is a measure only when its text is held and the viewer may read it, and whatever judges an act asks that first
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
 export function judgeForce(
   eyes: Eyes,
-  { event, office }: ActJudged,
+  { event, office }: { readonly event: Placed; readonly office: EntityId },
   asked: Pick<HeldNorm, "norm" | "portion" | "outcome">,
-): Judged<true, "norm_unknown" | C.NormNotInForce | C.NormNotBinding | C.NormBindingUndetermined> {
+): Judged<true, "norm_unknown" | C.NormNotAMeasure | C.NormNotInForce | C.NormNotBinding | C.NormBindingUndetermined> {
+  const measure = isMeasure(eyes.state.given.norms, eyes.ctx, asked.norm);
+  if (!measure.ok) return refuseOf("norm_unknown", [asked.norm]);
+  if (!measure.value.measure) return refuseOf("norm_not_a_measure", [asked.norm]);
   const read = normAnswers(eyes, asked, event, office);
   if (read === null) return refuseOf("norm_unknown", [asked.norm]);
   const { answer } = read.inForce;

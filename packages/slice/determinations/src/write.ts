@@ -5,10 +5,11 @@ import { cascade } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import type { HeldRest } from "./held.ts";
+import type { Determination, HeldRest } from "./held.ts";
 import { drawnAct } from "./ids.ts";
 import { type Answer, type Judged, must } from "./outcome.ts";
 import type { Penned } from "./penned.ts";
+import { restNow } from "./standing.ts";
 import { type DeterminationsState, nextPosition, runIn } from "./state.ts";
 import { ACT, CHANGED, RESTED } from "./tables.ts";
 
@@ -63,6 +64,23 @@ export function markWhatRestsOn(state: DeterminationsState, tx: Transaction, ctx
     cascade(state.given.record, tx, ctx, { cause: "source_status", source: id as Id<string> }),
     "the marking of what rests on a determination",
   );
+}
+
+/** Says once in the feed that a held case a determination rests on was published. */
+// canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
+export function noteRepublished(
+  state: DeterminationsState,
+  tx: Transaction,
+  on: Pick<Determination, "id" | "project" | "says">,
+): void {
+  for (const [place, rest] of on.says.rests.entries()) {
+    if (rest.from !== "held" || restNow(state, on.project, rest).from !== "published") continue;
+    const noted = runIn(
+      tx,
+      sql`UPDATE ${RESTED} SET republished = 1 WHERE determination = ${on.id} AND place = ${place} AND republished = 0 RETURNING place`,
+    );
+    if (noted.length > 0) tell(state, tx, on, "republished");
+  }
 }
 
 /** Keeps which findings a determination rests on, by which it is found when one moves. */

@@ -79,6 +79,10 @@ export async function askRun(
   return asked.ok ? accept({ request: asked.value.request }) : refuse(asked.code as ForeignCode);
 }
 
+/** A row with its note as a determination would keep it, so that the same words are found in both. */
+const asKept = (row: C.RowAsked): C.RowAsked =>
+  row.note === null ? row : { ...row, note: { ...row.note, words: row.note.words.trim() } };
+
 // canon:fz5105 — Nothing the assistant sends becomes record state until a member acts
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export async function proposeRun(
@@ -122,7 +126,7 @@ export async function proposeRun(
       project,
       event: act.value.event.id,
       office: act.value.office,
-      norms: sent.norms.map((one, place) => ({ ...one, ...named.value[place] })),
+      norms: sent.norms.map((one, place) => ({ ...one, ...named.value[place], rows: one.rows.map(asKept) })),
       unanswered,
     };
     const proposal = newProposalId(state.given.work);
@@ -231,8 +235,9 @@ export async function openRun(
 export async function asideRun(
   state: DeterminationsState,
   ctx: CallContext,
-  { proposal, reason }: SettingAside,
+  { proposal, reason: given }: SettingAside,
 ): Answer<ProposalSetAside, "not_a_session" | "capability_missing" | C.ComparisonUnknown> {
+  const reason = given?.trim() ?? null;
   return state.transact(ctx, (tx) => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);

@@ -271,14 +271,13 @@ function successNow(state: DeterminationsState, id: string): Success {
 // ---- reading ----
 
 function matterShown(view: View, { matter }: SaysSuccess): C.SuccessShown["matter"] {
-  const { eyes } = view;
-  const isSeen =
+  const seen =
     "determination" in matter
-      ? eyes.determination(matter.determination) !== null
+      ? view.determination(matter.determination)
       : "event" in matter
-        ? eyes.event(matter.event) !== null
-        : view.question(matter.question) !== null;
-  return view.shown(matter, isSeen);
+        ? view.event(matter.event)
+        : view.question(matter.question);
+  return seen === null ? null : matter;
 }
 
 export function successShown(eyes: Eyes, held: Success): C.SuccessShown {

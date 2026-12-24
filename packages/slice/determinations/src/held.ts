@@ -15,7 +15,7 @@ import type { EventId } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import type { DeterminationsState } from "./state.ts";
 import { CONSEQUENCE, CURE, DETERMINATION, SUCCESS } from "./tables.ts";
-import { idOf, json, textOrNull } from "./values.ts";
+import { bit, idOf, json, textOrNull } from "./values.ts";
 
 /** Where a text a member wrote stands: the act, its place in what that act states, and the mark of its draft. */
 export type Slot = { readonly act: C.DeterminationActId; readonly place: string; readonly drafted: DraftMark | null };
@@ -66,10 +66,12 @@ export type Determination = {
   readonly stood: Stood;
   readonly unsettledAt: Instant | null;
   readonly unsettled: number;
+  /** Whether the check behind a finding was noted as one that couldn't be read. */
+  readonly isUnread: boolean;
 };
 /** How what a record names stood when somebody last looked, as the whole record read it then: how far the feed of
- *  imported cases had come; the pieces, questions and figures that had moved already or how they read; the newest
- *  edition of each case; what each norm answered; and what the event said. */
+ *  imported cases had come; the pieces and figures that had moved already; when each question's answers were made; what
+ *  each norm answered; and what the event said. */
 export type Stood = {
   readonly imports: number;
   readonly moved: readonly string[];
@@ -180,6 +182,7 @@ export const determinationRead = (row: Row): Determination => ({
   stood: json(row.stood),
   unsettledAt: textOrNull(row.unsettled_at),
   unsettled: Number(row.unsettled),
+  isUnread: bit(row.unread),
 });
 export const consequenceRead = (row: Row): Consequence => ({
   n: Number(row.n),

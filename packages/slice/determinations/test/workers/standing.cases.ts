@@ -15,7 +15,7 @@ import type { EditionRef } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { type Finding, publish, withdraw } from "./editions.ts";
-import { by, type CasesEnv, DAY, TIPS, type World, world } from "./support.ts";
+import { by, type CasesEnv, DAY, DUES, TIPS, type World, world } from "./support.ts";
 import { Publisher } from "./theirs.ts";
 
 const reason = by("We read it again beside the new check.");
@@ -158,6 +158,44 @@ export const Cases = casesObject({
       assert.deepEqual(standing.is === "undetermined" && standing.because, ["edition_withdrawn"]);
       assert.deepEqual(did(w, determination), ["made", "republished", "settled", "unsettled"]);
     },
+
+  // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
+  "a determination whose held case could not be read stays undetermined until a member looks, who is told, and so is what rests on it":
+    async (state, env: CasesEnv) => {
+      const w = await world(state, env);
+      const { stated, finding, at } = await w.scene();
+      holds(w, "PREP-1", finding, at);
+      const held = [{ from: "held", preparation: "PREP-1", finding: finding.question }] as const;
+      const determination = await w.determines({ ...stated, findings: held });
+      w.here.stands.set("PREP-1", { is: "undetermined" });
+      await w.settle();
+      w.here.stands.set("PREP-1", { is: "held" });
+      const { standing } = await w.shownOf(determination);
+      assert.deepEqual(standing.is === "undetermined" && standing.because, ["check_unread"]);
+      assert.deepEqual(
+        (await w.told("bo")).map(([, code]) => code),
+        ["check_unread"],
+      );
+      // Published before anything unattended has read of it, it is told of by the look itself.
+      w.here.stands.set("PREP-1", { is: "published", as: at });
+      assert.ok((await looks(w, determination)).ok);
+      assert.deepEqual((await w.shownOf(determination)).standing, { is: "live", stirred: [] });
+      assert.deepEqual(did(w, determination), ["made", "unsettled", "republished", "settled"]);
+    },
+
+  // canon:fn3v54 — A determination of noncompliance is refused against a benchmark, and against a norm whose binding is undetermined
+  "a breach is not settled again by a member who can't read when the act was": async (state, env: CasesEnv) => {
+    const w = await world(state, env);
+    const { stated, office } = await w.scene();
+    const { event } = await w.event(office, "2026-03-03", { limitedTo: [DUES] });
+    const determination = await w.determines({ ...stated, act: { ...stated.act, event } }, "ann");
+    const { act, norms } = await w.shownOf(determination);
+    assert.deepEqual([act.event, norms[0]?.inForce, norms[0]?.binds], [null, null, null]);
+    const refused = await looks(w, determination);
+    assert.equal(!refused.ok && refused.code, "norm_binding_undetermined");
+  },
 
   // canon:baeeyv — Accepted findings are read-only, marked as another team's, and never stronger than their edition
   // canon:hy2tqr — Everything resting on accepted findings names them, with that team's identity and declared stake

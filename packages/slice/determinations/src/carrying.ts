@@ -26,8 +26,9 @@ import { act, keepAct, newAct } from "./write.ts";
 type ActRefused = "arguments_malformed" | Barred | C.TextMalformed;
 type Kind = "success" | "addressed" | "cure";
 
-/** What an outcome is of now, `null` for one that is none to publish: its day and what shows it. */
-type OutcomeNow = { readonly on: string; readonly shownBy: readonly C.Evidence[] };
+/** What an outcome is of now, `null` for one that is none to publish: its day, whether that is only the day a member
+ *  said so, and what shows it. */
+type OutcomeNow = Pick<C.OutcomeCarried, "on" | "onWhenSaid" | "shownBy">;
 
 const isLive = (eyes: Eyes, determination: string): boolean => {
   const held = determinationHeld(eyes.state, determination);
@@ -38,21 +39,29 @@ function outcomeNow(eyes: Eyes, kind: Kind, id: string): OutcomeNow | null {
   const { state } = eyes;
   if (kind === "success") {
     const held = successHeld(state, id);
-    return held === null || held.replacedBy !== null ? null : { on: held.says.on, shownBy: held.says.shownBy };
+    return held === null || held.replacedBy !== null
+      ? null
+      : { on: held.says.on, onWhenSaid: false, shownBy: held.says.shownBy };
   }
   if (kind === "addressed") {
     const part = consequenceHeld(state, id);
     const [latest] = part === null ? [] : statementsOn(state, id);
     if (part === null || part.replacedBy !== null || latest?.addressed !== true || !isLive(eyes, part.determination))
       return null;
-    return { on: latest.at.slice(0, 10), shownBy: latest.says.shownBy };
+    return { on: latest.at.slice(0, 10), onWhenSaid: true, shownBy: latest.says.shownBy };
   }
   const cure = cureHeld(state, id);
   const by = cure === null ? null : determinationHeld(state, cure.curedBy);
   if (cure === null || by === null || !cureStands(eyes, cure) || !isLive(eyes, cure.breach)) return null;
   const event = eyes.event(by.event);
   const day = event === null ? null : daysOf(dateGiven(event));
-  return { on: day?.to ?? cure.at.slice(0, 10), shownBy: by.says.shownBy.map((piece) => ({ piece })) };
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  const isKnown = day !== null && day.from === day.to;
+  return {
+    on: isKnown ? day.from : cure.at.slice(0, 10),
+    onWhenSaid: !isKnown,
+    shownBy: by.says.shownBy.map((piece) => ({ piece })),
+  };
 }
 
 function carriedShown(eyes: Eyes, row: Row): C.OutcomeCarried {
@@ -60,12 +69,13 @@ function carriedShown(eyes: Eyes, row: Row): C.OutcomeCarried {
   const view = eyes.view(String(row.project));
   const now = outcomeNow(eyes, kind, what);
   const said = json<{ readonly says: Slot; readonly was: OutcomeNow }>(row.says);
-  const { on, shownBy } = now ?? said.was;
+  const { on, onWhenSaid, shownBy } = now ?? said.was;
   return {
     carried: String(row.carried) as C.DeterminationActId,
     case: idOf(row.in_case) as Id<"CASE">,
     what: { [kind]: what } as C.OutcomeCarried["what"],
     on,
+    onWhenSaid,
     says: view.written(said.says),
     shownBy: view.evidence(shownBy),
     by: String(row.by_actor) as Actor,

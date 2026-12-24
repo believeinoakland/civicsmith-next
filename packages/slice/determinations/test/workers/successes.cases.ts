@@ -147,21 +147,26 @@ export const Cases = casesObject({
       const putRight = { consequence: addressed, how: "remedied", why: by("They were told."), shownBy } as const;
       await w.done("bo", C.stateAddressed, { ...putRight, addressed: true });
       const second = await carried({ addressed });
-      const later = await w.event(office, "2026-05-05");
-      const curing = await w.determines({
-        ...stated,
-        act: { event: later.event, office, shownBy: [shown] },
-        norms: [kept(norm, requires, shown)],
-      });
+      const complied = async (on: string) => {
+        const { event } = await w.event(office, on);
+        const act = { event, office, shownBy: [shown] };
+        return w.determines({ ...stated, act, norms: [kept(norm, requires, shown)] });
+      };
+      const curing = await complied("2026-05-05");
       const linking = { breach, norm, portion: null, by: curing, why: null };
       const { cure } = await w.done("bo", C.linkCure, linking);
       const third = await carried({ cure: cure.cure });
-      assert.deepEqual([third.on, third.what], ["2026-05-05", { cure: cure.cure }]);
+      assert.deepEqual([third.on, third.onWhenSaid, third.what], ["2026-05-05", false, { cure: cure.cure }]);
       assert.deepEqual(await waiting("cy"), []);
 
       // One that stops holding stays, and is shown as that.
       await w.done("bo", C.stateAddressed, { ...putRight, how: null, addressed: false });
       await w.done("bo", C.endCure, { cure: cure.cure, why: by("It lapsed.") });
+      // Of a later act known only to its month, no day is made up: it is the day the member linked the two.
+      const { cure: vague } = await w.done("bo", C.linkCure, { ...linking, by: await complied("2026-12") });
+      const { carried: dated } = await w.done("bo", C.carryOutcome, carry({ cure: vague.cure }));
+      assert.deepEqual([dated.on, dated.onWhenSaid], [vague.at.slice(0, 10), true]);
+      await w.done("bo", C.withdrawCarried, { carried: dated.carried });
       assert.deepEqual(await waiting(), [
         [first.carried, true],
         [second.carried, false],

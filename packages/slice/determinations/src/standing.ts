@@ -15,7 +15,7 @@ import {
 import type { QuestionId } from "@civicsmith/slice-inquiry";
 import { type EditionRef, type EditionStanding, findingAt, publishedEdition } from "@civicsmith/slice-publication";
 import { gradeFactsOf } from "@civicsmith/substrate-analysis";
-import type { AsJson } from "@civicsmith/substrate-entities";
+import type { AsJson, EntityId } from "@civicsmith/substrate-entities";
 import { factOf } from "@civicsmith/substrate-money";
 import { type Binding, binds, type InForceAnswer, inForce } from "@civicsmith/substrate-norms";
 import { dateGiven, type Event } from "@civicsmith/substrate-time";
@@ -140,11 +140,12 @@ export function restNow(state: DeterminationsState, project: string, rest: HeldR
   return published ?? { ...rest, unsettled: "check_void" };
 }
 
-/** What leaves a determination undetermined now, each cause once. */
+/** What leaves a determination undetermined now, each cause once. A check noted as one that couldn't be read leaves it so
+ *  until a member looks, whatever it reads since. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
 export function unsettledBy(
   state: DeterminationsState,
-  { project, says, stood }: Pick<Determination, "project" | "says" | "stood">,
+  { project, says, stood, isUnread }: Pick<Determination, "project" | "says" | "stood" | "isUnread">,
 ): readonly C.Unsettled[] {
   const causes = says.rests.flatMap((rest): readonly C.Unsettled[] => {
     const now = restNow(state, project, rest);
@@ -159,19 +160,26 @@ export function unsettledBy(
     const ended = isAccepted(state, now.finding) ? [] : (["acceptance_ended"] as const);
     return [...importCauses(state, now.finding, stood.imports), ...ended];
   });
-  return [...new Set(causes)].sort();
+  return [...new Set<C.Unsettled>([...causes, ...(isUnread ? (["check_unread"] as const) : [])])].sort();
 }
 
 // ---- what a norm and an event answer ----
 
+/** What of an event says when it was. */
+export type Placed = Pick<Event, "id" | "putOff" | "status" | "when">;
+/** An event a call can't read, which is to it as one with no date. */
+export const unplaced = (id: Event["id"]): Placed => ({ id, putOff: false, status: null, when: null });
+
 /** What a norm answers of the office for the days an event may lie on: where both ends of an uncertain date answer
- *  alike, that; otherwise undetermined, since the event's date doesn't decide it. */
+ *  alike in every part, that; otherwise undetermined, since the event's date doesn't decide it. The version and the
+ *  reason are held to that too: a version is in force over one stretch of days, so one that covers both ends covers the
+ *  days between, and one repealed and enacted anew, or amended, does not. */
 // canon:k1g17w — A determination reads each norm it names as in force at the date of the act
 export function normAnswers(
   eyes: Eyes,
   { norm, portion }: Pick<HeldNorm, "norm" | "portion">,
-  event: Pick<Event, "id" | "putOff" | "status" | "when">,
-  office: C.ActShown["office"],
+  event: Placed,
+  office: EntityId,
 ): { readonly inForce: AsJson<InForceAnswer>; readonly binds: AsJson<Binding> } | null {
   const { norms } = eyes.state.given;
   const days = daysOf(dateGiven(event));
@@ -187,7 +195,8 @@ export function normAnswers(
   const [first, last = first] = answers;
   if (first === undefined || last === undefined) return undated;
   if (!first.inForce.ok || !last.inForce.ok || !first.binds.ok || !last.binds.ok) return null;
-  const alike = <T extends { readonly answer: string }>(one: T, other: T): boolean => one.answer === other.answer;
+  const alike = (one: InForceAnswer | Binding, other: InForceAnswer | Binding): boolean =>
+    canonicalJson(plain<JsonValue>(one)) === canonicalJson(plain<JsonValue>(other));
   return {
     inForce: (alike(first.inForce.value, last.inForce.value)
       ? first.inForce.value
@@ -209,7 +218,7 @@ const normSays = (
   event: Event | null,
   office: string,
 ): string => {
-  const read = event === null ? null : normAnswers(eyes, norm, event, office as C.ActShown["office"]);
+  const read = event === null ? null : normAnswers(eyes, norm, event, office as EntityId);
   return read === null ? "" : `${read.inForce.answer} ${read.binds.answer}`;
 };
 
@@ -299,9 +308,15 @@ export function determinationStoodNow(
 }
 
 type Moved = "piece_moved" | "figure_moved" | "finding_reopened";
-/** What of the things a record names moved since it was last looked at, of those the call may see. */
+/** What of the things a record names moved since it was last looked at, of those the call may see and is told. */
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
-export function movedSince({ eyes }: View, project: string, stood: Stood, named: Named): readonly Moved[] {
+export function movedSince(view: View, project: string, stood: Stood, all: Named): readonly Moved[] {
+  const { eyes } = view;
+  const named: Named = {
+    pieces: all.pieces.filter(({ document }) => !view.covers(document)),
+    questions: all.questions.filter((id) => !view.covers(id)),
+    figures: all.figures.filter((figure) => !view.covers(figureId(figure))),
+  };
   const isNew = (key: string): boolean => !stood.moved.includes(key);
   const stirred: Moved[] = [];
   if (named.questions.some((id) => isReopened(eyes, id, project, stood))) stirred.push("finding_reopened");
@@ -338,16 +353,20 @@ export function stirredUnder(view: View, held: Determination): readonly C.Stirre
   )
     stirred.push("newer_edition");
   if (
-    says.norms.some((one) =>
-      isOther((by, placed) => normSays(by, one, placed, office), stood.norms[normKey(one.norm, one.portion)] ?? ""),
+    !view.covers(event) &&
+    says.norms.some(
+      (one) =>
+        !view.covers(one.norm) &&
+        isOther((by, placed) => normSays(by, one, placed, office), stood.norms[normKey(one.norm, one.portion)] ?? ""),
     )
   )
     stirred.push("norm_reads_otherwise");
-  if (isOther((_, placed) => eventSays(placed), stood.event)) stirred.push("event_moved");
+  if (!view.covers(event) && isOther((_, placed) => eventSays(placed), stood.event)) stirred.push("event_moved");
   const flag = flagOn(state.given.record, whole.ctx, held.id);
   if (flag.ok && flag.value !== null) {
     const { event: first, later } = flag.value;
-    if ([first, ...later.map((one) => one.event)].some(({ source }) => eyes.thing(source))) stirred.push("flagged");
+    if ([first, ...later.map((one) => one.event)].some(({ source }) => !view.covers(source) && eyes.thing(source)))
+      stirred.push("flagged");
   }
   return stirred;
 }

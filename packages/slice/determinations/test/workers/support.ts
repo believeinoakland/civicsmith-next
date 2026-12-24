@@ -165,10 +165,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       })
     ).fact;
   /** An act of an office's: an event on a day, or in a year, as a document of its own states it. */
-  async function event(office: string, on: string, given: { readonly by?: string; readonly kind?: string } = {}) {
+  async function event(
+    office: string,
+    on: string,
+    given: { readonly by?: string; readonly kind?: string; readonly limitedTo?: readonly Id<string>[] } = {},
+  ) {
     const document = await read(text(`The office did it on ${on}, as this says (${(facts += 1)}).`));
     const asked = await open("When was it done?");
-    await cite(asked, { document, place: null });
+    if (given.limitedTo !== undefined) await limit(document, given.limitedTo);
+    await cite(asked, { document, place: null }, { limited: given.limitedTo !== undefined });
     const [fact] = await done("ann", recordDatedFacts, {
       document,
       requestedBy: asked,
@@ -200,22 +205,31 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       } as never);
     return { event: String(made.id), document } as const;
   }
-  /** A law in force from the day given, which binds the office where that office issued it. */
+  /** A law in force from the day given to another, which binds the office where that office issued it. `text` is whether
+   *  its own text is held, and two of one citation are versions of one law. */
   async function law(
     issuer: string | null,
-    given: { readonly from?: string; readonly paths?: readonly string[] } = {},
+    given: {
+      readonly from?: string;
+      readonly to?: string;
+      readonly paths?: readonly string[];
+      readonly text?: boolean;
+      readonly citation?: string;
+    } = {},
   ) {
-    const { from = "2020-01-01", paths = [] } = given;
+    const { from = "2020-01-01", to = "2030-12-31", paths = [], text: isHeld = true } = given;
     const document = await read(text(`Each letter is answered in ten days (${(facts += 1)}).`));
     const { id: norm } = await done("ann", declareNorm, {
-      citation: `P.E.B.L. § ${facts}`,
+      citation: given.citation ?? `P.E.B.L. § ${facts}`,
       kind: "ordinance",
       issuer: issuer === null ? { name: "Port Ellery Selectboard" } : { entity: issuer },
-      held: { state: "text", text: [{ document, extent: PARA(0) }] },
+      held: isHeld
+        ? { state: "text", text: [{ document, extent: PARA(0) }] }
+        : { state: "cited", citedBy: { document, extent: PARA(0) } },
       copy: { declared: "official", saysOfItself: [], currentThrough: null },
       period: {
         start: { stated: true, date: day(from), cites: { document, extent: PARA(0) } },
-        end: { stated: true, date: day("2030-12-31"), cites: { document, extent: PARA(0) } },
+        end: { stated: true, date: day(to), cites: { document, extent: PARA(0) } },
       },
       basis: null,
       supersedes: null,

@@ -5,8 +5,9 @@ import { isCalendarDate } from "@civicsmith/found-civil-time";
 import { extentCovers } from "@civicsmith/found-passages";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { PieceNamed } from "@civicsmith/slice-content";
 import type { QuestionId } from "@civicsmith/slice-inquiry";
-import { entityOf, mentionsOf } from "@civicsmith/substrate-entities";
+import { type Entity, type EntityId, entityOf, mentionAt, referencesIn } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { type Barred, consequenceActed, determinationActed, judgedOf, unlive } from "./acting.ts";
 import { type Amount, added, amountIn, isZero, judgeAmount } from "./amounts.ts";
@@ -59,7 +60,25 @@ const askedByConsequence = (state: DeterminationsState, ctx: CallContext, { affe
     calculations: extent.state === "computed" ? calculationsIn([extent.from]) : [],
   });
 
+/** The kinds of entity that are a body, as offices and organizations are. */
+const BODIES: readonly Entity["kind"][] = ["office", "institution", "body", "movement"];
+
+/** Whether a piece names an entity: a reference that lies in it, and that the document's reading still gives, resolves
+ *  to the entity, and nobody reported that as wrong. */
+function doesName(eyes: Eyes, piece: PieceNamed, entity: EntityId): boolean {
+  const { entities } = eyes.state.given;
+  const place = eyes.piece(piece)?.place;
+  if (place === undefined) return false;
+  return referencesIn(entities, eyes.ctx, piece.document).some((one) => {
+    if ("unresolved" in one || one.entity !== entity || one.stale !== undefined) return false;
+    const { reference } = one;
+    if (!extentCovers(place, reference.passage.extent as Parameters<typeof extentCovers>[1])) return false;
+    return mentionAt(entities, eyes.ctx, piece.document, entity, reference)?.disputed === null;
+  });
+}
+
 // canon:1rd2xv — A harmed party may be a person, the record names a harmed person a document names, and a source or whistleblower stays protected
+// canon:34yx72 — A consequence states who or what was affected, the measure and the period
 function judgeAffected(
   eyes: Eyes,
   asked: Asked,
@@ -74,19 +93,15 @@ function judgeAffected(
   const entity = named?.ok === true ? named.value.id : null;
   if (affected.is === "body" || affected.is === "person") {
     if (entity === null) return refuse("entity_unknown");
-    if (affected.is === "body") return accept({ is: "body", entity });
+    if (affected.is === "body")
+      return named?.ok === true && BODIES.includes(named.value.kind)
+        ? accept({ is: "body", entity })
+        : refuseOf("entity_unknown", [entity]);
     const piece = judgePiece(eyes, asked, affected.namedIn);
     if (!piece.ok) return piece;
-    const place = eyes.piece(piece.value)?.place;
-    const mentions = mentionsOf(entities, eyes.ctx, piece.value.document, entity, 500, "now");
-    const isNamed =
-      place !== undefined &&
-      mentions.ok &&
-      mentions.value.mentions.some(
-        ({ reference, disputed }) =>
-          disputed === null && extentCovers(place, reference.passage.extent as Parameters<typeof extentCovers>[1]),
-      );
-    return isNamed ? accept({ is: "person", entity, namedIn: piece.value }) : refuseOf("person_not_named", [entity]);
+    return doesName(eyes, piece.value, entity)
+      ? accept({ is: "person", entity, namedIn: piece.value })
+      : refuseOf("person_not_named", [entity]);
   }
   const says = penned.take("affected", affected.says, NOTE);
   return says.ok ? accept({ is: affected.is, says: says.value, entity }) : says;
@@ -341,9 +356,10 @@ function followsOf(view: View, { project, says }: Consequence, amount: Amount | 
 }
 
 function affectedShown(view: View, { affected }: SaysConsequence): C.Affected | null {
-  if (affected.is === "body") return affected;
-  if (affected.is === "person") return view.piece(affected.namedIn) === null ? null : affected;
-  return { ...affected, says: view.written(affected.says) };
+  const entity = affected.entity === null ? null : view.entity(affected.entity);
+  if (affected.is === "body") return entity === null ? null : affected;
+  if (affected.is === "person") return entity === null || view.piece(affected.namedIn) === null ? null : affected;
+  return { is: affected.is, says: view.written(affected.says), entity };
 }
 const measureShown = (view: View, { measure }: SaysConsequence): C.Measure =>
   "each" in measure ? { in: measure.in, each: view.written(measure.each as Slot) } : measure;
@@ -356,12 +372,12 @@ function extentShown(view: View, { extent }: SaysConsequence): C.Extent {
 export function consequenceShown(eyes: Eyes, part: Consequence): C.ConsequenceShown {
   const view = eyes.view(part.project);
   const { says } = part;
-  view.thing(part.norm);
+  const norm = view.thing(part.norm);
   const shown: Omit<C.ConsequenceShown, "withheld"> = {
     consequence: part.id,
     determination: part.determination,
-    norm: part.norm,
-    portion: part.portion,
+    norm,
+    portion: norm === null ? null : part.portion,
     affected: affectedShown(view, says),
     measure: measureShown(view, says),
     extent: extentShown(view, says),

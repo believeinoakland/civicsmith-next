@@ -36,14 +36,19 @@ type Asked = {
   readonly after: string | null;
   readonly limit: number;
 };
+type Named = Pick<Asked, "event" | "office" | "norm" | "finding">;
 
-/** Whether the call may see the finding a list was asked by, on a determination that rests on it. A finding published
- *  is anybody's to read. */
-function seesFinding(eyes: Eyes, { says }: Determination, finding: string): boolean {
-  return says.rests.some((rest) =>
+/** Whether a determination tells the call of everything the list was asked by: what is withheld from it there, though
+ *  it may see the same thing elsewhere, finds nothing. A finding published is anybody's to read. */
+// canon:m3nb22 — A count is a disclosure
+function tellsOf(eyes: Eyes, held: Determination, { event, office, norm, finding }: Named): boolean {
+  const view = eyes.view(held.project);
+  if ([event, office, norm].some((one) => one !== null && view.covers(one))) return false;
+  if (finding === null) return true;
+  return held.says.rests.some((rest) =>
     rest.from === "accepted"
-      ? rest.finding.finding === finding && eyes.thing(rest.finding.imported)
-      : rest.finding === finding && (rest.from === "published" || eyes.question(finding) !== null),
+      ? rest.finding.finding === finding && view.thing(rest.finding.imported) !== null
+      : rest.finding === finding && (rest.from === "published" || view.question(rest.finding) !== null),
   );
 }
 
@@ -73,7 +78,7 @@ export async function listRun(
   const page = await pageOf(state, list, rows, limitOf(limit, DETERMINATIONS_PAGE_MAX), (row) => {
     const held = determinationRead(row);
     if (eyes.sees(held.project) === null) return null;
-    if (finding !== null && !seesFinding(eyes, held, finding)) return null;
+    if (!tellsOf(eyes, held, { event, office, norm, finding })) return null;
     const shown = determinationListed(eyes, held);
     // Found by the outcome of a norm the call may not see, it would tell that outcome.
     return outcome === null || shown.norms.some(({ determined }) => determined === outcome) ? shown : null;
