@@ -10,7 +10,7 @@ import type { Command, Program } from "./process.mts";
  *  with the request. */
 export interface Run {
   readonly home: string;
-  start(command: Omit<Command, "home" | "key">): Program;
+  start(command: Omit<Command, "home">): Program;
   /** Writes a file under the home folder, which the program may read. */
   write(path: string, text: string): Promise<string>;
   /** A file the program wrote under `work/`, or null. No other is read, nor one a link leads to: the program's sign-in is
@@ -49,33 +49,19 @@ export interface Adapter {
   readonly keeps: readonly Keep[];
   /** The settings the program is started with at every request, by their place under the home folder. None is kept. */
   readonly files?: Readonly<Record<string, string>>;
-  readonly env?: Readonly<Record<string, string>>;
-  /** The name in its environment under which the program takes a key in place of a sign-in; left out where it takes none.
-   *  Whenever a key is kept at `KEY_FILE`, each command is started with it there. */
+  readonly env?: Readonly<Record<string, string>> | ((home: string) => Readonly<Record<string, string>>);
+  /** The name by which the program takes a key from its environment, where it takes one so. */
   readonly keyName?: string;
-  /** Null when the program gave no page to sign in on, and for one that has no sign-in. */
-  signIn(run: Run): Promise<SigningIn | null>;
+  /** Null when the program gave no page to sign in on; left out by a program that has no sign-in. */
+  readonly signIn?: (run: Run) => Promise<SigningIn | null>;
   answer(run: Run, ask: Ask): AsyncGenerator<Heard, void>;
+  /** For a program that has its sign-in and what it was asked in one file, which is not kept: has the program write the
+   *  sign-in alone, as it stands, where `keeps` says, once it has renewed it. It is called every few seconds of an answer,
+   *  and when it is over, however it ended. */
+  readonly renews?: (run: Run) => Promise<unknown>;
   /** The program's own sign-out: whether it ended well; null where the program has none that runs by itself. */
   readonly signOut: readonly string[] | ((run: Run) => Promise<boolean>) | null;
 }
-
-/** Where a key is kept in a home folder: as the program's user wrote it, on one line. */
-export const KEY_FILE = ".keyholder/key";
-
-/** Writes what it is given to `KEY_FILE`, less the end of its line. */
-export const WRITE_KEY = `umask 077 && mkdir -p "$HOME/.keyholder" && tr -d '\\r\\n' > "$HOME/${KEY_FILE}"`;
-
-const SHELL = "/bin/sh";
-/** A line of the shell's as a command, run by the program's user: for what passes from one command of the program's to
- *  another, or to a file, and is not to come here. */
-export const shell = (line: string, ...args: readonly string[]): readonly string[] => [
-  SHELL,
-  "-c",
-  line,
-  "sh",
-  ...args,
-];
 
 export const PAGE_MS = 60_000;
 const CODE_MS = 60_000;
@@ -98,14 +84,14 @@ export function reasonOf(said: string): AnswerFailure {
     return "plan-limit";
   }
   if (
-    /not (?:signed|logged) in|sign-?in has expired|session (?:has )?expired|(?:please|must|need to) (?:run \S*login|sign in|log ?in)|run [^\n]{0,40}\blogin\b|no credentials|no authentication|unauthori[sz]ed|authentication (?:required|failed|error)|re-?authenticate|\b401\b|invalid (?:api key|token|credentials)/i.test(
+    /not (?:signed|logged) in|\bsign in to\b|sign-?in has expired|session (?:has )?expired|(?:please|must|need to) (?:run \S*login|sign in|log ?in)|run [^\n]{0,40}\blogin\b|no credentials|no authentication|unauthori[sz]ed|authentication (?:required|failed|error)|re-?authenticate|\b401\b|invalid (?:api key|token|credentials)/i.test(
       said,
     )
   ) {
     return "signed-out";
   }
   if (
-    /model[^\n]{0,80}(?:not found|not available|no longer available|does not exist|not supported|unavailable|unknown|invalid)|(?:unknown|invalid|unsupported) model/i.test(
+    /model[^\n]{0,80}(?:not found|not available|not configured|no longer available|does not exist|not supported|unavailable|unknown|invalid)|(?:unknown|invalid|unsupported) model/i.test(
       said,
     )
   ) {
@@ -113,6 +99,12 @@ export function reasonOf(said: string): AnswerFailure {
   }
   return "program-failed";
 }
+
+/** The end of an answer whose program counts one cut at a length as failed, by what it says of why. */
+export const endOf = (said: string): Heard =>
+  /(?:response|truncated)[^\n]{0,60}(?:output|maximum) token limit/i.test(said)
+    ? { kind: "done", whole: false }
+    : { kind: "failed", code: reasonOf(said) };
 
 /** The address of a page in what a program printed. */
 export const pageIn = (text: string, host?: string): string | null =>
@@ -146,15 +138,13 @@ export const list = (v: unknown): readonly unknown[] => (Array.isArray(v) ? v : 
 
 /**
  * An answer by a command that prints JSON, one value to a line, and ends. `hears` turns a value into what is heard; what
- * the command prints besides is read only when it fails. A command that says nothing at the end of an answer but by ending
- * well is given `answered`: whether what it printed is one.
+ * the command prints besides is read only when it fails.
  */
 export async function* byLines(
   run: Run,
-  command: Omit<Command, "home" | "key">,
+  command: Omit<Command, "home">,
   input: string,
   hears: (said: Fields) => readonly Heard[],
-  answered: () => boolean = () => false,
 ): AsyncGenerator<Heard, void> {
   const program = run.start(command);
   program.feed(input);
@@ -171,11 +161,8 @@ export async function* byLines(
       yield heard;
     }
   }
-  const exit = await program.exited;
-  if (ended) return;
-  yield exit === 0 && answered()
-    ? { kind: "done", whole: null }
-    : { kind: "failed", code: reasonOf(besides + program.text) };
+  await program.exited;
+  if (!ended) yield { kind: "failed", code: reasonOf(besides + program.text) };
 }
 
 /** Looks at how a sign-in stands until it has ended, for a moment: long enough for one who asks as they approve it. */
@@ -193,7 +180,7 @@ export async function soon(
  *  member has approved. */
 export async function byCommand(
   run: Run,
-  command: Omit<Command, "home" | "key">,
+  command: Omit<Command, "home">,
   reads: (text: string) => { readonly page: string; readonly codeToType: string | null } | null,
 ): Promise<SigningIn | null> {
   const program = run.start(command).listen();
@@ -216,7 +203,7 @@ export async function byCommand(
  *  when the command does, or, for a program that goes on, when `kept` says that its sign-in is there. */
 export async function byPasting(
   run: Run,
-  command: Omit<Command, "home" | "key" | "terminal">,
+  command: Omit<Command, "home" | "terminal">,
   kept: (() => Promise<boolean>) | null,
   before: ((program: Program) => Promise<void>) | null = null,
 ): Promise<SigningIn | null> {
@@ -246,19 +233,14 @@ export async function byPasting(
   };
 }
 
-/** Has the member's key brought into its place in the home folder, by the keyholder's hand and the program's user. */
-// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
-export const byKey = (run: Run): Pick<SigningIn, "finish"> => ({
-  async finish(typeCode) {
-    const writer = run.start({ argv: shell(WRITE_KEY) });
-    const isTyped = await typeCode(writer);
-    writer.feed("");
-    const exit = await writer.exited;
-    // Without a key it wrote an empty file, which the next one writes over.
-    if (!isTyped) return "waiting";
-    return exit === 0 && (await run.settled(KEY_FILE)) ? "done" : "refused";
-  },
-});
+/** Has a script of the machine's own shell run to its end, with the program's commands at hand, as its user; whether it
+ *  ended well. What it prints is read by nobody. */
+export async function byShell(run: Run, script: string, ...args: readonly string[]): Promise<boolean> {
+  const shell = run.start({ argv: ["/bin/sh", "-c", script, "sh", ...args] });
+  shell.feed("");
+  shell.child.stdout?.resume();
+  return (await shell.exited) === 0;
+}
 
 /** An answer by a command that prints one JSON object at its end. `hears` turns it into what is heard, or gives null when
  *  it is no answer. */

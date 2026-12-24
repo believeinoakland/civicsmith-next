@@ -13,7 +13,8 @@ import { member } from "../src/member.ts";
 export const sha256 = (bytes: Uint8Array): Sha256Hex => createHash("sha256").update(bytes).digest("hex") as Sha256Hex;
 
 /** One page of a made PDF: its image's size, components and bits, its samples when they are not all 0, and what else
- *  the page has. With `jpeg`, the samples are a JPEG file's bytes. */
+ *  the page has. With `jpeg`, the samples are a JPEG file's bytes. `marks` are the page's own in place of the one image
+ *  painted over all of it. */
 export interface MadePage {
   readonly width: number;
   readonly height: number;
@@ -23,6 +24,7 @@ export interface MadePage {
   readonly jpeg?: true;
   readonly folio?: boolean;
   readonly image?: false;
+  readonly marks?: string;
 }
 
 /** A PDF of the pages, with a cross-reference table that is right. */
@@ -42,7 +44,7 @@ export function pdf(pages: readonly MadePage[]): Uint8Array {
   add("<< /Type /Catalog /Pages 2 0 R >>");
   add("");
   const font = add("<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>");
-  const kids = pages.map(({ width, height, comps = 1, bits = 8, samples, jpeg, folio, image }) => {
+  const kids = pages.map(({ width, height, comps = 1, bits = 8, samples, jpeg, folio, image, marks: own }) => {
     const raw = samples ?? new Uint8Array(Math.ceil((width * comps * bits) / 8) * height);
     const space = comps === 1 ? "/DeviceGray" : "/DeviceRGB";
     const im = add(
@@ -50,7 +52,7 @@ export function pdf(pages: readonly MadePage[]): Uint8Array {
       raw,
     );
     const marks = [
-      image === false ? "" : `q ${width} 0 0 ${height} 0 0 cm /Im Do Q`,
+      own ?? (image === false ? "" : `q ${width} 0 0 ${height} 0 0 cm /Im Do Q`),
       folio === true ? "BT /F 9 Tf 10 10 Td (Page 7) Tj ET" : "",
     ];
     const contents = add("<< >>", Buffer.from(marks.join(" ")));
