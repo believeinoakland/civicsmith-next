@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
+import { createHash } from "node:crypto";
 import { test } from "node:test";
-import { AI_PARTS } from "@civicsmith/found-ai-gate";
+import { AI_PARTS, drawSet } from "@civicsmith/found-ai-gate";
 import { ADAPTERS, INSTRUCTIONS_VERSION, instructionsFor, RULES, type StepName } from "../contract.ts";
 import { SAID } from "../src/instructions.ts";
 import { TOLD } from "../src/version.ts";
@@ -29,6 +30,25 @@ test("what the worker and the adapters say to an AI besides binds it to nothing 
     const left = RULES.reduce<string>((rest, { words }) => rest.replaceAll(words, ""), said);
     assert.equal(BINDS.test(left), false, `${name}: ${left.match(BINDS)?.[0]}`);
   }
+});
+
+// canon:mhtmea — The rules the AI follows are approved by Bob in plain language, and its instructions only quote them
+test("an AI is tested on the approved words of the rules its test holds it to", () => {
+  const drawn = drawSet("0".repeat(32), 1, (text) => createHash("sha256").update(text).digest("hex"));
+  assert.ok(drawn.ok);
+  const quoted = RULES.filter(({ words }) => drawn.set.items.every(({ told }) => told.includes(words)));
+  assert.deepEqual(quoted.map(({ rule }) => rule).sort(), [
+    "addresses",
+    "as_written",
+    "causes",
+    "material",
+    "members_decide",
+    "no_reasons",
+    "only_what_is_shown",
+    "people",
+    "their_question",
+    "who_you_are",
+  ]);
 });
 
 test("every rule has a name and words of its own, and is told in some step", () => {

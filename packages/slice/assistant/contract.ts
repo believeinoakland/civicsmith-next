@@ -77,7 +77,7 @@ import type {
   RunId,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { ActReader } from "@civicsmith/kernel-provenance";
+import type { ActReader, AddressVaried } from "@civicsmith/kernel-provenance";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -682,12 +682,15 @@ export type RunShown = {
 
 /** What a run's own member is shown of it beside: what it is asked for, `null` once that is deleted; where it stands,
  *  in full; each bound, allowed and consumed, which for a run that reads for a standing question are its last
- *  reading's; what it cost so far, by who paid; each move to another account, and why; and when what it was asked and
+ *  reading's; what it cost so far, by who paid; each move to another account, and why; each address it tried that it
+ *  had made from one it was shown, to read it or to capture it, with that one and what it changed, which stays with
+ *  the run until it is expunged, since a page only read has no receipt to say so; and when what it was asked and
  *  answered is deleted if no device takes it first: `null` while it goes on, once it is deleted, and while a litigation
  *  hold covers the project it is over. */
 // canon:weerrh — A run is bounded, and its bounds are recorded as allowed and consumed
 // canon:0c1qrv — The record names which account paid; when no account resolves, the capability says it is unavailable
 // canon:qg3bg3 — An estimate is shown before an AI act and the actual cost after
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type RunOwn = {
   readonly asked: AskedFor | null;
   readonly state: RunState;
@@ -704,6 +707,7 @@ export type RunOwn = {
     readonly to: AiAccountId;
     readonly why: NonNullable<Chosen["movedFrom"]>["why"];
   }[];
+  readonly tried: readonly { readonly at: Instant; readonly address: string; readonly varied: AddressVaried }[];
   readonly forgottenAt: Instant | null;
 };
 
@@ -1116,15 +1120,15 @@ export type WebSearched = {
   readonly others: readonly EngineId[];
 };
 
-/** The address is not one the run was shown, nor differs from one only by a date or a short number (`intake/fetch`'s
- *  `addressVaried`), so it may be one an AI composed. The assistant suggests it to the member, who decides. */
+/** The address is not one the run was shown, whoever showed it, nor differs from one only by a date or a short number
+ *  (`intake/fetch`'s `addressVaried`), so it may be one an AI composed. The assistant suggests it to the member, who decides. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type AddressComposed = "address_composed";
 /** The address was made from one the run was shown, and the run has tried as many such as it may
  *  (`ASSISTANT_LIMITS.varied`). */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type VariedSpent = "varied_spent";
-/** The address was shown by the run's member alone. A run directs a fetch only of what may be captured at its request
+/** The address was shown by the run's member alone, or was made from one that only they had shown. A run directs a fetch only of what may be captured at its request
  *  (`runMandate`), and the one that fetches is not told that this would only be read. */
 export type AddressUndirected = "address_undirected";
 /** The address was shown only by a confidential document of the record: material limited to projects, or from a source

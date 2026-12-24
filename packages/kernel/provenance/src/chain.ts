@@ -95,11 +95,8 @@ function entryLocator(container: Sha256Hex, innerPath: string, chain: ContainerC
 const undetermined = (otherOrigins: readonly string[], by: Actor, at: Instant): ContentAuthority =>
   Object.freeze({ status: "undetermined", otherOrigins: Object.freeze([...new Set(otherOrigins)]), by, at });
 
-// How the fetch was made and where received material came from, as the receipt holds them: the declared facts alone,
-// so nothing else the observation's object carries, such as an account, is kept.
-// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
-// canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
-// canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
+// The act that directed a fetch, and how its run made the address, where it did: the declared facts alone.
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 const directionHeld = (directedBy: Fetch["directedBy"]): Fetch["directedBy"] => {
   if (directedBy.directed === "none") return Object.freeze({ directed: "none" });
   const { kind, act } = directedBy;
@@ -108,6 +105,12 @@ const directionHeld = (directedBy: Fetch["directedBy"]): Fetch["directedBy"] => 
   const each = Object.freeze(changed.map(({ was, now }) => Object.freeze({ was, now })));
   return Object.freeze({ directed: "act", kind: "run", act, varied: Object.freeze({ from, changed: each }) });
 };
+
+// How the fetch was made and where received material came from, as the receipt holds them: the declared facts alone,
+// so nothing else the observation's object carries, such as an account, is kept.
+// canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
+// canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
+// canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
 const fetchHeld = ({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch): Fetch =>
   Object.freeze({
     retrievedFrom,

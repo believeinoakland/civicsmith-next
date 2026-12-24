@@ -48,7 +48,9 @@ test("an address made from a found one differs from it by one date or one number
     ["/budget-2024-25.pdf", "/budget-2025-26.pdf", ["2024-25", "2025-26"]],
     ["/minutes_20250314.pdf", "/minutes_20250411.pdf", ["20250314", "20250411"]],
     ["/minutes-March-14-2025", "/minutes-April-11-2025", ["March-14-2025", "April-11-2025"]],
-    ["/2025/03/01192025.pdf", "/2024/04/04162024.pdf", ["2025/03", "2024/04"], ["01192025", "04162024"]],
+    ["/2025/01/01192025.pdf", "/2024/04/04162024.pdf", ["2025/01", "2024/04"], ["01192025", "04162024"]],
+    ["/2025/04/minutes-03-04-25", "/2024/11/minutes-05-11-24", ["2025/04", "2024/11"], ["03-04-25", "05-11-24"]],
+    ["/minutes-may-9-2025", "/minutes-june-10-2024", ["may-9-2025", "june-10-2024"]],
   ] as const)
     assert.deepEqual(changed(site + found, site + asked), expected, asked);
   for (const [found, asked] of [
@@ -59,6 +61,14 @@ test("an address made from a found one differs from it by one date or one number
     ["/item-12-of-3", "/item-13-of-4"],
     ["/2025/03/14/item-5", "/2025/04/11/item-6"],
     ["/2025/03/minutes-2025-03-14", "/2024/03/minutes-2023-03-14"],
+    ["/minutes-2025-01-07-to-2025-06-30", "/minutes-2024-03-05-to-2024-11-19"],
+    ["/2025/03/14/2025-03-14.pdf", "/2025/04/11/2025-05-12.pdf"],
+    ["/Q1-2025", "/Q4-2024"],
+    ["/parcel-1-12-03-45", "/parcel-1-01-27-88"],
+    ["/ordinance-2025-45", "/ordinance-2024-17"],
+    ["/march-2025", "/mar-2024"],
+    ["/March-2025", "/APRIL-2024"],
+    ["/2025-03-14", "/2024-12-1"],
     ["/call/510-555-1234", "/call/415-555-9876"],
     ["/adopted%202025", "/adopted%212025"],
   ] as const)

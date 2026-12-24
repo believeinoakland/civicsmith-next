@@ -313,7 +313,8 @@ export const readDriveAddress: (address: PublicAddress) => DriveAddress | null =
  *  receipt to say; or `null` where they are the same, or differ in anything but a date or a number of at most 4 figures.
  *  The scheme, the host and the port are the same. One number is changed, or one date: in as many places as it stands
  *  in, its month and day with its year or without, by the month's English name or in figures, and always written as it
- *  was. Two years that name one budget are one date; two numbers never are. Pure. */
+ *  was. Two years that name one budget are one date; two numbers never are, but where they are written just as a date
+ *  is: nothing in an address tells number 7 of 2025 from July 2025. Pure. */
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export const addressVaried: (found: PublicAddress, asked: PublicAddress) => AddressVaried | null = addressVariedImpl;
 
