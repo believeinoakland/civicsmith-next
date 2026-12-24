@@ -38,7 +38,10 @@ test("every service runs without fetching, a timer, a clock or drawing randomnes
     const out = {};
     out.verify = (await s.verifySshsig(pinned.sig, m, "bio-release", [pinned.pub])).ok;
     out.bad = (await s.verifySshsig("x", new Uint8Array(1), "bio-release", [])).code;
-    s.keyOfSignature(pinned.sig); s.normalizeKey(pinned.pub);
+    s.keyOfSignature(pinned.sig); s.keyLine(s.normalizeKey(pinned.pub));
+    s.deviceKeyOf(new Uint8Array(91), "team.example.org"); await s.stateTogether([m, m, m]);
+    s.armorDeviceAnswer(s.normalizeKey(pinned.pub), "bio-ratify",
+      { clientDataJSON: await s.deviceChallenge(m, "bio-ratify"), authenticatorData: m, signature: m });
     s.sha256Hex("0".repeat(64)); s.ratifyStatement("a", "b"); s.caseRatifyStatement("a", 1, "b"); s.captureAccountStatement("0", "an account");
     s.noticeStatement("NOTE-2026-0001", 1, "0".repeat(64)); s.noticeStatement("bad id", 0, "x");
     s.docketStatement("CASE-2026-0001", 1, "0".repeat(64)); s.docketStatement("bad id", 0, "x");

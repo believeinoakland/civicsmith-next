@@ -13,6 +13,7 @@ type Met = Codes<
   | Credentials.AttemptThrough
   | keyof Credentials.AttemptFigures
   | Credentials.Computer
+  | At<Credentials.KeyEntry, "kind">
   | Credentials.KeyStatus
   | Credentials.KeyUnaccepted
   | Credentials.ForSelf
@@ -34,6 +35,8 @@ export const credentials = vocabulary<Met>()({
   total: "In all",
   own: "Your own computer",
   shared: "A shared computer",
+  personal: "A personal key",
+  device: "A key held by a device or a security key",
   pending: "Waiting for an administrator to approve it",
   approved: "Approved",
   revoked: "Revoked",

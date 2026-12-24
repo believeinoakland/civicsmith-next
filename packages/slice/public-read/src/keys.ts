@@ -1,6 +1,6 @@
 // What a public read needs of the packages that keep the team and its members' keys, copied into the published scope by
 // the consumer `public-keys`, so that no reader's question ever reaches them; and the team's public signing keys.
-import type { SshPublicKey } from "@civicsmith/found-signatures";
+import { keyLine, type SshPublicKey } from "@civicsmith/found-signatures";
 import { canonicalJson, type Id, type Instant, type JsonValue, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { movesAfter, type PublishedPosition, signingKeys } from "@civicsmith/slice-publication";
@@ -172,7 +172,7 @@ export const writePublishedKeys: typeof Contract.writePublishedKeys = (team, { k
     `# civicsmith-keys team=${team ?? "untold"} owners=${told}`,
     ...keys.flatMap(({ key, revoked }) => [
       ...(revoked === null ? ["# revocation=untold"] : []),
-      `${revoked === true ? "revoked " : ""}ssh-ed25519 ${key}`,
+      `${revoked === true ? "revoked " : ""}${keyLine(key)}`,
     ]),
     "",
   ].join("\n");
