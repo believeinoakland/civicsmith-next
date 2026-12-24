@@ -4,15 +4,15 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import { eventIdsConcerning, eventOf } from "@civicsmith/substrate-time";
-import type { ObligationId, OccurrenceTrigger, SourceUnread } from "../contract.ts";
+import type { ObligationId, OccurrenceTrigger, SourceUnread, TriggerItem } from "../contract.ts";
 import { fieldsOf, type Held } from "./held.ts";
 import {
   afterWithdrawal,
   dayOf,
   type EventRests,
   eventRests,
+  eventTrigger,
   occurrenceKey,
-  startedBy,
   triggersOf,
 } from "./occurrences.ts";
 import { entityIds, namesEntity } from "./rests.ts";
@@ -52,8 +52,34 @@ function ofEvent(state: ObligationsState, ctx: CallContext, held: Held, ref: str
       : NONE;
   if (given.kind !== "event" || event.value.kind !== given.eventKind) return NONE;
   if (!namesEntity(event.value, entityIds(state, ctx, given.entity))) return NONE;
-  return { trigger: startedBy(event.value), resting: eventRests(event.value), unread: [] };
+  return { trigger: eventTrigger(event.value), resting: eventRests(event.value), unread: [] };
 }
+
+/** One item of a trigger source for an obligation, whatever its date is now, or `null` where the source answers none to
+ *  this call; and why it could not be asked. */
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+// canon:8ghvb1 — Undetermined is a first-class answer
+export function itemOf(
+  state: ObligationsState,
+  ctx: CallContext,
+  obligation: string,
+  source: string,
+  ref: string,
+): { readonly item: TriggerItem | null; readonly unread: SourceUnread | null } {
+  const asked = state.slots.triggers.get(source);
+  if (asked === undefined) return { item: null, unread: { source, why: "unregistered", code: null } };
+  const read = asked(ctx, { obligation: obligation as ObligationId, ...EVERY_DAY, ref: ref as Id<string> });
+  if (!read.ok) return { item: null, unread: { source, why: "refused", code: read.code } };
+  return { item: read.value.find((one) => one.ref === ref) ?? null, unread: null };
+}
+
+/** What an item of a trigger source sets running. */
+export const itemTrigger = ({ ref, when, label }: TriggerItem): OccurrenceTrigger => ({
+  kind: "source",
+  ref,
+  when,
+  label,
+});
 
 /** The instance of an event or a source's item recorded with the occurrence, read again by its reference under the
  *  call's own sight, or none. What was recorded says only where to look, since the consumer sees every project. */
@@ -68,11 +94,8 @@ function recorded(state: ObligationsState, ctx: CallContext, held: Held, key: st
   const given = fieldsOf(held).trigger;
   if (kind === "event") return ofEvent(state, ctx, held, ref);
   if (kind === "source" && given.kind === "source") {
-    const source = state.slots.triggers.get(given.source);
-    const read = source?.(ctx, { obligation: id as ObligationId, ...EVERY_DAY, ref: ref as Id<string> });
-    const item = read?.ok === true ? read.value.find((one) => one.ref === ref) : undefined;
-    if (item === undefined) return NONE;
-    return { trigger: { kind, ref, when: item.when, label: item.label }, resting: null, unread: [] };
+    const { item } = itemOf(state, ctx, id, given.source, ref);
+    return item === null ? NONE : { trigger: itemTrigger(item), resting: null, unread: [] };
   }
   return NONE;
 }
