@@ -120,11 +120,15 @@ export const Cases = casesObject({
       acknowledged: [],
       limited: false,
     } as never);
-    const sides = await w.done("bo", C.comparisonFrom, { question, standard: "a" });
-    const words = [sides.requires.words, sides.did.words].map((one) => one?.trim());
-    assert.deepEqual(words, ["Each letter is answered in ten days.", "The letter was answered in thirty days."]);
-    const other = await w.done("bo", C.comparisonFrom, { question, standard: "b" });
-    assert.deepEqual([other.requires, other.did], [sides.did, sides.requires]);
+    // Which of the two is `a` says nothing of either, so the member names the one they read as the standard.
+    const from = async (standard: "a" | "b") => {
+      const { requires, did } = await w.done("bo", C.comparisonFrom, { question, standard });
+      return [requires.words?.trim(), did.words?.trim()];
+    };
+    const [required, answered] = ["Each letter is answered in ten days.", "The letter was answered in thirty days."];
+    const [first, second] = [await from("a"), await from("b")];
+    const expected = [required, answered];
+    assert.deepEqual(first[0] === required ? [first, second] : [second, first], [expected, expected.toReversed()]);
     const plain = await w.open("Was it so?");
     assert.equal(await w.refused("bo", C.comparisonFrom, { question: plain, standard: "a" }), "not_a_contradiction");
   },

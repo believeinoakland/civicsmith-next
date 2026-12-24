@@ -26,6 +26,7 @@ import { addParticipant, holdEvent, recordDatedFacts } from "@civicsmith/substra
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { type Finding, publish } from "./editions.ts";
+import { really } from "./time.ts";
 import { type CallerName, id, type Options, TIPS, value, world as wire } from "./world.ts";
 
 export * from "./time.ts";
@@ -105,6 +106,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
 
   /** A text a member brought in, scanned and read. */
   async function read(text: string, given: Partial<FileStated> = {}, who: CallerName = "ann"): Promise<Id<string>> {
+    // The platform ends one storage operation at 30 seconds, and a case that never waits is one.
+    await really(0);
     const body = bytesOf(text);
     const { upload } = await done(who, beginUpload, { ...stated(body), ...given });
     await done(who, putUploadPart, { upload, index: 0, bytes: body });
