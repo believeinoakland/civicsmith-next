@@ -1,0 +1,154 @@
+{
+  "extends": "../../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../dist/test/workers",
+    "rootDir": ".",
+    "types": [
+      "@cloudflare/workers-types",
+      "node"
+    ]
+  },
+  "include": [
+    "*.ts"
+  ],
+  "references": [
+    {
+      "path": "../../../../fleet/file-scanner"
+    },
+    {
+      "path": "../../../../found/jurisdictions"
+    },
+    {
+      "path": "../../../../found/passages"
+    },
+    {
+      "path": "../../../../found/signatures"
+    },
+    {
+      "path": "../../../../intake/acquisition"
+    },
+    {
+      "path": "../../../../intake/capture"
+    },
+    {
+      "path": "../../../../intake/fetch"
+    },
+    {
+      "path": "../../../../intake/file-safety"
+    },
+    {
+      "path": "../../../../intake/sources"
+    },
+    {
+      "path": "../../../../kernel/authority"
+    },
+    {
+      "path": "../../../../kernel/credentials"
+    },
+    {
+      "path": "../../../../kernel/dimension"
+    },
+    {
+      "path": "../../../../kernel/grammar"
+    },
+    {
+      "path": "../../../../kernel/notice"
+    },
+    {
+      "path": "../../../../kernel/ops"
+    },
+    {
+      "path": "../../../../kernel/provenance"
+    },
+    {
+      "path": "../../../../kernel/record"
+    },
+    {
+      "path": "../../../../kernel/scheduler"
+    },
+    {
+      "path": "../../../../kernel/store"
+    },
+    {
+      "path": "../../../../kernel/work"
+    },
+    {
+      "path": "../../../../slice/basis"
+    },
+    {
+      "path": "../../../../slice/bias"
+    },
+    {
+      "path": "../../../../slice/case-document"
+    },
+    {
+      "path": "../../../../slice/case-drafts"
+    },
+    {
+      "path": "../../../../slice/content"
+    },
+    {
+      "path": "../../../../slice/find"
+    },
+    {
+      "path": "../../../../slice/inquiry"
+    },
+    {
+      "path": "../../../../slice/looks"
+    },
+    {
+      "path": "../../../../slice/network"
+    },
+    {
+      "path": "../../../../slice/operations"
+    },
+    {
+      "path": "../../../../slice/public-read"
+    },
+    {
+      "path": "../../../../slice/publication"
+    },
+    {
+      "path": "../../../../slice/steps"
+    },
+    {
+      "path": "../../../../substrate/analysis"
+    },
+    {
+      "path": "../../../../substrate/contracts"
+    },
+    {
+      "path": "../../../../substrate/entities"
+    },
+    {
+      "path": "../../../../substrate/money"
+    },
+    {
+      "path": "../../../../substrate/norms"
+    },
+    {
+      "path": "../../../../substrate/obligations"
+    },
+    {
+      "path": "../../../../substrate/organisations"
+    },
+    {
+      "path": "../../../../substrate/policies"
+    },
+    {
+      "path": "../../../../substrate/ties"
+    },
+    {
+      "path": "../../../../substrate/time"
+    },
+    {
+      "path": "../../../../substrate/traverse"
+    },
+    {
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../.."
+    }
+  ]
+}

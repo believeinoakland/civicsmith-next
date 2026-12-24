@@ -28,10 +28,10 @@ import type {
   measurements,
   objectiveReader,
   openGapReader,
-  PROJECTS_TEAM_TEXTS,
   ProjectShown,
   projectPurposeWords,
   projectSkeleton,
+  projectsTeamTexts,
   projectsTimeline,
   RecalledClaim,
   restingReader,
@@ -58,7 +58,7 @@ type Slot<F, At extends number> = F extends (...args: infer A) => unknown ? A[At
 /** Each reader fits the slot it is for, as the composition root will pass it. */
 export type Slots = [
   Yes<Takes<Slot<typeof registerFocus, 1>, ReturnType<typeof focusReader>>>,
-  Yes<Takes<Slot<typeof registerTeamText, 1>, (typeof PROJECTS_TEAM_TEXTS)[number]>>,
+  Yes<Takes<Slot<typeof registerTeamText, 1>, ReturnType<typeof projectsTeamTexts>[number]>>,
   Yes<Takes<Slot<typeof registerProjectStanding, 1>, ReturnType<typeof standingReader>>>,
   Yes<Takes<Slot<typeof registerRestingSources, 2>, ReturnType<typeof restingReader>>>,
   Yes<Takes<Slot<typeof registerProjects, 1>, ReturnType<typeof importReader>>>,

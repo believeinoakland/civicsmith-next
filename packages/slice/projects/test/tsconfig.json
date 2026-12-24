@@ -3,9 +3,13 @@
   "compilerOptions": {
     "outDir": "../dist/test",
     "rootDir": ".",
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["."],
+  "include": [
+    "."
+  ],
   "references": [
     {
       "path": ".."
@@ -13,5 +17,8 @@
     {
       "path": "../../looks"
     }
+  ],
+  "exclude": [
+    "workers"
   ]
 }
