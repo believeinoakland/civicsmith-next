@@ -3,7 +3,9 @@ packages:
   - "packages/*/*"
   - "tools/build-cache"
   - "tools/checks"
+  - "tools/template"
   - "tools/workers-test"
+  - "tools/world"
 
 # Why each patch is made is in the CLAUDE.md of the package that holds it.
 patchedDependencies:

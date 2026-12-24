@@ -2,10 +2,10 @@
 // of its own with SQLite storage, and reports each as a `node:test` subtest. The cases are written with `./cases`.
 
 import { readFile } from "node:fs/promises";
-import { SourceMap } from "node:module";
+import { findPackageJSON, SourceMap } from "node:module";
 import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { type BuildOptions, build, type Plugin } from "esbuild";
 import { convertV4MiniflareOptions, Miniflare } from "miniflare";
 
@@ -63,6 +63,8 @@ function bundled(path: string, data: readonly string[], parts: Map<string, Part>
     target: "es2023",
     conditions: ["workerd", "worker", "import"],
     external: ["cloudflare:*", "node:*"],
+    // What a starter of `tools/world` imports is found among the packages that the tested package itself declares.
+    nodePaths: [join(dirname(findPackageJSON(pathToFileURL(path)) ?? path), "node_modules")],
     plugins: [partsPlugin(data, parts)],
     outfile: join(dirname(path), "script.js"),
     ...more,
