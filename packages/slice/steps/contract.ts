@@ -728,7 +728,9 @@ export const recordStepLook: Op<
 export type ProductUnknown = "product_unknown";
 /** Takes a step somebody has started and something the record holds, and ties it to the step as what the step brought,
  *  or as a chance find that helped it. It makes nothing evidence: a member cites it, or it stays what it is. What is
- *  tied already is answered as it stands. Rung: reversible. */
+ *  tied already is answered as it stands. Where only what an act brought had tied it, the member's tie is kept beside
+ *  that, with the history saying so, and stands by itself once the act is withdrawn (`productWithdrawn`). Rung:
+ *  reversible. */
 // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
 // canon:g46wna — A step is not an action, and it is never evidence or a leg
 export const tieProduct: Op<
@@ -1360,7 +1362,8 @@ export const recordProduct: (
  *  the package whose act tied it, and for no other.
  *
  *  What another act brought to the step too stays tied until the last of them is withdrawn. What a member had tied by
- *  hand before any act is then tied by hand again (`byHand` is `true`), by whom and when it was, and may be untied.
+ *  hand too, before any act or after, is then tied by hand (`byHand` is `true`), under that member's own act, by whom and
+ *  when it was, and may be untied.
  *  Anything else is the step's product no longer, and the history says who withdrew it, `null` for the system, beside
  *  the act that had tied it; where a tie stays, the history says nothing. The product itself stays in the record.
  *
@@ -1471,8 +1474,9 @@ export const stepReader: (steps: Steps) => ActReader = stepReaderImpl;
 
 /** Takes the handle, and returns the reader `intake/capture` asks what rests on documents about to be limited to some
  *  projects (`registerRestingReader`): the steps seen by somebody outside those projects to which a member tied one of
- *  the documents, or a piece of one, by hand, as what helped them. A tie that an act made says where the document came
- *  from, and rests on nothing. */
+ *  the documents, or a piece of one, by hand, as what helped them, whether or not an act brought it to the step too
+ *  (`ProductShown.byHand` is `false` then), since the member's tie outlasts the act's. A tie that only an act made says
+ *  where the document came from, and rests on nothing. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const restingReader: (steps: Steps) => RestingReader = restingReaderImpl;
 

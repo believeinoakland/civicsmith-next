@@ -132,8 +132,9 @@ export const DOING = table("doing", "bundle", "never", (t) => [
 ]);
 
 /** What each step brought: `target` is a thing's or a lead's id, or the document of a piece, `address` a piece's.
- *  `by_hand` says that a member made the tie, and `brought` lists the marks of the acts that count for it since, or made
- *  it (`markOf`). A tie an act made before those were kept bears the empty mark, which is no act's, so none withdraws
+ *  `by_hand` says that a member tied it, and `brought` lists the marks of the acts that count for it (`markOf`). `tied`,
+ *  `by_actor` and `at` are the first tie's; where that was an act's, `hand` is the member's own act, once there is one. A
+ *  tie an act made before those were kept bears the empty mark, which is no act's, so none withdraws
  *  it: whose it was cannot be told. */
 export const PRODUCT = table(
   "product",
@@ -148,6 +149,7 @@ export const PRODUCT = table(
     (t) => [
       sql`ALTER TABLE ${t} ADD COLUMN brought TEXT NOT NULL DEFAULT '[]'`,
       sql`UPDATE ${t} SET brought = '[""]' WHERE by_hand = 0`,
+      sql`ALTER TABLE ${t} ADD COLUMN hand TEXT`,
     ],
   ],
 );

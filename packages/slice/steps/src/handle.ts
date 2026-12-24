@@ -108,7 +108,7 @@ export const restingReader = (steps: C.Steps): RestingReader => {
   return (documents, within) =>
     state
       .rows(
-        sql`SELECT DISTINCT step FROM ${PRODUCT} WHERE by_hand = 1 AND brought = '[]' AND kind <> 'lead' AND target IN (SELECT value FROM json_each(${JSON.stringify(documents)})) ORDER BY step`,
+        sql`SELECT DISTINCT step FROM ${PRODUCT} WHERE by_hand = 1 AND kind <> 'lead' AND target IN (SELECT value FROM json_each(${JSON.stringify(documents)})) ORDER BY step`,
       )
       .map((row) => idOf(row.step))
       .filter((id) => {

@@ -496,11 +496,43 @@ export const Cases = casesObject({
     const ann = await w.as("ann");
     assert.ok((await C.recordProduct(w.steps, ann, id(step), product, REPLY)).ok);
     const resting = () => C.restingReader(w.steps)([document], [TIPS], [TIPS, DUES]);
-    assert.deepEqual(resting(), []);
+    assert.deepEqual(resting(), [step]);
     C.productWithdrawn(w.steps, ann, id(step), product, REPLY);
     assert.deepEqual(await w.finds(step), [mine]);
-    assert.deepEqual(resting(), [step]);
     assert.equal(await w.refused("bo", C.untieProduct, { step, tied: mine.tied }), "accepted");
+  },
+
+  // canon:hc236e — A chance find needs no step, and a document that came without one shows who brought it and from where
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what a member ties by hand after an act brought it is theirs once the act is taken back": async (state, env) => {
+    const w = await world(state, env);
+    const { step } = await asked(w);
+    const document = await w.read("The Board approved the lease.");
+    const product = { record: document };
+    const ann = await w.as("ann");
+    const brought = await C.recordProduct(w.steps, ann, id(step), product, REPLY);
+    w.clock.advance(MINUTE);
+    const tie = async () => (await w.done("bo", C.tieProduct, { step, product })).product;
+    assert.deepEqual(
+      [
+        { ok: true, value: await tie() },
+        { ok: true, value: await tie() },
+      ],
+      [brought, brought],
+    );
+    const ties = (await w.history(step)).filter((one) => one.did === "product_tied");
+    assert.deepEqual(
+      ties.map((one) => one.by),
+      ["ann", "bo"],
+    );
+    assert.deepEqual(C.restingReader(w.steps)([document], [TIPS], [TIPS, DUES]), [step]);
+    w.clock.advance(MINUTE);
+    C.productWithdrawn(w.steps, ann, id(step), product, REPLY);
+    const [, own] = ties;
+    assert.deepEqual(await w.finds(step), [
+      { found: "product", tied: own?.act, product, by: "bo", at: own?.at, byHand: true },
+    ]);
+    assert.equal(await w.refused("bo", C.untieProduct, { step, tied: own?.act ?? "" }), "accepted");
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration

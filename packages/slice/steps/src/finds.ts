@@ -372,7 +372,7 @@ export const productOf = (row: Row): C.Product => {
 };
 /** The marks of the acts that count for a tie. */
 const broughtTo = (row: Row): readonly string[] => json<readonly string[]>(row.brought);
-/** Whether a tie is a member's alone. */
+/** Whether a tie is a member's alone, no act counting for it. */
 const isByHand = (row: Row): boolean => bit(row.by_hand) && broughtTo(row).length === 0;
 /** An act as a tie keeps it: known again when its package names it, and naming to nobody else, in an export either, a
  *  run that may have been over a hidden project. */
@@ -400,8 +400,8 @@ const tieOf = (state: StepsState, step: string, { kind, target, address }: Targe
     sql`SELECT * FROM ${PRODUCT} WHERE step = ${step} AND kind = ${kind} AND target = ${target} AND address = ${address}`,
   );
 
-/** Ties something to a step, by hand where nothing is said to have brought it, or as what an act made for it; what is
- *  tied already stands, and is the act's too from then on. */
+/** Ties something to a step, by hand where nothing is said to have brought it, or as what an act made for it. What is
+ *  tied already stands, and is from then on the act's too, or the member's where none had tied it by hand. */
 function tie(
   state: StepsState,
   tx: Transaction,
@@ -423,12 +423,30 @@ function tie(
     keepAct(state, tx, step, { did: "product_tied", doing, act: tied, at, said: { product: productOf(row) } });
     return row;
   }
-  if (by === null) return held;
+  if (by === null) {
+    if (bit(held.by_hand)) return held;
+    const hand = keepAct(state, tx, step, { did: "product_tied", doing, said: { product: productOf(held) } });
+    runIn(tx, sql`UPDATE ${PRODUCT} SET by_hand = 1, hand = ${hand} WHERE n = ${Number(held.n)}`);
+    return { ...held, by_hand: 1, hand };
+  }
   const [marks, mark] = [broughtTo(held), markOf(String(held.tied), by)];
   if (marks.includes(mark)) return held;
   const brought = canonicalJson([...marks, mark]);
   runIn(tx, sql`UPDATE ${PRODUCT} SET brought = ${brought} WHERE n = ${Number(held.n)}`);
   return { ...held, brought };
+}
+
+/** Leaves a tie to the member who made it by hand, once no act counts for it. */
+function leaveByHand(state: StepsState, tx: Transaction, row: Row): void {
+  const n = Number(row.n);
+  runIn(tx, sql`UPDATE ${PRODUCT} SET brought = '[]' WHERE n = ${n}`);
+  if (row.hand === null) return;
+  const mine = state.row(sql`SELECT act, by_actor, at FROM ${ACT} WHERE act = ${String(row.hand)}`);
+  if (mine === null) throw new TypeError("steps: the act of a tie made by hand is not held");
+  runIn(
+    tx,
+    sql`UPDATE ${PRODUCT} SET tied = ${String(mine.act)}, by_actor = ${textOrNull(mine.by_actor)}, at = ${String(mine.at)}, hand = NULL WHERE n = ${n}`,
+  );
 }
 
 /** Ends a tie. The history keeps that it was. */
@@ -522,8 +540,10 @@ export function productWithdrawn(
     const marks = broughtTo(row);
     const left = marks.filter((mark) => mark !== markOf(String(row.tied), by));
     if (left.length === marks.length) return;
-    if (left.length === 0 && !bit(row.by_hand)) untie(state, tx, stepNow(state, id), row, doing);
-    else runIn(tx, sql`UPDATE ${PRODUCT} SET brought = ${canonicalJson(left)} WHERE n = ${Number(row.n)}`);
+    if (left.length > 0)
+      runIn(tx, sql`UPDATE ${PRODUCT} SET brought = ${canonicalJson(left)} WHERE n = ${Number(row.n)}`);
+    else if (bit(row.by_hand)) leaveByHand(state, tx, row);
+    else untie(state, tx, stepNow(state, id), row, doing);
   });
 }
 
