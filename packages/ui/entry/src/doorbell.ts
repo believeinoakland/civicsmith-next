@@ -1,6 +1,6 @@
 // Handing material to the team, from outside and with no account; and a source's answer to what the team asked them.
 
-import type { BoundTold, KnockReceipt } from "@civicsmith/intake-sources";
+import type { BoundTold, KnockReceipt } from "@civicsmith/intake-inbox";
 import {
   act,
   called,

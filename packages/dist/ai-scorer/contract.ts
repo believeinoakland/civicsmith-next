@@ -30,7 +30,7 @@ import type {
 } from "@civicsmith/fleet-ai-tester";
 import type { AiPart, PartResult } from "@civicsmith/found-ai-gate";
 import type { Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { AiId, AiPlanId, Day, Money } from "@civicsmith/slice-ai-accounts";
+import type { AiId, AiPlanId, Day, Money } from "@civicsmith/slice-ai-catalog";
 import { scorerActs as scorerActsImpl } from "./src/client.ts";
 
 // ---- the refusals of every act ----

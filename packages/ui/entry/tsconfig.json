@@ -14,10 +14,16 @@
       "path": "../../intake/capture"
     },
     {
-      "path": "../../intake/fetch"
+      "path": "../../intake/file-safety"
     },
     {
-      "path": "../../intake/file-safety"
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/inbox"
+    },
+    {
+      "path": "../../intake/member-sign-ins"
     },
     {
       "path": "../../intake/sources"
@@ -36,6 +42,9 @@
     },
     {
       "path": "../../slice/ai-accounts"
+    },
+    {
+      "path": "../../slice/ai-catalog"
     },
     {
       "path": "../../slice/public-read"

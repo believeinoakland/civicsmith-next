@@ -54,6 +54,6 @@ In Node, over releases of packages made up for them (`madeUp` in `test/support.t
 
 ## Dependencies
 
-`app/plane`, `edge/words`, the ten packages of `fleet`, `tool/case-checker`, `tool/team-copy` and `ui/interface`, which it bundles; `ui/shell`, for the page, and `ui/assets`, whose files it lays out; `found/signatures`; `slice/web-search`, for how the gateways are set; `slice/ai-accounts`, `found/formats-container`, `kernel/grammar`, for types.
+`app/plane`, `edge/words`, the ten packages of `fleet`, `tool/case-checker`, `tool/team-copy` and `ui/interface`, which it bundles; `ui/shell`, for the page, and `ui/assets`, whose files it lays out; `found/signatures`; `slice/web-search`, for how the gateways are set; `slice/ai-catalog`, `found/formats-container`, `kernel/grammar`, for types.
 
 Third-party: `esbuild` 0.28.2, pinned exactly, since another version writes other bytes: the bundler that `fleet/keyholder` already builds with. Writing one is out of proportion. For the tests only: `miniflare`, the version `tools/workers-test` pins.

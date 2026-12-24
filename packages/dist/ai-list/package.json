@@ -15,7 +15,7 @@
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
-    "@civicsmith/slice-ai-accounts": "workspace:*"
+    "@civicsmith/slice-ai-catalog": "workspace:*"
   },
   "devDependencies": {
     "@civicsmith/workers-test": "workspace:*",

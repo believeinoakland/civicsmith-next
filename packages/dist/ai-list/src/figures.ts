@@ -1,6 +1,6 @@
 // What the standard jobs of several tests come to together, and how long a result counts. Pure.
 import { compareDecimals, parseDecimal } from "@civicsmith/found-calc";
-import type { Day, MoneySpan, SharedResult, Span, TypicalUse } from "@civicsmith/slice-ai-accounts";
+import type { Day, MoneySpan, SharedResult, Span, TypicalUse } from "@civicsmith/slice-ai-catalog";
 
 const across = (spans: readonly Span[]): Span => ({
   low: Math.min(...spans.map((span) => span.low)),

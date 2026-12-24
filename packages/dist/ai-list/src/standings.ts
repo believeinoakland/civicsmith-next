@@ -11,7 +11,7 @@ import {
   type ListedPlan,
   type ListedStanding,
   readAiList,
-} from "@civicsmith/slice-ai-accounts";
+} from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { formsOf, inForm, isSame, ownTests, teamsTests } from "./results.ts";
