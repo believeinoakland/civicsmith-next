@@ -219,6 +219,52 @@ export const Cases = casesObject({
       }
     },
 
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "an archive that is gone is told of where it is carried, and never another that held the same file": async (
+    s,
+    env,
+  ) => {
+    const w = world(s, env);
+    const good = bytesOf("A file anybody may hold.\n");
+    const archive = async (name: string) => {
+      const container = packed({ [`${name}.txt`]: bytesOf(`What ${name} alone holds.\n`), "good.txt": good });
+      return { container, document: (await bring(w, container, { name: `${name}.zip` })).document };
+    };
+    const [one, two] = [await archive("one"), await archive("two")];
+    const whole = [one.document, two.document] as readonly string[];
+    const cut = holdersOf(capturingOf(w), sha256(good)).find(({ document }) => !whole.includes(document));
+    const document = cut?.document ?? assert.fail("it was cut from the archives");
+    const first = await inDues(w, [{ document, bytes: good, container: one.container }]);
+    await w.settle();
+    const expunges = async (gone: string, ground: "confidential" | "unlawful_to_hold") => {
+      const reason = "It may not be held.";
+      await w.done("ann", expungeDocument, { document: gone as InformationId, ground: { ground }, reason });
+      await w.settle();
+      return publishedOf(await open(w, "ann"));
+    };
+    assert.deepEqual(await expunges(one.document, "confidential"), []);
+    const second = await inDues(w, [{ document, bytes: good, container: two.container }]);
+    await w.settle();
+    // The one archive is carried by the second alone, though the file cut from both is in each.
+    const its = [second.case, { edition: 1 }, "unlawful_still_published"];
+    assert.deepEqual(await expunges(two.document, "unlawful_to_hold"), [its]);
+    // Once what was cut from it is gone too, an archive's removal still raises its own.
+    const three = await archive("three");
+    const third = await inDues(w, [{ document, bytes: good, container: three.container }]);
+    await w.settle();
+    const count = (all: ReturnType<typeof publishedOf>, of: string) => all.filter(([id]) => id === of).length;
+    const after = await expunges(document, "unlawful_to_hold");
+    assert.deepEqual(
+      [first, second, third].map((of) => count(after, of.case)),
+      [1, 2, 1],
+    );
+    const last = await expunges(three.document, "unlawful_to_hold");
+    assert.deepEqual(
+      [first, second, third].map((of) => count(last, of.case)),
+      [1, 2, 2],
+    );
+  },
+
   // No fixture publishes an edition that gives a document's fingerprint alone, so what it says is given by hand.
   "a document that an order names is told of as still held only where a file of it went": async () => {
     const [whole, alone] = ["a", "b"].map((name) => sha256(name)) as [Sha256Hex, Sha256Hex];

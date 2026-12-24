@@ -17,7 +17,8 @@ import {
   caseFileOf,
   type EditionRef,
   type EntryDay,
-  editionAsSigned,
+  editionsOf,
+  movesAfter,
   type PublishedPage,
   type PublishedPosition,
   placesCarrying,
@@ -25,9 +26,9 @@ import {
   whereStands,
 } from "@civicsmith/slice-publication";
 import { conflictsWait, hearConflicts } from "./owed.ts";
-import { caseOf, casesOf, dayOf, entryAt } from "./record.ts";
+import { caseOf, dayOf, entryAt } from "./record.ts";
 import { addTo, isSession, keep, owns, PHASE, runIn, type State } from "./state.ts";
-import { KEPT, STILL } from "./tables.ts";
+import { ARCHIVE, KEPT, STILL } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 /** What still holds something removed, told by the ground and the day alone: an edition or an entry of a case, or a
@@ -213,7 +214,8 @@ function tellRest(state: State, ctx: CallContext): boolean {
     const { causes, of, ...about }: ToTell = JSON.parse(String(value));
     const { files, documents } = reachOf(state, ctx, { causes, of });
     state.transact(null, (tx) => {
-      stillIn(state, tx, { places: placesHolding(state, [...files]), documents: [...documents] }, about);
+      const places = [...placesHolding(state, [...files]), ...carriedAsArchive(state, [...documents])];
+      stillIn(state, tx, { places, documents: [...documents] }, about);
       runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${String(name)}`);
       return accept(true);
     });
@@ -234,31 +236,45 @@ const besideWhatWasCut = (state: State, files: readonly Sha256Hex[]): readonly P
   placesCarrying(state.given.publication, files).flatMap(({ at }) =>
     at.flatMap((place) => ("path" in place && readCaseFilePath(place.path)?.is === "container" ? [place.at] : [])),
   );
-/** Each edition that carries a document that is gone as such an archive. What it was is known then only by what was cut
- *  from it, which says so still; that was cut from another too where that one's bytes are those carried. */
-function carriedAsArchive(state: State, ctx: CallContext, gone: InformationId): readonly Place[] {
-  const { capturing, publication } = state.given;
-  const isIt = (cut: Id<string>, archive: Sha256Hex): boolean => {
-    const from = arrivalsOf(capturing, cut).flatMap((one) => (one.came === "unpacked" ? (one.from ?? []) : []));
-    return from.includes(gone) && !from.some((one) => one !== gone && bytesOf(state, ctx, one) === archive);
-  };
-  return [...casesOf(state)].flatMap((one) =>
-    (caseOf(state, one.case)?.editions ?? []).flatMap(({ edition, standing }) => {
-      const at = { case: one.case, edition };
-      const archives = standing.deletedBy === null ? archivesIn(state, at) : [];
-      if (archives.length === 0) return [];
-      const { materials } = must(editionAsSigned(publication, at), "an edition that is held").document;
-      const isCarried = archives.some(({ material, archive }) =>
-        materials.some(({ sha256: its, document }) => its === material && isIt(document, archive)),
-      );
-      return isCarried ? [at] : [];
-    }),
-  );
+/** Each edition, not deleted since, that carries one of these documents as such an archive, whether the document is held
+ *  still or gone. */
+const carriedAsArchive = (state: State, documents: readonly InformationId[]): readonly Place[] =>
+  documents
+    .flatMap((document) => state.rows(sql`SELECT case_id, edition FROM ${ARCHIVE} WHERE document = ${document}`))
+    .map((row) => ({ case: String(row.case_id) as Id<"CASE">, edition: Number(row.edition) }))
+    .filter((at) => isHeld(state, at));
+const isHeld = (state: State, { case: of, edition }: EditionRef): boolean =>
+  editionsOf(state.given.publication, of).some((one) => one.edition === edition && one.standing.deletedBy === null);
+
+const ARCHIVES = "archives carried";
+const movesUnread = (state: State, limit: number) =>
+  movesAfter(state.given.publication, state.kept(ARCHIVES) as PublishedPosition | null, limit).items;
+/** Keeps, of each edition published since, which documents of the record are the archives it carries, while the record can
+ *  still say so: once one is gone, neither its bytes nor what was cut from it tells which it was. It goes one move at a
+ *  time, each in a commit of its own, and answers whether there was any. */
+function keepArchives(state: State, ctx: CallContext): boolean {
+  const { publication, capturing } = state.given;
+  for (let n = 0; n < BATCH; n++) {
+    const { items, next } = movesAfter(publication, state.kept(ARCHIVES) as PublishedPosition | null, 1);
+    const [move] = items;
+    if (move === undefined || next === null) return n > 0;
+    state.transact(null, (tx) => {
+      const at = move.happened === "published" ? { case: move.case, edition: move.edition } : null;
+      if (at !== null && isHeld(state, at))
+        for (const file of new Set(archivesIn(state, at).map(({ archive }) => archive)))
+          for (const { document } of holdersOf(capturing, file))
+            if (bytesOf(state, ctx, document) === file)
+              addTo(tx, ARCHIVE, { document, case_id: at.case, edition: at.edition });
+      keep(tx, ARCHIVES, next);
+      return accept(true);
+    });
+  }
+  return true;
 }
 /** Takes a bounded batch of capture's feed of documents expunged, and answers whether there was any. What was published of
- *  such a document, or of another that held its bytes as it went and holds them yet, is told of, and so is an archive
- *  that is either, or that holds either, carried beside something else cut from it. On the confidential ground nothing
- *  is: what was published is public. */
+ *  such a document, or of another that held its bytes as it went and holds them yet, an archive it was cut from among
+ *  them, is told of, and so is each of these that is carried as an archive beside something else cut from it. On the
+ *  confidential ground nothing is: what was published is public. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 function hearRemovals(state: State, ctx: CallContext): boolean {
   const gone = goneAfter(state, BATCH);
@@ -271,7 +287,7 @@ function hearRemovals(state: State, ctx: CallContext): boolean {
         const places = [
           ...those.flatMap((one) => [...carrying(state, one)].map(({ place }) => place)),
           ...besideWhatWasCut(state, [...new Set(files)]),
-          ...carriedAsArchive(state, ctx, document),
+          ...carriedAsArchive(state, those),
         ];
         stillIn(state, tx, { places, documents: [] }, { removal: document, ground, day: dayOf(state, at) });
       }
@@ -283,7 +299,11 @@ function hearRemovals(state: State, ctx: CallContext): boolean {
 }
 
 export const lateConsumer = (state: State): ConsumerSpec => {
-  const waits = () => conflictsWait(state) || goneAfter(state, 1).length > 0 || toTell(state, 1).length > 0;
+  const waits = () =>
+    conflictsWait(state) ||
+    movesUnread(state, 1).length > 0 ||
+    goneAfter(state, 1).length > 0 ||
+    toTell(state, 1).length > 0;
   return {
     name: "docket-late",
     phase: PHASE,
@@ -292,8 +312,11 @@ export const lateConsumer = (state: State): ConsumerSpec => {
     holdsItself: false,
     async run(ctx) {
       const heard = hearConflicts(state);
+      const kept = keepArchives(state, ctx);
+      // A removal is judged by which archives are carried, so it waits until that is known of every edition.
+      if (movesUnread(state, 1).length > 0) return { endedRows: true };
       const told = tellRest(state, ctx);
-      return { endedRows: hearRemovals(state, ctx) || told || heard };
+      return { endedRows: hearRemovals(state, ctx) || told || kept || heard };
     },
   };
 };

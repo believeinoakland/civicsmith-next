@@ -207,7 +207,8 @@ export type RegistrationRefused = "registration_refused";
  *  - `docket-late` keeps what changed of each conflict, by which `docketOwes` says since when one is owed and whether it
  *    stood as something was signed, and
  *    which published editions and entries, and which documents of the record, still hold what was removed on a ground
- *    other than confidence: a document the record gave up, or a file deleted here (`DOCKET_SIGNING_ITEMS`). */
+ *    other than confidence: a document the record gave up, or a file deleted here (`DOCKET_SIGNING_ITEMS`). To tell it
+ *    of an archive, it keeps which documents of the record are the archives that each edition carries. */
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
 // canon:07z04q — One notice goes to each holder for each pairing of a reference and a newer capture
@@ -1003,9 +1004,13 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  removal raises its own, one of the same ground too and though an earlier one was resolved. On the confidential ground
  *  nothing is said: what was published is public. What the record gave up counts as carried where it is
  *  published as another document of the record, too, that held the same bytes as it was removed and holds them yet
- *  (`intake/capture`'s `documentsGone`), or in an archive carried beside something else cut from it; whoever may act on
- *  that document is told by `intake/capture` (`CAPTURE_ITEMS`). Where it can't be told what else holds the bytes, only
- *  what stated the document itself raises one.
+ *  (`intake/capture`'s `documentsGone`), or where it, or an archive it was cut from that is such a document, is carried
+ *  as an archive beside something else cut from that; whoever may act on that document is told by `intake/capture`
+ *  (`CAPTURE_ITEMS`). Which documents the archives of an edition are is kept as `docket-late` hears of the edition, so
+ *  the removal of one raises its own even where what was cut from it is gone; one gone before that raises none. A file
+ *  cut from an archive that the record gave up first raises one only where the file was published itself, since the
+ *  record no longer says then that the archive held it, though the edition may carry the archive still. Where it can't be told what else holds the bytes, only what stated the document
+ *  itself raises one.
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its
  *  published copy was made from, or the same bytes as that one, for each deletion of one here, to whoever `intake/capture`'s `holdersOf` says is told, and
