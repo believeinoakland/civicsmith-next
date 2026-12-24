@@ -1674,7 +1674,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  team's record alone, never the public docket, and not the document, which `intake/capture` expunges: where one is
  *  removed there that a public entry still carries, the owners are told (`DOCKET_ITEMS`). It answers the inbox items
  *  that still hold the same words, which `intake/sources` expunges. Under a litigation hold the confidential ground
- *  waits, and the other three go on. Rung: irreversible. */
+ *  waits, and the other three go on. Rung: terminal, and never undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

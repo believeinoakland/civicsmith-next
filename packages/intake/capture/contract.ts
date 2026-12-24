@@ -2969,7 +2969,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  could not be asked, a lawful demand only where its kind is one an active profile lists; on the ground that the
  *  material is unlawful to hold, whoever placed the hold and the
  *  administrators are told. Admitted to a session of a member who holds contribute and may see the document. Its rung
- *  is irreversible. */
+ *  is terminal, and it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
