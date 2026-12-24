@@ -366,7 +366,7 @@ export const Cases = casesObject({
       assert.deepEqual(await did(reason), ["The council voted to", true, 1], `${reason}`);
   },
 
-  // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+  // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
   "a search that waits for our tools is told with what it brought once it is made, though no more are allowed": async (
     state,
   ) => {

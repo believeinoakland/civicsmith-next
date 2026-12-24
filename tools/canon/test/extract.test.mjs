@@ -12,6 +12,7 @@ import { handle } from "../src/app.js";
 import * as core from "../src/core.js";
 import { citationsIn, packageCitations, importsIn, contractItems, contractDiff, extract, fsSource, gitSource, mergeEffects } from "../cli/extract.mjs";
 import { packageOf, partsOf } from "../cli/canon.mjs";
+import { linesOf, statedNotices } from "../cli/stated.mjs";
 
 const schema = fileURLToPath(new URL("../schema.sql", import.meta.url));
 const cli = fileURLToPath(new URL("../cli/canon.mjs", import.meta.url));
@@ -304,28 +305,22 @@ test("merged: a newly cited entry that changed after the branch left main raises
   await assert.rejects(core.merged(db, { source: "m" }), /departed_at/);
 });
 
-test("merged: a changed or removed contract item raises a contract notice on each package that uses it", async () => {
-  const db = fresh();
-  const k = await seedCanon(db);
-  await core.syncCitations(db, [{ key: k.r1, path: "packages/found/civil-time/src/a.ts", line: 1, package: k.time, title: "An op runs once", declaration: "now" }], { uses: [
-    { package: k.ops, provider: k.sig, item: "sign", path: "packages/kernel/ops/src/run.ts", declaration: "run" },
-    { package: k.time, provider: k.sig, item: "Edition", path: "packages/found/civil-time/src/a.ts", declaration: "now" },
-  ] });
-  const body = { source: "merge def456", departed_at: new Date().toISOString(), cited: [], contract: [
-    { provider: k.sig, item: "sign", change: "changed", before: "export function sign(e: string): string;", after: "export function sign(e: Edition): string;" },
-    { provider: k.sig, item: "Edition", change: "removed", before: "export type Edition = {};", after: "" },
-  ] };
-  const r = await core.merged(db, body);
-  assert.deepEqual(r.raised, [
-    { package: k.ops, kind: "contract", subject: "found/signatures.sign" },
-    { package: k.time, kind: "contract", subject: "found/signatures.Edition" },
-  ]);
-  const [n] = await core.notices(db, { package: k.ops });
-  assert.match(n.detail, /changed by merge def456\.\nBefore:\nexport function sign\(e: string\)/);
-  assert.deepEqual((await core.merged(db, body)).raised, []);
-  // a later merge changing the same item joins the open notice
-  await core.merged(db, { ...body, source: "merge ghi789", contract: [body.contract[0]] });
-  assert.deepEqual((await core.notices(db, { package: k.ops }))[0].sources, ["merge def456", "merge ghi789"]);
+test("who must act: a line's packages get its notice; what no line covers, or can't be read, goes to the contract's own package", () => {
+  const names = { "found/signatures": "s", "kernel/ops": "o", "found/civil-time": "t" };
+  const item = (name, users) => ({ provider: "s", item: name, change: "changed", before: "a", after: "b", users });
+  const of = (lines, contract) => statedNotices({ contract, lines, source: "merge m", keyOf: (n) => names[n] ?? null, nameOf: (k) => Object.keys(names).find((n) => names[n] === k) }).notices;
+  const lines = linesOf("## Must act\n\n- `found/signatures` `sign` -> `kernel/ops`, `found/civil-time`: give the\n  edition whole.\n- found/signatures * → none: comments.\n\n## Owes\n\n- found/signatures sign -> kernel/ops: no.\n");
+  const [one, ...more] = of(lines, [item("sign", ["o", "t"]), item("Edition", ["o"])]);
+  assert.deepEqual([one.package, one.subject, one.packages, more], ["s", "found/signatures.sign", ["o", "t"], []]);
+  assert.match(one.detail, /give the edition whole\.\n\nsign, changed\.\nBefore:\na\nAfter:\nb$/);
+  // an item nobody uses needs no line; two that are used and have none make one notice
+  const left = of([], [item("sign", ["o", "t"]), item("Edition", ["o"]), item("Unused", [])]);
+  assert.deepEqual(left.map((n) => n.packages), [["s"]]);
+  assert.match(left[0].detail, /- sign \(changed\), used by kernel\/ops, found\/civil-time\n- Edition \(changed\), used by kernel\/ops\n\n/);
+  // a package misnamed is told of, though another line covers the item
+  const misnamed = of(["found/signatures sign -> kernel/opps: x", "found/signatures * -> none: y"], [item("sign", ["o"])]);
+  assert.deepEqual(misnamed.map((n) => n.packages), [["s"]]);
+  assert.match(misnamed[0].detail, /can't be read:\n- found\/signatures sign -> kernel\/opps: x/);
 });
 
 test("merged over a repository: newly cited entries and changed contract items between two commits", () => {
@@ -367,9 +362,16 @@ test("the command: sync-cites --since and merged run end to end against a local 
   const files = JSON.parse(JSON.stringify(BASE).replaceAll("kkkkk2", keys.r));
   const base = commit(files, "base");
   assert.match(run("sync-cites"), /citations and 2 uses \(the whole index\)/);
-  const head = commit({ "packages/found/signatures/contract.ts": "export function sign(e: number): string;\nexport type Edition = { n: number };\n" }, "head");
+  const page = "docs/engineering/slices/port/owed/unit.md", changed = "export function sign(e: number): string;\nexport type Edition = { n: number };\n";
+  const unsaid = commit({ "packages/found/signatures/contract.ts": changed }, "changed");
+  assert.match(run("merged", "--base", base, "--head", unsaid, "--dry-run"), new RegExp(`sign {2}changed {2}← kernel/ops\n\nThe merge would raise:\ncontract notice on ${keys.a} `));
+  const head = commit({ [page]: "## Must act\n\n- `found/signatures` `sign` -> `kernel/ops`: give it a number.\n" }, "head");
   assert.match(run("sync-cites", "--since", base), /in 1 packages/);
-  assert.match(run("merged", "--base", base, "--head", head), new RegExp(`contract notice on ${keys.b}: found/signatures\\.sign`));
+  assert.match(run("merged", "--base", base, "--head", head), new RegExp(`^contract notice on ${keys.b} kernel/ops: found/signatures\\.sign\n$`));
+  assert.match(run("merged", "--base", base, "--head", head), /no notices to raise/);
+  // a page's line was said of the merge that brought it, and not of a later one
+  const later = commit({ "packages/found/signatures/contract.ts": changed.replace("number)", "bigint)"), [page]: "# Unit\n\n## Must act\n\n- `found/signatures` `sign` -> `kernel/ops`: give it a number.\n" }, "later");
+  assert.match(run("merged", "--base", head, "--head", later, "--dry-run"), new RegExp(`raise:\ncontract notice on ${keys.a} `));
   assert.match(run("uses", "packages/found/signatures"), /sign {2}← .* packages\/kernel\/ops\/src\/run\.ts \(run\)/);
   // the code's citation is current; the CLAUDE.md's fixture key is no entry of this canon
   const stale = run("stale", keys.b);
@@ -444,6 +446,6 @@ test("the API: stale, uses and merged", async () => {
     uses: [{ package: k.ops, provider: k.sig, item: "sign", path: "packages/kernel/ops/a.ts", declaration: "f" }] });
   assert.equal((await call("GET", "/api/stale?package=" + k.ops))[0].written, "Old");
   assert.equal((await call("GET", "/api/uses?package=" + k.sig))[0].item, "sign");
-  const r = await call("POST", "/api/merged", { source: "merge x", departed_at: new Date().toISOString(), cited: [], contract: [{ provider: k.sig, item: "sign", change: "removed", before: "a", after: "" }] });
+  const r = await call("POST", "/api/merged", { source: "merge x", departed_at: "2026-01-01T00:00:00Z", cited: [{ package: k.ops, key: k.r1, sites: [] }] });
   assert.equal(r.raised[0].package, k.ops);
 });

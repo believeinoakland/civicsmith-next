@@ -9,7 +9,6 @@ import {
   asking,
   DAY,
   DUES,
-  id,
   inDocument,
   MINE,
   onQuestion,
@@ -222,7 +221,6 @@ export const Cases = casesObject({
       "person_unacknowledged",
     );
     await w.done("ann", C.rewordQuestion, { ...reword, seen, acknowledged: [person] });
-    assert.equal(C.personTied(w.inquiries, await w.as("cy"), question, person), true);
   },
   "a question's subjects are things registered and documents seen, and its words change with a reason": async (
     state,
@@ -359,7 +357,6 @@ export const Cases = casesObject({
       [["words", "state"], ["state"]],
     );
   },
-  // canon:h4q6j7 — The assistant gathers about a person only when a member has tied that person to the question, and only up to a fixed amount per run
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
   "a surfaced question set aside is still asked by nobody, and reopening it asks it, its subjects with it, which warns of whom it names":
     async (state, env) => {
@@ -367,14 +364,11 @@ export const Cases = casesObject({
       const document = await w.read(text("One."));
       const jane = await w.entity("person", "Jane Doe");
       const question = await w.surface("Why two copies?", document, "hidden", [{ entity: jane }, { document }]);
-      const tied = async () => [
-        C.personTied(w.inquiries, await w.as("ann"), id(question), jane),
-        C.restingReader(w.inquiries)([document], [TIPS], [])?.length,
-      ];
+      const resting = () => C.restingReader(w.inquiries)([document], [TIPS], [])?.length;
       const reason = "It bears on nothing.";
       await w.done("ann", C.setQuestionAside, { question, seen: await w.seen(question), to: "dismissed", reason });
       const aside = await w.shown(question);
-      assert.deepEqual([aside.askedBy, await tied()], [null, [false, 0]]);
+      assert.deepEqual([aside.askedBy, resting()], [null, 0]);
       const reopening = { question, seen: aside.seen, reason, acknowledged: [] };
       const answer = await w.ask("ann", C.reopenQuestion, reopening);
       assert.deepEqual(answer.ok ? null : [answer.code, answer.items], ["person_unacknowledged", [jane]]);
@@ -382,7 +376,7 @@ export const Cases = casesObject({
       await w.done("ann", C.reopenQuestion, { ...reopening, acknowledged: [jane] });
       const { askedBy, origin } = await w.shown(question);
       assert.ok(origin.from === "machine" && origin.takenUp?.by === actor("ann"));
-      assert.deepEqual([askedBy, await tied()], [actor("ann"), [true, 1]]);
+      assert.deepEqual([askedBy, resting()], [actor("ann"), 1]);
     },
   // canon:3k3wbp — A requirement can become a question, one question per requirement
   "one requirement is one question however its portion is written": async (state, env) => {

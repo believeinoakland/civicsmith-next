@@ -41,7 +41,7 @@ export const Cases = casesObject({
     });
     assert.deepEqual(asked, [{ gatewayId: "searches", query: PLANTED, provider: "exa", limit: 10 }]);
   },
-  // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+  // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
   "a result whose address is not public is left out": async (state) => {
     const addresses = [
       "http://localhost/x",
