@@ -45,7 +45,7 @@ A package is large when its `contract.ts` passes 75,000 bytes (harvest map §6 i
 No worker waits for `ci`, another unit, a notice or a merge: a worker that sleeps holds its whole context, and pays for it again whenever the cache lapses. It pushes, leaves `left.md` in its scratch folder, and ends. The session starts a fresh one when it can go on:
 
 - **A unit that returned `landed` with a pull request:** run `bash merged.sh <pull request> <ids of the notices it met>` in the background, with the longest timeout. It costs nothing while it waits, merges where auto-merge doesn't fire, and closes the notices. After "CI FAILED" or "CONFLICT", run the unit again with `from: 'mend'` and `pr`, then `merged.sh` again.
-- **Several at once:** `python3 land.py <transcripts' folder> [--past <notice id>,...] <workflow id>:<label of its last worker>:<branch>[:after=<branch>] ...`, in the background, merges them one at a time by `merged.sh`, and prints and leaves alone each that was compacted or says that it waits. `--past` names the notices that may stand (533).
+- **Several at once:** `python3 land.py <transcripts' folder> <workflow id>:<label of its last worker>:<branch>[:after=<branch>] ...`, in the background, merges them one at a time by `merged.sh`, and prints and leaves alone each that was compacted or says that it waits. Whoever coordinates reads why one waits, and then merges it by `merged.sh` or mends what it waits for.
 - **"WAITS TO LAND":** once what it names has merged, run the unit with `from: 'land'`. A known fault that it names is mended first, with `from: 'build'` as below and the fault in `left.md`; if a question to Bob holds it, after his answer.
 - **"WAITS":** likewise with `from: 'build'` (and `part`, the number it names, or the last if it names none, where the writing is divided), and after it the rest of its chain, which stopped there.
 
@@ -85,7 +85,7 @@ How Bob works with it, and what he has asked of it:
 - When merging main turns a test's "undetermined" into an answer, read the change below before suspecting the unit.
 - **A worker once sent requests under a browser's name after a site refused it** (V12 in `s-place-data-port.md`), so the prompt now forbids it.
 - **Pull requests land one at a time,** the one the most packages rest on first, and `main` stands still meanwhile. On 23 December several landed side by side: each merge put the others in conflict or behind, and each then went through `ci` again, for hours.
-- **A script that merges heeds a worker's "WAITS TO LAND",** and not only the compaction check and `ci`: pull request 446 was merged past one. `land.py` reads it.
+- **A script that merges heeds a worker's "WAITS TO LAND",** and not only the compaction check and `ci`: pull requests 446 and 459 were merged past one, the second after the script had been told to let some reasons through. `land.py` lets none through.
 - **A package rewritten behind the same contract doesn't rerun its users' tests, so `main` can hold a failing test unseen.** 445 found one in `intake/capture`, and behind it a fault of the program: `begin_upload` took any words for the kind of a browser's copy. So a failure that `main` has too is read as a possible fault, and mended.
 - **Nobody cancels a run,** which loses the tasks under way.
 - **A test that depends on a random gap, the order of random ids or a clock is mended at its cause,** with the bad draw held fixed to show it. Running it again until it passes only hands it to the next unit.
