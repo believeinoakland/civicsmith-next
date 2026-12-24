@@ -1351,6 +1351,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **45** [Regulator and agency judgments](rulings/045.md). 17 December, read from the old repository
 - **46** [Where the storage and scale design is](rulings/046.md). 17 December, read from the old repository
 - **47** [How file safety is sequenced](rulings/047.md). 17 December, read from the old repository
+- **471** [Every screen is built to the approved design's drawing of it](rulings/471.md). 24 December, Bob
 
 ### Open
 
