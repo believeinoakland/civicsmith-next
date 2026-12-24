@@ -30,7 +30,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is b
 | [import](import.md) | 127 | `import` 81, `import-arrivals` 48, `import-lens` 26 |
 | [publication](publication.md) | 126, with 401 (114 without) | `public-docket` 65 (72), `publication` 76 |
 | [contradiction](contradiction.md) | 118 | `contradiction` 78, `contradiction-acts` 54 |
-| [authority](authority.md) | 118 | `members` 79, `authority` 73 (measured on the contracts) |
+| [authority](authority.md) | 118 | `members` 80, `authority` 75 (measured on the contracts) |
 | [content](content.md) | 113 | `content` 80, `renditions` 43 |
 | [case-drafts](case-drafts.md) | 113 | `case-drafts` 65, `review-copies` 62 |
 | [time](time.md) | 111 | `time` 66, `calendar` 54 |

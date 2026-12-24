@@ -2,12 +2,12 @@
 
 > **Mended on reading all the drawings together, 24 December 2026.** Every op's name is held once in the program, so the op for a member's words is not called `expungeWords` (README, "Names").
 
-> **Mended by the contracts, 24 December 2026** (`contracts/kernel-members.ts`, `contracts/kernel-authority.ts`, and what each builder needs in `../port/owed/w2-authority-contracts.md`). Measured there: `kernel/members` **79 KB, so two checkers**; `kernel/authority` **73 KB**, one. The 19 items that `p14-feed-needs` adds and the reads others asked for make up the difference. The byte counts in the tables below are the drawing's own estimates, from before. `WordsExpungedPosition` stays authority's, and members' feed has a position type of its own.
+> **Mended by the contracts, 24 December 2026** (`contracts/kernel-members.ts`, `contracts/kernel-authority.ts`, and what each builder needs in `../port/owed/w2-authority-contracts.md`). Measured there: `kernel/members` **80 KB, so two checkers**; `kernel/authority` **75 KB** (74,650 bytes), one. The 22 items that `p14-feed-needs` adds and the reads others asked for make up the difference. The byte counts in the tables below are the drawing's own estimates, from before. `WordsExpungedPosition` stays authority's, and members' feed has a position type of its own.
 
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (117,969 bytes), item by item, by script. The whole contract was read, and the source for which act touches which table.*
 
 **In short**
-- Yes, cleanly: `kernel/members` **79 KB** (who the members are and what each may do) and `kernel/authority` **73 KB** (projects, who takes part, and what a caller sees). Two checkers for the first, one for the second.
+- Yes, cleanly: `kernel/members` **80 KB** (who the members are and what each may do) and `kernel/authority` **75 KB** (projects, who takes part, and what a caller sees). Two checkers for the first, one for the second.
 - Authority uses members, never the other way. No slot is needed, and **no act writes in both**.
 - It doesn't touch "one write path": authority writes no bundles, and each table keeps one writer.
 - **Cost to its users:** 44 packages use it. If `kernel/authority` passes the members' items on, no source need change but that of `app/plane`, `edge/words`, `kernel/credentials` (whose declaration names the owner of the members' table) and `ui/feed` (two readers now take the hold of `kernel/members`), and the tests that start authority themselves.

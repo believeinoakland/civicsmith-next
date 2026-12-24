@@ -1,6 +1,6 @@
 # `w2-authority-contracts`: the contracts of `kernel/members` and `kernel/authority`, on paper
 
-`docs/engineering/slices/splits/contracts/kernel-members.ts` (79.1 KB with its binding, so two checkers) and `kernel-authority.ts` (72.8 KB). No package changed. Each point under "Met" and "Owed by others" is promised on paper, and holds on `main` once the piece's code has landed.
+`docs/engineering/slices/splits/contracts/kernel-members.ts` (79.6 KB with its binding, so two checkers) and `kernel-authority.ts` (74.7 KB, one: 350 bytes under what one checker reads, so anything added asks for a second). Made from the contract of `p14-feed-needs` as its commit 7d18c04f has it. No package changed. Each point under "Met" and "Owed by others" is promised on paper, and holds on `main` once the piece's code has landed.
 
 ## Met
 
@@ -33,7 +33,7 @@ On paper, for the units that move the code to make true:
 
 For the builder of `kernel/members`:
 
-- `tallyOf` is that of `src/ballots.ts` (`p14-feed-needs`), and stands in this package alone.
+- `tallyOf` is that of `src/ballots.ts` (`p14-feed-needs`): authority gives it `able` from `standing(member)?.active`. It stands in this package alone.
 - It and authority's passing on land in one merge, or an op would be held twice. `kernel/authority` passes on every item it has today that moved, and no new one: `expungeMemberWords`, the start and the new reads are taken from `kernel/members`.
 - `MembersAsked` is today's `member`, `session`, `holds` and `administrator` of `src/authority.ts`, the roster's facts without projects, and `groundRefused` of `src/expunge.ts`.
 - `expungeMemberWords` is the `member` branch of `find`, with `askHold` over the whole store. It judges in today's order: contribute, then administering. The capabilities that were set stand in the `reason` column and must stay (`p14-feed-needs` mends today's code; notice on `expungeWords`).
@@ -43,7 +43,7 @@ For the builder of `kernel/members`:
 
 For the builder of `kernel/authority`:
 
-- No statement of authority's reads the members' table: everything asks `MembersAsked`. `ownerlessProjectsReader`, which joins that table today, asks `standing` of each owner, and `since` is the latest `deactivatedAt` among them.
+- No statement of authority's reads the members' table: everything asks `MembersAsked`. `ownerlessProjectsReader`, which joins that table today, asks `standing` of each owner. Where none is active, `since` is the latest of their `deactivatedAt` and of the project's own entries `owner_left` and `owner_removed`.
 - `lifecycleReader`: of a closed project, `closed_by` and `closed_at`; of an active one, its latest entry `reopened`, by `coalesce(place, write_order)`.
 - `projectOrigin` judges the project as `projectMarks` does, and the original by the call's sight (`projects` or `skeleton`), never by the directory: `fsnmfh` lets a discoverable project's existence out there alone.
 - `ownProjects` answers what `projectStanding` would of each, ordered by `name_key`.

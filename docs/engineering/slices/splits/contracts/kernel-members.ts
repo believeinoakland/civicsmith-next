@@ -942,7 +942,7 @@ export type NotAdministrator = "not_administrator";
 // canon:bwh1tx — Removing an owner takes a majority of all owners
 export type TargetCannotVote = "target_cannot_vote";
 
-/** The caller already voted on this removal. */
+/** The caller already voted on this removal, and it hasn't the votes it needs yet. */
 export type AlreadyVoted = "already_voted";
 
 /** A removal's standing: the votes cast, the majority of all administrators needed (the target counted, ties not
@@ -957,8 +957,9 @@ export type RemovalStanding = {
 
 /** Takes the administrator to remove and a reason; records the caller's vote, and removes the
  *  target once a majority of all administrators has voted, counting only the votes of administrators as they stand,
- *  recording the deciders and the reason. Admitted to an administrator's session, whose password it asks for; the
- *  operator's class is refused, by name. */
+ *  recording the deciders and the reason. One who voted already carries a removal that has its majority by voting
+ *  again; the reason given then is recorded only where no voter's earlier one is still held. Admitted to an
+ *  administrator's session, whose password it asks for; the operator's class is refused, by name. */
 // canon:ecaq42 — No operator bearer token delivers an authored act
 // canon:6gpj97 — Removing an administrator takes a majority of all administrators
 // canon:xnd1m9 — A removal is recorded with the deciders and a reason
@@ -992,11 +993,13 @@ export declare const stepDown: Op<
   "authored"
 >;
 
-/** How an open ballot stands, counted among those who may act on it as they stand now: who has acted and who is awaited,
- *  each in order of handle; how many must have acted for it to carry; and how many may act at all. Fewer who may act than
- *  are needed means that it cannot carry as things stand. Where as many have acted as are needed, it has not carried only
- *  because somebody it waited for no longer takes part: everyone who may act is then awaited, and it carries once any one
- *  of them does the same act, one who has acted already included. */
+/** How an open ballot stands now: who has acted, of those whose act still counts, and who is awaited, each in order of
+ *  handle; how many must have acted for it to carry; and how many have acted or can act now. One who is deactivated
+ *  can't act: they are never awaited, and are eligible only where they acted before, though `needed` is worked out
+ *  from every owner of a project, active or not. Fewer eligible than needed means that it cannot carry as things
+ *  stand. Where as many have acted as are needed, it has not carried only because somebody it waited for no longer
+ *  takes part: everyone who can act now is then awaited, and it carries once any one of them does the same act, one
+ *  who has acted already included. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
 export type BallotTally = {
   readonly acted: readonly Actor[];
@@ -1051,11 +1054,17 @@ export type AdministratorBallotsReader = (ctx: CallContext) => readonly Administ
 /** Takes this package's hold, and returns the reader of the open ballots on who administers the team. */
 export declare const administratorBallotsReader: (root: MembersRoot) => AdministratorBallotsReader;
 
-/** Takes who may act on a ballot, in order of handle, who has acted, and how many must have; and answers how it
- *  stands. One who acted and may not any more isn't counted. Every tally of a ballot, on who administers the team as
- *  on who owns a project, is made here: `kernel/authority` asks it, and works out none itself. */
+/** Takes who has a part in a ballot, in order of handle, who has acted, how many must have, and whether a member can
+ *  act now; and answers how it stands. One who acted and has no part in it any more isn't counted. Every tally of a
+ *  ballot, on who administers the team as on who owns a project, is made here: `kernel/authority` asks it, and works
+ *  out none itself. */
 // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
-export declare const tallyOf: (eligible: readonly Actor[], acted: readonly Actor[], needed: number) => BallotTally;
+export declare const tallyOf: (
+  parties: readonly Actor[],
+  acted: readonly Actor[],
+  needed: number,
+  able: (member: Actor) => boolean,
+) => BallotTally;
 
 // ---- the website key and the join link ----
 
