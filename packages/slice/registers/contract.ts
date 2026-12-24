@@ -553,7 +553,7 @@ export type ActRequired = "act_required";
  *  what it learned is kept for the team. It takes in no row. Admitted to a session of a member who holds contribute;
  *  its effect outside the record cannot be taken back. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 export const measureRegister: Op<
   { readonly register: string },
   Register,

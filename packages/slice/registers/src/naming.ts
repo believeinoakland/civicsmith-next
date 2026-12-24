@@ -48,7 +48,7 @@ const SAMPLED = 200;
 // ---- reading an address of a member's ----
 
 /** Judges an address a member names, before anything is asked of it. */
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 export function addressFault(state: RegistersState, ctx: CallContext, address: string): AddressCode | OwnHost | null {
   const read = readPublicAddress(address);
   if (!read.ok) return read.code;
@@ -404,7 +404,7 @@ function isOtherReading(before: RegisterStated, after: RegisterStated): boolean 
 
 // ---- how large one is ----
 
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 export async function measureRegister(
   state: RegistersState,
   ctx: CallContext,
