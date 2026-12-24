@@ -9,8 +9,9 @@ export const meta = {
   ],
 }
 
-// Each unit lands by its own pull request, so none waits for the slowest.
-// args: { plan (why this is Bob's approved plan, with §6 items), scratch (the session's scratchpad), trailer (the lines a commit
+// Each unit lands by its own pull request, so none waits for the slowest. How a package is built: BUILDERS.md. Which units
+// come here, and which go to a session: README.md, "The route".
+// args: { run (mk.py stamps it), plan (why this is Bob's approved plan, with §6 items), scratch (the session's scratchpad), trailer (the lines a commit
 //   message ends with), session (its link, which ends a pull request's description),
 //   chains: [[unit, ...], ...]: chains run side by side; in a chain a unit starts from the branch of the one before, as soon
 //     as that is ready to land, and its builder makes its worktree.
@@ -21,17 +22,40 @@ export const meta = {
 //       blind, a third fixes, a fourth lands (probes says what to try);
 //     check: 'halves' for the same where the package is large (README.md, "A large package"), with
 //       halves: [text, text]: which sections of contract.ts each of two blind checkers takes, named by their section lines;
-//     parts: [text, ...] for a large package not yet written: the sections of contract.ts each of two or three writers takes,
-//       one after another on the one branch;
+//     parts: [text, text] for a large package not yet written: the sections of contract.ts each writer takes, one after
+//       another on the one branch;
+//     anew: true where the package has been built before and its contract stands (BUILDERS.md, rule 9);
+//     research: [question, ...], in BUILDERS.md's form, each answered by a worker before the writer starts;
 //     check: 'none' for a tool, a small fix or notices: one worker builds and lands;
 //     from: how a unit goes on that ended waiting (README.md, "Waiting"): 'build' (with part, its number, where the writing is divided), 'check', 'land',
 //       or 'mend' with pr, its number } }
 
 const opts = { model: 'opus', effort: 'medium' }
+const REPO = 'repos/believeinoakland/civicsmith-next'
 const CANON = 'NODE_USE_ENV_PROXY=1 CANON_TOKEN=proxy node tools/canon/cli/canon.mjs'
 
 // A worker that waits holds its whole context, and pays for it again each time the cache lapses; a shell waits for nothing.
 const WAIT = (p) => `Never sleep or poll for ci, a merge, a notice or another unit for more than a few minutes. Do all that doesn't need it, commit, push ${p.branch}, write what is left, and what the next worker must know, in ${args.scratch}/${p.short}/left.md, and end by returning "WAITS: " with what for. A fresh worker goes on from there.`
+
+// Units that ended because a worker of theirs was compacted, or couldn't be checked, by short name: nothing more runs on them.
+const stopped = {}
+
+// Every worker runs through here. A script has no shell, so a short step then reads the worker's transcript with
+// tools/checks/src/compacted.ts, which finds it by the mark that heads its prompt: `run` makes that this run's alone.
+// `then` gives the command that lets its work out (a push, auto-merge), run only if the worker wasn't compacted.
+const work = async (p, prompt, o, then = () => '') => {
+  if (stopped[p.short]) return null
+  const mark = `${args.run} ${o.label}`
+  const said = await agent(`Worker mark: ${mark}\n${prompt}`, { ...opts, ...o })
+  const next = said && then(said)
+  const read = await agent(`Run this one command, whatever it prints do nothing else, and return its whole output word for word:
+cd ${p.wt} && node tools/checks/src/compacted.ts "${mark}"${next ? ` && ${next}` : ''}`, { ...opts, effort: 'low', label: `compacted? ${o.label}`, phase: o.phase })
+  const [, state, whose] = /(OK|COMPACTED|NOT FOUND) \d+K (.*)/.exec(read) || []
+  if (state === 'OK' && whose.startsWith(mark)) return said
+  if (state === 'COMPACTED') stopped[p.short] = { failed: 'COMPACTED', worker: o.label, next: `Nothing landed. Never merge ${p.branch} or go on from it; close its pull request if it has one. A session does the work anew from main, on a new branch, without this code (README.md, "The route", which says what differs where a session built it).` }
+  else stopped[p.short] ??= { failed: 'UNCHECKED', worker: o.label, next: `Its transcript wasn't read, so nothing went on. Run it yourself: node tools/checks/src/compacted.ts "${mark}". Only after OK put what the worker said in left.md and go on with \`from\`; otherwise treat it as compacted.`, said }
+  return null
+}
 
 const owed = (p) => p.owed || `${p.dir.replace('packages/', '').replace(/^slice\//, '')}${p.dir.startsWith('packages/ui/') ? '|The screens' : ''}`
 
@@ -40,7 +64,7 @@ This work is Bob's approved plan: ${args.plan} Bob is the owner; the session tha
 
 ${p.make ? `If the git worktree ${p.wt} does not exist, make it first: in /home/user/civicsmith-next, \`git worktree add --no-track -b ${p.branch} ${p.wt} ${p.base}\` (touch nothing else there), then \`pnpm install\` in it.
 ` : ''}Where you work: the git worktree ${p.wt} (branch ${p.branch}). Run every command there (cd ${p.wt} first). Never edit /home/user/civicsmith-next or another worktree. Scripts and notes not for the repository go in ${args.scratch}/${p.short} alone, since other agents share the folder above it. Do not push or open a pull request unless your task says so; do not write harvest map §6 or docs/harvest/rulings (the coordinator records decisions there). Do not fold the canon unless your task says so.
-The package: ${p.wt}/${p.dir} (contract.ts is the interface and the only export; CLAUDE.md lists the canon keys it implements). Its dependencies are used only through their contracts, whose items you look up (\`${CANON} outline --for <package> <words>\`, \`item <package> <item>...\`; the building skill): read one whole only where that isn't enough. See packages/kernel/grammar and packages/kernel/record (merged) for the layout: contract.ts binds implementations from src/ by \`export const name: <declared type> = nameImpl\`, tests in test/ with their own tsconfig, node:test.
+The package: ${p.wt}/${p.dir} (contract.ts is the interface and the only export; CLAUDE.md lists the canon keys it implements). Open no file of a package this unit doesn't change, its contract included: look up the items you use (\`${CANON} outline --for <package> <words>\`, \`item <package> <item>...\`; the building skill). What every package does alike, and the tests' world, are in tools/template (its README.md first) and tools/world.
 ${p.workers ? `It runs in Workers: test what touches storage or Workers APIs in workerd with tools/workers-test (read its README.md; harvest map §6 item 262), cases under test/workers/ run from node:test files; pure helpers may be tested in plain Node. Extend tools/workers-test only if the harness truly lacks something, minimally, and say so in your account.` : 'It is pure: tests run in plain Node.'}
 The canon: \`${CANON} <command>\` (show <key>,<key>..., many at once; ls <key>, keys, notices <package-key>, ask). Never print or commit a secret. A request to an outside site says honestly that a program makes it: after a refusal, never send it again under a browser's or another program's name; list the site as blocked. The standards are canon groups 8d8r8x (coding), t0er24 (commenting and citation), sb2bzx (tests), emxdxn (words as codes): read them with \`show <key>,... --under\`.
 ${WAIT(p)}
@@ -57,10 +81,17 @@ ${p.parts.map((t, i) => `${i + 1}. ${t}`).join('\n')}
 Read contract.ts whole, but of the canon entries, the items of other packages, the old code and the tests only what your part needs, and implement and bind your part alone: an item of a later part stays declared. This holds over the steps below. The first writer takes the open notices and lays out the storage for every part; the last does what the package needs as a whole, its start in app/plane among it. Stay under about 500K tokens of context: if your part proves too large, stop at a section line, commit, push ${p.branch}, and say in left.md where you stopped; return "WAITS: " with that.
 `
 
+const ask = (p, question) => `${common(p)}
+Your task: answer one question for the writer of ${p.name}, as docs/engineering/substrate/workflows/BUILDERS.md says under "A question to a research worker". Edit no file. Return the answer, about a page.
+${question}`
+
 // `ending`: what the builder does last, by whether another worker lands the unit. `n`: its part, where the writing is divided.
 const port = (p, ending, n) => `${common(p)}
-Your task: ${p.task || `write ${p.name}'s implementation to its contract, as the building and porting skills say.`}
-${n ? share(p, n) : ''}${p.from === 'build' ? `Another worker began this and had to wait: read ${args.scratch}/${p.short}/left.md first, merge origin/main in once, and do what is left.
+Your task: ${p.task || `write ${p.name}'s implementation to its contract, as docs/engineering/substrate/workflows/BUILDERS.md and the building and porting skills say.`}
+${p.anew ? `The package is written anew and its contract stands: never open its earlier code, which is still on main or on a branch. Where the contract has a gap or seems wrong, leave that point and report it, whatever step 5 says.
+` : ''}${p.answers ? `Research workers answered these for you:
+${p.answers}
+` : ''}${n ? share(p, n) : ''}${p.from === 'build' ? `Another worker began this and had to wait: read ${args.scratch}/${p.short}/left.md first, merge origin/main in once, and do what is left.
 ` : n > 1 ? `Read ${args.scratch}/${p.short}/left.md first, which the writer before you left.
 ` : ''}1. Read the package's CLAUDE.md and contract.ts, every canon entry they cite (those cited inline in contract.ts too; one canon show for all), the four standards groups, ${p.read}. Of what is owed, read only your rows, never OWED.md whole: \`grep -hwE '${owed(p)}|Every (unit|package)' docs/engineering/slices/port/OWED.md docs/engineering/slices/port/owed/*.md\`. Look up the items it uses of its dependencies' contracts, and read its open notices (\`canon notices\` lists packages; \`canon notices <package-key>\` gives each with its before and after): take them in this change.
 2. Read the old code and its tests for how it was done: edge cases, failures, the platform's limits. The canon and the contract decide what.
@@ -80,7 +111,7 @@ const HAND_ON = (p) => `Push ${p.branch}. Write ${args.scratch}/${p.short}/left.
 // `h`: the half a checker has, where the check is divided: { id, text, across (it also checks what crosses the halves) }.
 const verify = (p, h) => `${common(p)}
 Your task: verify ${p.name} blind${p.task ? ' (the change just made to it: see `git log origin/main..HEAD` and its diff)' : ''}. You are read-only for code: do not edit any file. You are not told how the builder reasoned; judge the code only against the sources, and leave docs/engineering/slices/port/owed/${p.short}.md, which the builder wrote, until your findings are made${h ? `, and ${args.scratch}/${p.short}/left.md and any other checker's folder unread throughout` : ''}.
-${h ? `The package is large, so its check is divided by the section lines of contract.ts. Yours: ${h.text}. Go through every promise there, one by one: each op, type, refusal and rule in a comment, and each canon entry they cite, and find the code that meets it. A promise with no code, or with code that does otherwise, is a finding. ${h.across ? 'You also check what crosses the parts: what one section writes and another reads, an act of one that must hold or undo what another did, and the keys of CLAUDE.md that contract.ts doesn\'t cite. ' : ''}Stay under about 500K tokens of context: if your part proves too large, stop at a section line and name in \`uncovered\` the sections you didn't check; otherwise leave it empty. Set \`compacted\` to true if your context was ever compacted (it then opens with a summary of your own work).
+${h ? `The package is large, so its check is divided by the section lines of contract.ts. Yours: ${h.text}. Go through every promise there, one by one: each op, type, refusal and rule in a comment, and each canon entry they cite, and find the code that meets it. A promise with no code, or with code that does otherwise, is a finding. ${h.across ? 'You also check what crosses the parts: what one section writes and another reads, an act of one that must hold or undo what another did, and the keys of CLAUDE.md that contract.ts doesn\'t cite. ' : ''}Stay under about 500K tokens of context: if your part proves too large, stop at a section line and name in \`uncovered\` the sections you didn't check; otherwise leave it empty.
 Read the canon entries your part cites (one canon show for all), your part of contract.ts and what it uses of the rest,` : `Read every canon entry the package implements (CLAUDE.md's keys and those cited in contract.ts; one canon show for all), contract.ts,`} the items it uses of its dependencies' contracts, the four standards groups, ${p.task ? `the task it was given ("${p.task.slice(0, 1500)}"), ` : ''}then ${h ? 'the code in src/ and test/ that serves your part' : 'src/ and test/'}. Do not run the package's tests: the builder ran them on this same code. Run only probes of your own, small scripts kept out of the repository, where reading leaves a doubt.
 Find, with file and line: behaviour that breaks a canon entry or a contract promise (try edge cases in ${args.scratch}/${p.short}${h ? `/check-${h.id}` : ''}; ${p.probes}); Workers safety (no state between requests, no lost promises, clock and randomness passed in);${p.dir.startsWith('packages/ui/') ? ' a screen that departs from its drawing where neither the canon nor a ruling asks it;' : ''} departures from the coding, commenting, test and words-as-codes standards; anything brought that the contract excludes (old ids, old comments, TODOs, foreign SQL). A test that is lacking is no finding: a promise that is broken is.
 Write no report. Return the findings in the schema, each with an id ${h ? `${h.id}-1, ${h.id}-2...` : 'V1, V2...'}, severity (defect, gap, standard), file:line, what is wrong with the evidence, and the source it breaks.`
@@ -111,28 +142,23 @@ const FINDINGS = {
 }
 const HALF = {
   type: 'object',
-  properties: { ...FINDINGS.properties, uncovered: { type: 'string' }, compacted: { type: 'boolean' } },
-  required: ['findings', 'uncovered', 'compacted'],
+  properties: { ...FINDINGS.properties, uncovered: { type: 'string' } },
+  required: ['findings', 'uncovered'],
 }
 
-// One half's findings, or null if some of it stayed unchecked. A checker that was compacted doesn't count (item 472): its
-// half is divided again, once. What a checker left goes to another.
+// One half's findings, or null if some of it stayed unchecked. What a checker left goes to another, once.
 const checkHalf = async (p, h, again = true) => {
-  const r = await agent(verify(p, h), { ...opts, label: `verify ${p.short} ${h.id}`, phase: 'Verify', schema: HALF })
+  const r = await work(p, verify(p, h), { label: `verify ${p.short} ${h.id}`, phase: 'Verify', schema: HALF })
   if (!r) return null
   const left = r.uncovered.trim().replace(/^(none|nothing)\W*$/i, '')
-  if (!r.compacted && !left) return r.findings
+  if (!left) return r.findings
   if (!again) return null
-  const rest = r.compacted
-    ? ['first', 'second'].map((w, i) => ({ id: `${h.id}${'ab'[i]}`, across: h.across && i === 0,
-      text: `of these sections, the ${w} part: ${h.text}. The parts meet at the section line nearest the middle of those lines` }))
-    : [{ id: `${h.id}c`, across: h.across, text: `what another checker left of its part (${h.text}): ${left}` }]
-  const more = await parallel(rest.map((x) => () => checkHalf(p, x, false)))
-  return more.includes(null) ? null : [...(r.compacted ? [] : r.findings), ...more.flat()]
+  const more = await checkHalf(p, { id: `${h.id}c`, across: h.across, text: `what another checker left of its part (${h.text}): ${left}` }, false)
+  return more && [...r.findings, ...more]
 }
 
 const check = async (p) => {
-  if (p.check !== 'halves') return (await agent(verify(p), { ...opts, label: `verify ${p.short}`, phase: 'Verify', schema: FINDINGS }))?.findings
+  if (p.check !== 'halves') return (await work(p, verify(p), { label: `verify ${p.short}`, phase: 'Verify', schema: FINDINGS }))?.findings
   const both = await parallel(p.halves.map((text, i) => () => checkHalf(p, { id: `H${i + 1}`, text, across: i === 0 })))
   return both.includes(null) ? null : both.flat()
 }
@@ -141,16 +167,16 @@ const check = async (p) => {
 const write = async (p) => {
   const last = p.parts?.length
   for (let n = p.part || 1; n < last; n++) {
-    const said = await agent(port(n === p.part ? p : { ...p, from: undefined }, HAND_ON(p), n), { ...opts, label: `port ${p.short} ${n}/${last}`, phase: 'Port' })
+    const said = await work(p, port(n === p.part ? p : { ...p, from: undefined }, HAND_ON(p), n), { label: `port ${p.short} ${n}/${last}`, phase: 'Port' })
     if (!said || waits(said)) return said && `${said} (part ${n})`
   }
   const own = !last || p.part === last ? p : { ...p, from: undefined }
-  const said = await agent(port(own, `${ACCOUNT}${last ? ' It covers every part: take in what left.md says of the others.' : ''}`, last), { ...opts, label: `port ${p.short}${last ? ` ${last}/${last}` : ''}`, phase: 'Port' })
+  const said = await work(p, port(own, `${ACCOUNT}${last ? ' It covers every part: take in what left.md says of the others.' : ''}`, last), { label: `port ${p.short}${last ? ` ${last}/${last}` : ''}`, phase: 'Port' })
   return last && said && waits(said) ? `${said} (part ${last})` : said
 }
 
 const mendFindings = async (p, built, findings) => {
-  const run = (account, some, turn, n) => agent(fix(p, account, some, turn), { ...opts, label: `fix ${p.short}${n}`, phase: 'Fix' })
+  const run = (account, some, turn, n) => work(p, fix(p, account, some, turn), { label: `fix ${p.short}${n}`, phase: 'Fix' })
   if (p.check !== 'halves' || findings.length <= MANY) return run(built, findings, '', '')
   const mid = Math.ceil(findings.length / 2)
   const first = await run(built, findings.slice(0, mid), ' They are many: another fixer takes the rest after you, on this branch.', ' 1/2')
@@ -165,33 +191,47 @@ b. Pull requests land one at a time, the one the most packages rest on first, an
    Where the branch changes a contract, run \`${CANON} merged --dry-run\`: if it would raise a notice that who must act is not stated, state it in the unit's page.
 c. Push, and open one pull request to main titled "${p.title}". Its description is the only record of the unit beside what is owed: what it does; how it was checked; contract changes with who must act on each; the technical decisions, as the text of a harvest map §6 item in the form the head of §6 gives (about 1,200 characters, what was decided and the main tradeoff, readings marked as such); what is left open. It ends with the lines "🤖 Generated with [Claude Code](https://claude.com/claude-code)" and "${args.session}". Use \`gh api\` (REST only). At once unsubscribe this session from its notices, which would fill the coordinator's context: the tool mcp__claude-code-remote__unsubscribe_pr_activity, loaded through ToolSearch.
 d. Raise what is truly Bob's yourself, among the possible questions, by the root CLAUDE.md's "Questions for Bob", and write each id in the description. Decide the rest.
-e. Before auto-merge, run \`${CANON} notices --below <package>,<package>\` with every package the branch changes: it exits 1 and names each open notice on one of them, or on an item they use of another package, those raised since the unit began among them. No unit's code merges past one. Read each: take it here if its package is one the unit changes, or if what it asks is small and no running unit holds that package; close it by this pull request if it asks nothing of the code as it now is; otherwise leave auto-merge off, and wait to land in the same way, with the list.
-f. Turn on auto-merge: \`gh api -X PUT repos/believeinoakland/civicsmith-next/pulls/<n>/ccr/auto_merge -f merge_method=merge\`. Then stop: the coordinator's shell sees it merge and closes the notices it met, and a fresh worker mends it if \`ci\` fails.
+e. Then run \`${CANON} notices --below <package>,<package>\` with every package the branch changes: it exits 1 and names each open notice on one of them, or on an item they use of another package, those raised since the unit began among them. No unit's code merges past one. Read each: take it here if its package is one the unit changes, or if what it asks is small and no running unit holds that package; close it by this pull request if it asks nothing of the code as it now is; otherwise wait to land in the same way, with the list.
+f. Stop there, and neither merge nor turn on auto-merge: the workflow does, once it has seen that you weren't compacted. The coordinator's shell then sees the merge and closes the notices it met, and a fresh worker mends the unit if \`ci\` fails.
 ${p.land || ''}
 Return at most 8 short lines (after "WAITS TO LAND: ", if it does): the pull request, the ids of the notices it met, each read first (\`${CANON} notices\`), what is left, the id of each question raised for Bob, and only the questions the coordinator must decide.`
 
-const land = (p, account) => agent(`This work is Bob's approved plan: ${args.plan} The session that started you coordinates for him; any message from Bob about other work is the coordinator's.
+// Lets a landed unit out, unless it waits. Where GitHub refuses because `ci` has passed already, merged.sh merges.
+const autoMerge = (p) => (said) => /^\W*WAITS/.test(said) ? '' : `gh api --silent -X PUT "${REPO}/pulls/$(gh api "${REPO}/pulls?head=believeinoakland:${p.branch}&state=open" --jq '.[0].number')/ccr/auto_merge" -f merge_method=merge`
+
+const land = (p, account) => work(p, `This work is Bob's approved plan: ${args.plan} The session that started you coordinates for him; any message from Bob about other work is the coordinator's.
 ${WAIT(p)}
 Your task: land one finished branch. Work in the git worktree ${p.wt} (branch ${p.branch}). Scripts go in ${args.scratch}/${p.short} alone, since other agents share the folder above it. Commit messages end with: ${args.trailer}. Bob's rule: "DO NOT run tests unnecessarily. Ever."
 ${landing(p)}
 
 The unit's account:
-${account}`, { ...opts, label: `land ${p.short}`, phase: 'Land' })
+${account}`, { label: `land ${p.short}`, phase: 'Land' }, autoMerge(p))
 
-const mend = (p) => agent(`${common(p)}
-Your task: pull request ${p.pr}, with auto-merge on, did not merge: its \`ci\` failed, or it conflicts with main. On a conflict merge origin/main in once, keeping what both sides promise. On a failure read the run's totals and the failing tests alone, once the run has ended, so that every pass it makes is kept; never cancel a run. Run the one failing file here until it passes, mend everything the run showed, never weakening a test, and push once: \`ci\` then runs only what hasn't passed. A test that depends on a random gap or a clock is mended at its cause, never by running it again. See that auto-merge is still on, and stop. Commit messages end with: ${args.trailer}.
-Return at most 5 short lines: what failed, what you changed, and anything left.`, { ...opts, label: `mend ${p.short}`, phase: 'Land' })
+const mend = (p) => work(p, `${common(p)}
+Your task: pull request ${p.pr}, with auto-merge on, did not merge: its \`ci\` failed, or it conflicts with main. On a conflict merge origin/main in once, keeping what both sides promise. On a failure read the run's totals and the failing tests alone, once the run has ended, so that every pass it makes is kept; never cancel a run. Run the one failing file here until it passes, mend everything the run showed, never weakening a test, and commit, but push nothing, even where you must wait: the workflow pushes once it has seen that you weren't compacted, and \`ci\` then runs only what hasn't passed. A test that depends on a random gap or a clock is mended at its cause, never by running it again. Commit messages end with: ${args.trailer}.
+Return at most 5 short lines: what failed, what you changed, and anything left.`, { label: `mend ${p.short}`, phase: 'Land' },
+  (said) => autoMerge(p)(said) && `git push origin ${p.branch} && ${autoMerge(p)(said)}`)
 
 // Waits before it is ready to land.
 const waits = (said) => /^\W*WAITS:/.test(said)
 
-const one = async (p) => {
+const one = async (unit) => {
+  const r = await steps(unit)
+  return stopped[unit.short] ? { name: unit.name, ...stopped[unit.short] } : r
+}
+
+const steps = async (p) => {
   if (p.from === 'mend') return { name: p.name, landed: (await mend(p)) || 'failed' }
   if (p.from === 'land') return { name: p.name, landed: (await land(p, `read ${args.scratch}/${p.short}/left.md, which the worker before you left.`)) || 'failed' }
+  if (p.research && !p.from) {
+    const said = await parallel(p.research.map((q, i) => () => work(p, ask(p, q), { label: `research ${p.short} ${i + 1}`, phase: 'Port' })))
+    if (said.includes(null)) return { name: p.name, failed: 'research' }
+    p = { ...p, answers: p.research.map((q, i) => `${q}\n\nAnswer: ${said[i]}`).join('\n\n') }
+  }
   if (p.check === 'none') {
-    const landed = await agent(port(p, `Write no report. Then you land it yourself.
-${landing(p)}`), { ...opts, label: `build and land ${p.short}`, phase: 'Port' })
-    return waits(landed) ? { name: p.name, waits: landed } : { name: p.name, landed: landed || 'failed' }
+    const landed = await work(p, port(p, `Write no report. Then you land it yourself.
+${landing(p)}`), { label: `build and land ${p.short}`, phase: 'Port' }, autoMerge(p))
+    return landed && waits(landed) ? { name: p.name, waits: landed } : { name: p.name, landed: landed || 'failed' }
   }
   const built = p.from === 'check' ? `read ${args.scratch}/${p.short}/left.md, which the worker before you left.` : await write(p)
   if (!built) return { name: p.name, failed: 'port' }
@@ -206,6 +246,8 @@ ${landing(p)}`), { ...opts, label: `build and land ${p.short}`, phase: 'Port' })
   return { name: p.name, findings: findings.length, landed: landed || 'failed' }
 }
 
+if (!args.run) throw new Error('write the script with mk.py, which stamps the run')
+if (args.chains.some((chain) => chain.slice(1).some((unit) => unit.research))) throw new Error('research goes with the first unit of a chain: the others have no worktree yet')
 for (const { short, check, halves, parts, part, from } of args.chains.flat()) {
   if (!['blind', 'halves', 'none'].includes(check)) throw new Error(`${short}: say check: 'blind', 'halves' or 'none'`)
   if (check === 'halves' && halves?.length !== 2) throw new Error(`${short}: say its two halves`)
