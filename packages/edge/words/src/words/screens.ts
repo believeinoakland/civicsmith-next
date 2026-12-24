@@ -5754,7 +5754,7 @@ export const SCREEN_WORDS = {
   "screen.published.self-attested": { en: "Self-attested only" },
   "screen.published.self-attested-by": { en: "Relied on all the same by" },
   "screen.published.side-hidden": {
-    en: "This finding rests on something that is in conflict with a record not shown here. The record, and who holds it, are not named.",
+    en: "This finding rests on something that a record not shown here disagrees with. The record, and who holds it, are not named.",
   },
   "screen.published.side-not-carried": { en: "something in the team's record that the case doesn't carry" },
   "screen.published.side-one": { en: "One side" },
