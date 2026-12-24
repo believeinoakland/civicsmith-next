@@ -20,7 +20,7 @@ import type {
 import { mapOf, type Opened, screenAddress, secretIn } from "./address.ts";
 import { Device, DOCK, SAID } from "./device.ts";
 import { type Drawing, draw, textOf, wordsAlone } from "./drawn.ts";
-import { type FrameState, framed, lockedOver, type Panelled } from "./frame.ts";
+import { calledOutside, type FrameState, framed, lockedOver, type Panelled } from "./frame.ts";
 import { Instance, type Surroundings } from "./instance.ts";
 import { couldNotRead, empty, loading, refusal } from "./kit/states.ts";
 import { ROOT, TIP_BOX } from "./page.ts";
@@ -589,7 +589,7 @@ class Running {
       liking: () => this.#likes,
       choose: (some) => this.#choose(some),
       device: () => ({ own: this.#device.get("kind") === "own", left: this.#left }),
-      team: () => this.#teamShown()?.name ?? null,
+      team: () => calledOutside(this.#teamShown()),
       sessionOver: () => void this.#over(),
       again: () => this.#askAgain(),
       acting: {
@@ -991,7 +991,7 @@ class Running {
   /** States at the head of the page whose Civicsmith it is, once that is known. The browser tool finds a team by it. */
   #mark(): void {
     const team = this.#known.get("team") as TeamShown | undefined;
-    const stated = team?.name ?? team?.shortName ?? null;
+    const stated = calledOutside(team ?? null);
     if (stated === null) return;
     const { head } = this.#window.document;
     const mark =

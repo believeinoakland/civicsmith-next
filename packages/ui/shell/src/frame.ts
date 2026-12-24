@@ -99,6 +99,10 @@ const button = (
 const nameOf = (team: TeamShown | null): Content | null =>
   team === null ? null : team.name === null ? sayIt("screen.shell.team-unnamed") : text(team.name);
 
+/** What the team is called where people outside read: by its name, or by its short name while it has no other. */
+// canon:ezdzd5 — Everything public is the team's; its name heads every public page
+export const calledOutside = (team: TeamShown | null): string | null => team?.name ?? team?.shortName ?? null;
+
 /** The edge by which something is made wider or narrower: dragged, or moved by the arrow keys. */
 // canon:brkp55 — The rail's width is each member's own
 function grip(
@@ -362,7 +366,8 @@ function crumbs(at: FrameState): Content {
   const back = (words: Content, to: string): Content =>
     element("a", { href: to }, [words], { tip: mark(sayIt("screen.shell.back-to"), words) });
   // Outside the working frame, the path begins at the team's own page.
-  const name = at.team === null || at.team.name === null ? null : text(at.team.name);
+  const outside = calledOutside(at.team);
+  const name = outside === null ? null : text(outside);
   if (at.frame !== "working" && name !== null && !at.atFront) steps.push(back(name, "/"));
   const leads = at.path.map(({ words, to }) => back(contentOf(words), to));
   // The screen its place leads to is that place: a step back to it would lead to where the member is.
@@ -507,7 +512,7 @@ const paceAsked = (at: FrameState): Content =>
 function headOf(at: Pick<FrameState, "frame" | "head" | "team">): readonly Content[] {
   const head = at.head ?? (at.frame === "setup" ? "civicsmith" : "team");
   if (head === "own") return [];
-  const named = at.team?.name ?? null;
+  const named = calledOutside(at.team);
   if (head === "civicsmith")
     return [
       element("header", { class: "mk-setuphead" }, [
@@ -528,14 +533,18 @@ function headOf(at: Pick<FrameState, "frame" | "head" | "team">): readonly Conte
 // canon:qpkqkt — Published pages and the pages for people without an account use their own frames
 function outside(at: FrameState): Content {
   if (at.frame === "published") {
-    const name = at.team?.name === null ? sayIt("screen.shell.civicsmith") : nameOf(at.team);
+    const name = calledOutside(at.team);
     return element(
       "div",
       { class: "cs-frame", "data-frame": "published" },
       [
         element("header", { class: "cs-pubhead" }, [
           ...logoOf(at.team),
-          element("span", { class: "grp" }, name === null ? [] : [name]),
+          element(
+            "span",
+            { class: "grp" },
+            at.team === null ? [] : [name === null ? sayIt("screen.shell.civicsmith") : text(name)],
+          ),
         ]),
         element("main", { class: "mk-pubmain", "data-screen": at.screen, tabindex: "-1" }, [at.body], { key: "main" }),
         element("footer", { class: "cs-pubfoot" }, [credit(at)]),
@@ -586,18 +595,19 @@ export function lockedOver(given: {
     : given.session === "ended"
       ? "screen.shell.locked-says"
       : "screen.shell.locked-away";
+  const team = calledOutside(given.team);
   return element(
     "div",
     { class: "cs-frame mk-plain", "data-frame": "public" },
     [
       element("main", { class: "mk-plainmain", "data-locked": true, tabindex: "-1" }, [
-        ...(given.team === null || given.team.name === null
+        ...(team === null
           ? []
           : [
               element("nav", { class: "mk-crumbs", "aria-label": { words: [sayIt("screen.shell.path")] } }, [
-                element("b", {}, [text(given.team.name)]),
+                element("b", {}, [text(team)]),
               ]),
-              contentOf(teamHead("screen.shell.locked-after", { name: given.team.name, logo: given.team.logo })),
+              contentOf(teamHead("screen.shell.locked-after", { name: team, logo: given.team?.logo ?? null })),
             ]),
         element(
           "form",

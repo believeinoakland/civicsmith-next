@@ -819,8 +819,8 @@ export type DeviceKnown = { readonly own: boolean; readonly left: "signed_out" |
  *  says whether the caller is offered an op, for words that turn on it. `go` opens an address; `print` prints. `liking`
  *  is what the member chose, and `choose` changes some of it, for the screen where they do: at once here, and for one who
  *  is signed in on every device they use, by `setOwnSettings`. A change the program refused lasts until the page is
- *  opened again, and one it hasn't answered is sent again then. `device` is for the screen where they sign in. `team` is the team's name as the frame shows it, `null`
- *  while it isn't known or where there is none.
+ *  opened again, and one it hasn't answered is sent again then. `device` is for the screen where they sign in. `team` is what the team is called on a page outside the
+ *  working frame: its name, or its short name where it has none; `null` while neither is known.
  *
  *  A panel of the dock stands beside a screen: `beside` is that screen's id, and `address` what it is about. Of a screen
  *  itself, `beside` is `null`. */
@@ -932,8 +932,9 @@ export type Guide = { readonly screen: AnyScreen; readonly begin: (desk: GuideDe
 
 /** What the frame says of the team: its name, `null` where it has none; the short name it is known by where an address is
  *  shown, `null` where that can't be told; and the address of its logo, `null` without one. The name stands in words
- *  beside a logo, never in its place. The short name is not drawn: it stands for the name in what the head of the page
- *  states to Civicsmith's browser tool (`TEAM_MARK` of `tool/browser-capture`), so that a team with no name is found. */
+ *  beside a logo, never in its place. For a team with no name the short name stands in its place where people outside
+ *  read, at the head of the public and setup pages, and in what the head of the page states to Civicsmith's browser tool
+ *  (`TEAM_MARK` of `tool/browser-capture`); the working frame says there that the team has no name yet. */
 // canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
 // canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
 export type TeamShown = {
