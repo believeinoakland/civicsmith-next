@@ -93,8 +93,9 @@ export class Records {
   cut = false;
   private readonly stream: Stream;
   private readonly end: number;
-  /** Set where the stream says that what follows is encrypted. */
+  /** Set where the stream says that what follows is encrypted; `locked` where that is under a password not known. */
   cipher: Cipher | null;
+  locked = false;
   private held: Uint8Array = EMPTY;
   // The stream's offset where what is held begins, and how far into it the walk has come.
   private base: number;

@@ -336,6 +336,9 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
       ...code.map((macros): ActivePart => ({ kind: "macros", part: macros.parts[0] ?? "", macros })),
       ...objects.map(({ storage, kind }): ActivePart => ({ kind, part: pathOf(storage) })),
       ...reached(book.links.outside.targets, book.part),
+      ...book.elsewhere.map(
+        (target): ActivePart => ({ kind: "external", link: { part: book.part, type: null, target } }),
+      ),
       ...links5,
     ];
     for (const { storage, kind } of objects) {
@@ -406,7 +409,8 @@ function unreadBeside(beside: Beside, name: string, part: string): Unread[] {
   const notes: Unread[] = [];
   const { copied, lost } = beside.outside;
   const rough = beside.rough + beside.outside.rough;
-  if (copied > 0) notes.push(unread("part-not-opened", { part, count: copied }));
+  const unopened = beside.unopened + copied;
+  if (unopened > 0) notes.push(unread("part-not-opened", { part, count: unopened }));
   if (rough > 0) notes.push(unread("part-partly-decoded", { part, count: rough }));
   const over = beside.charts.filter(({ text }) => text === null);
   notes.push(

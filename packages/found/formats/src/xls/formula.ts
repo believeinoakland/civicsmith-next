@@ -3,7 +3,8 @@
 // not know is not spelled in part.
 
 import { cellName, columnLetters } from "../address.ts";
-import { FUNCTIONS, USER_DEFINED } from "./functions.ts";
+import { functionOf, USER_DEFINED } from "./functions.ts";
+import type { OlderVersion } from "./older.ts";
 import { f64, u16 } from "./records.ts";
 import type { Texts } from "./strings.ts";
 
@@ -83,6 +84,7 @@ class Speller {
   private readonly scope: Scope;
   private readonly texts: Texts;
   private readonly biff8: boolean;
+  private readonly older: OlderVersion | null;
   private at = 0;
   private extraAt = 0;
   private readonly stack: string[] = [];
@@ -98,6 +100,7 @@ class Speller {
     this.scope = scope;
     this.texts = texts;
     this.biff8 = texts.biff8;
+    this.older = texts.older;
   }
 
   /** Passes `n` bytes and answers where they begin. */
@@ -112,6 +115,14 @@ class Speller {
   }
   private short(): number {
     return u16(this.b, this.take(2));
+  }
+  /** A length or a place among the tokens, which Excel 2 writes in one byte. */
+  private length(): number {
+    return this.older === 2 ? this.byte() : this.short();
+  }
+  /** A function's number, which Excel 2 and 3 write in one byte. */
+  private func(): number {
+    return this.older === 2 || this.older === 3 ? this.byte() : this.short();
   }
   private takeExtra(n: number): number {
     const at = this.extraAt;
@@ -182,25 +193,25 @@ class Speller {
       case 0x1f:
         return this.push(numeral(f64(this.b, this.take(8))));
       case 0x20:
-        this.take(7);
+        this.take(this.older === 2 ? 6 : 7);
         return this.push(this.array());
       case 0x21: {
-        const func = FUNCTIONS.get(this.short());
+        const func = functionOf(this.func(), this.older);
         if (func === undefined || func.takes === null) throw new Unspelled();
         return this.call(func.name, func.takes);
       }
       case 0x22: {
         const count = this.byte() & 0x7f;
-        const number = this.short();
+        const number = this.func();
         // The first of a user's function's arguments, the deepest, is its name.
         if (number === USER_DEFINED) return this.call(null, count);
-        const func = FUNCTIONS.get(number);
+        const func = functionOf(number, this.older);
         if (func === undefined) throw new Unspelled();
         return this.call(func.name, count);
       }
       case 0x23: {
         const index = this.short();
-        this.take(this.biff8 ? 2 : 12);
+        this.take(this.biff8 ? 2 : this.older === null ? 12 : this.older === 2 ? 5 : 8);
         return this.push(this.scope.name(index));
       }
       case 0x24:
@@ -211,17 +222,17 @@ class Speller {
         return this.push(this.area(token === 0x2d));
       case 0x26:
         // What follows says how the area was reached, and is spelled as itself; the area found is not needed.
-        this.take(6);
+        this.take(this.older === 2 ? 4 : 6);
         this.takeExtra((this.biff8 ? 8 : 6) * u16(this.extra, this.takeExtra(2)));
         return;
       case 0x27:
       case 0x28:
-        this.take(6);
+        this.take(this.older === 2 ? 4 : 6);
         return;
       case 0x29:
       case 0x2e:
       case 0x2f:
-        this.take(2);
+        this.length();
         return;
       case 0x2a:
         this.take(this.biff8 ? 4 : 3);
@@ -229,7 +240,10 @@ class Speller {
       case 0x2b:
         this.take(this.biff8 ? 8 : 6);
         return this.push("#REF!");
+      // Before Excel 5 a reference to another sheet is a token before it and one after, whose inside no description
+      // gives, so a formula with one is not spelled; and there is none of what follows here.
       case 0x39: {
+        if (this.older !== null) throw new Unspelled();
         if (this.biff8) {
           const link = this.short();
           const index = u16(this.b, this.take(4));
@@ -243,6 +257,7 @@ class Speller {
       case 0x3b:
       case 0x3c:
       case 0x3d: {
+        if (this.older !== null) throw new Unspelled();
         const sheets = this.sheets();
         if (sheets === null) throw new Unspelled();
         if (token === 0x3c || token === 0x3d) {
@@ -258,11 +273,14 @@ class Speller {
 
   private attribute(): void {
     const kind = this.byte();
-    const at = this.take(2);
-    if ((kind & 0x04) !== 0) this.take(2 * (u16(this.b, at) + 1));
+    const { at } = this;
+    const data = this.length();
+    if ((kind & 0x04) !== 0) this.take((this.older === 2 ? 1 : 2) * (data + 1));
     else if ((kind & 0x10) !== 0) this.call("SUM", 1);
     else if ((kind & 0x40) !== 0) {
-      const [type = 0, count = 0] = this.b.subarray(at, at + 2);
+      // Excel 3 says only how many spaces stand before the whole formula, and Excel 2 says nothing of any.
+      if (this.older === 2) return;
+      const [type = 0, count = 0] = this.older === 3 ? [0, Math.min(data, 0xff)] : this.b.subarray(at, at + 2);
       const space = (type % 2 === 0 ? " " : "\n").repeat(count);
       if (type < 2 || type === 6) this.before += space;
       else if (type < 4) this.opening += space;

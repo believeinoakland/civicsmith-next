@@ -19,6 +19,7 @@ import {
   opensRtf,
   opensXml,
 } from "./openings.ts";
+import { beginsAsOlderExcel } from "./xls/older.ts";
 
 const docx = "word/document.xml";
 const xlsx = "xl/workbook.xml";
@@ -478,6 +479,10 @@ export const SIGNATURES: readonly Signature[] = Object.freeze<Signature[]>([
   { format: "doc", at: 0, bytes: [0xfe, 0x32, 0], holds: beginsAsMacintosh },
   { format: "doc", at: 0, bytes: [0xfe, 0x34, 0], holds: beginsAsMacintosh },
   { format: "doc", at: 0, bytes: [0xfe, 0x37, 0], holds: beginsAsMacintosh },
+  // Excel 2, 3 and 4, before the compound file.
+  { format: "xls", at: 0, bytes: [0x09, 0, 4, 0], holds: beginsAsOlderExcel },
+  { format: "xls", at: 0, bytes: [0x09, 2, 6, 0], holds: beginsAsOlderExcel },
+  { format: "xls", at: 0, bytes: [0x09, 4, 6, 0], holds: beginsAsOlderExcel },
   // The compound file Office wrote before 2007, which mail messages and encrypted office files are too.
   { unread: "legacy-office", at: 0, bytes: OLE_SIGNATURE, kindDeclared: true },
 ]);

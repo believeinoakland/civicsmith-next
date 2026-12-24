@@ -11,7 +11,7 @@ import { headerPictured, headerWords, type SheetNote } from "../rows/beside.ts";
 import { cellPlace } from "../rows/blocks.ts";
 import { Taken } from "../rows/held.ts";
 import { STATED } from "../units.ts";
-import { type Book, GRID_COLUMNS, gridRows, malformed, recordsOf, type XlsSheet } from "./book.ts";
+import { type Book, GRID_COLUMNS, gridRows, malformed, ownOf, recordsOf, type XlsSheet } from "./book.ts";
 import { Chart } from "./chart.ts";
 import { Drawing, type PictureTaker } from "./drawing.ts";
 import type { At } from "./formula.ts";
@@ -50,6 +50,8 @@ export type Beside = SheetLinks & {
   /** How many pictures stand at no cell: those its headers and footers show, and the one behind its cells. */
   readonly aroundPictured: number;
   readonly tables: readonly { readonly name: string; readonly range: string }[];
+  /** Charts whose figures are not opened: those before Excel 5, whose form for them no description gives. */
+  readonly unopened: number;
   /** Tables whose name could not be read. */
   readonly unnamed: number;
   /** Other records that could not be read as what they are, and notes whose words cannot be told, or not all. */
@@ -204,7 +206,7 @@ class LinkRecords {
 
 /** Walks a sheet for its links alone. */
 export async function linksOf(book: Book, sheet: XlsSheet, taken: Taken): Promise<SheetLinks | DocumentRefusal> {
-  const linked = new LinkRecords(book.texts, taken);
+  const linked = new LinkRecords(ownOf(book, sheet).texts, taken);
   const walked = await walkSubstream(recordsOf(book, sheet), (r) =>
     taken.refusal === null ? linked.record(r) : false,
   );
@@ -225,7 +227,7 @@ async function walkBeside(
   picture: PictureOf = null,
   breathe?: () => Promise<void>,
 ): Promise<Walked | DocumentRefusal> {
-  const { texts } = book;
+  const { texts } = ownOf(book, sheet);
   const { biff8 } = texts;
   const shapes: { kind: "text-box" | "picture-text"; text: string; at: At | null; hidden: boolean }[] = [];
   const placeOf = (at: At | null): Extent | null =>
@@ -241,6 +243,7 @@ async function walkBeside(
   const charts: ({ text: string | null } & Drawn)[] = [];
   const together = new Gathered();
   const endChart = (chart: Chart, on: Drawn): void => {
+    if (texts.older !== null) unopened++;
     broken += chart.broken;
     rough += chart.rough;
     const text = chart.words(together);
@@ -267,6 +270,7 @@ async function walkBeside(
   let aroundPictured = 0;
   const linked = new LinkRecords(texts, taken, () => asks() && reach.links, reach.rest);
   const tables: { name: string; range: string }[] = [];
+  let unopened = 0;
   let unnamed = 0;
   let broken = 0;
   let rough = 0;
@@ -481,7 +485,7 @@ async function walkBeside(
 
   return {
     ...linked.all,
-    ...{ marks, shapes, charts, pictures, headers, aroundPictured, tables, unnamed, broken, rough },
+    ...{ marks, shapes, charts, pictures, headers, aroundPictured, tables, unopened, unnamed, broken, rough },
   };
 
   /** Hands on a picture as its records come. */
@@ -532,7 +536,7 @@ class NoteWords {
   /** The notes of these records, how many of them have words that cannot be told, and the objects whose words they are.
    * */
   notesOf(book: Book, sheet: XlsSheet, marks: readonly NoteMark[]) {
-    const { texts } = book;
+    const { texts } = ownOf(book, sheet);
     const used = new Set<number>();
     let broken = 0;
     let rough = 0;
@@ -634,6 +638,7 @@ const NONE: Beside = {
   headers: [],
   aroundPictured: 0,
   tables: [],
+  unopened: 0,
   unnamed: 0,
   broken: 0,
   rough: 0,

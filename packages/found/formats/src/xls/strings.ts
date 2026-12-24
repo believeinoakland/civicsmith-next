@@ -4,6 +4,7 @@
 import { pageOfCharset } from "../doc/charset.ts";
 import { codePageDecoder } from "../ole/text.ts";
 import { type Decoder, decoder } from "../platform.ts";
+import type { OlderVersion } from "./older.ts";
 import { u16, u32 } from "./records.ts";
 
 /** A text read: null where its bytes are in an encoding this package does not decode; its bytes; and where it ends. */
@@ -39,14 +40,17 @@ const OF_DOS = 255;
 export const pageOfFont = (charset: number): number | null =>
   charset === MACINTOSH ? 10000 : charset === OF_DOS ? null : pageOfCharset(charset);
 
-/** Reads a workbook's texts: BIFF8's, or BIFF5's in the code page it states. */
+/** Reads a workbook's texts: BIFF8's, or BIFF5's in the code page it states, which `older` versions write alike. */
 export class Texts {
   readonly biff8: boolean;
   /** The code page, by Windows' number for it. */
   readonly codePage: number;
+  /** Which Excel before 5 wrote them, whose formulas have tokens of their own form, or null. */
+  readonly older: OlderVersion | null;
   private readonly page: Decoder | null;
-  constructor(biff8: boolean, codePage: number) {
+  constructor(biff8: boolean, codePage: number, older: OlderVersion | null = null) {
     this.biff8 = biff8;
+    this.older = older;
     this.codePage = OWN_PAGES[codePage] ?? codePage;
     this.page = biff8 ? null : codePageDecoder(this.codePage, true);
   }

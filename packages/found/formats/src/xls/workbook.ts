@@ -135,6 +135,7 @@ export async function readXlsWorkbook(bytes: Uint8Array): Promise<WorkbookRead |
     for (const target of targets) externalLinks.push({ part, type: "SupBook", target });
   };
   reach(book.links.outside.targets, book.part);
+  for (const target of book.elsewhere) externalLinks.push({ part: book.part, type: null, target });
   // A few bytes that name a shared formula, a sheet or a file may stand for much text.
   const taken = new Taken();
   for (const sheet of sheets) {

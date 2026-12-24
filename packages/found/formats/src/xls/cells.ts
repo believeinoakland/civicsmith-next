@@ -7,7 +7,7 @@ import { columnLetters } from "../address.ts";
 import { roomOf, Taken } from "../rows/held.ts";
 import type { HiddenRun, WalkedCell } from "../sheet.ts";
 import { serialToIso } from "../xlsx.ts";
-import { type Book, GRID_COLUMNS, gridRows, malformed, recordsOf, type XlsSheet } from "./book.ts";
+import { type Book, GRID_COLUMNS, gridRows, malformed, ownOf, recordsOf, type XlsSheet } from "./book.ts";
 import { type At, errorText, numeral, rangeName, type Scope, spell } from "./formula.ts";
 import { Links } from "./links.ts";
 import { f64, ID, KEPT, KIND, type Records, u16, u32, walkSubstream } from "./records.ts";
@@ -151,7 +151,7 @@ export async function walkCells(
   surveyed: Survey,
   asked: CellsAsked,
 ): Promise<CellsWalked | DocumentRefusal> {
-  const give = (cell: Cell): void => asked.cell(cellOf(cell, book));
+  const give = (cell: Cell): void => asked.cell(cellOf(cell, ownOf(book, sheet)));
   if (surveyed.used.row === 0) return onePass(book, sheet, asked, null, () => {});
   if (surveyed.ordered) return onePass(book, sheet, asked, null, give);
   let again = 0;
@@ -192,12 +192,13 @@ const covers = ({ data }: Master, { row, column }: At): boolean =>
 
 /** One walk of a sheet, giving the cells of the rows asked as they come. */
 async function onePass(
-  book: Book,
+  workbook: Book,
   sheet: XlsSheet,
   asked: CellsAsked,
   rows: readonly [number, number] | null,
   give: (cell: Cell) => void,
 ): Promise<CellsWalked | DocumentRefusal> {
+  const book = ownOf(workbook, sheet);
   const { texts } = book;
   const lastRow = gridRows(texts);
   const hiddenRows = new Set<number>();
