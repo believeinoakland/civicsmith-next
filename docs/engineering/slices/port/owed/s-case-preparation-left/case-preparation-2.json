@@ -1,0 +1,184 @@
+[
+ {
+  "id": "H2-1",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/signing.ts:62 (also signing.ts:98, sources.ts:38, beside.ts:402)",
+  "what": "A case set to publish later can never pass. recheck and lastLook promise to work in the context of a preparer who is away, and sight.ts `entered` lets that context in, but composing again goes through things that refuse it. kernel/ops' admitClass answers `session_required` to every call() with ctx.away (packages/kernel/ops/src/dispatch.ts:83): so disclosedTies (beside.ts:402) is never ok and `people` is unread (compose.ts:283), and readObservation, captureAccounts, partsOf, readTable, readWorkbook and readStandard all fail. intake/sources' attributionOf admits only a member's own session (its src/view.ts:17, attribution.ts), so attributedOf answers null, every paper is `unstated`, and lastLook's isTold is false for every paper: source_not_consented each time. recheck therefore refuses case_not_ready whatever the record holds; readOwedFile fails for an observation in the same context.",
+  "source": "contract recheck ('in their session or for them while they are away ... A case set to publish later is judged by this at that time'), lastLook; canon rab5ae"
+ },
+ {
+  "id": "H2-2",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/standing.ts:393 (digest `check_fails`) and standing.ts:466 causesNow",
+  "what": "The cause `check_fails` is looked for only in this package's own acknowledgments (and a missing text). Nothing in standing.ts looks at what the other checks mapped to it turn on: a tie declared, disclosed to the project or withdrawn (tie_undisclosed), a person's recorded basis or a name the record now knows (person_without_basis), shared origins (independence_misstated), an address told (home_detail_told), a record no longer public (unpublished_reference), a timestamp or archive copy that arrived since, by which a stated self-attestation is no longer true (self_attested_misstated). recheck compares all of them (checks.ts:167-296) and refuses, while preparedCases, readPrepared, preparedFor, heldFindings and heldStateOf go on saying `held`, for good, so a determination may rest on a check that no longer stands. Likewise a stated conflict that is later judged to be none is not in contradictionsChangedAfter ('One judged to be no conflict is not in it'), nor is another side's being limited since, but contradiction_undisclosed then fails.",
+  "source": "contract CHECK_VOIDS ('Every check a second judging could refuse has one, so no case that signing would refuse is told as held'), VoidCause check_fails, HeldState; canon 4v8k5m (names a tie and the recorded basis of someone named)"
+ },
+ {
+  "id": "H2-3",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/checks.ts:186 with packages/slice/case-preparation/src/compose.ts:559",
+  "what": "Changing the draft's words, or a member reading them, after a case was prepared makes signing refuse it, unsaid. recheck composes again with statementFacts of the draft as it is NOW. slice/case-drafts answers `read` only while the named draft's current words are the statement's, else none, and the writer then falls to somebody else or the publisher; and it lists every acknowledgment standing now. creditsIn compares every credit anywhere in the two documents, acknowledgments.read and statementWriter included. So rewording `left_out` where anybody but the writer and publisher had read it (or where the writer is not the publisher), or one more member acknowledging the unchanged statement, gives person_without_basis and case_not_ready, while the state says `held` and draftMoved says at most that words changed.",
+  "source": "contract PreparedShown ('whether the draft's words have changed since, which leaves this text and its check as they are'), recheck ('What is a statement of the moment the case was prepared ... is judged as of then'); canon 4v8k5m ('A change to the draft's words alone does not void it')"
+ },
+ {
+  "id": "H2-4",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/prepare.ts:202 (after the waits from packages/slice/case-preparation/src/prepare.ts:123)",
+  "what": "What has no feed is pinned as it stands at the commit, not as it stood when the text was composed. compose, faultsOf and attestTies wait (rows, copies, services), and only then record() takes digestsNow. The feeds' places are taken first for this very reason, but the digests are not, and nothing in the transaction compares them. So a member who takes back 'by name' for 'team' (or an owner who withdraws how a source knows, a home check, a stake, an outward act, a calculation's note, a standard) while prepareCase is waiting has the new row digested as the pinned one: the text still names them, credit_changed is never found, and the case is told as held and given by preparedFor. Only a later recheck refuses it, and the state still says held after that.",
+  "source": "contract prepareCase ('composes it again and judges it whole again'), VoidCause credit_changed and the other compared causes, CheckMoved; canon 343836, 4v8k5m, g7jv8z"
+ },
+ {
+  "id": "H2-5",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/materials.ts:458 with evidence.ts:283",
+  "what": "`parts_asked_again` can be wanted and never satisfied. It is wanted of every page with a reused part, one that only supports a finding included (no test of `relied`), and any want makes the case not ready. readyEvidence, the only act that asks, takes `one.relied` documents alone, so for a page under a supporting finding nothing is ever recorded in PART_AGAIN and the case can never be prepared. The same holds for a relied-on page whose reused parts have `held: null`: materials counts them (materials.ts:242), partsAgain leaves them out (evidence.ts:187) and records nothing.",
+  "source": "contract Wanted parts_asked_again ('Whatever came of asking, it is then wanted no more'); canon y120j7"
+ },
+ {
+  "id": "H2-6",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/materials.ts:539-563, used at materials.ts:675",
+  "what": "The custody of a document whose source is withheld names the member who took it in at the level of their `everything_else`, not at the level they chose for their word on that document. #hops ends with { who: { member: credit(by) } }, where credit() reads the key 'everything_else' (compose.ts:148), and #unnamed keeps that hop; the attestation of the same member uses `attested <document>`. A member who chose 'team' for the off-the-record document and 'by name' for everything else is named in the case, on that document's custody, as whoever received it from the unnamed source. checkCase finds no fault, as both sides are composed alike.",
+  "source": "contract CaseFault/person_without_basis and CreditedFor (`attested`); RecordCheck person_without_basis ('a member is credited at another level than the one they chose'); canon 2s39kf, g7jv8z, 5fgybq"
+ },
+ {
+  "id": "H2-7",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/standing.ts:498 with materials.ts:150-175",
+  "what": "A case that rests on a document limited to other projects is told as ready and is void the moment it is prepared. checkCase and compose go by the owner's own sight: an owner who belongs both to this project and to the one the document is limited to sees it (slice/inquiry lets a member cite something limited knowingly), so there is no fault, want or notice. causesNow then judges `limitedTo` against this project alone and adds preparer_changed, so prepareCase answers `void: preparer_changed` about an owner whose standing and sight are unchanged. Preparing again gives the same. Conversely nobody is told beforehand that the case would publish material limited to another project's members.",
+  "source": "contract CaseChecked.ready, checkCase ('a case is ready only where every check was made and holds'), VoidCause preparer_changed ('may no longer see all that it rests on'); canon v3y5jf, 72kdx3"
+ },
+ {
+  "id": "H2-8",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/items.ts:97 (askedItem)",
+  "what": "The To-do for a credit does not leave for a member who has joined once the case no longer carries what they wrote. askedItem ends only when the edition is out or a level was chosen; it never asks whether the draft still reaches the contribution, and itemsOf, which has `place`, passes it nothing of that. Take the finding out of the draft, and its author keeps a To-do about a case that will never carry their observation.",
+  "source": "contract CASE_PREPARATION_ITEMS ('for a member who has joined the project, also once the case no longer carries what they wrote')"
+ },
+ {
+  "id": "H2-9",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/items.ts:193-205 with items.ts:155-181",
+  "what": "Somebody outside the project learns, by their method note's Status, what became of the hidden case. Only the newest preparation of each edition is looked at: when the project prepares the edition again without that calculation, the item disappears for the outsider too, though the contract has it leave for them only at publication. And `raised` is the newest preparation's own instant, so every re-preparation of the hidden case shows them a new time.",
+  "source": "contract CASE_PREPARATION_ITEMS ('One who has not joined the project is told that a case some project has not published would carry the note, and nothing else ... for a member who has joined, also once no case would carry the note'); canon yw3b6b, m3nb22"
+ },
+ {
+  "id": "H2-10",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/materials.ts:415 and compose.ts:187 (from prepare.ts:63, signing.ts:67)",
+  "what": "checkCase and recheck write. For every document that travels as a copy, composing calls slice/content's originalSeal, which draws a secret and writes it the first time (its contract: 'drawing its secret the first time'; packages/slice/content/src/sealing.ts:34 opens a write each time), and carry, by which 'a covered copy that is not made yet is made'. So a look writes rows and makes files, and draws randomness.",
+  "source": "contract checkCase ('It writes nothing, draws no id'), recheck ('It writes nothing'); canon k69p2v"
+ },
+ {
+  "id": "H2-11",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/materials.ts:236-245 and checks.ts:203",
+  "what": "Checks that could not be made are passed over in silence. partsOf refused: the loop breaks, hasReused stays false and parts_asked_again is not wanted. captureAccounts refused: the accounts become [], so signed accounts and their notice vanish with no want or fault. The last edition can't be read (editionAsSigned refuses one deleted): statement_repeated answers [], a pass.",
+  "source": "contract checkCase ('A check that could not be made is a fault or a want, never passed over'); canon 8ghvb1"
+ },
+ {
+  "id": "H2-12",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/beside.ts:427-446",
+  "what": "A tie the publisher disclosed to the project below 'by name' is stated twice in the case. tiesConcerning gives all of the publisher's own ties, stated at each one's level; disclosedTies gives the same tie again, and the test for one's own (isOwn) needs `member` in shownAs, which only the level 'name' has. A publisher who disclosed one tie at 'team' is published as two entries `by: team` with the same words, which reads as two members with that tie.",
+  "source": "contract ConcernsShown ('which the case then discloses at the level they chose'); canon 1ttscf"
+ },
+ {
+  "id": "H2-13",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/expunge.ts:132 with packages/slice/case-preparation/src/expunge.ts:40",
+  "what": "Whether somebody chose a level is told by the refusal while a litigation hold stands. On the confidential ground hold_in_place / hold_unknown comes only from kernel/store's expunge, which is reached only where there are words to remove. For a contribution nobody chose for (or a level with no choice under `everything_else` or `publishing`) `owners` is empty, so the act succeeds; for one that was chosen it is refused. It also records a confidential expunging as having gone on under the hold, which preparationsExpungedUnderHold then gives to the holds' package.",
+  "source": "contract NothingThere ('that nobody chose there is not told, and it is answered as one removed'), expungeFromPreparation ('Under a litigation hold the confidential ground waits'); canon 5qbxm3, 2s39kf"
+ },
+ {
+  "id": "H2-14",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/expunge.ts:40",
+  "what": "expungeMyCredit does not remove every reason. It takes the rows of the edition named and, of an edition before, only the one choice in force that is kept. A member who chose twice for edition 1 keeps the first reason, with its cover or handle, in WORDS after expunging from edition 2, and is answered `expunged: true`.",
+  "source": "contract expungeMyCredit ('removes for good every reason they gave for how it is credited and the cover or handle kept with it'); canon 2tmbhk"
+ },
+ {
+  "id": "H2-15",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/standing.ts:445 (standsNow) with standing.ts:337-347",
+  "what": "A check told as void can be told as held again. Reads judge and record nothing; only the consumer writes void down. What this package keeps itself has no feed and is compared by digest, so leaving something out of the case and putting it back (LEFT_OUT: `leaveOutOfCase` true, a look that says void, then false), or a stake or an outward act changed and changed back, before the consumer has run, returns the digest to what it was and the state to `held`. The acts here that change a draft's decisions could record the void in their own transaction, as expungeIn does.",
+  "source": "contract HeldState ('Void is for good: putting back what changed gives no check back ... a change is seen only if it stands at a look'); canon 4v8k5m"
+ },
+ {
+  "id": "H2-16",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/consumer.ts:88-92 and consumer.ts:119",
+  "what": "The consumer can overwrite an owner's own act. It lists the held cases once and then waits between them; for the void and the close branches it writes from that old row with no second look (only the register branch asks whether it is still held). A case whose hold an owner ended, or that was replaced, meanwhile has no text left, so causesNow gives check_fails and settle replaces why ['ended'] with it, adds a second row to MOVED, and the owners are raised a Status for what an owner did. One closed meanwhile by preparedWasPublished is settled a second time.",
+  "source": "contract CASE_PREPARATION_ITEMS ('came to be void other than by an owner's own act'), HeldState, preparedWasPublished ('a second call changes nothing'); canon p5p0rd"
+ },
+ {
+  "id": "H2-17",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/compose.ts:190 with materials.ts:152 and 181",
+  "what": "A document the owner may not see is wanted as `readable: materials`, told to all joined members, and not as `in_your_sight`, told to owners and naming the entry. materialsOf keeps apart 'unseen' and 'unread' in `unstated`, but only its size is used. The owner is told that a part can't be read, not that another owner could prepare the case, and members learn of a gap in the owner's sight. (Whether chainOf's `seen` covers every document an occurrence, a standard or a calculation's input is held in is not promised to this package.)",
+  "source": "contract Wanted in_your_sight ('or something it rests on, is not one this owner may see') and CaseWant ('a part out of the owner's sight ... told to the owners alone'); canon yw3b6b, pqp2ac"
+ },
+ {
+  "id": "H2-18",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/materials.ts:805-876 (accountOf)",
+  "what": "`came_in_today` is given only for papers. An observation that relays somebody unnamed counts among the days withheld (materials.ts:115) but accountOf gives no such notice, so an owner about to publish on the day a source spoke is not warned that the publishing time tells it.",
+  "source": "contract CaseNotice came_in_today ('An unnamed source's material came in on this day'); canon tk2hrm"
+ },
+ {
+  "id": "H2-19",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/materials.ts:284-286",
+  "what": "A standard's document whose text is not free, under supporting findings alone, travels as its fingerprint with no notice: this branch returns before #left, the only place `not_included` is given.",
+  "source": "contract CaseNotice not_included ('Material under supporting findings alone travels as its fingerprint, labeled as not included, and why'); canon 14jzsa"
+ },
+ {
+  "id": "H2-20",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/pinning.ts:62",
+  "what": "CheckedOver leaves out things the owner was shown: the weeks that would be opened (`opens_weeks` is filtered out) and everything of DocumentShown that is not in the text (what came of asking reused parts again, the signed accounts the case does not show). They can change between checkCase and prepareCase and the act goes through on what was never shown. If leaving the weeks out is meant, the contract should say so.",
+  "source": "contract CheckedOver ('all that was wanted, shown and to be attested'), CheckMoved ('so nobody prepares what they did not see'); canon 343836, t3ek38"
+ },
+ {
+  "id": "H2-21",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/late.ts:58 and packages/slice/case-preparation/src/late.ts:60",
+  "what": "Late disclosures are told by counts and by words, not by what changed. `gap_found` needs more missing and unconfirmed things than the case states, so a new gap beside one since closed is not told, and the sentence added for a publisher's expunged identity (chain.ts:419) hides one more. `issue_flagged` compares the issue's words: once an issue the case did state has its words expunged, or words shared with another, it is told as new, or a new one is missed.",
+  "source": "contract LateDisclosureCode ('a later check found something missing from that work', 'an issue was flagged'); canon tzstsc, s6dgdk"
+ },
+ {
+  "id": "H2-22",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/reads.ts:52",
+  "what": "`draftMoved` is true for every published case and where only the edition the draft stands for changed: DraftSeen covers `stands` as well as the words, and publishing turns `stands` to `published`. A list of prepared cases then says of each published one that the draft's words have changed.",
+  "source": "contract PreparedShown ('whether the draft's words have changed since')"
+ },
+ {
+  "id": "H2-23",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/calculations.ts:258-298",
+  "what": "No case that rests on a member's workbook can ever be prepared: workbookOf always states `results: []`, which its own comment says the format's check then refuses. checkCase shows it as a fault of the calculation (calculation_incomplete) that no act mends, and neither the contract nor a want says so.",
+  "source": "contract CaseChecked/prepareCase, readOwedFile (a workbook's cleaned copy); canon cc06b1, kss8r6"
+ },
+ {
+  "id": "H2-24",
+  "severity": "standard",
+  "where": "packages/slice/case-preparation/src/checks.ts:435",
+  "what": "A sentence of the interface is returned from the package as a person's name: 'More names than could be looked for' stands in CaseFault.name where the search was cut short, unbound by edge/words and shown as if somebody were called that.",
+  "source": "contract CaseFault ('that name', 'A fault is stated by its codes and what the case itself holds'); canon 19f91f"
+ },
+ {
+  "id": "H2-25",
+  "severity": "standard",
+  "where": "packages/slice/case-preparation/src/checks.ts:495-496",
+  "what": "A stand-in rule that can never hold, under a comment about something else. metadata_missing is excused where `stakes` is unread and document.stakes.team !== null, but an unread `stakes` is composed as { team: null, matter: null } (compose.ts:337). The comment speaks of a photo's copy and its fingerprint. Either the rule meant something else and is lost, or it is to go.",
+  "source": "contract CaseFault; package rule 1 (one table of checks)"
+ },
+ {
+  "id": "H2-26",
+  "severity": "standard",
+  "where": "packages/slice/case-preparation/src/chain.ts:81,101; sight.ts:124",
+  "what": "Left over after the clean-up of 01:41: FindingStated.unread is filled and never read, authorOf and projectsOf are used nowhere, and the 'unseen'/'unread' told apart in Materials.unstated is never used (H2-17).",
+  "source": "canon building practice: nothing unused; commit cf467f00's own aim"
+ }
+]

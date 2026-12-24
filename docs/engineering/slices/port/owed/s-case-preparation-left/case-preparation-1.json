@@ -1,0 +1,170 @@
+[
+ {
+  "id": "H1-1",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/compose.ts:126-190; src/materials.ts:149-187, 805-876; src/composer.ts:131-161",
+  "what": "A document limited to other projects, or an observation kept to another project (`keptTo`), is composed into this project's case wherever the caller can see it. Example: an owner of A who has also joined hidden project B, and a finding of A that rests on a document limited to B. compose() asks only what the caller sees; `limitedTo` and `keptTo` are read nowhere but in composer.ts:117-121 (`stands`, afterwards) and standing.ts:498 (documents only). So: (a) DraftComposer.compose gives B's document (title, custody, quoted words) as evidence for A's copy, though its contract says 'nothing limited to projects this one is not among'; (b) checkCase answers ready with no want or fault, then the case prepared is void at once with `preparer_changed` (standing.ts:498), and checkCase never says why; (c) for an observation kept to B nothing catches it at all, neither compose nor causesNow, so it could be prepared, signed and published.",
+  "source": "slice/case-drafts DraftComposer.compose; contract.ts:285 'judges by the same checks'; canon:yw3b6b, canon:2x4bv8"
+ },
+ {
+  "id": "H1-2",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/evidence.ts:282-307",
+  "what": "`next` of readyEvidence is an index into a list recomputed at every call, from which documents drop out once they are ready. With 20 documents that lack a timestamp, the first act handles 0-9 and answers position 10. If those ten then have their timestamps, the second act's list holds only the other ten, `slice(10)` is empty, and it answers `next: null`. Documents 10-19 were never asked for, though the member was told it is the end.",
+  "source": "contract.ts:543 'as `next`, where to go on, `null` at the end'; canon:mxjzg3 (the system retries before signing)"
+ },
+ {
+  "id": "H1-3",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/evidence.ts:112",
+  "what": "The archive retry runs before the `isTelling` test. `retryAttestations` of intake/fetch asks now for EVERY attestation not held, the timestamp included (all but one of a day's end). Take a named document that lacks both, in a case where an unnamed source's material came in today: line 112 asks for its timestamp at once, dated today, and only then does line 114 owe it for after the day. The archive save asked for there today carries today's time in its address and is a cause of `hour_told` (`archived_copy`) too.",
+  "source": "contract.ts:546-549 'nothing asked here is a cause of `hour_told`'; canon:tk2hrm; intake/fetch retryAttestations"
+ },
+ {
+  "id": "H1-4",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/evidence.ts:113; src/materials.ts:425-427",
+  "what": "Once an owner leaves out a document's timestamp, a later one is never asked for and never shown. askAgain returns early where LEFT_OUT holds `timestamp`, and state() drops every stamp of the document, whatever its day. The contract says that only 'timestamps dated on a day such material came in' are left out, and that the document then reads as lacking one 'so that a later one is asked for (`readyEvidence`)'. The only ways left are to acknowledge it as self-attested for good, or to put the telling one back.",
+  "source": "contract.ts:591-592 and LeavesOut; canon:tk2hrm, canon:mxjzg3"
+ },
+ {
+  "id": "H1-5",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/attest.ts:71-83 (line 77)",
+  "what": "keptStamps shows every timestamp kept here when `which` is `{ since }`, without comparing it with `since`; mayShow (line 39) does compare. Sequence: an unnamed source gives a document that travels as a copy; a stamp over its seal is kept at the day's end on day 2; on day 10 the same document is fetched publicly, so it rests on `no_source` with `since` day 10. The case then shows the day-2 timestamp, earlier than the only arrival it tells of, which tells that somebody gave it. A stamp kept as `later` before `since` passes in the same way.",
+  "source": "canon:trshaz ('anything more would tell that somebody gave it'); intake/sources TimestampsShown `since` ('only if asked at that instant or later'); contract.ts Lacking"
+ },
+ {
+  "id": "H1-6",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/attest.ts:68; src/evidence.ts:326",
+  "what": "For a document that rests on `no_source` with `{ since }`, an owed day-end timestamp makes `MadeReady.waits` true. That timestamp can never be shown for such a document, and with no material of today's in the case the only reason a day-end one is owed is that a person gave the document: it tells a member with contribute just that.",
+  "source": "contract.ts:527 '`waits` ... which is not said why'; intake/sources TimestampsShown (never say 'that one was asked after a day had ended')"
+ },
+ {
+  "id": "H1-7",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/acknowledge.ts:64; src/compose.ts:452-454; src/acks.ts:46",
+  "what": "Whether a document was asked for again is one flag for each draft and document, whatever was lacking then. readyEvidence is run while a document travels whole and lacks only its archive's copy; a member then covers an address in it, so it is stated by its sealed fingerprint and now lacks a timestamp over that. Nobody has asked for that timestamp, yet acknowledgeForCase accepts and never answers `not_asked_again`. The same holds where the draft let the document go and later came to rest on it again: the old row still counts.",
+  "source": "contract.ts:769 'taken only once that was asked for again'; NotAskedAgain ('since this draft came to rest on it'); canon:mxjzg3, canon:0pr841"
+ },
+ {
+  "id": "H1-8",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/compose.ts:389-402",
+  "what": "What the owner of a member's own matter acknowledges is digested over the title, account, statements, people, chain and the materials' digests alone. Not covered: the comments included in the case, exclusions, area, whom it is addressed to, related work, the timeline, calculations, determinations, outcomes, outward acts, contradictions with the publisher's words, stakes, the words said of sources, and the thinking opened by `opens: public` (the acknowledgment always composes with `closed`). An owner acknowledges, then includes a comment that describes the private person, or opens the thinking: the statement still stands and the case can be prepared.",
+  "source": "contract.ts:773 'ends when that moves' and the want `own_matter_stated` ('of the case as it stands'); canon:10edsg"
+ },
+ {
+  "id": "H1-9",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/materials.ts:805-876; src/checks.ts:150-160",
+  "what": "An observation its author took back is composed, carried whole with its words and credited, and checkCase raises no fault, want or notice of it: accountOf never reads `held.withdrawn`. (`look_again` may be told of the finding, but not of the withdrawal.) The package treats it as not showable elsewhere: composer.ts:121 refuses a copy resting on one, and standing.ts:351 voids a held case when one is withdrawn. But the owner can prepare again at once and publish the words taken back. A document `retired` meanwhile is treated in the same way (composer.ts:117, standing.ts:349, nothing in compose or the checks).",
+  "source": "contract.ts:285 (the composer judges by the same checks); VoidCause `material_removed`; slice/content withdrawObservation ('earns no letter from then on'); canon:4v8k5m"
+ },
+ {
+  "id": "H1-10",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/consumer.ts:117-125, 88-92",
+  "what": "The consumer judges a list of cases read before it waits. While it awaits a register's row for case A, an owner ends the hold of case B. The loop then works on its stale copy of B: its text is gone, so causesNow finds `check_fails`, and settle() writes over the row with no look at how it stands (only the path after the wait, line 100, looks). B's `ended` (or `replaced`) becomes `check_fails`, a second row goes into MOVED, and the owners get the item for a check that came to be void by no owner's act.",
+  "source": "contract.ts:289 (`prepared-cases` 'records for good that a check is void and why'); VoidCause `ended`; canon:p5p0rd, canon:4v8k5m"
+ },
+ {
+  "id": "H1-11",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/credits.ts:63-65",
+  "what": "`credits` orders the entries of one document by its members' handles. Where two members gave their word for a document, the caller's own entry is marked `mine`, so whether the other stands before or after it tells whether that handle comes before or after theirs. A joined member who gives their word for several documents can narrow a small team to one name.",
+  "source": "contract.ts:371 'Nothing here says who they are'; canon:2s39kf (the answer never names the member)"
+ },
+ {
+  "id": "H1-12",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/credits.ts:93-105; src/items.ts:118, 184-207, 217",
+  "what": "Requests from one project can be told to belong together. All the requests of one askForCredits are written with the very same millisecond, which creditAsked gives as `at` and the item as `raised.at`; and the producer lists items project by project, so one project's requests stand side by side. A member outside the project who gets two requests learns that one unpublished case, in one project, would carry both.",
+  "source": "contract.ts:402-403 'two of them do not tell whether they come from one'; canon:yw3b6b, canon:2x4bv8"
+ },
+ {
+  "id": "H1-13",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/home.ts:198-206, 244",
+  "what": "A photo is taken as a document here. found() refuses observations alone, and printedDetails answers a photo with nothing found, so homeDetails answers it and checkHomeDetails records a check of it. With any place marked, or something marked left visible and then covered again, `coverDocument` is called on a photo, which its contract calls a defect that throws: the act crashes where it should refuse with `not_in_the_case`.",
+  "source": "contract.ts:655-656 'neither is a document here'; slice/content coverDocument ('a photo, is a defect and throws')"
+ },
+ {
+  "id": "H1-14",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/home.ts:294-300, 330-337",
+  "what": "leaveVisible takes any object as `detail.marked`. Nothing checks that it is a place in the document or that anybody ever marked it; it is stored, and the case then states that a person's home address is left visible in that document, with the reason. `detail_unknown` can never be answered for a mark, by this act or by checkHomeDetails, which leaves it to `cover_refused`.",
+  "source": "contract.ts:665 DetailUnknown 'or a mark is no place in it'; canon:vdyj3p"
+ },
+ {
+  "id": "H1-15",
+  "severity": "defect",
+  "where": "packages/slice/case-preparation/src/home.ts:311-316",
+  "what": "Covering again something that was left visible is refused with `detail_unplaced` wherever it has a stand with no place of its own, though a member did mark an area over it: this path does not use isUnplaced(), which looks at the marks. An address read by a machine in a picture, marked by hand, left visible with a reason and then to be covered again is refused every time.",
+  "source": "contract.ts:671 DetailUnplaced 'and no member marked an area there'; leaveVisible 'or `null` to cover it again'"
+ },
+ {
+  "id": "H1-16",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/materials.ts:438; src/checks.ts:476-496",
+  "what": "What was left visible is stated of a document whatever way it travels. For one that goes by its fingerprint (under supporting findings with its copy unmade or waiting, or as passages alone) slice/case-document's `cover_unexplained` fails ('said to be left visible in what the case does not carry'). It is not among the stand-ins, so the case is held back by a fault, where the contract says that such material travels as its fingerprint and the owner is only told.",
+  "source": "slice/case-document DocumentCheck `cover_unexplained`; notice `not_included`; canon:14jzsa"
+ },
+ {
+  "id": "H1-17",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/checks.ts:85-90, 163; contract.ts:799-800",
+  "what": "No code tells 'a name that would tell of a source, that name'. `source_not_consented` only compares the stated material with the same material composed now, which in checkCase are one object, so it can't fail there, and it never gives a name; only `person_without_basis` does. For a withheld source the author recorded is still printed by name (materials.ts:634, 678), and the reader's list names the title and the words of a document but not its author, so nobody is asked to look when the author is the source.",
+  "source": "contract.ts:799-800 CaseFault; slice/case-document RecordCheck `source_not_consented` ('a document's author or title'); canon:877fx6"
+ },
+ {
+  "id": "H1-18",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/compose.ts:305-306",
+  "what": "When a determination was left out because the owner may not see it, the want `in_your_sight` names the first finding of the draft, whichever that is and though the owner sees it whole. The owner is told of the wrong finding. If no finding is stated, nothing is wanted and it passes in silence.",
+  "source": "contract.ts:923-925 `in_your_sight` ('it is named by its entry'); contract.ts:19-20 (never passed over in silence); DeterminationsForCases `unseen`"
+ },
+ {
+  "id": "H1-19",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/standing.ts:355-358; src/credits.ts:199",
+  "what": "Any new choice for the edition voids the held case. `credit_changed` digests every CREDIT row of the edition, so the case is void also when a member confirms the level it already states, when one asked from outside answers of something it no longer carries, or when a joined member with nothing in the case sets `everything_else`. The contract voids a case 'prepared with the other level'. The owners are then told that a member chose another level, which isn't so, and any joined member can void a case ready to sign.",
+  "source": "contract.ts:468; VoidCause `credit_changed` ('A member chose another level of credit')"
+ },
+ {
+  "id": "H1-20",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/evidence.ts:85-89, 133-134; src/limits.ts:19",
+  "what": "A timestamp asked for here over the file itself is passed over in silence for a file above 8 MB, a bound documented for a page's parts. readyEvidence answers that it `waits`, and the consumer later drops what was owed; asked for at once, nothing happens and nothing says so. The document can never show a timestamp in such a case and nobody learns why. The contract states no such bound.",
+  "source": "contract.ts:546-549 readyEvidence; canon:trshaz"
+ },
+ {
+  "id": "H1-21",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/compose.ts:170-171",
+  "what": "Every review copy lists `person_without_basis` for want of the publisher's credit, whatever the owners chose: with `publisher: null` the choice is not looked up, and the want is always added. So the list of what is missing says something false to the members once the owner has said how they would be named, and it can never be cleared.",
+  "source": "contract.ts:848 want `credit` ('or the publisher has not said'); startCasePreparation's composer; canon:g13t55"
+ },
+ {
+  "id": "H1-22",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/home.ts:209-232",
+  "what": "Two answers of homeDetails mislead. (a) Where the copy could not be made because the files can't be reached, `copy` and `cannot` are both null, which reads as nothing covered; `files_unavailable` is refused only by the first look through the document. (b) After the document was read again, `found[].inTheCase` still says `not_personal` from the check that no longer stands (`kept`), while the `copy` beside it covers those very places.",
+  "source": "contract.ts HomeDetailsShown ('`null` where nothing is covered or none could be made, and why'; 'how it stands in this case')"
+ },
+ {
+  "id": "H1-23",
+  "severity": "gap",
+  "where": "packages/slice/case-preparation/src/materials.ts:699",
+  "what": "Leaving out an unnamed source's document's own timestamp makes the case state `earlierTimestamp: left_out`, though no earlier one may be held: the case says that something was left out, and calls a day-end timestamp an earlier one.",
+  "source": "contract.ts:592 'The case doesn't say that something was left out'; slice/case-document EarlierTimestamp"
+ },
+ {
+  "id": "H1-24",
+  "severity": "standard",
+  "where": "packages/slice/case-preparation/contract.ts:311-312; src/limits.ts:3; src/values.ts:23",
+  "what": "The bound `CASE_PREPARATION_TEXT_MAX.name` (200), TextMalformed's clause on a name of more than one line, and lineOf() serve nothing: no act here takes a name ('No name is typed', CreditChosen). A dead promise in the contract.",
+  "source": "contract.ts CASE_PREPARATION_TEXT_MAX, TextMalformed against CreditChosen"
+ }
+]
