@@ -39,6 +39,7 @@ import {
   wantSuggestions,
   withdrawCaptureRequest,
 } from "../../contract.ts";
+import { addressOf } from "../../src/address.ts";
 import { notCaptured } from "../../src/outcomes.ts";
 import { newRequest, requestReaders } from "../../src/requests.ts";
 import { update } from "../../src/rows.ts";
@@ -237,8 +238,7 @@ export const Cases = casesObject({
     const act = { directed: "act", kind: "sweep", act: id("SWEEP-1") } as const;
     const under = state.transact(null, (tx) => ({
       ok: true as const,
-      value: newRequest(tx, state, {
-        address: PAGE,
+      value: newRequest(tx, state, value(addressOf(PAGE)), {
         asked_by: "act",
         act_kind: act.kind,
         act: act.act,

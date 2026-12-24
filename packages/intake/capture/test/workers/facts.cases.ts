@@ -105,6 +105,9 @@ export const Cases = casesObject({
       ],
     );
     assert.equal(rest.next, null);
+    // The document tells the first note that came with it, though it was held before that.
+    // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
+    assert.equal((await w.done("dee", heldDocument, { document })).note, "from a friend");
     assert.equal(await w.refused("dee", observationsOf, { document, after: "0", limit: 5 }), "position_malformed");
     assert.deepEqual(
       arrivalsOf(capturing, document).map(({ by, came, from, signedIn }) => [by, came, from, signedIn]),

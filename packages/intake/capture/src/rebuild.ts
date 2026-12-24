@@ -10,7 +10,7 @@ import { enterHeld } from "./keep.ts";
 import { PACKAGE_NAME } from "./names.ts";
 import { partName, partSince } from "./plan.ts";
 import { rowOf, runIn } from "./rows.ts";
-import { arrivalRows } from "./sight.ts";
+import { firstArrival } from "./sight.ts";
 import { State } from "./state.ts";
 import {
   ACCOUNT,
@@ -72,7 +72,7 @@ function giveAgain(tx: Transaction, state: State, row: DocRow): void {
     giveFile(tx, state, { document, ...given });
   };
   if (row.capture !== null) {
-    const came = arrivalRows(state, document)[0]?.came;
+    const came = firstArrival(state, document)?.came;
     give({
       is: "document",
       capture: row.capture,

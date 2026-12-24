@@ -8,12 +8,15 @@
    - `OWED.md`, `slice/docket`: a home address in a document the team adds to a docket is asked for (`PrintedDetails`), and bars the entry until it is answered.
 2. **Owed by others:**
    - `intake/sources`: `sourcesOf` tells a member an arrival's instant and not the document it is an arrival of, so of a file cut from an archive two arrivals at one instant can't be told apart by it. `slice/docket` has a read of its own for a member who is asked (`arrivalsToName`); it blocks nothing.
+   - `intake/capture`: of a redacted copy with the same bytes as a copy of another document, `HeldDocument.redacted` tells what one approval removed, and not of which original. `slice/docket` goes by it for a statement fetched signed in, whose copy may leave out only a key: where what it tells is another original's, a fitting copy may be refused, or one that leaves out something else be taken.
 3. **Owes:**
    - `slice/docket`: a filing doesn't say that a court order holds its document, nor that the document was deleted as unlawful to hold. An owner learns it from `mayPublish`, as they prepare the entry.
 
 ## Must act
 
-- `slice/docket` `fileFor` -> `slice/action`: give what the filing rests on as `{ document, came }`, `came` being `null` until the member was asked; and where it is refused as `arrival_unclear`, ask them, by `arrivalsToName`, before the commit is tried again.
+- `slice/docket` `fileFor` -> `slice/action`: give what the filing rests on as `{ document, came }`, `came` being `null` until the member was asked; and where it is refused as `arrival_unclear`, ask them, by `arrivalsToName`, before the commit is tried again. It is asked too where the document has one arrival alone, which came before the day the response did or which another filing came by.
+- `slice/docket` `ArrivalShown`, `arrivalsToName` -> `slice/action`: each arrival says in `gave` whether a person gave it, no person did, or a member has still to say; those that no person gave are among them now, so the member must be shown which is which.
+- `slice/docket` `StopsPlacing`, `registerPlacings` -> `slice/docket-signing`: it is called at every expunging of a filing, one with no entry under way or placed already too: take out what is held of any entry of that filing that stopped, and do nothing where there is none.
 - `slice/docket` `docketExpungedUnderHold` -> `slice/action`: read `signingExpungedUnderHold` of `slice/docket-signing` beside it, for what was deleted from the published record and for reasons expunged there.
 - `slice/docket` `registerLateDisclosures` -> `slice/case-preparation`: import it from `slice/docket-signing`, with that package's handle.
 - `slice/docket` * -> none: every other item that went to `slice/docket-signing` is used by `app/plane` and `edge/words` alone, which this unit brings into step; the rest is new, or says more of what it promised already, as `restateFiling`, `FiledAlready` and `MayPublish`'s `file` do, which asks nothing of whoever uses them.

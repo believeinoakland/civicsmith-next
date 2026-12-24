@@ -7,10 +7,12 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { FrontierSource, KnownHow, KnownSubject } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
+import { markDue } from "./derive.ts";
 import { documentsAt } from "./held.ts";
 import { RUN_CLAIM, wait, waited } from "./keep.ts";
 import { insert, remove, rowOf, runIn, update } from "./rows.ts";
-import { arrivalRows, docRow, inUse, seenDoc } from "./sight.ts";
+import { docRow, inUse, seenDoc, standsAt } from "./sight.ts";
+import { fetchedPublicly } from "./standing.ts";
 import { claim, nextNumber, release, State } from "./state.ts";
 import { type ArrivalRow, BESIDE, type DocRow, FOLDER, type FolderRow, IN_FOLDER, LINK, SWEEP } from "./tables.ts";
 import { accept, limitOf } from "./values.ts";
@@ -150,13 +152,9 @@ const folderOf = (norm: string): string => {
 /** The arrival by whose address a document's folder may be asked about: fetched by the system, signed in by nobody,
  *  from its source or from an archive. */
 const askable = (state: State, document: Doc): ArrivalRow | null =>
-  arrivalRows(state, document).find(
-    ({ came, signed_in, cut, address_norm, route }) =>
-      came === "fetched" &&
-      signed_in === false &&
-      !cut &&
-      address_norm !== null &&
-      (route === "publisher" || route === "archive"),
+  standsAt(state, document).whole.find(
+    (one) =>
+      fetchedPublicly(one) && one.address_norm !== null && (one.route === "publisher" || one.route === "archive"),
   ) ?? null;
 
 /** When a folder that a document came from is next to be read from an archive's index. */
@@ -296,12 +294,19 @@ function ordersFor(state: State, ctx: CallContext, folder: number) {
   return orders;
 }
 
-/** Takes an address that was cut back out of what is known beside it, and its documents out of their folder. What is
- *  known of a folder goes with its last document. */
-export function cutBeside(tx: Transaction, state: State, norm: string, documents: readonly Doc[]): void {
-  remove(tx, BESIDE, { address_norm: norm });
+/** Takes an address that was cut back out of what is known beside it, `null` where another's public copy keeps it; and
+ *  its documents out of the folder it placed them in. One that still stands at an address by which a folder is asked
+ *  about stays in that one, or is due to be placed there. What is known of a folder goes with its last document. */
+export function cutBeside(tx: Transaction, state: State, norm: string | null, documents: readonly Doc[]): void {
+  if (norm !== null) remove(tx, BESIDE, { address_norm: norm });
   for (const document of documents) {
-    const [found] = state.rows(sql`SELECT folder FROM ${IN_FOLDER} WHERE document = ${document}`);
+    const stands = askable(state, document)?.address_norm ?? null;
+    const [found] = state.rows(
+      sql`SELECT i.folder, f.folder_norm FROM ${IN_FOLDER} AS i LEFT JOIN ${FOLDER} AS f ON f.folder = i.folder
+          WHERE i.document = ${document}`,
+    );
+    if (stands !== null && found?.folder_norm === folderOf(stands)) continue;
+    if (stands !== null) markDue(tx, state, document, ["folder"]);
     if (found === undefined) continue;
     remove(tx, IN_FOLDER, { document });
     const folder = Number(found.folder);

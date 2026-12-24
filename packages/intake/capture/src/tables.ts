@@ -67,8 +67,6 @@ const document = {
   /** The name was taken from the address, and goes when that is cut back. */
   name_from_address: flags(),
   media_type: orNone(words()),
-  /** The first note a stranger sent with it. */
-  note: orNone(words()),
   uncaptured: orNone(words()),
   /** What a citation names where there is no address. */
   cited_words: orNone(words()),
@@ -83,8 +81,6 @@ const document = {
   source_at: orNone(instants()),
   hash_of: orNone(words<C.ContentHash["of"]>()),
   hash_digest: orNone(digests()),
-  /** It was limited at some time, so it was never published from its first day. */
-  was_shut: flags(),
 };
 export const DOCUMENT = table("document", document, {
   ...exported,
@@ -106,6 +102,9 @@ const arrival = {
   first: flags(),
   /** The member who brought it, or whom the fetch presented as; nobody for one no member stood behind. */
   by_actor: orNone(actors()),
+  /** Whose call took it in, as its receipt has it; nothing where it has none. An index alone, by which a member's list
+   *  of captures finds what they took in for another. */
+  taken_by: orNone(actors()),
   came: words<C.Arrived["came"]>(),
   /** By which route it is told of; nothing for a citation. */
   route: orNone(words<C.ObservationNoted["route"]>()),
@@ -113,8 +112,6 @@ const arrival = {
   address: orNone(words()),
   address_norm: orNone(words()),
   cut: flags(),
-  /** The bytes came from a public address, asked signed in by nobody. It is kept for good: a cut doesn't change it. */
-  public: flags(),
   /** It was fetched, or is said to have been published, or what it was made from was: such a document is never limited.
    *  Kept for good, whatever is cut or removed later. */
   published: flags(),
@@ -142,12 +139,15 @@ const arrival = {
   served_by: orNone(words<Exclude<C.AddressVersion["by"], "no_address">>()),
   transport: orNone(json<C.Transport>()),
   validators: orNone(json<Validators>()),
-  /** Of a file cut from an archive: the archive's own arrival, by which a cut of its address reaches the file. */
+  /** The arrival of what this was made from that it came by: of a part of a page, the page's; of a file cut from an
+   *  archive, the outermost archive's own that has an address. */
+  through_arrival: orNone(words<C.ArrivalId>()),
+  /** Of a file cut from an archive: what is known of that arrival, by which a cut of its address reaches the file still
+   *  once the archive is gone. */
   through_address: orNone(words()),
   through_norm: orNone(words()),
   through_by: orNone(actors()),
   through_signed: orNone(flags()),
-  through_at: orNone(instants()),
 };
 export const ARRIVAL = table("arrival", arrival, {
   ...exported,
@@ -726,7 +726,7 @@ const suggestion_count = { ended: primary(words<"taken" | "dismissed">()), count
 export const SUGGESTION_COUNT = table("suggestion_count", suggestion_count, never);
 const unwanted = { member: primary(actors()) };
 /** The members who want no suggestions. */
-export const UNWANTED = table("unwanted", unwanted, never);
+export const UNWANTED = table("unwanted", unwanted, exported);
 
 // ---- redactions ----
 
@@ -813,8 +813,21 @@ const still_held = { gone: primary(whole<C.CaptureFeedPosition>()), numbers: jso
 /** What still holds the bytes of one removed: provenance's numbers of the homes. A removal on the confidential ground
  *  is never here, since these travel; it stands in `GONE_APART` whole. */
 export const STILL_HELD = table("still_held", still_held, administrators);
-const still_holder = { gone: whole<C.CaptureFeedPosition>(), document: documents() };
-/** The archives and pages that hold them, which are no homes. */
+/** A document that holds bytes and is no home of them: whether it holds them for as long as it stands, as an archive by a
+ *  file of it or a page by a part; and the numbers of its redacted copies that wait and are those bytes, each of which
+ *  holds them for it until the copy is approved, and is a document of its own from then on. */
+export type HolderBeside = {
+  readonly document: C.InformationId;
+  readonly stays: boolean;
+  readonly copies: readonly number[];
+};
+const still_holder = {
+  gone: whole<C.CaptureFeedPosition>(),
+  document: documents(),
+  stays: flags(),
+  copies: json<HolderBeside["copies"]>(),
+};
+/** Those that hold them and are no homes. */
 export const STILL_HOLDER = table("still_holder", still_holder, {
   ...administrators,
   ...onDocument,
@@ -827,7 +840,7 @@ const gone_apart = {
   waits: orNone(digests()),
   /** Both for the confidential ground alone. */
   numbers: orNone(json<readonly RemovalNumber[]>()),
-  holders: orNone(json<readonly C.InformationId[]>()),
+  holders: orNone(json<readonly HolderBeside[]>()),
 };
 /** What no copy may carry of a removal, kept while something holds the bytes. */
 export const GONE_APART = table("gone_apart", gone_apart, { ...never, by: [["waits"]] });

@@ -172,6 +172,9 @@ export const READ_AS: Readonly<
     content: ["ContentSought"],
     refusal: ["ConnectionUnknown", "ObservationWithdrawn"],
   },
+  "slice/docket": {
+    sources: ["ArrivalShown"],
+  },
   "slice/export": {
     refusal: [
       "FileAltered",

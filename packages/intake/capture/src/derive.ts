@@ -15,12 +15,14 @@ import { insert, remove, rowOf, runIn, update } from "./rows.ts";
 import {
   arrivalRows,
   docRow,
-  documentAddress,
   documentStanding,
   inUse,
+  normsOf,
   partInUse,
-  seenByReadersOf,
+  readersAlso,
   seenDoc,
+  standingAt,
+  standsAt,
 } from "./sight.ts";
 import { claim, keep, page, type Run, release, type Standing, State } from "./state.ts";
 import {
@@ -194,7 +196,7 @@ async function make(state: State, ctx: CallContext, { document, what }: SweepRow
   const work = {
     edges: writeEdges,
     verdicts: writeVerdicts,
-    linked: (tx: Transaction) => tellLinking(tx, state, addressesOf(state, document)),
+    linked: (tx: Transaction) => tellLinking(tx, state, normsOf(standsAt(state, document))),
   }[what as "edges" | "verdicts" | "linked"];
   const making = begin(state, document, what);
   if (making !== null) finish(state, ctx, document, making, (tx) => work(tx, state, ctx, row));
@@ -205,9 +207,6 @@ function park(tx: Transaction, state: State, ctx: CallContext, document: C.Infor
   if (docRow(state, document) === null) remove(tx, SWEEP, { document });
   else if (inUse(state, ctx, document) !== null) update(tx, SWEEP, { document }, { due: null });
 }
-const addressesOf = (state: State, document: C.InformationId): readonly string[] => [
-  ...new Set(arrivalRows(state, document).flatMap((one) => (one.cut ? [] : (one.address_norm ?? [])))),
-];
 
 // ---- one making ----
 
@@ -268,8 +267,7 @@ export function servedAs(state: State, { document, media_type }: DocRow) {
   const headers = Object.fromEntries((transport?.headers ?? []).map(({ name, value }) => [name, value]));
   const contentType = media_type ?? headers["content-type"] ?? null;
   const charset = charsetOf(media_type, headers);
-  const named = documentAddress(arrivals);
-  const addressed = named?.cut === false ? named : null;
+  const addressed = standingAt(arrivals).whole[0] ?? null;
   return { headers, contentType, charset, locator: addressed?.address ?? null, addressed };
 }
 
@@ -347,6 +345,7 @@ export const digestsOf: typeof C.digestsOf = (capturing, ctx, asked) => {
   const state = State.of(capturing);
   const row = seenDoc(state, ctx, asked);
   if (row === null) return refuse("document_unknown");
+  if (row.capture === null) return refuse("nothing_captured");
   if (inUse(state, ctx, row.document) !== null) return refuse("document_not_in_use");
   const made = digestRow(state, row.document);
   if (made === null) return refuse("not_derived_yet");
@@ -379,7 +378,7 @@ const usable = (state: State, ctx: CallContext | null, { document, capture }: Do
  *  two pages say the same was read in them, and is told only while both may be. A caller from whom a project is kept
  *  may see the later and not the earlier. */
 function repeats(state: State, ctx: CallContext | null, later: DocRow, earlier: DocRow): boolean {
-  if (!seenByReadersOf(state, earlier.document, later.document)) return false;
+  if (readersAlso(state, earlier.document, later.document) === "no") return false;
   if (ctx !== null && seenDoc(state, ctx, earlier.document) === null) return false;
   return earlier.capture === later.capture || (usable(state, ctx, earlier) && usable(state, ctx, later));
 }
@@ -445,7 +444,7 @@ export function dropPage(tx: Transaction, state: State, document: C.InformationI
 /** Removes what was made of a document that is being removed, letting its files go, and marks what rested on it due.
  *  Its arrivals still stand: by them the pages that link to it are found. */
 export function clearDerived(tx: Transaction, state: State, document: C.InformationId): void {
-  tellLinking(tx, state, addressesOf(state, document));
+  tellLinking(tx, state, normsOf(standsAt(state, document)));
   dropPage(tx, state, document);
   remove(tx, DIGEST, { document });
   remove(tx, SWEEP, { document });

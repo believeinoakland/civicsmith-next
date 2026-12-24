@@ -26,7 +26,6 @@ import {
   either,
   flag,
   ground,
-  instant,
   json,
   list,
   must,
@@ -142,9 +141,9 @@ const runSignIn = shape({ place, opening: text });
 const paged = { after: orNull(text), limit: number };
 const signedInAs = orNull(oneOf("member", "team"));
 const copyStated = shape({
-  copy: oneOf("as_sent", "as_shown"),
-  takenAt: instant,
-  left: list(shape({ what: text, count: whole })),
+  copy: text,
+  takenAt: text,
+  left: list(shape({ what: text, count: number })),
 });
 const arrival = either(
   shape({

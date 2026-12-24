@@ -10,6 +10,8 @@ import {
 } from "@civicsmith/kernel-grammar";
 
 export const WORDS_MAX = 2000;
+/** What the record holds one sentence to. */
+export const REASON_MAX = 500;
 export const CAPTURE_PAGE_MAX = 200;
 /** The most documents one act or one read of another package's takes. */
 export const SET_MAX = 200;

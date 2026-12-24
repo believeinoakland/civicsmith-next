@@ -6,7 +6,15 @@ import { inboxItem, knock, pullItem, recordGiver, recordWithdrawal } from "@civi
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, MINUTE, STRANGER, type World } from "@civicsmith/world";
 import { bring, capture, capturingOf } from "@civicsmith/world/intake-capture";
-import { arrivalsToName, type CameNamed, fileToDocket, readFiling, sendToDocket } from "../../contract.ts";
+import {
+  arrivalsToName,
+  type CameNamed,
+  declineFiling,
+  fileToDocket,
+  readFiling,
+  sendToDocket,
+  takeBackFiling,
+} from "../../contract.ts";
 import { filingHeld } from "../../src/filing.ts";
 import { State } from "../../src/state.ts";
 import { aCase, docketOf, NEIGHBOR, response, STATED, world } from "./world.ts";
@@ -97,6 +105,58 @@ export const Cases = casesObject({
       const { document: page } = await capture(w, "https://port.example.org/answer", "Our public answer.");
       const fetched = await w.done("bo", fileToDocket, asked(of, page));
       assert.equal(cameOf(w, fetched.filing), null);
+      // Once somebody brings the same, it may have come so too, whoever says that no one gave it.
+      await brings(w, "Our public answer.");
+      assert.equal(await w.refused("bo", fileToDocket, asked(of, page, null, NEIGHBOR)), "arrival_unclear");
+      const { arrivals: ways } = await w.done("bo", arrivalsToName, { document: page });
+      assert.deepEqual(
+        ways.map(({ gave }) => gave),
+        ["no_one", "unstated"],
+      );
+    },
+
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  "the only arrival of a document is not taken for a response's where it was another's, or of before the day it came":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const letter = await brings(w, "We disagree.");
+      const theirs = await w.done("bo", fileToDocket, asked(of, letter, null, NEIGHBOR));
+      assert.equal(await w.refused("bo", fileToDocket, asked(of, letter)), "arrival_unclear");
+      // The same person's is filed already, by whichever it came: nobody is asked.
+      assert.equal(await w.refused("bo", fileToDocket, asked(of, letter, null, NEIGHBOR)), "filed_already");
+      const { seen } = await w.done("bo", readFiling, { filing: theirs.filing });
+      await w.done("bo", takeBackFiling, { filing: theirs.filing, seen, reason: "It is no response." });
+      await withdraws(w, letter, 0);
+      await w.pass(3 * DAY);
+      const late = { received: today(w) };
+      assert.equal(await w.refused("bo", fileToDocket, asked(of, letter, null, late)), "arrival_unclear");
+      const { filing } = await w.done("bo", fileToDocket, asked(of, letter, "not_told", late));
+      const { bars, senderUntold } = await w.done("ann", readFiling, { filing });
+      assert.deepEqual([bars.includes("sender_withdrew"), senderUntold], [false, true]);
+    },
+
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  "that no one gave a letter is asked anew each time, so that once its giver is stated their withdrawal holds it":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const letter = await brings(w, "We disagree.");
+      const { at: arrived } = arrivals(w, letter)[0] ?? assert.fail("it arrived");
+      const none = { document: letter, arrived, giver: "no_one", reason: "It lay on the counter." } as const;
+      await w.done("ann", recordGiver, none);
+      const { filing } = await w.done("bo", fileToDocket, asked(of, letter));
+      assert.deepEqual(cameOf(w, filing), nthOf(w, letter, 0));
+      const read = () => w.done("ann", readFiling, { filing });
+      assert.equal((await read()).senderUntold, false);
+      w.clock.advance(MINUTE);
+      await withdraws(w, letter, 0);
+      const { bars, seen } = await read();
+      assert.ok(bars.includes("sender_withdrew"));
+      const back = { filing, seen, because: "withdrawn", reason: "They took it back." } as const;
+      assert.equal((await w.done("ann", declineFiling, back)).stands.is, "declined");
     },
 
   // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done

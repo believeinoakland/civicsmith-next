@@ -20,7 +20,7 @@ import type { EntryDay, EntryFrom } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Came, withdrawnBySender } from "./arrival.ts";
 import { FILING_ID } from "./ids.ts";
-import { cameBy, caseOf, dayOf, entryAt, namedIn, standingGiven } from "./record.ts";
+import { cameBy, caseOf, dayOf, entryAt, grantsOf, namedIn } from "./record.ts";
 import { addTo, maybe, type State } from "./state.ts";
 import { ACT, FILING, MOVED, NOTE, REASON, SESSION, STATED, UNDER_WAY } from "./tables.ts";
 import { accept, digestOf, must, plain, refuse } from "./values.ts";
@@ -79,8 +79,8 @@ export type Held = {
   readonly kept: Kept;
   /** What it states now, `null` once that was expunged. */
   readonly states: States | null;
-  /** The newest placing of its entry, until it is placed. */
-  readonly going: { readonly placing: Id<"DPLC">; readonly stopped: boolean } | null;
+  /** The newest placing of its entry, until it is placed; and how often any went on or stopped since the last was. */
+  readonly going: { readonly placing: Id<"DPLC">; readonly stopped: boolean; readonly moves: number } | null;
   /** The last act that ended it or put it in public, and the public entry that has taken that one back since. */
   readonly ended: DidAs<"placed" | "received" | "declined" | "taken_back"> | null;
   readonly takenBackBy: number | null;
@@ -101,7 +101,7 @@ function heldOf(state: State, row: Row): Held {
   const stated = newest(acts, "filed", "restated");
   if (stated === null) throw new TypeError(`docket: ${filing} was never stated`);
   const body = wordsAt(state, STATED, filing, stated.place);
-  const [going] = state.rows(sql`SELECT placing, stands FROM ${UNDER_WAY} WHERE filing = ${filing}`);
+  const [going] = state.rows(sql`SELECT placing, stands, moves FROM ${UNDER_WAY} WHERE filing = ${filing}`);
   const ended = newest(acts, "placed", "received", "declined", "taken_back");
   const entry = ended?.did === "placed" || ended?.did === "received" ? ended.what.entry : null;
   return {
@@ -124,7 +124,11 @@ function heldOf(state: State, row: Row): Held {
     going:
       going === undefined
         ? null
-        : { placing: String(going.placing) as Id<"DPLC">, stopped: going.stands === "stopped" },
+        : {
+            placing: String(going.placing) as Id<"DPLC">,
+            stopped: going.stands === "stopped",
+            moves: Number(going.moves),
+          },
     ended,
     takenBackBy: entry === null ? null : (entryAt(state, of, entry)?.takenBack?.by ?? null),
   };
@@ -235,7 +239,7 @@ export function owes(one: Held): boolean {
   const stands = standsOf(one);
   return stands.is === "placing" || !isSettled(stands);
 }
-/** How it stood when read: another with every act on it, every placing of it, and once its entry is taken back. */
+/** How it stood when read: another with every act on it, each time a placing of it goes on or stops, and once its entry is taken back. */
 export const seenAs = ({ filing, acts, going, takenBackBy }: Held): C.FilingSeen =>
   digestOf([filing, acts.length, going, takenBackBy]) as string as C.FilingSeen;
 
@@ -254,8 +258,7 @@ const NEEDS_DOCUMENT: readonly C.FilingKind[] = ["response", "statement", "react
 type PartyOf = { readonly edition: number; readonly from: EntryFrom };
 /** Whom something is from, judged against what the case and its docket say, by the day it came. Of a suggestion that is
  *  `null`: whether the standing had ended by then is judged as a member takes it up. `stated` is what the filing states
- *  already: a name that the edition had then, or a grant that the docket had, isn't asked for again, since an order may
- *  withhold it by now. */
+ *  already: a name that the edition had then isn't asked for again, since an order may withhold it by now. */
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export function partyRefused(
   state: State,
@@ -265,31 +268,49 @@ export function partyRefused(
   stated: PartyOf | null = null,
 ): C.NotNamedInCase | C.NoStanding | null {
   if (from.who === "other") return null;
-  const isStated = stated !== null && digestOf(stated.from) === digestOf({ ...from, name: from.name.trim() });
   if (from.who === "subject") {
+    const isStated = stated !== null && digestOf(stated.from) === digestOf({ ...from, name: from.name.trim() });
     if (isStated && stated.edition === ref.edition) return null;
     // Where that can't be told, whoever sent it may be the subject all the same.
     return namedIn(state, ref, from.name) === false ? "not_named_in_case" : null;
   }
-  const grant = standingGiven(state, ref.case).find((one) => one.grant === from.grant);
-  if (grant === undefined && isStated) return null;
-  if (grant === undefined || plain(grant.holder) !== plain(from.name)) return "no_standing";
+  const grant = grantsOf(state, ref.case).find((one) => one.grant === from.grant);
+  if (grant === undefined) return "no_standing";
+  // To whom one was given that an order withholds can't be told: whoever sent it may be them all the same.
+  if (grant.said !== null && plain(grant.said.holder) !== plain(from.name)) return "no_standing";
   return grant.ended !== null && day !== null && grant.ended.day < day ? "no_standing" : null;
 }
 
-/** Whether a redacted copy may be what a filing of that kind rests on: for a document the team adds; and for a statement
- *  fetched signed in, where nothing was taken out that is about a person, so that it may be a key to that session. */
+/** Every document that a redacted copy was made from: the same bytes may be a copy of several. How it came still tells of
+ *  one that is no longer held. */
+export const originalsOf = (state: State, copy: HeldDocument): readonly InformationId[] => [
+  ...new Set(
+    [
+      copy.redactedFrom,
+      ...arrivalsOf(state.given.capturing, copy.document).map(({ came, from }) => (came === "redacted" ? from : null)),
+    ].filter((one) => one !== null),
+  ),
+];
+/** Whether a redacted copy, made from any of `originals`, may be what a filing of that kind rests on: for a document the
+ *  team adds; and for a statement fetched signed in, where nothing was taken out that is about a person, so that it may be
+ *  a key to that session. */
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:yz1ber — There are no confidential docket entries
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-function mayStandFor(state: State, ctx: CallContext, kind: C.FilingKind, copy: HeldDocument): boolean {
+function mayStandFor(
+  state: State,
+  ctx: CallContext,
+  kind: C.FilingKind,
+  copy: HeldDocument,
+  originals = originalsOf(state, copy),
+): boolean {
   if (kind === "outcome" || kind === "disclosure" || kind === "court_order") return true;
   if (kind !== "statement") return false;
   if (copy.redacted === null) return cameBy(state, copy.document).signedIn;
   const mayBeKey = copy.redacted.withheld.every((one) => one.class === "security" || one.class === "other");
-  const from = copy.redactedFrom;
-  const [original = null] = from === null ? [] : heldDocuments(state.given.capturing, ctx, [from]);
-  return mayBeKey && original !== null && mayStandFor(state, ctx, kind, original);
+  if (!mayBeKey) return false;
+  const held = heldDocuments(state.given.capturing, ctx, originals);
+  return held.some((original) => original !== null && mayStandFor(state, ctx, kind, original));
 }
 
 /** Whether a document came by an arrival, itself or as part of what it was cut from, and not as a copy the team made. */
@@ -300,7 +321,8 @@ const cameWith = (state: State, document: Id<string>, arrival: Id<string>): bool
   );
 /** Whether a filing would rest on a redacted copy that the team made, which its kind doesn't admit. Bytes that somebody
  *  sent are what they sent, though the team made a copy with the same: so it goes by the arrival the filing came by, and
- *  while that isn't chosen yet, by whether the bytes came in any other way than as a copy. */
+ *  while that isn't chosen yet, by whether the bytes came in any other way than as a copy. In the place of a document of
+ *  its own (`own`) a copy counts as made from that document alone. */
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export function isUnfitCopy(
@@ -309,10 +331,14 @@ export function isUnfitCopy(
   kind: C.FilingKind,
   document: Id<string> | null,
   came: Came | null | "not_chosen",
+  own: Held | null = null,
 ): boolean {
   const { capturing } = state.given;
   const [held = null] = document === null ? [] : heldDocuments(capturing, ctx, [document]);
-  if (held === null || held.redacted === null || mayStandFor(state, ctx, kind, held)) return false;
+  if (held === null || held.redacted === null) return false;
+  const all = originalsOf(state, held);
+  const originals = own === null ? all : all.filter((one) => one === own.document || one === own.filedOn);
+  if (mayStandFor(state, ctx, kind, held, originals)) return false;
   if (came === "not_chosen") return arrivalsOf(capturing, held.document).every((one) => one.came === "redacted");
   return came === null || came === "not_told" || !cameWith(state, held.document, came.arrival);
 }
@@ -335,7 +361,7 @@ export function statedJudged(
   } else if (document !== own?.document) {
     if (heldDocuments(state.given.capturing, ctx, [document])[0] === null) return refuse("document_unknown");
     const came = own === null ? "not_chosen" : own.came;
-    if (isUnfitCopy(state, ctx, states.kind, document, came)) return refuse("copy_not_fitting");
+    if (isUnfitCopy(state, ctx, states.kind, document, came, own)) return refuse("copy_not_fitting");
   }
 
   const today = state.given.today();
@@ -418,7 +444,8 @@ export const arrivalsTaken = (
     .map(({ came }) => came);
 
 /** The filing that has the same document on that edition already, or had it before a redacted copy took its place, as the
- *  same kind and from the same, and that nobody took back; `null` for none. One its sender withdrew stands in the way of
+ *  same kind and from the same, and that nobody took back; `null` for none. For a filing that is held already (`own`),
+ *  that is each document it rested on. One its sender withdrew stands in the way of
  *  none that came by another arrival, of which that can't be said, nor of any once it is closed so; nor does one that no
  *  longer says who it was from, its words being expunged. `came` is `not_asked` of a suggestion. One the call may not see
  *  isn't there for it, though the call may see the document: the filing may rest on a copy of it since. */
@@ -436,17 +463,20 @@ export function filedAlready(
     came === "not_asked" ||
     (came !== "not_told" &&
       withdrawnBySender(state, ctx, { kind: states.kind, filedOn: document, came, received }) !== "stands");
-  const same = filingsOn(state, states.case, document).find(
-    (one) =>
-      one.filing !== own?.filing &&
-      one.kept.edition === states.edition &&
-      one.ended?.did !== "taken_back" &&
-      !(one.ended?.did === "declined" && one.ended.what.because === "withdrawn") &&
-      isFrom(one, states) &&
-      !(one.states === null && one.kept.who !== null) &&
-      !(isAnew && !isSettled(standsOf(one)) && isWithdrawn(state, ctx, one)) &&
-      seenOf(state, ctx, [one]).length > 0,
-  );
+  const rested = new Set([document, ...(own?.acts ?? []).flatMap((act) => act.document ?? [])]);
+  const same = [...rested]
+    .flatMap((one) => filingsOn(state, states.case, one))
+    .find(
+      (one) =>
+        one.filing !== own?.filing &&
+        one.kept.edition === states.edition &&
+        one.ended?.did !== "taken_back" &&
+        !(one.ended?.did === "declined" && one.ended.what.because === "withdrawn") &&
+        isFrom(one, states) &&
+        !(one.states === null && one.kept.who !== null) &&
+        !(isAnew && !isSettled(standsOf(one)) && isWithdrawn(state, ctx, one)) &&
+        seenOf(state, ctx, [one]).length > 0,
+    );
   return same?.filing ?? null;
 }
 

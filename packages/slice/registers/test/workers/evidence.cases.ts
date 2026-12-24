@@ -430,7 +430,7 @@ export const Cases = casesObject({
     assert.equal(rowsTakenFrom(w.registers)(document), true);
     assert.deepEqual(registersResting(w.registers)([document], [TIPS], null as never), [document]);
     assert.deepEqual(rowPlaces(w.registers).limitOn(document), USE);
-    const limit = { documents: [document], limitedTo: [TIPS], reason: "It was given in confidence." };
+    const limit = { documents: [document], projects: [TIPS], reason: "It was given in confidence." };
     assert.equal(await w.refused("ann", limitToProjects, limit as never), "rests_elsewhere");
     const confided = await w.read(`${filed(...THREE)}\n`, { limitedTo: [DUES] } as never);
     assert.equal(refusedCode(await w.planned({ document: confided })), "document_limited");

@@ -18,8 +18,8 @@ import {
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { RESPONSE_WORK } from "./declare.ts";
-import { arrivalFor } from "./entering.ts";
-import { filedAlready, filedAs, fileIn, isUnfitCopy, partyRefused, statedJudged } from "./filing.ts";
+import { arrivedJudged } from "./entering.ts";
+import { filedAlready, filedAs, fileIn, partyRefused, statedJudged } from "./filing.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
 import { caseOf, standingGiven, subjectsNamed } from "./record.ts";
 import { actRefused, addTo, maybe, orderAfter, positionAt, type Run, type State } from "./state.ts";
@@ -222,11 +222,8 @@ export const takeUpResponseRun: Run<typeof C.takeUpResponse> = async (
     const on = { document: sent.document as InformationId, own: null };
     const judged = statedJudged(state, ctx, marked(states, open, how.uptake), on);
     if (!judged.ok) return judged;
-    const came = arrivalFor(state, ctx, judged.value.states, on.document, named);
+    const came = arrivedJudged(state, ctx, judged.value.states, on.document, { named });
     if (!came.ok) return came;
-    if (isUnfitCopy(state, ctx, judged.value.states.kind, on.document, came.value)) return refuse("copy_not_fitting");
-    const already = filedAlready(state, ctx, judged.value.states, on, came.value);
-    if (already !== null) return refuse("filed_already", { items: [already] });
     const filing = fileIn(state, tx, ctx, {
       ...judged.value,
       document: on.document,

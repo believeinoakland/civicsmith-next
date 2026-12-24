@@ -85,6 +85,14 @@ export const Cases = casesObject({
     const { seen } = await w.done("dee", readFiling, { filing });
     const agreed = response(one.case, { from, homeDetails: "own_agreed" });
     await w.done("dee", restateFiling, { filing, seen, states: agreed, why: "They said it may be.", copy: null });
+    // Nor is what they sent lost that nobody had filed by then; but an entry that gave nobody standing gives none now.
+    const { document: other } = await bring(w, "We still disagree.");
+    const files = (grant: number) => ({
+      states: response(one.case, { from: { ...from, grant } }),
+      rests: on(other),
+    });
+    assert.equal(await w.refused("dee", fileToDocket, files(3)), "no_standing");
+    assert.equal((await w.done("dee", fileToDocket, files(2))).stands.is, "to_place");
     assert.equal(await w.refused("dee", subjectsOf, { case: one.case, edition: 2 }), "edition_unknown");
   },
 

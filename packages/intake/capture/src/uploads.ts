@@ -5,7 +5,13 @@ import { detectFormat } from "@civicsmith/found-formats";
 import { type HandOver, type HandOverAbsent, takeHandOver } from "@civicsmith/intake-fetch";
 import { type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type CapturerAsSource, isCopyStated, type Observation } from "@civicsmith/kernel-provenance";
+import {
+  type CapturerAsSource,
+  type CopyLeftOut,
+  type CopyStated,
+  isCopyStated,
+  type Observation,
+} from "@civicsmith/kernel-provenance";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { addressOf } from "./address.ts";
@@ -31,24 +37,25 @@ const SPOOL_LASTS = LASTS + DAY;
 /** Whether two names are one handle, as provenance tells the giver from who brought the material. */
 const isHandle = (stated: string, caller: Actor): boolean => handle(stated) === handle(caller);
 const handle = (name: string): string => name.trim().replace(/^@/, "").trim().toLowerCase();
-/** An address within an address may carry a login too, written as it is or encoded. */
-function holdsLogin(address: string): boolean {
-  const login = /[a-z][a-z0-9+.-]*:\/\/[^/?#\s]*@/i;
-  let text = address;
-  for (let deep = 0; deep < 3; deep += 1) {
-    if (login.test(text)) return true;
-    try {
-      text = decodeURIComponent(text);
-    } catch {
-      return false;
-    }
-  }
-  return login.test(text);
-}
+
+const COPIES: Readonly<Record<CopyStated["copy"], true>> = { as_sent: true, as_shown: true };
+const LEFT_OUT: Readonly<Record<CopyLeftOut, true>> = {
+  scripts: true,
+  field_entries: true,
+  hidden: true,
+  other_origins_frames: true,
+  media: true,
+  parts_unread: true,
+};
+/** Whether what a browser stated of a copy is in provenance's own words, and could be so. */
+const isCopyKnown = (stated: CopyStated): boolean =>
+  Object.hasOwn(COPIES, stated.copy) &&
+  stated.left.every(({ what }) => Object.hasOwn(LEFT_OUT, what)) &&
+  isCopyStated(stated);
 
 type ArrivalRefused = C.WordsMalformed | C.ArrivalMalformed | CapturerAsSource;
 /** What a member states of where a file came from, its words without the space around them; or why it can't be so. The
- *  hand-over is judged where its ticket is spent. */
+ *  hand-over, and the address it was begun with, are judged where its ticket is spent. */
 // canon:170x29 — An upload requires the member's statement of where the file came from
 // canon:hpw9ba — The capturing member is never recorded as the source
 // canon:y8kt8x — A record a member makes or obtains in person is original evidence, with a chain of custody
@@ -64,15 +71,15 @@ function arrivalOf(state: State, caller: Actor, given: C.Arrival): Outcome<C.Arr
         return isHandle(from, caller) ? refuse("capturer_as_source") : accept({ ...given, from, where: { custody } });
       }
       if (where !== null) {
-        const address = where.address.trim();
-        if (!addressOf(address).ok || /\p{Cc}/u.test(address) || holdsLogin(address))
-          return refuse("observation_malformed");
+        const read = addressOf(where.address);
+        if (!read.ok) return refuse("observation_malformed");
+        const address = read.value.raw;
         return isHandle(from, caller) ? refuse("capturer_as_source") : accept({ ...given, from, where: { address } });
       }
       return isHandle(from, caller) ? refuse("capturer_as_source") : accept({ ...given, from });
     }
     case "own_browser":
-      return given.copy == null || isCopyStated(given.copy) ? accept(given) : refuse("observation_malformed");
+      return given.copy == null || isCopyKnown(given.copy) ? accept(given) : refuse("observation_malformed");
     case "in_person": {
       const [deviceOrSetting, custody, attestation] = [given.deviceOrSetting, given.custody, given.attestation].map(
         (words) => wordsOf(words),
@@ -185,13 +192,16 @@ export const beginUploadRun: Run<typeof C.beginUpload> = async (state, ctx, give
 
   const upload = state.word() as C.UploadId;
   const spool = state.word();
-  const begun = state.transact(ctx, (tx): Outcome<HandOver | null, HandOverAbsent> => {
+  const begun = state.transact(ctx, (tx): Outcome<HandOver | null, HandOverAbsent | C.ArrivalMalformed> => {
     const { value } = arrival;
     const handed =
       value.came === "own_browser"
         ? takeHandOver(state.given.fetching, tx, ctx, value.ticket, value.means, value.signedInAs, value.copy ?? null)
         : accept(null);
     if (!handed.ok) return handed;
+    const read = handed.value === null ? null : addressOf(handed.value.address);
+    // The refusal undoes the spending of the ticket.
+    if (read !== null && !read.ok) return refuse("observation_malformed");
     openSpoolIn(tx, state, spool, upload, SPOOL_LASTS);
     insert(tx, UPLOAD, {
       n: nextNumber(tx, "upload"),
@@ -199,7 +209,7 @@ export const beginUploadRun: Run<typeof C.beginUpload> = async (state, ctx, give
       member: ctx.caller,
       // A ticket that is spent is kept nowhere.
       stated: { ...given, arrival: value.came === "own_browser" ? { ...value, ticket: "" } : value },
-      handed: handed.value,
+      handed: handed.value === null || read === null ? null : { ...handed.value, address: read.value.address },
       spool,
       parts: 0,
       until_at: state.later(LASTS),
@@ -360,10 +370,9 @@ export const recordUncapturedRun: Run<typeof C.recordUncaptured> = async (state,
   const why = wordsOf(given.why);
   let cited: { readonly address: string } | { readonly words: string };
   if ("address" in source) {
-    const address = source.address.trim();
-    const read = addressOf(address);
+    const read = addressOf(source.address);
     if (!read.ok) return read;
-    cited = { address };
+    cited = { address: read.value.raw };
   } else {
     const words = wordsOf(source.words);
     if (words === null) return refuse("words_malformed");

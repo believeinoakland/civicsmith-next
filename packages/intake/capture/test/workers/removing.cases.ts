@@ -1,6 +1,6 @@
 // What is taken away: a document for good, what stands in a redacted copy's place, and a paid result's address.
 import assert from "node:assert/strict";
-import { FETCH_PACKAGE } from "@civicsmith/intake-fetch";
+import { FETCH_PACKAGE, keepBrowser } from "@civicsmith/intake-fetch";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { PROVENANCE_PACKAGE } from "@civicsmith/kernel-provenance";
 import { askHold, fileKey, sql, type TableDeclaration } from "@civicsmith/kernel-store";
@@ -14,6 +14,7 @@ import {
   arrivalsOf,
   beginUpload,
   CAPTURE_PACKAGE,
+  captureRequests,
   cutPaidAddress,
   documentsGone,
   expungeDocument,
@@ -33,13 +34,26 @@ import {
   type RemovalPlace,
   redactDocument,
   redactionsOf,
+  registerRunReader,
+  requestCapture,
 } from "../../contract.ts";
 import type { Filing } from "../../src/filing.ts";
 import { insert, remove, type Table } from "../../src/rows.ts";
 import { arrivalRows, docRow, purposeRows } from "../../src/sight.ts";
-import { ACCOUNT, ENTRY, GONE_APART, PART, PURPOSE, STILL_HELD, STILL_HOLDER, WAITING } from "../../src/tables.ts";
+import {
+  ACCOUNT,
+  COPY_TOLD,
+  ENTRY,
+  GONE_APART,
+  IN_FOLDER,
+  PART,
+  PURPOSE,
+  STILL_HELD,
+  STILL_HOLDER,
+  WAITING,
+} from "../../src/tables.ts";
 import { filed, served, stated } from "./filed.ts";
-import { capturingOf, forgottenOf, heldForOf, stateOf, world } from "./world.ts";
+import { capturingOf, forgottenOf, heldForOf, outsideOf, stateOf, world } from "./world.ts";
 
 const [ann, bo] = [actor("ann"), actor("bo")];
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
@@ -479,6 +493,22 @@ export const Cases = casesObject({
     assert.partialDeepStrictEqual(second, { made: "by_member", told: null, copy: sha256(own) });
     assert.equal(await w.refused("bo", redactDocument, { document, removals, copy: spent }), "upload_unknown");
     await w.done("ann", handOver, { documents: [document], to: bo, reason: "I am leaving." });
+    // While an open page has the same bytes as a part, limiting the copy would keep nothing.
+    const page = await filed(w, "cy", "a page of the letter");
+    write(w, PART as never, {
+      document: page,
+      seq: 0,
+      address: "https://records.example.gov/letter.txt",
+      kind: "image",
+      capture: sha256(own),
+      bytes: own.length,
+      reused: false,
+      unprotected: false,
+      signed_in: false,
+    });
+    const limiting = { redaction: second.redaction, copyTo: "as_original", reason: "It is gone." } as const;
+    assert.equal(await w.refused("bo", approveRedaction, limiting), "held_openly");
+    stateOf(w).transact(null, (tx) => ({ ok: true as const, value: remove(tx, PART, { document: page }) }));
     const kept = await w.done("bo", approveRedaction, {
       redaction: second.redaction,
       copyTo: "as_original",
@@ -509,6 +539,31 @@ export const Cases = casesObject({
     assert.deepEqual(w.keeps(CAPTURE_PACKAGE, "word-in"), []);
   },
 
+  "bytes a waiting copy holds are told of by its original, and once it is approved by the document it is": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    for (const ground of [UNLAWFUL, CONFIDENTIAL]) {
+      const copyText = `a letter with [removed], ${ground.ground}`;
+      const document = await filed(w, "ann", `a letter with a home address, ${ground.ground}`);
+      redactsBy(w, makes(copyText));
+      const { redaction } = await w.done("ann", redactDocument, { document, removals, copy: HERE });
+      const same = await filed(w, "bo", copyText);
+      await expunge(w, "bo", same, ground);
+      const named = async () => (await itemsOf(w, "bo")).map((one) => one.subject.id);
+      const told = () => gone(w).at(-1)?.stillHeld;
+      const confidential = ground === CONFIDENTIAL;
+      assert.deepEqual([await named(), told()], [[document], confidential ? null : [document]]);
+      const done = await w.done("ann", approveRedaction, { redaction, copyTo: "team", reason: "Nothing is left." });
+      const as = done.approved?.document as InformationId;
+      assert.deepEqual([await named(), told()], [[as], confidential ? null : [as]]);
+      await expunge(w, "ann", as, ground);
+      await w.settle();
+      assert.deepEqual(await itemsOf(w, "bo"), []);
+    }
+  },
+
   "a paid result's address is cut in every place that kept it, and a public copy keeps it whole": async (
     storage,
     env,
@@ -525,6 +580,15 @@ export const Cases = casesObject({
       return { ...how, observed: observed as never, place: { site: "paid.example.org", whose: "own" } };
     };
     const named = { name: "word-in-path", nameFromAddress: true } as const;
+    // Ann's own run asked for it publicly, and still waits.
+    const { fetching, mandates, sources } = outsideOf(w);
+    mandates.set("run", () => ({ member: ann, covers: () => true, finishes: false, directsLogin: () => false }));
+    keepBrowser(fetching, await w.as("ann"));
+    value(registerRunReader(capturingOf(w), () => ({ member: ann })));
+    sources.set(long, () => ({ ok: false, code: "browser-unreachable", status: null }));
+    const run = aiIn(TIPS);
+    const { request } = await w.done(run, requestCapture, { address: long, page: "as_served", signIn: null });
+    await w.settle();
     const mine = await filed(w, "ann", "a result", { ...signedIn(long, "ann"), ...named });
     const theirs = await filed(w, "bo", "another day's result", { ...signedIn(long.replace("https:", "http:"), "bo") });
     const inside = await filed(w, SCHEDULER, "a file in it", {
@@ -543,6 +607,10 @@ export const Cases = casesObject({
     assert.equal(await filed(w, "ann", "brought twice at once", signedIn(long, "ann"), 0), twice);
     const at = arrivalRows(state, mine)[0]?.at;
     assert(at !== undefined);
+    // A reason that is the address and nothing more goes with it, wherever one is kept.
+    const why = [{ place, class: "home_address", reason: long }] as const;
+    await w.done("ann", flagForRedaction, { document: mine, removals: why });
+    write(w, COPY_TOLD as never, { document: theirs, withheld: why, made: "here", left_out: [], from_document: mine });
     const cut = async (who: Who, document: string, keep: string | null, over: "whole" | "bundle" = "whole") => {
       const ctx = await w.as(who);
       const asked = over === "whole" ? { form: "whole" } : { form: "bundle", bundle: document };
@@ -575,7 +643,9 @@ export const Cases = casesObject({
     });
     const kept = "https://paid.example.org/results";
     assert.deepEqual(value(await cut("ann", mine, kept)), { address: kept, wholeElsewhere: false });
-    await w.settle();
+    await w.pass(HOUR);
+    const asked = await w.done("ann", captureRequests, { which: "all", after: null, limit: 9 });
+    assert.partialDeepStrictEqual(asked.items, [{ request, state: "withdrawn", address: kept }]);
     for (const of of [CAPTURE_PACKAGE, PROVENANCE_PACKAGE, FETCH_PACKAGE, LOOKS_PACKAGE])
       assert.deepEqual(w.keeps(of, "word-in"), [], of.name);
     assert.deepEqual(
@@ -590,10 +660,13 @@ export const Cases = casesObject({
     const open = "https://open.example.org/list?q=a-word";
     const paid = await filed(w, "ann", "a list", signedIn(open, "ann"));
     const publicly = await filed(w, "bo", "the list, publicly", served(w, open, "bo"));
+    // The folder of the longer address would say where it lay.
+    write(w, IN_FOLDER as never, { document: paid, folder: 1, n: 1 });
     assert.deepEqual(value(await cut("ann", paid, null)), {
       address: "https://open.example.org/list",
       wholeElsewhere: true,
     });
+    assert.equal(heldIn(w, IN_FOLDER), 0);
     assert.equal((await w.done("dee", heldDocument, { document: publicly })).address, open);
     assert.equal((await w.done("dee", heldDocument, { document: paid })).address, "https://open.example.org/list");
     await w.pass(HOUR);

@@ -1,11 +1,11 @@
 // Filing to the team's record: what a member files from a document of the record, and what somebody sent.
 import { arrivalsOf } from "@civicsmith/intake-capture";
-import { arrivalsGiven, type FileItemCode, fileItem, type InboxId, itemRecorded } from "@civicsmith/intake-sources";
+import { type FileItemCode, fileItem, type InboxId, itemRecorded } from "@civicsmith/intake-sources";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { arrivalChosen, type Came } from "./arrival.ts";
+import { arrivalChosen, arrivalsHere, type Came } from "./arrival.ts";
 import { isRestsHeld, isStated } from "./declare.ts";
 import { submissionOf } from "./door.ts";
 import {
@@ -29,22 +29,23 @@ type FileRefused =
 
 export const arrivalsToNameRun: Run<typeof C.arrivalsToName> = async (state, ctx, { document }) => {
   if (!isSession(ctx)) return refuse("not_a_session");
-  const given = arrivalsGiven(state.given.sources, ctx, document as Id<string>);
-  if (!given.ok) return refuse("document_unknown");
-  const arrivals = given.value.arrivals.map(({ of, at, reached, throughInbox, own }) => ({
+  const here = arrivalsHere(state, ctx, document as Id<string>);
+  if (!here.ok) return here;
+  const arrivals = here.value.arrivals.map(({ of, at, reached, throughInbox, own, gave }) => ({
     of,
     at,
     reached,
     throughInbox,
     own,
+    gave,
   }));
-  return accept({ arrivals, whole: given.value.whole });
+  return accept({ arrivals, whole: here.value.whole });
 };
 
 // ---- filing ----
 
 /** The arrival a filing made from a document of the record came by: a response's alone is kept. */
-export function arrivalFor(
+function arrivalFor(
   state: State,
   ctx: CallContext,
   states: States,
@@ -54,6 +55,25 @@ export function arrivalFor(
   if (states.kind !== "response" || document === null) return accept(null);
   const taken = arrivalsTaken(state, states, document);
   return arrivalChosen(state, ctx, { document, received: states.received, named, taken });
+}
+/** The arrival what is to be filed came by, once nothing else stands in the way of filing it on that document: `by` is
+ *  the arrival itself, for what an item brought, or the one a member names. */
+export function arrivedJudged(
+  state: State,
+  ctx: CallContext,
+  states: States,
+  document: Id<string> | null,
+  by: { readonly came: Came | null } | { readonly named: C.CameNamed | null },
+): Outcome<Came | null, FileRefused, OffendingItems> {
+  const already = (came: Came | null | "not_asked") => filedAlready(state, ctx, states, { document, own: null }, came);
+  // Nobody is asked by which arrival something came that would be refused by whichever.
+  const standing = already("not_asked");
+  if (standing !== null) return refuse("filed_already", { items: [standing] });
+  const arrived = "came" in by ? accept(by.came) : arrivalFor(state, ctx, states, document, by.named);
+  if (!arrived.ok) return arrived;
+  if (isUnfitCopy(state, ctx, states.kind, document, arrived.value)) return refuse("copy_not_fitting");
+  const same = already(arrived.value);
+  return same === null ? accept(arrived.value) : refuse("filed_already", { items: [same] });
 }
 
 /** What a filing is made on: a document of the record, with the arrival a member names, or what an item became. */
@@ -71,23 +91,22 @@ function fileHere(
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   const { document, item } = on;
-  const rests = { document, own: null };
-  const judged = statedJudged(state, ctx, states, rests);
+  const judged = statedJudged(state, ctx, states, { document, own: null });
   if (!judged.ok) return judged;
-  const kept = judged.value.states;
-  const arrived = on.item === null ? arrivalFor(state, ctx, kept, document, on.named) : accept(on.came);
+  const arrived = arrivedJudged(state, ctx, judged.value.states, document, on);
   if (!arrived.ok) return arrived;
-  const came = arrived.value;
-  if (isUnfitCopy(state, ctx, kept.kind, document, came)) return refuse("copy_not_fitting");
-  const already = filedAlready(state, ctx, kept, rests, came);
-  if (already !== null) return refuse("filed_already", { items: [already] });
   const found = item === null ? foundBy(state, document) : "sent";
-  const given = { ...judged.value, document, item, came, suggestion: null, found };
+  const given = { ...judged.value, document, item, came: arrived.value, suggestion: null, found };
   return accept(filedAs(state, ctx, fileIn(state, tx, ctx, given)));
 }
-/** `watch` where the arrival itself proves it: it was fetched with no member behind it. */
+/** `watch` where the first arrival itself proves it, or that of the page, the archive or the original it was made from: it
+ *  was fetched with no member behind it. */
 function foundBy(state: State, document: Id<string> | null): C.FoundBy {
-  const first = document === null ? undefined : arrivalsOf(state.given.capturing, document)[0];
+  const firstOf = (of: Id<string>): ReturnType<typeof arrivalsOf>[number] | undefined => {
+    const [one] = arrivalsOf(state.given.capturing, of);
+    return one === undefined || one.from === null ? one : firstOf(one.from);
+  };
+  const first = document === null ? undefined : firstOf(document);
   return first?.came === "fetched" && first.by === null ? "watch" : "member";
 }
 

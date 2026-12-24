@@ -78,6 +78,13 @@ export const Cases = casesObject({
     assert.equal(now.pressure?.note, "NOTED");
     assert.deepEqual(now.history.at(-1)?.reason, "It may not be held.");
     assert.deepEqual(underHold(w), []);
+    // Of one with no entry under way words may be held still, of an entry that stopped before another was placed.
+    const { filing: other } = await w.done("bo", fileToDocket, {
+      states: response(of),
+      rests: on((await bring(w, "Another letter.")).document),
+    });
+    await w.done("bo", expungeFromDocket, asked([{ at: "filing", filing: other }]));
+    assert.deepEqual(stopped, [filing, other]);
     // Asked again there is nothing, though why it was expunged stays.
     assert.equal(await w.refused("bo", expungeFromDocket, asked([{ at: "filing", filing }])), "nothing_there");
 
@@ -92,7 +99,10 @@ export const Cases = casesObject({
     assert.equal((await w.done("ann", declineFiling, { ...because, because: "expunged" })).stands.is, "declined");
     // Whose it was is told no more, so another's response on the same letter is no longer taken for it.
     const { document } = await read();
-    const theirs = { states: anyResponse(of, NEIGHBOR), rests: on(document ?? assert.fail("it is held")) };
+    const theirs = {
+      states: anyResponse(of, NEIGHBOR),
+      rests: { document: document ?? assert.fail("it is held"), came: "not_told" as const },
+    };
     assert.notEqual((await w.done("bo", fileToDocket, theirs)).filing, filing);
   },
 

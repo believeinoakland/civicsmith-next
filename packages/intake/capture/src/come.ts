@@ -23,10 +23,10 @@ import {
   rest,
   still,
   type Turn,
-  tried,
   triesOf,
 } from "./settle.ts";
-import { docRow, everCut, limitsOf } from "./sight.ts";
+import { docRow, limitsOf, standsAt } from "./sight.ts";
+import { fetchedPublicly } from "./standing.ts";
 import type { State } from "./state.ts";
 import { ARRIVAL, type ArrivalRow, REQUEST, type RequestRow, type ServedKept, SPOOL } from "./tables.ts";
 
@@ -64,7 +64,8 @@ export function validatorsOf(state: State, row: RequestRow): { readonly held: Ar
         ORDER BY a.n DESC LIMIT 1`,
   );
   const held = found === undefined ? null : rowOf(ARRIVAL, found);
-  if (held === null || !held.public || held.route !== "publisher" || !canStand(state, held.document)) return null;
+  if (held === null || !fetchedPublicly(held) || held.route !== "publisher" || !canStand(state, held.document))
+    return null;
   const { validators } = held;
   return validators === null || (validators.etag === null && validators.lastModified === null) ? null : { held };
 }
@@ -72,7 +73,7 @@ export function validatorsOf(state: State, row: RequestRow): { readonly held: Ar
 export function canStand(state: State, document: C.InformationId): boolean {
   const row = docRow(state, document);
   if (row === null || row.capture === null || row.rendered !== null || limitsOf(state, document) !== null) return false;
-  return !everCut(state, document);
+  return standsAt(state, document).cut.length === 0;
 }
 /** How much of a body that broke off is held, and by which strong tag the rest may be asked for. */
 function takenUp(state: State, served: ServedKept | null): { readonly offset: number; readonly etag: string } | null {
@@ -204,7 +205,7 @@ async function readInto(
       at += taken.length;
     }
     if (most !== null && Math.max(came, facts.observed.statedBytes ?? 0) > limitFor(most))
-      return stopped(tooLarge(job, facts, most, facts.observed.statedBytes));
+      return stopped(tooLarge(job, facts, most, statedOver(facts.observed.statedBytes, came)));
     if (state.now() >= until) return stopped(leftOff(job, facts));
   }
   const all = buffer.slice(0, filled);
@@ -238,7 +239,7 @@ function leftOff(job: Job, facts: Came): Turn {
   if (!job.patient) return leave(job);
   const times = triesOf(row, "read") + 1;
   if (takenUp(job.state, row.served) !== null && times < READS_MOST)
-    return rest(job, job.state.instant(), { to: { tries: tried(row, "read") } });
+    return rest(job, job.state.instant(), { counts: "read" });
   const refused = { ...CONNECTION_FAILED, tried: triedOf(facts, CONNECTION_FAILED.code), next: BY_HAND };
   return fetchRefused(job, row, refused);
 }
@@ -260,13 +261,18 @@ async function kindByHead(head: Uint8Array, { observed }: Came, name: string | n
   const kind = kindFrom(await detectFormat(head, observed.mediaType), observed.mediaType, name);
   return kind === null || kind.packed !== null ? null : kind.sized;
 }
+/** The size a source stated of a body that is not read to its end, `null` where more than that came: one sent compressed
+ *  is stated as it was sent, and would read as a file within the limit. */
+// canon:s3h044 — A published size limit counts a megabyte as 1,048,576 bytes, and a file's size is stated in the same unit as its limit
+const statedOver = (stated: number | null, came: number): number | null =>
+  stated !== null && stated >= came ? stated : null;
 /** Ends the request for a file over its kind's limit. No step helps: whoever brings the file meets the same limit. */
 // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
-export const tooLarge = (job: Job, served: Came, kind: C.SizedKind, statedBytes: number | null): Turn =>
+export const tooLarge = (job: Job, served: Came, kind: C.SizedKind, size: number | null): Turn =>
   endWith(
     job,
     notCaptured(`over_limit_${kind}`, {
-      statedBytes,
+      statedBytes: size,
       limitBytes: limitFor(kind),
       tried: triedOf(served, "body_too_large"),
     }),

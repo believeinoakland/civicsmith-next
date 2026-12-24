@@ -78,21 +78,33 @@ function* entriesOf(state: State, of: Id<"CASE">): Generator<PublishedEntry> {
     after = page.next;
   } while (after !== null);
 }
-/** The standing given on a docket, oldest first, save what an entry under an order gave. What one under an order ended
- *  is ended: which grant that was `GRANT_ENDED` alone still says. */
-export function standingGiven(state: State, of: Id<"CASE">): readonly C.StandingGiven[] {
-  const given: C.StandingGiven[] = [];
+/** A grant of standing: `said` is to whom and why, `null` where an order withholds the entry that gave it. */
+type Grant = Omit<C.StandingGiven, "holder" | "reason"> & {
+  readonly said: Pick<C.StandingGiven, "holder" | "reason"> | null;
+};
+/** Every grant of standing on a docket, oldest first, whatever an order withholds. What an entry under an order ended is
+ *  ended: which grant that was `GRANT_ENDED` alone still says. */
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+export function grantsOf(state: State, of: Id<"CASE">): readonly Grant[] {
+  const given: Grant[] = [];
   const ended = new Map<number, { readonly by: number; readonly day: EntryDay }>();
   for (const one of entriesOf(state, of)) {
     const body = "entry" in one.says ? one.says.entry.body : null;
     if (one.kind === "standing_withdrawn") {
       const grant = body?.kind === "standing_withdrawn" ? body.grant : grantEndedBy(state, of, one.entry);
       if (grant !== null) ended.set(grant, { by: one.entry, day: one.date });
-    } else if (body?.kind === "standing_granted")
-      given.push({ grant: one.entry, holder: body.holder, reason: body.reason, from: one.date, ended: null });
+    } else if (one.kind === "standing_granted") {
+      const said = body?.kind === "standing_granted" ? { holder: body.holder, reason: body.reason } : null;
+      given.push({ grant: one.entry, said, from: one.date, ended: null });
+    }
   }
   return given.map((one) => ({ ...one, ended: ended.get(one.grant) ?? null }));
 }
+/** The standing given on a docket as anyone is told it. */
+export const standingGiven = (state: State, of: Id<"CASE">): readonly C.StandingGiven[] =>
+  grantsOf(state, of).flatMap(({ said, grant, from, ended }) =>
+    said === null ? [] : [{ grant, ...said, from, ended }],
+  );
 function grantEndedBy(state: State, of: Id<"CASE">, entry: number): number | null {
   const [row] = state.rows(sql`SELECT grant_entry FROM ${GRANT_ENDED} WHERE case_id = ${of} AND by_entry = ${entry}`);
   return row === undefined ? null : Number(row.grant_entry);
