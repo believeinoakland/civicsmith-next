@@ -22,6 +22,18 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/interpretation"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -68,6 +80,12 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../citing"
+    },
+    {
+      "path": "../question-reading"
     }
   ]
 }

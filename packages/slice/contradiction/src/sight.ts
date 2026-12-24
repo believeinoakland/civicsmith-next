@@ -1,19 +1,14 @@
 // What a call may see of the sides, and whether each is held. One is made for each call, and one more after each write:
 // it remembers what it asked of other packages, since a list names the same few things again and again.
 import { type Extent, extentRelation, readExtent } from "@civicsmith/found-passages";
-import { passageText } from "@civicsmith/intake-acquisition";
+import { passageText } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import type { Actor } from "@civicsmith/kernel-store";
+import { type VersionStanding, versionStanding } from "@civicsmith/slice-citing";
 import { type Content, contentNamed, type WordsAbsent } from "@civicsmith/slice-content";
-import {
-  projectsDrawing,
-  type Question,
-  questionOf,
-  type VersionStanding,
-  versionStanding,
-} from "@civicsmith/slice-inquiry";
+import { projectsDrawing, type Question, questionOf } from "@civicsmith/slice-inquiry";
 import { factOf, type MoneyFact } from "@civicsmith/substrate-money";
 import { type HeldPortion, normOf, portionOf } from "@civicsmith/substrate-norms";
 import type { Side, SideAsked } from "../contract.ts";

@@ -1,6 +1,6 @@
 // Starting content: what it registers with the packages below, every op provided, and its handle made.
-import { registerReadingListener } from "@civicsmith/intake-acquisition";
-import { registerDocumentForgetter } from "@civicsmith/intake-capture";
+import { registerReadingListener } from "@civicsmith/intake-text";
+import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import {
   type CallContext,

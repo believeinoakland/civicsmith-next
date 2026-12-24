@@ -1,14 +1,10 @@
 // A candidate taken up as a question, explored, and concluded with what the conflict turned out to be; and the respects
 // recommended for one.
 import assert from "node:assert/strict";
+import { concludeQuestion, divideQuestion } from "@civicsmith/slice-citing";
 import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
-import {
-  concludeQuestion,
-  divideQuestion,
-  readQuestion,
-  reopenQuestion,
-  setQuestionAside,
-} from "@civicsmith/slice-inquiry";
+import { reopenQuestion, setQuestionAside } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { resolutionsFor } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";

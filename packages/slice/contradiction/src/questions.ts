@@ -7,18 +7,10 @@ import { arm } from "@civicsmith/kernel-scheduler";
 import { sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type { LegTarget } from "@civicsmith/slice-basis";
+import { concludeFor, type LegOpened, openFor, readVersion, readyLegs } from "@civicsmith/slice-citing";
 import { cite } from "@civicsmith/slice-content";
-import {
-  basesHeld,
-  concludeFor,
-  type LegKey,
-  type LegOpened,
-  openFor,
-  type QuestionId,
-  readVersion,
-  readyLegs,
-  type SubjectAsked,
-} from "@civicsmith/slice-inquiry";
+import { type LegKey, type QuestionId, type SubjectAsked } from "@civicsmith/slice-inquiry";
+import { basesHeld } from "@civicsmith/slice-question-reading";
 import { mentionsOf, reportWrongResolution } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { type ActRefused, actedOn } from "./acting.ts";

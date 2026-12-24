@@ -3,7 +3,8 @@
 import { keyLine, type SshPublicKey } from "@civicsmith/found-signatures";
 import { canonicalJson, type Id, type Instant, type JsonValue, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
-import { movesAfter, type PublishedPosition, signingKeys } from "@civicsmith/slice-publication";
+import { type PublishedPosition } from "@civicsmith/slice-public-docket";
+import { movesAfter, signingKeys } from "@civicsmith/slice-publication";
 import type * as Contract from "../contract.ts";
 import type { TeamKeys } from "../contract.ts";
 import { type Kernel, keep, kept } from "./kernel.ts";

@@ -1,8 +1,8 @@
 // Removing for good what a draft may not hold: a comment's words, an acknowledgment's, a reader's name, a proposal, or a
 // part of a draft a case was published from. Each leaves a tombstone, and that it was done where it stood.
 
-import type { InboxId, Removed } from "@civicsmith/intake-sources";
-import { inboxItem } from "@civicsmith/intake-sources";
+import type { InboxId, Removed } from "@civicsmith/intake-inbox";
+import { inboxItem } from "@civicsmith/intake-inbox";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { call } from "@civicsmith/kernel-ops";

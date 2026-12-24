@@ -1,9 +1,9 @@
 // Marking passages, what each says of itself and of its words, the pieces of a document, and citing one.
 import assert from "node:assert/strict";
 import { contentAddress } from "@civicsmith/found-passages";
-import { openToTeam } from "@civicsmith/intake-capture";
+import { openToTeam } from "@civicsmith/intake-withholding";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import { readPassage } from "@civicsmith/kernel-record";
+import { readPassage } from "@civicsmith/kernel-passages";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   cite,

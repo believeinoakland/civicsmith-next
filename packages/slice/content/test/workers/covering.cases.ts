@@ -2,7 +2,8 @@
 // original is stated.
 import assert from "node:assert/strict";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import { COVERED_MARK, checkPassage, sealedFingerprint, writeExtractedText } from "@civicsmith/slice-case-document";
+import { COVERED_MARK, sealedFingerprint } from "@civicsmith/slice-case-facts";
+import { checkPassage, writeExtractedText } from "@civicsmith/slice-case-judging";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type CoveredCopy,

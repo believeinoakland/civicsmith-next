@@ -4,7 +4,8 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import { type EditionRef, editionsOf } from "@civicsmith/slice-publication";
+import { type EditionRef } from "@civicsmith/slice-public-docket";
+import { editionsOf } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Draft, endGrants, isSession, reach, readDraft, saidBy } from "./drafts.ts";
 import { wholeOf } from "./drawing.ts";

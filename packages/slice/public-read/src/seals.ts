@@ -5,15 +5,8 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { OpeningPosition } from "@civicsmith/slice-network";
-import {
-  type EditionRef,
-  type EntryRef,
-  editionsNaming,
-  type OrderRef,
-  type PublishedEdition,
-  type PublishedPosition,
-  publishedEdition,
-} from "@civicsmith/slice-publication";
+import { type EditionRef, type EntryRef, type OrderRef, type PublishedPosition } from "@civicsmith/slice-public-docket";
+import { editionsNaming, type PublishedEdition, publishedEdition } from "@civicsmith/slice-publication";
 import { readOpening, type SealWeek } from "@civicsmith/slice-seal-format";
 import type { SealShown } from "../contract.ts";
 import { add, type Kernel, keep, kept, text, whole } from "./kernel.ts";
