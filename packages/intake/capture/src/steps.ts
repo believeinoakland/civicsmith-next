@@ -18,7 +18,7 @@ import { beginParts, workParts } from "./parts.ts";
 import { isOpen } from "./plan.ts";
 import { browserHeld, failedOnce, orderRefused, storeDown, waits } from "./refusals.ts";
 import { insert } from "./rows.ts";
-import { change, happened, happens, hears, type Job, letLoadsGo, still, type Turn } from "./settle.ts";
+import { change, happened, happens, heard, hears, type Job, letLoadsGo, still, type Turn } from "./settle.ts";
 import { docRow, ownSession } from "./sight.ts";
 import { LOAD, type RequestRow } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -35,6 +35,13 @@ const hostOf = (address: string): string =>
 /** Whether the address asked for is itself that of an archive's copy, so that the page is the one the copy is of. */
 const asksArchive = (row: RequestRow, came: Came): boolean =>
   came.through.route === "archive" && hostOf(row.address) === hostOf(came.observed.servedFrom);
+/** Whether what is still to be done for a request's document asks its source nothing: an archive served that in the
+ *  source's place, and fetch renders such a page from that archive's copies alone (`renderPage`). */
+export const leavesSourceAlone = (row: RequestRow): boolean =>
+  row.step !== "fetch" &&
+  row.served?.answer === "served" &&
+  row.served.through.route === "archive" &&
+  !asksArchive(row, row.served);
 /** The address of the page the bytes are: where they were served, or, of an archive's copy, what it is a copy of. */
 const pageAddress = ({ through, observed }: Came): string =>
   through.route === "archive" ? through.original : observed.servedFrom;
@@ -145,8 +152,8 @@ const render: Step = async (job, row) => {
   if (!change(job, ({ tx }, now) => letLoadsGo(tx, state, now.request))) return "rest";
   let seq = 0;
   const order = orderOf(row, job.signIn);
-  const got = await renderPage(state.given.fetching, ctx, order, row.visit, (load) => keepLoad(job, seq++, load));
-  hears(job, got);
+  const keeps = (load: RenderLoad) => keepLoad(job, seq++, load);
+  const got = await heard(job, renderPage(state.given.fetching, ctx, order, row.visit, keeps));
   const now = still(job);
   if (now === null) return "rest";
   if (!got.ok) return notRendered(job, now, came, got);
@@ -439,7 +446,7 @@ const takeParts: Step = async (job, row) => {
       case "refused":
         return orderRefused(job, after, worked.code);
       case "needs_login":
-        return happens(job, "login_needed", { word: null });
+        return happens(job, "login_needed", { met: null, word: null });
       case "later":
         if (worked.until !== null) return waits(job, worked.until, { browser: worked.browser });
         if (round >= rounds || state.now() >= until) return happens(job, "leaves", {});

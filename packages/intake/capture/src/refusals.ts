@@ -24,13 +24,17 @@ const OF_THE_LOGIN: ReadonlySet<OrderCode> = new Set<OrderCode>([
 ]);
 
 /** Fetch refused the order itself, before it asked anybody or, where an opening ended as it was used, after: the call
- *  knows which (`Job.asked`). What the login is refused for waits for another; a pause of all that is unattended ends
- *  some day, and so may another package's act get a new member; and else there is no right left to ask by. */
+ *  knows which (`Job.asked`, `Job.came`). What the login is refused for waits for another; a pause of all that is
+ *  unattended ends some day, and so may another package's act get a new member; and else there is no right left to ask
+ *  by. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export function orderRefused(job: Job, row: RequestRow, code: OrderCode): Turn {
   job.refused = code;
-  if (OF_THE_LOGIN.has(code)) return happens(job, "login_needed", { word: row.document === null ? code : null });
+  if (OF_THE_LOGIN.has(code)) {
+    const met = !job.asked && job.came ? row.trying : null;
+    return happens(job, "login_needed", { met, word: row.document === null ? code : null });
+  }
   const pauses = code === "member_gone" && row.asked_by !== "run";
   if (!pauses && code !== "unattended_paused") return happens(job, "order_refused", { word: code });
   return waits(job, job.state.later(HOUR), { word: pauses && row.asked_by === "act" ? code : null });

@@ -726,7 +726,8 @@ export interface Body {
  *  have been, asked in its place, which is not the source unless the order's own address is the archive's. `host` and
  *  `at` are of the first request known to have been asked, else of the first that may have been: the host's name alone,
  *  never an address, and when it was let go. It is noted as each request goes, and never read from a refusal's code. A
- *  call that gives no answer, cut off or thrown, says nothing: its caller takes it as `perhaps`. */
+ *  call that gives no answer, cut off or thrown, says nothing: its caller takes it as `perhaps`, but for a rendering of
+ *  a page that an archive served in the source's place, which asks that archive alone (`renderPage`). */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 export type SourceAsked =

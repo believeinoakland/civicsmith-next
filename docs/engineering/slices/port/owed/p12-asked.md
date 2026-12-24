@@ -13,4 +13,4 @@
 
 - `intake/fetch` `SourceAsked`, `SaysAsked`, `fetchAddress`, `fetchPart`, `renderPage`, `openVisit` -> none: each answer has a field more, `source`, which says whether the source was asked, which host and when. `intake/capture` reads it; whoever else calls these may pass over it.
 - `intake/fetch` `OrderCode`, `BrowserFull` -> none: the comments no longer say of the whole call that nothing was sent, or that no source was asked; the answer's `source` says it.
-- `intake/capture` `RequestState` -> none: a request whose opening ended before anything was asked is refused `opening_over`; it stays as `needs_login` only once the source may have been asked.
+- `intake/capture` `RequestState` -> none: a request whose opening ended before anything was asked is refused `opening_over`; it stays as `needs_login` only once the source, or a web archive in its place, may have been asked.

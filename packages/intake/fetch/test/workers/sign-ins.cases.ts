@@ -911,22 +911,28 @@ export const Cases = casesObject({
   },
 
   // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
-  "an opening that ended as it was used says whether the source was asked by then": async (state) => {
+  "a visit that ended as it was used says whether the source was asked by then": async (state) => {
     const { w, ann } = await begun(state);
     const signIn = await signedInAt(w, ann);
-    const endsOnce = async (asks: (oversight: Oversight) => Promise<unknown>) => {
+    const endsOnce = async (
+      asks: (oversight: Oversight) => Promise<unknown>,
+      [code, told]: readonly ["opening-over" | "no-answer", string] = ["opening-over", "opening_over"],
+    ) => {
       const visit: Browser["visit"] = async (_visit, oversight) => {
         await asks(oversight);
-        return { ok: false, code: "opening-over" };
+        return { ok: false, code };
       };
       Object.assign(w.team.browser, { visit });
       const got = await get(w, ann, named(PAGE, signIn));
-      refusedWith(got, "opening_over");
+      refusedWith(got, told);
       return got.source;
     };
     const leaving = { address: PAGE, given: "whole", for: "document", by: "asked", kind: "document" } as const;
     assert.deepEqual(await endsOnce(async () => {}), { asked: "no", archive: false });
     assert.partialDeepStrictEqual(await endsOnce(({ rule }) => rule(leaving)), { asked: "perhaps", host: SITE });
+    // Of a visit that no answer came to in time, the browser doesn't say that the host was ever connected to.
+    const late = await endsOnce(({ rule }) => rule(leaving), ["no-answer", "source_failed"]);
+    assert.partialDeepStrictEqual(late, { asked: "perhaps", host: SITE });
     const answers = async ({ rule, answered }: Oversight) => {
       await rule(leaving);
       answered(SITE, 200, null);

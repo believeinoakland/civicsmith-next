@@ -13,7 +13,7 @@ import { orderOf } from "./order.ts";
 import { BY_HAND, notCaptured, triedOf } from "./outcomes.ts";
 import { fetchRefused, HOUR, storeDown } from "./refusals.ts";
 import { rowOf } from "./rows.ts";
-import { happens, hears, type Job, still, type Turn } from "./settle.ts";
+import { happens, heard, type Job, still, type Turn } from "./settle.ts";
 import { docRow, limitsOf, standsAt } from "./sight.ts";
 import { fetchedPublicly } from "./standing.ts";
 import type { State } from "./state.ts";
@@ -72,7 +72,7 @@ export const askAddress: Step = async (job, row) => {
   // A save is owed over a receipt, which takes the bytes: a source that says they are unchanged gives none.
   // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
   const before = known !== null && asksSave(state, ctx, known.held.document, row.archive_save) ? null : known;
-  const got = await fetchAddress(state.given.fetching, ctx, orderOf(row, job.signIn), {
+  const asks = fetchAddress(state.given.fetching, ctx, orderOf(row, job.signIn), {
     routes: "any",
     ...(row.archives === null ? {} : { archive: row.archives }),
     mostBytes: LARGEST_FILE,
@@ -80,7 +80,7 @@ export const askAddress: Step = async (job, row) => {
     unlessChanged: before?.held.validators ?? null,
     from,
   });
-  hears(job, got);
+  const got = await heard(job, asks);
   if (!got.ok) {
     const now = still(job);
     return now === null ? "rest" : fetchRefused(job, now, got);

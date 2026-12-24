@@ -8,14 +8,14 @@ import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
 import { told } from "./filing.ts";
 import { RUN_CLAIM } from "./keep.ts";
-import { brings, type Given, placeOf, signedIn } from "./life.ts";
+import { asksSource, brings, type Given, placeOf, signedIn } from "./life.ts";
 import { notCaptured, untoldLook } from "./outcomes.ts";
 import { leavePart, partOfCall } from "./plan.ts";
 import { rowOf } from "./rows.ts";
 import { happened, happens, type Job, still } from "./settle.ts";
 import { isActive, requestRow, seenDoc } from "./sight.ts";
 import type { SignInGiven, State } from "./state.ts";
-import { STEPS } from "./steps.ts";
+import { leavesSourceAlone, STEPS } from "./steps.ts";
 import { REQUEST, type RequestRow } from "./tables.ts";
 import { accept } from "./values.ts";
 
@@ -52,11 +52,13 @@ function take(state: State, ctx: CallContext, request: string, signIn: SignInGiv
     if (row === null || isClaimed(state, row) || !goesOn(row, signIn !== null)) return accept(true);
     if (row.asked_by === "member" && (row.member === null || isActive(state, row.member) !== true)) return accept(true);
     const signs = signIn !== null && row.public_only !== true;
+    const tries = row.document === null ? untoldLook(state, ctx, row) : null;
     const claim = {
       claim_mark: mark,
       claim_until: state.later(CLAIMS_FOR),
       sign_place: signs ? signIn.place : row.sign_place,
-      trying: row.document === null ? untoldLook(state, ctx, row) : null,
+      // Cut off, it is told of by this alone, so what is known already of whether it asks its source is said here.
+      trying: tries !== null && leavesSourceAlone(row) ? ({ ...tries, held: true } as const) : tries,
       signs,
     };
     const within = { tx, state, ctx };
@@ -93,7 +95,8 @@ function goesOn(row: RequestRow, signs: boolean): boolean {
 
 /** What a call's work on a request came to beside the row: what is told of what it filed, and why the order was refused. */
 type Worked = Pick<Job, "told" | "refused"> & {
-  /** Whether that refusal is all there is to tell: nobody was asked, and nothing came of the call. */
+  /** Whether that refusal is all there is to tell: nobody was asked, neither the source nor an archive in its place, and
+   *  nothing came of the call. */
   readonly nobodyAsked: boolean;
 };
 
@@ -126,7 +129,7 @@ export async function workOn(
       // The alarm asks nothing signed in: that waits for the login, and is no attempt; only what a run fetched so is filed by it.
       const asks = row.step === "fetch" || row.step === "render" || row.step === "parts";
       if (asks && signedIn(row) && how.signIn === null) {
-        happens(job, "login_needed", { word: null });
+        happens(job, "login_needed", { met: null, word: null });
         break;
       }
       if (step > STEPS_MOST || (step > 1 && state.now() >= how.until && !how.patient)) {
@@ -139,7 +142,10 @@ export async function workOn(
     // It is put off as one whose call was cut off, so that it holds no other back; and a part it was at is free.
     state.transact(ctx, (tx) => {
       const row = still(job);
-      if (row !== null) happened({ tx, state, ctx }, row, "threw", cutOffAt(state, row));
+      if (row !== null) {
+        const met = !job.asked && asksSource(row) ? row.trying : null;
+        happened({ tx, state, ctx, asked: job.asked }, row, "threw", { met, ...cutOffAt(state, row) });
+      }
       return accept(leavePart(tx, state, mark, "broke_off"));
     });
     throw error;
@@ -152,7 +158,7 @@ const toldNow = ({ state, ctx, filed, told: landed }: Job): Job["told"] =>
   filed !== null && seenDoc(state, ctx, filed.document) !== null ? told(state, ctx, filed) : landed;
 /** Works a request as far as it goes until `until`, in milliseconds by the clock: under its claim, and not at all while
  *  another call has that. A sign-in is used in this call and is in no row. What it came to is read from the row. Answers
- *  the order's refusal where that is all there is to tell: nobody was asked, and nothing came. Else `null`. */
+ *  the order's refusal where that is all there is to tell (`Worked.nobodyAsked`). Else `null`. */
 export const workRequest = async (
   state: State,
   ctx: CallContext,

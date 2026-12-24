@@ -105,7 +105,8 @@ export type Given = {
   taken: Claimed;
   /** `at_part`: the call was at a part of its page, of which that is counted. */
   cut_off: Claimed & { readonly answer: C.NotCaptured; readonly at_part: boolean };
-  threw: { readonly answer: C.NotCaptured; readonly at_part: boolean };
+  /** `met`: the look of a call that asked the source nothing before it threw. */
+  threw: { readonly met: UntoldLook | null; readonly answer: C.NotCaptured; readonly at_part: boolean };
   leaves: Nothing;
   read_on: Nothing;
   /** `answer`: what whoever asks there and then is told in place of waiting, where that is so of what holds it. */
@@ -116,7 +117,8 @@ export type Given = {
     readonly answer: C.NotCaptured | null;
     readonly inAlarm: boolean;
   };
-  login_needed: { readonly word: OrderCode | null };
+  /** `met`: the look of a call that asked an archive in the source's place, and the source nothing. */
+  login_needed: { readonly met: UntoldLook | null; readonly word: OrderCode | null };
   order_refused: { readonly word: OrderCode };
   source_failed: { readonly met: UntoldLook; readonly answer: C.NotCaptured };
   /** `met`: the look of a call whose browser stopped before it asked the source anything. */
@@ -378,7 +380,7 @@ export const LIFE = {
       to: "rest",
       waits: [5 * MINUTE, 10 * MINUTE],
       counts: { died: "up", visit: "none" },
-      attempt: "to_tell",
+      attempt: "met",
       item: true,
     },
   },
@@ -426,7 +428,7 @@ export const LIFE = {
       attempt: "to_tell",
       item: true,
     },
-    waits: { from: AT_WORK, to: "login", counts: RESTED, tells: "word", item: true },
+    waits: { from: AT_WORK, to: "login", counts: RESTED, tells: "word", attempt: "met", item: true },
   },
   /** There is no right left to ask by. */
   // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
@@ -742,15 +744,15 @@ function countsAfter(row: RequestRow, counts: Line["counts"]): RequestRow["tries
 }
 /** What is known of the attempt of the call that is at a request, as something happens to that. `mayHaveAsked`: whether
  *  it may have asked the source, which it may wherever nothing is said of it, but where its own look says that it didn't
- *  (`UntoldLook.held`), as once an archive answered it in the source's place. `met`: its look, where it is known what
- *  it met. */
+ *  (`UntoldLook.held`), as once an archive answered it in the source's place, or where it goes on with that archive's
+ *  copy. `met`: its look, where it is known what it met. */
 export type Tried = { readonly mayHaveAsked?: boolean; readonly met?: UntoldLook | null };
 /** Whether the source may have been asked, by what an answer of fetch's says outright. Nothing is read from what it was
  *  refused for, and an archive asked in the source's place is not the source. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 export const mayHaveAsked = ({ source }: SaysAsked): boolean => source.asked !== "no";
 /** Whether the step a request is at asks its source for the document; the others go on with what was fetched. */
-const asksSource = ({ step }: Pick<RequestRow, "step">): boolean => step === "fetch" || step === "render";
+export const asksSource = ({ step }: Pick<RequestRow, "step">): boolean => step === "fetch" || step === "render";
 /** Which attempt of a request is the one to tell the log of, by its look, of those that nobody was told of: the last that
  *  may have asked the source, however it came out; and one that was held back before it asked only where there is none
  *  such. Nothing else says which it is, when it was made or who made it, for whatever the log is told of an attempt that

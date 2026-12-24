@@ -146,18 +146,33 @@ export type Job = {
   told: C.Captured | C.AlreadyHeld | null;
   /** The order's refusal, where fetch refused that. */
   refused: OrderCode | null;
-  /** Whether this call may have asked its source, as each answer of fetch's says of itself (`hears`), and nothing else
-   *  does: then it is an attempt to be told of (`attemptToTell`). It is no fact of the row, whose bytes may be of a
-   *  call before, or gone again. */
+  /** Whether this call may have asked its source, as each answer of fetch's says of itself (`hears`, `heard`), and
+   *  nothing else does: then it is an attempt to be told of (`attemptToTell`). It is no fact of the row, whose bytes may
+   *  be of a call before, or gone again. */
   asked: boolean;
-  /** Whether anything came of this call, from its source, from an archive or from what is held. Where nothing did and
-   *  no source was asked, a refusal of its order is all there is to tell. */
+  /** Whether anything came of this call, from its source, from an archive or from what is held, or an archive was asked
+   *  in the source's place, though it held nothing. Where none of this is so and no source was asked, nothing was tried,
+   *  and a refusal of its order is all there is to tell. */
   came: boolean;
 };
+type Answer = SaysAsked & { readonly ok: boolean };
 /** Notes what an answer of fetch's says of whether the source was asked. */
-export function hears(job: Job, said: SaysAsked & { readonly ok: boolean }): void {
+export function hears(job: Job, said: Answer): void {
   job.asked ||= mayHaveAsked(said);
-  job.came ||= said.ok;
+  job.came ||= said.ok || (said.source.asked === "no" && said.source.archive);
+}
+/** Waits for an answer of fetch's to what the document is asked by, and notes what it says. Where it throws, fetch gave
+ *  no word, and the source is taken as asked just where it is of a call that was cut off (`Tried`). */
+export async function heard<A extends Answer>(job: Job, answer: Promise<A>): Promise<A> {
+  let said: A;
+  try {
+    said = await answer;
+  } catch (error) {
+    job.asked ||= still(job)?.trying?.held !== true;
+    throw error;
+  }
+  hears(job, said);
+  return said;
 }
 /** Whether the machine goes on with the row's next step, or has put it to rest. */
 export type Turn = "on" | "rest";

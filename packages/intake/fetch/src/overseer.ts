@@ -75,11 +75,11 @@ export type Rules = {
 
 const STOP: Ruling = { go: false };
 
-/** What the browser refuses a visit with only once a host answered, or took the request and gave no answer. */
+/** What the browser refuses a visit with only once a host answered. That no answer began in time is not among them: of
+ *  a visit the browser doesn't say, as it does of a plain request, that the host was connected to. */
 const ANSWERED: ReadonlySet<NotVisited["code"]> = new Set<NotVisited["code"]>([
   "sign-in-asked",
   "too-large",
-  "no-answer",
   "not-https",
 ]);
 

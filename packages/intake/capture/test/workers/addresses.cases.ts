@@ -53,7 +53,7 @@ import { normOf } from "../../src/address.ts";
 import { cutRequests, workRequest } from "../../src/advance.ts";
 import { update } from "../../src/rows.ts";
 import { arrivalRows, docRow, requestRow } from "../../src/sight.ts";
-import { ARRIVAL, LOAD, PART, REQUEST } from "../../src/tables.ts";
+import { ARRIVAL, LOAD, PART, REQUEST, type RequestRow } from "../../src/tables.ts";
 import { zip } from "./packed.ts";
 import { answerOf, SECRET, serves, signsIn, sweep } from "./sources.ts";
 import { bring, capturingOf, outsideOf, stateOf, world, writesRequest as writes } from "./world.ts";
@@ -1100,6 +1100,78 @@ export const Cases = casesObject({
       [actor("scheduler"), fell, "format_not_taken"],
     ]);
   },
+
+  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+  "one that asked only an archive hides none that asked the source, though it is cut off, and is told of itself":
+    async (storage, env) => {
+      const w = world(storage, env);
+      const { sources, visits } = outsideOf(w);
+      // To the minute, since a host's own gap passes within an attempt.
+      const minute = (instant: string | undefined) => instant?.slice(0, 16);
+      const now = () => minute(at(w.clock.now()));
+      const shown = async (authority: LookAuthority) => {
+        await w.settle();
+        return (await looks(w, "dee", authority)).map((one) => [one.by, minute(one.at), one.condition]);
+      };
+      const holds = () =>
+        serves(w, "https://records.example.gov/busy", { status: 429, headers: { "retry-after": "86400" } });
+
+      // The source fails; later it is held, and an archive's copy is to be rendered, for which the browser is full; and the
+      // call that then renders it, from the archive alone, is cut off.
+      const { act, order } = sweep(w, { archives: "may", page: "as_seen" });
+      const watched = "https://records.example.gov/watched";
+      const failed = now();
+      const { request } = came(
+        value(await captureUnder(capturingOf(w), await w.as("ann"), order(watched))),
+        "going_on",
+      );
+      holds();
+      came(await capture(w, "https://records.example.gov/busy"), "not_captured");
+      const memento = { "memento-datetime": "Sun, 01 Mar 2026 12:00:00 GMT", link: `<${watched}>; rel="original"` };
+      const page = "<html><body><main><p>The minutes.</p></main></body></html>";
+      serves(w, `https://web.archive.org/web/${watched}`, { type: "text/html", headers: memento, body: page });
+      visits.visit = (async () => ({ ok: false, code: "browser-full", until: at(w.clock.now() + HOUR) })) as never;
+      w.clock.advance(HOUR);
+      await w.settle();
+      const waits = requestRow(stateOf(w), request);
+      assert.deepEqual([waits?.step, minute(waits?.untold?.look.at)], ["render", failed]);
+      // As the row stands while that call is at it, so it stays where the call leaves no word.
+      let dead: ReturnType<typeof requestRow> = null;
+      const full = visits.visit;
+      visits.visit = (async (...asked: Parameters<typeof full>) => {
+        dead ??= requestRow(stateOf(w), request);
+        return full(...asked);
+      }) as never;
+      w.clock.advance(HOUR);
+      await w.settle();
+      assert(dead !== null);
+      const { state, until_at, claim_mark, claim_until, trying, untold, tries } = dead as RequestRow;
+      writes(w, request, { state, until_at, claim_mark, claim_until, trying, untold, tries });
+      w.clock.advance(HOUR);
+      await w.settle();
+      const after = requestRow(stateOf(w), request);
+      assert.deepEqual([after?.step, minute(after?.untold?.look.at)], ["render", failed]);
+      assert.equal((await shown({ kind: "sweep", act })).length, 0);
+
+      // One asked signed in ends before anything was asked of its source, and an archive that holds nothing is asked in the
+      // source's place: it was tried, so it stays, and is told of.
+      const members = "https://records.example.gov/for-members";
+      for (let day = 0; day < 4; day += 1) {
+        w.clock.advance(2 * DAY);
+        came(await capture(w, members), "going_on");
+      }
+      const signIn = { place: await signsIn(w), secret: SECRET, chargeShown: null };
+      visits.visit = (async () => ({ ok: false, code: "opening-over", unruled: true })) as never;
+      const archive = `https://web.archive.org/web/${members}`;
+      sources.set(archive, () => answerOf(w, { status: 404 }));
+      w.clock.advance(MINUTE);
+      const asked = askedFor(w, archive).length;
+      const began = now();
+      const stays = came(await capture(w, members, { signIn }), "going_on");
+      assert.deepEqual([stays.doing, askedFor(w, archive).length], ["needs_login", asked + 1]);
+      await w.done("ann", withdrawCaptureRequest, { request: stays.request });
+      assert.deepEqual((await shown(triedUnder(null))).at(-1), [ann, began, "capture_unfinished"]);
+    },
 
   "what a request came to is told once: withdrawn, expired, or its document removed as it worked": async (
     storage,
