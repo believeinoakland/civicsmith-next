@@ -16,6 +16,9 @@
 // Rule: who sees a filing. A filing that rests on a document the call may not see answers as one that does not exist, and
 // is in no page, no count and no item. One whose document is no longer held is seen as that document last was. The
 // document is the one in force: a redacted copy that took the first one's place, once there is one (`restateFiling`).
+// Where that copy was purged, nothing says any more who could see it: the filing is then seen as the first document is,
+// and what was said on the copy, all that it states now among it, is told to nobody until a member states it anew
+// on another copy.
 //
 // Rule: how a response came. Of each response is kept the one arrival by which its document came to the team, chosen as
 // it is filed and never after: an item's own, for what was sent to the docket; else, of the arrivals in which a person
@@ -28,7 +31,9 @@
 // withdrew a response goes by that arrival and no other, by the day the filing says it came: neither another person's
 // withdrawal, nor another sending of the same bytes, nor the end of the document changes it. For what came through the
 // inbox the instant it came counts; for what a member brought in, a withdrawal of the very day the response came is of
-// it, unless it was made before the document was brought in, that day too. Whether they withdrew can't be told while
+// it, unless it was made before the document was brought in, that day too. In a team's copy put back it isn't known
+// at what instant something came through the inbox, and a withdrawal of the very day the response came, or later, counts.
+// Whether they withdrew can't be told while
 // nobody has said who gave that arrival (`intake/sources`' `recordGiver`), as is usual of what a member uploads, nor
 // where the member couldn't tell which it was. That keeps no response back, since its author sent it to be shown: it is
 // said wherever the filing is shown or weighed (`senderUntold`), so that a member can ask. In a team's copy put back that
@@ -490,7 +495,7 @@ type FromOutside<From extends EntryFrom> = {
 /** What a filing states, by its kind, beside the case, the edition it concerns and why it is filed:
  *  - a response and a statement say what of anyone's home they tell (`HomeDetails`). Of a reaction no copy is public;
  *  - a response also names the receipted filing it is sent in place of, or `null`. A call that may not see that filing
- *    is answered `null`, and restating it so keeps the link;
+ *    is answered `null`, and restating it so, as from the same, keeps the link; as from somebody else it has none;
  *  - a reaction may have its summary, in the team's words, or `null` until someone writes one;
  *  - an outcome states what came of the matter, the day, and what is said of it;
  *  - a disclosure states what is to be disclosed;
@@ -565,7 +570,11 @@ export type RestsHeld = { readonly document: string; readonly came: CameNamed | 
 export type FilingRests =
   RestsHeld | { readonly item: string; readonly stated: AsData<Pick<FileStated, "evidence" | "letter" | "weighing">> };
 
-/** The edition does not name whoever is said to be its subject, in the words given, as it is shown now. */
+/** The edition does not name whoever is said to be its subject, in the words given. It is refused only where the edition is
+ *  shown whole: of one that was deleted, or of which a court order withholds anything, it can't be told whom it named
+ *  beyond what is shown, and that it named them is the member's to vouch for, since what the subject sends is theirs
+ *  still. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 export type NotNamedInCase = "not_named_in_case";
 /** The docket has no such grant of standing to someone of that name, or it had ended before the day the response came.
@@ -579,8 +588,9 @@ export type MustBeListed = "must_be_listed";
 /** A filing of that kind rests on a document, and none is given. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 export type DocumentMissing = "document_missing";
-/** The filing named in place of which this one stands was not listed as received without its text, or is another's. What
- *  a filing states of this already isn't judged again as it is restated, from the same. */
+/** The filing named in place of which this one stands was not listed as received without its text, or is another's. It may
+ *  be of another kind, as a statement is that its subject was asked to send again. What a filing states of this already
+ *  isn't judged again as it is restated, from the same. */
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
 export type NothingReplaced = "nothing_replaced";
 /** The same document is filed on that edition already, as the same kind and from the same, by a filing nobody has taken
@@ -728,6 +738,9 @@ export const fileFor: (
  *  - `origin_missing`: it has nothing to say where it came from;
  *  - `expunged`: it states nothing any more.
  *
+ *  Of a filing whose statement the call isn't told (rule: who sees a filing), what bars it for what it states isn't told
+ *  either: `document_gone` holds it, a receipt too.
+ *
  *  A receipt is held back by `document_limited`, `document_gone`, `source_protected`, `sender_withdrew` and `expunged`
  *  alone. A letter or an email has no archive copy, and a response is listed without one. That a court order names the
  *  document, or that it was deleted as unlawful to hold, is not among these: an owner is told as they prepare its entry
@@ -777,7 +790,8 @@ export type DeclinedFor = "redacted" | "withdrawn" | "nothing_to_disclose" | "ex
 /** How a filing stands: for an owner to place; kept to the record by a member's choice; being placed; placed, by its
  *  newest entry's number, and the entry that took that back since, or `null`; listed as received without its text, with
  *  the same; declined; or taken back. A placing's id is `slice/docket-signing`'s. One whose entry was taken back is on the public docket no more: it may be placed
- *  again, and one the docket owed is owed again. A reason is `null` once it was expunged. */
+ *  again, and one the docket owed is owed again. A reason is `null` once it was expunged, or where the call isn't told it
+ *  (rule: who sees a filing). */
 // canon:cn9keg — The docket has three shelves
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
@@ -821,7 +835,8 @@ export type FoundBy = "sent" | "member" | "watch" | "assistant";
 // canon:343836 — A write over a stale base is never silently applied
 export type FilingSeen = Branded<string, "FilingSeen">;
 
-/** A filing: its id and kind; what it states, `null` where that was expunged, which `removed` then says; the document
+/** A filing: its id and kind; what it states, `null` where that was expunged, which `removed` then says, or where the call
+ *  isn't told it, `removed` being `null` (rule: who sees a filing); the document
  *  it rests on, `null` for none; the item it was sent as, where its contact is; its capture's grade and archive copy,
  *  which for one captured from a public archive is the copy there, for one with a document; how it was found; who filed it
  *  and when; how it stands, and what keeps it from being placed; whether, for a response, it can't be told whether its
@@ -955,7 +970,9 @@ export const restateFiling: Op<
 export type KindFixed = "kind_fixed";
 /** The copy is no redacted copy of the filing's document; or a response, a statement or a reaction would rest on a
  *  redacted copy that the team made, whether from the start or in its document's place, though only who it is from leaves
- *  anything out of it. A statement whose document was fetched signed in, or of which that can't be told, may rest on one
+ *  anything out of it. What somebody sent is what they sent, though the team made a copy with the same bytes: it goes by
+ *  the arrival the filing came by (rule: how a response came), an item's among them; one of which none is kept, or can't
+ *  be told, is refused. A statement whose document was fetched signed in, or of which that can't be told, may rest on one
  *  that leaves out only what may be a key to that session: every removal is of the class `security` or `other`
  *  (`intake/capture`'s `RemovalClass`), and the caller may see the document it was made from. */
 // canon:yq4kcs — Only the submitter redacts its own material
@@ -1242,7 +1259,8 @@ export type MayPublish =
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export const mayPublish: (docket: Docket, ctx: CallContext, weighed: Weighed) => MayPublish = mayPublishImpl;
 
-/** A filing as it stands now, for the package that writes its entry: what it states, `null` where that was expunged, the
+/** A filing as it stands now, for the package that writes its entry: what it states, `null` where that was expunged or the
+ *  call isn't told it (rule: who sees a filing), the
  *  id of a filing it stands in place of that the call may not see being `null`; the document in force; how it stands, and
  *  how it stood when read; whether the docket owes it; and when it was last placed, received, declined or taken back,
  *  `null` for never, whatever became of that since. */
@@ -1267,7 +1285,7 @@ export const filingFor: (docket: Docket, ctx: CallContext, filing: string) => Ou
   filingForImpl;
 
 /** A filing that waits for an owner: its place in the order they were filed, which is shown to nobody; the filing, its kind
- *  and the edition; who it is from, by name, `null` where that was expunged and for a kind that has none; since when;
+ *  and the edition; who it is from, by name, `null` where that was expunged or isn't told, and for a kind that has none; since when;
  *  whether the docket owes it, or a member only chose to have it in public; and what keeps it from being placed. */
 export type FilingDue = {
   readonly position: DocketPosition;

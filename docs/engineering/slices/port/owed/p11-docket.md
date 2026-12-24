@@ -13,10 +13,10 @@
    - `slice/docket-signing`: its code, its words and its start in `app/plane`. Until then no entry is placed, no order entered, no edition withdrawn or deleted, and nobody is told what a docket owes: `main` had these in `slice/docket`. `slice/docket`'s rows in `OWED.md` about `dropCarried`, `docketOwes`, `placeEntry` and the dialogs are its now.
    - `slice/docket-signing`: its words were taken out of `edge/words`, since a package without code has none there. They stand in `packages/edge/words/src/words` on `main` before this merge (four acts, five kinds of item, some thirty refusals), and fuller at 923b092d (`claude/p9-docket`): vocabularies for `ContactTold`, `CitedUntold` and what is owed, and the sentences `screen.docket.*`.
    - `slice/docket-signing`: `publishedLane` is registered in `app/plane` no more (`registerTimelineSource`, `published`), so a timeline shows nothing of a published case until it is built.
+   - `slice/docket-signing`: what `filingFor` states is `null` also where the call isn't told it, a redacted copy having been purged; it must not say then that the words were expunged. Such a filing is held by `document_gone`.
    - `slice/docket`: a filing doesn't say that a court order holds its document, nor that the document was deleted as unlawful to hold. An owner learns it from `mayPublish`, as they prepare the entry.
 4. **For the canon:**
-   - A package entry beside `4wkpe7`, tier slices: "`slice/docket-signing`: what an owner signs for a published case's docket. What an owner places in public, standing granted to others, withdrawals, court orders obeyed openly, deleting an edition or the copy a docket entry carries for cause, letting a deleted document in again, and what the docket still owes." It implements `d9hd76`, `56sarz`, `kmjrr7` and `5mwm51`. `canon package-keys packages/slice/docket-signing` then fills the package's `CLAUDE.md`, and `ci` fails until it has.
-   - `4wkpe7`: "What comes about a published case: what others submit and members file, by which arrival each response came, and whether it may be published." It implements `d9hd76`, `56sarz` and `5mwm51`, and `kmjrr7` no longer.
+   - Nothing: the entries of both packages are in it (`4wkpe7`, `7j5xwa`), and each package's `CLAUDE.md` holds its keys. This unit meets the notices `nexw7b107` and `nqvx91jp9` on `slice/docket`.
 
 ## Must act
 

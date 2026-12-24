@@ -93,6 +93,8 @@ export type Submission = {
   readonly name: string | null;
   readonly file: Sha256Hex | null;
   readonly received: Instant;
+  /** What was made of it, while no act here has ended it. */
+  readonly document: Id<string> | null;
   /** Nobody handled, discarded or expunged it in the inbox, and it is neither filed nor set aside here. */
   readonly waits: boolean;
 };
@@ -115,6 +117,7 @@ function readAs(state: State, one: InboxItem): Submission | null {
     name: one.words,
     file: one.file?.capture ?? null,
     received: one.received,
+    document: one.document,
     waits: one.status === "new" && !isEnded(state, one.item),
   };
 }
@@ -159,7 +162,8 @@ export const setClaimAsideRun: Run<typeof C.setClaimAside> = async (state, ctx, 
     const words = state.words(reason, "reason");
     if (words === null) return refuse("text_malformed");
     const at = state.instant();
-    addTo(tx, CLAIM, { item: sent.item, case_id: sent.case, because, by_actor: ctx.caller, at });
+    const { document } = sent;
+    addTo(tx, CLAIM, { item: sent.item, case_id: sent.case, document, because, by_actor: ctx.caller, at });
     addTo(tx, CLAIM_REASON, { item: sent.item, words });
     return accept({ item: sent.item, at });
   });

@@ -19,7 +19,7 @@ import {
 import type * as C from "../contract.ts";
 import { RESPONSE_WORK } from "./declare.ts";
 import { arrivalFor } from "./entering.ts";
-import { filedAlready, filedAs, fileIn, partyRefused, statedJudged } from "./filing.ts";
+import { filedAlready, filedAs, fileIn, isUnfitCopy, partyRefused, statedJudged } from "./filing.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
 import { caseOf, standingGiven, subjectsNamed } from "./record.ts";
 import { actRefused, addTo, maybe, orderAfter, positionAt, type Run, type State } from "./state.ts";
@@ -224,6 +224,7 @@ export const takeUpResponseRun: Run<typeof C.takeUpResponse> = async (
     if (!judged.ok) return judged;
     const came = arrivalFor(state, ctx, judged.value.states, on.document, named);
     if (!came.ok) return came;
+    if (isUnfitCopy(state, ctx, judged.value.states.kind, on.document, came.value)) return refuse("copy_not_fitting");
     const already = filedAlready(state, ctx, judged.value.states, on, came.value);
     if (already !== null) return refuse("filed_already", { items: [already] });
     const filing = fileIn(state, tx, ctx, {
@@ -236,7 +237,7 @@ export const takeUpResponseRun: Run<typeof C.takeUpResponse> = async (
     });
     const isChanged = how.uptake === "as_proposed" && !isAsProposed(judged.value.states, sent);
     decide(state, tx, ctx, open, { uptake: isChanged ? "edited" : how.uptake, filing });
-    return accept(filedAs(state, filing));
+    return accept(filedAs(state, ctx, filing));
   });
 
 export const setResponseAsideRun: Run<typeof C.setResponseAside> = async (state, ctx, { proposal, reason }) =>

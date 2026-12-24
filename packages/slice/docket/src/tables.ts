@@ -80,9 +80,10 @@ export const SESSION = table(
 
 // ---- what was sent, and what the assistant suggested ----
 
-/** A claim of standing set aside. */
+/** A claim of standing set aside. `document` is the one that was made of its item by then, `null` for none: by it alone is
+ *  told who may see the item, since a team's copy put back holds no inbox. */
 export const CLAIM = table("claim", ["item"], (t) => [
-  sql`CREATE TABLE ${t} (item TEXT PRIMARY KEY, case_id TEXT NOT NULL, because TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (item TEXT PRIMARY KEY, case_id TEXT NOT NULL, document TEXT, because TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 export const CLAIM_REASON = table("claim_reason", ["item"], (t) => [
   sql`CREATE TABLE ${t} (item TEXT PRIMARY KEY, words TEXT NOT NULL)`,

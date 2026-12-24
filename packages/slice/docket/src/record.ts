@@ -52,9 +52,9 @@ export function dayOf(state: State, instant: Instant): EntryDay {
 }
 
 /** The first instant at which what came on a day may have reached the team, brought in at the instant given: that one,
- *  where it was the same day. */
-export function firstReached(state: State, at: Instant, received: EntryDay | null): Instant {
-  if (received === null || received === dayOf(state, at)) return at;
+ *  where it was the same day. For what came through the inbox, whose instant isn't known here (`null`), it is the day's. */
+export function firstReached(state: State, at: Instant | null, received: EntryDay): Instant {
+  if (at !== null && received === dayOf(state, at)) return at;
   const day = bounds({ value: received, precision: "day", zone: zoneOf(state) });
   if ("refused" in day || day.earliest === null) throw new TypeError(`docket: ${received} is no day`);
   return must(parseInstant(day.earliest), "a day's first instant");
@@ -133,14 +133,15 @@ function* textsIn(value: unknown): Generator<string> {
   else if (typeof value === "object" && value !== null && !isWithholding(value))
     for (const one of Object.values(value)) yield* textsIn(one);
 }
-/** Whether an edition, as it is shown now, names somebody in these words: whole ones, whatever their case and spacing. */
-export function namedIn(state: State, ref: EditionRef, name: string): boolean {
+/** Whether an edition names somebody in these words: whole ones, whatever their case and spacing. `null` where that can't
+ *  be told: what is shown of it now doesn't, and it was deleted, or an order withholds some of it. */
+export function namedIn(state: State, ref: EditionRef, name: string): boolean | null {
   // A hyphen isn't among them: under the flag `u` it can't be escaped.
   const words = plain(name).replace(/[\\^$.*+?()[\]{}|/]/g, "\\$&");
   if (words === "") return false;
   const whole = new RegExp(`(?<![\\p{L}\\p{N}])${words}(?![\\p{L}\\p{N}])`, "u");
   for (const one of textsIn(shownFacts(state, ref))) if (whole.test(plain(one))) return true;
-  return false;
+  return editionAt(state, ref).document.shown === "whole" ? false : null;
 }
 
 // ---- how a file came ----
@@ -154,6 +155,8 @@ export const cameBy = (state: State, document: Id<string>): CameBy =>
 function howCame(state: State, document: Id<string>): CameBy | null {
   const all = arrivalsOf(state.given.capturing, document).map(({ came, from, signedIn }): CameBy => {
     const maySigned = signedIn !== false;
+    // Made from another: a page's part, a file of an archive, a redacted copy, or a part of a register's file.
+    if (from !== null) return howCame(state, from) ?? { signedIn: maySigned, supplied: true };
     switch (came) {
       case "given":
       case "in_person":
@@ -163,7 +166,7 @@ function howCame(state: State, document: Id<string>): CameBy | null {
       case "with_page":
       case "unpacked":
       case "redacted":
-        return (from === null ? null : howCame(state, from)) ?? { signedIn: maySigned, supplied: true };
+        return { signedIn: maySigned, supplied: true };
       default:
         return { signedIn: maySigned, supplied: came === "own_browser" || came === "imported" };
     }

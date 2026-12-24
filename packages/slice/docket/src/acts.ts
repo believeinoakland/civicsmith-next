@@ -14,6 +14,7 @@ import {
   filingHeld,
   filingSeen,
   type Held,
+  isFrom,
   isOwedKind,
   isSettled,
   isWithdrawn,
@@ -35,7 +36,7 @@ type States = C.FilingStated;
 /** Why an act can't be made on a filing as it stands now. */
 const movedOrSettled = (state: State, one: Held, seen: string): C.FilingMoved | C.FilingSettled | null => {
   if (seenAs(one) !== seen) return "filing_moved";
-  return isSettled(standsOf(state, one)) ? "filing_settled" : null;
+  return isSettled(standsOf(one)) ? "filing_settled" : null;
 };
 
 // ---- restated ----
@@ -61,12 +62,16 @@ function copyRefused(
   return isIts ? null : "copy_not_fitting";
 }
 /** What was judged as the caller stated it, with the filing in place of which its own stands, where they were not told
- *  that it names one: so nothing they are answered tells of that. */
+ *  that it names one: so nothing they are answered tells of that. Restated as from somebody else it keeps none, since the
+ *  one it names is another's then. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-function linkKept(state: State, ctx: CallContext, states: States, { states: before }: Seen): States {
+// canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+function linkKept(state: State, ctx: CallContext, states: States, one: Seen): States {
+  const { states: before } = one;
   if (states.kind !== "response" || states.inPlaceOf !== null || before?.kind !== "response") return states;
   const { inPlaceOf } = before;
-  return inPlaceOf === null || filingSeen(state, ctx, inPlaceOf) !== null ? states : { ...states, inPlaceOf };
+  const isKept = inPlaceOf !== null && isFrom(one, states) && filingSeen(state, ctx, inPlaceOf) === null;
+  return isKept ? { ...states, inPlaceOf } : states;
 }
 /** The statement with the mark of a machine's draft that its words began as, whatever the member said of them. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -103,7 +108,7 @@ export const restateFilingRun: Run<typeof C.restateFiling> = async (state, ctx, 
     if (unfit !== null) return refuse(unfit);
     if (one.item !== null && states.edition !== one.kept.edition) return refuse("submission_other");
     const staysOwed = isOwedKind(states.kind, "from" in states ? states.from.who : null);
-    if (owes(state, one) && !staysOwed && !owns(state, ctx.caller, one.project)) return refuse("owner_decides");
+    if (owes(one) && !staysOwed && !owns(state, ctx.caller, one.project)) return refuse("owner_decides");
     const on = { document: asked.copy === null ? one.document : (asked.copy as Id<string>), own: one };
     const judged = statedJudged(state, ctx, states, on);
     if (!judged.ok) return judged;
@@ -114,7 +119,7 @@ export const restateFilingRun: Run<typeof C.restateFiling> = async (state, ctx, 
     const kept = markKept(linkKept(state, ctx, judged.value.states, one), one.states);
     const { document } = on;
     actOn(state, tx, one, callerOf(ctx), { did: "restated", states: kept, document, reason });
-    return accept(filedAs(state, one.filing));
+    return accept(filedAs(state, ctx, one.filing));
   });
 
 // ---- ended ----
@@ -127,14 +132,14 @@ export const takeBackFilingRun: Run<typeof C.takeBackFiling> = async (state, ctx
     if (one === null) return refuse("filing_unknown");
     if (!owns(state, ctx.caller, one.project)) {
       if (one.by !== ctx.caller) return refuse("not_the_filer");
-      if (owes(state, one)) return refuse("owner_decides");
+      if (owes(one)) return refuse("owner_decides");
     }
     const stands = movedOrSettled(state, one, asked.seen);
     if (stands !== null) return refuse(stands);
     const reason = state.words(asked.reason, "reason");
     if (reason === null) return refuse("text_malformed");
     actOn(state, tx, one, callerOf(ctx), { did: "taken_back", reason });
-    return accept(filedAs(state, one.filing));
+    return accept(filedAs(state, ctx, one.filing));
   });
 
 /** Whether a filing may be declined for that. */
@@ -159,13 +164,13 @@ export const declineFilingRun: Run<typeof C.declineFiling> = async (state, ctx, 
     if (refused !== null) return refuse(refused);
     const stands = movedOrSettled(state, one, asked.seen);
     if (stands !== null) return refuse(stands);
-    if (standsOf(state, one).is === "record_only") return refuse("filing_settled");
+    if (standsOf(one).is === "record_only") return refuse("filing_settled");
     if (!mayDecline(state, ctx, one, asked.because))
       return refuse(isOwedKind(one.kind, one.kept.who) ? "must_be_listed" : "arguments_malformed");
     const reason = state.words(asked.reason, "reason");
     if (reason === null) return refuse("text_malformed");
     actOn(state, tx, one, callerOf(ctx), { did: "declined", because: asked.because, reason });
-    return accept(filedAs(state, one.filing));
+    return accept(filedAs(state, ctx, one.filing));
   });
 
 // canon:2ch1t7 — Pressure is evidence
@@ -210,7 +215,7 @@ export const entryMoved: typeof C.entryMoved = (docket, open, filing, did) => {
       if (isGoing) return accept(true);
       const refused = movedOrSettled(state, one, did.seen);
       if (refused !== null) return refuse(refused);
-      if (standsOf(state, one).is === "record_only") return refuse("filing_settled");
+      if (standsOf(one).is === "record_only") return refuse("filing_settled");
       runIn(
         tx,
         sql`INSERT INTO ${UNDER_WAY} (filing, placing, stands, document) VALUES (${filing}, ${placing}, 'going_on', ${one.filedOn}) ON CONFLICT (filing) DO UPDATE SET placing = excluded.placing, stands = excluded.stands`,

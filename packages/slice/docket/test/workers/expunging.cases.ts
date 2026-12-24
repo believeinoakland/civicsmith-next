@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-capture";
-import { expungeItem } from "@civicsmith/intake-sources";
+import { expungeItem, fileItem } from "@civicsmith/intake-sources";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { aiIn, DAY, MINE, MINUTE, STRANGER, TIPS, value, type World } from "@civicsmith/world";
 import { bring, limit } from "@civicsmith/world/intake-capture";
@@ -22,6 +22,7 @@ import {
   suggestResponse,
   takeUpResponse,
 } from "../../contract.ts";
+import { State } from "../../src/state.ts";
 import { aCase, response as anyResponse, docketOf, moves, NEIGHBOR, on, STATED as stated, world } from "./world.ts";
 
 const response = (of: string, over: object = {}) => anyResponse(of, { reason: "SECRET one", ...over });
@@ -133,6 +134,28 @@ export const Cases = casesObject({
       [{ filing: closed.filing }, "unlawful_to_hold", "unknown"],
     ]);
   },
+
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "why a claim was set aside goes in a team's copy put back too, and for nobody who may not see what was made of the item":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const item = await sends(w, of);
+      // Its document was made, and the instance was stopped before it was filed.
+      const purpose = { question: null, project: null };
+      const hold = State.of(docketOf(w)).inbox?.response ?? assert.fail("it is bound");
+      const made = value(await fileItem(hold, await w.as("ann"), item, { ...stated, purpose, limitedTo: null }));
+      await w.done("ann", setClaimAside, { item, because: "no_response", reason: "SECRET three" });
+      await limit(w, made.document, [TIPS]);
+      const { sql } = s.storage;
+      const inbox = sql.exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_sources%'");
+      for (const { name } of inbox.toArray()) sql.exec(`DELETE FROM "${String(name)}"`);
+      const claim = asked([{ at: "claim", item }]);
+      assert.equal(await w.refused("dee", expungeFromDocket, claim), "nothing_there");
+      await w.done("bo", expungeFromDocket, claim);
+      assert.deepEqual(w.keeps(DOCKET_PACKAGE, "SECRET"), []);
+    },
 
   // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   "a suggestion goes with the filing it became, or by itself for who may see it; and why a claim was set aside": async (

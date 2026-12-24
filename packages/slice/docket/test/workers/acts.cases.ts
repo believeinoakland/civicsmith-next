@@ -277,6 +277,36 @@ export const Cases = casesObject({
         assert.deepEqual(state.rows(sql`SELECT * FROM ${table}`), []);
     },
 
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what was said on a redacted copy that is purged is told to nobody, though the first document is open": async (
+    s,
+    env,
+  ) => {
+    const w = world(s, env);
+    const { case: of } = await aCase(w);
+    const { document } = await bring(w, "The vote was held at a home.");
+    await limit(w, document, [TIPS]);
+    const copy = await redacted(w, document, "The vote was held.", "home_address", "as_original");
+    const { filing } = await w.done("bo", fileToDocket, { states: outcome(of), rests: on(document) });
+    const seenNow = async () => ({ filing, seen: (await w.done("bo", readFiling, { filing })).seen });
+    const secret = outcome(of, { says: "SECRET says", reason: "SECRET reason" });
+    await w.done("bo", restateFiling, { ...(await seenNow()), states: secret, why: "SECRET why", copy });
+    const declined = { ...(await seenNow()), because: "not_listed", reason: "SECRET end" } as const;
+    await w.done("ann", declineFiling, declined);
+    await w.done("ann", openToTeam, { documents: [document], reason: "It is no secret now." });
+    assert.equal(await w.refused("dee", readFiling, { filing }), "filing_unknown");
+    await w.purge(copy);
+    const dee = await w.as("dee");
+    const told = [
+      await w.done("dee", readFiling, { filing }),
+      (await w.done("dee", filings, all)).items,
+      filingFor(docketOf(w), dee, filing),
+    ];
+    assert.ok(!JSON.stringify(told).includes("SECRET"));
+    const { states, removed, stands, bars } = await w.done("dee", readFiling, { filing });
+    assert.deepEqual([states, removed, stands.is, bars], [null, null, "declined", ["document_gone"]]);
+  },
+
   // canon:yw3b6b — A hidden project answers as an id that names nothing
   "a link to a filing the caller may not see is neither told nor lost": async (s, env) => {
     const w = world(s, env);
@@ -310,11 +340,11 @@ export const Cases = casesObject({
       await w.done(who, restateFiling, { filing, seen, states, why: "It was a letter.", copy: null });
       assert.equal(await linkOf("ann"), received);
     }
-    // Corrected in whom it is from, it is judged as the caller states it, so that nothing tells of the link.
+    // Corrected in whom it is from, it stands in place of nothing of another's, and nothing tells of the link.
     const { seen } = await w.done("dee", readFiling, { filing });
     const states = response(of, { from: { who: "subject", name: "Ada Voss" } });
     await w.done("dee", restateFiling, { filing, seen, states, why: "She sent it.", copy: null });
-    assert.equal(await linkOf("ann"), received);
+    assert.equal(await linkOf("ann"), null);
   },
 
   // canon:3r4djs — How responses are found and placed after publication

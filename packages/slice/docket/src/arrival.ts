@@ -11,7 +11,8 @@ import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
 /** The arrival a filing's document came by, for good. `broughtAt` is when a member brought it in, `null` for what came
- *  through the inbox, whose instant `intake/sources` knows; `not_told`, that it isn't known which arrival it was. */
+ *  through the inbox, whose instant `intake/sources` knows but in a team's copy put back; `not_told`, that it isn't known
+ *  which arrival it was. */
 export type Came = { readonly arrival: ArrivalId; readonly broughtAt: Instant | null } | "not_told";
 
 const cameBy = ({ arrival, at, throughInbox }: ArrivalGiven): Came => ({
@@ -79,7 +80,7 @@ export function withdrawnBySender(
   if (kind !== "response" || filedOn === null || came === null) return "not_asked";
   if (came === "not_told") return "unstated";
   const { arrival, broughtAt } = came;
-  const given = broughtAt === null ? null : firstReached(state, broughtAt, received);
+  const given = received === null ? broughtAt : firstReached(state, broughtAt, received);
   const found = withdrawnOf(state.given.sources, ctx, { document: filedOn, arrival, given }, "public");
   return found.ok ? found.value : "refused";
 }

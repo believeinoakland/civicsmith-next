@@ -6,17 +6,16 @@ import { purgedBundle } from "@civicsmith/kernel-record";
 import { sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import {
-  type Did,
   filingSeen,
   filingsBy,
   newest,
   owes,
   type Seen,
-  sawOf,
   seenAs,
   seenOf,
   standsOf,
-  wordsAt,
+  standsTold,
+  toldTo,
 } from "./filing.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
 import { archivedAt, barsOf, type Copies, isSenderUntold, readWithCopies } from "./publish.ts";
@@ -29,23 +28,16 @@ const BATCH = 50;
 
 // ---- one filing ----
 
-/** The words of an act as the call may be told them: only where it may see the document the act stood on. What was
- *  written while a project alone saw a filing isn't opened by the redacted copy that took its document's place. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-function toldTo(state: State, ctx: CallContext, one: Seen, act: Did, table: TableDeclaration): string | null {
-  const { document, place } = act;
-  const isSeen = document === null || (document === one.document && one.held !== null) || sawOf(state, ctx, document);
-  return isSeen ? wordsAt(state, table, one.filing, place) : null;
-}
 export function pressureOf(state: State, ctx: CallContext, one: Seen): C.Pressure | null {
   const mark = newest(one.acts, "marked_pressure", "unmarked_pressure");
   if (mark?.did !== "marked_pressure") return null;
   const { by, at, what } = mark;
   return { kind: what.kind, note: toldTo(state, ctx, one, mark, NOTE), by, at };
 }
-/** What a filing states, without the id of one that the call may not see. */
+/** What a filing states, as the call is told it: without the id of one that it may not see. */
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-function statesShown(state: State, ctx: CallContext, { states }: Seen): C.FilingStated | null {
+function statesShown(state: State, ctx: CallContext, { states, isTold }: Seen): C.FilingStated | null {
+  if (!isTold) return null;
   if (states?.kind !== "response" || states.inPlaceOf === null) return states;
   return filingSeen(state, ctx, states.inPlaceOf) === null ? { ...states, inPlaceOf: null } : states;
 }
@@ -70,10 +62,10 @@ function shownOf(state: State, ctx: CallContext, one: Seen, copies: Copies): C.F
     found: one.found,
     by: one.by,
     at: one.at,
-    stands: standsOf(state, one),
+    stands: standsTold(state, ctx, one),
     bars: barsOf(state, ctx, one, copies),
     senderUntold: isSenderUntold(state, ctx, one),
-    owed: owes(state, one),
+    owed: owes(one),
     pressure: pressureOf(state, ctx, one),
     project: one.project,
     seen: seenAs(one),
@@ -110,9 +102,9 @@ export const filingFor: typeof C.filingFor = (docket, ctx, filing) => {
     kind: one.kind,
     states: statesShown(state, ctx, one),
     document: documentShown(state, one),
-    stands: standsOf(state, one),
+    stands: standsTold(state, ctx, one),
     seen: seenAs(one),
-    owed: owes(state, one),
+    owed: owes(one),
     endedAt: one.ended?.at ?? null,
   });
 };
@@ -155,7 +147,7 @@ export const filingsRun: Run<typeof C.filings> = async (state, ctx, { case: of, 
         ? sql`SELECT * FROM ${FILING} WHERE write_order < ${n} ORDER BY write_order DESC LIMIT ${BATCH}`
         : sql`SELECT * FROM ${FILING} WHERE case_id = ${of} AND write_order < ${n} ORDER BY write_order DESC LIMIT ${BATCH}`,
     );
-  const isAsked = (one: Seen) => stands === null || standsOf(state, one).is === stands;
+  const isAsked = (one: Seen) => stands === null || standsOf(one).is === stands;
   const { items, isMore, copies } = await readWithCopies(state, ctx, () =>
     paged(state, ctx, from.value, limitOf(limit, DOCKET_PAGE_MAX), below, isAsked),
   );
@@ -174,12 +166,13 @@ export const filingsOwed: typeof C.filingsOwed = async (docket, ctx, of, after, 
       state,
       sql`SELECT * FROM ${FILING} WHERE case_id = ${of} AND write_order > ${n} ORDER BY write_order LIMIT ${BATCH}`,
     );
-  const isDue = (one: Seen) => owes(state, one) || standsOf(state, one).is === "to_place";
+  const isDue = (one: Seen) => owes(one) || standsOf(one).is === "to_place";
   const { items, isMore, copies } = await readWithCopies(state, ctx, () =>
     paged(state, ctx, after ?? 0, limitOf(limit, DOCKET_PAGE_MAX), above, isDue),
   );
   const due = items.map((one): C.FilingDue => {
-    const { n, filing, kind, kept, states, at } = one;
+    const { n, filing, kind, kept, at } = one;
+    const states = statesShown(state, ctx, one);
     return {
       position: n as C.DocketPosition,
       filing,
@@ -187,7 +180,7 @@ export const filingsOwed: typeof C.filingsOwed = async (docket, ctx, of, after, 
       edition: kept.edition,
       from: states !== null && "from" in states ? states.from.name : null,
       since: at,
-      owed: owes(state, one),
+      owed: owes(one),
       bars: barsOf(state, ctx, one, copies),
     };
   });

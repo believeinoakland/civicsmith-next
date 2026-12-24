@@ -143,6 +143,8 @@ function filingBars(state: State, ctx: CallContext, one: Seen, its: ToCarry | un
   const withdrawn = senderAsked(state, ctx, one);
   if (withdrawn === "stands") bars.push("sender_withdrew");
   if (withdrawn === "waits" || withdrawn === "refused") bars.push("source_protected");
+  // What bars it for what it states would tell of that. Its document is gone, which bars it whatever it states.
+  if (!one.isTold) return bars;
   if (kind === "reaction" && archivedAt(state, ctx, held) === null) bars.push("archive_copy_missing");
   if (states === null) return [...bars, "expunged"];
   if ("namesPrivatePerson" in states && states.namesPrivatePerson) bars.push("names_private_person");
