@@ -2,7 +2,7 @@
 
 import { actWords, type Said } from "@civicsmith/edge-words";
 import type { ActNeeds, OpDescription } from "@civicsmith/kernel-ops";
-import type { Given, Missing, Reading, RefusalCame, RefusalShown, SendStep, ViewPart } from "../contract.ts";
+import type { Given, Missing, Reading, RefusalCame, RefusalShown, SendStep, SignsIn, ViewPart } from "../contract.ts";
 import { weightMark, weightMeans } from "./kit/marks.ts";
 import { couldNotRead, refusal } from "./kit/states.ts";
 import { type Came, mayPass, type Program, RETRIED, saysSessionOver } from "./reach.ts";
@@ -96,7 +96,7 @@ export type ActDesk = {
   /** After an act was answered: everything the screen reads is read again. */
   readonly settled: (op: string) => void;
   readonly sessionOver: () => void;
-  readonly signedIn: (device: "own_device" | "shared_device") => void;
+  readonly signedIn: (device: SignsIn, opens: string | null) => void;
   readonly pressed: (op: string, answered: boolean) => void;
   readonly sound: (kind: "press" | "refused") => void;
   readonly later: (run: () => void, after: number) => void;
@@ -610,8 +610,8 @@ export class Acts {
     let came: Came;
     let by: OpDescription | null = op;
     let whole = true;
+    let args = made.args;
     try {
-      let args = made.args;
       if (options.first !== undefined) {
         args = await options.first(
           args as never,
@@ -633,6 +633,14 @@ export class Acts {
         options.bytes?.(made.given) ?? null,
         asks.password && (op.asksPassword !== "never" || at.wantsPassword) ? at.password : undefined,
       );
+      if (came.is === "read" && options.next !== undefined)
+        await (options.next as (...given: unknown[]) => Promise<void>)(
+          came.value,
+          made.given,
+          this.#stepping(() => {}),
+        ).catch((error: unknown) => {
+          if (!(error instanceof Stopped)) throw error;
+        });
     } catch (error) {
       at.busy = false;
       this.#desk.redraw();
@@ -640,7 +648,7 @@ export class Acts {
       ({ came, op: by } = error);
     }
     at.busy = false;
-    this.#came(key, at, { op, by, whole }, options, came);
+    this.#came(key, at, { op, by, whole, args }, options, came);
   }
 
   /** Sends a step of an act, and stops the act where it was not done. */
@@ -658,7 +666,17 @@ export class Acts {
   #came(
     key: string,
     at: Standing,
-    { op, by, whole }: { readonly op: OpDescription; readonly by: OpDescription | null; readonly whole: boolean },
+    {
+      op,
+      by,
+      whole,
+      args,
+    }: {
+      readonly op: OpDescription;
+      readonly by: OpDescription | null;
+      readonly whole: boolean;
+      readonly args: unknown;
+    },
     options: AnyActOptions,
     came: Came,
   ): void {
@@ -692,7 +710,10 @@ export class Acts {
         now.answered = "no";
         this.#desk.redraw();
       }, ANSWERED_FOR);
-    if (options.signs !== undefined) return this.#desk.signedIn(options.signs);
+    if (options.signs !== undefined) {
+      const signs = options.signs as SignsIn | ((args: unknown) => SignsIn);
+      return this.#desk.signedIn(typeof signs === "string" ? signs : signs(args), options.opens ?? null);
+    }
     (options.then as ((answer: unknown) => void) | undefined)?.(came.value);
     this.#desk.settled(op.name);
   }

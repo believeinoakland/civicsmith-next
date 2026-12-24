@@ -572,7 +572,7 @@ test("a panel of the dock is told which screen it stands beside, and what that i
 
 // canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
 // canon:4v1g1z — Sounds are each member's own choice and are off to start
-test("a screen shows what the member likes on this device and changes it, the language at once and back", async () => {
+test("a screen shows what the member likes and changes it, the language at once and back", async () => {
   const tab = await opened("/app/own");
   await tab.until(shows("Likes device promptly false en"));
   await tab.run("document.querySelectorAll('.cs-choice input')[1].click()");
@@ -584,6 +584,26 @@ test("a screen shows what the member likes on this device and changes it, the la
   await tab.run("document.querySelectorAll('.cs-choice input')[2].click()");
   await tab.until(shows("Likes dark longer true en"));
   assert.equal(await tab.run("document.documentElement.dataset.theme"), "dark");
+  await done(tab);
+});
+
+// canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
+test("what a member likes comes with them to another's device, a change is sent alone, and nothing of it stays there", async () => {
+  here.answers.set("own_settings", () => yes({ language: "xx", pace: "longer", theme: "dark", sounds: true }));
+  const tab = await opened("/app/own");
+  await tab.until(shows("Likes dark longer true xx"));
+  await tab.until(shows("Cola", ".cs-rail"));
+  await tab.run("document.querySelectorAll('.cs-choice input')[0].click()");
+  await tab.until(shows("Likes dark longer true en"));
+  await tab.until("document.documentElement.lang === 'en'");
+  assert.deepEqual(
+    sent("set_own_settings").map(({ args }) => args),
+    [{ language: "en" }],
+  );
+  assert.equal(
+    await tab.run("['theme', 'language'].some((one) => localStorage.getItem('civicsmith:' + one) !== null)"),
+    false,
+  );
   await done(tab);
 });
 

@@ -1,7 +1,7 @@
 // The interface, running in a page: which screen is before the member, who they are, and everything around it.
 
 import { say, type Translated } from "@civicsmith/edge-words";
-import type { MemberFacts, ownFacts } from "@civicsmith/kernel-authority";
+import type { MemberFacts, MemberSettings, ownFacts, ownSettings, setOwnSettings } from "@civicsmith/kernel-authority";
 import type { signIn, signOut } from "@civicsmith/kernel-credentials";
 import type { OpDescription } from "@civicsmith/kernel-ops";
 import type {
@@ -13,9 +13,10 @@ import type {
   Liking,
   Reading,
   RefusalCame,
+  SignsIn,
   TeamShown,
 } from "../contract.ts";
-import { mapOf, type Opened, screenAddress } from "./address.ts";
+import { mapOf, type Opened, screenAddress, secretIn } from "./address.ts";
 import { Device, DOCK, SAID } from "./device.ts";
 import { type Drawing, draw, textOf, wordsAlone } from "./drawn.ts";
 import { type FrameState, framed, lockedOver, type Panelled } from "./frame.ts";
@@ -51,6 +52,8 @@ import {
 /** The ops the shell itself asks, by their owners' types. */
 export const SHELL_OPS = {
   ownFacts: opRef<typeof ownFacts>("own_facts"),
+  ownSettings: opRef<typeof ownSettings>("own_settings"),
+  setOwnSettings: opRef<typeof setOwnSettings>("set_own_settings"),
   signIn: opRef<typeof signIn>("sign_in"),
   signOut: opRef<typeof signOut>("sign_out"),
 } as const;
@@ -110,6 +113,14 @@ class Running {
   #me: MemberFacts | null = null;
   #here: Instance | null = null;
   #path = "";
+  /** The secret of a link that opened an address, until the address's screen takes it. */
+  #secret: { readonly path: string; readonly value: string } | null = null;
+  /** How the last session ended since the page was opened. */
+  #left: "signed_out" | "ended" | null = null;
+  /** What the member likes, on a device that is not their own: it goes with them. On their own the device keeps it. */
+  #mine: Partial<Liking> = {};
+  /** How often a member has chosen since the page was opened. */
+  #chosen = 0;
   #panels: { assistant: Instance | null; guide: Instance | null } = { assistant: null, guide: null };
   #assistantOpen = false;
   #guideShown = false;
@@ -144,7 +155,7 @@ class Running {
     this.#root = root;
     this.#tips = explain(root, box, {
       window: browser.window,
-      pace: () => this.#device.get("pace"),
+      pace: () => this.#likes.pace,
       scale: () => {
         if (this.#device.get("scaleSaid")) return null;
         this.#device.set("scaleSaid", true);
@@ -157,6 +168,7 @@ class Running {
 
   async begin(): Promise<void> {
     this.#root.replaceChildren();
+    this.#takeSecret();
     if (this.#device.get("firstSeen") === 0) this.#device.set("firstSeen", this.#browser.now());
     this.#dress();
     this.#listen();
@@ -214,7 +226,14 @@ class Running {
     document.addEventListener("click", (event) => this.#followed(event), { signal });
     document.addEventListener("keydown", (event) => this.#keyed(event), { signal });
     document.addEventListener("visibilitychange", () => this.#lookAway(), { signal });
-    window.addEventListener("popstate", () => this.#open(), { signal });
+    window.addEventListener(
+      "popstate",
+      () => {
+        this.#takeSecret();
+        this.#open();
+      },
+      { signal },
+    );
     window.addEventListener("storage", (event) => this.#toldByAnother(event), { signal });
     this.#narrow.addEventListener("change", () => this.#redraw(), { signal });
     window.addEventListener("resize", () => this.#redraw(), { signal });
@@ -255,7 +274,10 @@ class Running {
     this.#me = facts.is === "read" ? (facts.value as MemberFacts) : null;
     if (this.#me !== null && this.#isAway()) return this.#foundAway(this.#me.member);
     this.#begun = true;
-    if (this.#me !== null) this.#active(true);
+    if (this.#me !== null) {
+      this.#active(true);
+      void this.#readLiking(this.#me.member);
+    }
     this.#frameAsks();
   }
 
@@ -268,6 +290,7 @@ class Running {
     const came = await this.#signOutThere();
     if (this.#ended) return;
     if (!wasHeard(came)) return this.#askWhoLater(came);
+    this.#left = "ended";
     this.#device.set("active", 0);
     return this.#whoIsHere();
   }
@@ -293,7 +316,7 @@ class Running {
     void this.#learn("zone", zone);
     if (openItems !== null) void this.#learn("open", openItems);
     if (assistant !== null) void this.#learn("assistant", assistant.serves);
-    const nowhere: Address = { subject: null, within: null };
+    const nowhere: Address = { subject: null, within: null, secret: null };
     if (assistant !== null)
       this.#panels.assistant ??= this.#instance({ screen: heldScreen(assistant.screen), address: nowhere });
     if (guide !== null) this.#panels.guide ??= this.#instance({ screen: heldScreen(guide.screen), address: nowhere });
@@ -306,7 +329,7 @@ class Running {
     for (const panel of [this.#panels.assistant, this.#panels.guide]) {
       if (panel === null) continue;
       panel.beside = this.#here?.screen.id ?? null;
-      panel.address = this.#here?.address ?? { subject: null, within: null };
+      panel.address = this.#here?.address ?? { subject: null, within: null, secret: null };
     }
   }
 
@@ -333,13 +356,18 @@ class Running {
     this.#panels.assistant?.end();
     this.#panels.guide?.end();
     this.#panels = { assistant: null, guide: null };
+    this.#mine = {};
+    void this.#readWords().then(() => this.#dress());
   }
 
   /** The session is over: nothing of the member's stays in the page, and they come back to where they were. A page that is
    *  locked already holds nothing to take away, and is kept for its password. */
   async #over(): Promise<void> {
     if (this.#away !== null) return;
-    if (this.#me !== null) this.#device.returnsTo = this.#window.location.pathname;
+    if (this.#me !== null) {
+      this.#device.returnsTo = this.#window.location.pathname;
+      this.#left = "ended";
+    }
     await this.#startAgain();
   }
   async #startAgain(): Promise<void> {
@@ -352,14 +380,16 @@ class Running {
   async #signOutThere(): Promise<Came> {
     return this.#program.send(SHELL_OPS.signOut.name, {}, null);
   }
-  async #signOut(): Promise<void> {
+  async #signOut(left: "signed_out" | "ended"): Promise<void> {
     const came = await this.#signOutThere();
     // Said as it is: a session that could not be ended still stands, so the member is not shown as signed out.
     if (!wasHeard(came)) return this.#askWhoLater(came);
+    this.#left = left;
     await this.#leave();
   }
 
-  async #signedIn(device: "own_device" | "shared_device"): Promise<void> {
+  async #signedIn(device: SignsIn, opens: string | null): Promise<void> {
+    this.#left = null;
     this.#device.set("kind", device === "own_device" ? "own" : "shared");
     // Noted before it is known who they are: whoever was here last may have been away for long.
     this.#device.set("active", this.#browser.now());
@@ -367,7 +397,10 @@ class Running {
     this.#device.tell("back", this.#browser.now());
     this.#forget();
     await this.#whoIsHere();
-    if (this.#me !== null) this.#replace(this.#takeReturn());
+    if (this.#me !== null) {
+      const going = this.#takeReturn();
+      this.#replace(opens ?? going);
+    }
     this.#open();
   }
 
@@ -404,11 +437,13 @@ class Running {
 
   #lookAway(): void {
     if (this.#away !== null) {
-      if (this.#browser.now() - this.#away.since >= GONE) void this.#leave();
+      if (this.#browser.now() - this.#away.since < GONE) return;
+      this.#left = "ended";
+      void this.#leave();
       return;
     }
     if (this.#me === null || this.#unknown !== null || !this.#isAway()) return;
-    if (this.#device.get("kind") === "shared") return void this.#signOut();
+    if (this.#device.get("kind") === "shared") return void this.#signOut("ended");
     this.#noteLocked(this.#me.member, this.#browser.now());
     this.#lock(this.#me.member);
     this.#device.tell("away", this.#browser.now());
@@ -529,27 +564,34 @@ class Running {
     this.#window.history.replaceState(null, "", address);
   }
 
+  /** Takes a link's secret out of the browser's address, so that neither its history nor whoever looks on has it. */
+  // canon:f726xp — A used or leaked invitation link reveals nothing
+  #takeSecret(): void {
+    const { hash, pathname } = this.#window.location;
+    const value = secretIn(hash);
+    if (value === null) return;
+    this.#secret = { path: pathname, value };
+    this.#replace(pathname);
+  }
+
   #instance({ screen, address }: Opened): Instance {
     const at: Surroundings = {
+      window: this.#window,
       program: this.#program,
       offers: () => this.#offers,
       me: () => this.#me,
       redraw: () => this.#redraw(),
       go: (to) => this.go(to),
       print: () => this.#window.print(),
-      liking: () => ({
-        theme: this.#device.get("theme"),
-        pace: this.#device.get("pace"),
-        sounds: this.#device.get("sounds"),
-        language: this.#device.get("language"),
-      }),
+      liking: () => this.#likes,
       choose: (some) => this.#choose(some),
+      device: () => ({ own: this.#device.get("kind") === "own", left: this.#left }),
       sessionOver: () => void this.#over(),
       again: () => this.#askAgain(),
       acting: {
         phone: () => this.#narrow.matches,
         moment: (moment) => this.#moment(moment),
-        signedIn: (device) => void this.#signedIn(device),
+        signedIn: (device, opens) => void this.#signedIn(device, opens),
         pressed: (op, answered) => {
           if (this.#ring?.op === op) this.#ring = null;
           this.#onAct(op, answered);
@@ -578,10 +620,12 @@ class Running {
       opened = this.#map.open("/");
     }
     const now = this.#window.location.pathname;
-    if (now === this.#path && this.#here !== null && opened !== null) return this.#redraw();
+    const secret = this.#secret?.path === now ? this.#secret.value : null;
+    this.#secret = null;
+    if (now === this.#path && this.#here !== null && opened !== null && secret === null) return this.#redraw();
     this.#path = now;
     this.#here?.end();
-    this.#here = opened === null ? null : this.#instance(opened);
+    this.#here = opened === null ? null : this.#instance({ ...opened, address: { ...opened.address, secret } });
     this.#standPanels();
     this.#menuOpen = false;
     this.#ring = null;
@@ -618,7 +662,7 @@ class Running {
     }
     if (!event.altKey || !event.shiftKey || this.#me === null || this.#away !== null) return;
     // canon:6214yv — Two levels of explanation: marks and names always, and guidance
-    if (event.code === "KeyI") this.#setPace(this.#device.get("pace") === "longer" ? "promptly" : "longer");
+    if (event.code === "KeyI") this.#choose({ pace: this.#likes.pace === "longer" ? "promptly" : "longer" });
     // canon:00kyqw — The wizard's guide rings the real control, and a labeled draft has a dashed edge
     else if (event.code === "KeyW" && this.#ring !== null) this.#ringed(this.#ring.op, true);
     else return;
@@ -647,41 +691,63 @@ class Running {
 
   #dress(): void {
     const html = this.#window.document.documentElement;
-    const theme = this.#device.get("theme");
+    const theme = this.#likes.theme;
     // canon:va8h7j — Member screens follow the device's light or dark setting, with a choice in settings; the public case follows the reader's
     if (theme === "device") html.removeAttribute("data-theme");
     else html.setAttribute("data-theme", theme);
     this.#redraw();
   }
-  #setPace(pace: "promptly" | "longer"): void {
-    this.#device.set("pace", pace);
-    this.#device.set("paceAsked", true);
-    this.#redraw();
+  get #likes(): Liking {
+    return {
+      theme: this.#device.get("theme"),
+      pace: this.#device.get("pace"),
+      sounds: this.#device.get("sounds"),
+      language: this.#device.get("language"),
+      ...this.#mine,
+    };
   }
-  /** Changes what the member likes, on this device and in its other tabs. */
+  /** Changes what the member likes, here and, for one who is signed in, on every device they use: what they changed is
+   *  sent alone, so that another device's change stands. */
   #choose(some: Partial<Liking>): void {
-    if (some.theme !== undefined) this.#device.set("theme", some.theme);
-    if (some.pace !== undefined) this.#setPace(some.pace);
-    if (some.sounds !== undefined) this.#device.set("sounds", some.sounds);
+    this.#chosen += 1;
+    if (some.pace !== undefined) this.#device.set("paceAsked", true);
+    this.#like(some);
+    if (this.#me !== null) void this.#program.send(SHELL_OPS.setOwnSettings.name, some, null);
+  }
+  #like(some: Partial<Liking>): void {
+    const { language } = this.#likes;
+    if (this.#me !== null && this.#device.get("kind") === "shared") this.#mine = { ...this.#mine, ...some };
+    else {
+      if (some.theme !== undefined) this.#device.set("theme", some.theme);
+      if (some.pace !== undefined) this.#device.set("pace", some.pace);
+      if (some.sounds !== undefined) this.#device.set("sounds", some.sounds);
+      if (some.language !== undefined) this.#device.set("language", some.language);
+    }
     this.#dress();
-    if (some.language === undefined || some.language === this.#device.get("language")) return;
-    this.#device.set("language", some.language);
-    void this.#readWords().then(() => this.#redraw());
+    if (this.#likes.language !== language) void this.#readWords().then(() => this.#redraw());
+  }
+  /** Reads what the member chose, on whatever device. A choice they make meanwhile is the later one, and stands. */
+  async #readLiking(member: string): Promise<void> {
+    const chosen = this.#chosen;
+    const came = await this.#program.ask({ to: "op", op: SHELL_OPS.ownSettings.name, args: {} });
+    if (this.#ended || came.is !== "read" || this.#me?.member !== member || this.#chosen !== chosen) return;
+    const { language, ...rest } = came.value as MemberSettings;
+    this.#like(language === null ? rest : { ...rest, language });
   }
   async #readWords(): Promise<void> {
-    const language = this.#device.get("language");
+    const language = this.#likes.language;
     const words =
       language === "en" || this.#parts.language === null
         ? null
         : await this.#parts.language(language).catch(() => null);
-    if (this.#ended || language !== this.#device.get("language")) return;
+    if (this.#ended || language !== this.#likes.language) return;
     this.#window.document.documentElement.lang = words === null ? "en" : language;
     this.#words = words === null ? null : (key) => (Object.hasOwn(words, key) ? (words[key] ?? null) : null);
   }
 
   // canon:4v1g1z — Sounds are each member's own choice and are off to start
   #sound(kind: "press" | "refused"): void {
-    if (!this.#device.get("sounds")) return;
+    if (!this.#likes.sounds) return;
     this.#sounds ??= new this.#window.AudioContext();
     const at = this.#sounds;
     const [tone, volume] = [at.createOscillator(), at.createGain()];
@@ -726,7 +792,7 @@ class Running {
     );
   };
   get #language(): string {
-    const language = this.#device.get("language");
+    const language = this.#likes.language;
     return language === "en" ? "en-US" : language;
   }
 
@@ -752,6 +818,8 @@ class Running {
             return instance.given.field(content.options);
           case "table":
             return instance.given.table(content.options, this.#narrow.matches);
+          case "keep":
+            return instance.given.keep(content.given);
           case "thing": {
             const screen = this.#map.opening(content.kind);
             const lines = { tip: content.card };
@@ -853,8 +921,8 @@ class Running {
         !this.#device.get("paceAsked") &&
         this.#browser.now() - this.#device.get("firstSeen") >= MONTH,
       look: {
-        theme: this.#device.get("theme"),
-        pace: this.#device.get("pace"),
+        theme: this.#likes.theme,
+        pace: this.#likes.pace,
         rail: this.#device.get("rail"),
         // canon:weh7q9 — Every working screen has the same anatomy: masthead, band, rail, the work and the dock
         dock: this.#ring === null ? this.#device.get("dock") : Math.min(this.#device.get("dock"), DOCK.usual),
@@ -863,17 +931,14 @@ class Running {
       phone: this.#narrow.matches,
       does: {
         menu: () => this.#set(() => (this.#menuOpen = !this.#menuOpen)),
-        theme: (theme) => {
-          this.#device.set("theme", theme);
-          this.#dress();
-        },
-        pace: (pace) => this.#setPace(pace),
+        theme: (theme) => this.#choose({ theme }),
+        pace: (pace) => this.#choose({ pace }),
         assistant: () => this.#set(() => (this.#assistantOpen = !this.#assistantOpen)),
         rail: (width) => this.#set(() => this.#device.set("rail", width)),
         dock: (width) => this.#set(() => this.#device.set("dock", width)),
         dockSide: () =>
           this.#set(() => this.#device.set("dockSide", this.#device.get("dockSide") === "right" ? "left" : "right")),
-        signOut: () => void this.#signOut(),
+        signOut: () => void this.#signOut("signed_out"),
       },
     };
     patch(
@@ -914,7 +979,7 @@ class Running {
       if (typeof name === "string") {
         const id = `${instance.screen.id}.${name}`;
         const seen = this.#device.get("folds");
-        open = !seen.includes(id) && this.#device.get("pace") !== "longer";
+        open = !seen.includes(id) && this.#likes.pace !== "longer";
         if (!seen.includes(id)) this.#device.set("folds", [...seen, id]);
       }
       instance.folds.set(kept, open);

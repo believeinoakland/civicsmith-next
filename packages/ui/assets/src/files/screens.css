@@ -1604,6 +1604,65 @@ button.mk-avatar {
   display: grid;
   gap: 10px;
 }
+.mk-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-content: start;
+}
+.mk-stack p,
+.mk-pubmain p,
+.mk-plainmain p {
+  margin: 0;
+  max-width: 68ch;
+}
+.cs-choice > .help {
+  font-size: var(--t-sm);
+  color: var(--c-muted);
+}
+.mk-pubmain > .mk-signin,
+.mk-pubmain > .cs-wizard {
+  max-width: 640px;
+  width: 100%;
+}
+.cs-wizard > .cs-section > h2 {
+  font: 600 var(--t-lg) / 1.3 var(--f-sans);
+  letter-spacing: normal;
+  text-transform: none;
+  color: var(--c-ink);
+}
+.mk-signin .mk-stack {
+  gap: 10px;
+}
+.mk-more > .mk-stack {
+  gap: 10px;
+  margin-top: 8px;
+  font-weight: 400;
+}
+.cs-page > .cs-frame > .cs-pubhead,
+.cs-page > .cs-frame > .cs-pubfoot {
+  padding-inline: 24px;
+}
+.cs a.cs-btn {
+  text-decoration: none;
+}
+.cs a.cs-btn:not([data-tone]) {
+  color: var(--c-ink);
+}
+.mk-keep {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: var(--hair-strong);
+  background: var(--c-sheet);
+}
+.mk-keep pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 16em;
+  overflow: auto;
+}
 .tw {
   overflow-x: auto;
 }
@@ -2130,6 +2189,10 @@ div > .cs-part:last-child {
     align-items: center;
     box-sizing: border-box;
     min-height: 44px;
+  }
+  /* A part's number, words, state and mark keep their places on a phone. */
+  :root:root .cs-frame .cs-part > summary:not(.mk-avatar) {
+    display: grid;
   }
   :root:root .cs-dock:not(:has(.body > *)),
   :root:root .cs-band:empty {

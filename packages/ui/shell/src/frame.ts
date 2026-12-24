@@ -495,7 +495,8 @@ const paceAsked = (at: FrameState): Content =>
 // canon:qpkqkt — Published pages and the pages for people without an account use their own frames
 function outside(at: FrameState): Content {
   const setup = at.frame === "setup";
-  const name = nameOf(at.team);
+  // canon:hq14td — A reader without credentials reads "this team's Civicsmith"; "your team's Civicsmith" addresses a member
+  const name = at.team?.name === null ? sayIt("screen.shell.civicsmith") : nameOf(at.team);
   const head = setup
     ? element("header", { class: "mk-setuphead" }, [
         icon("mark"),

@@ -1,5 +1,7 @@
 // More screens for these tests: one for each thing a screen can do that the first few don't, and none that a team has.
 
+import type { roster } from "@civicsmith/kernel-authority";
+import type { signIn } from "@civicsmith/kernel-credentials";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import {
   type AnyScreen,
@@ -9,10 +11,12 @@ import {
   defineScreen,
   field,
   fold,
+  form,
   forWidth,
   heading,
   look,
   type OpRef,
+  opRef,
   paragraph,
   part,
   row,
@@ -230,7 +234,27 @@ const setup = defineScreen<Nothing, Nothing>({
   draw: () => called("Setting up"),
 });
 
+const handed = defineScreen<Nothing, Nothing>({
+  ...usual,
+  id: "handed",
+  at: ["handed"],
+  frame: "setup",
+  draw: ({ address: { secret } }) =>
+    form(
+      called(secret === null ? "no secret" : `secret: ${secret}`),
+      field({ name: "word", label: "screen.shell.password", takes: "line" }),
+      act(opRef<typeof signIn>("sign_in"), {
+        args: ({ typed }) => ({ handle: "ana", password: typed("word"), computer: "own" }),
+        next: async (_, __, send) => void (await send(opRef<typeof roster>("roster"), {})),
+        signs: ({ computer }) => (computer === "own" ? "own_device" : "shared_device"),
+        opens: "/app/thing/one",
+        tone: "primary",
+      }),
+    ),
+});
+
 export const MORE: readonly AnyScreen[] = [
+  handed,
   pressing,
   heavy,
   alike,

@@ -25,7 +25,7 @@ export type Drawing = {
   readonly place: string;
   /** What an act, a field, a table or a name is drawn as, as things stand. */
   readonly made: (
-    content: Extract<Content, { readonly is: "act" | "field" | "table" | "thing" }>,
+    content: Extract<Content, { readonly is: "act" | "field" | "table" | "thing" | "keep" }>,
     place: string,
   ) => Content;
   /** A part or a fold, open or closed as the member left it. */
@@ -78,6 +78,7 @@ function drawOne(given: Content, drawing: Drawing, within: Within): readonly (Dr
     case "field":
     case "table":
     case "thing":
+    case "keep":
       return drawOne(drawing.made(content, drawing.place), drawing, within);
     case "element":
       break;
