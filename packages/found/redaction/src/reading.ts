@@ -3,12 +3,13 @@
 
 import {
   type DocumentFormat,
-  type DocumentStructure,
   openDocument,
+  type StructureCursor,
+  type StructurePiece,
   type Unit,
   type UnitsCursor,
 } from "@civicsmith/found-formats";
-import { type Extent, extentCovers } from "@civicsmith/found-passages";
+import { type CanonicalExtent, canonicalExtent, type Extent, extentCovers } from "@civicsmith/found-passages";
 import { unreadable } from "./refusal.ts";
 import { MARK } from "./words.ts";
 
@@ -23,10 +24,15 @@ export interface Piece {
   readonly runs: readonly { readonly place: Extent; readonly from: number; readonly to: number }[];
 }
 
-/** A document's elements in order, and what stands beside its text. */
+type Picture = Pick<StructurePiece["lists"]["images"][number], "ref" | "part">;
+
+/** A document's elements in order, and what this package uses of what stands beside its text. */
 export interface Reading {
   readonly pieces: readonly Piece[];
-  readonly structure: DocumentStructure;
+  /** Every image the container holds, or `null` where the reader did not establish them. */
+  readonly images: readonly Picture[] | null;
+  /** The texts of the envelope's items that were asked for, each by its place. */
+  readonly envelope: ReadonlyMap<CanonicalExtent, string>;
 }
 
 /** The caller's pause, one that fails being its own affair. */
@@ -38,12 +44,13 @@ export async function pause(yieldNow: (() => unknown) | undefined): Promise<void
   }
 }
 
-/** Reads `bytes` whole as `format`, or refuses as a file that could not be read. */
+/** Reads `bytes` whole as `format`, with the envelope's items at `places`, or refuses as a file that could not be read. */
 export async function readWhole(
   bytes: Uint8Array,
   format: DocumentFormat,
   charset: string | null,
   yieldNow: (() => unknown) | undefined,
+  places: ReadonlySet<CanonicalExtent> = new Set(),
 ): Promise<Reading> {
   const opened = await openDocument(bytes, format, yieldNow ? { charset, yieldNow } : { charset });
   if (!opened.ok) throw refusalOf(opened);
@@ -72,9 +79,24 @@ export async function readWhole(
     }
     cursor = read.next;
   } while (cursor !== null);
-  const structure = await opened.structure();
-  if (!structure.ok) throw refusalOf(structure);
-  return { pieces, structure };
+  // Of what stands beside the text only this is kept, so that a document may hold any number of links or changes.
+  const images: Picture[] = [];
+  const envelope = new Map<CanonicalExtent, string>();
+  let established = true;
+  let beside: StructureCursor | null = null;
+  do {
+    const read = await opened.structurePiece(beside);
+    if (!read.ok) throw refusalOf(read);
+    for (const { ref, part } of read.lists.images) images.push({ ref, part });
+    if (places.size > 0)
+      for (const { place, text } of read.lists.envelope) {
+        const at = place && canonicalExtent(place);
+        if (at !== null && places.has(at)) envelope.set(at, text ?? "");
+      }
+    if (read.end?.unestablished.includes("images")) established = false;
+    beside = read.next;
+  } while (beside !== null);
+  return { pieces, images: established ? images : null, envelope };
 }
 
 const refusalOf = (r: { readonly code: string; readonly detail?: string | null }) =>

@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { test } from "node:test";
+import { openDocument } from "@civicsmith/found-formats";
 import { decodePng } from "@civicsmith/found-images";
 import { type Place, redactFile } from "../contract.ts";
 import { png } from "./pictures.ts";
@@ -102,6 +103,28 @@ test("words deleted with changes tracked and where a link leads go with the para
   const r = copied(await redactFile(file, [para(1, WHERE)]));
   assert.doesNotMatch(holds(r.bytes), /mgr@x|tenant at|Write to her/);
   assert.ok(r.leftOut.includes("links") && r.leftOut.includes("tracked_changes"));
+});
+
+test("one tracked change goes by its place in the envelope, and those beside it stay", async () => {
+  const added = (id: number, words: string): string =>
+    `<w:ins w:id="${id}" w:author="J"><w:r><w:t xml:space="preserve"> ${words}</w:t></w:r></w:ins>`;
+  const texts = ["the first witness", "her sister Paula", "a third neighbor"];
+  const file = changed(fixture("report.docx"), {
+    "word/document.xml": (s) =>
+      s.replace("<w:r><w:t>Gonzalez-Ruiz</w:t></w:r>", (was) => was + texts.map((t, i) => added(i + 90, t)).join("")),
+  });
+  const opened = await openDocument(file, "docx");
+  assert.ok(opened.ok);
+  const beside = await opened.structurePiece(null);
+  assert.ok(beside.ok);
+  const { place } = beside.lists.envelope.find((e) => e.text?.trim() === texts[1])!;
+  const r = copied(await redactFile(file, [{ at: "extent", extent: place }]));
+  const was = await said(file, "docx");
+  assert.deepEqual(
+    (await said(r.bytes, "docx")).map((t) => t.replace(/\s+/g, "")),
+    was.map((t) => t.replace(texts[1]!, MARK).replace(/\s+/g, "")),
+  );
+  assert.doesNotMatch(holds(r.bytes), /Paula/);
 });
 
 test("a removed passage in a part no reader is shown is emptied: a property, a bookmark, a variable", async () => {
