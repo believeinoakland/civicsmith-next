@@ -83,6 +83,7 @@ export const ASSETS: readonly Asset[] = [
   asset("look.css", "text/css"),
   asset("screens.css", "text/css"),
   asset("icons.svg", "image/svg+xml"),
+  asset("mark.svg", "image/svg+xml"),
   ...FACES.map((face) => asset(`fonts/${face}.woff2`, "font/woff2")),
   ...LICENSED.map((face) => asset(`fonts/OFL-${face}.txt`, "text/plain")),
 ];
