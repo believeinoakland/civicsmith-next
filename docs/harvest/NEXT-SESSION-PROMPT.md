@@ -21,7 +21,7 @@ How Bob wants the work done is in the handoff, "How Bob works with us". Beyond t
 
 ## Starting your successor
 
-Bob, 23 December 2026: "You should refresh yourself whenever the context windows gets about 50%. Continue to do so until the session depth reaches 6." Port #6 was depth 0, Port #7 depth 1, Port #8 depth 2, Port #9 is depth 3, and so on to Port #12, depth 6. Bob started Port #8 himself, and starts Port #9 himself, each with a prompt from the one before; the ones after it are started as below, unless he says otherwise.
+Bob, 23 December 2026: "You should refresh yourself whenever the context windows gets about 50%. Continue to do so until the session depth reaches 6." Port #6 was depth 0, Port #7 depth 1, Port #8 depth 2, Port #9 is depth 3, and so on to Port #12, depth 6. Bob started Port #8 and Port #9 himself, and said on 24 December that he refreshes Port #9 too; the ones after Port #10 are started as below, unless he says otherwise.
 
 At about 50% of your context:
 1. Start nothing new. Let your running units merge.
