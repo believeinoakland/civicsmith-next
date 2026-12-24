@@ -811,6 +811,18 @@ export const Cases = casesObject({
       assert.equal(waits?.state, "needs_login");
       assert.equal(requestRow(state, cut)?.ended_unattended, true);
 
+      // Withdrawn after its source failed it once: the team is shown that the address was tried, then, and by whom.
+      const fails = "https://records.example.gov/fails";
+      const tried = at(w.clock.now());
+      const { request: failed } = came(await capture(w, fails), "going_on");
+      w.clock.advance(MINUTE);
+      assert.partialDeepStrictEqual(await w.done("ann", withdrawCaptureRequest, { request: failed }), {
+        state: "withdrawn",
+      });
+      await w.settle();
+      const shown = (await looks(w, "dee", triedUnder(null))).map((one) => [one.by, one.at, one.condition]);
+      assert.deepEqual(shown, [[ann, tried, "source_unreachable"]]);
+
       // Withdrawn with its page in: the page stays and says what it lacks.
       const page = "https://records.example.gov/page";
       serves(w, page, { type: "text/html", body: "<!doctype html><p>The agenda.</p><img src='/a.png'>" });
@@ -863,6 +875,19 @@ export const Cases = casesObject({
       await w.pass(DAY);
       assert.equal((await requests(w)).length, tries);
       assert.deepEqual(requestsEnded(capturingOf(w), ended.next, 10).ended, []);
+
+      // One whose source failed it before it ran out is in the log under its run.
+      const down = "https://records.example.gov/down";
+      await w.done(run, requestCapture, { address: down, page: "as_served", signIn: null });
+      await w.settle();
+      silent(w, down);
+      outsideOf(w).sources.set(down, full);
+      await w.pass(DAY + HOUR);
+      const under_run = await looks(w, "ann", { kind: "run", act: (await w.as(run)).run?.id as never });
+      assert.deepEqual(
+        under_run.map((one) => one.condition),
+        ["source_unreachable"],
+      );
 
       // An act whose member has left is paused, and not ended; it goes on as the act does.
       const { act, stands, order } = sweep(w);

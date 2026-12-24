@@ -252,7 +252,6 @@ export const Cases = casesObject({
     const [early, late, shut] = [`${SITE}/early.pdf`, `${SITE}/late.pdf`, `${SITE}/shut.pdf`] as const;
     const before = await fetched(w, "early", early);
     const hidden = await limitedAt(w, "shut", shut, [TIPS]);
-    write(state, (tx) => update(tx, ARRIVAL, { document: hidden }, { public: true }));
     const page = await fetched(w, linking(early, late, shut, PAGE), PAGE);
     const inside = await filed(w, "ann", linking(early, shut, late), { limitedTo: [TIPS] });
     heldForOf(w).set(digestOf("late"), "scan_pending");
@@ -276,6 +275,17 @@ export const Cases = casesObject({
     assert.deepEqual(await edgesOf(w, inside), [before, after]);
     write(state, (tx) => dropEdgesTo(tx, state, ann, before));
     assert.deepEqual([await edgesOf(w, page), await edgesOf(w, inside)], [[after], [after]]);
+
+    // One a member brought, saying where it was published, and one fetched signed in are links' targets as any other.
+    const [given, behind] = [`${SITE}/given.pdf`, `${SITE}/behind.pdf`] as const;
+    const brought = await filed(w, "ann", "given", stated(given));
+    const how = served(w, behind, "ann");
+    const fetch = { ...(how.observed as never as { fetch: object }).fetch, signedInAs: "member" };
+    const place = { site: "records.example.gov", whose: "own" } as const;
+    const entered = await fetched(w, "behind", behind, { observed: { ...how.observed, fetch } as never, place });
+    const other = await fetched(w, linking(given, behind), `${SITE}/other`);
+    await w.settle();
+    assert.deepEqual(await edgesOf(w, other), [brought, entered]);
   },
 
   "a page repeats one that says the same, for whoever may see both and while both may be read": async (
@@ -437,7 +447,7 @@ export const Cases = casesObject({
     // One that ended the worker each time it was read.
     write(state, (tx) => update(tx, SWEEP, { document: deadly, what: "links" }, { tries: 3 }));
     await w.settle();
-    assert.equal(await w.refused("bo", linksOf, { document: deadly, ...whole }), "page_over_bound");
+    assert.equal(await w.refused("bo", linksOf, { document: deadly, ...whole }), "page_unreadable");
     const before = [await linksFor(w, "bo", page), value(await companionOf(capturing, await w.as("bo"), page)).html];
     const files = filesArrived(capturing, null, 100).files.map((one) => one.capture);
     const at = arrivalRows(state, page)[0]?.at ?? assert.fail("the page came by nothing");

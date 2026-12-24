@@ -66,7 +66,8 @@ The contract binds each item to a file of `src/`, and each file's head says what
 - **A part has its row from its page's filing on,** and counts are read from the rows alone; the plan is only what the fetching goes by, and is made again where a copy put back lacks it.
 - **A document's own facts are not copied.** Its state, its projects and whether it is in use are asked of the record at each read; `document.limited` is only an index of them.
 - **An arrival is named where it is written,** in `filing.ts`, and by nothing else. Whatever answers after the landing finds the arrival a request made by `cameBy`, never the document's last. An expunging leaves the names in `arrival_gone`, so that a package that kept one still learns what it named.
-- **An arrival's `at` is not its receipt's instant.** Two that come in one millisecond have receipts of one instant (`receipt_at`), and the later arrival's `at` is moved on. Whatever is told to `kernel/provenance`, or looked up there, goes by `receipt_at`; all else by `at`.
+- **A page's plan is every request's that met the page.** `finishParts` ends one request's part in it, and closes it with the last that still brings parts in: an act that ends one member's request never ends another's.
+- **An arrival's `at` is not its receipt's instant.** Provenance gives each receipt of a document an instant of its own (`receipt_at`), and an arrival that has none takes one too, so of several in one millisecond the later arrivals' `at` is moved on. Whatever is told to `kernel/provenance`, or looked up there, goes by `receipt_at`; all else by `at`.
 
 A new table with a document in it names that document as its bundle column, so that a purge takes its rows; whatever keeps an address is reached by `cut.ts`, and what an expunging must do beyond its rows stands in `expunge.ts`.
 

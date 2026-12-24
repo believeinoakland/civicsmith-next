@@ -273,6 +273,15 @@ export function loadsOf(state: State, statement: Statement): Loads {
 }
 export const loadsUnder = (request: C.CaptureRequestId) =>
   sql`SELECT * FROM ${LOAD} WHERE request = ${request} ORDER BY seq`;
+/** What any request of a page's loaded as it rendered the page. */
+export const loadsOfPage = (document: C.InformationId) =>
+  sql`SELECT l.* FROM ${LOAD} AS l JOIN ${REQUEST} AS r ON r.request = l.request
+      WHERE r.document = ${document} ORDER BY l.request, l.seq`;
+/** Those of them that one request may take a part from: its own first, and what came publicly, or signed in, as it did. */
+export const loadsFor = ({ request, document, public_only }: RequestRow) =>
+  sql`SELECT l.* FROM ${LOAD} AS l JOIN ${REQUEST} AS r ON r.request = l.request
+      WHERE r.document = ${document} AND (r.request = ${request} OR r.public_only = ${public_only === null ? null : Number(public_only)})
+      ORDER BY r.request <> ${request}, l.request, l.seq`;
 /** What is said of a part the browser loaded. How each came is not told apart from how the rendering did. */
 export function loaded(state: State, document: string, load: LoadRow) {
   const page = cameBy(state, document, load.request);
@@ -426,11 +435,7 @@ export function closePlan(tx: Transaction, state: State, document: C.Information
     return update(tx, PLAN, { document }, { open: false });
   }
   const { plan } = held;
-  const loads = loadsOf(
-    state,
-    sql`SELECT l.* FROM ${LOAD} AS l JOIN ${REQUEST} AS r ON r.request = l.request
-        WHERE r.document = ${document} ORDER BY l.request, l.seq`,
-  );
+  const loads = loadsOf(state, loadsOfPage(document));
   const at = state.instant();
   for (;;) {
     const step = nextFetch(plan, { fence: isPublic, at });
@@ -479,8 +484,8 @@ function countOf(state: State, document: string): Counted {
   const [over] = state.rows(sql`SELECT * FROM ${PAGE_OVER} WHERE document = ${document}`);
   if (over !== undefined) {
     const { code, size } = rowOf(PAGE_OVER, over);
-    // How many parts a page has that is too large to be read isn't known: the size there is of its bytes.
-    more(code, code === "page_too_large" ? 1 : size);
+    // How many parts a page has that isn't read isn't known: the size there is of its bytes.
+    more(code, code === "page_too_large" || code === "page_unreadable" ? 1 : size);
   }
   return { held, toCome, not };
 }

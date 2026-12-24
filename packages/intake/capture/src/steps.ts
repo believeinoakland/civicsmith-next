@@ -7,7 +7,7 @@ import type { Observation } from "@civicsmith/kernel-provenance";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
 import { askAddress, type Came, canStand, nameOf, type Step, startAnew, tooLarge, validatorsOf } from "./come.ts";
-import { type Filed, type FileRefused, type Filing, file, secondSighting, told } from "./filing.ts";
+import { type Filed, type FileRefused, type Filing, file, secondSighting, told, transportOf } from "./filing.ts";
 import { giveUp, intended, isHeld, type Kept, kindOf, letGo, putWhole } from "./keep.ts";
 import { type FileKind, overLimit } from "./kinds.ts";
 import { orderOf } from "./order.ts";
@@ -212,7 +212,8 @@ async function notRendered(job: Job, row: RequestRow, came: Came, refused: NotRe
       return loginInstead(job, came, pageAddress(came), came.observed.unprotected);
     case "source_failed": {
       const { reason, status } = refused;
-      return failedOnce(job, row) ?? unrendered(job, came, { reason, status });
+      const said = { reason, status };
+      return failedOnce(job, row, notCaptured("source_failed", said)) ?? unrendered(job, came, said);
     }
     case "source_refused": {
       const { reason, status, until, unprotected } = refused;
@@ -275,10 +276,6 @@ function observationOf(row: RequestRow, came: Came): Observation {
     otherOrigins: rendered?.otherOrigins ?? [],
   };
 }
-const transportOf = ({ observed }: Pick<Came, "observed">, through: Came["through"]): C.Transport => {
-  const { sent, presented, redirects, servedFrom, status, headers, at } = observed;
-  return { through, sent, presented, redirects, servedFrom, status, headers, at };
-};
 /** Whose the arrival is, and what it was asked for. */
 const askedOf = (row: RequestRow, by: Filing["by"]) => ({
   by,
@@ -378,7 +375,7 @@ const fileCame = (job: Job, came: Came, kept: Kept, kind: FileKind, page: PageRe
     }
     const looked = before.latest === null ? "first" : before.latest === document ? "unchanged" : "changed";
     recordLook(state, tx, ctx, row, { found: document, change: looked });
-    update(tx, REQUEST, { n: row.n }, { served: null, tries: null, public_only: !signedIn });
+    update(tx, REQUEST, { n: row.n }, { served: null, tries: null, failed: null, public_only: !signedIn });
     const parts = isOpen(state, document);
     endRequest(tx, state, row.n, { state: "captured", document, parts }, unattended(ctx, row));
     return filed;

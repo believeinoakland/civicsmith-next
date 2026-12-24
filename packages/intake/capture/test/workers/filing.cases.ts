@@ -411,12 +411,14 @@ export const Cases = casesObject({
     const ctx = await w.as("cy");
     assert.deepEqual(
       receiptsOf(state.given.provenance, ctx, page.capture).map((one) => Date.parse(one.at) - from),
-      [0, 0, 0, 1],
+      [0, 1, 2, 3],
     );
     assert.partialDeepStrictEqual(await gradeFor(w, "cy", page.document), { letter: "B", unprotected: false });
 
     // A part served with one of them has that one's letter.
     const address = "https://records.example.gov/style.css";
+    const came = arrivalRows(state, page.document).find((one) => one.at === publicly.at)?.receipt_at;
+    assert(came != null);
     const part = await filed(w, "cy", "p { margin: 0 }", {
       letter: null,
       fetched: { unprotected: false },
@@ -425,7 +427,7 @@ export const Cases = casesObject({
         route: "with_page",
         page: page.capture,
         pageDocument: page.document,
-        pageArrival: { by: bo, at: page.at },
+        pageArrival: { by: bo, at: came },
         locator: { locator: "address", address },
         retrievedFrom: address,
         servedBy: "records.example.gov",

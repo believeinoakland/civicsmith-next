@@ -40,15 +40,15 @@ export function withheld(
   state: State,
   ctx: CallContext,
   row: DocRow,
-): C.NotAPage | C.DocumentNotInUse | C.PageOverBound | C.NotDerivedYet | null {
+): C.NotAPage | C.DocumentNotInUse | C.PageOverBound | C.PageUnreadable | C.NotDerivedYet | null {
   if (!row.page) return "not_a_page";
   if (inUse(state, ctx, row.document) !== null) return "document_not_in_use";
   const { document } = row;
   const [over] = state.rows(
-    sql`SELECT 1 AS held FROM ${PAGE_OVER} WHERE document = ${document}
-        UNION ALL SELECT 1 AS held FROM ${SWEEP} WHERE document = ${document} AND what = 'links' AND given_up = 1`,
+    sql`SELECT code FROM ${PAGE_OVER} WHERE document = ${document} UNION ALL
+        SELECT 'page_unreadable' AS code FROM ${SWEEP} WHERE document = ${document} AND what = 'links' AND given_up = 1`,
   );
-  if (over !== undefined) return "page_over_bound";
+  if (over !== undefined) return over.code === "page_unreadable" ? "page_unreadable" : "page_over_bound";
   return companionRow(state, document) === null ? "not_derived_yet" : null;
 }
 const companionRow = (state: State, document: C.InformationId): CompanionRow | null => {

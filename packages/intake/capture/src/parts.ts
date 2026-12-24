@@ -7,7 +7,7 @@ import type { Observation } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { nameFrom } from "./address.ts";
-import { type Filed, type FileRefused, file, told } from "./filing.ts";
+import { type Filed, type FileRefused, type Filing, file, told, transportOf } from "./filing.ts";
 import { gradeNote } from "./grade.ts";
 import { fileRow, intend, intended, isHeld, type Kept } from "./keep.ts";
 import { beginParts, hostOf, isOpen, pageArrival, whyNot } from "./plan.ts";
@@ -112,6 +112,13 @@ function servedWith({ page, part }: Asked, arrival: NonNullable<ReturnType<typeo
   };
 }
 
+/** How the part itself was fetched. The browser says nothing of how it loaded one as it rendered the page. */
+// canon:tkead5 — Every submission carries the bytes as obtained and, per document, its provenance
+function fetchedWith({ fetched_by: by, unprotected }: PartRow): Filing["fetched"] {
+  if (by === null) return { unprotected };
+  return { transport: transportOf(by, by.through), validators: { etag: null, lastModified: null }, unprotected };
+}
+
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
 export const fileOnItsOwnRun: Run<typeof C.fileOnItsOwn> = async (state, ctx, given) => {
@@ -128,8 +135,10 @@ export const fileOnItsOwnRun: Run<typeof C.fileOnItsOwn> = async (state, ctx, gi
   const name = named.ok ? nameFrom(named.value) : null;
   type Answer = Outcome<Filed | C.AlreadyHeld, FileRefused | RefusedFor, Named>;
   const filed = await orGivenUp(state, kept, async (): Promise<Answer> => {
+    const said = first.value.part.fetched_by?.observed.headers ?? [];
+    const headers = Object.fromEntries(said.map((one) => [one.name.toLowerCase(), one.value]));
     // Its size was judged as it was taken up with the page.
-    const read = await readKept(state, kept, { name, mediaType, address, anySize: true });
+    const read = await readKept(state, kept, { name, mediaType, address, headers, anySize: true });
     if (!read.ok) return refuse("files_unavailable");
     const { kind, page: markup } = read.value;
     return state.transact(ctx, (tx): Answer => {
@@ -156,7 +165,7 @@ export const fileOnItsOwnRun: Run<typeof C.fileOnItsOwn> = async (state, ctx, gi
         observed: servedWith(now.value, arrival),
         evidence: null,
         letter: null,
-        fetched: { unprotected: part.unprotected },
+        fetched: fetchedWith(part),
         weighing: { weighing: given.weighing, by: ctx.caller },
         askedFor: "as_its_source",
         asked: null,

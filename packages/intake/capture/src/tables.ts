@@ -22,7 +22,7 @@ import type { Id, Sha256Hex, Sha256Snapshot } from "@civicsmith/kernel-grammar";
 import type { RunId } from "@civicsmith/kernel-ops";
 import type { DirectingAct, EvidenceClass, Fetch, RemovalNumber } from "@civicsmith/kernel-provenance";
 import type { Actor, ExpungeGround, FileUpload, TableDeclaration } from "@civicsmith/kernel-store";
-import type { LookGiven, UnderAct } from "@civicsmith/slice-looks";
+import type { LookedBy, LookGiven, UnderAct } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import type { FileKind, Packed } from "./kinds.ts";
 import {
@@ -101,7 +101,7 @@ const arrival = {
   document: documents(),
   /** When it came, unique within its document: its receipt's instant, or the next that no other arrival has. */
   at: instants(),
-  /** The instant provenance knows its receipt by, which two that came at once share; nothing where it has none. */
+  /** The instant provenance knows its receipt by, which no other receipt of the document has; nothing where it has none. */
   receipt_at: orNone(instants()),
   first: flags(),
   /** The member who brought it, or whom the fetch presented as; nobody for one no member stood behind. */
@@ -250,6 +250,8 @@ type RenderedKept = Omit<Rendered, "document" | "asksPassword" | "engine" | "vie
   readonly digest: Sha256Hex;
   readonly bytes: number;
 };
+/** A look that is still to be given to the log, and in whose name. */
+export type FailedLook = { readonly look: LookGiven; readonly who: LookedBy };
 const request = {
   n: numbered(),
   request: unique(words<C.CaptureRequestId>()),
@@ -295,6 +297,8 @@ const request = {
   cut: flags(),
   claim_mark: orNone(words()),
   claim_until: orNone(instants()),
+  /** The last time the source failed, while it is to be asked again: told to the log where the request ends first. */
+  failed: orNone(json<FailedLook>()),
   /** How often each kind of work was begun, or failed, by its name. */
   tries: orNone(json<Readonly<Record<string, number>>>()),
   /** Where it is signed in, and whose sign-in: never the secret or the opening. */
@@ -328,8 +332,14 @@ const load = {
 export const LOAD = table("load", load, { ...never, also: "PRIMARY KEY (request, seq)", by: [["capture"]] });
 export type LoadRow = RowOf<typeof load>;
 
-const look_owed = { n: numbered(), look: json<LookGiven>(), by_actor: actors() };
-/** Looks to be recorded in the name of the member who tried, by a call that is none of theirs. */
+const look_owed = {
+  n: numbered(),
+  look: json<LookGiven>(),
+  by_actor: actors(),
+  by_class: words<LookedBy["class"]>(),
+  run: orNone(ids()),
+};
+/** Looks to be recorded in the name of whoever tried, by a call that is none of theirs. */
 export const LOOK_OWED = table("look_owed", look_owed, never);
 
 // ---- a page's parts ----
@@ -366,7 +376,7 @@ export type PartRow = RowOf<typeof part>;
 export type NewPart = NewRow<typeof part>;
 
 const page_over = { document: primary(documents()), code: words<C.PartNotHeld>(), size: whole() };
-/** A page that names more than a page is read for, so that none of its parts was taken up. */
+/** A page that names more than a page is read for, or can't be read, so that none of its parts was taken up. */
 export const PAGE_OVER = table("page_over", page_over, { ...exported, ...onDocument });
 
 const plan = {

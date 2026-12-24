@@ -575,10 +575,10 @@ export type AddressCutBack = "address_cut_back";
 
 /** Why a part of a page is not held: as `found/html-capture` says for one the page names, or what became of what the
  *  page loaded as it was rendered; or that the page's address was cut back first; or that the page names more parts, or
- *  carries more links, than a page is read for, so that none of its parts was taken up. */
+ *  carries more links, than a page is read for, or can't be read, so that none of its parts was taken up. */
 // canon:mqs8ht — A failed supporting file is recorded as failed
 export type PartNotHeld =
-  PartReason | Exclude<RenderLoad["outcome"], "completed"> | AddressCutBack | PageRefusal["code"];
+  PartReason | Exclude<RenderLoad["outcome"], "completed"> | AddressCutBack | PageRefusal["code"] | PageUnreadable;
 
 /** How whole a captured page is, stated apart from its grade: how its rendering ended, `null` where it was not
  *  rendered; how many of its parts are held, and how many are not, with why (for a page that names more than it is read
@@ -1966,7 +1966,8 @@ export type Transport = {
 };
 
 /** Takes the handle, the call's context and a document, and returns what was observed at each fetch of it that has a
- *  receipt, oldest first, or refuses. None for what was not fetched. */
+ *  receipt, oldest first, or refuses; of a page's part that was made a document, at the part's own fetch. None for what
+ *  was not fetched, nor for a part the browser loaded as it rendered the page, of which nothing more was observed. */
 // canon:tkead5 — Every submission carries the bytes as obtained and, per document, its provenance
 export const transportOf: (
   capturing: Capturing,
@@ -2027,6 +2028,11 @@ export type NotAPage = "not_a_page";
  *  and its links are not listed. It is held whole all the same. */
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export type PageOverBound = "page_over_bound";
+/** The page can't be read: it is in an encoding that nothing here decodes, or its bytes are lost, or its reading was cut
+ *  off each of three times. So what it names isn't known, no copy of it is made and its links are not listed. The
+ *  document is held all the same. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export type PageUnreadable = "page_unreadable";
 /** The page as it looked: a copy made from it, labeled as one, under its own digest, with no script and no live
  *  link. Each part it shows is named by the digest of a held file. It is never evidence, and nothing cites it. */
 // canon:vvhtje — Render companion
@@ -2049,7 +2055,10 @@ export const companionOf: (
   ctx: CallContext,
   document: Id<string>,
 ) => Promise<
-  Outcome<Companion, DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | PageOverBound | FilesUnavailable>
+  Outcome<
+    Companion,
+    DocumentUnknown | NotAPage | DocumentNotInUse | NotDerivedYet | PageOverBound | PageUnreadable | FilesUnavailable
+  >
 > = companionOfImpl;
 
 // ---- an archive's files ----
@@ -2269,6 +2278,7 @@ export const linksOf: Op<
   | DocumentNotInUse
   | NotDerivedYet
   | PageOverBound
+  | PageUnreadable
   | PositionMalformed,
   "look"
 > = linksOfImpl;

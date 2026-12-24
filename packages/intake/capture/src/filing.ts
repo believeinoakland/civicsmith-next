@@ -68,6 +68,14 @@ export type FetchedHow = {
   /** Any of it came over an unprotected connection. */
   readonly unprotected: boolean;
 };
+/** What is kept of what fetch observed. */
+export const transportOf = (
+  { observed }: { readonly observed: Omit<C.Transport, "through"> },
+  through: C.Transport["through"],
+): C.Transport => {
+  const { sent, presented, redirects, servedFrom, status, headers, at } = observed;
+  return { through, sent, presented, redirects, servedFrom, status, headers, at };
+};
 /** A file to be filed. Everything that waits was done before: its bytes are held, or its pieces are, and an intent
  *  names them; its kind is known; and what the bytes are over was refused. */
 export type Filing = Arriving & {
@@ -96,7 +104,8 @@ export type Filing = Arriving & {
   /** The letter a member put on it, or the lower one of an imported file (`importedLetter`), and whose; `null` for
    *  every route whose letter is computed. */
   readonly letter: { readonly letter: C.ReceivedLetter; readonly by: Actor | null } | null;
-  /** For a fetch by the system. Of a page's part, `unprotected` is what the part itself came by. */
+  /** For a fetch by the system. Of a page's part it is the part's own, with no transport where the browser loaded it as
+   *  it rendered the page. */
   readonly fetched: FetchedHow | { readonly unprotected: boolean } | null;
   /** The page's parts were fetched anew with it, so that a receipt is written for them to name. */
   readonly partsAnew?: boolean;
@@ -238,7 +247,6 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
     }
     case "with_page": {
       const from = observed.pageDocument as C.InformationId;
-      // Of several of one instant by one member, provenance refuses a part of any but where all were made alike.
       const { by, at } = observed.pageArrival;
       const page = arrivalRows(state, from).find((one) => one.receipt_at === at && one.by_actor === by) ?? null;
       if (page === null) throw new TypeError("capture: a part names an arrival its page doesn't have");
@@ -613,7 +621,7 @@ function keepPlace(
   keepDocumentPlace(state.given.fetching, tx, document, { member: by, place });
 }
 /** The instant of an arrival that came at the one given: that, or the next that no other of the document's has. The clock
- *  may stand still between two, whose receipts then carry one instant. */
+ *  may stand still between two. */
 function instantFor(held: readonly ArrivalRow[], came: Instant): Instant {
   const taken = new Set<Instant>(held.map((one) => one.at));
   let at = came;

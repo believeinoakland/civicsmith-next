@@ -10,9 +10,9 @@ import type * as C from "../contract.ts";
 import { expungeIn, mayExpunge } from "./expunge.ts";
 import { type FileRefused, type Filing, limitRefused, told } from "./filing.ts";
 import { gradeNote, importedLetter } from "./grade.ts";
-import { intended, isHeld, keepStream, letGo, putWhole } from "./keep.ts";
+import { intended, isHeld, keepStream, letGo, outOfPieces, putWhole } from "./keep.ts";
 import { LARGEST_FILE, overLimit, sizedKindOf } from "./kinds.ts";
-import { type PageRead, unread } from "./pages.ts";
+import { type PageRead, type PageUnread, unreadable } from "./pages.ts";
 import type { PartNamed } from "./plan.ts";
 import { fileCopy } from "./redact.ts";
 import { insert, remove, rowOf } from "./rows.ts";
@@ -34,7 +34,7 @@ const PIECE = 600_000;
 /** What a page is read for, as it is kept while it waits. */
 type PageKept = {
   readonly shell: boolean;
-  readonly begun: PlanRefusal | { readonly plan: unknown; readonly named: readonly PartNamed[] };
+  readonly begun: PlanRefusal | PageUnread | { readonly plan: unknown; readonly named: readonly PartNamed[] };
 };
 function keepPage(tx: Transaction, digest: Sha256Hex, { begun, shell }: PageRead): void {
   const read = begun.ok ? { plan: planJson(begun.plan), named: begun.named } : begun;
@@ -50,7 +50,7 @@ function pageHeld(state: State, { digest, bytes }: WaitingRow): Pick<PageRead, "
   if (!("plan" in begun)) return { shell, begun };
   const read = readPlan(begun.plan);
   // One that an earlier version kept and this one can't read is said to be read for no parts: never to lack none.
-  if (!read.ok) return { shell, begun: unread(bytes) };
+  if (!read.ok) return { shell, begun: unreadable(bytes) };
   return { shell, begun: { ...read, named: begun.named } };
 }
 
@@ -61,6 +61,9 @@ export const waitingFiles: typeof C.waitingFiles = (capturing) => {
   return {
     async put(digest, bytes) {
       if (sha256(bytes) !== digest) return refuse("digest_mismatch");
+      // The pieces of a member's own upload of the same bytes go with a purge, which leaves what waits.
+      // canon:xvmk0h — A source's records are exempt from purge and never leak
+      if (!(await outOfPieces(state, digest))) return refuse("files_unavailable");
       const kept = await putWhole(state, bytes);
       if (!kept.ok) return kept;
       const answer = await orGivenUp(state, kept.value, async () => {

@@ -415,7 +415,9 @@ export function writeEdges(tx: Transaction, state: State, ctx: CallContext, { do
     done.add(norm);
     const there = heldThere(state, norm);
     const last = verdictRows(state, link).at(-1);
-    const known = filedPart(state, link) ?? (last?.verdict === "contemporaneous" ? last.target : null);
+    // What an earlier verdict named may have left the address since, as by a cut.
+    const pointed = last?.verdict === "contemporaneous" && there.includes(last.target) ? last.target : null;
+    const known = filedPart(state, link) ?? pointed;
     const [target] = [...(known === null ? [] : [known]), ...there].filter((one) =>
       mayBeNamed(state, ctx, document, one),
     );
@@ -426,13 +428,12 @@ export function writeEdges(tx: Transaction, state: State, ctx: CallContext, { do
   const edges = [...added].map((target) => ({ kind: state.given.linksTo, target, status: "confirmed", note: NOTE }));
   rewrite(tx, state, ctx, view, [...referencesOf(view), ...edges]);
 }
-/** Whether an edge of a page may name a document: both are in use, it isn't retired, it came publicly, so that it can't
- *  be limited later, and nobody who sees the page fails to see it. */
+/** Whether an edge of a page may name a document: both are in use, it isn't retired, and nobody who sees the page fails to
+ *  see it. */
 function mayBeNamed(state: State, ctx: CallContext, from: Doc, target: Doc): boolean {
   if (from === target || inUse(state, ctx, target) !== null) return false;
   const view = readBundle(state.given.record, ctx, target);
   if (!view.ok || view.value.state === "retired") return false;
-  if (!arrivalRows(state, target).some((one) => one.public)) return false;
   const theirs = limitsOf(state, target);
   const ours = limitsOf(state, from);
   return (

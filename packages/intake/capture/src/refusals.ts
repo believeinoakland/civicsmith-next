@@ -2,7 +2,7 @@
 import type { FetchRefusal, NextStep, OrderCode, Tried } from "@civicsmith/intake-fetch";
 import type * as C from "../contract.ts";
 import { CAPTURE_LIMITS, LARGEST_FILE } from "./kinds.ts";
-import { notCaptured } from "./outcomes.ts";
+import { failedLook, notCaptured } from "./outcomes.ts";
 import {
   change,
   endRequest,
@@ -135,10 +135,11 @@ export function browserHeld(
 /** The source failed, and did not refuse: it is asked again an hour on, then a day on, and `null` the third time, for
  *  the caller to say what is left. An act counts its own failures, and nobody is there to ask again signed in: `null`
  *  at once. */
-export function failedOnce(job: Job, row: RequestRow, to: Partial<RequestRow> = {}): Turn | null {
+export function failedOnce(job: Job, row: RequestRow, answer: C.NotCaptured): Turn | null {
   const times = triesOf(row, "failed") + 1;
   if (signedIn(row) || row.asked_by === "act" || times >= MOST) return null;
-  return rest(job, job.state.later(times === 1 ? HOUR : DAY), { to: { ...to, tries: tried(row, "failed") } });
+  const failed = failedLook(job.state, job.ctx, row, answer);
+  return rest(job, job.state.later(times === 1 ? HOUR : DAY), { to: { failed, tries: tried(row, "failed") } });
 }
 
 /** What fetch refused as the address itself was asked. */
@@ -162,7 +163,7 @@ export function fetchRefused(job: Job, row: RequestRow, refused: FetchRefusal & 
     case "source_failed": {
       // A call somebody waits for allows a source less time than it may need: that is no failure of it yet.
       if (!job.patient && refused.reason === "no_answer") return leave(job);
-      const again = failedOnce(job, row);
+      const again = failedOnce(job, row, answer);
       if (again !== null) return again;
       break;
     }

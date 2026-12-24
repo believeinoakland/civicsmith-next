@@ -22,6 +22,7 @@ export async function readKept(
     readonly name: string | null;
     readonly mediaType: string | null;
     readonly address: string | null;
+    readonly headers?: Readonly<Record<string, string>>;
     /** Its size is judged later, by whoever takes it in. */
     readonly anySize?: boolean;
   },

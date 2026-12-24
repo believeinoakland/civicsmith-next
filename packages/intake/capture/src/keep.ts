@@ -406,6 +406,8 @@ export async function readBytes(
     }
     start += piece.bytes;
   }
+  // A purge takes the pieces of what the team was putting in, and leaves the file's row.
+  if (start < end) return refuse("file_absent");
   return accept(found);
 }
 export const rawFiles: typeof C.rawFiles = (capturing) => {
@@ -509,6 +511,24 @@ export async function workFiles(state: State, _ctx: CallContext, until: number):
     release(state, held);
   }
   return moved;
+}
+
+/** Whether a captured file needs no pieces any more, those it is still read from made one now: for what is to outlast them.
+ *  `false` where that can't be done now, the store being away or another run at it. */
+export async function outOfPieces(state: State, digest: Sha256Hex): Promise<boolean> {
+  const inPieces = (): FileRow | null => {
+    const row = fileRow(state, digest);
+    return row !== null && row.spool !== null && (row.state === "pieces" || row.state === "assembling") ? row : null;
+  };
+  if (inPieces() === null) return true;
+  const held = claim(state, "files-made-whole", RUN_CLAIM);
+  if (held === null) return false;
+  try {
+    for (let row = inPieces(); row !== null; row = inPieces()) if (!(await stepOf(state, row))) return false;
+    return true;
+  } finally {
+    release(state, held);
+  }
 }
 
 /** Does one step of a file's putting together; `false` where the store can't be reached. */

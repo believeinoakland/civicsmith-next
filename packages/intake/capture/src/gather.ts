@@ -29,20 +29,21 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
+import { servedAs } from "./derive.ts";
 import { keepGradesFrom } from "./grade.ts";
 import { giveUp, intended, isHeld, type Kept, letGo, putWhole, readBytes } from "./keep.ts";
 import { LARGEST_FILE } from "./kinds.ts";
 import { markupOf } from "./pages.ts";
 import {
-  closePlan,
   endPlan,
   hostOf,
   isOpen,
   knownAs,
   type Loads,
   loaded,
+  loadsFor,
   loadsOf,
-  loadsUnder,
+  loadsOfPage,
   NEW_PART,
   partRows,
   partsNamed,
@@ -59,7 +60,7 @@ import type { State } from "./state.ts";
 import { type ArrivalRow, DOCUMENT, type NewPart, PART, type PartRow, REQUEST, type RequestRow } from "./tables.ts";
 import { accept } from "./values.ts";
 
-/** What a working of a page's parts came to. `later`: more are to come, at the next working, or from the instant a
+/** What a working of a page's parts came to. `done`: this request brings in no more of them. `later`: more are to come, at the next working, or from the instant a
  *  hold ends, with what the browser said where it is that which is waited for. `refused`: fetch refused the order
  *  itself, and nothing was settled: whether that ends the parts, waits, or needs a login is the machine's to say, and
  *  it closes the plan where it ends. */
@@ -128,10 +129,10 @@ export async function workParts(state: State, ctx: CallContext, row: RequestRow,
   if (document === null || held?.open !== true || page?.capture == null) return DONE;
   const judged = judgeOrder(state.given.fetching, ctx, how.order);
   if (!judged.ok) return { parts: "refused", code: judged.code };
-  const markup = await markupOf(state, { digest: page.capture, bytes: page.bytes ?? 0 }, page.media_type);
+  const markup = await markupOf(state, { digest: page.capture, bytes: page.bytes ?? 0 }, servedAs(state, page).charset);
   if (!markup.ok) return later(state.later(10 * MINUTE));
-  const html = markup.value.text ?? "";
-  const loads = loadsOf(state, loadsUnder(row.request));
+  const html = markup.value ?? "";
+  const loads = loadsOf(state, loadsFor(row));
   const work = new Work({
     state,
     ctx,
@@ -201,7 +202,7 @@ class Work {
       if (this.standing() === null) return DONE;
       const step = nextFetch(plan, { fence, at: state.instant() });
       if (step === null) {
-        this.land((tx) => endPlan(tx, state, document, plan, this.named(), loads));
+        this.land((tx) => endPlan(tx, state, document, plan, this.named(), loadsOf(state, loadsOfPage(document))));
         return DONE;
       }
       if (asked >= MOST_ASKED || taken >= MOST_TAKEN || state.now() >= how.until) return later(null);
@@ -499,7 +500,7 @@ class Work {
     return this.pageRefused(opened);
   }
   /** Asks for the page itself again, for a visit alone: the one there was is of a member who left, or is no longer
-   *  known. Its parts are then as the source serves them now; those of an archive's copy must be of the same copy. */
+   *  known. Where it can't be asked for any more, neither can its parts by this request, which is done. Its parts are then as the source serves them now; those of an archive's copy must be of the same copy. */
   private async visitAnew(): Promise<Taken | null> {
     const { state, ctx, how, page } = this.on;
     const archives = this.standing()?.archives ?? null;
@@ -512,7 +513,7 @@ class Work {
       from: null,
     });
     if (!asked.ok) return this.pageRefused(asked);
-    if (asked.value.answer !== "served") return this.end();
+    if (asked.value.answer !== "served") return DONE;
     const { through, visit, body } = asked.value;
     await body.stop();
     const was = page?.transport?.through ?? null;
@@ -520,20 +521,14 @@ class Work {
       was === null || through.route !== "archive" || was.route !== "archive"
         ? through.route === was?.route
         : through.archive === was.archive && through.archivedAt === was.archivedAt;
-    if (!same) return this.end();
+    if (!same) return DONE;
     return this.set(() => ({ visit })) ? null : DONE;
   }
   private pageRefused(refused: FetchRefusal): Taken {
     const waits = this.waits(refused);
     if (waits !== null) return waits;
     if (refused.code === "source_failed" || refused.code === "browser_down")
-      return this.again("part_page", HOUR, refused.code === "browser_down" ? refused.code : null) ?? this.end();
-    return this.end();
-  }
-  /** The page can't be asked for any more, so neither can its parts. */
-  private end(): PartsWorked {
-    const { state, document } = this.on;
-    this.land((tx) => closePlan(tx, state, document, "fetch_failed"));
+      return this.again("part_page", HOUR, refused.code === "browser_down" ? refused.code : null) ?? DONE;
     return DONE;
   }
 }

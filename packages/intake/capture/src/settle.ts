@@ -6,7 +6,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { Filed } from "./filing.ts";
 import { dropSpool, intended, letGo } from "./keep.ts";
-import { heldThere, recordLook } from "./outcomes.ts";
+import { heldThere, oweLook, recordLook } from "./outcomes.ts";
 import { closePlan } from "./parts.ts";
 import { remove, rowOf, update } from "./rows.ts";
 import { requestRow } from "./sight.ts";
@@ -154,13 +154,16 @@ const OVER = {
   served: null,
   tries: null,
   sign_place: null,
+  failed: null,
 } as const;
 
 /** Ends a request in the open transaction: its state, its place in the feed of ends where it is no member's, and what
  *  it kept while it was worked let go. `unattended` says that it ended in no call of its member's. The files of a
  *  document that is in may still be coming, and so may its parts, for which the row then stays as it is. One whose
  *  document is in ended with that, and is told of once: withdrawn or worked out since, what was still to come of it is
- *  given up. It keeps its document, and is `captured` still, or `withdrawn` where its asker stopped the rest. */
+ *  given up. It keeps its document, and is `captured` still, or `withdrawn` where its asker stopped the rest. Where the
+ *  end itself is no word of the source's, the last time the source failed it is told of in the log. */
+// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
 export function endRequest(tx: Transaction, state: State, n: number, how: RequestEnd, unattended: boolean): void {
   const [found] = state.rows(sql`SELECT * FROM ${REQUEST} WHERE n = ${n}`);
@@ -181,6 +184,8 @@ export function endRequest(tx: Transaction, state: State, n: number, how: Reques
     return update(tx, REQUEST, { n }, { ...ended, ...to, browser: null });
   }
   letLoadsGo(tx, state, row.request);
+  const isAnswer = how.state === "captured" || (how.state === "refused" && typeof how.refusal !== "string");
+  if (row.failed !== null && !isAnswer) oweLook(tx, row.failed);
   update(
     tx,
     REQUEST,
@@ -196,13 +201,25 @@ export function endRequest(tx: Transaction, state: State, n: number, how: Reques
     },
   );
 }
+/** Whether another request still brings in what is left of a request's page. */
+const isShared = (state: State, { document, request }: RequestRow): boolean =>
+  state.rows(
+    sql`SELECT 1 AS live FROM ${REQUEST} WHERE document = ${document} AND request <> ${request} AND (state = 'needs_login'
+        OR (state = 'captured' AND (until_at IS NOT NULL OR claim_mark IS NOT NULL))) LIMIT 1`,
+  ).length > 0;
 /** Ends what a request still did for the parts of its page. Those that are still to come, if any, are told as not held,
- *  for the reason given. */
+ *  for the reason given, but not while another request still brings them in: the plan is every request's that met the
+ *  page. What the page loaded as any of them rendered it is kept until the last has ended. */
 // canon:mqs8ht — A failed supporting file is recorded as failed
 export function finishParts(tx: Transaction, state: State, row: RequestRow, why: C.PartNotHeld): void {
   if (row.document === null) return;
-  closePlan(tx, state, row.document, why);
-  letLoadsGo(tx, state, row.request);
+  if (isShared(state, row)) {
+    if (why === "address_cut_back") letLoadsGo(tx, state, row.request);
+  } else {
+    closePlan(tx, state, row.document, why);
+    const all = state.rows(sql`SELECT request FROM ${REQUEST} WHERE document = ${row.document}`);
+    for (const { request } of all) letLoadsGo(tx, state, request as C.CaptureRequestId);
+  }
   update(tx, REQUEST, { n: row.n }, { ...OVER, state: "captured", refusal: null, browser: null });
 }
 

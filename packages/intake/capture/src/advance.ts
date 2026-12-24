@@ -319,6 +319,7 @@ export function cutRequests(
   for (const row of rows.filter(whose)) {
     if (row.document !== null) {
       if (goesOn(row, true)) finishParts(tx, state, row, "address_cut_back");
+      else letLoadsGo(tx, state, row.request);
     } else if ((OPEN as readonly string[]).includes(row.state))
       endRequest(tx, state, row.n, { state: "withdrawn" }, false);
     // Where a refused redirect led, or where a login's page is, may hold the words that are cut.
@@ -339,6 +340,7 @@ export function cutRequests(
 export function dropRequestsOf(tx: Transaction, state: State, document: C.InformationId): void {
   for (const row of allOf(state, sql`SELECT * FROM ${REQUEST} WHERE document = ${document}`)) {
     finishParts(tx, state, row, "fetch_failed");
+    letLoadsGo(tx, state, row.request);
     if (row.end_n === null) remove(tx, REQUEST, { n: row.n });
     else update(tx, REQUEST, { n: row.n }, NOTHING_KEPT);
   }

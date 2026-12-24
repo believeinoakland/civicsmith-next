@@ -18,11 +18,14 @@ import {
   gradeOf,
   heldDocument,
   type InformationId,
+  linksOf,
   type PagePart,
   partsOf,
   rawFiles,
+  transportOf,
   withdrawCaptureRequest,
 } from "../../contract.ts";
+import { intended, putWhole } from "../../src/keep.ts";
 import { keepPlan, planHeld } from "../../src/parts.ts";
 import { insert, remove, update } from "../../src/rows.ts";
 import { LOAD, PART, PLAN, REQUEST } from "../../src/tables.ts";
@@ -49,9 +52,8 @@ const pageOf = (head: string, body: string): Said => ({
 const css = (body: string): Said => ({ type: "text/css", body });
 const timesAsked = (w: World, address: string) => outsideOf(w).asked.filter((one) => one.address === address).length;
 
-/** Has a member capture a page, whose parts are left to the alarm. */
-async function capture(w: World, address = PAGE) {
-  const outcome = await w.done("ann", captureAddress, {
+const captured = (w: World, address: string, who: Who) =>
+  w.done(who, captureAddress, {
     address,
     page: "as_served",
     weighing,
@@ -59,6 +61,9 @@ async function capture(w: World, address = PAGE) {
     archiveSave: "declined",
     signIn: null,
   });
+/** Has a member capture a page, whose parts are left to the alarm. */
+async function capture(w: World, address = PAGE) {
+  const outcome = await captured(w, address, "ann");
   assert(outcome.outcome === "captured", JSON.stringify(outcome));
   return outcome;
 }
@@ -295,6 +300,42 @@ export const Cases = casesObject({
     assert.equal((await rawFiles(capturingOf(w)).size(sha256(bytesOf("picture 4")))).ok, false);
   },
 
+  "one member's stopping leaves the parts to whoever still brings them in, and the last one's gives them up": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const state = stateOf(w);
+    const picture = `${HOST}/1.png`;
+    serves(w, PAGE, pageOf("", `<img src="/1.png">`));
+    outsideOf(w).sources.set(picture, () => ({ ok: false, code: "browser-full", until: at(w.clock.now() + HOUR) }));
+    const { document } = await capture(w);
+    const requestOf = async (who: Who) => {
+      const { items } = await w.done(who, captureRequests, { which: "all", after: null, limit: 9 });
+      return items[0] ?? assert.fail("no request");
+    };
+    const stop = async (who: Who) => w.done(who, withdrawCaptureRequest, { request: (await requestOf(who)).request });
+    // What the page loaded as Ann's was rendered, which was kept for the plan.
+    const { digest, bytes } = value(await putWhole(state, bytesOf("a font")));
+    const { request } = await requestOf("ann");
+    const load = { request, seq: 0, address: `${HOST}/font.woff2`, kind: "Font", outcome: "completed" } as const;
+    state.transact(null, (tx) => {
+      insert(tx, LOAD, { ...load, capture: digest, bytes });
+      return { ok: true as const, value: intended(tx, [digest]) };
+    });
+    for (const who of ["bo", "cy"] as const) {
+      w.clock.advance(MINUTE);
+      assert.equal((await captured(w, PAGE, who)).outcome, "already_held");
+    }
+    await stop("bo");
+    await stop("ann");
+    assert.partialDeepStrictEqual(await requestOf("cy"), { state: "captured", outstanding: 1 });
+    serves(w, picture, { body: "picture 1" });
+    await w.pass(2 * HOUR);
+    assert.deepEqual(counts(await wholeness(w, document)), { held: 2, not: {}, outstanding: 0 });
+    assert.equal(state.rows(sql`SELECT 1 AS kept FROM ${LOAD}`).length, 0);
+  },
+
   "a copy put back says from the start what it lacks, and what a rendering loaded is held as it came": async (
     storage,
     env,
@@ -369,6 +410,19 @@ export const Cases = casesObject({
     assert.deepEqual(counts(over.page), { held: 0, not: { too_many_references: 10_050 }, outstanding: 0 });
   },
 
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a page in an encoding nothing decodes says that it can't be read, and not that it is too large": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    serves(w, PAGE, { ...pageOf("", `<img src="/1.png">`), type: "text/html; charset=shift_jis" });
+    const { document } = await capture(w);
+    await w.settle();
+    assert.deepEqual(counts(await wholeness(w, document)), { held: 0, not: { page_unreadable: 1 }, outstanding: 0 });
+    assert.equal(await w.refused("bo", linksOf, { document, after: null, limit: 9 }), "page_unreadable");
+  },
+
   "a part filed on its own is a document that keeps the page's letter, once, and is what its bytes are": async (
     storage,
     env,
@@ -389,6 +443,14 @@ export const Cases = casesObject({
     assert.equal(held.weighing.by, (await w.as("bo")).caller);
     const [receipt] = receiptsOf(stateOf(w).given.provenance, await w.as("cy"), first.capture);
     assert.equal(receipt?.route, "with_page");
+    // How it was fetched is its own, and outlasts the page.
+    const [how, ...more] = value(transportOf(capturingOf(w), await w.as("cy"), first.document));
+    assert.partialDeepStrictEqual(how, {
+      servedFrom: `${HOST}/plan.png`,
+      status: 200,
+      through: { route: "publisher" },
+    });
+    assert.deepEqual(more, []);
     const again = await own(first.capture, "dee");
     assert.partialDeepStrictEqual(again, { outcome: "already_held", document: first.document, arrival: null });
     assert.equal((await parts(w, document))[0]?.document, first.document);
