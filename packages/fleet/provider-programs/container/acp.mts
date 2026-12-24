@@ -4,7 +4,7 @@
 
 import type { Ask } from "../contract.ts";
 import { parsed } from "../src/wire.ts";
-import { type Fields, fields, type Heard, list, type Run, reasonOf, together, useWithin } from "./adapter.mts";
+import { endOf, type Fields, fields, type Heard, list, type Run, together, useApart, useWithin } from "./adapter.mts";
 import type { Command, Program } from "./process.mts";
 
 /** The protocol's code for a call that needs a sign-in first. */
@@ -87,6 +87,16 @@ export class Acp {
   }
 }
 
+/** What programs that speak the protocol do each in its own way. */
+export interface AcpForm {
+  /** Whether the use counts what was cached apart from what went in. */
+  readonly cachedApart?: boolean;
+  /** Whether a message is the program's own word on how it fares, and no part of the answer. */
+  readonly isAside?: (update: Fields) => boolean;
+  /** Whether a turn it says ended by itself did. Some say so whatever the provider said. */
+  readonly statesEnd?: boolean;
+}
+
 /** What an update of a session says of an answer. */
 function hears(update: Fields): Heard | null {
   switch (update.sessionUpdate) {
@@ -102,14 +112,26 @@ function hears(update: Fields): Heard | null {
   }
 }
 
+/** A text that begins as a command of the program's own does, begun with a sign of no width so that it is not taken for
+ *  one: the programs look past spaces and the ends of lines. */
+const plain = (text: string): string => (text.trimStart().startsWith("/") ? `\u200b${text}` : text);
+
 /** An answer over the protocol: a new session, the prompt, and its updates to the end of its turn. */
-export async function* byAcp(run: Run, command: Omit<Command, "home">, ask: Ask): AsyncGenerator<Heard, void> {
+export async function* byAcp(
+  run: Run,
+  command: Omit<Command, "home">,
+  ask: Ask,
+  { cachedApart = false, isAside = () => false, statesEnd = true }: AcpForm = {},
+): AsyncGenerator<Heard, void> {
   const acp = new Acp(run, command);
+  let asides = "";
   const heard: Heard[] = [];
   let wake: () => void = () => {};
   acp.onMessage((method, params) => {
-    const what = method === "session/update" ? hears(fields(params.update)) : null;
-    if (what !== null) heard.push(what);
+    const update = fields(params.update);
+    const what = method === "session/update" ? hears(update) : null;
+    if (what?.kind === "text" && isAside(update)) asides = `${asides}${what.text}\n`.slice(-16_384);
+    else if (what !== null) heard.push(what);
     else if (/^(?:session\/request_permission|fs\/|terminal\/)/.test(method)) heard.push({ kind: "tool" });
     wake();
   });
@@ -120,17 +142,26 @@ export async function* byAcp(run: Run, command: Omit<Command, "home">, ask: Ask)
       const session = await acp.call("session/new", { cwd: `${run.home}/work`, mcpServers: [] });
       const { sessionId } = session;
       if (ask.model !== null) await choose(acp, session, ask.model);
-      const said = await acp.call("session/prompt", { sessionId, prompt: [{ type: "text", text: together(ask) }] });
+      const said = await acp.call("session/prompt", { sessionId, prompt: [{ type: "text", text: plain(together(ask)) }] });
       const { stopReason } = said;
       const use = fields(said.usage ?? fields(said._meta).usage);
+      const { inputTokens, cachedReadTokens, cachedWriteTokens, outputTokens } = use;
       const used =
-        use.inputTokens === undefined ? [] : [useWithin(use.inputTokens, use.cachedReadTokens, use.outputTokens)];
-      if (stopReason === "cancelled") return [...used, { kind: "failed", code: "program-failed" }];
-      return [...used, { kind: "done", whole: stopReason === "end_turn" }];
+        inputTokens === undefined
+          ? []
+          : [
+              cachedApart
+                ? useApart(inputTokens, cachedReadTokens, cachedWriteTokens, outputTokens)
+                : useWithin(inputTokens, cachedReadTokens, outputTokens),
+            ];
+      if (stopReason === "cancelled") return [...used, endOf(asides)];
+      return [...used, { kind: "done", whole: stopReason !== "end_turn" ? false : statesEnd ? true : null }];
     } catch (e) {
       const { code, message } = e as AcpError;
-      const reason = reasonOf(message);
-      return [{ kind: "failed", code: reason === "program-failed" && code === AUTH_REQUIRED ? "signed-out" : reason }];
+      const end = endOf(message);
+      return end.kind === "failed" && end.code === "program-failed" && code === AUTH_REQUIRED
+        ? [{ kind: "failed", code: "signed-out" }]
+        : [end];
     } finally {
       ended = true;
       wake();
@@ -164,4 +195,12 @@ async function choose(acp: Acp, session: Fields, model: string): Promise<void> {
     const { code, message } = e as AcpError;
     throw new AcpError(code, `model ${model} is not available: ${message}`);
   }
+}
+
+/** A program's sign-out by the protocol: whether it says it did it. */
+export async function byAcpLogout(run: Run, command: Omit<Command, "home">): Promise<boolean> {
+  const acp = new Acp(run, command);
+  await acp.initialize();
+  await acp.call("logout", {});
+  return true;
 }

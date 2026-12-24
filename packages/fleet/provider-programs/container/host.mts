@@ -4,6 +4,7 @@
 // none of those files, and logs nothing.
 
 import { randomUUID, timingSafeEqual } from "node:crypto";
+import { existsSync } from "node:fs";
 import { chown, mkdir, rm } from "node:fs/promises";
 import { createServer, type Server, type ServerResponse } from "node:http";
 import { join } from "node:path";
@@ -12,11 +13,11 @@ import {
   HOST,
   HOST_KEY_HEADER,
   type HostAsk,
+  type HostDone,
   type HostFinished,
   type HostHealth,
   type HostOpened,
   type HostRef,
-  type HostStopped,
   isFields,
   isText,
   parsed,
@@ -29,7 +30,9 @@ import {
   type Door,
   holds,
   isSettled,
+  KEY_PLACE,
   Keeper,
+  type Places,
   placesIn,
   put,
   readWork,
@@ -92,10 +95,13 @@ class Home implements Run {
   }
 
   start(command: Parameters<Run["start"]>[0]): Program {
+    const { env, keyName } = this.options.adapter;
+    const file = join(this.home, KEY_PLACE);
     const program = new Program(this.options.runs, {
       ...command,
       home: this.home,
-      env: { ...this.options.adapter.env, ...command.env },
+      env: { ...(typeof env === "function" ? env(this.home) : env), ...command.env },
+      key: keyName !== undefined && existsSync(file) ? { name: keyName, file } : undefined,
     });
     this.started.push(program);
     return program;
@@ -135,8 +141,9 @@ interface Answer {
 }
 
 class Host {
-  /** A sign-in under way; `done` once the program says it has ended and only its files are still to be kept. */
-  private signing: { readonly home: Home; readonly under: SigningIn; done: boolean } | null = null;
+  /** A sign-in under way, or null in it where a key is given instead; `done` once the program says it has ended, or the key
+   *  is written, and only its files are still to be kept. */
+  private signing: { readonly home: Home; readonly under: SigningIn | null; done: boolean } | null = null;
   /** The end of a sign-in while it is made: whoever asks again meanwhile is given the same. */
   private finishing: Promise<HostFinished> | null = null;
   private answering: Answer | null = null;
@@ -171,13 +178,25 @@ class Host {
     await this.found;
     await this.drop();
     const home = await Home.make(this.options);
-    const under = await this.options.adapter.signIn(home).catch(() => null);
+    const under = (await this.options.adapter.signIn?.(home).catch(() => null)) ?? null;
     if (under === null || !under.page.startsWith("https://")) {
       await home.remove();
       return { ok: false, code: "no-sign-in-page" };
     }
     this.signing = { home, under, done: false };
     return { ok: true, page: under.page, codeToType: under.codeToType };
+  }
+
+  /** Readies a home folder for a key. */
+  async openKey(): Promise<HostDone> {
+    await this.found;
+    await this.drop();
+    this.signing = { home: await Home.make(this.options), under: null, done: false };
+    return { ok: true };
+  }
+
+  private places(home: Home): Promise<Places> {
+    return placesIn(home.home, [KEY_PLACE, ...this.options.adapter.keeps]);
   }
 
   private keeper(ref: HostRef): Keeper {
@@ -196,7 +215,11 @@ class Host {
     if (signing === null) return { ok: false, code: "sign-in-lapsed" };
     const { home, under } = signing;
     const keeper = this.keeper(ref);
-    if (!signing.done) {
+    if (!signing.done && under === null) {
+      if (!(await keeper.writeKey(home.home))) return { ok: false, code: "sign-in-waiting" };
+      signing.done = true;
+    }
+    if (!signing.done && under !== null) {
       const stands = await under
         .finish((into) => into.typedBy((input) => keeper.typeCode(input)))
         .catch(() => "refused" as const);
@@ -205,9 +228,7 @@ class Host {
       await home.stop();
       signing.done = stands === "done";
     }
-    const kept = signing.done
-      ? await keeper.keep(home.home, await placesIn(home.home, this.options.adapter.keeps))
-      : null;
+    const kept = signing.done ? await keeper.keep(home.home, await this.places(home)) : null;
     // The sign-in stands with the provider and its files are here still: asked again, only they are tried.
     if (kept === "unreachable") return { ok: false, code: "sign-in-waiting" };
     await this.drop();
@@ -227,7 +248,7 @@ class Host {
   }
 
   /** Ends the answer under way, if any, once all it keeps is with the keyholder. */
-  async stop(): Promise<HostStopped> {
+  async stop(): Promise<HostDone> {
     this.answering?.over("cut-off");
     await this.answering?.ended;
     return { ok: true };
@@ -262,7 +283,7 @@ class Host {
       return { kind: "failed", code: home === "unknown" ? "signed-out" : "cut-off", use: null };
     }
     let use: AnswerUse | null = null;
-    const places = () => placesIn(home.home, adapter.keeps);
+    const places = () => this.places(home);
     let seen = asOne(await places());
     /** Has the files kept anew where they changed; false when the keyholder did not answer. It refuses files that are gone
      *  or not whole, which are no sign-in. */
@@ -298,6 +319,7 @@ class Host {
     clearInterval(looks);
     await home.stop();
     await looking.catch(() => {});
+    await adapter.renews?.(home).catch(() => {});
     for (let tries = 1; !(await look()) && tries < TRIES; tries++) await pause(TRY_MS);
     await home.remove();
     return end.kind === "text" ? end : { ...end, use };
@@ -400,6 +422,8 @@ export function createHost(options: HostOptions): Server {
       switch (from.url) {
         case HOST.open:
           return json(to, await host.open());
+        case HOST.openKey:
+          return json(to, await host.openKey());
         case HOST.stop:
           return json(to, await host.stop());
         case HOST.finish:

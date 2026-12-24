@@ -10,6 +10,7 @@ export const PROGRAMS_HOST = "provider-programs";
 export const PATHS = {
   version: "/version",
   open: "/sign-in/open",
+  openKey: "/key/open",
   finish: "/sign-in/finish",
   ask: "/ask",
   standing: "/standing",
@@ -24,6 +25,8 @@ export type Path = (typeof PATHS)[keyof typeof PATHS];
 export const HOST = {
   health: "/health",
   open: "/open",
+  /** Readies it for a key, which stands in place of a sign-in: `finish` has it written. */
+  openKey: "/open-key",
   finish: "/finish",
   ask: "/ask",
   /** Ends the answer under way, if any, once what the program renewed is with the keyholder. */
@@ -61,7 +64,8 @@ export type HostFinished =
   | { readonly ok: true }
   | { readonly ok: false; readonly code: "sign-in-waiting" | "sign-in-refused" | "sign-in-lapsed" };
 
-export interface HostStopped {
+/** The host did what was asked, and has nothing more to say of it. */
+export interface HostDone {
   readonly ok: true;
 }
 
@@ -130,7 +134,7 @@ export const read = {
       ? { ok, code }
       : null;
   },
-  stopped: (v: unknown): HostStopped | null => (isFields(v) && v.ok === true ? { ok: true } : null),
+  done: (v: unknown): HostDone | null => (isFields(v) && v.ok === true ? { ok: true } : null),
   signedOut: (v: unknown): { readonly ok: boolean } | null =>
     isFields(v) && typeof v.ok === "boolean" ? { ok: v.ok } : null,
 } as const;

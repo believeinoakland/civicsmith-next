@@ -10,6 +10,7 @@ const SETTINGS = JSON.stringify({
 export const adapter: Adapter = {
   version: ["amp", "--version"],
   keeps: [".local/share/amp/secrets.json"],
+  keyName: "AMP_API_KEY",
   files: { ".config/amp/settings.json": SETTINGS },
 
   signIn: (run) => byPasting(run, { argv: ["amp", "login"] }, null),

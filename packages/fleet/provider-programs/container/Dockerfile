@@ -6,9 +6,14 @@
 #   docker build --platform linux/amd64 -f container/Dockerfile --target image .
 #   docker build --platform linux/amd64 -f container/Dockerfile --target supplied --build-arg PROGRAM=muse \
 #     --build-context program=<a folder with the provider's own file, under the command's name> .
+# Junie's is the folder of what its provider's archive holds, `junie-app` and all, with a link `junie` to
+# `junie-app/bin/junie` beside it.
 # Bases are pinned by digest (each its linux/amd64 manifest) and packages by the hashes in `locks/`. A package's install
 # scripts are not run.
 FROM node:22-bookworm-slim@sha256:3f85f6ebae3420802287ac84c5d8f12390b5b594d1348c23940151ea59a2e3e6 AS node
+
+# For the programs that ask for a newer Node than the program host was tried on.
+FROM node:24-bookworm-slim@sha256:1e2a191da7ef812346099744c3eabe9206ad21fdde53e9c2f5d2eaa76aeb60e0 AS newer
 
 # Debian's `curl` with the libraries it needs. It carries a sign-in's files to the keyholder and back, so that nothing
 # here opens them.
@@ -36,7 +41,7 @@ ARG PROGRAM
 ENV PROGRAM=$PROGRAM
 COPY container/locks/$PROGRAM /opt/program/app
 COPY container/link-npm.mts /opt/program/app/
-RUN cd /opt/program/app && npm ci --ignore-scripts --no-audit --no-fund && rm -rf /root/.npm && node link-npm.mts
+RUN --mount=type=bind,from=newer,source=/usr/local/bin/node,target=/mnt/node cd /opt/program/app && npm ci --ignore-scripts --no-audit --no-fund && rm -rf /root/.npm && node link-npm.mts
 
 FROM python:3.12-slim-bookworm@sha256:139b4d7d7a59d354cc889099e972f4b3e1652b71ee03209024e74c76660d8ac7 AS python
 ARG PROGRAM

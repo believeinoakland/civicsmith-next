@@ -49,10 +49,15 @@ export interface Adapter {
   readonly keeps: readonly Keep[];
   /** The settings the program is started with at every request, by their place under the home folder. None is kept. */
   readonly files?: Readonly<Record<string, string>>;
-  readonly env?: Readonly<Record<string, string>>;
-  /** Null when the program gave no page to sign in on. */
-  signIn(run: Run): Promise<SigningIn | null>;
+  readonly env?: Readonly<Record<string, string>> | ((home: string) => Readonly<Record<string, string>>);
+  /** The name by which the program takes a key from its environment, where it takes one so. */
+  readonly keyName?: string;
+  /** Null when the program gave no page to sign in on; left out by a program that has no sign-in. */
+  readonly signIn?: (run: Run) => Promise<SigningIn | null>;
   answer(run: Run, ask: Ask): AsyncGenerator<Heard, void>;
+  /** For a program that has its sign-in and what it was asked in one file, which is not kept: has the program write the
+   *  sign-in alone, as it stands, where `keeps` says. It is called when an answer is over, however it ended. */
+  readonly renews?: (run: Run) => Promise<unknown>;
   /** The program's own sign-out: whether it ended well; null where the program has none that runs by itself. */
   readonly signOut: readonly string[] | ((run: Run) => Promise<boolean>) | null;
 }
@@ -78,14 +83,14 @@ export function reasonOf(said: string): AnswerFailure {
     return "plan-limit";
   }
   if (
-    /not (?:signed|logged) in|sign-?in has expired|session (?:has )?expired|(?:please|must|need to) (?:run \S*login|sign in|log ?in)|run [^\n]{0,40}\blogin\b|no credentials|no authentication|unauthori[sz]ed|authentication (?:required|failed|error)|re-?authenticate|\b401\b|invalid (?:api key|token|credentials)/i.test(
+    /not (?:signed|logged) in|\bsign in to\b|sign-?in has expired|session (?:has )?expired|(?:please|must|need to) (?:run \S*login|sign in|log ?in)|run [^\n]{0,40}\blogin\b|no credentials|no authentication|unauthori[sz]ed|authentication (?:required|failed|error)|re-?authenticate|\b401\b|invalid (?:api key|token|credentials)/i.test(
       said,
     )
   ) {
     return "signed-out";
   }
   if (
-    /model[^\n]{0,80}(?:not found|not available|no longer available|does not exist|not supported|unavailable|unknown|invalid)|(?:unknown|invalid|unsupported) model/i.test(
+    /model[^\n]{0,80}(?:not found|not available|not configured|no longer available|does not exist|not supported|unavailable|unknown|invalid)|(?:unknown|invalid|unsupported) model/i.test(
       said,
     )
   ) {
@@ -93,6 +98,12 @@ export function reasonOf(said: string): AnswerFailure {
   }
   return "program-failed";
 }
+
+/** The end of an answer whose program counts one cut at a length as failed, by what it says of why. */
+export const endOf = (said: string): Heard =>
+  /(?:response|truncated)[^\n]{0,60}(?:output|maximum) token limit/i.test(said)
+    ? { kind: "done", whole: false }
+    : { kind: "failed", code: reasonOf(said) };
 
 /** The address of a page in what a program printed. */
 export const pageIn = (text: string, host?: string): string | null =>
@@ -219,6 +230,15 @@ export async function byPasting(
       return "refused";
     },
   };
+}
+
+/** Has a script of the machine's own shell run to its end, with the program's commands at hand, as its user; whether it
+ *  ended well. What it prints is read by nobody. */
+export async function byShell(run: Run, script: string, ...args: readonly string[]): Promise<boolean> {
+  const shell = run.start({ argv: ["/bin/sh", "-c", script, "sh", ...args] });
+  shell.feed("");
+  shell.child.stdout?.resume();
+  return (await shell.exited) === 0;
 }
 
 /** An answer by a command that prints one JSON object at its end. `hears` turns it into what is heard, or gives null when

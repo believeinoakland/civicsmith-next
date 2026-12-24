@@ -12,6 +12,7 @@ const SETTINGS = JSON.stringify({
 export const adapter: Adapter = {
   version: ["cursor-agent", "--version"],
   keeps: [".config/cursor/auth.json"],
+  keyName: "CURSOR_API_KEY",
   files: { ".cursor/cli-config.json": SETTINGS },
   env: { NO_OPEN_BROWSER: "1" },
 

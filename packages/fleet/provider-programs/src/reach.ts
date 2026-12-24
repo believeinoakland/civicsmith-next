@@ -15,6 +15,16 @@ const COPILOT_PATHS = [
   "/v1/messages",
 ] as const;
 
+/** What a sign-in, the rules of the member's organization and an answer need of Factory's host, by the calls Droid was
+ *  seen to make. The same host serves the member's sessions, automations, files and connected apps. */
+const FACTORY_PATHS = [
+  "/api/cli/",
+  "/api/feature-flags",
+  "/api/organization/managed-settings",
+  "/api/billing/limits",
+  "/api/llm/",
+] as const;
+
 /** What Amp's own package names for a sign-in and an answer. The same host serves its threads' files and pages, its
  *  webhooks and its workspaces' members. */
 const AMP_PATHS = [
@@ -88,6 +98,57 @@ export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = O
     {
       host: "chatgpt.com",
       paths: ["/backend-api/codex/", "/backend-api/wham/accounts/check", "/backend-api/wham/settings/user"],
+    },
+  ],
+  // The same hosts serve the account's balance, its notifications and its conversations.
+  "deepseek-harness": [
+    { host: "platform.deepseek.com", paths: ["/auth-api/v0/dsh/", "/auth-api/v0/users/logout"] },
+    { host: "api.deepseek.com", paths: ["/models", "/anthropic/v1/messages"] },
+  ],
+  "kimi-code": [
+    { host: "auth.kimi.com", paths: ["/api/oauth/"] },
+    { host: "api.kimi.com", paths: ["/coding/v1/models", "/coding/v1/me", "/coding/v1/chat/completions"] },
+  ],
+  // Its list of models is asked for by nobody in particular.
+  opencode: [
+    {
+      host: "opencode.ai",
+      paths: ["/console/auth/", "/console/api/user", "/console/api/orgs", "/console/api/v2/config", "/inference/"],
+    },
+    { host: "models.opencode.ai" },
+  ],
+  "poe-code": [
+    {
+      host: "api.poe.com",
+      paths: ["/token", "/v1/models", "/v1/responses", "/v1/chat/completions"],
+    },
+  ],
+  // The provider's documents name the others of its hosts: one for each place, and one for some organizations.
+  droid: [
+    { host: "api.workos.com", paths: ["/user_management/authorize/device", "/user_management/authenticate"] },
+    { host: "api.factory.ai", paths: FACTORY_PATHS },
+    { host: "api.eu.factory.ai", paths: FACTORY_PATHS },
+    { host: "prem.factory.ai", paths: FACTORY_PATHS },
+    { host: "prem.eu.factory.ai", paths: FACTORY_PATHS },
+  ],
+  junie: [{ host: "ingrazzio-cloud-prod.labs.jb.gg" }],
+  // By their published sources, these three.
+  "step-code": [
+    { host: "platform.stepfun.com", paths: ["/api/stdhttp/v1/cli-login/"] },
+    { host: "api.stepfun.com", paths: ["/step_plan/v1/"] },
+  ],
+  // What its page gives has the key in it, so its sign-in calls nobody.
+  "mimo-code": [
+    { host: "api.xiaomimimo.com", paths: ["/v1/"] },
+    { host: "token-plan-cn.xiaomimimo.com" },
+    { host: "token-plan-ams.xiaomimimo.com" },
+    { host: "token-plan-sgp.xiaomimimo.com" },
+  ],
+  // The same host serves the member's team and what it keeps there.
+  oz: [
+    {
+      host: "app.warp.dev",
+      paths: ["/api/v1/oauth/", "/api/v1/agent/", "/proxy/", "/client/login", "/graphql/v2", "/ai/"],
     },
   ],
   // By its source: its sign-in, the key it makes of it for the plan, and the plan's models. The same hosts serve the

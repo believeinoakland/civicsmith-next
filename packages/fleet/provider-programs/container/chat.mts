@@ -10,7 +10,7 @@ import type { Command } from "./process.mts";
 const UP_MS = 60_000;
 
 /** A port nothing listens on now. */
-function freePort(): Promise<number> {
+export function freePort(): Promise<number> {
   const server = createServer();
   return new Promise((resolve, reject) => {
     server.once("error", reject);
@@ -49,12 +49,12 @@ export async function serving(
 /** One request to a serving program, and its JSON; `status` 0 when it gave none. */
 export async function asking(
   url: string,
-  init: { readonly method: string; readonly body?: object },
+  init: { readonly method: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: object },
 ): Promise<{ readonly status: number; readonly said: Fields }> {
   try {
     const response = await fetch(url, {
       method: init.method,
-      headers: { "content-type": "application/json" },
+      headers: { ...init.headers, "content-type": "application/json" },
       ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
     });
     return { status: response.status, said: fields(parsed(await response.text())) };
