@@ -19,7 +19,7 @@ import { normOf } from "./address.ts";
 import { begin, dropPage, finish, markDue, servedAs, takeBack } from "./derive.ts";
 import { fileRow, giveUp, intended, letGo, putWhole, readBytes } from "./keep.ts";
 import { NOWHERE } from "./pages.ts";
-import { keepPlan, planHeld } from "./plan.ts";
+import { keepPlan, partsNamed, planHeld } from "./plan.ts";
 import { insert, remove, rowOf, runIn } from "./rows.ts";
 import { arrivalRows, docRow, inUse, partInUse, seenDoc } from "./sight.ts";
 import { State } from "./state.ts";
@@ -91,6 +91,7 @@ export async function makePage(state: State, ctx: CallContext, row: DocRow): Pro
   }
 
   const primarySha = digestOf(row.capture ?? "");
+  const named = begun.anew ? partsNamed(begun.plan, text, row.entered) : [];
   const made = finishCapture(begun.plan, text, { fence, primarySha, at: making.at });
   const kept = await putWhole(state, utf8(made.companion), "derived");
   if (!kept.ok) return away();
@@ -107,7 +108,7 @@ export async function makePage(state: State, ctx: CallContext, row: DocRow): Pro
     intended(tx, [digest], "derived");
     // One read against no address names none of the parts as they are held, and is no plan of theirs.
     const kept = begun.anew && servedAs(state, row).addressed !== null && planHeld(state, document) === null;
-    if (kept) keepPlan(tx, state, document, begun.plan, false);
+    if (kept) keepPlan(tx, state, document, begun.plan, named, false);
     writeLinks(tx, state, row, made.links);
     markDue(tx, state, document, ["edges", "verdicts"]);
     written = true;

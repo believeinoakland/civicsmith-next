@@ -41,16 +41,20 @@ async function captured(
   const patient = signIn !== null;
   const until = state.now() + (patient ? SIGNED_IN_MS : WAITS_FOR);
   try {
-    const { filed, refused } = await workOn(state, ctx, request, { signIn, until, patient });
+    const { told, refused } = await workOn(state, ctx, request, { signIn, until, patient });
     const row = requestRow(state, request);
+    // What was filed is told whatever came after: the parts may be refused, and the document may be gone already.
+    if (told !== null) return { came: told };
     if (refused !== null && row !== null && row.document === null && row.served === null) {
       state.transact(ctx, (tx) => accept(remove(tx, REQUEST, { n })));
       return { refused };
     }
-    // Only an expunging takes a request away, and then what it brought is gone as well.
-    if (row === null) throw new TypeError("capture: a request went while it was worked");
-    if (refused !== null && row.state === "refused") return { refused };
-    return { came: outcomeOf(state, ctx, row, filed) };
+    // It was withdrawn meanwhile, or its address was cut back, with nothing in; or what another call brought for it was
+    // removed, and the request with it.
+    if (row === null || row.address === "" || (row.state === "withdrawn" && row.document === null))
+      return { refused: "act_not_in_force" };
+    if (row.state === "refused" && typeof row.refusal === "string") return { refused: row.refusal };
+    return { came: outcomeOf(state, ctx, row) };
   } finally {
     await armAll(state);
   }

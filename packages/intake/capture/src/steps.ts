@@ -7,13 +7,14 @@ import type { Observation } from "@civicsmith/kernel-provenance";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
 import { askAddress, type Came, canStand, nameOf, type Step, startAnew, tooLarge, validatorsOf } from "./come.ts";
-import { type Filed, type FileRefused, type Filing, file, secondSighting } from "./filing.ts";
+import { type Filed, type FileRefused, type Filing, file, secondSighting, told } from "./filing.ts";
 import { giveUp, intended, isHeld, type Kept, kindOf, letGo, putWhole } from "./keep.ts";
 import { type FileKind, overLimit } from "./kinds.ts";
 import { orderOf } from "./order.ts";
 import { BY_HAND, BY_LOGIN, cameUnprotected, heldThere, notCaptured, recordLook, triedOf } from "./outcomes.ts";
 import { type PageRead, pageOf } from "./pages.ts";
 import { beginParts, workParts } from "./parts.ts";
+import { isOpen } from "./plan.ts";
 import { browserHeld, failedOnce, MOST, orderRefused, storeDown } from "./refusals.ts";
 import { insert, update } from "./rows.ts";
 import {
@@ -24,9 +25,9 @@ import {
   go,
   type Job,
   leave,
-  leaveToFile,
   letLoadsGo,
   rest,
+  restTill,
   still,
   type Turn,
   tried,
@@ -203,12 +204,12 @@ async function notRendered(job: Job, row: RequestRow, came: Came, refused: NotRe
       return unrendered(job, came, { reason: "render_empty" });
     // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
     case "host_held":
-      return rest(job, refused.until);
+      return restTill(job, refused.until);
     case "browser_down":
     case "browser_full":
       return browserHeld(job, row, refused) ?? unrendered(job, came, {}, "browser_stopped");
     case "sign_in_asked":
-      return loginInstead(job, came, pageAddress(came), false);
+      return loginInstead(job, came, pageAddress(came), came.observed.unprotected);
     case "source_failed": {
       const { reason, status } = refused;
       return failedOnce(job, row) ?? unrendered(job, came, { reason, status });
@@ -315,7 +316,7 @@ function filingOf(row: RequestRow, came: Came, kept: Kept, kind: FileKind): Fili
 const fileIt: Step = async (job, row) => {
   const { state } = job;
   const lands = filedBy(job, row);
-  if (lands === "the_alarm") return leaveToFile(job);
+  if (lands === "the_alarm") return leave(job);
   if (lands === "its_member") return rest(job, state.instant());
   if (row.served?.answer === "unchanged") return fileUnchanged(job);
   const came = cameTo(row);
@@ -337,10 +338,12 @@ function landed(job: Job, work: () => Landing): Turn {
   const done = work();
   if (done.ok) {
     job.filed = done.value;
+    job.told = told(job.state, job.ctx, done.value);
     return "on";
   }
   const row = still(job);
-  if (done.code === "over" || row === null) return "rest";
+  if (row === null) return "rest";
+  if (done.code === "over") return startAnew(job);
   if (done.code === "files_unavailable") return storeDown(job, row);
   if (done.code === "gone" || done.code === "document_unknown")
     return startAnew(job, (now) => ({ tries: tried(now, "whole") }));
@@ -375,7 +378,7 @@ const fileCame = (job: Job, came: Came, kept: Kept, kind: FileKind, page: PageRe
     const looked = before.latest === null ? "first" : before.latest === document ? "unchanged" : "changed";
     recordLook(state, tx, ctx, row, { found: document, change: looked });
     update(tx, REQUEST, { n: row.n }, { served: null, tries: null, public_only: !signedIn });
-    const parts = isNew && page?.begun.ok === true;
+    const parts = isOpen(state, document);
     endRequest(tx, state, row.n, { state: "captured", document, parts }, unattended(ctx, row));
     return filed;
   });
@@ -443,7 +446,7 @@ const takeParts: Step = async (job, row) => {
       case "needs_login":
         return rest(job, state.instant(), { to: { state: "needs_login", until_at: null } });
       case "later":
-        if (worked.until !== null) return rest(job, worked.until, { browser: worked.browser });
+        if (worked.until !== null) return restTill(job, worked.until, { browser: worked.browser });
         if (round >= rounds || state.now() >= until) return leave(job);
     }
   }

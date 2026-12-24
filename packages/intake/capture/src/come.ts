@@ -11,7 +11,20 @@ import { orderOf } from "./order.ts";
 import { BY_HAND, notCaptured, triedOf } from "./outcomes.ts";
 import { fetchRefused, HOUR, storeDown } from "./refusals.ts";
 import { rowOf, update } from "./rows.ts";
-import { change, endWith, go, type Job, leave, letLoadsGo, letServedGo, still, type Turn, triesOf } from "./settle.ts";
+import {
+  change,
+  endWith,
+  go,
+  type Job,
+  leave,
+  letLoadsGo,
+  letServedGo,
+  rest,
+  still,
+  type Turn,
+  tried,
+  triesOf,
+} from "./settle.ts";
 import { docRow, limitsOf } from "./sight.ts";
 import type { State } from "./state.ts";
 import { ARRIVAL, type ArrivalRow, REQUEST, type RequestRow, type ServedKept, SPOOL } from "./tables.ts";
@@ -188,7 +201,7 @@ async function readInto(
     }
     if (most !== null && Math.max(came, facts.observed.statedBytes ?? 0) > limitFor(most))
       return stopped(tooLarge(job, facts, most, facts.observed.statedBytes));
-    if (state.now() >= until) return stopped(leave(job));
+    if (state.now() >= until) return stopped(leftOff(job, facts));
   }
   const all = buffer.slice(0, filled);
   if (spool !== null && filled > 0) {
@@ -199,7 +212,10 @@ async function readInto(
   const row = still(job);
   if (!kept.ok) {
     if (row === null) return { turn: "rest", ended: true };
-    return { turn: kept.code === "files_unavailable" ? storeDown(job, row) : startAnew(job), ended: true };
+    // What is whole can't be taken up where it broke off: it is asked for again.
+    const anew = startAnew(job);
+    const now = still(job);
+    return { turn: kept.code === "files_unavailable" && now !== null ? storeDown(job, now) : anew, ended: true };
   }
   const { digest, bytes } = kept.value;
   const named = change(job, (tx, now) => {
@@ -210,6 +226,20 @@ async function readInto(
   if (!named) giveUp(state, kept.value);
   return { turn: named ? "on" : "rest", ended: true };
 }
+/** Leaves a body that is still coming to the next call, which takes it up where it broke off. One that can't be taken up,
+ *  or that so many calls didn't see the end of, would come for ever: it broke off, as a connection does that fails. */
+function leftOff(job: Job, facts: Came): Turn {
+  const row = still(job);
+  if (row === null) return "rest";
+  if (!job.patient) return leave(job);
+  const times = triesOf(row, "read") + 1;
+  if (takenUp(job.state, row.served) !== null && times < READS_MOST)
+    return rest(job, job.state.instant(), { to: { tries: tried(row, "read") } });
+  const refused = { ...CONNECTION_FAILED, tried: triedOf(facts, CONNECTION_FAILED.code), next: BY_HAND };
+  return fetchRefused(job, row, refused);
+}
+/** How many calls in all read one body: two hours of it. */
+const READS_MOST = 12;
 /** How long the pieces of a body that broke off are kept: past the longest wait before it is asked for again. */
 const SPOOLED_FOR = 48 * HOUR;
 /** The nearest that fetch's own words come to a body that broke off: the connection it came over failed. */

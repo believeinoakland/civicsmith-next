@@ -14,8 +14,8 @@ import {
 } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { CAPTURE_PACKAGE } from "./declare.ts";
-import { type Filed, told } from "./filing.ts";
-import { insert, remove, rowOf, update } from "./rows.ts";
+import { told } from "./filing.ts";
+import { insert, remove, rowOf } from "./rows.ts";
 import { docRow } from "./sight.ts";
 import { nextNumber, type State } from "./state.ts";
 import { ARRIVAL, DOCUMENT, LOOK_OWED, type RequestRow, type ServedKept } from "./tables.ts";
@@ -63,15 +63,8 @@ const DOING: Readonly<Record<RequestRow["step"], C.GoingOn["doing"]>> = {
   file: "keeping",
   parts: "fetching",
 };
-/** What a request came to so far, as its own caller is answered. `filed` is what this call filed itself, which alone
- *  says how a second sighting was confirmed. */
-export function outcomeOf(
-  state: State,
-  ctx: CallContext,
-  row: RequestRow,
-  filed: Filed | null = null,
-): C.CaptureOutcome {
-  if (filed !== null) return told(state, ctx, filed);
+/** What a request came to so far that this call filed nothing for, as its own caller is answered. */
+export function outcomeOf(state: State, ctx: CallContext, row: RequestRow): C.CaptureOutcome {
   if (row.document !== null) {
     const held = docRow(state, row.document);
     if (held !== null && held.capture !== null) {
@@ -219,20 +212,4 @@ export async function workLooks(state: State, _ctx: CallContext, until: number):
     carried += 1;
   }
   return carried > 0;
-}
-/** Cuts an address back in the looks owed to these members that were not carried yet. */
-// canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export function cutOwedLooks(
-  tx: Transaction,
-  state: State,
-  norm: string,
-  keep: string,
-  members: readonly string[],
-): void {
-  for (const one of state.rows(sql`SELECT * FROM ${LOOK_OWED}`)) {
-    const { n, look, by_actor } = rowOf(LOOK_OWED, one);
-    const { subject } = look;
-    if (subject.kind === "address" && subject.address === norm && members.includes(by_actor))
-      update(tx, LOOK_OWED, { n }, { look: { ...look, subject: { ...subject, address: keep } } });
-  }
 }

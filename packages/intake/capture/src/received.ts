@@ -13,6 +13,7 @@ import { gradeNote, importedLetter } from "./grade.ts";
 import { intended, isHeld, keepStream, letGo, putWhole } from "./keep.ts";
 import { LARGEST_FILE, overLimit, sizedKindOf } from "./kinds.ts";
 import { type PageRead, unread } from "./pages.ts";
+import type { PartNamed } from "./plan.ts";
 import { fileCopy } from "./redact.ts";
 import { insert, remove, rowOf } from "./rows.ts";
 import { isActive, mayContribute, ownSession, purposeRefused, seenDoc } from "./sight.ts";
@@ -33,10 +34,10 @@ const PIECE = 600_000;
 /** What a page is read for, as it is kept while it waits. */
 type PageKept = {
   readonly shell: boolean;
-  readonly begun: PlanRefusal | { readonly plan: unknown; readonly order: readonly string[] | null };
+  readonly begun: PlanRefusal | { readonly plan: unknown; readonly named: readonly PartNamed[] };
 };
 function keepPage(tx: Transaction, digest: Sha256Hex, { begun, shell }: PageRead): void {
-  const read = begun.ok ? { plan: planJson(begun.plan), order: begun.order ?? null } : begun;
+  const read = begun.ok ? { plan: planJson(begun.plan), named: begun.named } : begun;
   const text = JSON.stringify({ shell, begun: read } as PageKept);
   for (let idx = 0; idx * PIECE < text.length; idx += 1)
     insert(tx, WAITING_PAGE, { digest, idx, page: text.slice(idx * PIECE, (idx + 1) * PIECE) });
@@ -50,7 +51,7 @@ function pageHeld(state: State, { digest, bytes }: WaitingRow): Pick<PageRead, "
   const read = readPlan(begun.plan);
   // One that an earlier version kept and this one can't read is said to be read for no parts: never to lack none.
   if (!read.ok) return { shell, begun: unread(bytes) };
-  return { shell, begun: { ...read, ...(begun.order === null ? {} : { order: begun.order }) } };
+  return { shell, begun: { ...read, named: begun.named } };
 }
 
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom

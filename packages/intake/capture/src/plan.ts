@@ -8,6 +8,7 @@ import {
   type PartRecord,
   planJson,
   readPlan,
+  scanPage,
   settleFetch,
 } from "@civicsmith/found-html-capture";
 import { fenceOf, readPublicAddress } from "@civicsmith/intake-fetch";
@@ -68,13 +69,14 @@ export function keepPlan(
   state: State,
   document: C.InformationId,
   plan: CapturePlan,
+  named: readonly PartNamed[],
   open: boolean,
 ): void {
   writePlan(tx, document, plan, open);
   const rows = partRows(state, document);
   // The rows are not read against the plan: a page whose address was cut back since names its parts otherwise.
   if (rows.some((one) => one.kind !== "served_page")) return open ? undefined : giveUpRest(tx, document, UNASKED);
-  writeParts(tx, state, document, plan, {});
+  writeParts(tx, state, document, named);
 }
 
 // ---- the rows ----
@@ -83,7 +85,7 @@ export const partRows = (state: State, document: string): readonly PartRow[] =>
   state.rows(sql`SELECT * FROM ${PART} WHERE document = ${document} ORDER BY seq`).map((row) => rowOf(PART, row));
 
 /** Why a part isn't held that nobody asks for: of a page someone brought, or whose asking ended. */
-const UNASKED: C.PartNotHeld = "fetch_failed";
+const UNASKED = "fetch_failed" satisfies C.PartNotHeld;
 /** What says why better than the plan, which has one word for whatever a caller names. */
 const SAID: ReadonlySet<string> = new Set<C.PartNotHeld>([
   "source_refused",
@@ -117,21 +119,42 @@ const addressKept = (address: string): string =>
 export const hostOf = (address: string): string => address.replace(/^[a-z]+:\/\/([^/?#]*).*$/is, "$1").toLowerCase();
 
 const NOBODYS = "0".repeat(64);
-type Projected = { readonly record: PartRecord; readonly toCome: boolean };
-/** Every part the plan knows of, with what became of it, or that it is still to come. It is worked out on a copy: the
- *  plan goes by priority, and tells of a part that is refused, or past a bound, only as it comes to it. */
-function projected(state: State, plan: CapturePlan): readonly Projected[] {
+/** One part a page names, as its plan has it: why it is not held, or `null` where it is, or is still to come. */
+export type PartNamed = {
+  readonly address: string;
+  readonly kind: PartRecord["kind"];
+  readonly why: C.PartNotHeld | null;
+};
+/** Every part a plan knows of, in the order the page names them; what a stylesheet names comes after. It is worked out
+ *  on a copy: the plan goes by priority, and tells of a part that is refused, or past a bound, only as it comes to it.
+ *  `html` is the page the plan was begun with. */
+export function partsNamed(plan: CapturePlan, html: string, at: Instant): readonly PartNamed[] {
   const copy = readPlan(planJson(plan));
   if (!copy.ok) throw new TypeError("capture: a page's plan could not be read back");
-  const at = state.instant();
   const coming = new Set<string>();
   drain(copy.plan, at, (url) => {
     coming.add(url);
     return UNASKED;
   });
-  // Only what the plan knows is asked here, so it is given no page.
-  const { records } = finishCapture(copy.plan, "", { fence: isPublic, primarySha: NOBODYS, at });
-  return records.map((record) => ({ record, toCome: !record.ok && coming.has(record.url) }));
+  const place = new Map<string, number>();
+  const read = scanPage(html);
+  for (const { ref } of read.ok ? read.references : []) if (!place.has(ref)) place.set(ref, place.size);
+  const placeOf = ({ ref, depth }: PartRecord) => (depth > 1 ? undefined : place.get(ref)) ?? place.size;
+  return finishCapture(copy.plan, html, { fence: isPublic, primarySha: NOBODYS, at })
+    .records.filter(({ url }) => !isNoFile(url))
+    .sort((a, b) => placeOf(a) - placeOf(b))
+    .map((record) => ({
+      address: addressKept(record.url),
+      kind: record.kind,
+      why: record.ok || coming.has(record.url) ? null : whyNamed(record),
+    }));
+}
+/** Schemes that name no file: a script, a message to somebody, or nothing. Any other that can't be asked for names one
+ *  the page lacks, as a page saved from a browser or a letter names its pictures. */
+const NO_FILES = /^\s*(?:javascript|vbscript|about|mailto|tel|sms|data|blob):/i;
+function whyNamed({ reason = UNASKED, fetchReason, url }: PartRecord): C.PartNotHeld {
+  if (reason === "refused_scheme" && !NO_FILES.test(url)) return UNASKED;
+  return reason === "fetch_failed" ? whyOf(fetchReason ?? reason) : reason;
 }
 const isPublic = (url: string): boolean => readPublicAddress(url).ok;
 /** Settles all that is still to come of a plan as not held. */
@@ -149,26 +172,17 @@ export function writeParts(
   tx: Transaction,
   state: State,
   document: C.InformationId,
-  plan: CapturePlan,
-  { order = [] }: { readonly order?: readonly string[] },
+  named: readonly PartNamed[],
 ): void {
   const held = new Map(partRows(state, document).map((row) => [row.address, row]));
-  const place = new Map<string, number>();
-  order.forEach((ref, at) => {
-    if (!place.has(ref)) place.set(ref, at);
-  });
-  const placeOf = ({ ref, depth }: PartRecord) => (depth > 1 ? undefined : place.get(ref)) ?? order.length;
-  const all = projected(state, plan)
-    .filter(({ record }) => !isNoFile(record.url))
-    .sort((a, b) => placeOf(a.record) - placeOf(b.record));
+  // Of a page that is of no known address it can't be told whose a part is, so none is said to be another party's.
+  const placed = arrivalRows(state, document).some((one) => one.address !== null);
   let seq = nextSeq(state, document);
-  for (const { record, toCome } of all) {
-    const address = addressKept(record.url);
+  for (const { address, kind, why: said } of named) {
+    const why = said === "third_party" && !placed ? UNASKED : said;
     const row = held.get(address);
-    const reason = record.reason ?? "fetch_failed";
-    const why = toCome ? null : reason === "fetch_failed" ? whyOf(record.fetchReason ?? reason) : reason;
     if (row === undefined) {
-      const made = { ...NEW_PART, document, seq, address, address_norm: normOf(address), kind: record.kind, why };
+      const made = { ...NEW_PART, document, seq, address, address_norm: normOf(address), kind, why };
       insert(tx, PART, made);
       held.set(address, { ...rowlike, ...made });
       seq += 1;
@@ -364,24 +378,25 @@ export function beginParts(
     if (!("size" in begun)) throw new TypeError(`capture: a page could not be planned (${begun.code})`);
     return insert(tx, PAGE_OVER, { document, code: begun.code, size: begun.size }, "replace");
   }
-  const { plan, order = [] } = begun;
+  const { plan, named } = begun;
   if (request === null) drain(plan, state.instant(), () => UNASKED);
-  writeParts(tx, state, document, plan, { order });
+  writeParts(tx, state, document, named);
   const comes = nextFetch(plan, { fence: fenceOf(state.given.fetching), at: state.instant() }) !== null;
   if (comes) writePlan(tx, document, plan, true);
-  else endPlan(tx, state, document, plan, request === null ? null : loadsOf(state, loadsUnder(request.request)));
+  else endPlan(tx, state, document, plan, null, request === null ? null : loadsOf(state, loadsUnder(request.request)));
 }
 /** Ends a plan of which nothing is left to come: what else the page loaded as it was rendered is told of, and then the
- *  plan is closed. */
+ *  plan is closed. `named`: what the plan knows by now, where the rows don't have it yet. */
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 export function endPlan(
   tx: Transaction,
   state: State,
   document: C.InformationId,
   plan: CapturePlan,
+  named: readonly PartNamed[] | null,
   loads: Loads | null,
 ): void {
-  writeParts(tx, state, document, plan, {});
+  if (named !== null) writeParts(tx, state, document, named);
   giveUpRest(tx, document, UNASKED);
   if (loads !== null) writeOthers(tx, state, document, loads);
   writePlan(tx, document, plan, false);
@@ -418,7 +433,7 @@ export function closePlan(tx: Transaction, state: State, document: C.Information
       writePart(tx, state, document, step.url, { ...NEW_PART, kind: step.reference.kind, why });
     }
   }
-  endPlan(tx, state, document, plan, loads);
+  endPlan(tx, state, document, plan, null, loads);
 }
 /** A file the plan is told of by its digest alone. */
 export const knownAs = ({ capture, bytes, media_type }: Pick<LoadRow, "capture" | "bytes" | "media_type">) => ({

@@ -1,6 +1,6 @@
 // How a request's row is held while a call works it, and how that ends: put to rest until something, or ended.
 import type { OrderCode } from "@civicsmith/intake-fetch";
-import type { Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -13,6 +13,8 @@ import { requestRow } from "./sight.ts";
 import { nextNumber, type SignInGiven, type State } from "./state.ts";
 import { LOAD, REQUEST, type RequestRow } from "./tables.ts";
 import { accept } from "./values.ts";
+
+const MINUTE = 60_000;
 
 /** One call at work on one request, under its claim. */
 export type Job = {
@@ -27,8 +29,10 @@ export type Job = {
   /** Nobody waits a few seconds for this call, or only it can ask: it takes a long body to its end, renders, and takes
    *  up parts. Any other leaves those to the alarm. */
   readonly patient: boolean;
-  /** What this call filed. */
+  /** What this call filed, and what whoever asked is told of it, as it was when it landed: the document may be removed
+   *  while the call still works. */
   filed: Filed | null;
+  told: C.Captured | C.AlreadyHeld | null;
   /** The order's refusal, where fetch refused to ask at all. */
   refused: OrderCode | null;
 };
@@ -70,14 +74,21 @@ const RELEASED = (row: RequestRow) => ({ claim_mark: null, claim_until: null, tr
 
 // ---- rest ----
 
-/** Whether what is left of the request can only be asked for signed in. */
-export const signedIn = (row: RequestRow): boolean => row.sign_place !== null && row.public_only !== true;
+/** Whether what is left of the request can only be asked for signed in: also where its document came so and the place is
+ *  no longer named, as when another member took it over. */
+export const signedIn = (row: RequestRow): boolean =>
+  row.public_only === false || (row.sign_place !== null && row.public_only !== true);
+/** Whether what a run fetched signed in is here, and wants nothing more of the source: the alarm judges and files it. */
+export const isForAlarm = (row: RequestRow): boolean =>
+  row.asked_by === "run" && row.document === null && (row.step === "keep" || row.step === "file");
 /** Where a row rests that waits for an instant. What is left of one that is signed in waits for nothing but the login,
  *  since the alarm never asks a source signed in. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 const restingAt = (row: RequestRow, until: Instant): Partial<RequestRow> =>
   signedIn(row)
-    ? { state: "needs_login", until_at: null }
+    ? isForAlarm(row)
+      ? { state: "working", until_at: until }
+      : { state: "needs_login", until_at: null }
     : { state: row.document === null ? "waiting" : "captured", until_at: until };
 
 /** Puts the request to rest until an instant, or, signed in, until its member goes on with it. */
@@ -86,27 +97,29 @@ export function rest(
   until: Instant,
   also: { readonly browser?: C.GoingOn["browser"]; readonly to?: Partial<RequestRow> } = {},
 ): Turn {
-  change(job, (tx, row) =>
-    update(
-      tx,
-      REQUEST,
-      { n: row.n },
-      {
-        refusal: null,
-        ...RELEASED(row),
-        ...restingAt(row, until),
-        browser: also.browser ?? null,
-        ...also.to,
-      },
-    ),
-  );
+  const { state, ctx } = job;
+  change(job, (tx, row) => {
+    const to: Partial<RequestRow> = {
+      refusal: null,
+      ...RELEASED(row),
+      ...restingAt(row, until),
+      browser: also.browser ?? null,
+      ...also.to,
+    };
+    // It can go no further without its member, who is told so where they made no call that says it.
+    const stops = to.state === "needs_login" && row.asked_by === "member" && unattended(ctx, row);
+    update(tx, REQUEST, { n: row.n }, stops ? { ...to, ended_unattended: true, ended_at: state.instant() } : to);
+  });
   return "rest";
 }
-/** Leaves the rest to the alarm, which is due at once. What was fetched signed in for a run is filed by the alarm, so
- *  such a row waits for that and not for a login. */
+/** Rests until what holds the work back ends, and never less than a minute: an instant that is past would have the alarm
+ *  ask again and again. */
+export const restTill = (job: Job, until: Instant, also?: Parameters<typeof rest>[2]): Turn => {
+  const soonest = job.state.later(MINUTE);
+  return rest(job, compareInstants(until, soonest) < 0 ? soonest : until, also);
+};
+/** Leaves the rest to the alarm, which is due at once. */
 export const leave = (job: Job): Turn => rest(job, job.state.instant());
-export const leaveToFile = (job: Job): Turn =>
-  rest(job, job.state.instant(), { to: { state: "working", until_at: job.state.instant() } });
 
 // ---- ends ----
 
@@ -147,13 +160,16 @@ const OVER = {
  *  it kept while it was worked let go. `unattended` says that it ended in no call of its member's. The files of a
  *  document that is in may still be coming, and so may its parts, for which the row then stays as it is. One whose
  *  document is in ended with that, and is told of once: withdrawn or worked out since, what was still to come of it is
- *  given up, and it stays `captured`. */
+ *  given up. It keeps its document, and is `captured` still, or `withdrawn` where its asker stopped the rest. */
 // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
 export function endRequest(tx: Transaction, state: State, n: number, how: RequestEnd, unattended: boolean): void {
   const [found] = state.rows(sql`SELECT * FROM ${REQUEST} WHERE n = ${n}`);
   if (found === undefined) return;
   const row = rowOf(REQUEST, found);
-  if (row.document !== null) return finishParts(tx, state, row, "fetch_failed");
+  if (row.document !== null) {
+    finishParts(tx, state, row, "fetch_failed");
+    return how.state === "withdrawn" ? update(tx, REQUEST, { n }, { state: how.state }) : undefined;
+  }
   letServedGo(tx, state, row);
   const ended = {
     ended_at: state.instant(),

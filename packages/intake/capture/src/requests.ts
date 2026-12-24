@@ -17,8 +17,8 @@ import { workRequest } from "./advance.ts";
 import { filesLeft } from "./archives.ts";
 import { CAPTURE_REQUEST_ID, requestId } from "./ids.ts";
 import { outstanding } from "./parts.ts";
-import { insert, rowOf, update } from "./rows.ts";
-import { endRequest, letLoadsGo, letServedGo, signedIn } from "./settle.ts";
+import { insert, remove, rowOf, update } from "./rows.ts";
+import { endRequest, isForAlarm, letLoadsGo, letServedGo, signedIn } from "./settle.ts";
 import {
   isActive,
   mayContribute,
@@ -316,6 +316,8 @@ const dueAt = (state: State, row: RequestRow): Instant => {
  *  stands as what it is, and is never gone on with publicly. */
 const workSignedIn = (state: State, ctx: CallContext, request: C.CaptureRequestId, signIn: SignIn) =>
   workRequest(state, ctx, request, { signIn, until: state.now() + SIGNED_IN_MS });
+/** Whether nothing of what a request asks for has come, so that an order refused is all there is to tell. */
+const nothingCame = (row: RequestRow): boolean => row.document === null && row.served === null;
 /** The request after the act, for whoever made that. */
 function answered(state: State, ctx: CallContext, request: C.CaptureRequestId): C.CaptureRequest {
   return toldTo(state, ctx, rowNow(state, request));
@@ -381,7 +383,11 @@ export const requestCaptureRun: Run<typeof C.requestCapture> = async (state, ctx
   const before = madeByRun(state, run.id, read.value.norm);
   // A document that is in is what the run asked for, and a page held as it came publicly gets the rest of it publicly
   // too. One that came signed in and is still to be filed is asked for no more: the alarm files it.
-  const isIn = before !== null && (before.state === "captured" || (before.state === "working" && signedIn(before)));
+  const isIn =
+    before !== null &&
+    (before.state === "needs_login"
+      ? false
+      : before.document !== null || (before.state === "working" && signedIn(before) && isForAlarm(before)));
   if (before !== null && (signIn === null || isIn)) return accept(answered(state, ctx, before.request));
   const directedBy = { directed: "act", kind: "run", act: run.id as string as Id<string> } as const;
   const order = judged(state, ctx, address, directedBy, signIn);
@@ -414,8 +420,14 @@ export const requestCaptureRun: Run<typeof C.requestCapture> = async (state, ctx
     return accept(made.request);
   }).value;
   const over = signIn === null ? null : await workSignedIn(state, ctx, request, signIn);
+  const now = requestRow(state, request);
+  const refused = over !== null && now !== null && nothingCame(now);
+  // The order was refused before anybody was asked: there is no request the run could be told of later.
+  if (refused && before === null) state.transact(ctx, (tx) => accept(remove(tx, REQUEST, { n: now.n })));
   await armAll(state);
-  if (over !== null) return refuse(over);
+  if (refused) return refuse(over);
+  // Its document was removed while the call worked.
+  if (now === null || isGone(now)) return refuse("act_not_in_force");
   return accept(answered(state, ctx, request));
 };
 
@@ -461,7 +473,10 @@ export const retryRun: Run<typeof C.retryCaptureRequest> = async (state, ctx, { 
   });
   const over = signIn === null ? null : await workSignedIn(state, ctx, row.request, signIn);
   await armAll(state);
-  if (over !== null) return refuse(over);
+  const now = requestRow(state, row.request);
+  // Its document was removed while the call worked, and it with that.
+  if (now === null || isGone(now)) return refuse("request_unknown");
+  if (over !== null && nothingCame(now)) return refuse(over);
   return accept(answered(state, ctx, row.request));
 };
 
@@ -476,7 +491,7 @@ export const withdrawRun: Run<typeof C.withdrawCaptureRequest> = async (state, c
   if ("code" in mine) return refuse(mine.code);
   const { row } = mine;
   state.transact(ctx, (tx) => {
-    // One whose document is in has ended with that. What is left of it is given up, and the page says what it lacks.
+    // Of one whose document is in, what is left is given up, and the page says what it lacks.
     endRequest(tx, state, row.n, { state: "withdrawn" }, false);
     return accept(true);
   });
@@ -503,7 +518,9 @@ export const takeOverRun: Run<typeof C.takeOverCaptureRequest> = async (state, c
     // What was fetched as the member who left is theirs, and so is where they signed in: nothing of it goes on.
     const anew = row.document === null ? ANEW : { visit: null, sign_place: null };
     if (anew === ANEW) letWorkGo(tx, state, row);
-    const stands = row.state === "working" ? "waiting" : row.state;
+    // A page that came signed in gets the rest of it so, now by the new member's login.
+    const signs = row.document !== null && signedIn(row);
+    const stands = signs ? "needs_login" : row.state === "working" ? "waiting" : row.state;
     const until_at = stands === "needs_login" ? null : dueAt(state, row);
     const { tries } = row;
     update(

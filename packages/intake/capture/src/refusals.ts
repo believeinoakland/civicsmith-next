@@ -8,9 +8,11 @@ import {
   endRequest,
   endWith,
   finishParts,
+  isForAlarm,
   type Job,
   leave,
   rest,
+  restTill,
   signedIn,
   type Turn,
   tried,
@@ -60,10 +62,11 @@ export function orderRefused(job: Job, row: RequestRow, code: OrderCode): Turn {
 }
 
 /** The team's files can't be reached. The bytes are asked for again a little later, a few times; but a call that is
- *  signed in, or an act that has a cadence of its own, is told at once. */
+ *  signed in, or an act that has a cadence of its own, is told at once. What a run fetched signed in is kept already,
+ *  and waits as any other. */
 export function storeDown(job: Job, row: RequestRow): Turn {
-  if (signedIn(row) || row.asked_by === "act" || triesOf(row, "store") + 1 >= MOST)
-    return endWith(job, notCaptured("files_unavailable"));
+  const atOnce = (signedIn(row) && !isForAlarm(row)) || row.asked_by === "act";
+  if (atOnce || triesOf(row, "store") + 1 >= MOST) return endWith(job, notCaptured("files_unavailable"));
   return rest(job, job.state.later(10 * MINUTE), { to: { tries: tried(row, "store") } });
 }
 
@@ -81,7 +84,7 @@ export function told(refused: FetchRefusal, { tried, next }: Explained): C.NotCa
     }
     // canon:drdgpk — Supply your own source login so a refused capture can succeed
     case "sign_in_asked":
-      return notCaptured("source_refused", { reason: "login", tried, next });
+      return notCaptured("source_refused", { reason: "login", unprotected: false, tried, next });
     case "source_failed":
       return notCaptured("source_failed", { reason: refused.reason, status: refused.status, tried, next });
     case "redirect_refused":
@@ -118,7 +121,7 @@ export function browserHeld(
   refused: Extract<FetchRefusal, { readonly code: "browser_down" | "browser_full" }>,
 ): Turn | null {
   const { state } = job;
-  if (refused.code === "browser_full") return rest(job, refused.until, { browser: "browser_full" });
+  if (refused.code === "browser_full") return restTill(job, refused.until, { browser: "browser_full" });
   const { fault } = refused;
   if (fault !== "stopped") {
     const lasts = fault === "absent" || fault === "not_installed" || fault === "other_build";
@@ -144,7 +147,7 @@ export function fetchRefused(job: Job, row: RequestRow, refused: FetchRefusal & 
   if (answer === null) return orderRefused(job, row, refused.code as OrderCode);
   switch (refused.code) {
     case "host_held":
-      if (!signedIn(row) && row.asked_by !== "act") return rest(job, refused.until);
+      if (!signedIn(row) && row.asked_by !== "act") return restTill(job, refused.until);
       break;
     case "browser_down":
     case "browser_full": {

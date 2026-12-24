@@ -26,7 +26,7 @@ import {
 import { keepPlan, planHeld } from "../../src/parts.ts";
 import { insert, remove, update } from "../../src/rows.ts";
 import { LOAD, PART, PLAN, REQUEST } from "../../src/tables.ts";
-import { capturingOf, heldForOf, outsideOf, stateOf, world } from "./world.ts";
+import { bring, capturingOf, heldForOf, outsideOf, stateOf, world } from "./world.ts";
 
 const HOST = "https://records.example.gov";
 const PAGE = `${HOST}/notices/12`;
@@ -85,6 +85,25 @@ const counts = ({ partsHeld, partsNotHeld, outstanding }: Completeness) => ({
 const grade = async (w: World, document: InformationId) => value(gradeOf(capturingOf(w), await w.as("bo"), document));
 
 export const Cases = casesObject({
+  "a page of no known address lacks every part it names that it doesn't carry itself": async (storage, env) => {
+    const w = world(storage, env);
+    const body = `<img src="https://cdn.example.com/a.png"><img src="b.png"><img src="cid:c@letter"><img src="data:,d">
+      <script src="javascript:void(0)"></script>`;
+    const saved = String(pageOf("", body).body);
+    const { document } = await bring(w, saved, { name: "saved.html", mediaType: "text/html" });
+    const page = await wholeness(w, document);
+    assert.deepEqual(
+      (await parts(w, document)).map(({ address, why }) => [address, why]),
+      [
+        ["https://cdn.example.com/a.png", "fetch_failed"],
+        ["b.png", "unresolvable"],
+        ["cid:c@letter", "fetch_failed"],
+        ["javascript:void(0)", "refused_scheme"],
+      ],
+    );
+    assert.equal(page.outstanding, 0);
+  },
+
   "every part a page names is told of in the page's order, held or with why, from the page's filing on": async (
     storage,
     env,
@@ -294,7 +313,7 @@ export const Cases = casesObject({
     const lacks = { held: 0, not: { fetch_failed: 3 }, outstanding: 0 };
     assert.deepEqual(counts(await wholeness(w, document)), lacks);
     assert((await parts(w, document)).every((one) => one.why === "fetch_failed"));
-    write((tx) => ({ ok: true as const, value: keepPlan(tx, state, document, held.plan, false) }));
+    write((tx) => ({ ok: true as const, value: keepPlan(tx, state, document, held.plan, [], false) }));
     assert.deepEqual(counts(await wholeness(w, document)), lacks);
 
     // The browser gave the stylesheet, and loaded beside it what the page's script asked for.
