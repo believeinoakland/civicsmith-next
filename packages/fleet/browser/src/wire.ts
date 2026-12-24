@@ -108,9 +108,9 @@ export type Job =
 
 // ---- every frame there is ----
 
-/** The bytes of a body, in as many frames as it takes; that it is whole; that it broke off; and, back to its sender,
- *  how many of them were taken. */
-type OfBodies = { readonly t: "part" | "end" | "broken" } | { readonly t: "ack"; readonly bytes: number };
+/** The bytes of a body, in as many frames as it takes; that it is whole; that it broke off; that it passed the
+ *  visit's bound; and, back to its sender, how many of them were taken. */
+type OfBodies = { readonly t: "part" | "end" | "broken" | "too-large" } | { readonly t: "ack"; readonly bytes: number };
 
 /** What a line is answered with. */
 export type Answer =

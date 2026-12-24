@@ -565,7 +565,8 @@ export type MoveIllegal = "move_illegal";
 
 /** Takes the project the set is for (`null` for the team), its content and whether it stands at `draft` or `proposed`,
  *  and creates the set, as the member's act. The member holds contribute and, for a project's set, has joined the
- *  project. A subject the registry does not hold is not refused: the lens lists it. */
+ *  project. A subject the registry does not hold is not refused: the lens lists it. Rung: reversible: `moveBiasSet`
+ *  retires the set. */
 // canon:2j6wq5 — Declare a bias set and adopt it
 // canon:1rexzr — Every statement carries an id, its kind, its subject and a justification
 export const createBiasSet: Op<
@@ -670,7 +671,7 @@ export const biasSets: Op<
 > = biasSetsImpl;
 
 /** One entry of a set's history: a revision written, with its reason or `null`; a move, with its reason; a proposal
- *  taken up, which made the set, with how it was; an adoption, or the withdrawal of one, with the level it was made at,
+ *  taken up, which made the set, with how it was and why, or `null` where none was asked then; an adoption, or the withdrawal of one, with the level it was made at,
  *  the revision pinned and the reason. */
 // canon:xsger2 — Bias set
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
@@ -682,6 +683,7 @@ export type SetEntry =
       readonly uptake: "edited" | "own_words";
       readonly by: Actor;
       readonly at: Instant;
+      readonly reason: string | null;
     }
   | {
       readonly entry: "moved";
@@ -1644,7 +1646,8 @@ export const proposeStatements: Op<
 export const POLICY_STATEMENTS_WORK: WorkKind<PolicyAsked, StatementsProposed> = POLICY_STATEMENTS_WORKImpl;
 
 /** Takes a policy's text, its source and the project (or `null`), and asks for it to be read into proposed statements,
- *  through `kernel/work`: the member does it, or hands it to the assistant. */
+ *  through `kernel/work`: the member does it, or hands it to the assistant. Rung: reversible: what comes of it is set
+ *  aside by `setAsideStatements`. */
 // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started
 export const askForPolicyReading: Op<
   { readonly text: string; readonly source: unknown; readonly project: string | null },
@@ -1678,17 +1681,19 @@ export type StatementsTaken = Omit<StatementsProposed, "statements"> & {
  *  both. */
 export type StatementsUnwritten = "statements_unwritten";
 
-/** Takes the acceptance of a proposal, its content with each statement kept given a subject and a justification, and
- *  creates a set at `draft` holding its title, statements, source and what it does not enforce, as `createBiasSet`
- *  does; the bars open no statement. The set's history keeps the proposal and its uptake (`SetEntry`). Where the
+/** Takes the acceptance of a proposal, its content with each statement kept given a subject and a justification, and why
+ *  the member takes it up, and creates a set at `draft` holding its title, statements, source and what it does not
+ *  enforce, as `createBiasSet` does; the bars open no statement. The set's history keeps the proposal, its uptake and
+ *  the reason (`SetEntry`). Where the
  *  proposal was machine work and is taken up edited, each text that came from it carries its mark (`MachineDraft`): a
  *  statement that says so (`StatementsTaken`), or that is word for word one proposed. In a member's own words, none
- *  does. It offers and adopts nothing. */
+ *  does. It offers and adopts nothing. Rung: reasoned: the proposal is decided for good, and retiring the set does not
+ *  open it again. */
 // canon:r3byxf — Reading an outside organization's policy produces a proposal only
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 export const acceptStatements: Op<
-  Acceptance<StatementsTaken>,
+  Acceptance<StatementsTaken> & { readonly reason: string },
   SetWritten,
   | ArgumentsMalformed
   | NotAMember
@@ -1696,6 +1701,8 @@ export const acceptStatements: Op<
   | PositionCode
   | CapabilityMissing
   | StatementsUnwritten
+  | ReasonMissing
+  | ReasonOver
   | SetRefused
   | ForeignCode,
   "authored"

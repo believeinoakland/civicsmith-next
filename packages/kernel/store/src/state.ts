@@ -175,7 +175,8 @@ export const physicalName = (scope: Scope, pkg: string, table: string): string =
 
 /** The store's own tables: the migrations run, the permit that lets the store add to and remove from an append-only
  *  table, the id ledger and its counters in the head, and in each scope the leases, the claims, the tombstones, the
- *  purges, the commits and, while a copy is being put back, how far each of its tables has come. */
+ *  purges, the commits, how many rows moved in the tables an export has read and, while a copy is being put back, how
+ *  far each of its tables has come. */
 export const MIGRATIONS = "store__migrations";
 export const PERMIT = "store__permit";
 export const IDS = "store__head__ids";
@@ -186,6 +187,8 @@ export const tombstonesOf = (scope: Scope): string => `store__${scope}__tombston
 export const purgesOf = (scope: Scope): string => `store__${scope}__purges`;
 export const restoredOf = (scope: Scope): string => `store__${scope}__restored`;
 export const commitsOf = (scope: Scope): string => `store__${scope}__commits`;
+
+export const movesOf = (scope: Scope): string => `store__${scope}__moves`;
 
 /** The message an append-only table's guard raises; a refusal is told by it. */
 export const APPEND_ONLY_MARK = "civicsmith:table_append_only";
@@ -231,6 +234,7 @@ export function prepare(store: StoreState): void {
     store.exec(
       `CREATE TABLE IF NOT EXISTS ${commitsOf(scope)} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, owner TEXT NOT NULL, component TEXT NOT NULL, version TEXT NOT NULL, actor TEXT NOT NULL, at TEXT NOT NULL)`,
     );
+    store.exec(`CREATE TABLE IF NOT EXISTS ${movesOf(scope)} (watched TEXT PRIMARY KEY, moves INTEGER NOT NULL)`);
   }
   store.prepared = true;
 }

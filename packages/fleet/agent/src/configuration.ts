@@ -12,4 +12,8 @@ export const agentConfiguration: AgentConfiguration = Object.freeze({
   accounts: "ACCOUNTS",
   version: "VERSION",
   invocationLogs: false,
+  cpuMs: null,
+  schedules: Object.freeze([]),
+  compatibilityDate: "2026-12-01",
+  compatibilityFlags: Object.freeze(["nodejs_compat"]),
 });

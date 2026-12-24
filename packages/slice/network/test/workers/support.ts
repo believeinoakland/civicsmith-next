@@ -88,6 +88,7 @@ import {
   NETWORK_PACKAGE,
   type Network,
   type NetworkStart,
+  type RowWorked,
   sealHealth,
   sealsBehind,
   weeksToOpen,
@@ -191,6 +192,15 @@ export type Answering =
 const SERVICE = "http://timestamp.example";
 const goodToken = (made: Uint8Array, now: number): Uint8Array => tokenOver(sha256(made), now);
 
+// ---- what is kept as rows ----
+
+const rowsOf =
+  (all: () => readonly RowWorked[]) =>
+  (after: number | null, limit: number): readonly RowWorked[] =>
+    all()
+      .filter(({ position }) => position > (after ?? 0))
+      .slice(0, limit);
+
 // ---- the world ----
 
 export type World = {
@@ -222,6 +232,9 @@ export type Now = {
   readonly asked: string[];
   /** The one alarm, which the runtime would fire by its own clock and not the case's. */
   alarm: number | null;
+  /** What was done on steps, and on the drafts of a project, in order. */
+  readonly steps: RowWorked[];
+  readonly drafts: RowWorked[];
   /** How many more times the randomness may be drawn before it fails, as if the program were stopped there. */
   draws: number;
 };
@@ -254,6 +267,8 @@ export async function bound(
     answering: "good",
     asked: [],
     alarm: null,
+    steps: [],
+    drafts: [],
     draws: Number.POSITIVE_INFINITY,
   };
   const clock = { now: () => now.at };
@@ -334,6 +349,10 @@ export async function bound(
     record: value(bindRecordPackage(record, stores.head, NETWORK_PACKAGE, [])),
     ops: value(bindOpsPackage(ops, NETWORK_PACKAGE)),
     projector: value(openProjector(record, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
+    worked: {
+      steps: rowsOf(() => now.steps),
+      drafts: (project) => rowsOf(() => now.drafts.filter((one) => one.project === project)),
+    },
     scheduler: value(bindSchedulerPackage(scheduler, NETWORK_PACKAGE)),
     publication,
     projects: () => now.projects,

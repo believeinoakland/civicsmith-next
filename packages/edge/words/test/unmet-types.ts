@@ -37,10 +37,10 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     names: ["RuleId"],
   },
   "fleet/ai-tester": {
-    between_programs: ["TestResults", "TestState", "TesterVersion"],
+    between_programs: ["TestResults", "TestState", "TesterVersion", "WorkerConfiguration"],
   },
   "fleet/archive-worker": {
-    between_programs: ["NotReached", "RouteUnknown", "Unanswered", "WorkerVersion"],
+    between_programs: ["NotReached", "RouteUnknown", "Unanswered", "WorkerConfiguration", "WorkerVersion"],
   },
   "fleet/browser": {
     between_programs: [
@@ -84,6 +84,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
   "fleet/file-scanner": {
     between_programs: [
       "AddressChecked",
+      "ContainersRun",
       "CountKind",
       "CountsInvalid",
       "CredentialName",
@@ -104,6 +105,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "ToolTransport",
       "UnknownCause",
       "VerdictResult",
+      "WorkerConfiguration",
     ],
   },
   "fleet/keyholder": {
@@ -164,6 +166,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "RequestMalformed",
       "RouteUnknown",
       "Unanswered",
+      "WorkerConfiguration",
     ],
     starting: ["DigestMismatch", "PictureNotTaken", "StoreNotBound"],
   },
@@ -176,6 +179,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "RouteUnknown",
       "Unanswered",
       "VersionAnswer",
+      "WorkerConfiguration",
     ],
     starting: ["OverWorkerBound"],
   },
@@ -243,6 +247,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "SizeInvalid",
       "Topic",
       "VersionOther",
+      "WordsTold",
     ],
   },
   "found/calc": {
@@ -647,6 +652,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: [
       "ClaimSecretEmpty",
       "ConfidentialReaderRegistered",
+      "DemandKindsRegistered",
       "KeepAwayRegistered",
       "PauseReaderRegistered",
       "SecretsRegistered",
@@ -1195,7 +1201,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "NotIndexed",
       "PrivateLeads",
     ],
-    starting: ["AuthorityRegistered", "ChannelMisplaced", "FrontierSourceRegistered", "RepairReaderRegistered"],
+    starting: [
+      "AuthorityRegistered",
+      "EntityReaderRegistered",
+      "ChannelMisplaced",
+      "FrontierSourceRegistered",
+      "RepairReaderRegistered",
+    ],
     names: ["FrontierPart"],
   },
   "slice/network": {
@@ -1226,6 +1238,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: [
       "AlreadyDeleted",
       "AlreadyWithdrawn",
+      "CarriedDropped",
       "CaseChecksFailed",
       "CaseNotDrawn",
       "CaseOtherProject",

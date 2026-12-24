@@ -15,6 +15,7 @@ import {
   entered,
   isSession,
   nextIn,
+  noteWork,
   RESUMES,
   type Reached,
   reach,
@@ -68,6 +69,7 @@ export const startRun: RunOf<typeof C.startDraft> = async (state, ctx, args) => 
       tx,
       sql`INSERT INTO ${DRAFT} (project, draft, case_id, epoch, started_by, started_at, author, aside, changed, changed_what, changed_at, changed_by) VALUES (${shelf.project}, ${id}, ${args.case}, 1, ${ctx.caller}, ${at}, ${ctx.caller}, 0, ${order}, 'words', ${at}, ${ctx.caller})`,
     );
+    noteWork(tx, shelf, id);
     const words: Readonly<Record<string, unknown>> = {
       ...carried?.words,
       ...(title === null ? {} : { title }),
@@ -232,8 +234,10 @@ export const asideRun: RunOf<typeof C.setDraftAside> = async (state, ctx, args) 
   });
   return accept({ draft: draft.id, grantsEnded });
 };
-const setAside = (tx: Transaction, shelf: Shelf, draft: string, isAside: boolean) =>
+function setAside(tx: Transaction, shelf: Shelf, draft: string, isAside: boolean): void {
   runIn(tx, sql`UPDATE ${DRAFT} SET aside = ${isAside ? 1 : 0} WHERE project = ${shelf.project} AND draft = ${draft}`);
+  noteWork(tx, shelf, draft);
+}
 
 export const takeUpRun: RunOf<typeof C.takeUpDraft> = async (state, ctx, args) => {
   const reached = reach(state, ctx, args.project, args.draft, RESUMES);

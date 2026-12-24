@@ -25,6 +25,7 @@ import type {
 } from "../contract.ts";
 import { asEngine } from "./engine.ts";
 import { canBeMadeAgain, isVirtual } from "./fulltext.ts";
+import { movesUnwatched } from "./moves.ts";
 import { accept, refuse } from "./outcome.ts";
 import {
   APPEND_ONLY_MARK,
@@ -225,7 +226,10 @@ export function migrateTable(
   const appendOnly = table.mode === "append-only";
   const done = stepsRun(store, entry, scope, table.name);
   if (done > table.migrations.length) throw new MigrationRefused();
-  if (done > 0 && done < to) dropExposureViews(store, physical);
+  if (done > 0 && done < to) {
+    dropExposureViews(store, physical);
+    movesUnwatched(store, scope, physical);
+  }
   const migrating = new MigratingToken(physical);
   try {
     const steps = table.migrations

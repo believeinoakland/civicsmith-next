@@ -646,7 +646,8 @@ export type ObligationWithdrawn = "obligation_withdrawn";
  *  obligation is held, and its reads (`readObligation`, `obligationsOf`, `obligationOf`) state that binding with why),
  *  its trigger to be readable, and no field to hold an amount. Each passage it cites is asked of the record: its
  *  document must be released for use and hold it, and one the record cannot place is admitted and said to be so
- *  (`ObligationVersion.passagesUndetermined`). Written at one site, checked at the record's gate. */
+ *  (`ObligationVersion.passagesUndetermined`). Written at one site, checked at the record's gate. Rung: reversible, by
+ *  `withdrawObligation`. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:g89895 — Where a bound cannot be checked, the reference is admitted and says so in one fixed shape
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
@@ -1378,7 +1379,8 @@ export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal (as proposed, edited, or in the member's own words), and adopts the obligation as
  *  the member's own, checked as `declareObligation` checks it and refused with its codes, `passage_unknown` where the
  *  passage named in an edit is not one the member may see, the proposal kept beside it; the uptake is judged by
- *  `kernel/work`'s `judgeUptake`. Adoption is never routed to the machine. */
+ *  `kernel/work`'s `judgeUptake`. Adoption is never routed to the machine. Rung: reversible, by
+ *  `withdrawObligation`. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:jv1xs8 — An obligation is held only by a member's act, adopting it from its source and naming the clause
 export const acceptObligationsProposal: Op<

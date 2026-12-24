@@ -22,13 +22,15 @@ import { accept, refuse } from "./outcome.ts";
 import { inFull, projectRow, seenBy, standingOf } from "./seen.ts";
 import { MARKS } from "./tables.ts";
 import { kindsOf } from "./values.ts";
+import { wordsIn } from "./words.ts";
 
 type Kind = "counsel_matter" | "kinds_of_work" | "stake";
 
 /** The latest value of a mark, as it is kept, or `null` when none was ever set. */
 const latest = (auth: Authority, project: string, kind: Kind): Row | null =>
   auth.one(
-    sql`SELECT value, at FROM ${MARKS} WHERE project = ${project} AND kind = ${kind} ORDER BY write_order DESC LIMIT 1`,
+    sql`SELECT value, at FROM ${MARKS} WHERE project = ${project} AND kind = ${kind}
+      ORDER BY coalesce(place, write_order) DESC LIMIT 1`,
   );
 
 /** Whether a project is marked a counsel matter. Any value kept but the one that lifts the mark reads as marked. */
@@ -69,7 +71,7 @@ export function registerStakeWatcher(
 
 /** Tells the watcher, if one is registered, that a project's stake changed. What it fails at is its own to make
  *  good. */
-async function tellStake(auth: Authority, project: ProjectId): Promise<void> {
+export async function tellStake(auth: Authority, project: ProjectId): Promise<void> {
   try {
     await auth.stakes?.(project);
   } catch {
@@ -109,12 +111,19 @@ function entryOf(row: Row): ProjectMarks["history"][number] {
         counselMatter: row.value !== "no",
         by,
         at,
-        reason: row.reason as Remark,
+        reason: (row.reason ?? null) as Remark | null,
+        words: wordsIn("mark", String(row.entry), row.reason, row.place) ?? "expunged",
       };
     case "kinds_of_work":
       return { kind: "kinds_of_work", kinds: kindsIn(row.value), by, at };
     default:
-      return { kind: "stake", stake: (row.value ?? null) as Stake | null, by, at };
+      return {
+        kind: "stake",
+        stake: (row.value ?? null) as Stake | null,
+        by,
+        at,
+        words: wordsIn("mark", String(row.entry), row.value, row.place),
+      };
   }
 }
 
@@ -123,7 +132,9 @@ const marksOf = (auth: Authority, project: ProjectId): ProjectMarks => ({
   counselMatter: isCounselMatter(auth, project),
   kinds: kindsNow(auth, project),
   stake: stakeNow(auth, project),
-  history: auth.rows(sql`SELECT * FROM ${MARKS} WHERE project = ${project} ORDER BY write_order`).map(entryOf),
+  history: auth
+    .rows(sql`SELECT * FROM ${MARKS} WHERE project = ${project} ORDER BY coalesce(place, write_order)`)
+    .map(entryOf),
 });
 
 /** An assistant's look at the marks: only of the project its sight holds. */

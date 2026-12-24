@@ -9,6 +9,8 @@ export const EXPORT_DAYS = 14;
 export const MANIFEST_DAYS = 14;
 export const PAGE_ROWS = 1000;
 export const PAGE_BYTES = 262_144;
+/** How often a table is begun again since rows of it moved while it was read. */
+export const TAKEN_AGAIN_MAX = 2;
 export const FILES_LISTED = 1000;
 /** The file stores whose files travel, the one list of them. */
 export const EXPORTED_FILES = ["captured", "published", "imported"] as const;

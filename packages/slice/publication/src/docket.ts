@@ -6,7 +6,7 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as Contract from "../contract.ts";
 import type { DocketEntry, EditionRef, EntryRefusal, OrderRef, PublishedEntry, RefusalDetail } from "../contract.ts";
 import { type EntryAct, readyEntryOf } from "./crossing.ts";
-import { copyDeletedBy, destroyedSoFar, forgetText } from "./deletion.ts";
+import { copyDeletedBy, forgetText, removedSince } from "./deletion.ts";
 import { fileOf, readDocketEntry, writeDocketEntry } from "./entry-format.ts";
 import { type Effects, editionsConcerned, judgeEntry, lastEntry } from "./judge.ts";
 import { add, Kernel, keyAsActor, text, whole } from "./kernel.ts";
@@ -146,7 +146,7 @@ type Placed = { readonly entry: number; readonly publishedAt: Instant; readonly 
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
 export const appendDocketEntry: typeof Contract.appendDocketEntry = (publication, ready) => {
   const kernel = Kernel.of(publication);
-  const { act, delivered, sizes, destroyed } = readyEntryOf(kernel, ready);
+  const { act, delivered, sizes, removals } = readyEntryOf(kernel, ready);
   if (delivered === null) throw new Error("publication: an entry is ready with nobody delivering it");
   const { entry, project, key } = act;
   const { case: of, body } = entry;
@@ -163,7 +163,15 @@ export const appendDocketEntry: typeof Contract.appendDocketEntry = (publication
       detail = rest;
       return refuse(code);
     }
-    if (act.owed.length > 0 && destroyedSoFar(kernel) !== destroyed) return refuse("file_being_destroyed");
+    const gone = removedSince(
+      kernel,
+      act.owed.map((one) => one.sha256),
+      removals,
+    );
+    if (gone !== null) {
+      detail = { file: gone };
+      return refuse("file_being_destroyed");
+    }
     const at = kernel.now();
     const signature = written(act.signature);
     putText(kernel, tx, act.text);

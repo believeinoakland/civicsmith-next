@@ -104,23 +104,33 @@ export const MARKERS_SHAPE = "markers";
 export const FORGOTTEN = "forgotten";
 
 /** How far a part has been taken: `stale` where a row was removed from the table, or a marker left in the scope, since
- *  its pages were taken. */
+ *  its pages were taken; `moved` where rows of the table moved while it was read, and it is to be taken again; and how
+ *  often that was asked. */
 export type Part = {
   readonly shape: string;
   readonly pages: number;
   readonly done: boolean;
   readonly stale: boolean;
+  readonly moved: boolean;
+  readonly again: number;
 };
 
-const UNTAKEN: Part = Object.freeze({ shape: "", pages: 0, done: false, stale: false });
+const UNTAKEN: Part = Object.freeze({ shape: "", pages: 0, done: false, stale: false, moved: false, again: 0 });
 
 /** Every part taken of an export, by its name. */
 export function partsTaken(query: Query, id: ExportId): ReadonlyMap<string, Part> {
-  const rows = query(sql`SELECT part, shape, pages, done, stale FROM ${PARTS} WHERE export = ${id}`);
+  const rows = query(sql`SELECT * FROM ${PARTS} WHERE export = ${id}`);
   return new Map(
     rows.map((row) => [
       String(row.part),
-      { shape: String(row.shape), pages: Number(row.pages), done: row.done === 1, stale: row.stale === 1 },
+      {
+        shape: String(row.shape),
+        pages: Number(row.pages),
+        done: row.done === 1,
+        stale: row.stale === 1,
+        moved: row.moved === 1,
+        again: Number(row.again),
+      },
     ]),
   );
 }
@@ -129,6 +139,16 @@ export function partsTaken(query: Query, id: ExportId): ReadonlyMap<string, Part
 export function partAs(taken: ReadonlyMap<string, Part>, part: string, shape: string): Part {
   const held = taken.get(part);
   return held?.shape === shape ? held : UNTAKEN;
+}
+
+/** Whether the pages taken of a part stood together at one moment, by the store's count of its table's moves: at some
+ *  count each of them was read as it was taken. One page alone was read at once. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export function heldStill(query: Query, id: ExportId, part: string): boolean {
+  const [row] = query(
+    sql`SELECT count(*) <= 1 OR EXISTS (SELECT 1 FROM ${PAGES} AS f, json_each(f.moves) AS at WHERE f.export = ${id} AND f.part = ${part} AND f.page = 0 AND NOT EXISTS (SELECT 1 FROM ${PAGES} AS p WHERE p.export = ${id} AND p.part = ${part} AND NOT EXISTS (SELECT 1 FROM json_each(p.moves) WHERE value = at.value))) AS still FROM ${PAGES} WHERE export = ${id} AND part = ${part}`,
+  );
+  return row?.still === 1;
 }
 
 // ---- removals ----

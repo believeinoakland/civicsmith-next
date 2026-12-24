@@ -77,7 +77,7 @@ export function latestActs(
   return latest;
 }
 
-/** Creates a trail or an attribution as the member's act. */
+/** Creates a trail or an attribution as the member's act, with their reason. */
 // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
 // canon:te25x3 — An attribution concerns exactly one contract
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
@@ -95,7 +95,8 @@ export async function createSetRun(
   if (!oneOf(SET_PURPOSES, args.value.purpose)) return refuse("vocabulary_unknown");
   const purpose: SetPurpose = args.value.purpose;
   const label = memberText(args.value.label, NAME_MAX);
-  if (label === null) return refuse("text_malformed");
+  const reason = memberText(args.value.reason);
+  if (label === null || reason === null) return refuse("text_malformed");
   let concerns: EntityId | null = null;
   if (purpose === "attribution") {
     if (args.value.concerns !== null && !entityOf(state.entities, ctx, args.value.concerns).ok)
@@ -110,7 +111,7 @@ export async function createSetRun(
     const id = must(allocateId(tx, MONEY_SET_ID, state.year(), null), "a set's id") as MoneySetId;
     runIn(
       tx,
-      sql`INSERT INTO ${MONEY_SET} (id, purpose, label, concerns, focus, author, made_at) VALUES (${id}, ${purpose}, ${label}, ${concerns}, ${focus}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${MONEY_SET} (id, purpose, label, concerns, focus, reason, author, made_at) VALUES (${id}, ${purpose}, ${label}, ${concerns}, ${focus}, ${reason}, ${ctx.caller}, ${state.now()})`,
     );
     return accept(id);
   });
@@ -203,6 +204,7 @@ export function setView(state: MoneyState, ctx: CallContext, set: Row, at: Insta
     focus: focus !== null && seesProject(ctx, focus) ? (focus as Id<string>) : null,
     by: text(set.author) as MoneySet["by"],
     at: text(set.made_at) as Instant,
+    reason: textOrNull(set.reason),
     included: [...latest.values()].filter((row) => row.act === "include").map(actOf),
     acts: acts.map(actOf),
     proposed,

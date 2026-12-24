@@ -3,7 +3,7 @@
 import { declareOp, type Handler, type Op } from "@civicsmith/kernel-ops";
 import { type SealWeek, weekSpan } from "@civicsmith/slice-seal-format";
 import type { Network, NotAnAdministrator, SealHealth, SealLate, Unsealed, Untimestamped } from "../contract.ts";
-import { feedsFor, oldestUngathered } from "./feeds.ts";
+import { feedsFor, oldestUnsealed } from "./feeds.ts";
 import { DAY, Kernel } from "./kernel.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { oldestUnstamped } from "./stamp.ts";
@@ -25,7 +25,7 @@ function healthOf(kernel: Kernel): SealHealth {
   const week =
     (kernel.mark("gathering") as SealWeek | null) ??
     [
-      oldestUngathered(kernel, feedsFor(kernel, projects), kernel.closed()),
+      oldestUnsealed(kernel, feedsFor(kernel, projects), kernel.closed()),
       sealing?.why === "projects_unread" ? sealing.week : null,
     ]
       .filter((one) => one !== null)

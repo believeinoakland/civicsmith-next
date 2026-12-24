@@ -20,7 +20,7 @@ import type {
 } from "../contract.ts";
 import { flagUnseenCiters } from "./cascade.ts";
 import { anyError } from "./checks.ts";
-import { edgesTo } from "./edges.ts";
+import { citersSeen } from "./edges.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { isOneSentence } from "./words.ts";
@@ -67,13 +67,8 @@ export function changeState(
   // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
   const retiring = machine.retired.includes(change.to);
   if (retiring) {
-    const citing = edgesTo(hold.kernel, reach, change.bundle, ctx.sight).filter(
-      (held) => held.derived.edge.status !== "severed" && held.derived.from !== change.bundle,
-    );
-    if (citing.length > 0) {
-      const citedBy = [...new Set(citing.map((held) => held.derived.from))].sort();
-      return refuse("retirement_cited", { citedBy });
-    }
+    const citedBy = citersSeen(hold.kernel, reach, change.bundle, ctx.sight);
+    if (citedBy.length > 0) return refuse("retirement_cited", { citedBy });
   }
   const { landing, findings } = prepareOwnWrite(
     hold,

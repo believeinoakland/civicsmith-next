@@ -15,7 +15,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - **Don't subscribe to a pull request that holds documents alone:** each brings three long notices. Turn on auto-merge, and look at main when it matters.
 - **Say a thing to Bob once.** Don't repeat what waits for him after each notice. When a status hasn't changed, say what did.
 - **The port state page:** a fresh worker each time, told what moved since the last version.
-- **Offer Bob a refresh at 40%** (the size is in the session's own transcript), with nothing unpushed. Write a prompt of a page at most, pointing here.
+- **Offer Bob a refresh at 40%** (the size is in the session's own transcript), with nothing unpushed. While he is away, start the successor yourself at 50%, up to session depth 6 (490). Write a prompt of a page at most, pointing here.
 
 ## Working with Bob
 
@@ -24,6 +24,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Judge every provider and engine by one test: which of its words forbid what Civicsmith does? Where they are silent, say so and don't count it. Offer no reading the words don't carry. Test before recommending.
 - Quote him only from where his words are recorded. Date both sides of a contradiction: the later governs.
 - He decides what is built first (item 313). Technical questions, and what his words already settle, are the session's (items 208, 243).
+- **While he is away** (494, from 24 December until he is back) follow your own recommendation, and in the same step raise a question in the viewer: the issue, the options, what was decided and why, how to undo it, and last "Do you agree, Bob?"
 - Whoever finds a question that is his raises it in the viewer (item 379), and the session that raised it records the answer. One question to an entry, with the options, their costs and a recommendation; chat gives its id and a line. When he revises a question's text with you, put the new text up after each round (`ask --also`, then close the old one, saying that he didn't answer it). Before mentioning a question to him, check that he hasn't answered it.
 
 ## Recording

@@ -164,7 +164,7 @@ function resultSeen(viewer: Viewer, result: LookResult): boolean {
     case "passage":
       return viewer.thing(result.passage.document) === "seen";
     case "record":
-      return viewer.thing(result.id) === "seen";
+      return viewer.record(result.id) === "seen";
     case "address":
       return true;
   }

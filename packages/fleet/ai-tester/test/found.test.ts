@@ -8,6 +8,7 @@ import {
   type KeyObject,
 } from "node:crypto";
 import { test } from "node:test";
+import { instructionsFor } from "@civicsmith/fleet-agent";
 import { drawSet, FULL_SET, measure, PASS_MARKS, partResults, readRuns } from "@civicsmith/found-ai-gate";
 import type { Sender } from "../container/caller.ts";
 import type { TestResults } from "../contract.ts";
@@ -54,7 +55,7 @@ test("a team's test asks a full set of its own, scores it as the gate does, and 
   assert.deepEqual([day, endedEarly, unsealed], ["2026-12-22", null, null]);
   assert.ok(holds !== null && holds.secret !== null);
 
-  const drawn = drawSet(holds.secret, holds.each, sha256);
+  const drawn = drawSet(holds.secret, holds.each, sha256, instructionsFor);
   assert.ok(drawn.ok);
   assert.deepEqual([holds.each, holds.set, holds.gate], [FULL_SET, drawn.set.name, drawn.set.version]);
   const runs = readRuns(JSON.parse(JSON.stringify(holds.runs)));
@@ -186,7 +187,7 @@ test("a run of Civicsmith's own uses the set it was given, keeps its secret, and
   const settings = { reasoning: { effort: "low" } };
   await tester.start({ ...asked(ai.form), withKey: false, own: small({ answersAs: ["model-1"], settings }) });
   const { holds, unsealed, measure: measured, parts } = await found();
-  const drawn = drawSet(SECRET, 1, sha256);
+  const drawn = drawSet(SECRET, 1, sha256, instructionsFor);
   assert.ok(drawn.ok && holds !== null);
   assert.deepEqual([holds.set, holds.each, holds.secret, unsealed], [drawn.set.name, 1, null, "own_set"]);
   assert.equal(JSON.stringify(holds).includes(SECRET), false);

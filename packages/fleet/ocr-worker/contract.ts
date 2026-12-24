@@ -10,6 +10,7 @@ import type { Facts, PixelsCode, PixelsRoute, Sha256Hex } from "@civicsmith/foun
 import type { BoundKey } from "@civicsmith/found-runtime-limits";
 import type { Anchor, CapLetter, Confidence } from "@civicsmith/found-text-chain";
 import { ocrClient as ocrClientImpl } from "./src/client.ts";
+import { workerConfiguration as workerConfigurationImpl } from "./src/configuration.ts";
 
 // ---- what is asked ----
 
@@ -382,3 +383,23 @@ export interface OcrClient {
  *  and none is made again. A caller with no binding has no client: that absence is the caller's to state. */
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export const ocrClient: (binding: OcrBinding) => OcrClient = ocrClientImpl;
+
+// ---- what an installation gives the Worker ----
+
+/** What an installation of the Worker sets: the names of its one binding, to the file store, which it only reads, and of
+ *  the setting that holds its version; and its limits. `cpuMs` is the CPU limit of one invocation, `null` for the
+ *  platform's own; `schedules` are cron lines, of which it has none; and `compatibilityDate` and `compatibilityFlags`,
+ *  the platform's behavior it runs under. */
+// canon:q4ey8r — A release names its version, the main program's hash and size, and one entry per fleet member copied from the member's own manifest
+export type WorkerConfiguration = {
+  readonly captures: "CAPTURES";
+  readonly version: "VERSION";
+  readonly cpuMs: number | null;
+  readonly schedules: readonly string[];
+  readonly compatibilityDate: string;
+  readonly compatibilityFlags: readonly string[];
+};
+
+/** The Worker's configuration, for the programs that bundle and install it. It names no copy's resource. */
+// canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
+export const workerConfiguration: WorkerConfiguration = workerConfigurationImpl;

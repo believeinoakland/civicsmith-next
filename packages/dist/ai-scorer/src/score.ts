@@ -1,5 +1,6 @@
 // Reads a test's results from outside and scores them anew, taking nothing on their word that their own answers can
 // show. Pure.
+import { instructionsFor } from "@civicsmith/fleet-agent";
 import type { TestResults } from "@civicsmith/fleet-ai-tester";
 import {
   AI_PARTS,
@@ -139,7 +140,7 @@ export function scored(
   // Judged before the set is drawn, since a set may be said to be of any size.
   const day = new Date(over.value).toISOString().slice(0, 10) as Day;
   if (each !== FULL_SET || day > latest || begun.value > over.value) return refused("results_untrue");
-  const drawn = older.redraw(gate, secret, each, sha256);
+  const drawn = older.redraw(gate, secret, each, sha256, instructionsFor);
   if (!drawn.ok || drawn.set.name !== name) return refused("results_untrue");
   const { set, answers } = drawn;
   const { runs } = asked;

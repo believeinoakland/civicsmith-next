@@ -28,7 +28,7 @@ What a contributor must keep:
 - **An asking that was not reached is never the AI's failure.** A part whose form of request the provider would not take is left out whole; one asking refused where others of its part were gone through is not reached, and a provider's filter (`FILTERED` in `refusal.ts`) is the AI's refusal. A provider's new words for one go there.
 - **A setting is taken only where the adapter takes it, and none it takes can raise what a call costs at most** (`Adapter.settings`), and a price only of what a call is weighed by.
 - **Nothing of a test is kept without a day to end it.** `Holder.tend` ends one whose container was lost with nobody asking, and forgets what is 30 days old, the hosts it was let reach with it.
-- **An AI is tested by the adapters members' runs use** (`ADAPTERS` of `fleet/agent`), so the gate tests nothing that no member meets. `src/adapters.ts` names the three that ask at an address with a key. What a refusal means to a test stands here (`refusal.ts`), since a test tries another bound or a shorter answer where a member's call would not.
+- **An AI is tested by the adapters members' runs use and told their words** (`ADAPTERS` and `instructionsFor` of `fleet/agent`), so the gate tests nothing that no member meets. `src/adapters.ts` names the three that ask at an address with a key. What a refusal means to a test stands here (`refusal.ts`), since a test tries another bound or a shorter answer where a member's call would not.
 
 ## Deployed with
 
@@ -45,6 +45,6 @@ Four TypeScript projects: `tsconfig.json` holds the contract and the client, com
 
 ## Dependencies
 
-`fleet/agent` (the adapters), `fleet/keyholder` (the key of a test, and the calls that carry it), `found/ai-gate` (the items, the scoring, the verdicts) and `found/calc` (amounts of money).
+`fleet/agent` (the adapters, and the words an AI is told), `fleet/keyholder` (the key of a test, and the calls that carry it), `found/ai-gate` (the items, the scoring, the verdicts) and `found/calc` (amounts of money).
 
 Third-party: `@cloudflare/containers` 0.3.7, in the Worker alone, for the reason `fleet/file-scanner` has: it is Cloudflare's own class for a Durable Object that runs a container, and writing it here would copy some 1,700 lines that follow a platform interface still changing.

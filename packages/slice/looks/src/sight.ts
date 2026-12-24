@@ -31,8 +31,11 @@ export const homesJudged = (state: LooksState, capture: string, homes: readonly 
 
 /** What whoever sees a row must see: one of the things in each set. A capture is seen by any of its homes; one that has
  *  none is seen by nobody yet, and stands for itself. */
-const needsOf = (state: LooksState, { ids, act, captures }: Named): readonly (readonly string[])[] => [
-  ...ids.map((id) => [id]),
+const needsOf = (
+  state: LooksState,
+  { ids, entities, records, act, captures }: Named,
+): readonly (readonly string[])[] => [
+  ...[...ids, ...entities, ...records].map((id) => [id]),
   ...(act === null ? [] : [[act]]),
   ...captures.map(({ capture, homes }) => {
     const judged = homesJudged(state, capture, homes);
@@ -53,6 +56,7 @@ export class Viewer {
   readonly state: LooksState;
   readonly ctx: CallContext;
   readonly #things = new Map<string, Standing>();
+  readonly #entities = new Map<string, Standing>();
   readonly #acts = new Map<string, boolean>();
   readonly #purged = new Map<string, boolean>();
   readonly #leads = new Map<string, Row | null>();
@@ -85,6 +89,27 @@ export class Viewer {
           : "hidden";
     this.#things.set(id, standing);
     return standing;
+  }
+
+  /** How an entity stands to the call, as the registry answers it; hidden while nobody answers for it. Asked only of what
+   *  a row names as an entity, or found by its id alone: never of a document or a question. */
+  entity(id: string): Standing {
+    const known = this.#entities.get(id);
+    if (known !== undefined) return known;
+    let standing: Standing = "hidden";
+    try {
+      if (this.state.entities?.(this.ctx, id as Id<string>) === true) standing = "seen";
+    } catch {
+      // A reader that throws withholds the look, and its error goes no further.
+    }
+    this.#entities.set(id, standing);
+    return standing;
+  }
+
+  /** How what a look found by its id stands to the call, which may be anything held for the whole team. */
+  record(id: string): Standing {
+    const held = this.thing(id);
+    return held === "hidden" ? this.entity(id) : held;
   }
 
   /** Whether what a row names by an id was purged, whoever may see it. */

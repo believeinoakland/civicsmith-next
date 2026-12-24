@@ -17,7 +17,7 @@ import type * as Contract from "../contract.ts";
 import type { EditionRef, Move, PublishedLink, PublishedReceipt } from "../contract.ts";
 import { findingText, keysOf, namesOf, restsOf } from "./contents.ts";
 import { type EditionAct, readyEditionOf } from "./crossing.ts";
-import { deletedBy, destroyedSoFar } from "./deletion.ts";
+import { deletedBy, removedSince } from "./deletion.ts";
 import { judgeEdition } from "./judge.ts";
 import { add, type CasePart, change, inJson, Kernel, keyAsActor, text } from "./kernel.ts";
 import { documentAt } from "./orders.ts";
@@ -222,7 +222,7 @@ export function keepNamings(tx: Transaction, document: CaseDocument): void {
 // canon:wk1jx6 — Publishing writes nothing on a finding; what a case says of it is stated once, in the case document
 export const publishEdition: typeof Contract.publishEdition = (publication, edition) => {
   const kernel = Kernel.of(publication);
-  const { act, signedAct, sizes, destroyed } = readyEditionOf(kernel, edition);
+  const { act, signedAct, sizes, removals } = readyEditionOf(kernel, edition);
   if (signedAct === null) throw new Error("publication: an edition is ready with no signing");
   const { document, key } = act;
   const ref: EditionRef = { case: document.case, edition: document.edition };
@@ -236,8 +236,16 @@ export const publishEdition: typeof Contract.publishEdition = (publication, edit
       detail = rest;
       return refuse(code);
     }
-    // A file it counts on may have gone with an edition destroyed since the store was asked for it.
-    if (act.owed.length > 0 && destroyedSoFar(kernel) !== destroyed) return refuse("file_being_destroyed");
+    // A file it counts on may have been removed since the store was asked for it.
+    const gone = removedSince(
+      kernel,
+      act.owed.map((one) => one.sha256),
+      removals,
+    );
+    if (gone !== null) {
+      detail = { file: gone };
+      return refuse("file_being_destroyed");
+    }
     const now = kernel.now();
     const displayName = kernel.start.displayName();
     const { complete, listed, manifest, byPath } = caseFileOf(act, sizes, displayName, kernel.part);

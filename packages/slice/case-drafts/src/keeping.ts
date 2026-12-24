@@ -65,6 +65,20 @@ export const keptOfPart = (shelf: Shelf, draft: string, part: C.DraftPart): read
 export const keptVersion = (shelf: Shelf, draft: string, version: string): Row | null =>
   shelf.row(sql`SELECT * FROM ${KEPT} WHERE project = ${shelf.project} AND draft = ${draft} AND version = ${version}`);
 
+/** The words of every version kept of a draft, for as long as they are held: also where a hold was released and nothing
+ *  has removed them yet. */
+export const keptWords = (
+  shelf: Shelf,
+  draft: string,
+): readonly { readonly part: C.DraftPart; readonly words: C.DraftWords[C.DraftPart] }[] =>
+  shelf
+    .rows(sql`SELECT version, part FROM ${KEPT} WHERE project = ${shelf.project} AND draft = ${draft}`)
+    .map(({ version, part }) => {
+      const text = getText(shelf, KEPT_WORDS, String(version));
+      if (text === null) throw new TypeError("case-drafts: a kept version has no words");
+      return { part: part as C.DraftPart, words: json(text) };
+    });
+
 export function dropKept(tx: Transaction, shelf: Shelf, version: string): void {
   runIn(tx, sql`DELETE FROM ${KEPT} WHERE project = ${shelf.project} AND version = ${version}`);
   putText(tx, shelf, KEPT_WORDS, version, null);

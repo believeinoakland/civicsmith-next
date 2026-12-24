@@ -25,7 +25,6 @@
     "@civicsmith/fleet-provider-programs": "workspace:*",
     "@civicsmith/fleet-sheet-worker": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",
-    "@civicsmith/found-runtime-limits": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/slice-ai-accounts": "workspace:*",

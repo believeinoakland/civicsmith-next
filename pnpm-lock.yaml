@@ -229,6 +229,9 @@ importers:
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse
+      '@civicsmith/tool-browser-capture':
+        specifier: workspace:*
+        version: link:../../tool/browser-capture
       '@civicsmith/tool-team-copy':
         specifier: workspace:*
         version: link:../../tool/team-copy
@@ -294,6 +297,9 @@ importers:
       '@civicsmith/dist-ai-list':
         specifier: workspace:*
         version: link:../ai-list
+      '@civicsmith/fleet-agent':
+        specifier: workspace:*
+        version: link:../../fleet/agent
       '@civicsmith/fleet-ai-tester':
         specifier: workspace:*
         version: link:../../fleet/ai-tester
@@ -370,9 +376,6 @@ importers:
       '@civicsmith/found-formats-container':
         specifier: workspace:*
         version: link:../../found/formats-container
-      '@civicsmith/found-runtime-limits':
-        specifier: workspace:*
-        version: link:../../found/runtime-limits
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
@@ -2096,6 +2099,9 @@ importers:
 
   packages/slice/ai-accounts:
     dependencies:
+      '@civicsmith/fleet-agent':
+        specifier: workspace:*
+        version: link:../../fleet/agent
       '@civicsmith/fleet-ai-tester':
         specifier: workspace:*
         version: link:../../fleet/ai-tester
@@ -4830,6 +4836,9 @@ importers:
       '@civicsmith/slice-looks':
         specifier: workspace:*
         version: link:../looks
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../../substrate/time
@@ -4867,9 +4876,6 @@ importers:
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../../substrate/contracts
-      '@civicsmith/substrate-entities':
-        specifier: workspace:*
-        version: link:../../substrate/entities
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../../substrate/money

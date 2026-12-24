@@ -532,7 +532,8 @@ export type TableUnknown = "table_unknown";
 /** Takes a capture, the extent within it, the columns and the declared header, its vintage (or `null`) and a project
  *  as its focus (or `null`), and declares the table, as the caller's act: the cells are read through `found/formats`
  *  to the source's end, put in canonical form and keyed by their fingerprint; the raw file is never changed. A machine
- *  may not declare a table. Declaring the same canonical bytes again answers the table held. */
+ *  may not declare a table. Declaring the same canonical bytes again answers the table held. It carries no rung, on the
+ *  ground of an observation. */
 // canon:sma7zs — A table is declared by a member from a captured source, never by a machine
 // canon:skqqds — The raw file of a table is never changed
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
@@ -610,12 +611,13 @@ export type BindingRolesRefused = "binding_roles_refused";
 export type BindingUnknown = "binding_unknown";
 
 /** Takes a table and the roles, and adopts the binding, as the caller's act; the same roles again answer the binding
- *  held, where it was adopted over a declaration of the table the caller may see, and else adopt it as the caller's. */
+ *  held, where it was adopted over a declaration of the table the caller may see, and else adopt it as the caller's.
+ *  The caller gives their reason, which is kept. Rung: reasoned. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export const adoptBinding: Op<
-  { readonly table: string; readonly roles: unknown },
+  { readonly table: string; readonly roles: unknown; readonly reason: string },
   MoneyBinding,
-  ArgumentsMalformed | NotAMember | TableUnknown | BindingRolesRefused | HypothesesUnreadable,
+  ArgumentsMalformed | NotAMember | TableUnknown | BindingRolesRefused | HypothesesUnreadable | TextMalformed,
   "authored"
 > = adoptBindingImpl;
 
@@ -996,15 +998,15 @@ export type RecomputeDiffers = "recompute_differs";
 /** The calculation is already accepted. */
 export type AlreadyAccepted = "already_accepted";
 
-/** Takes a calculation, recomputes it, and records the caller's acceptance where the recompute agrees; one that
- *  differs is refused, nothing written. Results are recomputed at acceptance, at publication and in the checker, never
- *  on a read. */
+/** Takes a calculation, recomputes it, and records the caller's acceptance where the recompute agrees; one that differs
+ *  is refused, nothing written. Results are recomputed at acceptance, at publication and in the checker, never on a
+ *  read. The caller gives their reason, which is kept; no act takes an acceptance back. Rung: reasoned. */
 // canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
 // canon:jcjy2y — Results are recomputed at acceptance, at publication and in the checker, never on a read
 export const acceptCalculation: Op<
-  { readonly calculation: string },
+  { readonly calculation: string; readonly reason: string },
   { readonly calculation: CalculationId; readonly by: Actor; readonly at: Instant },
-  ArgumentsMalformed | NotAMember | CalculationUnknown | RecomputeDiffers | AlreadyAccepted,
+  ArgumentsMalformed | NotAMember | CalculationUnknown | RecomputeDiffers | AlreadyAccepted | TextMalformed,
   "authored"
 > = acceptCalculationImpl;
 
@@ -1193,7 +1195,7 @@ export type IdsOver = "ids_over";
 export type SetUnknown = "set_unknown";
 
 /** Takes the saved query in words, the ids it answered and a project as focus (or `null`), and freezes them, as the
- *  caller's act; the same ids again answer the set held. */
+ *  caller's act; the same ids again answer the set held. It carries no rung, on the ground of an observation. */
 export const freezeSet: Op<
   { readonly query: string; readonly ids: readonly string[]; readonly focus: string | null },
   FrozenSet,
@@ -1236,7 +1238,7 @@ export type DrawRefused = "draw_refused";
 /** Takes a frozen set (or a frozen table of uses), how many to draw, the seed, the question each item is judged by (or
  *  `null`) and a project as focus (or `null`), and records the draw, as the caller's act: `found/calc`'s draw, which
  *  ranks every key on the SHA-256 of the seed and the key and reads no clock. A mechanical selection, never the machine
- *  choosing what to look into. */
+ *  choosing what to look into. It carries no rung, on the ground of an observation. */
 // canon:k3jpex — A draw ranks every key on the SHA-256 of the seed and the key, takes the first n, and reads no clock
 // canon:maxqyy — A draw is a mechanical selection, not the machine choosing what to look into
 export const recordDraw: Op<
@@ -1362,7 +1364,7 @@ export type FrozenUses = { readonly table: Table; readonly grade: Grade; readonl
 /** Takes an office (or `null` for every one), the inclusive local days (each `null` for open) and a project as focus
  *  (or `null`), and freezes the held uses of powers the caller may see into a table, read through
  *  `substrate/obligations`' `heldUses`, as the caller's act; a machine never freezes one. More uses than one table
- *  takes (5,000) are refused, never frozen short. */
+ *  takes (5,000) are refused, never frozen short. It carries no rung, on the ground of an observation. */
 // canon:2pb6vf — A member may freeze the held uses of powers they may see into a table, one row per act; a machine never does
 // canon:jxc94a — Policy against what an office does holds the provision at its version beside the measured rate, never storing practice as a norm
 // canon:9rdt90 — A source that cannot be read to its end is refused, and a short table is never made
@@ -1437,7 +1439,8 @@ export type GateMalformed = "gate_malformed";
 export const patterns: Op<Record<never, never>, readonly Pattern[], never, "look"> = patternsImpl;
 
 /** Takes a pattern, a named gold set and the false-alarm rate measured on it, and records the pattern's gate, as an
- *  administrator's act; a later measurement governs, the earlier kept. */
+ *  administrator's act; a later measurement governs, the earlier kept. It carries no rung, on the ground of an
+ *  observation. */
 // canon:8bpbsz — A pattern's results are answered only once an administrator records its false-alarm rate, on a gold set, at no more than 20%
 // canon:v5ew0a — An administrator records a pattern's false-alarm rate
 export const recordPatternGate: Op<
@@ -1449,7 +1452,7 @@ export const recordPatternGate: Op<
 
 /** Takes a pattern, a project and on or off, and switches the pattern for that project, as the caller's act, kept as a
  *  row keyed by the project; the latest act governs, and with no act a pattern is on. Admitted to a joined participant
- *  holding contribute. */
+ *  holding contribute. Rung: reversible, by switching it again. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 // canon:m659tj — A pattern's result is labeled the machine's, in the hypothesis layer, shown as "Noticed"; a pattern runs in every project unless a member taking part switches it off
 export const switchPattern: Op<
@@ -1625,7 +1628,7 @@ export type OwnCheckRefused = "own_check_refused";
 
 /** Takes a captured spreadsheet, its question and period, and a project as focus (or `null`), and holds it as a
  *  calculation whose engine is that workbook, keyed by the captured file, as the caller's act. A live cloud
- *  spreadsheet is never an engine: only a capture is. */
+ *  spreadsheet is never an engine: only a capture is. It carries no rung, on the ground of an observation. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine
 export const addWorkbook: Op<
@@ -1643,7 +1646,8 @@ export const addWorkbook: Op<
   "authored"
 > = addWorkbookImpl;
 
-/** Takes a workbook, a sheet's range of input cells and its source, and binds them, as the caller's act. */
+/** Takes a workbook, a sheet's range of input cells and its source, and binds them, as the caller's act. Rung:
+ *  reversible, by `unbindWorkbookInput`. */
 // canon:w8nq59 — A binding ties a rectangle of input cells to a source, and a range holding formulas cannot be bound
 // canon:gk4de2 — The workbook path: capture and declare, work in any spreadsheet program, upload, bind, recompute, note
 export const bindWorkbookInput: Op<
@@ -1673,7 +1677,8 @@ export const unbindWorkbookInput: Op<
 
 /** Takes a workbook, and recomputes it with the spreadsheet worker's pinned engine, as the caller's act, never on a
  *  read: each formula's value compared with the value the file cached, no macro run and no external link followed.
- *  With no worker, or one that cannot recompute it, it is recorded "not recomputed here", with why. */
+ *  With no worker, or one that cannot recompute it, it is recorded "not recomputed here", with why. It carries no rung,
+ *  on the ground of an observation. */
 // canon:3xh66w — A workbook is recomputed only by a member's act, never on a read
 // canon:hh9c9q — The system recomputes a workbook's formulas with its own pinned engine, and compares each with the cached value
 export const recomputeWorkbook: Op<
@@ -1812,13 +1817,14 @@ export const openAnalysisProposals: Op<
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own (a recipe by
- *  `createCalculation`, a table's types or structure by `declareTable`, an explanation of lint by `noteLint`),
- *  refused with that act's codes, the uptake judged by `kernel/work`'s `judgeUptake` and kept. The assistant never
- *  accepts. */
+ *  `createCalculation`, a table's types or structure by `declareTable`, an explanation of lint by `noteLint`), refused
+ *  with that act's codes, the uptake judged by `kernel/work`'s `judgeUptake` and kept. The member's reason is kept with
+ *  the uptake, and is the method note of a calculation it makes. The assistant never accepts. Rung: reasoned, the
+ *  heaviest of the acts it performs. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 export const acceptAnalysisProposal: Op<
-  Acceptance<AnalysisProposal>,
+  Acceptance<AnalysisProposal> & { readonly reason: string },
   { readonly made: CalculationId | TableKey | null },
   | ArgumentsMalformed
   | OwnWordsRequired

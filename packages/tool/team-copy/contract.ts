@@ -110,7 +110,7 @@ export type ToldRefusal =
  *
  *  Of its own: `usage`; `folder_unopened`, `folder_unwritten`, `folder_other` (the folder holds the copy of another
  *  Civicsmith) and `copy_unreadable`; `unconnected`; `begun`, `goes_on` and `took` a table, a scope's markers, files or a
- *  rendering; `taking_again` what a check found torn; `restless`, where the record changed faster than it was taken;
+ *  rendering; `taking_again` what a check found torn, or tables whose rows moved while they were read; `restless`, where the record changed faster than it was taken;
  *  `completed`; the `fingerprint` to compare with the log; `destroyed`, what was removed from the record and so from the
  *  folder; `outdated`, where a copy completed holds what was removed since, so that another is to be taken and this one
  *  destroyed; `more` findings than are listed; `other`, a code with no word here, as a newer Civicsmith may
@@ -187,7 +187,7 @@ export type ProgramStatus = 0 | 1 | 2;
  *       let-in <handle> --to <address> --reason <text>
  *
  *  `take` begins an export and takes every page, marker and file into the folder; has the manifest made, and checks the
- *  whole copy against it before it is sealed; takes again what the check finds torn, since work goes on meanwhile; and
+ *  whole copy against it before it is sealed; takes again a table whose rows moved while it was read, and what the check finds torn, since work goes on meanwhile; and
  *  completes it. What is removed from the record meanwhile it destroys in the folder; what is removed once the copy is
  *  completed it tells, and changes nothing. `--render` adds the record in an
  *  open standard. Given a folder that holds an export it began, it goes on with that one. Each of the three commands

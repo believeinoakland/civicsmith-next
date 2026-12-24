@@ -31,6 +31,7 @@ type Met = Codes<
   | At<Authority.OwnershipChangedEntry, "kind">
   | At<Authority.RescuedEntry, "kind">
   | At<Authority.LifecycleEntry, "kind">
+  | Authority.WordsExpunged
   | Authority.TeamKeptAway
   | Authority.KeepAwayUnreadable
   | At<Authority.MemberSettings, "pace">
@@ -80,6 +81,7 @@ export const authority = vocabulary<Met>()({
   rescued: "Taken over because no owner was left",
   abandoned: "Stood down",
   reopened: "Reopened",
+  expunged: "Removed for good",
   team_kept_away: "Your team keeps its material away from AI, so no assistant is used here.",
   keep_away_unreadable: "What is kept away from AI can't be read just now, so the assistant is not used.",
   promptly: "Explain promptly",

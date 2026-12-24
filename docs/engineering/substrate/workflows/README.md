@@ -4,13 +4,13 @@ How a package is built stands in [`BUILDERS.md`](BUILDERS.md). This page is for 
 
 ## The route
 
-Whoever launches a unit applies this (Bob, harvest map §6 items 486 and 488):
+Whoever launches a unit applies this (Bob, harvest map §6 items 486, 488 and 489):
 
-1. **A package to be written, new or anew, whose `contract.ts` passes 100,000 bytes goes to a session at once.**
+1. **A package to be written, new or anew, whose `contract.ts` passes 100,000 bytes goes to a session at once.** A small mend to a package that large goes by the workflow.
 2. **Every other unit goes by the workflow,** and lands by itself.
-3. **If it returns `failed: 'COMPACTED'`,** nothing it made is used: its branch is left alone, its pull request, if any, closed, and a session does the work anew from `main`, on a new branch, without the old code. `UNCHECKED` is a failure too: its text says what to do. *Read by the session:* where a session built the package and only its check, mending or landing was compacted, that step alone is done again, from the session's last commit.
+3. **If it returns `failed: 'COMPACTED'`,** nothing it made is used: its branch is left alone, its pull request, if any, closed, and a session does the work anew from `main`, on a new branch, without the old code. `UNCHECKED` is a failure too: its text says what to do. Where a session built the package and only its check, mending or landing was compacted, that step alone is done again, from the session's last commit.
 4. **If the session is compacted, the package is split.**
-5. *A session's proposal, not Bob's:* a unit changes at most five packages; a wider change is divided. Two of the 13 compacted jobs changed many packages at once.
+5. **A unit changes at most five packages;** a wider change is divided. Two of the 13 compacted jobs changed many packages at once.
 
 **To start a session:** `mcp__claude-code-remote__create_session` with this repository as `source_url`, the `title` "Build <package>", `environment_id` left out, and this prompt, filled in:
 
@@ -68,7 +68,7 @@ How Bob works with it, and what he has asked of it:
 
 - He is an experienced architect. Say plainly what is wrong and what it costs, give a view, push back. Plain words, short reports, no list of keys. He edits no file and types no command: give exact clicks. Say what was checked and what was only produced.
 - **He wants to be told of failures and changes of plan, plainly,** and watches how long steps run. Look at a step that has run for an hour before he does, and tell him why.
-- He decides what is built, and when (313). Put nothing off. Only what he typed is his: look at the canon, his rulings and the old log before asking him (208, 243), and raise what is his by the root `CLAUDE.md`, "Questions for Bob". While he is away a question holds up only what depends on it.
+- He decides what is built, and when (313). Put nothing off. Only what he typed is his: look at the canon, his rulings and the old log before asking him (208, 243), and raise what is his by the root `CLAUDE.md`, "Questions for Bob". **While he is away** (494, from 24 December until he is back) follow your own recommendation, and in the same step raise a question in the viewer: the issue, the options, what was decided and why, how to undo it, and last "Do you agree, Bob?"
 - **Building keeps its momentum** (488): it goes on while flaws in the process are found and mended.
 - **Keep your own session small.** Use workers wherever that is reasonable, on Opus at medium effort, for whole jobs. Send them paths; a worker or a building session returns at most 10 lines, and only when done, stuck or stopped; the rest is in files. Start few units, each sized so that its chain ends well before half your context, and replace yourself at about half (391; `docs/harvest/NEXT-SESSION-PROMPT.md`). Only one porting session works at a time.
 - **Settle the open notices on a unit's packages, and on the items they use of others, before you start it** (`canon notices --below`), or it can't merge.
@@ -78,6 +78,7 @@ How Bob works with it, and what he has asked of it:
 
 ## Lessons
 
+- **A step that the permission check refuses is left alone and told of** (item 491): not done in smaller steps, with another tool or by a script. A worker did so once, and the whole unit waited for Bob's word. Say it in every worker's prompt.
 - **Tell every screen unit of the design** (item 471): its screens' drawings in `docs/development/ux-substrate/` of the old repository, named in `read`, drawn by `tools/design/draw.mjs` and set beside the screen as built. The first entry screens' units were told only of the old code, the words and the canon, and the screens had to be rebuilt.
 - **Look at any unit that hasn't merged half an hour after it was ready.** What stands in its way is often small, and everything above it waits.
 - **Every pull request costs the coordinator a long notice,** even when unsubscribed at once. Make units fewer and larger, and answer such notices in a few words.

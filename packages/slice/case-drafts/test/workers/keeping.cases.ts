@@ -103,6 +103,33 @@ export const Cases = casesObject({
     assert.deepEqual(holding(state, "Third words"), []);
   },
 
+  // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+  "which drafts a member worked on is told in order, once for each day, and a grant and a reading of one is no work":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [first, second] = [await w.start({ title: "First" }), await w.start({ title: "Second" })];
+      const told = (after: number | null = null) => C.draftsWorkedAfter(w.caseDrafts, TIPS, after as never, 50);
+      const { worked, next } = told();
+      assert.deepEqual(worked.map(({ draft }) => draft).sort(), [first, second].sort());
+      await w.write(first, { title: "First words" }, "dee");
+      assert.deepEqual(
+        told(next).worked.map(({ draft }) => draft),
+        [first],
+      );
+      assert.equal(told().worked.length, 2);
+      const since = told().next;
+      await w.link(first);
+      await w.shown(first);
+      assert.deepEqual(told(since), { worked: [], next: since });
+      w.clock.advance(24 * 60 * 60_000);
+      await w.done("bo", C.setDraftAside, { project: TIPS, draft: second } as never);
+      assert.deepEqual(
+        told(since).worked.map(({ draft }) => draft),
+        [second],
+      );
+      assert.equal(told().worked.length, 3);
+    },
+
   "until a reader of holds is registered every version is kept, and there is one reader": async (state, env) => {
     const w = await world(state, env, { holds: false });
     const draft = await w.start({ title: "First words" });

@@ -10,12 +10,21 @@ import {
   projectedChanges,
   projectedVersion,
 } from "@civicsmith/kernel-record";
-import { sql } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type SealWeek, weekOf, weekSpan } from "@civicsmith/slice-seal-format";
-import type { WorkCounted } from "../contract.ts";
-import { type Feed, feedNamed, keepPosition, positionOf } from "./feeds.ts";
-import { change, type Kernel, text, whole } from "./kernel.ts";
-import { GATHERED, PURGED } from "./tables.ts";
+import type { Network, RowWorked, WorkCounted } from "../contract.ts";
+import {
+  type ChangeFeed,
+  type Feed,
+  feedNamed,
+  feedsFor,
+  keepPosition,
+  placeIn,
+  positionOf,
+  type RowFeed,
+} from "./feeds.ts";
+import { change, Kernel, text, whole } from "./kernel.ts";
+import { GATHERED, PURGED, ROWS_GATHERED } from "./tables.ts";
 
 const PAGE = 200;
 
@@ -31,7 +40,7 @@ const isWork = (one: Change): boolean =>
 
 /** The lines one change gives: its record, and what the version it made live cites. */
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
-function linesOf(kernel: Kernel, feed: Feed, one: Change): readonly Line[] {
+function linesOf(kernel: Kernel, feed: ChangeFeed, one: Change): readonly Line[] {
   if (!isWork(one)) return [];
   const itself: Line = { source: one.bundle, record: one.bundle, kind: "itself" };
   if (one.change !== "created" && one.change !== "revised" && one.change !== "accreted") return [itself];
@@ -48,7 +57,59 @@ const isAfter = (one: Projected, week: SealWeek): boolean =>
 
 /** Reads a feed on to the end of a week, keeping that week's lines where it is still open, and returns whether it got
  *  there. Each page is kept with the position after it, so a run stopped goes on from there. */
-export function gather(kernel: Kernel, feed: Feed, week: SealWeek, open: boolean, budget: Budget): boolean {
+export const gather = (kernel: Kernel, feed: Feed, week: SealWeek, open: boolean, budget: Budget): boolean =>
+  "rows" in feed ? gatherRows(kernel, feed, week, open, budget) : gatherChanges(kernel, feed, week, open, budget);
+
+/** Of what was done on rows, what a member did by their own act in a project gives that project a line for the row. */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+function gatherRows(kernel: Kernel, feed: RowFeed, week: SealWeek, open: boolean, budget: Budget): boolean {
+  const { until } = weekSpan(week);
+  for (;;) {
+    if (budget.left <= 0) return false;
+    const page = feed.rows(placeIn(kernel, feed), PAGE);
+    const later = page.findIndex(({ at }) => compareInstants(at, until) >= 0);
+    const done = later < 0 ? page : page.slice(0, later);
+    const last = done.at(-1);
+    if (last === undefined) return true;
+    kernel.write((tx) => {
+      for (const one of done) if (open && weekOf(one.at) === week) keepRow(tx, one);
+      keepPosition(tx, feed.name, String(last.position));
+    });
+    budget.left -= done.length;
+    if (later >= 0) return true;
+  }
+}
+
+/** Gathers what was done on rows up to now, of every week not closed yet, so that it travels in an export: the feeds it
+ *  is read from do not. A copy put back finds them empty, so nothing is gathered twice. */
+// canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+export function gatherWorked(network: Network): void {
+  const kernel = Kernel.of(network);
+  const closed = kernel.closed();
+  for (const feed of feedsFor(kernel, kernel.start.projects())) {
+    if (!("rows" in feed)) continue;
+    for (;;) {
+      const page = feed.rows(placeIn(kernel, feed), PAGE);
+      const last = page.at(-1);
+      if (last === undefined) break;
+      kernel.write((tx) => {
+        for (const done of page) if (closed === null || weekOf(done.at) > closed) keepRow(tx, done);
+        keepPosition(tx, feed.name, String(last.position));
+      });
+    }
+  }
+}
+
+/** Keeps the line that something done on a row gives, where a member did it by their own act in a project. */
+function keepRow(tx: Transaction, { row, project, at, byMember }: RowWorked): void {
+  if (byMember && project !== null)
+    change(
+      tx,
+      sql`INSERT OR IGNORE INTO ${ROWS_GATHERED} (week, project, record) VALUES (${weekOf(at)}, ${project}, ${row})`,
+    );
+}
+
+function gatherChanges(kernel: Kernel, feed: ChangeFeed, week: SealWeek, open: boolean, budget: Budget): boolean {
   const { projector } = kernel.start;
   for (;;) {
     if (budget.left <= 0) return false;

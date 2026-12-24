@@ -65,6 +65,7 @@ export const Cases = casesObject({
         label: "x",
         concerns: contract,
         focus: null,
+        reason: "To follow it.",
       });
       await wrote(w, actInSet, { set, fact: loose, act: "include", reason: "the invoice names the job" });
       await wrote(w, actInSet, { set, fact: budget, act: "include", reason: "not a payment" });
@@ -374,12 +375,19 @@ export const Cases = casesObject({
         basis: null,
         revises: null,
       });
-      await wrote(w, placeInStage, { progression: "procurement", entity: contract, stage: "award", item: award.id });
+      await wrote(w, placeInStage, {
+        progression: "procurement",
+        entity: contract,
+        stage: "award",
+        item: award.id,
+        reason: "It is so.",
+      });
       await wrote(w, placeInStage, {
         progression: "procurement",
         entity: contract,
         stage: "signing",
         item: signing.id,
+        reason: "It is so.",
       });
       await fact(w, doc, { ...encumbered, figure: "$1,000", concerns: [award.id] });
       await fact(w, doc, { ...encumbered, figure: "$1,200", concerns: [signing.id] });

@@ -28,7 +28,7 @@ import type {
 import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseDeclareRelation, parseWithdrawRelation, RELATION_ID, RELATION_KINDS } from "./declare.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { heldEntity } from "./registry.ts";
+import { heldEntity, holdNamed } from "./registry.ts";
 import { citedIfSeen, memberText, PROSE_MAX, passageOrNone } from "./shapes.ts";
 import { type EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
 import { RELATION } from "./tables.ts";
@@ -103,6 +103,7 @@ export async function declareRelationRun(
         tx,
         sql`INSERT INTO ${RELATION} (id, from_entity, to_entity, kind, justification, cites, unchecked, author, made_at) VALUES (${id}, ${from}, ${to}, ${args.value.kind}, ${justification}, ${cited}, ${unchecked}, ${ctx.caller}, ${state.now()})`,
       );
+      if (cites !== null) holdNamed(tx, [from, to]);
       return accept({ relation: id });
     },
   );

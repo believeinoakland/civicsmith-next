@@ -167,8 +167,8 @@ export const Cases = casesObject({
       await act(w, relateEvents, { from: other.id, to: held.id, kind: "answers", attestation: testimony("x") }, bo),
       "event_unknown",
     );
-    refusedWith(await act(w, aliasAct, { act: "ACT-1", event: held.id }, bo), "event_unknown");
-    await wrote(w, aliasAct, { act: "ACT-2", event: held.id });
+    refusedWith(await act(w, aliasAct, { act: "ACT-1", event: held.id, reason: "It is so." }, bo), "event_unknown");
+    await wrote(w, aliasAct, { act: "ACT-2", event: held.id, reason: "It is so." });
     assert.deepEqual(value(await act(w, eventForAct, { act: "ACT-2" }, bo)), { event: null }, "nor through an alias");
     assert.deepEqual(value(await act(w, eventForAct, { act: "ACT-2" })), { event: held.id });
     refusedWith(
@@ -315,12 +315,18 @@ export const Cases = casesObject({
       await act(
         w,
         placeInStage,
-        { progression: "meetings", entity: council, stage: "meeting", item: held.id },
+        { progression: "meetings", entity: council, stage: "meeting", item: held.id, reason: "It is so." },
         w.ctx.bo,
       ),
       "event_unknown",
     );
-    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: held.id });
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: council,
+      stage: "meeting",
+      item: held.id,
+      reason: "It is so.",
+    });
     const asAnn = value(await act(w, readInstance, { progression: "meetings", entity: council }));
     assert.deepEqual(
       asAnn.stages.map((one) => [one.stage, one.state, one.placed]),
@@ -365,7 +371,13 @@ export const Cases = casesObject({
       });
       for (const id of [meeting.attestations[0]?.id, related.attestation, related.id, recurring.id])
         assert.match(String(id), /^[A-Z]{3}-2026-[a-z0-9]{16}$/);
-      await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+      await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "meeting",
+        item: meeting.id,
+        reason: "It is so.",
+      });
       const hops = value(
         neighbours(w.reader, w.ctx.ann, TIME_PACKAGE.name, {
           node: council as Id<string>,
@@ -387,7 +399,13 @@ export const Cases = casesObject({
     const council = await entity(w, "body", "City Council");
     await wrote(w, declareProgression, MEETINGS);
     const secret = await hiddenEvent(w);
-    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: secret.id });
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: council,
+      stage: "meeting",
+      item: secret.id,
+      reason: "It is so.",
+    });
     const page = async (ctx?: CallContext) =>
       value(await act(w, instancesFor, { over: [council], after: null, limit: 10 }, ctx));
     assert.equal((await page()).items.length, 1);
@@ -432,7 +450,13 @@ export const Cases = casesObject({
     const council = await entity(w, "body", "City Council");
     await wrote(w, declareProgression, MEETINGS);
     const meeting = await event(w, "meeting", "2026-11-02");
-    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: council,
+      stage: "meeting",
+      item: meeting.id,
+      reason: "It is so.",
+    });
     const longer = `${council}0`;
     writing(s, (tx) =>
       value(
@@ -463,8 +487,8 @@ export const Cases = casesObject({
     const held = await event(w, "meeting", "2026-11-02");
     const minutes = document(w, true);
     const instance = { progression: "meetings", entity: council };
-    await wrote(w, placeInStage, { ...instance, stage: "meeting", item: held.id });
-    await wrote(w, placeInStage, { ...instance, stage: "minutes", item: minutes });
+    await wrote(w, placeInStage, { ...instance, stage: "meeting", item: held.id, reason: "It is so." });
+    await wrote(w, placeInStage, { ...instance, stage: "minutes", item: minutes, reason: "It is so." });
     const minutesTo = async (ctx?: CallContext) => {
       const stage = value(await act(w, readInstance, instance, ctx)).stages.find((one) => one.stage === "minutes");
       return [stage?.state, stage?.placed];

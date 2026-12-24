@@ -1,5 +1,5 @@
 // Edges read from their target's side: every live bundle's edge to a bundle, where the reach is and in each team-wide
-// scope the kernel reaches.
+// scope the kernel reaches, and in the projects' scopes a retirement, a deletion or a limit asks about.
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { Sight } from "@civicsmith/kernel-ops";
 import type { Row, Scope } from "@civicsmith/kernel-store";
@@ -71,4 +71,32 @@ export function edgesTo(kernel: Kernel, reach: Reach, bundle: string, sight: Sig
     held.push(...edgesHere({ store, scope, project: null, tx: null }, bundle, sight));
   }
   return held;
+}
+
+/** Every edge whose target the bundle is, held in the scopes of the projects given, whoever may see its holder. */
+export const edgesInProjects = (kernel: Kernel, projects: readonly Id<string>[], bundle: string): readonly HeldEdge[] =>
+  projects.flatMap((project) => {
+    const store = kernel.handleOn("project", project);
+    return store === null ? [] : edgesHere({ store, scope: "project", project, tx: null }, bundle, null);
+  });
+
+/** Every edge to a bundle kept where the reach is, from another bundle the sight holds, held in projects' scopes other
+ *  than the reach's own. Nothing outside a project cites into it, so for a bundle kept in one there is none. A sight of
+ *  every project is resolved by the registered reader, without which nobody can tell what cites the bundle. */
+export function edgesInSeenProjects(kernel: Kernel, reach: Reach, bundle: string, sight: Sight): readonly HeldEdge[] {
+  if (reach.project !== null || !kernel.scopes.has("project")) return [];
+  if (sight.projects !== "all") return edgesInProjects(kernel, sight.projects, bundle);
+  const reader = kernel.everyProjectReader;
+  if (reader === null) throw new TypeError("record: no reader of every project is registered");
+  return edgesInProjects(kernel, reader(), bundle);
+}
+
+/** The other bundles the sight holds that cite the bundle by a live edge, in whatever scope they are held, each once. */
+// canon:gse9ge — Retirement is refused while a live edge cites the item
+// canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
+export function citersSeen(kernel: Kernel, reach: Reach, bundle: string, sight: Sight): readonly Id<string>[] {
+  const live = [...edgesTo(kernel, reach, bundle, sight), ...edgesInSeenProjects(kernel, reach, bundle, sight)].filter(
+    ({ derived }) => derived.edge.status !== "severed" && derived.from !== bundle,
+  );
+  return [...new Set(live.map(({ derived }) => derived.from))].sort();
 }

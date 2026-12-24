@@ -203,8 +203,8 @@ const table: ReadBoundsTable = {
     entries: same(100_000, "office", "entries"),
     // What a reading holds at once, which a longer body is divided by and what stands beside it is refused by. A
     // paragraph and a cell count for one; a link, a change or another thing kept with places and names of its own for
-    // two. Measured: 499,000 paragraphs, or 249,000 cells and their paragraphs, are held within a heap of 128 MB beside
-    // as many characters as `decoded_chars` allows.
+    // two. As many paragraphs as this beside as many characters as `decoded_chars` allows take some 104 MB of a heap,
+    // near which a heap of 128 MB gives out; so what is held beside more, as a window of a body's text, takes a share.
     // canon:pwc60v — A Worker has a 128 MB memory ceiling
     retained_objects: same(500_000, "office", "retained_objects"),
     text_bytes: row(mb100, 20 * mib, mb100, "limit.office.text_bytes"),

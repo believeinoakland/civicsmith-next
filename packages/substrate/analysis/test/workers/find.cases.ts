@@ -186,7 +186,7 @@ export const Cases = casesObject({
       );
       const added = { capture: book, question: "What does it total?", period: YEAR, focus: null };
       const { calculation } = await wrote(w, addWorkbook, added);
-      await wrote(w, acceptCalculation, { calculation: made.id });
+      await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." });
       assert.deepEqual(ids(w, where("engine", "=", "workbook")), [calculation]);
       assert.deepEqual(ids(w, where("kind", "=", "total")), [made.id]);
       assert.deepEqual(ids(w, where("status", "=", "agrees")), [made.id]);
