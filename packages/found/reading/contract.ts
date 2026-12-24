@@ -79,7 +79,9 @@ export interface PageProducer {
   readonly version: string | null;
 }
 
-/** Why a page has no text, or, where all its text is a page number beside a picture, why the picture is unread. */
+/** Why a page has no text, or why the text held of it is not all it shows: a page number beside a picture unread; the
+ *  part a held reading has of a page an engine or a model transcribed; or what tier 1 gave of a page that needed the
+ *  PDF worker, which was not given the file (`file-unavailable`). */
 export type PageUnread =
   /** It is a picture, no OCR worker is installed, and nothing is claimed of its text. */
   // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
@@ -110,7 +112,7 @@ export type PageUnread =
   /** The page could not be reached in the file. */
   | "page-unreadable"
   /** What keeps the file did not give it, however often it was asked (`StepFailed.unavailable`), which says nothing of
-   *  the page: a later try may read it. */
+   *  the page: a later try may read it, or better what tier 1 left undecoded on it, whose text stands meanwhile. */
   // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
   | "file-unavailable"
   /** The PDF worker reached it and could not read it: alone, without its pictures, it is more than the worker holds at
@@ -130,9 +132,9 @@ export const unreadStands: { readonly [W in PageUnread]: "owed" | "settled" } = 
 /**
  * One page as the reading holds it, without its text: who produced the text, each producer in chain order where a page
  * number kept beside its transcription has two; its characters and glyphs; a digest of its text (`null` for a page of
- * no text); what tier 1 or tier 2 could not decode on it; why it, or the picture beside its page number, is
- * unread (`null` for a page read, and for one with nothing on it); the code its reader or worker refused or failed
- * with; the regions of it that are pictures (`null` where they could not be listed), and how many stand unread beside
+ * no text); what tier 1 or tier 2 could not decode on it; why it is
+ * unread, or, of a page that has text, what it shows beside that (`null` for a page read, and for one with nothing on
+ * it); the code its reader or worker refused or failed with; the regions of it that are pictures (`null` where they could not be listed), and how many stand unread beside
  * its text, each at its mark's rectangle (none of a page marked `images-undetermined`, of which nothing tells whether
  * it shows one); and the share of its words the OCR engine rated as read, where it rated any. A page under four-fifths is
  * partly legible, and says so. `noPdfWorker` is there, and true, where the page has undecoded text the PDF worker would
@@ -385,8 +387,9 @@ export const nextStep: (state: ReadingState) => ReadingStep = nextStepImpl;
 
 /** A step that could not be done: the code its reader, worker or the caller gave, and whether trying again may succeed.
  *  `ended` says the platform ended the program that did it. `unavailable` is there, and true, where what keeps the file
- *  did not give it, which says nothing of the file: each page then left with no text for it is `file-unavailable` and
- *  stays owed. A document refused or cut short for it says so by this `code` alone (`StatedWhy`). */
+ *  did not give it, which says nothing of the file: each page then left unread for it, or with characters the PDF worker
+ *  was asked for still undecoded, is `file-unavailable` and stays owed, and what text it has stands. A document
+ *  refused or cut short for it says so by this `code` alone (`StatedWhy`). */
 export interface StepFailed {
   readonly ok: false;
   readonly code: string;
@@ -547,7 +550,8 @@ export interface Counters {
 /** What a recognizer is given to say what the document is, the document's own words and not its envelope's, and what of
  *  the document it is: `null` for all of it, else the units, counted from zero, or the pages (from, and up to but not
  *  including) from the first to the last whose text it is, in the first piece with text. A page between them that is
- *  unread or kept gave none of the text, and its record says so. */
+ *  unread or kept gave none of the text, and its record says so, but for a page `file-unavailable` that is no picture:
+ *  its own text is there. */
 export interface Classifiable {
   readonly text: SuppliedText;
   readonly scope: { readonly of: "pages" | "units"; readonly from: number; readonly to: number } | null;
@@ -784,7 +788,13 @@ export type PictureRead =
       readonly ok: false;
       readonly unread: Extract<
         PageUnread,
-        "worker-failed" | "refused" | "engine-differs" | "not-legible" | "nothing-read" | "below-floor"
+        | "worker-failed"
+        | "file-unavailable"
+        | "refused"
+        | "engine-differs"
+        | "not-legible"
+        | "nothing-read"
+        | "below-floor"
       >;
       readonly refusal: string | null;
       readonly producer: PageProducer | null;

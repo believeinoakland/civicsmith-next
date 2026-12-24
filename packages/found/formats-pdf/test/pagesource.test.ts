@@ -458,6 +458,7 @@ test("a page cut out says who made the text layer as the whole file does, and an
     "<< /Producer (ABBYY FineReader 11) >>",
     "<< /Producer (A press) /Creator (Tesseract 5) >>",
     "(no dictionary)",
+    "null",
   ];
   for (const xref of ["table", "stream"])
     for (const info of infos) {

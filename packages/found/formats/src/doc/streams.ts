@@ -2,7 +2,7 @@
 // and the pages of properties by range. What a document stands without is stated and gone on without.
 
 import { readBounds } from "@civicsmith/found-runtime-limits";
-import type { PartRefused, Unread } from "../../contract.ts";
+import type { ListKind, PartRefused, Unread } from "../../contract.ts";
 import { type Ole, type OleEntry, pathOf } from "../ole/index.ts";
 import { unread } from "../units.ts";
 import type { Fib, TableName } from "./fib.ts";
@@ -42,8 +42,30 @@ const WORDS_REST_ON: ReadonlySet<TableName> = new Set(["pieces", "runPages", "pa
 /** Whether words may be lost by a table. Before Word 97 a style may name the font whose character set decodes them. */
 const losesWords = ({ old }: Fib, name: TableName): boolean => WORDS_REST_ON.has(name) || (old && name === "styles");
 
-/** What tells one statement from another. */
-const keyOf = ({ code, part, detail, textLost }: Unread): string => `${code} ${part} ${detail} ${textLost}`;
+/** What may be missing beside the text for a table: the comments, where theirs are read as one text, and the page that a
+ * template is fetched from. By the fonts words alone are decoded, and any other holds only what tells of things that are
+ * given all the same: their styles, numbers, places, dates and authors. */
+const LISTS_REST_ON: { readonly [T in TableName]?: readonly ListKind[] } = {
+  commentTexts: ["envelope"],
+  associations: ["active"],
+  fonts: [],
+};
+/** What the loss of a table is: whether words may be lost by it, and what beside them, where that is known of it. */
+type Loss = { readonly textLost: boolean; readonly misses?: readonly ListKind[] };
+const lossOf = (fib: Fib, name: TableName): Loss => {
+  const textLost = losesWords(fib, name);
+  const misses = LISTS_REST_ON[name] ?? (WORDS_REST_ON.has(name) ? undefined : []);
+  return misses === undefined ? { textLost } : { textLost, misses };
+};
+
+/** Whether a statement says all that another does. */
+const says = (one: Unread, other: Unread): boolean =>
+  one.code === other.code &&
+  one.part === other.part &&
+  one.detail === other.detail &&
+  one.textLost === other.textLost &&
+  one.apart === other.apart &&
+  other.misses.every((list) => one.misses.includes(list));
 
 export class Streams {
   readonly ole: Ole;
@@ -54,7 +76,7 @@ export class Streams {
   older: Older | null = null;
   /** What could not be read of the tables a document stands without, each stated once. */
   readonly unread: Unread[] = [];
-  private readonly told = new Set<string>();
+  private readonly told = new Set<Unread>();
   private noted: Unread[] | null = null;
 
   constructor(ole: Ole, main: OleEntry, breathe: () => Promise<void>) {
@@ -98,19 +120,24 @@ export class Streams {
     if (length === 0) return null;
     const stream = fib.tables === MAIN_STREAM ? this.main : this.ole.find(fib.tables);
     if (stream === null || stream.kind !== "stream") {
+      const { textLost, ...misses } = lossOf(fib, name);
       this.state(
-        unread("part-unreadable", losesWords(fib, name), { part: fib.tables, detail: "part-absent", apart: false }),
+        unread("part-unreadable", textLost, { part: fib.tables, detail: "part-absent", apart: false, ...misses }),
       );
       return null;
     }
-    return this.held(stream, offset, length, losesWords(fib, name));
+    return this.heldAs(stream, offset, length, lossOf(fib, name));
   }
 
   /** The bytes of a table by where it is; null for one that runs past its stream or is as `whole` says, which is stated.
-   * `textLost` is whether words may be lost by it. */
-  async held(stream: OleEntry, offset: number, length: number, textLost = true): Promise<Uint8Array | null> {
-    if (offset + length <= stream.size) return this.part(stream, offset, length, textLost);
-    this.broken(pathOf(stream), textLost);
+   * `textLost` is whether words may be lost by it; where none may, neither may anything beside them. */
+  held(stream: OleEntry, offset: number, length: number, textLost = true): Promise<Uint8Array | null> {
+    return this.heldAs(stream, offset, length, textLost ? { textLost } : { textLost, misses: [] });
+  }
+
+  private async heldAs(stream: OleEntry, offset: number, length: number, loss: Loss): Promise<Uint8Array | null> {
+    if (offset + length <= stream.size) return this.part(stream, offset, length, loss);
+    this.broken(pathOf(stream), loss.textLost, loss.misses);
     return null;
   }
 
@@ -121,13 +148,14 @@ export class Streams {
     const stream = this.ole.find(fib.tables);
     if (length === 0 || stream === null || offset > stream.size) return null;
     const { standard } = readBounds.office.structural_part_bytes;
-    return this.part(stream, offset, Math.min(stream.size - offset, standard), losesWords(fib, name));
+    return this.part(stream, offset, Math.min(stream.size - offset, standard), lossOf(fib, name));
   }
 
   /** States that a part's tables are not what they should be, and whether words may be lost by it: they are, unless who
-   * reads the table knows that it holds none and that no word is found or decoded by it. */
-  broken(part: string, textLost = true): void {
-    this.state(unread("part-malformed", textLost, { part }));
+   * reads the table knows that it holds none and that no word is found or decoded by it. `misses` is what beside the text
+   * may be missing for it: anything where words may be lost, and else nothing, but where who reads it knows better. */
+  broken(part: string, textLost = true, misses: readonly ListKind[] | undefined = textLost ? undefined : []): void {
+    this.state(unread("part-malformed", textLost, misses === undefined ? { part } : { part, misses }));
   }
 
   /** Does what reads a part to be kept, and gives with it what was stated meanwhile, told before or not. */
@@ -144,27 +172,32 @@ export class Streams {
 
   state(one: Unread): void {
     this.noted?.push(one);
-    const key = keyOf(one);
-    if (this.told.has(key)) return;
-    this.told.add(key);
+    for (const told of this.told) if (says(told, one)) return;
+    this.told.add(one);
     this.unread.push(one);
   }
 
   /** Lets statements be made again, by the next reading of what they are of. */
   forget(stated: readonly Unread[]): void {
-    for (const one of stated) this.told.delete(keyOf(one));
+    for (const one of stated) this.told.delete(one);
   }
 
   /** What of it is not read may be of any text there is, since the words are found and decoded by these tables. */
-  private async part(stream: OleEntry, offset: number, length: number, textLost = true): Promise<Uint8Array | null> {
+  private async part(
+    stream: OleEntry,
+    offset: number,
+    length: number,
+    loss: Loss = { textLost: true },
+  ): Promise<Uint8Array | null> {
     const part = pathOf(stream);
+    const { textLost, ...misses } = loss;
     if (length > readBounds.office.structural_part_bytes.standard) {
-      this.state(unread("part-unreadable", textLost, { part, detail: "over-limit", apart: false }));
+      this.state(unread("part-unreadable", textLost, { part, detail: "over-limit", apart: false, ...misses }));
       return null;
     }
     const read = await this.range(stream, offset, length);
     if (read instanceof Uint8Array) return read;
-    this.state(unread(read.code, textLost, { part, detail: read.detail, apart: false }));
+    this.state(unread(read.code, textLost, { part, detail: read.detail, apart: false, ...misses }));
     return null;
   }
 }

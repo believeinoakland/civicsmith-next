@@ -125,7 +125,7 @@ export class RangeXref {
       const m = /^\s*(\d+)\s+(\d+)\s+obj\b/.exec(s);
       need(m && (n === null || Number(m[1]) === n), "object-not-at-offset");
       const r = parseValueSafe(s, m[0].length);
-      need(r && r.value !== null, "object-unparseable");
+      need(r, "object-unparseable");
       if (r.pos >= s.length - 16 && off + b.length < this.size) {
         need(size < getBound("direct_object"), "object-over-bound");
         continue;
@@ -478,7 +478,8 @@ async function pageTreeOf(x: RangeXref): Promise<{ readonly top: PdfDictMap; rea
 }
 
 /** Who made the document's text layer, as `readProducer` classifies it of an opened document: by the newest `/Info` that
- *  resolves. An `/Info` that can't be read costs no page; only a source that gives nothing does. */
+ *  is a dictionary. One that the chain does not lead to is unreadable, and no older one is taken for it, since a reader
+ *  that scans the file may find it. It costs no page; only a source that gives nothing does. */
 async function producerOf(x: RangeXref): Promise<Producer> {
   const unread = () => classifyProducer({ unreadable: "info-unreadable" });
   try {

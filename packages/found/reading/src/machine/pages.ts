@@ -399,17 +399,21 @@ function landHand(
   const merged = answer?.ok ? mergePdfWorker(hand.pages, given) : null;
   const won = new Set(merged?.tier2);
   const refused = new Map(given.map(({ page, unread }) => [page, unread]));
+  // A worker that was not given the file has not found that it can't read what tier 1 left, and a later one may.
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  const isOwed = (page: LadderPage): boolean =>
+    answer?.ok === false &&
+    answer.unavailable === true &&
+    page.undetermined.some(isUndecoded) &&
+    picturePages([page]).length === 0;
   return landPages(
     reading,
     {
       pages: withUndecoded(merged?.pages ?? hand.pages, given, (page) => won.has(page)),
       tier2: answer?.ok ? { pages: won, build: answer.build } : null,
       regions: hand.regions,
-      unread: (page) => {
-        const why = unreadOf(page, reading.told.workers.ocr, refused.get(page.page));
-        // A worker that was not given the file has not found that it can't decode the page.
-        return why === "undecoded" && answer?.ok === false && answer.unavailable ? "file-unavailable" : why;
-      },
+      unread: (page) =>
+        isOwed(page) ? "file-unavailable" : unreadOf(page, reading.told.workers.ocr, refused.get(page.page)),
       // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
       refusal: ({ page, undetermined }) =>
         answer === null || won.has(page) || (refused.get(page) !== "page-over-bound" && !undetermined.some(isUndecoded))

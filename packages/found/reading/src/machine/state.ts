@@ -38,6 +38,7 @@ import type {
   StructureRead,
   Tier,
 } from "../../contract.ts";
+import { givesOwnText } from "../rules/tiers.ts";
 
 // ---- what the state holds ----
 
@@ -282,7 +283,7 @@ export function classifiableOf(
   scope: Classifiable["scope"],
 ): Classifiable {
   const items: { readonly unit: Unit; text: string }[] = [];
-  const unread = new Set(pages.flatMap((page) => (page.unread === null ? [] : [page.page])));
+  const unread = new Set(pages.flatMap((page) => (givesOwnText(page) ? [] : [page.page])));
   for (const unit of units) {
     if (pages.length > 0 && unread.has(unit.seq)) continue;
     if (unitKinds[unit.kind].says !== "document" || unit.place.kind === "doc-part") continue;

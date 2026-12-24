@@ -2,7 +2,7 @@
 // properties of its run, and a paragraph's with the mark that ends it. A file saved in haste keeps its text in pieces
 // out of order, each with changes of its own; the pieces are read in the document's order, a window at a time.
 
-import type { Unread } from "../../contract.ts";
+import type { ListKind, Unread } from "../../contract.ts";
 import { type Decoder, decoder } from "../platform.ts";
 import { unread } from "../units.ts";
 import { extended, isEastAsian, narrow, pageOfCharset, SYMBOLS } from "./charset.ts";
@@ -341,9 +341,9 @@ export class DocText {
     return notes;
   }
 
-  /** States that a part of the file is not what its format allows, and whether words may be lost by it. */
-  broken(part: string, textLost: boolean): void {
-    this.streams.broken(part, textLost);
+  /** States that a part of the file is not what its format allows, and that no words are lost by it but what else may be. */
+  brokenBeside(part: string, misses: readonly ListKind[]): void {
+    this.streams.broken(part, false, misses);
   }
 
   /** What the drop-down list of a form shows, by where the data stream keeps it; empty for one that could not be told,

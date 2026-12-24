@@ -12,6 +12,7 @@ import type {
   DocumentRefusal,
   DocumentStructure,
   EnvelopeRead,
+  ListKind,
   Unread,
 } from "../../contract.ts";
 import { cellName } from "../address.ts";
@@ -70,8 +71,9 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   );
   const { copied, lost: linksLost } = book.links.outside;
   if (copied > 0) opening.push(unread("part-not-opened", true, { part: book.part, count: copied }));
+  // The files and programs a workbook is linked to are listed as what it reaches.
   if (linksLost > 0)
-    opening.push(unread("part-malformed", false, { part: book.part, count: linksLost, misses: ["links"] }));
+    opening.push(unread("part-malformed", false, { part: book.part, count: linksLost, misses: ["active"] }));
 
   // A sheet is counted once and walked for each window of its text.
   const surveys = new Map<XlsSheet, Survey>();
@@ -453,6 +455,9 @@ function unreadBeside(beside: Beside, name: string, part: string): Unread[] {
   if (beside.aroundPictured > 0) notes.push(unread("picture-unread", true, { part, count: beside.aroundPictured }));
   if (beside.broken > 0) notes.push(unread("part-malformed", true, { part, count: beside.broken }));
   const links = beside.linksLost + lost;
-  if (links > 0) notes.push(unread("part-malformed", false, { part, count: links, misses: ["links"] }));
+  // Its own links are listed as such, and the files its formulas lead to as what it reaches.
+  const misses: ListKind[] = beside.linksLost > 0 ? ["links"] : [];
+  if (lost > 0) misses.push("active");
+  if (links > 0) notes.push(unread("part-malformed", false, { part, count: links, misses }));
   return notes;
 }

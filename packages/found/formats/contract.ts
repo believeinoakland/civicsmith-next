@@ -779,8 +779,7 @@ export type ListKind = Exclude<keyof StructureLists, "unread">;
  * what the relationships of a part named; and wherever `textLost` is.
  * `misses` names what else may be missing for it, of the lists of `DocumentStructure`: none, where only words or the
  * properties are, or a part that only tells of what is given all the same, as how it looks, its number or its author;
- * one alone, where its reader knows which, as `links` where the rest was read as text; all, of any other part nobody
- * opened, or that was lost, whether or not it holds text. Its reader says both, and nobody judges either by the code.
+ * those alone that its reader knows of, as `links` where the rest was read as text; all, of any other part nobody opened, or that was lost, whether or not it holds text. Its reader says both, and nobody judges either by the code.
  */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:66ax1y — What an OpenDocument reader does not open, stated

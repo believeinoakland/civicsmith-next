@@ -864,6 +864,9 @@ test("relationships that cannot be read are links that may be missing, never non
   assert.deepEqual(links, []);
   assert.deepEqual(unreads(unread), [["links-unread", "word/_rels/document.xml.rels", "-", "rels-unparseable"]]);
   assert.deepEqual((await read(lost)).unread, unread);
+  // What the package itself names outside the file is among what a document reaches, too.
+  const { unread: own } = await hold(docx(p(r("a")), [], [{ name: "_rels/.rels", data: "<nope/>" }]));
+  assert.deepEqual(own.find((u) => u.code === "links-unread")?.misses, ["links", "active"]);
 });
 
 // canon:vkfdk1 — What the envelope adds

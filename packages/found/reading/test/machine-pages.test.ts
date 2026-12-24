@@ -133,9 +133,19 @@ test("a PDF worker that fails for good leaves tier 1's text standing, and what i
   assert.deepEqual(read.finished.counters, { written: 1, skipped: 1, owed: 0, failed: 0 });
   assert.equal(read.finished.completeness, "partial");
   assert.deepEqual(read.finished.words, { read: 1, total: null });
-  // One that was not given the file has not found that it can't decode the page.
-  const without = await drive(told(), { ...pdf(pages), "pdf-worker": () => failed({ unavailable: true }) });
-  assert.deepEqual(without.finished.owed, [{ page: 1, why: "file-unavailable" }]);
+  // One that was not given the file has not found that it can't read what tier 1 left, whose text stands meanwhile.
+  const damaged: MadePage[] = [...pages, { text: "", marks: [mark(2, "page-unreadable")] }];
+  const { pieces, finished } = await drive(told(), {
+    ...pdf(damaged),
+    "pdf-worker": () => failed({ unavailable: true }),
+  });
+  assert.deepEqual(
+    finished.owed,
+    [0, 1, 2].map((page) => ({ page, why: "file-unavailable" })),
+  );
+  assert.deepEqual(finished.counters, { written: 1, skipped: 0, owed: 3, failed: 0 });
+  assert.equal(finished.completeness, "partial");
+  assert.deepEqual(pieces[0]?.classify?.text.pages, [{ page: 0, text: "ab" }]);
 });
 
 // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read

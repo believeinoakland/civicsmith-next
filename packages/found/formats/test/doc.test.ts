@@ -488,8 +488,18 @@ test("what a form's drop-down list shows is read as its field's text, and one th
     assert.deepEqual(await unreadOf(file(damaged)), ["part-malformed Data"]);
   }
   // The word is missing from the paragraph itself.
-  const old = D.doc({ old: old6(0x0409), stories: { body: [p(["\u0013", S6], "FORMDROPDOWN", ["\u0015", S6], "x")] } });
+  const choice = {
+    old: old6(0x0409),
+    stories: { body: [p(["\u0013", S6], "FORMDROPDOWN", ["\u0015", S6], "x")] },
+  };
+  const old = D.doc(choice);
   assert.deepEqual(await unreadOf(old.bytes), ["part-not-opened WordDocument rested-on"]);
+  // Macros not opened, which no unit is of, are another loss and say nothing of it.
+  const both = D.doc({ ...choice, tables: { oldMacros: [1, 0] } });
+  assert.deepEqual(await unreadOf(both.bytes), [
+    "part-not-opened WordDocument",
+    "part-not-opened WordDocument rested-on",
+  ]);
 });
 
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -1817,6 +1827,12 @@ test("pages of properties and tables that are damaged cost their properties and 
   };
   // A style's name is no word of the text; by the pages of properties words are told apart and decoded.
   assert.deepEqual(await damaged([at(1), 900_000]), ["part-malformed 1Table no-text-lost"]);
+  // Nor does it list anything; the page a template is fetched from is told by its table alone.
+  const missing = async (index: number): Promise<unknown> => {
+    const main = patched(good.main, [at(index), 900_000], [at(index) + 4, 9]);
+    return (await structureOf(ole({ ...good.tree, WordDocument: main }).bytes)).unread.map((u) => u.misses);
+  };
+  assert.deepEqual([await missing(1), await missing(32)], [[[]], [["active"]]]);
   for (const index of [12, 13])
     assert.deepEqual(await damaged([at(index), 900_000]), ["part-malformed 1Table"], `table ${index}`);
   const pages = view.getUint32(at(13), true);

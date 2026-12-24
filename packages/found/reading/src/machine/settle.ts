@@ -14,6 +14,7 @@ import type {
 } from "../../contract.ts";
 import { completenessOf, unreadStands } from "../rules/completeness.ts";
 import { provenanceOf } from "../rules/provenance.ts";
+import { givesOwnText } from "../rules/tiers.ts";
 import { chainOf, countersOf, mainProducer, pagesProgress, recordOf, tierOf, wordsOf } from "./account.ts";
 import { classifiableOf, type Digested, type Reading, type StoredFacts, type StoredPiece } from "./state.ts";
 
@@ -37,7 +38,7 @@ interface Read {
 const holdsText = ({ units, pages = [] }: Read): boolean => {
   if (pages.length === 0) return units.length > 0;
   const text = new Set(units.map((unit) => unit.seq));
-  return pages.some(({ page, unread }) => unread === null && text.has(page));
+  return pages.some((page) => givesOwnText(page) && text.has(page.page));
 };
 
 /** The held pages a reading of some pages alone does not read. */
@@ -49,7 +50,7 @@ function leftOut({ pages, pictures }: Reading, { pages: read = [], kept = [] }: 
 /** What of the document the text of these pages is: all of it only where every page of it was read here. */
 // canon:yb20jr — A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified
 function pagesScope(reading: Reading, pages: readonly PageRecord[]): Classifiable["scope"] {
-  const read = pages.filter(({ unread }) => unread === null).map(({ page }) => page);
+  const read = pages.filter(givesOwnText).map(({ page }) => page);
   const total = reading.pageCount ?? reading.pages.length;
   if (read.length >= total && reading.tally.skipped === 0) return null;
   return { of: "pages", from: Math.min(...read), to: Math.max(...read) + 1 };

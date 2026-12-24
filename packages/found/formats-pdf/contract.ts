@@ -834,7 +834,8 @@ export interface PageSourceOptions {
  * name, or names wrongly, is a fallback with the reason. `pages` is the document's pages as its page tree counts them,
  * told of a page that could not be cut too, an encrypted file's included; null where the count was not reached.
  * `producer` is who made the document's text layer, as a whole reading's `text.producer` states it, since the page's own
- * file has no `/Info` and says nothing of it. Never rejects.
+ * file has no `/Info` and says nothing of it; or `info-unreadable` where the chain names the `/Info`, or a string in it,
+ * wrongly, though a whole reading, which scans the file, may find it: that costs no page. Never rejects.
  */
 export const pageSource: (
   source: PdfRangeSource,

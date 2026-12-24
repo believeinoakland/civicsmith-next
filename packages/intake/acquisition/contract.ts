@@ -781,8 +781,9 @@ export const unreadOf: Op<
 > = unreadOfImpl;
 
 /** Why a picture beside a document's text is unread: nobody asked for it (`not-reached`); no OCR worker was installed;
- *  or it was asked for, and by the ladder's codes the worker failed, refused it, answered as another engine than the
- *  one the request began with, or found nothing legible, no text at all, or none above the floor. */
+ *  or it was asked for, and by the ladder's codes the worker failed, was not given the file, refused it, answered as
+ *  another engine than the one the request began with, or found nothing legible, no text at all, or none above the
+ *  floor. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
 // canon:r90enf — A region read below the floor is undetermined, and its text is discarded
@@ -791,6 +792,7 @@ export type PictureUnread = Extract<
   | "not-reached"
   | "no-ocr-worker"
   | "worker-failed"
+  | "file-unavailable"
   | "refused"
   | "engine-differs"
   | "not-legible"
