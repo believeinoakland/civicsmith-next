@@ -15,7 +15,8 @@ None.
 
 ## Queued, in this order (Bob, items 421 and 457 to 459)
 
-1. **Nothing of the slices is written, mended or landed until Bob has approved a new plan** (481). The code of `understanding`, `determinations`, `projects`, `case-preparation` and `action` is thrown out: never merge `claude/s-<name>`, never go on from it, and copy nothing from it. The branches stand only as evidence of what went wrong; each holds its findings in `docs/engineering/slices/port/owed/s-<name>-left/`. The five contracts on `main` stand until the plan says otherwise. The discussion session, Arch #9, prepares the plan.
+1. **Bob's plan against compaction** (483): [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md), read whole. First the package template and the shared test setup; then `slice/docket` anew, as the trial; then stop, and take the result to Bob. No other slice is written before he has seen it. The code of `understanding`, `determinations`, `projects`, `case-preparation` and `action` is thrown out (481): never merge `claude/s-<name>`, never go on from it, copy nothing from it.
+   - Beside it: the 26 faults known on `main` raised as notices of kind flaw and mended, but for those in packages to be written anew (482). Their list: [`faults-on-main.md`](../engineering/slices/port/faults-on-main.md), section 3; its section 2 has 58 older findings nobody has held against `main` yet.
 2. **Could go ahead without the plan, once Bob says so:** `ui/signing`'s two notices (`nda33y5gm`, `ncafkr7zx`: offer a device's key); the working frame, in `ui/interface` and `ui/shell`, brought to its drawing (471); each case's first finding in `list_cases` of `slice/public-read` (`nq8q2ceeg`).
 3. **Held, with 1 (481): Wave 3** (`wave3.json`): `case-signing`, `filings`, `escalation`. **Wave 4** (`wave4.json`): `plans`, `assistant`. The files mark which are large, written by several writers in line, none over about 500,000 tokens (472). Waves can overlap: writing needs contracts alone, and the machine is idle while workers write. Watch for circles: units that hold each other's notices, or wait for each other, land together.
 4. **The other screens,** in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md), once Bob has said that the entry screens are right. Each is recreated from its drawing; all 91 are in `docs/development/ux-substrate/` of the old repository. Then the installer.
@@ -44,7 +45,7 @@ Held: no secret scanning (422); no search engine's results page is fetched (382)
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 483 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 484 |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md) and [`owed/`](../engineering/slices/port/owed/README.md) |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
