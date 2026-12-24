@@ -318,6 +318,25 @@ const workSignedIn = (state: State, ctx: CallContext, request: C.CaptureRequestI
   workRequest(state, ctx, request, { signIn, until: state.now() + SIGNED_IN_MS });
 /** Whether nothing of what a request asks for has come, so that an order refused is all there is to tell. */
 const nothingCame = (row: RequestRow): boolean => row.document === null && row.served === null;
+/** Puts a request back as it stood before a call went on with it signed in, whose login was refused before anybody was
+ *  asked. What it had fetched was let go, so it asks for that again. One that needed a login already stands so still, now
+ *  with why this one was refused. */
+function putBack(state: State, ctx: CallContext, before: RequestRow): void {
+  if (before.state === "needs_login") return;
+  state.transact(ctx, (tx) => {
+    const now = requestRow(state, before.request);
+    if (now?.state !== "needs_login" || now.claim_mark !== null) return accept(true);
+    const { refusal, ended_at, ended_unattended, end_was, public_only, sign_place, browser, tries, expires } = before;
+    // A call that was at it lost its claim to this one, and leaves the rest to the alarm.
+    const stands =
+      before.state === "working"
+        ? ({ state: "waiting", until_at: state.instant() } as const)
+        : { state: before.state, until_at: before.until_at };
+    const was = { refusal, ended_at, ended_unattended, end_was, public_only, sign_place, browser, tries, expires };
+    update(tx, REQUEST, { n: before.n }, { ...was, ...stands, step: "fetch" });
+    return accept(true);
+  });
+}
 /** The request after the act, for whoever made that. */
 function answered(state: State, ctx: CallContext, request: C.CaptureRequestId): C.CaptureRequest {
   return toldTo(state, ctx, rowNow(state, request));
@@ -422,6 +441,7 @@ export const requestCaptureRun: Run<typeof C.requestCapture> = async (state, ctx
   const refused = over !== null && now !== null && nothingCame(now);
   // The order was refused before anybody was asked: there is no request the run could be told of later.
   if (refused && before === null) state.transact(ctx, (tx) => accept(remove(tx, REQUEST, { n: now.n })));
+  if (refused && before !== null) putBack(state, ctx, before);
   await armAll(state);
   if (refused) return refuse(over);
   // Its document was removed while the call worked.
@@ -470,11 +490,13 @@ export const retryRun: Run<typeof C.retryCaptureRequest> = async (state, ctx, { 
     return accept(true);
   });
   const over = signIn === null ? null : await workSignedIn(state, ctx, row.request, signIn);
-  await armAll(state);
   const now = requestRow(state, row.request);
+  const refusedAll = over !== null && now !== null && !isGone(now) && nothingCame(now);
+  if (refusedAll) putBack(state, ctx, row);
+  await armAll(state);
   // Its document was removed while the call worked, and it with that.
   if (now === null || isGone(now)) return refuse("request_unknown");
-  if (over !== null && nothingCame(now)) return refuse(over);
+  if (refusedAll) return refuse(over);
   return accept(answered(state, ctx, row.request));
 };
 

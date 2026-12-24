@@ -18,17 +18,22 @@ import { writePlan } from "./plan.ts";
 import { rowOf, update } from "./rows.ts";
 import { bringing, closeUnbrought, signedIn } from "./settle.ts";
 import { arrivalOf, docRow, ownSession, seenDoc } from "./sight.ts";
+import { runMember } from "./slots.ts";
 import { paidStanding } from "./standing.ts";
 import { changed, State } from "./state.ts";
 import {
   ACT,
   ARRIVAL,
   type ArrivalRow,
+  CANDIDATE,
+  COPY_TOLD,
   DOCUMENT,
   FILE_GIVEN,
   LOOK_OWED,
   PART,
+  REDACTION,
   REQUEST,
+  type RequestRow,
   SUGGESTION,
   UPLOAD,
 } from "./tables.ts";
@@ -137,19 +142,15 @@ export const cutPaidAddress: typeof C.cutPaidAddress = (capturing, given, hold, 
   const publicly = new Set(found.whole.map((one) => one.document));
   const documents = [...new Set(found.cut.map((one) => one.document))].filter((one) => !publicly.has(one));
   const theirs = new Set<string>(documents);
-  if (norm !== null)
-    cutRequests(
-      tx,
-      state,
-      norm,
-      kept,
-      (one) =>
-        cut.is(one.address) &&
-        (one.member === ctx.caller ||
-          one.first_member === ctx.caller ||
-          signedIn(one) ||
-          (one.document !== null && theirs.has(one.document))),
-    );
+  /** Whether a request goes: the member's own; one signed in; one whose document stands by what is cut, or that came by
+   *  an arrival that is; and one of a run's with nothing in, unless it is known to work for another member. */
+  const goes = (one: RequestRow): boolean => {
+    if (one.member === ctx.caller || one.first_member === ctx.caller || signedIn(one)) return true;
+    const { document: of, arrived: by, run } = one;
+    if (of !== null) return theirs.has(of) || found.cut.some((arrival) => arrival.document === of && arrival.at === by);
+    return run !== null && (runMember(state, ctx, run) ?? ctx.caller) === ctx.caller;
+  };
+  if (norm !== null) cutRequests(tx, state, norm, kept, (one) => cut.is(one.address) && goes(one));
   for (const one of documents) {
     cutNames(tx, state, one, found.cut, cut);
     cutWords(tx, state, one, cut);
@@ -261,6 +262,24 @@ function cutWords(tx: Transaction, state: State, document: C.InformationId, { ke
   const suggested = state.rows(sql`SELECT * FROM ${SUGGESTION} WHERE document = ${document}`);
   for (const one of suggested.map((suggestion) => rowOf(SUGGESTION, suggestion)))
     if (isIt(one.reason)) update(tx, SUGGESTION, { n: one.n }, { reason: kept });
+  // Why a place is to be removed, was removed in a copy, and is withheld from the readers of one.
+  const cutReasons = <T extends { readonly reason: string }>(all: readonly T[]): readonly T[] | null =>
+    all.some((one) => isIt(one.reason)) ? all.map((one) => (isIt(one.reason) ? { ...one, reason: kept } : one)) : null;
+  const flagged = state.rows(sql`SELECT * FROM ${CANDIDATE} WHERE document = ${document}`);
+  for (const one of flagged.map((place) => rowOf(CANDIDATE, place)))
+    if (isIt(one.reason)) update(tx, CANDIDATE, { n: one.n }, { reason: kept });
+  const redacted = state.rows(sql`SELECT * FROM ${REDACTION} WHERE document = ${document}`);
+  for (const { n, removals } of redacted.map((one) => rowOf(REDACTION, one))) {
+    const anew = cutReasons(removals);
+    if (anew !== null) update(tx, REDACTION, { n }, { removals: anew });
+  }
+  const copies = state.rows(
+    sql`SELECT * FROM ${COPY_TOLD} WHERE document = ${document} OR from_document = ${document}`,
+  );
+  for (const { document: copy, withheld } of copies.map((one) => rowOf(COPY_TOLD, one))) {
+    const anew = cutReasons(withheld);
+    if (anew !== null) update(tx, COPY_TOLD, { document: copy }, { withheld: anew });
+  }
 }
 /** What the source sent for a page, kept as a part of it at the page's own address; and the part of a page that this
  *  document was filed of. It is found by no address any more, since its bytes are not what the shorter one serves. */

@@ -724,7 +724,8 @@ export type FormatNotTaken = "format_not_taken";
 
 /** Nothing was captured, and the attempt is recorded: why, as `intake/fetch` says it, or that all there was is an
  *  application's shell; and what goes with that code (`null` for what does not): the source's reason, the failure's,
- *  the host's hold, the redirect's or the rendering's; its status, until when to wait, the size stated
+ *  the host's hold, the redirect's or the rendering's; its status, until when to wait, the file's size
+ *  (`null` where it wasn't read to its end and no size was stated, or a smaller one than had come)
  *  and the limit, the format of a file that is not taken (`null` beside `format_not_taken` for one that can't be told),
  *  and where a refused redirect led, `null` where the browser stopped it without saying, or where the page that asks for
  *  a password was served; for a source's refusal, whether it came over an unprotected connection, so that anyone on the
@@ -827,7 +828,8 @@ export type RunSignIn = Extract<SignIn, { readonly opening: unknown }>;
  *  The address is asked first at the publisher, then by the other routes fetch offers. An address already held is asked
  *  conditionally, so an unchanged source costs it little; but never by a document whose address was cut back, since the
  *  source would be asked whether one page is unchanged by what is held of another; nor where the act asks an archive
- *  for a save and none is held or owed, since only an arrival of the bytes can be owed one. What is captured is held at
+ *  for a save and none is held or owed, or leaves that to the team's setting where every act before declined one for
+ *  itself, since only an arrival of the bytes can be owed one. What is captured is held at
  *  `collected`, is seen by every member whatever project it was captured for, and is never limited to projects: where
  *  the record holds the same bytes only in a document that is, they are filed as though they were new, and nothing
  *  tells of the other. A look is recorded in the same commit, for a document or for the address; one that brought
@@ -1383,7 +1385,8 @@ export const recordUncaptured: Op<
 
 /** The files that wait outside the record, such as what a stranger hands in, held for the package that keeps the
  *  inbox. Waiting is no capture: the bytes have no document, no receipt and no grade. `put` holds bytes under their
- *  digest, `drop` lets them go, and neither touches a file the record itself holds, nor tells that it does. A purge
+ *  digest, `drop` lets them go and wakes the alarm, for what a pull filed too (`admitPulled`), and neither touches a
+ *  file the record itself holds, nor tells that it does. A purge
  *  leaves them, as it leaves the inbox. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:kdt899 — What arrives at the doorbell is material, never an act
@@ -1419,7 +1422,9 @@ export type FileNotWaiting = "file_not_waiting";
 
 /** Takes the handle, the open transaction in which the inbox records who pulled the item, which it joins, the
  *  context of that member's call and what they pull, and files it as `finishUpload` files a file, as received from
- *  an unnamed sender; or refuses, writing nothing. The member vouches for nothing by it. */
+ *  an unnamed sender; or refuses, writing nothing. The member vouches for nothing by it. Within a transaction it can't
+ *  wake the alarm for what it filed: letting the waiting file go once that has committed does (`WaitingFiles.drop`), and
+ *  without it the work is found at the next request or firing. */
 // canon:t9mq2k — Pulling admits a knock's material as a held capture and commits the member to nothing more
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 // canon:52ezj9 — Material also enters the record by received routes, which earn no fetched grade
@@ -1475,7 +1480,8 @@ export const admitImported: (
  *  register's file, the part itself as delimited text in UTF-8 as its bytes arrive, its name, and the member whose
  *  bringing in it is; and files it as a document of the team's; or refuses. The bytes given are all that is held: what
  *  was left out of the file never came here. It is no version of what the file's address serves, so nothing answers it
- *  there. Named as brought in by a member who has left, it is refused; a call of any other class is a defect and
+ *  there. A part of a document limited to projects is limited to them too, and is held by the member who holds that
+ *  document, whoever brings it in. Named as brought in by a member who has left, it is refused; a call of any other class is a defect and
  *  throws. For the package that brings public registers in. */
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
@@ -2196,7 +2202,8 @@ export type DocumentDigests = {
 };
 
 /** Takes the handle, the call's context and a document, and returns its digests, or refuses. They are made once the
- *  document is released for use. What is no page has its own bytes' digest for all three.
+ *  document is released for use, and never of a source cited and not captured (`nothing_captured`). What is no page
+ *  has its own bytes' digest for all three.
  *
  *  Of two documents whose rendition digests agree under one method, the later to enter is stated to repeat the earlier
  *  (`HeldDocument`), is no second item to review, and stays held unless a member releases it by name. Two are compared
@@ -2214,7 +2221,7 @@ export const digestsOf: (
   capturing: Capturing,
   ctx: CallContext,
   document: Id<string>,
-) => Outcome<DocumentDigests, DocumentUnknown | DocumentNotInUse | NotDerivedYet> = digestsOfImpl;
+) => Outcome<DocumentDigests, DocumentUnknown | NothingCaptured | DocumentNotInUse | NotDerivedYet> = digestsOfImpl;
 
 /** The document's structured content, or its text, was hashed: which it was, and the digest. */
 // canon:djfzcv — Structured content travels as a normalized dataset with that dataset's content hash
@@ -2722,7 +2729,7 @@ export const originReader: (
 
 /** The document was not received, nor obtained in person. */
 export type NotInHand = "not_in_hand";
-/** The posted copy was not fetched from its publisher or an archive, is limited to projects, or was retired; or it is
+/** The posted copy was not fetched from its publisher or an archive, by itself or with its page, is limited to projects, or was retired; or it is
  *  the document itself. */
 export type NotPosted = "not_posted";
 
@@ -3301,7 +3308,7 @@ export type FileArrived = {
  *  that digest's bytes, or to be so no longer (`FileArrived.sound`), with the position to read on from: every one is to
  *  be judged for safety, each as its own. One given as not sound is put again from the next arrival of the same bytes,
  *  and is then given again. In a team's copy put back every file held is given again. No position is given twice, there
- *  either. An arrival wakes the alarm. Internal: it applies no sight. */
+ *  either. An arrival wakes the alarm, a pulled one as `admitPulled` says. Internal: it applies no sight. */
 // canon:57kkxv — An upload is one capture under the digest of the whole file
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 // canon:1a42tc — The intake package keeps a capture as evidence at once, and releases it to use only after a verdict

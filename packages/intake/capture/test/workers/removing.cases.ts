@@ -1,6 +1,6 @@
 // What is taken away: a document for good, what stands in a redacted copy's place, and a paid result's address.
 import assert from "node:assert/strict";
-import { FETCH_PACKAGE } from "@civicsmith/intake-fetch";
+import { FETCH_PACKAGE, keepBrowser } from "@civicsmith/intake-fetch";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { PROVENANCE_PACKAGE } from "@civicsmith/kernel-provenance";
 import { askHold, fileKey, sql, type TableDeclaration } from "@civicsmith/kernel-store";
@@ -14,6 +14,7 @@ import {
   arrivalsOf,
   beginUpload,
   CAPTURE_PACKAGE,
+  captureRequests,
   cutPaidAddress,
   documentsGone,
   expungeDocument,
@@ -33,12 +34,15 @@ import {
   type RemovalPlace,
   redactDocument,
   redactionsOf,
+  registerRunReader,
+  requestCapture,
 } from "../../contract.ts";
 import type { Filing } from "../../src/filing.ts";
 import { insert, remove, type Table } from "../../src/rows.ts";
 import { arrivalRows, docRow, purposeRows } from "../../src/sight.ts";
 import {
   ACCOUNT,
+  COPY_TOLD,
   ENTRY,
   GONE_APART,
   IN_FOLDER,
@@ -49,7 +53,7 @@ import {
   WAITING,
 } from "../../src/tables.ts";
 import { filed, served, stated } from "./filed.ts";
-import { capturingOf, forgottenOf, heldForOf, stateOf, world } from "./world.ts";
+import { capturingOf, forgottenOf, heldForOf, outsideOf, stateOf, world } from "./world.ts";
 
 const [ann, bo] = [actor("ann"), actor("bo")];
 const UNLAWFUL = { ground: "unlawful_to_hold" } as const;
@@ -576,6 +580,15 @@ export const Cases = casesObject({
       return { ...how, observed: observed as never, place: { site: "paid.example.org", whose: "own" } };
     };
     const named = { name: "word-in-path", nameFromAddress: true } as const;
+    // Ann's own run asked for it publicly, and still waits.
+    const { fetching, mandates, sources } = outsideOf(w);
+    mandates.set("run", () => ({ member: ann, covers: () => true, finishes: false, directsLogin: () => false }));
+    keepBrowser(fetching, await w.as("ann"));
+    value(registerRunReader(capturingOf(w), () => ({ member: ann })));
+    sources.set(long, () => ({ ok: false, code: "browser-unreachable", status: null }));
+    const run = aiIn(TIPS);
+    const { request } = await w.done(run, requestCapture, { address: long, page: "as_served", signIn: null });
+    await w.settle();
     const mine = await filed(w, "ann", "a result", { ...signedIn(long, "ann"), ...named });
     const theirs = await filed(w, "bo", "another day's result", { ...signedIn(long.replace("https:", "http:"), "bo") });
     const inside = await filed(w, SCHEDULER, "a file in it", {
@@ -594,6 +607,10 @@ export const Cases = casesObject({
     assert.equal(await filed(w, "ann", "brought twice at once", signedIn(long, "ann"), 0), twice);
     const at = arrivalRows(state, mine)[0]?.at;
     assert(at !== undefined);
+    // A reason that is the address and nothing more goes with it, wherever one is kept.
+    const why = [{ place, class: "home_address", reason: long }] as const;
+    await w.done("ann", flagForRedaction, { document: mine, removals: why });
+    write(w, COPY_TOLD as never, { document: theirs, withheld: why, made: "here", left_out: [], from_document: mine });
     const cut = async (who: Who, document: string, keep: string | null, over: "whole" | "bundle" = "whole") => {
       const ctx = await w.as(who);
       const asked = over === "whole" ? { form: "whole" } : { form: "bundle", bundle: document };
@@ -626,7 +643,9 @@ export const Cases = casesObject({
     });
     const kept = "https://paid.example.org/results";
     assert.deepEqual(value(await cut("ann", mine, kept)), { address: kept, wholeElsewhere: false });
-    await w.settle();
+    await w.pass(HOUR);
+    const asked = await w.done("ann", captureRequests, { which: "all", after: null, limit: 9 });
+    assert.partialDeepStrictEqual(asked.items, [{ request, state: "withdrawn", address: kept }]);
     for (const of of [CAPTURE_PACKAGE, PROVENANCE_PACKAGE, FETCH_PACKAGE, LOOKS_PACKAGE])
       assert.deepEqual(w.keeps(of, "word-in"), [], of.name);
     assert.deepEqual(

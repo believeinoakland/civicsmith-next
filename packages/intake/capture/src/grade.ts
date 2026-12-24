@@ -261,8 +261,9 @@ export function attestationsFor(
   const found = attestationsOf(state.given.fetching, ctx, capture);
   return found.ok ? found.value : null;
 }
-/** Whether an act that meets a held document again asks an archive to save its address, and none is held or owed yet:
- *  the member's own choice holds for this capture too. */
+/** Whether an act that meets a held document again wants an archive's save of its address that nothing held or owed gives:
+ *  one its member asks for; or one left to the team's setting, where every act before declined it for itself. What the
+ *  setting found off, or turned off, is not asked again for its sake. */
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 export function asksSave(
   state: State,
@@ -270,9 +271,10 @@ export function asksSave(
   document: C.InformationId,
   choice: ArchiveSaveChoice,
 ): boolean {
-  if (choice !== "ask") return false;
+  if (choice === "declined") return false;
   const row = docRow(state, document);
   const known = row === null ? null : attestationsFor(state, ctx, row, "caller");
+  if (choice === "team_setting") return known?.noArchiveSave === "declined";
   if (known === null) return true;
   const held = known.attempts.some((one) => one.kind === "archive_save" && one.outcome === "held");
   return !held && !known.owed.includes("archive_save");

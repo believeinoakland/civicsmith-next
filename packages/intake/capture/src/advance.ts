@@ -171,7 +171,7 @@ function stumbled(job: Job): void {
   const row = still(job);
   if (row === null) return;
   const deaths = triesOf(row, "died") + 1;
-  rest(job, job.state.later(5 * MINUTE * deaths), { to: { tries: tried(row, "died", deaths) } });
+  rest(job, job.state.later(5 * MINUTE * deaths), { counts: "died" });
 }
 
 /** Works a request as far as it goes until `until`, in milliseconds by the clock: under its claim, and not at all while

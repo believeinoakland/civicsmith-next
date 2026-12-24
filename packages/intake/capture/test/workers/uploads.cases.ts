@@ -27,12 +27,15 @@ import {
   admitRegisterPart,
   beginUpload,
   CAPTURE_PACKAGE,
+  digestsOf,
   type FileStated,
   finishUpload,
   type GivingWay,
   giveWayToCopy,
   gradeOf,
+  limitedDocuments,
   limitToProjects,
+  openToTeam,
   openUploads,
   type Pulled,
   putUploadPart,
@@ -410,6 +413,7 @@ export const Cases = casesObject({
       uncaptured: "only shown in the reading room",
       cited_words: "the ledger of 1911",
     });
+    assert.partialDeepStrictEqual(digestsOf(capturingOf(w), await w.as("ann"), document), { code: "nothing_captured" });
     const address = "https://records.example.gov/closed";
     const closed = await w.done("ann", recordUncaptured, cite({ address }));
     assert.equal(arrivalRows(stateOf(w), closed.document)[0]?.address, address);
@@ -649,6 +653,15 @@ export const Cases = casesObject({
     assert.partialDeepStrictEqual(limited.grade, { letter: "C", rests: "register_part" });
     const unknown = { ok: false, code: "document_unknown" };
     assert.partialDeepStrictEqual(gradeOf(capturingOf(w), await w.as("cy"), limited.document), unknown);
+    // Whoever brings a part of it in, it is Ann's to open, as what it was taken from is.
+    // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    const others = value((await admit("bo", "name\nB. Person\n", taken, "bo")).answer);
+    const opening = { documents: [others.document], reason: "It is needed." };
+    const [barred] = await w.done("bo", openToTeam, opening);
+    assert.partialDeepStrictEqual(barred?.outcome, { ok: false, code: "not_the_receiver" });
+    const mine = await w.done("ann", limitedDocuments, { after: null, limit: 20 });
+    const held = mine.items.find((one) => one.document === others.document);
+    assert.partialDeepStrictEqual(held, { receivedBy: "bo", holder: "ann", mayOpen: true });
     // The same part that the team holds openly is that document, which is told nothing of the limited one.
     const same = value((await admit(SCHEDULER, "name\nA. Lobbyist\n", taken)).answer);
     assert.partialDeepStrictEqual(same, { outcome: "already_held", document: open.document, arrival: null });

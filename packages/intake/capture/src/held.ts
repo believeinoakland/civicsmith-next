@@ -89,7 +89,7 @@ export function heldFrom(state: State, ctx: CallContext, row: DocRow): C.HeldDoc
     uncaptured: row.uncaptured,
     name: nameOf(row),
     mediaType: row.media_type,
-    note: row.note,
+    note: arrivals.find((one) => one.note !== null)?.note ?? null,
     address: named?.address ?? null,
     addressCut: named?.cut ?? false,
     entered: row.entered,
@@ -499,7 +499,7 @@ export const heldCapturesRun: Run<typeof C.heldCaptures> = async (state, ctx, { 
 };
 
 /** The documents at `collected` that are set aside or not, as asked, the longest held first. No sight is applied: of a
- *  member's these are all that may be, those fetched for them by others too. */
+ *  member's these are all that may be, by each fact that `broughtBy` may tell one by, and the caller asks it of each. */
 const stillHeldAfter = (
   state: State,
   { member, project, question, aside }: Whose,
@@ -512,8 +512,8 @@ const stillHeldAfter = (
           AND NOT EXISTS (SELECT 1 FROM ${ACT} AS r WHERE r.document = d.document AND r.act = 'released')
           AND (COALESCE((SELECT s.act FROM ${ACT} AS s WHERE s.document = d.document
                          AND s.act IN ('set_aside', 'restored') ORDER BY s.n DESC LIMIT 1), '') = 'set_aside') = ${aside}
-          AND (${member} IS NULL OR d.received_by = ${member} OR (d.received_by IS NULL AND EXISTS
-               (SELECT 1 FROM ${ARRIVAL} AS a WHERE a.document = d.document AND a.by_actor = ${member})))
+          AND (${member} IS NULL OR d.received_by = ${member} OR EXISTS
+               (SELECT 1 FROM ${ARRIVAL} AS a WHERE a.document = d.document AND ${member} IN (a.by_actor, a.taken_by)))
           AND (${project} IS NULL OR EXISTS
                (SELECT 1 FROM ${PURPOSE} AS p WHERE p.document = d.document AND p.project = ${project}))
           AND (${question} IS NULL OR EXISTS

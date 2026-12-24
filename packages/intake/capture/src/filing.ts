@@ -55,6 +55,7 @@ import {
   seenDoc,
   standsAt,
 } from "./sight.ts";
+import { fetchedPublicly } from "./standing.ts";
 import { changed, type Named, nextNumber, type State, writeAct } from "./state.ts";
 import { ARRIVAL, type ArrivalRow, DOCUMENT, type NewArrival, PURPOSE } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -106,7 +107,8 @@ export type Filing = Arriving & {
   readonly limitedTo: readonly Id<string>[] | null;
   /** A redacted copy that opens to the team, whatever its original is limited to. */
   readonly opensToTeam?: boolean;
-  /** Who brought it in, by whom a second sighting of what is limited is judged; and who holds it, the same by default. */
+  /** Who brought it in, by whom a second sighting of what is limited is judged; and who holds it, the same by default. Of
+   *  what is made from a document that is limited, whoever holds that one does, whatever is given here. */
   readonly receivedBy: Actor | null;
   readonly holder?: Actor | null;
   /** What provenance records of it. What is stated of it is held there alone, so another statement has its own receipt. */
@@ -445,6 +447,9 @@ export function file(
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   if (given.limitedTo !== null && said.address !== null) return refuse("public_not_limited");
   const limits = limitsFor(state, given, from);
+  // What is made of a document that is limited is held by whoever holds that one, whose act or call it was by.
+  const isConfided = from !== null && given.opensToTeam !== true && limitsOf(state, from) !== null;
+  const confided = isConfided ? docRow(state, from) : null;
   const home = homeFor(state, capture, limits, given.receivedBy);
   if (!home.ok) return home;
   // An open document that holds them and is no home of them, as a page does by a part, counts against limiting what a
@@ -472,8 +477,13 @@ export function file(
   // Parts of an open page come with this arrival from here on, and a receipt of theirs can name no other.
   const partsAnew =
     given.partsAnew === true || (home.value !== null && said.came === "fetched" && isOpen(state, home.value));
+  // The team's setting is for what its publisher served publicly: no archive could save what came otherwise.
+  const mayAsk = given.archiveSave === "ask" || (fetchedPublicly(said) && said.served_by === "publisher");
   const receipted =
-    home.value === null || partsAnew || asksSave(state, ctx, home.value, given.archiveSave) || !held.some(same);
+    home.value === null ||
+    partsAnew ||
+    (mayAsk && asksSave(state, ctx, home.value, given.archiveSave)) ||
+    !held.some(same);
 
   let document = home.value;
   if (document === null) {
@@ -490,6 +500,7 @@ export function file(
   const source = from === null ? null : firstArrival(state, from);
   const evidence = given.evidence ?? source?.evidence ?? "document";
   let receiptAt: Instant | null = null;
+  let takenBy: Actor | null = null;
   if (receipted) {
     const receipt = recordReceipt(state.given.provenance, tx, ctx, capture, document, evidence, observed);
     if (!receipt.ok) {
@@ -499,6 +510,7 @@ export function file(
       return must(receipt, "a receipt");
     }
     receiptAt = receipt.value.at;
+    takenBy = receipt.value.by;
     oweAttestations(state.given.fetching, tx, ctx, capture, document, given.archiveSave, {
       givenByPerson: givenByPerson(state, said.came, from),
       place: given.place,
@@ -523,16 +535,16 @@ export function file(
       name: given.name,
       name_from_address: given.name !== null && given.nameFromAddress === true,
       media_type: given.mediaType,
-      note: given.note ?? null,
       entered: at,
       received_by: given.receivedBy,
-      holder: given.holder === undefined ? given.receivedBy : given.holder,
+      holder: confided !== null ? confided.holder : given.holder === undefined ? given.receivedBy : given.holder,
       limited: limits !== null,
     });
   const transport = given.fetched !== null && "transport" in given.fetched ? given.fetched : null;
   const arrival = arrived(state, tx, document, at, given, {
     ...said,
     receipt_at: receiptAt,
+    taken_by: takenBy,
     first: home.value === null,
     evidence,
     letter,

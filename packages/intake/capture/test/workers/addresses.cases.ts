@@ -42,6 +42,7 @@ import {
   captureAddress,
   captureRequests,
   captureUnder,
+  corroborateCopy,
   cutPaidAddress,
   expungeDocument,
   fileOnItsOwn,
@@ -61,9 +62,10 @@ import { normOf } from "../../src/address.ts";
 import { cutRequests, endRequest, workRequest } from "../../src/advance.ts";
 import { update } from "../../src/rows.ts";
 import { arrivalRows, docRow, requestRow } from "../../src/sight.ts";
+import { armAll } from "../../src/state.ts";
 import { ARRIVAL, LOAD, PART, REQUEST, type RequestRow } from "../../src/tables.ts";
 import { zip } from "./packed.ts";
-import { capturingOf, outsideOf, stateOf, world } from "./world.ts";
+import { bring, capturingOf, outsideOf, stateOf, world } from "./world.ts";
 
 const FILE = "https://records.example.gov/minutes/12.txt";
 const ann = actor("ann");
@@ -215,6 +217,15 @@ export const Cases = casesObject({
     const [changed] = await looks(w, "ann", { kind: "capture", document: second.document });
     assert.equal(changed?.change, "changed");
 
+    // Ann declined a save for her capture alone: one left to the team's setting has it, and so asks for the whole.
+    // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+    assert.equal(second.grade.owed.includes("archive_save"), false);
+    const whole = { body: "the minutes, corrected", headers: { etag: '"two"' } };
+    serves(w, FILE, (asked) => (headerOf(asked, "if-none-match") ? { status: 304 } : whole));
+    w.clock.advance(HOUR);
+    const left = came(await capture(w, FILE, { archiveSave: "team_setting" }, "bo"), "already_held");
+    assert.deepEqual([left.document, left.grade.owed.includes("archive_save")], [second.document, true]);
+
     // By a document whose address was cut back, the source is asked nothing about any other page.
     const state = stateOf(w);
     state.transact(null, (tx) => ({
@@ -364,6 +375,22 @@ export const Cases = casesObject({
     assert.equal(arrivalRows(stateOf(w), request.document)[0]?.unprotected, true);
     const grade = value(gradeOf(capturingOf(w), await w.as("bo"), request.document));
     assert.equal(grade.letter, "C");
+
+    // One over its kind's limit is never told by the smaller size it was sent as.
+    // canon:rvqh7x — A document over its kind's published limit is refused before it is added, with its size and the limit, never silently truncated
+    const rows = "https://records.example.gov/rows.csv";
+    const some = bytesOf("a,b,c\n".repeat(170_000));
+    serves(w, rows, () => {
+      let left = 60;
+      const body = new ReadableStream<Uint8Array>({
+        pull: (on) => (left-- > 0 ? on.enqueue(some.slice()) : on.close()),
+      });
+      return { type: "text/csv", headers: { "content-encoding": "gzip", "content-length": "4000000" }, body };
+    });
+    await capture(w, rows);
+    await w.settle();
+    const refusal = (await requests(w)).find((one) => one.address === rows)?.refusal;
+    assert.partialDeepStrictEqual(refusal, { why: "over_limit_sheet", statedBytes: null });
   },
 
   "what another package's act asks is judged by that act alone, ends with it, and is told of once": async (
@@ -445,6 +472,21 @@ export const Cases = casesObject({
       await w.settle();
       // The log says nothing of the source by it either.
       assert.ok((await looks(w, "dee", triedUnder(null))).some((one) => one.condition === "capture_stopped"));
+
+      // Calls cut off with one between them that got to its end were not cut off in a row, whatever else that counted.
+      const patchy = "https://records.example.gov/patchy";
+      const between = came(await capture(w, patchy), "going_on").request;
+      const cutOff = async () => {
+        writes(w, between, { state: "working", claim_mark: "dead", claim_until: at(w.clock.now()) });
+        await armAll(stateOf(w));
+        await w.settle();
+        return requestRow(stateOf(w), between);
+      };
+      outsideOf(w).sources.set(patchy, () => ({ ok: false, code: "browser-stopped" }));
+      for (const stopped_fetch of [1, 2])
+        assert.partialDeepStrictEqual(await cutOff(), { state: "waiting", tries: { died: 0, stopped_fetch } });
+      serves(w, patchy, { body: "whole at last" });
+      assert.equal((await cutOff())?.state, "captured");
 
       // Withdrawn while a call is at it: what that call then brings is let go, and nothing is filed.
       const late = "https://records.example.gov/late";
@@ -546,6 +588,28 @@ export const Cases = casesObject({
     assert(bytes != null);
     const [receipt] = receiptsOf(provenanceOf(w), await w.as("ann"), bytes);
     assert(JSON.stringify(receipt).includes('"signedInAs":"member"'));
+
+    // A login that is refused before anybody is asked takes nothing from the request the run made publicly.
+    keepBrowser(outsideOf(w).fetching, await w.as("ann"));
+    const open = "https://records.example.gov/open/2";
+    outsideOf(w).sources.set(open, () => ({ ok: false, code: "browser-unreachable", status: null }));
+    const publicly = { address: open, page: "as_served", signIn: null } as const;
+    const pending = await w.done(run, requestCapture, publicly);
+    await w.settle();
+    const waiting = await w.done(run, requestCapture, publicly);
+    assert.partialDeepStrictEqual(waiting, { request: pending.request, state: "waiting", browser: "browser_down" });
+    visits.visit = async () => ({ ok: false, code: "not-remembered" });
+    const until = at(w.clock.now() + 15 * MINUTE);
+    Object.assign(visits, { open: async () => ({ ok: true, opening: "another-opening", until }) });
+    const anew = { place, run: ctx.run.id as string as Id<string>, secret };
+    const other = value(await openSourceSignIn(outsideOf(w).fetching, await w.as("ann"), anew));
+    const barred = { ...publicly, signIn: { place, opening: other.opening } } as never;
+    assert.equal(await w.refused(run, requestCapture, barred), "not_remembered");
+    assert.deepEqual(await w.done(run, requestCapture, publicly), waiting);
+    serves(w, open, { status: 404 });
+    await w.pass(HOUR);
+    const last = requestsEnded(capturingOf(w), null, 10).ended.at(-1);
+    assert.deepEqual([last?.request, last?.state], [pending.request, "refused"]);
   },
 
   "a page is all public or all signed in, its parts with it; and its removal forgets every place it came through":
@@ -693,12 +757,12 @@ export const Cases = casesObject({
         return { ok: true, what, observed, body: new Response(what === "part" ? `picture ${address}` : body).body };
       }) as never;
       const full = () => ({ ok: false, code: "browser-full", until: at(w.clock.now() + HOUR) }) as const;
-      const partOf = async (page: InformationId, address: string) => {
+      const partOf = async (page: InformationId, address: string, who: Who = "ann") => {
         const { items } = await w.done("ann", partsOf, { document: page, after: null, limit: 9 });
         const part = items.find((one) => one.address === address)?.held?.capture ?? assert.fail("the part isn't held");
         w.clock.advance(1);
         const weighing = { classification: "fact", criticality: "supporting" } as const;
-        const { document } = await w.done("ann", fileOnItsOwn, { page, part, weighing });
+        const { document } = await w.done(who, fileOnItsOwn, { page, part, weighing });
         return document;
       };
       const letterOf = async (document: InformationId) => value(gradeOf(capturingOf(w), await w.as("cy"), document));
@@ -742,9 +806,21 @@ export const Cases = casesObject({
       w.clock.advance(MINUTE);
       came(await capture(w, second, {}, "bo"), "already_held");
       await w.settle();
-      const free = await partOf(other, open);
+      const free = await partOf(other, open, "bo");
       assert.partialDeepStrictEqual(arrivalsOf(capturingOf(w), free)[0], { by: actor("bo"), signedIn: false });
       assert.partialDeepStrictEqual(await letterOf(free), { letter: "B", lowered: false });
+      // Bo filed it from Ann's page, so it is among the captures of each.
+      // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
+      for (const member of [ann, actor("bo")]) {
+        const list = { of: { member }, which: "held", after: null, limit: 20 } as const;
+        const { items } = await w.done("cy", heldCaptures, list);
+        const found = items.find((one) => one.held.document === free);
+        assert.deepEqual([found?.by, found?.onBehalfOf], ["bo", "ann"], member);
+      }
+      // What a page showed was served by its publisher as the page was, so a paper may be matched with it.
+      const { document: paper } = await bring(w, "the paper of it");
+      const match = { held: paper, posted: free, reason: "They are alike." };
+      assert.ok((await w.ask("ann", corroborateCopy, match)).ok);
     },
 
   "what another call lands is told as it was found: already held, where it was": async (storage, env) => {
@@ -951,6 +1027,31 @@ export const Cases = casesObject({
     );
   },
 
+  "what an archive's own address gives is told by what that address gave before, and by nothing else": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const page = "https://records.example.gov/minutes";
+    serves(w, page, { body: "the minutes of today" });
+    await capture(w, page);
+    const copy = `https://web.archive.org/web/20200102030405/${page}`;
+    const headers = { "memento-datetime": "Thu, 02 Jan 2020 03:04:05 GMT" };
+    serves(w, copy.replace("20200102030405/", "20200102030405id_/"), { headers, body: "the minutes" });
+    const seen: string[] = [];
+    for (let time = 0; time < 2; time += 1) {
+      await w.pass(HOUR);
+      const answer = await capture(w, copy);
+      assert(answer.outcome === "captured" || answer.outcome === "already_held", JSON.stringify(answer));
+      seen.push(answer.document);
+    }
+    assert.equal(seen[0], seen[1]);
+    const under = { kind: "capture", document: seen[0] as InformationId } as const;
+    // The log counts a look that found the same on the look it repeats.
+    const found = (await looks(w, "ann", under)).map((one) => [one.change, one.revisits]);
+    assert.deepEqual(found, [["first", 1]]);
+  },
+
   "a shell is rendered and never filed; what stops the browser each time is asked for three times and no more": async (
     storage,
     env,
@@ -1012,6 +1113,18 @@ export const Cases = casesObject({
     await w.settle();
     const login = { why: "source_refused", reason: "login", target: `${app}/three` };
     assert.partialDeepStrictEqual(await refusalOf(three), login);
+
+    // While no browser is to be had both wait, for however long, and are then what the browser shows.
+    // canon:v4374t — A shell is recognized and not captured as evidence
+    visits.visit = async () => ({ ok: false, code: "browser-unreachable", status: null });
+    serves(w, `${app}/waits`, html(shell));
+    const { request: waits } = came(await capture(w, `${app}/waits`), "going_on");
+    await w.pass(5 * HOUR);
+    const waiting = (await requests(w)).find((one) => one.request === waits);
+    assert.partialDeepStrictEqual(waiting, { state: "waiting", browser: "browser_down" });
+    shows("<main><p>The minutes that came late, item by item.</p></main>");
+    await w.pass(HOUR);
+    assert.equal((await requests(w)).find((one) => one.request === waits)?.state, "captured");
 
     // The browser stops at it three times: a shell is then nothing, and any other page is held as it was served.
     visits.visit = async () => {

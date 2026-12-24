@@ -59,8 +59,8 @@ The contract binds each item to a file of `src/`, and each file's head says what
 | Who may see it, and taking it away | `limited.ts`, `expunge.ts`, `cut.ts`                                                                                                                                                                                                 |
 | A team's copy put back             | `rebuild.ts`, `readings.ts`                                                                                                                                                                                                          |
 
-- **The alarm.** `consumers.ts` runs four consumers, each a list of steps: a step's `next` says from its own rows when it wants to run, and its `work` does a bounded piece. New work that waits is a step there, never a timer; an act that leaves some arms the alarm after its commit (`armAll`).
-- **A request goes on after its call.** Its row is written before the first fetch, and each step writes what it came to before the next begins, under the row's own claim. So a call cut off anywhere is taken up by the alarm, and a new step must bear being begun twice.
+- **The alarm.** `consumers.ts` runs four consumers, each a list of steps: a step's `next` says from its own rows when it wants to run, and its `work` does a bounded piece. New work that waits is a step there, never a timer; an act that leaves some arms the alarm after its commit (`armAll`). `admitPulled` can't, inside another's transaction: `drop` does it for the waiting file.
+- **A request goes on after its call.** Its row is written before the first fetch, and each step writes what it came to before the next begins, under the row's own claim. So a call cut off anywhere is taken up by the alarm, and a new step must bear being begun twice. What went wrong is counted as `rest` lets the claim go (`counts`), and by nobody else: only there is it known that the call got to its end.
 - **Bytes before rows.** A file is in the ledger (`file`) and named by an `intent` before it is put, since the store can't list what it holds. `clear.ts` removes what no row names: a new column that names a file is told to `keep.ts`, or its file is cleared.
 - **A fetch or a read of the store is awaited, and all is judged again after it,** in the transaction that writes: the document may have been removed, limited or handed on meanwhile.
 - **A part has its row from its page's filing on,** and counts are read from the rows alone; the plan is only what the fetching goes by, and is made again where a copy put back lacks it.
@@ -70,10 +70,11 @@ The contract binds each item to a file of `src/`, and each file's head says what
 - **Each fact has one holder, and everything else asks there.** One that is worked out again elsewhere comes to answer otherwise.
   - What holds these bytes now: `holdersOfBytes`, and `openHolders` of those the whole team reads (`held.ts`). In what form a file is held: `fileStands` (`keep.ts`).
   - Who sees one document that sees another: `readersAlso` (`sight.ts`). `members` is enough only where the call itself is asked too, since one from which a project is kept away sees less than its members do.
-  - Who brought it in, who holds it, who is told: three facts, in `people.ts`.
+  - Who brought it in, who holds it, who is told: three facts, in `people.ts`. What is made of a limited document is held by whoever holds that one, which `file` sees to for every route.
   - Which arrival is meant: `arrivalOf`, and `firstArrival` for who brought the document in. An instant names none without its document.
   - Whether an arrival is public, or a paid result: `standing.ts`. Whether a document may be limited is another fact, its arrivals' `published`.
   - Which requests still bring in a page's parts: `bringing` (`settle.ts`). That a page lacks parts says nothing of one request.
+  - What an address gave before, for the log: `heldThere` (`outcomes.ts`). A copy asked for by an archive's own address stands at the address it is of, so its request alone says where it was asked.
   - At which addresses a document stands: `standsAt` (`sight.ts`). A cut address is never compared, and one of two that is cut leaves the other whole.
   - What a copy may tell of its original: `toldOfOriginal`. What may be told of attestations: `attestationsFor`, by whether the caller hears it or every reader (`grade.ts`).
   - The files of an archive: `filesCutFrom`, those that stand under it; `filesLyingIn`, those whose bytes are in it (`archives.ts`).

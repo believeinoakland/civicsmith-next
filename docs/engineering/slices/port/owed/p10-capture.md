@@ -10,6 +10,9 @@
 - `fleet/archive-worker`: its image has never been built or started on Cloudflare, so an archive that needs more memory (`k2b07q`) is proved read against a stand-in alone.
 - `app/plane`: the report on each part (`partsProbe`) reads an archive worker installed without its file store or its container (`WorkerVersion.bound`) as healthy. Such archives then wait, and their members are told so.
 - The direct deploy (`cye777`): the main program now calls the archive worker, and the trial installation as Bob allowed it (harvest map §6 item 454; `dist.md`) leaves that worker out. So the deploy leaves out the binding `ARCHIVE_WORKER` as well; archives that need more memory then say `no_archive_worker`.
+- `intake/fetch`: whether captures ask an archive by the team's setting is told only by an op that the alarm's call may not make (`archiveSaving`). So where a page was last captured while the setting was off, a later capture left to it, now that it is on, still asks the source conditionally, and has no save owed where nothing changed. It blocks nothing.
+- `kernel/provenance`: the receipt of a redacted copy keeps the reason of each removal, and a cut (`cutReceiptAddress`) leaves it, also where that reason is the paid address and nothing more. Capture's own rows are cut.
+- The packages that keep sweeps and what is followed: a cut can't tell whose a standing act's request is while it has brought nothing in, so that one keeps its address, as the act itself does.
 
 ## Owes
 
@@ -39,6 +42,11 @@
 - `intake/capture` `HeldCapture` -> none: a file of a limited archive that the team held openly already is listed by itself, and is counted under the archive no more.
 - `intake/capture` `approveRedaction` -> none: a copy that is to stay limited is refused `held_openly` also where the team holds its bytes openly as a page's part or in an archive, as was promised.
 - `intake/capture` `linkFrontier`, `digestsOf`, `CaptureRequest`, `Arrived` -> none: the comments now say what was so: which targets get no edge, who is told of no repeat, that parts are counted whichever request brings them in, and that a redacted copy's arrival is by who made it.
+- `intake/capture` `admitPulled`, `WaitingFiles` -> `intake/sources`: once a pull has committed, let the waiting file go (`drop`), which wakes the alarm for what the pull filed; where that is done already there is nothing to do.
+- `intake/capture` `digestsOf` -> none: a source cited and not captured answers `nothing_captured`, and no longer `not_derived_yet`, which said that digests were to come. Only tests call it outside this package, of documents that hold bytes.
+- `intake/capture` `admitRegisterPart` -> none: the part of a limited document is held by whoever holds that document, and so nobody else opens it.
+- `intake/capture` `NotCaptured` -> none: `statedBytes` is `null` too where a source stated less than came, as `intake/fetch` has it.
+- `intake/capture` `captureAddress`, `NotPosted` -> none: the comments now say that a save left to the team's setting is asked for where every act before declined one, and that a copy that came with its page counts as posted.
 - `intake/capture` * -> none: a field more, which readers may pass over; the other comments promise the same, or say more of what is kept. `CaptureStart.largeArchives` is given by everybody who starts capture, and an archive whose `waits` is not `null` still reads as one that is not whole.
 - `app/plane` `Installed` -> none: a binding more, which may be left out.
 - `kernel/provenance` `recordReceipt` -> none: no two receipts of a document have one instant, so what names one by the two reaches that one alone.

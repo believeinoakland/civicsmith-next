@@ -15,7 +15,6 @@ import {
   restTill,
   signedIn,
   type Turn,
-  tried,
   triesOf,
   unattended,
 } from "./settle.ts";
@@ -67,7 +66,7 @@ export function orderRefused(job: Job, row: RequestRow, code: OrderCode): Turn {
 export function storeDown(job: Job, row: RequestRow): Turn {
   const atOnce = (signedIn(row) && !isForAlarm(row)) || row.asked_by === "act";
   if (atOnce || triesOf(row, "store") + 1 >= MOST) return endWith(job, notCaptured("files_unavailable"));
-  return rest(job, job.state.later(10 * MINUTE), { to: { tries: tried(row, "store") } });
+  return rest(job, job.state.later(10 * MINUTE), { counts: "store" });
 }
 
 /** What goes with a refusal of fetch's: what else was tried, and what could be done next. */
@@ -129,7 +128,7 @@ export function browserHeld(
   }
   const kind = `stopped_${row.step}`;
   if (triesOf(row, kind) + 1 >= MOST) return null;
-  return rest(job, state.later(10 * MINUTE), { browser: "browser_down", to: { tries: tried(row, kind) } });
+  return rest(job, state.later(10 * MINUTE), { browser: "browser_down", counts: kind });
 }
 
 /** The source failed, and did not refuse: it is asked again an hour on, then a day on, and `null` the third time, for
@@ -139,7 +138,7 @@ export function failedOnce(job: Job, row: RequestRow, answer: C.NotCaptured): Tu
   const times = triesOf(row, "failed") + 1;
   if (signedIn(row) || times >= MOST) return null;
   const failed = failedLook(job.state, job.ctx, row, answer);
-  return rest(job, job.state.later(times === 1 ? HOUR : DAY), { to: { failed, tries: tried(row, "failed") } });
+  return rest(job, job.state.later(times === 1 ? HOUR : DAY), { counts: "failed", to: { failed } });
 }
 
 /** What fetch refused as the address itself was asked. */

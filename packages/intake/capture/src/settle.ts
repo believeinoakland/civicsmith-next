@@ -69,8 +69,15 @@ export const tried = (row: RequestRow, kind: string, times = triesOf(row, kind) 
   ...row.tries,
   [kind]: times,
 });
-/** What a call that got to its end leaves of its claim: nothing, not even that one before it was cut off. */
-const RELEASED = (row: RequestRow) => ({ claim_mark: null, claim_until: null, tries: tried(row, "died", 0) }) as const;
+/** What a call that got to its end leaves of its claim: nothing, not even that one before it was cut off; and what is
+ *  counted within one call alone is not counted on: a visit is over by the next, however good it was. Of what went
+ *  wrong over several calls, the one that is named is counted once more. */
+const released = (row: RequestRow, counts: string | null) =>
+  ({
+    claim_mark: null,
+    claim_until: null,
+    tries: { ...row.tries, died: 0, visit: 0, ...(counts === null ? {} : { [counts]: triesOf(row, counts) + 1 }) },
+  }) as const;
 
 // ---- rest ----
 
@@ -91,17 +98,22 @@ const restingAt = (row: RequestRow, until: Instant): Partial<RequestRow> =>
       : { state: "needs_login", until_at: null }
     : { state: row.document === null ? "waiting" : "captured", until_at: until };
 
-/** Puts the request to rest until an instant, or, signed in, until its member goes on with it. */
+/** Puts the request to rest until an instant, or, signed in, until its member goes on with it. `counts` names what went
+ *  wrong, where that is counted; what else is written is no count. */
 export function rest(
   job: Job,
   until: Instant,
-  also: { readonly browser?: C.GoingOn["browser"]; readonly to?: Partial<RequestRow> } = {},
+  also: {
+    readonly browser?: C.GoingOn["browser"];
+    readonly counts?: string;
+    readonly to?: Omit<Partial<RequestRow>, "tries">;
+  } = {},
 ): Turn {
   const { state, ctx } = job;
   change(job, (tx, row) => {
     const to: Partial<RequestRow> = {
       refusal: null,
-      ...RELEASED(row),
+      ...released(row, also.counts ?? null),
       ...restingAt(row, until),
       browser: also.browser ?? null,
       ...also.to,

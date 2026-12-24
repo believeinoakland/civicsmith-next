@@ -6,7 +6,10 @@ import type { State } from "./state.ts";
 import type { ArrivalRow } from "./tables.ts";
 
 /** Whether the system asked for it with nobody signed in, so that it is public by what it is. */
-export const fetchedPublicly = ({ came, signed_in }: Pick<ArrivalRow, "came" | "signed_in">): boolean =>
+export const fetchedPublicly = ({
+  came,
+  signed_in,
+}: Pick<ArrivalRow, "came"> & Partial<Pick<ArrivalRow, "signed_in">>): boolean =>
   came === "fetched" && signed_in === false;
 
 /** What an arrival counts as. */

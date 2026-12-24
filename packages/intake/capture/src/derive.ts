@@ -345,6 +345,7 @@ export const digestsOf: typeof C.digestsOf = (capturing, ctx, asked) => {
   const state = State.of(capturing);
   const row = seenDoc(state, ctx, asked);
   if (row === null) return refuse("document_unknown");
+  if (row.capture === null) return refuse("nothing_captured");
   if (inUse(state, ctx, row.document) !== null) return refuse("document_not_in_use");
   const made = digestRow(state, row.document);
   if (made === null) return refuse("not_derived_yet");

@@ -67,8 +67,6 @@ const document = {
   /** The name was taken from the address, and goes when that is cut back. */
   name_from_address: flags(),
   media_type: orNone(words()),
-  /** The first note a stranger sent with it. */
-  note: orNone(words()),
   uncaptured: orNone(words()),
   /** What a citation names where there is no address. */
   cited_words: orNone(words()),
@@ -104,6 +102,9 @@ const arrival = {
   first: flags(),
   /** The member who brought it, or whom the fetch presented as; nobody for one no member stood behind. */
   by_actor: orNone(actors()),
+  /** Whose call took it in, as its receipt has it; nothing where it has none. An index alone, by which a member's list
+   *  of captures finds what they took in for another. */
+  taken_by: orNone(actors()),
   came: words<C.Arrived["came"]>(),
   /** By which route it is told of; nothing for a citation. */
   route: orNone(words<C.ObservationNoted["route"]>()),

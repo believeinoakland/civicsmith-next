@@ -98,11 +98,11 @@ const judge: Step = async (job, row) => {
   const came = cameTo(row);
   if (came === null || came.digest === null) return startAnew(job);
   const kept = keptOf({ digest: came.digest, bytes: came.bytes });
-  const { mediaType, statedBytes, unprotected } = came.observed;
+  const { mediaType, unprotected } = came.observed;
   const kind = await kindOf(state, kept, mediaType, nameOf(row));
   if (!kind.ok) return storeDown(job, row);
   const { format, page, sized } = kind.value;
-  if (overLimit(sized, kept.bytes) !== null) return tooLarge(job, came, sized, statedBytes ?? kept.bytes);
+  if (overLimit(sized, kept.bytes) !== null) return tooLarge(job, came, sized, kept.bytes);
   // canon:jzd4tr — A sweep names a scope, source constraints, a cadence and a breadth budget
   if (row.formats !== null && (format === null || !row.formats.includes(format)))
     return endWith(job, notCaptured("format_not_taken", { format }));

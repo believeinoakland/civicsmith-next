@@ -430,8 +430,6 @@ export function fileCopy(
     ({ class: kind, reason }) => ({ class: kind, reason }),
   );
   const { weighing, askedFor } = toldOfOriginal(state, ctx, original);
-  // Provenance has the member whose call this is as its bringer; who holds the original holds a limited copy of it.
-  const limited = to === "as_original" && limitsOf(state, original) !== null;
   const filed = fileRead(
     state,
     tx,
@@ -442,8 +440,8 @@ export function fileCopy(
       name: null,
       mediaType,
       by: madeBy,
+      // Provenance has the member whose call this is as its bringer.
       receivedBy: ctx.caller,
-      holder: limited ? row.holder : ctx.caller,
       limitedTo: null,
       opensToTeam: to === "team",
       observed: {
