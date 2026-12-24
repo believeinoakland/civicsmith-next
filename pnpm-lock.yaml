@@ -136,6 +136,9 @@ importers:
       '@civicsmith/slice-contradiction':
         specifier: workspace:*
         version: link:../../slice/contradiction
+      '@civicsmith/slice-determinations':
+        specifier: workspace:*
+        version: link:../../slice/determinations
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../../slice/docket

@@ -12,7 +12,7 @@ import { type Barred, consequenceActed, determinationActed, judgedOf, unlive } f
 import { type Amount, added, amountIn, isZero, judgeAmount } from "./amounts.ts";
 import { createBundle, rewriteConsequence } from "./bundles.ts";
 import { isPastDay } from "./days.ts";
-import { heldNow, kept } from "./determining.ts";
+import { kept } from "./determining.ts";
 import {
   type Asked,
   askedOf,
@@ -29,6 +29,7 @@ import {
   type Consequence,
   consequenceHeld,
   type Determination,
+  determinationHeld,
   partsOf,
   type SaysAddressed,
   type SaysConsequence,
@@ -243,7 +244,9 @@ export async function reviseRun(
     if (!acted.ok) return acted;
     const { id, replacedBy, determination } = acted.value;
     if (replacedBy !== null) return refuseOf("already_revised", [replacedBy]);
-    const held = heldNow(state, determination);
+    const held = determinationHeld(state, determination);
+    // A purge may have cleared the determination alone, and what it was a part of is then nobody's to restate.
+    if (held === null) return refuse("consequence_unknown");
     const live = unlive(eyes, held);
     if (!live.ok) return live;
     const penned = new Penned(newAct(state));

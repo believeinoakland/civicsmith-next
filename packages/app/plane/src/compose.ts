@@ -168,6 +168,15 @@ import {
   startContradiction,
 } from "@civicsmith/slice-contradiction";
 import {
+  COMPARISON_WORK,
+  DETERMINATIONS_ITEMS,
+  DETERMINATIONS_PACKAGE,
+  DETERMINATIONS_TEAM_TEXTS,
+  DETERMINATIONS_TYPES,
+  type HeldCases,
+  startDeterminations,
+} from "@civicsmith/slice-determinations";
+import {
   DOCKET_ITEMS,
   DOCKET_PACKAGE,
   restingReader as docketResting,
@@ -401,6 +410,15 @@ function later<A extends readonly unknown[], T>(what: () => ((...given: A) => T)
 /** The fewest characters of the key outside secrets are sealed under. `kernel/credentials` starts with a shorter one and
  *  refuses each secret as it is given, long after the installation that lost the key. */
 const SEAL_KEY_LEAST = 32;
+
+/** What determinations is told of cases held unsigned while the package that prepares them has no code: that there is
+ *  none, so that a determination rests on findings published or accepted alone. `slice/case-preparation`'s start takes
+ *  its place, by `heldFindings`, `heldStateOf` and `heldMovedAfter`. */
+const NO_CASE_HELD: HeldCases = {
+  findings: () => ({ held: [], untold: false }),
+  stands: () => null,
+  movedAfter: (_project, after) => ({ moved: [], next: after }),
+};
 
 const jsonOf = <T>(text: string | undefined, none: T): T => (text === undefined ? none : (JSON.parse(text) as T));
 
@@ -969,6 +987,28 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       },
     }),
   );
+  // Its handle is asked for by no package that has code: `slice/action` and those above it take it, and fill its slots.
+  kept(
+    startDeterminations({
+      ...holds(DETERMINATIONS_PACKAGE),
+      ...common,
+      record: recordOf(DETERMINATIONS_PACKAGE, DETERMINATIONS_TYPES),
+      work: workOf(DETERMINATIONS_PACKAGE, [COMPARISON_WORK]),
+      items: itemsOf(DETERMINATIONS_PACKAGE, DETERMINATIONS_ITEMS),
+      opener: kept(bindQuestionOpener(inquiries, DETERMINATIONS_PACKAGE.name)),
+      inquiries,
+      contradictions,
+      publication,
+      importing,
+      contents,
+      norms,
+      time,
+      entities,
+      analysis,
+      money,
+      held: NO_CASE_HELD,
+    }),
+  );
   // Every dimension has registered by now, which a search needs.
   const searched = ["corpus", "meaning", "project"] as const;
   const finding = kept(
@@ -1160,6 +1200,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     biasSetText(bias),
     FOLLOW_TEAM_TEXT,
     ...OPERATIONS_TEAM_TEXTS,
+    ...DETERMINATIONS_TEAM_TEXTS,
   ] as readonly TeamText[])
     kept(registerTeamText(finding, text));
   kept(registerMarks(finding, marksReader(following)));

@@ -33,44 +33,42 @@ export const Cases = casesObject({
   // canon:fnwdmj — Success record
   // canon:b7ns0f — Consequences belong to breaches only, and a success record is never a consequence
   // canon:m0pr7j — A success record may carry figures computed from cited sources
-  "a record of what changed rests on evidence, carries figures from the record, and is replaced and never edited": async (
-    state,
-    env: CasesEnv,
-  ) => {
-    const w = await world(state, env);
-    const { record, refused, event, office, paper } = await change(w);
-    const tenant = await w.entity("body", "the tenants' union");
-    const ledger = await w.read("The office gave 1,000 dollars back.\n");
-    const fact = await w.paid(ledger, "$1,000.00", office, tenant);
-    const open = await w.open("Did it change?");
-    for (const [over, code] of [
-      [{ shownBy: [] }, "success_unshown"],
-      [{ shownBy: [{ question: open }] }, "success_unshown"],
-      [{ on: "2026-13-01" }, "day_malformed"],
-      [{ on: "2027-02-01" }, "day_malformed"],
-      [{ matter: { determination: "DETR-none" } }, "determination_unknown"],
-      [{ figures: [{ label: by("Paid back"), from: { fact: "MNY-none" } }] }, "fact_unknown"],
-      [{ project: DUES }, "project_absent"],
-    ] as const)
-      assert.equal(await refused(over as Partial<C.SuccessAsked>), code);
-    const first = await record({ figures: [{ label: by("Paid back"), from: { fact } }] });
-    assert.deepEqual(
-      [first.matter, first.says.words, first.on, first.shownBy, first.figures[0]?.label.words, first.cause],
-      [{ event }, "The office answers in time.", "2026-10-01", [{ piece: paper }], "Paid back", null],
-    );
-    assert.ok(first.figures[0]?.value !== null);
-    const replaces = { success: first.success, why: by("The day was wrong.") };
-    const second = await record({ on: "2026-10-02", replaces });
-    assert.deepEqual([second.replaces?.success, second.replaces?.why.words], [first.success, "The day was wrong."]);
-    assert.equal(await refused({ replaces }), "already_revised");
-    const listed = async (over: object, who: "bo" | "cy" = "bo") =>
-      (await w.done(who, C.successRecords, { ...LIST, ...over })).items.map((one) => one.success);
-    assert.deepEqual([await listed({}), await listed({ about: event })], [[second.success], [second.success]]);
-    const { success: old } = await w.done("bo", C.readSuccess, { success: first.success });
-    assert.equal(old.replacedBy, second.success);
-    assert.deepEqual(await listed({}, "cy"), []);
-    assert.equal(await w.refused("cy", C.readSuccess, { success: first.success }), "success_unknown");
-  },
+  "a record of what changed rests on evidence, carries figures from the record, and is replaced and never edited":
+    async (state, env: CasesEnv) => {
+      const w = await world(state, env);
+      const { record, refused, event, office, paper } = await change(w);
+      const tenant = await w.entity("body", "the tenants' union");
+      const ledger = await w.read("The office gave 1,000 dollars back.\n");
+      const fact = await w.paid(ledger, "$1,000.00", office, tenant);
+      const open = await w.open("Did it change?");
+      for (const [over, code] of [
+        [{ shownBy: [] }, "success_unshown"],
+        [{ shownBy: [{ question: open }] }, "success_unshown"],
+        [{ on: "2026-13-01" }, "day_malformed"],
+        [{ on: "2027-02-01" }, "day_malformed"],
+        [{ matter: { determination: "DETR-none" } }, "determination_unknown"],
+        [{ figures: [{ label: by("Paid back"), from: { fact: "MNY-none" } }] }, "fact_unknown"],
+        [{ project: DUES }, "project_absent"],
+      ] as const)
+        assert.equal(await refused(over as Partial<C.SuccessAsked>), code);
+      const first = await record({ figures: [{ label: by("Paid back"), from: { fact } }] });
+      assert.deepEqual(
+        [first.matter, first.says.words, first.on, first.shownBy, first.figures[0]?.label.words, first.cause],
+        [{ event }, "The office answers in time.", "2026-10-01", [{ piece: paper }], "Paid back", null],
+      );
+      assert.ok(first.figures[0]?.value !== null);
+      const replaces = { success: first.success, why: by("The day was wrong.") };
+      const second = await record({ on: "2026-10-02", replaces });
+      assert.deepEqual([second.replaces?.success, second.replaces?.why.words], [first.success, "The day was wrong."]);
+      assert.equal(await refused({ replaces }), "already_revised");
+      const listed = async (over: object, who: "bo" | "cy" = "bo") =>
+        (await w.done(who, C.successRecords, { ...LIST, ...over })).items.map((one) => one.success);
+      assert.deepEqual([await listed({}), await listed({ about: event })], [[second.success], [second.success]]);
+      const { success: old } = await w.done("bo", C.readSuccess, { success: first.success });
+      assert.equal(old.replacedBy, second.success);
+      assert.deepEqual(await listed({}, "cy"), []);
+      assert.equal(await w.refused("cy", C.readSuccess, { success: first.success }), "success_unknown");
+    },
 
   // canon:6zes3v — A success record says the team's action caused the change only on evidence other than the team's own act
   "the team's action is said to have brought a change about only on evidence other than its own act, however deep that lies":
@@ -121,7 +119,10 @@ export const Cases = casesObject({
       const waiting = async (who: "bo" | "cy" = "bo") =>
         (await w.done(who, C.outcomesCarried, { case: at.case })).carried.map((one) => [one.carried, one.holds]);
       const first = await carried({ success });
-      assert.deepEqual([first.on, first.says.words, first.shownBy, first.holds], ["2026-10-01", says.words, shownBy, true]);
+      assert.deepEqual(
+        [first.on, first.says.words, first.shownBy, first.holds],
+        ["2026-10-01", says.words, shownBy, true],
+      );
       assert.equal(await w.refused("bo", C.carryOutcome, carry({ success })), "already_carried");
       const unheard = `CASE-2026-${"a".repeat(16)}`;
       assert.equal(await w.refused("bo", C.carryOutcome, carry({ success }, unheard)), "case_unknown");
