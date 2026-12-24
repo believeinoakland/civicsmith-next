@@ -15,8 +15,8 @@ import type {
   WorkbookRefusal,
 } from "../../contract.ts";
 import { Cells } from "../cell-list.ts";
-import { tellCompound } from "../detect.ts";
-import { bareOle, OLE_SIGNATURE, type Ole, openOle, pathOf } from "../ole/index.ts";
+import { HEAD_BYTES, openBare, tellCompound } from "../detect.ts";
+import { OLE_SIGNATURE, type Ole, openOle, pathOf } from "../ole/index.ts";
 import { carries } from "../openings.ts";
 import { overLimit } from "../package.ts";
 import { isOtherFormat } from "../registry.ts";
@@ -25,24 +25,27 @@ import type { WalkedCell } from "../sheet.ts";
 import { linksOf } from "./beside.ts";
 import { type Book, definedNames, malformed, type XlsSheet } from "./book.ts";
 import { type CellsAsked, type CellsWalked, survey, walkCells } from "./cells.ts";
-import { bookOf, codeOf, objectsOf, STREAM } from "./file.ts";
+import { bookOf, codeOf, objectsOf } from "./file.ts";
 import { outsideOf } from "./hyperlink.ts";
 import type { Outside } from "./links.ts";
-import { opensWorkbook } from "./older.ts";
 
-/** Whether bytes are a compound file's or a workbook's stream alone, by how they begin. */
-export const isXls = (bytes: Uint8Array): boolean => carries(bytes, OLE_SIGNATURE) || opensWorkbook(bytes);
+const bareOf = (bytes: Uint8Array): Ole | null => openBare(bytes, bytes.subarray(0, HEAD_BYTES));
+
+/** Whether bytes are a file's from before 2007, by how they begin: a compound file's, or an older Word's or Excel's. */
+export const isLegacy = (bytes: Uint8Array): boolean => carries(bytes, OLE_SIGNATURE) || bareOf(bytes) !== null;
 
 type Refusal = PackageRefused | PartRefused | OverLimit;
 
-/** Opens the workbook of a compound file whose bytes are in hand. */
+/** Opens the workbook of such a file whose bytes are in hand. */
 async function open(
   bytes: Uint8Array,
 ): Promise<{ readonly ok: true; readonly ole: Ole; readonly book: Book } | Refusal> {
   const bound = readBounds.workbook.bytes;
   if (bytes.length > bound.standard) return overLimit(bound.key, bound.standard, bytes.length);
-  const ole = opensWorkbook(bytes) ? await bareOle(bytes, STREAM) : await openOle(bytes);
-  if (!ole.ok) return ole.code === "not-ole" ? malformed("header") : inHand(ole);
+  const opened = await openOle(bytes);
+  if (!opened.ok && opened.code !== "not-ole") return inHand(opened);
+  const ole = opened.ok ? opened : bareOf(bytes);
+  if (ole === null) return malformed("header");
   const told = tellCompound(ole);
   const name = "format" in told ? told.format : told.unread;
   if (name !== "xls")
@@ -122,7 +125,7 @@ export async function readXlsWorkbook(bytes: Uint8Array): Promise<WorkbookRead |
   const opened = await open(bytes);
   if (!opened.ok) return opened;
   const { ole, book } = opened;
-  const refusal = linksRefused(book.outside, book.rough + book.outside.rough, book.part);
+  const refusal = linksRefused(book.links.outside, book.rough + book.roughSheets, book.part);
   if (refusal !== null) return refusal;
   const sheets = book.sheets.filter((s) => s.kind !== "module");
   const cells = new Cells();
@@ -131,7 +134,8 @@ export async function readXlsWorkbook(bytes: Uint8Array): Promise<WorkbookRead |
   const reach = (targets: readonly string[], part: string): void => {
     for (const target of targets) externalLinks.push({ part, type: "SupBook", target });
   };
-  reach(book.outside.targets, book.part);
+  reach(book.links.outside.targets, book.part);
+  for (const target of book.elsewhere) externalLinks.push({ part: book.part, type: null, target });
   // A few bytes that name a shared formula, a sheet or a file may stand for much text.
   const taken = new Taken();
   for (const sheet of sheets) {

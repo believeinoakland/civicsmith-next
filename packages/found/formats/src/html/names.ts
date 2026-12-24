@@ -1,5 +1,7 @@
-// What an element's name and attributes say of it: whether it ends a paragraph, and whether it is the page's furniture
-// or its content.
+// What an element's name and attributes say of it: whether it ends a paragraph, whether it is the page's furniture or its
+// content, and where it leads.
+
+import { decodeAddress } from "./entities.ts";
 
 const BLOCK = new Set(
   (
@@ -22,6 +24,15 @@ const stem = (name: string): string => /^[a-z0-9]*/.exec(name)?.[0] ?? "";
 export const isBlock = (name: string): boolean => BLOCK.has(stem(name));
 export const isCell = (name: string): boolean => stem(name) === "td" || stem(name) === "th";
 export const isRowPart = (name: string): boolean => /^(?:table|tr|thead|tbody|tfoot)$/.test(name);
+
+/** A cell or another part of a table that a link left open in one ends with, whether it begins or ends there. */
+export const isTablePart = (name: string): boolean => /^(?:td|th|tr|thead|tbody|tfoot|caption)$/.test(name);
+const HOLDER = new Set("table button object marquee applet".split(" "));
+/** What a link left open in it ends with: its own end alone. */
+export const isHolder = (name: string): boolean => HOLDER.has(name);
+
+/** What leads elsewhere where it has an address. */
+export const isLink = (name: string): boolean => name === "a" || name === "area";
 
 /** A heading's level by its element, or 0. */
 export const headingOf = (name: string): number => (/^h[1-6]$/.test(name) ? Number(name[1]) : 0);
@@ -75,6 +86,14 @@ const PICTURE = new RegExp(`(?:=\\s*["']?|url\\(\\s*(?:["']|&quot;)?|,)\\s*data:
 /** Whether a tag holds a picture's own bytes. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 export const holdsPicture = (attributes: string): boolean => PICTURE.test(attributes);
+/** More characters than a picture is told by, from the mark before its address to the size of one of a single pixel. */
+export const PICTURE_CHARS = 128;
+/** Whether a part of a tag that goes on after it holds a picture; not one that begins too near the part's end to be told,
+ * which is within its last `PICTURE_CHARS`. */
+export const showsPicture = (part: string): boolean => {
+  const found = PICTURE.exec(part);
+  return found !== null && found.index + found[0].length + PICTURE_CHARS / 2 <= part.length;
+};
 
 const patterns: Readonly<Record<"role" | "class" | "id" | "aria-modal" | "href", RegExp>> = (() => {
   const of = (name: string): RegExp => new RegExp(`(?:^|\\s)${name}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s>]+))`, "i");
@@ -84,6 +103,31 @@ const patterns: Readonly<Record<"role" | "class" | "id" | "aria-modal" | "href",
 function attribute(attributes: string, name: keyof typeof patterns): string {
   const found = patterns[name].exec(attributes);
   return found?.[1] ?? found?.[2] ?? found?.[3] ?? "";
+}
+
+// An attribute and its value, by the marks it stands in or by none. A tag read in part may end inside one.
+const ATTRIBUTE =
+  /[ \t\n\f\r/=]*([^ \t\n\f\r/=>]+)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"?|'([^']*)'?|([^ \t\n\f\r>]*)))?/y;
+
+/** The address of a link as its tag gives it, less the white space around it; null for a tag that gives none, or that was
+ * read in part (`cut`) and ends in it or before it. Every attribute is read in turn, since another's value may hold what
+ * looks like an address. */
+export function hrefOf(attributes: string, cut: boolean): string | null {
+  ATTRIBUTE.lastIndex = 0;
+  for (let one = ATTRIBUTE.exec(attributes); one !== null; one = ATTRIBUTE.exec(attributes)) {
+    if (one[1]?.toLowerCase() !== "href") continue;
+    if (cut && ATTRIBUTE.lastIndex === attributes.length) return null;
+    return decodeAddress(one[2] ?? one[3] ?? one[4] ?? "").trim();
+  }
+  return null;
+}
+
+/** The attributes of a tag read in part that are whole: less the last, which may go on. */
+function wholeOf(attributes: string): string {
+  let from = 0;
+  ATTRIBUTE.lastIndex = 0;
+  while (ATTRIBUTE.test(attributes) && ATTRIBUTE.lastIndex < attributes.length) from = ATTRIBUTE.lastIndex;
+  return attributes.slice(0, from);
 }
 
 const roleOf = (attributes: string): string =>
@@ -126,17 +170,21 @@ export type Standing = {
   /** Named as furniture, and so if it holds no sentence, beside a page's marked content. */
   readonly named: boolean;
   readonly roleMain: boolean;
+  /** Read in part, with no role in what was read: it may be the page's navigation, or its main content. */
+  readonly untold: boolean;
   /** A link to a place in the page. */
   readonly toPlace: boolean;
 };
 
 // canon:6zw72x — A document has three kinds of region: evidentiary, presentational and mechanical
-export function standingOf(name: string, attributes: string): Standing {
+export function standingOf(name: string, read: string, cut: boolean): Standing {
+  const attributes = cut ? wholeOf(read) : read;
   const role = attributes.length > 4 ? roleOf(attributes) : "";
   const tokens = /class|id/i.test(attributes)
     ? [...attribute(attributes, "class").split(/\s+/), attribute(attributes, "id")].filter((t) => t !== "")
     : [];
   const may = !NEVER_FURNITURE.has(name);
+  const untold = cut && role === "";
   const dialog =
     name === "dialog" ||
     role === "dialog" ||
@@ -146,8 +194,9 @@ export function standingOf(name: string, attributes: string): Standing {
     navigation: name === "nav" || role === "navigation",
     landmark: LANDMARK.has(name) || LANDMARK_ROLE.has(role),
     overlay: may && (dialog || tokens.some(namesOverlay)),
-    named: may && role !== "main" && tokens.some(namesFurniture),
+    named: may && role !== "main" && !untold && tokens.some(namesFurniture),
     roleMain: role === "main",
+    untold,
     toPlace: name === "a" && attributes.length > 5 && attribute(attributes, "href").trim().startsWith("#"),
   };
 }

@@ -606,9 +606,41 @@ export interface Segment {
 /** An entity's facts: the values whose change may mean something, named so a diff says which moved. */
 export type Facts = Readonly<Record<string, JsonValue>>;
 
+/**
+ * Where an item of a meeting's agenda stands, as offsets in the text its reader was given, each of a line's first
+ * character. An agenda's item is read in the form its clerks write: its subject, with what is recommended, before the
+ * line that holds its number alone, and its files after. So an item ends where the next one `opens`, by the text; where
+ * that is `null`, what stands between the two numbers is told to be neither's.
+ *
+ * `opens` is where the label line of its own subject begins: the one subject line that stands since the number before,
+ * whichever item that was of. It is `null` where none does; where two do, since the first may be of an item whose number
+ * was not read; and where the numbers of two items of one rank (`2.2`, `2.3`) stand after the one, which is then the
+ * first item's: never a place that may be another item's. No subject is carried past the number it was read for.
+ * `keyed` is where the line of its number begins. A number is an item's only alone on its line, and then not where the
+ * sentence it is in shows itself: the line above ends in a comma, or the one below goes on in small letters, with no
+ * item number on the last line above that is not empty. `ends`, of the last number alone, is there where a subject line stands after it and no
+ * number after that: where the first such line begins, for what follows is of an item whose number was not read.
+ *
+ * Three things the reader can't know. A sentence broken in no such way, that ends with a number by itself on its last
+ * line, is read as an item. An item with no item number before its own, and a line in small letters after it, is left
+ * out as part of a sentence; then no later item opens at the subject before it, nor takes it, unless the line above is
+ * no label's, ends in small letters and has no stop, as a sentence that the number stands in does. And text that is missing from what the reader was given may have held a number: where any is
+ * missing between `opens` and `keyed`, the subject may be of the item whose number is gone, so whoever knows of the gap
+ * takes that `opens` for `null`.
+ */
+// canon:8ghvb1 — Undetermined is a first-class answer
+export interface Stretch {
+  readonly opens: number | null;
+  readonly keyed: number;
+  readonly ends?: number;
+}
+
 /** An entity a content type found: `key` assigned by the source (an id, a file number, an address), never a position
  *  or a person's name; `label` the document's own words for it, or null; `source` where it was first read and
- *  `occurrences` every place, once there are two, each only what the locator answered. */
+ *  `occurrences` every place, once there are two, each only what the locator answered. An item of an agenda, and no
+ *  other entity, has its `stretch`, and in `stretchesAgain` one for each later place that gives its number, in order,
+ *  absent where there is none: there too the item before it ends. They are no facts: a change that only moves them is
+ *  none. */
 export interface Entity {
   readonly key: string;
   readonly kind: string;
@@ -616,6 +648,8 @@ export interface Entity {
   readonly facts: Facts;
   readonly source?: SourceRef;
   readonly occurrences?: readonly (SourceRef | null)[];
+  readonly stretch?: Stretch;
+  readonly stretchesAgain?: readonly Stretch[];
 }
 
 /** A content type's reading of a text: its entities, and the document's own facts beside them; with `why`, nothing
@@ -886,17 +920,19 @@ export const selfNaming: (text: string, re: RegExp) => number = selfNamingImpl;
 /** The count `selfNaming` takes for page furniture: three. */
 export const furnitureRecurs: number = furnitureRecursImpl;
 
-/** An entity; `source` only when the locator answered. */
+/** An entity; `source` only when the locator answered, and `stretch` only where it is given. */
 export const entity: (
   key: string,
   kind: string,
   label: string | null,
   facts: Facts,
   source?: SourceRef | null,
+  stretch?: Stretch,
 ) => Entity = entityImpl;
 
-/** Records a reference read again as another occurrence of its entity, which it changes in place. */
-export const readAgain: (entity: Entity, source: SourceRef | null) => void = readAgainImpl;
+/** Records a reference read again as another occurrence of its entity, which it changes in place, with its stretch where
+ *  one is given. */
+export const readAgain: (entity: Entity, source: SourceRef | null, stretch?: Stretch) => void = readAgainImpl;
 
 /** Two entity sets by key: gone, appeared, and altered with which facts moved. */
 export interface Diff {

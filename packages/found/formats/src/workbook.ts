@@ -21,7 +21,7 @@ import type {
 import { Cells } from "./cell-list.ts";
 import { walkOds } from "./ods.ts";
 import { malformed, type Opened, openWorkbook, structuralText } from "./package.ts";
-import { isXls, readXlsWorkbook } from "./xls/workbook.ts";
+import { isLegacy, readXlsWorkbook } from "./xls/workbook.ts";
 import { readRels, readXlsxBook, readXlsxSupport, resolveTarget, walkXlsxSheet } from "./xlsx.ts";
 import { attr, scanXml } from "./xml.ts";
 
@@ -52,7 +52,7 @@ function sourceOfRels(relsPart: string): string {
 // canon:m378h9 — No macro in a workbook is run, and no external link is followed
 export async function readWorkbook(bytes: Uint8Array): Promise<WorkbookRead | WorkbookRefusal> {
   if (bytes.length === 0) return { ok: false, code: "empty", at: null };
-  if (isXls(bytes)) return readXlsWorkbook(bytes);
+  if (isLegacy(bytes)) return readXlsWorkbook(bytes);
   const opened = await openWorkbook(bytes);
   if (!("container" in opened)) return opened;
   return opened.format === "xlsx" ? readXlsxWorkbook(opened) : readOdsWorkbook(opened);

@@ -1,10 +1,10 @@
 // The texts of a workbook stream. BIFF8 writes UTF-16, or its low bytes alone where every character fits one (MS-XLS
 // 2.5.294); BIFF5 writes bytes in the workbook's code page. A shared string may be cut by a record's end anywhere.
 
-import { DOS_PAGES } from "../ole/dos-pages.ts";
-import { codePageDecoder, encodingOfCodePage } from "../ole/text.ts";
+import { pageOfCharset } from "../doc/charset.ts";
+import { codePageDecoder } from "../ole/text.ts";
 import { type Decoder, decoder } from "../platform.ts";
-import type { Former } from "./older.ts";
+import type { OlderVersion } from "./older.ts";
 import { u16, u32 } from "./records.ts";
 
 /** A text read: null where its bytes are in an encoding this package does not decode; its bytes; and where it ends. */
@@ -26,28 +26,33 @@ const units = (b: Uint8Array): string => low(Uint16Array.from({ length: b.length
 const joinedText = (text: string): string => text.replace(/\p{Surrogate}/gu, "\uFFFD");
 
 /** A text for a name that must be had: a character that cannot be read is U+FFFD. */
-export const roughly = (told: Told): string => told.text ?? low(told.raw).replace(/[\x80-\xff]/g, "\uFFFD");
+export const roughly = (told: Pick<Told, "text" | "raw">): string =>
+  told.text ?? low(told.raw).replace(/[\x80-\xff]/g, "\uFFFD");
 
 // The code pages a workbook writes by numbers of its own.
 const OWN_PAGES: Readonly<Record<number, number>> = { 32768: 10000, 32769: 1252 };
 
-/** Reads a workbook's texts: BIFF8's, or BIFF5's in the code page it states. */
+const MACINTOSH = 77;
+const OF_DOS = 255;
+
+/** The code page a font's character set names for the bytes shown in it, or null where they are in the workbook's: of a
+ * set that names none, and of DOS's, which does not say which of its pages. */
+export const pageOfFont = (charset: number): number | null =>
+  charset === MACINTOSH ? 10000 : charset === OF_DOS ? null : pageOfCharset(charset);
+
+/** Reads a workbook's texts: BIFF8's, or BIFF5's in the code page it states, which `older` versions write alike. */
 export class Texts {
   readonly biff8: boolean;
+  /** The code page, by Windows' number for it. */
   readonly codePage: number;
-  /** The Excel before 5 whose tokens the formulas are of, null for a later one. */
-  readonly former: Former | null;
-  /** The name of the encoding of BIFF5's texts. */
-  readonly encoding: string;
+  /** Which Excel before 5 wrote them, whose formulas have tokens of their own form, or null. */
+  readonly older: OlderVersion | null;
   private readonly page: Decoder | null;
-  constructor(biff8: boolean, codePage: number, former: Former | null = null) {
+  constructor(biff8: boolean, codePage: number, older: OlderVersion | null = null) {
     this.biff8 = biff8;
-    this.former = former;
-    this.codePage = codePage;
-    const page = OWN_PAGES[codePage] ?? codePage;
-    this.encoding = codePageDecoder(page).encoding;
-    const encoding = biff8 ? null : encodingOfCodePage(page);
-    this.page = encoding === null ? null : DOS_PAGES.has(page) ? codePageDecoder(page) : decoder(encoding, true);
+    this.older = older;
+    this.codePage = OWN_PAGES[codePage] ?? codePage;
+    this.page = biff8 ? null : codePageDecoder(this.codePage, true);
   }
   /** Bytes of the code page. ASCII is the same in every one of them. */
   bytes(b: Uint8Array): string | null {

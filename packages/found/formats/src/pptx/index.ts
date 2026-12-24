@@ -8,7 +8,7 @@ import type { PartName } from "@civicsmith/found-formats-container";
 import type { Extent } from "@civicsmith/found-passages";
 import type { DocumentRefusal, Unread } from "../../contract.ts";
 import { readGraphic } from "../office/graphics.ts";
-import { bytesInFile, textOver } from "../office/parts.ts";
+import { bytesInFile, linksUnread, textOver } from "../office/parts.ts";
 import { readProperties, titleOf } from "../office/properties.ts";
 import type { OfficeFile, OfficeOpened, OfficeReader, Section, SectionRead } from "../reader.ts";
 import { type Element, NOTHING, numbersUnread, saying, unread } from "../units.ts";
@@ -27,15 +27,15 @@ function picturesUnread(slide: Slide, pictures: readonly (number | null)[]): Unr
   const { part, place } = slide;
   const stated = pictures
     .slice(0, PICTURES_STATED)
-    .map((shape) => unread("picture-unread", { part, at: shapePlace(slide, shape) }));
+    .map((shape) => unread("picture-unread", true, { part, at: shapePlace(slide, shape) }));
   const more = pictures.length - stated.length;
-  return more === 0 ? stated : [...stated, unread("picture-unread", { part, at: place, count: more })];
+  return more === 0 ? stated : [...stated, unread("picture-unread", true, { part, at: place, count: more })];
 }
 
 /** The pictures of a part that is no slide, stated together at the place of its text: `count` where there are several. */
 function picturesOn(part: PartName, at: Extent, drawn: Drawn | null): readonly Unread[] {
   const { length } = drawn?.pictures ?? [];
-  return length === 0 ? [] : [unread("picture-unread", { part, at, count: length > 1 ? length : null })];
+  return length === 0 ? [] : [unread("picture-unread", true, { part, at, count: length > 1 ? length : null })];
 }
 
 /** What a part says of its pictures, each at its shape. */
@@ -244,7 +244,8 @@ export const openPptx: OfficeReader = async (file): Promise<OfficeOpened | Docum
       ),
       ...deck.graphics.map((part) => read.graphic(part, deck.owners.get(part))),
     ],
-    unread: deck.unread,
+    // Text may be missing with relationships that could not be read, so they are stated with the units too.
+    unread: [...deck.unread, ...linksUnread(deck.relationships), ...(stated.unread === null ? [] : [stated.unread])],
     structure: (stretch) => readStructure(file, deck, stated, inherited, stretch),
   };
 };

@@ -2,7 +2,7 @@
 // set or else by the language of the Word that wrote it; a run's own character set, or its font's, goes before it.
 
 import type { TextEncodingRead } from "../../contract.ts";
-import { codePageDecoder, encodingOfCodePage, MACHINE_PAGE } from "../ole/text.ts";
+import { codePageDecoder, DOS_UNKNOWN, encodingOfCodePage } from "../ole/text.ts";
 import type { Decoder } from "../platform.ts";
 
 // The code page Windows gives each language, by the language's number without its country. Every other is written in
@@ -25,21 +25,16 @@ const TRADITIONAL_CHINESE: ReadonlySet<number> = new Set([0x0404, 0x0c04, 0x1404
 // Serbian in its Latin letters shares its number with Croatian.
 const CYRILLIC_SERBIAN = 0x0c1a;
 
-// Before Word 2 the number is a country's, all of which are below this, and names no code page (LibreOffice's
-// ww8scan.cxx, GetFIBCharset).
-const LANGUAGES = 999;
-
 /** The code page of a document's language. */
 function ofLanguage(language: number): number {
-  if (language < LANGUAGES) return 1252;
   if (TRADITIONAL_CHINESE.has(language)) return 950;
   if (language === CYRILLIC_SERBIAN) return 1251;
   return OF_LANGUAGE.get(language & 0x3ff) ?? 1252;
 }
 
 // The code page of each character set Windows gives a font. ANSI (0), the default (1) and the Macintosh's (77) say no
-// more than the head does. The last is that of DOS, whose own code page depends on the country and is in no file, so what
-// is read of it is ASCII.
+// more than the head does. The last is that of DOS, whose own code page depends on the country and is in no file: it is
+// given the page that says so, of which ASCII alone is read.
 const OF_CHARSET: ReadonlyMap<number, number> = new Map([
   [128, 932],
   [129, 949],
@@ -55,7 +50,7 @@ const OF_CHARSET: ReadonlyMap<number, number> = new Map([
   [204, 1251],
   [222, 874],
   [238, 1250],
-  [255, MACHINE_PAGE],
+  [255, DOS_UNKNOWN],
 ]);
 
 /** The character set of a font of symbols, whose characters are its own and stand for no text. */
@@ -69,17 +64,25 @@ export const pageOfCharset = (charset: number): number | null => OF_CHARSET.get(
 export const pageOfHead = (charset: number, language: number): number =>
   charset === MACINTOSH ? 10000 : (pageOfCharset(charset) ?? ofLanguage(language));
 
-/** How such a text is decoded where no font says otherwise: assumed where the head gives its language alone. */
-// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
-export const encodingRead = (charset: number, codePage: number): TextEncodingRead => ({
+/** How a text in a code page is decoded where no font says otherwise, and whether the page is assumed. */
+export const encodingIn = (codePage: number, assumed: boolean): TextEncodingRead => ({
   encoding: encodingOfCodePage(codePage) ?? codePageDecoder(codePage).encoding,
-  assumed: charset !== MACINTOSH && pageOfCharset(charset) === null,
+  assumed,
   replaced: 0,
   disagree: null,
 });
 
+/** The same as a Word 6 file's head says it: assumed where it gives its language alone. */
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+export const encodingRead = (charset: number, codePage: number): TextEncodingRead =>
+  encodingIn(codePage, charset !== MACINTOSH && pageOfCharset(charset) === null);
+
 /** Whether a code page writes some characters in two bytes. */
 export const isEastAsian = (codePage: number): boolean => [932, 936, 949, 950, 1361].includes(codePage);
+
+/** Whether a code page keeps each character in one byte, or in two as `narrow` tells them: not Unicode's forms and
+ * China's of four bytes. */
+export const isNarrow = (codePage: number): boolean => ![1200, 1201, 54936, 65001].includes(codePage);
 
 /** The value put for the second place of a character that takes two in the file's code page. */
 export const NO_CHARACTER = "\uffff";

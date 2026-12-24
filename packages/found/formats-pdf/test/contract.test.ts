@@ -147,7 +147,9 @@ test("a range reading and an open refuse what is not bytes or not a PDF, as the 
     assert.deepEqual(await read("x"), { ok: false, code: "not-bytes" });
     assert.deepEqual(await read(bytesOf("no signature")), { ok: false, code: "not-a-pdf" });
   }
-  assert.deepEqual((await openPdfRange(doc([{ content: "" }]))).notes, [{ code: "xref-reconstructed" }]);
+  assert.deepEqual((await openPdfRange(doc([{ content: "" }]))).notes, [
+    { code: "xref-reconstructed", textLost: false },
+  ]);
   const intact = indexed({ 1: "<< /Type /Catalog /Pages 2 0 R >>", 2: "<< /Type /Pages /Kids [] /Count 0 >>" });
   assert.deepEqual((await openPdfRange(intact)).notes, []);
 });
@@ -181,7 +183,7 @@ test("a note past a ceiling names the ceiling's key, the size found and the figu
   const r = await readPdf(build(deep));
   assert.deepEqual(
     r.notes.find((n: any) => n.code === "over-bound"),
-    { code: "over-bound", key: "limit.pdf.tree_depth", size: 257, bound: 256 },
+    { code: "over-bound", textLost: true, key: "limit.pdf.tree_depth", size: 257, bound: 256 },
   );
 });
 

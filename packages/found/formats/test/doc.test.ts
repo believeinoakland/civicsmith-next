@@ -24,10 +24,15 @@ const refOf = (e: C.Unit["place"] | null): string | null => (e === null ? null :
 /** A unit in one line: its kind, its place and its words. */
 const line = (u: C.Unit): string => `${u.kind} ${u.place.ref}: ${u.text}`;
 const linesOf = async (bytes: Uint8Array): Promise<string[]> => (await read(bytes, "doc")).units.map(line);
+/** What was not read, each in one line; of a part, or of markup, it ends in `no-text-lost` where it says so. */
 const unreadOf = async (bytes: Uint8Array): Promise<string[]> =>
   (await read(bytes, "doc")).pieces
     .flatMap((x) => x.unread)
-    .map((u) => [u.code, u.part, refOf(u.at), u.detail, u.count].filter((x) => x !== null).join(" "));
+    .map((u) => {
+      const none = /^(?:part|markup)-/.test(u.code) && !u.textLost ? "no-text-lost" : null;
+      return [u.code, u.part, refOf(u.at), u.detail, u.count, none];
+    })
+    .map((said) => said.filter((x) => x !== null).join(" "));
 async function structureOf(bytes: Uint8Array): Promise<C.DocumentStructure> {
   const structure = await (await open(bytes, "doc")).structure();
   assert.ok(structure.ok, JSON.stringify(structure));
@@ -230,6 +235,82 @@ test("a file saved in haste is read in the document's order, each piece's own ch
   assert.deepEqual([envelope[0]?.author, envelope[0]?.date], ["Ada", "2001-02-03T04:05:00"]);
 });
 
+test("a piece's changes that make styles others, and headings deeper, and that take formatting away are followed", async () => {
+  const names = ["Kept", "Mapped", "Deeper", "Deepest", "Level", "Outline", "Hid", "Alike", "Unlike", "Cleared"];
+  const words = names.map((name) => `${name}\r`);
+  const ends = words.map((_, i) => words.slice(0, i + 1).join("").length);
+  for (const old of [false, true]) {
+    const code = (now: number, then: number): number[] => (old ? [then] : u16(now));
+    // The table of styles, behind the one byte or the two it is told to have before it.
+    const mapped = (spare: number, from: number, ...to: number[]): number[] => {
+      const table = [...Array(spare).fill(0), ...u16(from, from + to.length - 1, ...to)];
+      return [table.length, ...table];
+    };
+    const [style, map, deeper] = [code(0x4600, 2), code(0xc601, 3), code(0x2602, 4)];
+    const [runMap, clear, like] = [code(0xca31, 81), code(0x2a32, 82), code(0xca47, 103)];
+    const hides = (says: number): number[] => [...code(0x083c, 92), says];
+    const lists = [
+      [...style, ...u16(4), ...map, ...mapped(1, 5, 1, 1)],
+      [...style, ...u16(5), ...map, ...mapped(2, 4, 0, 2)],
+      [...style, ...u16(1), ...deeper, 2],
+      [...style, ...u16(8), ...deeper, 5],
+      [...style, ...u16(10), ...deeper, 0xff],
+      // The plain style of runs is made one that hides.
+      [...runMap, ...mapped(1, 10, 11)],
+      [...hides(1), ...like, hides(1).length, ...hides(1)],
+      [...hides(1), ...like, hides(0).length, ...hides(0)],
+      [...hides(1), ...clear, 0],
+    ];
+    const styles = Array.from({ length: 12 }, (_, id): D.StyleSpec => {
+      if (id === 10) return { name: "Outlined", paragraph: D.outline(3) };
+      if (id === 11) return { kind: 2, name: "Unseen", run: hides(1) };
+      return { name: id === 0 ? "Normal" : `s${id}`, id: id > 9 ? 0xffe : id };
+    });
+    if (old) styles[10] = { name: "heading 4", id: 4 };
+    const { bytes } = D.doc({
+      stories: { body: names.map((name) => p(name)) },
+      lists,
+      pieces: ends.map((to, i) => ({ to, change: i === 5 ? (120 << 1) | (1 << 8) : 1 | ((i > 5 ? i - 1 : i) << 1) })),
+      tables: { styles: D.styles(styles, old) },
+      ...(old ? { old: { language: 0x0409, pieces: true } } : {}),
+    });
+    const { units } = await read(bytes, "doc");
+    assert.deepEqual(
+      units.map((u) => [u.text, u.level]),
+      [
+        ["Kept", 4],
+        ["Mapped", 2],
+        ["Deeper", 3],
+        ["Deepest", 9],
+        ["Level", 3],
+        // A short change of the outline level is Word 97's alone.
+        ["Outline", old ? null : 2],
+        ["Hid", null],
+        ["Alike", null],
+        ["Unlike", null],
+        ["Cleared", null],
+      ],
+    );
+    assert.deepEqual(
+      units.flatMap((u) => (u.hidden ? [u.text] : [])),
+      ["Hid", "Unlike"],
+    );
+    assert.deepEqual(await unreadOf(bytes), []);
+    const cut = D.doc({
+      stories: { body: [p("Words")] },
+      lists: [[...map, 5, 0, ...u16(1, 9)]],
+      pieces: [{ to: 6, change: 1 }],
+      ...(old ? { old: { language: 0x0409, pieces: true } } : {}),
+    });
+    const malformed = [`part-malformed ${old ? "WordDocument" : "1Table"}`];
+    assert.deepEqual(await unreadOf(cut.bytes), malformed);
+    // The one list of these is of another number than the piece names.
+    const none = { stories: { body: [p("Words")] }, lists: [hides(1)], pieces: [{ to: 6, change: 3 }] };
+    const lost = D.doc({ ...none, ...(old ? { old: { language: 0x0409, pieces: true } } : {}) });
+    assert.deepEqual(await unreadOf(lost.bytes), malformed);
+  }
+});
+
 test("marks in the text are read as what they stand for, and those that stand for nothing leave no trace", async () => {
   const spec: D.DocSpec = {
     stories: {
@@ -287,7 +368,7 @@ test("a field gives its result as text and its code as a link or an act, and one
     "body ¶7: Open  HYPERLINK and then",
     "body ¶8: the rest",
   ]);
-  assert.deepEqual(await unreadOf(bytes), ["markup-unterminated WordDocument ¶7"]);
+  assert.deepEqual(await unreadOf(bytes), ["markup-unterminated WordDocument ¶7 no-text-lost"]);
   const { links, active, facts } = await structureOf(bytes);
   assert.deepEqual(links, [
     { partition: "deferred", url: "http://x.org/a#part", from: { kind: "doc-para", ref: "¶1", para: 0 } },
@@ -635,7 +716,10 @@ test("a paragraph's number in a list is what stands before it, and one that cann
   }).bytes;
   assert.deepEqual(await unreadOf(beside), ["list-numbers-unread WordDocument 1"]);
   const cut = D.doc({ ...spec, tables: { ...spec.tables, listUses: uses.slice(0, 50) } });
-  assert.deepEqual(await unreadOf(cut.bytes), ["part-malformed 1Table", "list-numbers-unread WordDocument 12"]);
+  assert.deepEqual(await unreadOf(cut.bytes), [
+    "part-malformed 1Table no-text-lost",
+    "list-numbers-unread WordDocument 12",
+  ]);
 });
 
 // ---- tables ----
@@ -767,7 +851,7 @@ test("words before a mark that ends a table's row are a paragraph all the same, 
   const { units, totals } = await read(bytes, "doc");
   assert.deepEqual(units.map(line), ["body ¶1: a", "table-cell ¶2: LOST WORDS", "body ¶3: b"]);
   assert.equal(totals.paragraphs, 3);
-  assert.deepEqual(await unreadOf(bytes), ["part-malformed WordDocument"]);
+  assert.deepEqual(await unreadOf(bytes), ["part-malformed WordDocument no-text-lost"]);
 });
 
 // ---- beside the body ----
@@ -877,7 +961,11 @@ test("text beside the body whose places are damaged is read all the same, and th
     "footnote footnote 2: Second",
     "header headers: Head",
   ]);
-  assert.deepEqual(await unreadOf(bytes), ["part-malformed 1Table"]);
+  assert.deepEqual(await unreadOf(bytes), ["part-malformed 1Table no-text-lost"]);
+
+  const short = D.doc({ stories, tables: { footnoteTexts: u32(0, 6, 7), footnoteMarks: plc([1, 2], u16(1)) } }).bytes;
+  assert.deepEqual((await linesOf(short)).slice(1, 3), ["footnote footnote 1: First", "footnote footnote 2: Second"]);
+  assert.deepEqual(await unreadOf(short), ["part-malformed 1Table no-text-lost"]);
 });
 
 // ---- drawings and pictures ----
@@ -1527,6 +1615,8 @@ test("a Word 6 file's code page is told: the head's own character set, or its la
   assert.deepEqual(await told(file(0)), ["windows-1252", true, "body ¶1: cafŽ"]);
   assert.deepEqual(await told(file(0, 0x0419)), ["windows-1251", true, "body ¶1: cafЋ"]);
   assert.deepEqual(await told(file(204)), ["windows-1251", false, "body ¶1: cafЋ"]);
+  // The character set of DOS says no code page, so none is guessed.
+  assert.deepEqual(await told(file(255)), ["code page 1", false, "body ¶1: caf\ufffd"]);
   // A later file states it of each piece of its text.
   assert.equal((await open(body(p("x")).bytes, "doc")).head.encoding, null);
 });
@@ -1721,7 +1811,9 @@ test("pages of properties and tables that are damaged cost their properties and 
     );
     return said;
   };
-  for (const index of [1, 12, 13])
+  // A style's name is no word of the text; by the pages of properties words are told apart and decoded.
+  assert.deepEqual(await damaged([at(1), 900_000]), ["part-malformed 1Table no-text-lost"]);
+  for (const index of [12, 13])
     assert.deepEqual(await damaged([at(index), 900_000]), ["part-malformed 1Table"], `table ${index}`);
   const pages = view.getUint32(at(13), true);
   const table = good.tables.slice();
@@ -1780,7 +1872,7 @@ test("a file's own properties are read as it writes them, and where they are dam
     assert.deepEqual(await unreadOf(bytes), ["properties-unread \u0005SummaryInformation"]);
   }
   // Of a text in a code page that is not read, what is not ASCII is not guessed at; the rest is given.
-  for (const page of [864, 10006, 10029, 37]) {
+  for (const page of [1, 10006, 10029, 37]) {
     const bytes = file(
       set(
         property(1, [...u32(2), ...u16(page), 0, 0]),
