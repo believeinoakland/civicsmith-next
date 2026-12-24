@@ -532,19 +532,25 @@ const link = {
   idx: whole(),
   written: words(),
   address: orNone(words()),
+  /** Only for one that leads out of its page to an address that is carried. */
   address_norm: orNone(words()),
-  host: orNone(words()),
   partition: words<C.PageLink["partition"]>(),
   refused: orNone(words<NonNullable<LinkRecord["reason"]>>()),
+  /** It stands in the site's furniture on the page. */
   chrome: flags(),
-  region: orNone(words()),
+  /** Its page's number and host, so that who carries an address is found in the order the pages came in. */
+  page_n: whole(),
+  host: orNone(words()),
 };
 export const LINK = table("link", link, {
   ...exported,
   ...onDocument,
   derivedFrom: ["document"],
   also: "PRIMARY KEY (document, idx)",
-  by: [["address_norm", "document"]],
+  by: [
+    ["address_norm", "page_n"],
+    ["host", "address_norm", "page_n"],
+  ],
 });
 export type LinkRow = RowOf<typeof link>;
 
@@ -555,12 +561,14 @@ const digest = {
   evidentiary: digests(),
   normalized: json<C.DocumentDigests["normalized"]>(),
   method: words(),
+  /** The element that holds the document wasn't found where its stack has it, so nothing was set aside by it. */
+  missed: flags(),
 };
 export const DIGEST = table("digest", digest, {
   ...exported,
   ...onDocument,
   derivedFrom: ["document"],
-  by: [["method", "rendition"], ["identity"]],
+  by: [["method", "rendition"]],
 });
 export type DigestRow = RowOf<typeof digest>;
 
@@ -569,7 +577,8 @@ const companion = {
   of_capture: digests(),
   digest: digests(),
   made: instants(),
-  unavailable: whole(),
+  /** Parts were still to come as it was made, so it is made again once they have. */
+  open: flags(),
 };
 export const COMPANION = table("companion", companion, {
   ...exported,
@@ -579,15 +588,18 @@ export const COMPANION = table("companion", companion, {
 });
 export type CompanionRow = RowOf<typeof companion>;
 
-/** What may be due of a document, each made by itself. */
-export type SweepWhat = "digests" | "links" | "companion" | "edges" | "verdicts" | "folder";
+/** What may be due of a document, each made by itself; a page's links and its companion are made together, as `links`.
+ *  `linked`: what other pages have of it, as it came in or changed: their edges to it, and their verdicts. */
+export type SweepWhat = "digests" | "links" | "companion" | "edges" | "verdicts" | "linked" | "folder";
 const sweep = {
   document: documents(),
   what: words<SweepWhat>(),
-  since: instants(),
+  /** From when it can be made; nothing while its document is out of use, until that is judged anew. */
+  due: orNone(instants()),
+  /** How often its making was begun and never ended. */
   tries: whole(),
-  /** Not before then; nothing for as soon as it can be. */
-  later: orNone(instants()),
+  /** It ended the work each time it was tried, or can't be read at all, and isn't tried again. */
+  over: flags(),
   /** The instant a companion under way carries, the same when it is made again. */
   pinned: orNone(instants()),
 };
@@ -595,7 +607,7 @@ export const SWEEP = table("sweep", sweep, {
   ...never,
   ...onDocument,
   also: "PRIMARY KEY (document, what)",
-  by: [["later", "since"]],
+  by: [["due"]],
 });
 export type SweepRow = RowOf<typeof sweep>;
 
@@ -608,7 +620,8 @@ const verdict = {
   basis: orNone(words<C.VerdictBasis>()),
   /** The documents it rests on; their digests are looked up as it is read. */
   rests: json<readonly C.InformationId[]>(),
-  target: orNone(documents()),
+  /** The document held for the link that it was given of. Who may not see it is told of no verdict. */
+  target: documents(),
   at: instants(),
 };
 // canon:59fezs — Verdicts are dated and appended, never overwritten
@@ -621,10 +634,12 @@ const folder = {
   /** The instant the archive's index is read up to, the same until the folder was read whole. */
   up_to: instants(),
   whole: flags(),
-  read_at: orNone(instants()),
+  /** When it is read, or read on; nothing where it is whole, or where no act that stands covers it. */
+  due: orNone(instants()),
+  /** How often it was read in a row with nothing new. */
   tries: whole(),
 };
-export const FOLDER = table("folder", folder, { ...exported, key: ["folder"] });
+export const FOLDER = table("folder", folder, { ...exported, key: ["folder"], by: [["due"]] });
 export type FolderRow = RowOf<typeof folder>;
 const beside = { folder: whole(), address: words(), address_norm: words() };
 export const BESIDE = table("beside", beside, {
