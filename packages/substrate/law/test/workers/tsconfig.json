@@ -17,6 +17,9 @@
       "path": "../../../../found/jurisdictions"
     },
     {
+      "path": "../../../../kernel/passages"
+    },
+    {
       "path": "../../../../kernel/provenance"
     },
     {
@@ -27,6 +30,9 @@
     },
     {
       "path": "../../../../kernel/work"
+    },
+    {
+      "path": "../../../norm-binding"
     },
     {
       "path": "../../../norms"

@@ -10,7 +10,7 @@ import {
   type RestingReader,
   restingOutside,
   type StandsOutside,
-} from "@civicsmith/kernel-record";
+} from "@civicsmith/kernel-passages";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { eventsOutside } from "@civicsmith/substrate-time";
 import type { Money, MoneyFactId } from "../contract.ts";

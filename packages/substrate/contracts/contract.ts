@@ -21,7 +21,8 @@ import type {
   OpNotOwned,
   PackageOps,
 } from "@civicsmith/kernel-ops";
-import type { BundleType, RecordHold, RestingReader } from "@civicsmith/kernel-record";
+import type { RestingReader } from "@civicsmith/kernel-passages";
+import type { BundleType, RecordHold } from "@civicsmith/kernel-record";
 import type {
   Actor,
   Clock,

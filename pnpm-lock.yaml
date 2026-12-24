@@ -5540,6 +5540,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -5558,6 +5561,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../money
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../norm-binding
       '@civicsmith/substrate-norms':
         specifier: workspace:*
         version: link:../norms
@@ -5580,6 +5586,9 @@ importers:
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../contracts
@@ -5632,6 +5641,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -5744,6 +5756,9 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
@@ -5759,6 +5774,9 @@ importers:
       '@civicsmith/substrate-money':
         specifier: workspace:*
         version: link:../money
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../norm-binding
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../traverse
@@ -5802,6 +5820,9 @@ importers:
       '@civicsmith/found-jurisdictions':
         specifier: workspace:*
         version: link:../../found/jurisdictions
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance
@@ -5814,6 +5835,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../norm-binding
       '@civicsmith/substrate-time':
         specifier: workspace:*
         version: link:../time
@@ -5859,6 +5883,9 @@ importers:
       '@civicsmith/kernel-ops':
         specifier: workspace:*
         version: link:../../kernel/ops
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-record':
         specifier: workspace:*
         version: link:../../kernel/record
@@ -5871,6 +5898,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../calendar
       '@civicsmith/substrate-contracts':
         specifier: workspace:*
         version: link:../contracts
