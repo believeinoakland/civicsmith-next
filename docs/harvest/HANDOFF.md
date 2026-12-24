@@ -6,7 +6,7 @@ As of 24 December 2026, kept by Port #8, for Port #9. **This is one page of abou
 
 - **Built:** the kernel, the substrate, the foundations, the fleet (its worker for the assistant is called by nobody yet), intake, and 25 slices.
 - **Merged since the last handoff:** signing with a member's own key (`ui/signing`) and the checks of a device's (475, 476); what the entry screens need of the kernel (477); the entry screens, rebuilt to the approved design (`ui/entry`, 471, 478); the interface joined into one program (`ui/interface`, 479); the 23 rules every AI is told (461, 474); the password asked at the door (462); the open notices.
-- **Written, not merged:** five slices, first in the queue below.
+- **Thrown out:** the code of five slices, never merged (481).
 - **Contract alone:** `case-signing`, `filings`, `escalation`, `plans`, `assistant`, `ui/feed`, `dist/installer`. Thirteen of the fourteen packages of screens, and `app/browser-tool`, don't exist.
 - **Seen working:** the parts with code start as one program, in which a document is read, found and cited, a question concluded, and a copy put back. No Civicsmith was ever deployed from here.
 
@@ -16,13 +16,9 @@ None.
 
 ## Queued, in this order (Bob, items 421 and 457 to 459)
 
-1. **Five slices, to be mended and landed in this order:** `understanding`, `determinations`, `projects`, `case-preparation`, `action`, each on `claude/s-<name>`. The writers of the last three were compacted (472).
-   - Each was checked in halves (472, 473). On each branch `docs/engineering/slices/port/owed/s-<name>-left/` holds the findings, two JSON files, and `left.md`: read that first, and take the folder out before the branch lands. A finding is checked against its source before it is mended; none was reproduced by running code.
-   - Mending goes by halves: two fresh workers in line on one branch. Different slices can go side by side. The last three can't run all their tests before the slices below them have merged.
-   - How: [`workflows/README.md`](../engineering/substrate/workflows/README.md), "A large package" and "Waiting". `units.js` has no step that starts from findings already made, and `from: 'check'` would check again. What fits is `from: 'build'` with `check: 'none'`, run twice: copy the branch's `left.md` and findings to `<scratch>/s-<name>/`, and let `task` name the half. The first worker mends its half and ends with "WAITS"; the second mends the other and lands.
-   - The notices `n11w73vxx` (understanding) and `nmy3fmpgq` (projects) are theirs.
+1. **Nothing of the slices is written, mended or landed until Bob has approved a new plan** (481). The code of `understanding`, `determinations`, `projects`, `case-preparation` and `action` is thrown out: never merge `claude/s-<name>`, never go on from it, and copy nothing from it. The branches stand only as evidence of what went wrong. The five contracts on `main` stand until the plan says otherwise. The discussion session, Arch #9, prepares the plan.
 2. **Then, or beside it where nothing is shared:** `ui/signing`'s two notices (`nda33y5gm`, `ncafkr7zx`: offer a device's key); the working frame, in `ui/interface` and `ui/shell`, brought to its drawing (471); each case's first finding in `list_cases` of `slice/public-read` (`nq8q2ceeg`).
-3. **Wave 3** (`wave3.json`): `case-signing`, `filings`, `escalation`. **Wave 4** (`wave4.json`): `plans`, `assistant`. The files mark which are large, written by several writers in line, none over about 500,000 tokens (472). Waves can overlap: writing needs contracts alone, and the machine is idle while workers write. Watch for circles: units that hold each other's notices, or wait for each other, land together.
+3. **Held, with 1 (481): Wave 3** (`wave3.json`): `case-signing`, `filings`, `escalation`. **Wave 4** (`wave4.json`): `plans`, `assistant`. The files mark which are large, written by several writers in line, none over about 500,000 tokens (472). Waves can overlap: writing needs contracts alone, and the machine is idle while workers write. Watch for circles: units that hold each other's notices, or wait for each other, land together.
 4. **The other screens,** in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md), once Bob has said that the entry screens are right. Each is recreated from its drawing; all 91 are in `docs/development/ux-substrate/` of the old repository. Then the installer.
 5. **The trial installation and its walks** (454, 457), once everything is built and every notice settled; then **the full development release** (457), and **real AIs** (459). What each still needs is in `OWED.md`.
 
@@ -49,7 +45,7 @@ Held: no secret scanning (422); no search engine's results page is fetched (382)
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 481 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 482 |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md) and [`owed/`](../engineering/slices/port/owed/README.md) |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
