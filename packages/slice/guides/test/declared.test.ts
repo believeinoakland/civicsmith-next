@@ -48,7 +48,7 @@ test("each act is a member's alone, has a dry run and publishes its weight, and 
   assert.deepEqual(Object.fromEntries(acts.map(({ name, weight }) => [name, [weight?.rung, weight?.effectOutside]])), {
     accept_guide_proposal: ["reversible", false],
     adopt_guide: ["reversible", false],
-    expunge_guide_words: ["irreversible", false],
+    expunge_guide_words: ["terminal", false],
     retire_guide: ["terminal", false],
     review_guide: [null, false],
     set_aside_guide_proposal: ["reasoned", false],

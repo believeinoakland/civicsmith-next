@@ -208,9 +208,12 @@ export const PARSE = {
 /** The kind of object an act on a guide names. */
 const TARGET = "guide";
 
-const rung = (of: "reversible" | "reasoned" | "terminal" | "irreversible", effectOutside = false): Weight => ({
+const rung = (
+  of: "reversible" | "reasoned" | "terminal",
+  { effectOutside = false, neverUndone = false }: Partial<Pick<Weight, "effectOutside" | "neverUndone">> = {},
+): Weight => ({
   rung: of,
-  neverUndone: of === "irreversible",
+  neverUndone,
   effectOutside,
 });
 const none = (ground: Ground): Weight => ({ rung: null, ground, neverUndone: false, effectOutside: false });
@@ -294,7 +297,7 @@ export const retireGuide: typeof C.retireGuide = authoredOp(
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 export const shareGuide: typeof C.shareGuide = authoredOp(
   "share_guide",
-  rung("reasoned", true),
+  rung("reasoned", { effectOutside: true }),
   PARSE.shareGuide,
   TARGET,
 );
@@ -344,7 +347,7 @@ export const setAsideGuideProposal: typeof C.setAsideGuideProposal = authoredOp(
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export const expungeGuideWords: typeof C.expungeGuideWords = authoredOp(
   "expunge_guide_words",
-  rung("irreversible"),
+  rung("terminal", { neverUndone: true }),
   PARSE.expungeGuideWords,
   null,
   true,
