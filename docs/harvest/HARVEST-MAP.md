@@ -1339,6 +1339,15 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **468** [Bob is told of a mark on the list of AIs by the list's own acts](rulings/468.md). 24 December, a session, under Bob's delegation
 - **469** [Whoever changes a contract says which packages must act on it, and contract notices go to those alone](rulings/469.md). 24 December, Bob
 - **470** [Large `ci` runs over four machines, no reruns for a contract's comments, shorter reading, no waiting workers](rulings/470.md). 24 December, Bob
+- **471** [Every screen is built to the approved design's drawing of it](rulings/471.md). 24 December, Bob
+- **472** [What a worker wrote is kept though its context was compacted, and is checked in halves](rulings/472.md). 24 December, Bob
+- **474** [How the program holds the limits of rules 11 and 12](rulings/474.md). 24 December, a session, under Bob's delegation
+- **475** [How a member's signing key is kept and used in their browser](rulings/475.md). 24 December, a session, under Bob's delegation
+- **476** [How a device's or a security key's signature is taken and checked](rulings/476.md). 24 December, a session, under Bob's delegation
+- **477** [What the entry screens read and keep in the kernel](rulings/477.md). 24 December, a session, under Bob's delegation
+- **478** [The screens met before a member is at work](rulings/478.md). 24 December, a session, under Bob's delegation
+- **479** [The interface joined and bundled](rulings/479.md). 24 December, a session, under Bob's delegation
+- **480** [A signing key's passphrase has at least 12 characters](rulings/480.md). 24 December, Bob
 
 ### Leaning, not yet firm
 
@@ -1351,8 +1360,6 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **45** [Regulator and agency judgments](rulings/045.md). 17 December, read from the old repository
 - **46** [Where the storage and scale design is](rulings/046.md). 17 December, read from the old repository
 - **47** [How file safety is sequenced](rulings/047.md). 17 December, read from the old repository
-- **471** [Every screen is built to the approved design's drawing of it](rulings/471.md). 24 December, Bob
-- **472** [What a worker wrote is kept though its context was compacted, and is checked in halves](rulings/472.md). 24 December, Bob
 
 ### Open
 
