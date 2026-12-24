@@ -286,6 +286,7 @@ class Running {
   async #foundAway(member: string): Promise<void> {
     this.#me = null;
     this.#offers = null;
+    this.#device.unsent = null;
     if (this.#device.get("kind") === "own") this.#noteLocked(member, this.#device.get("active") + AWAY.own);
     const came = await this.#signOutThere();
     if (this.#ended) return;
@@ -357,6 +358,7 @@ class Running {
     this.#panels.guide?.end();
     this.#panels = { assistant: null, guide: null };
     this.#mine = {};
+    this.#device.unsent = null;
     void this.#readWords().then(() => this.#dress());
   }
 
@@ -721,7 +723,14 @@ class Running {
     this.#chosen += 1;
     if (some.pace !== undefined) this.#device.set("paceAsked", true);
     this.#like(some);
-    if (this.#me !== null) void this.#program.send(SHELL_OPS.setOwnSettings.name, some, null);
+    if (this.#me !== null) void this.#sendLiking({ ...this.#device.unsent, ...some });
+  }
+  /** Until it is answered it is kept, to be sent again should the page be opened anew before then. */
+  async #sendLiking(some: Partial<Liking>): Promise<void> {
+    this.#device.unsent = some;
+    const chosen = this.#chosen;
+    const came = await this.#program.send(SHELL_OPS.setOwnSettings.name, some, null);
+    if (wasHeard(came) && this.#chosen === chosen) this.#device.unsent = null;
   }
   #like(some: Partial<Liking>): void {
     const { language } = this.#likes;
@@ -737,11 +746,13 @@ class Running {
   }
   /** Reads what the member chose, on whatever device. A choice they make meanwhile is the later one, and stands. */
   async #readLiking(member: string): Promise<void> {
+    const { unsent } = this.#device;
+    if (unsent !== null) this.#choose(unsent);
     const chosen = this.#chosen;
     const came = await this.#program.ask({ to: "op", op: SHELL_OPS.ownSettings.name, args: {} });
     if (this.#ended || came.is !== "read" || this.#me?.member !== member || this.#chosen !== chosen) return;
     const { language, ...rest } = came.value as MemberSettings;
-    this.#like(language === null ? rest : { ...rest, language });
+    this.#like({ ...rest, ...(language !== null && { language }), ...unsent });
   }
   async #readWords(): Promise<void> {
     const language = this.#likes.language;

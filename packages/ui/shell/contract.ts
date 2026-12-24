@@ -139,8 +139,8 @@ export const forWidth: (wide: View, phone: View) => View = forWidthImpl;
 /** An arrangement of the design: `acts`, buttons beside each other; `areas`, a dashboard's blocks; `beside`, a wide part
  *  and a narrow one next to it, given as two `stack`s or a `stack` and a `panel`; `cards` and one `card`; `columns`, two
  *  side by side; `doors`, ways to start; `note`, a quiet line; `panel`, a sheet of its own for what somebody fills in
- *  beside something else; `parts`, the numbered parts of a long task; `passage`, words quoted from a document; `sheet`, a surface rows lie on; `small`, a line of small
- *  print; `stack`, parts one under another; `tiles`; `top`, a link at the
+ *  beside something else; `parts`, the numbered parts of a long task; `passage`, words quoted from a document; `sheet`, a
+ *  surface rows lie on; `small`, a line of small print; `stack`, parts one under another; `tiles`; `top`, a link at the
  *  right above a page's head; and `welcome`. */
 export type LayoutName =
   | "acts"
@@ -213,7 +213,8 @@ export const walked: (given: StepWalked) => View = walkedImpl;
 export const section: (title: Phrase, body: ViewPart, options?: { readonly means?: Phrase }) => View = sectionImpl;
 
 /** A row's parts, in the three columns every list has: its mark, its words, and its date or act; and what stands beneath
- *  them: the facts of it, one beside another (`beneath`), and then a sentence it says (`says`). `key` tells it from its neighbors, so that an open row stays open when the list changes. */
+ *  them: the facts of it, one beside another (`beneath`), and then a sentence it says (`says`). `key` tells it from its
+ *  neighbors, so that an open row stays open when the list changes. */
 // canon:q9hq7y — On a desktop or laptop, the work sits in the middle and the dock on the right
 export type RowParts = {
   readonly key?: string;
@@ -560,7 +561,8 @@ export type FieldKind =
   | { readonly any: readonly Choice[] };
 
 /** A field: its name on this screen, by which an act takes what is in it; its label, and the help printed under it, of one
- *  sentence or several; what it takes, and the most characters it may hold; whether what is typed is words people will read as the member's.
+ *  sentence or several; what it takes, and the most characters it may hold; whether what is typed is words people will
+ *  read as the member's.
  *
  *  `starts` is what stands in it to begin with, there to be seen and changed; nothing to choose from is ever chosen
  *  beforehand. `draft` says whose words `starts` are, where they are the assistant's or a template's: the field is then
@@ -815,8 +817,8 @@ export type DeviceKnown = { readonly own: boolean; readonly left: "signed_out" |
  *  its memory, which lasts while the member is on it. `remember` changes some of that memory and draws again. `offers`
  *  says whether the caller is offered an op, for words that turn on it. `go` opens an address; `print` prints. `liking`
  *  is what the member chose, and `choose` changes some of it, for the screen where they do: at once here, and for one who
- *  is signed in on every device they use, by `setOwnSettings`. A change the program didn't keep lasts until the page is
- *  opened again. `device` is for the screen where they sign in. `team` is the team's name as the frame shows it, `null`
+ *  is signed in on every device they use, by `setOwnSettings`. A change the program refused lasts until the page is
+ *  opened again, and one it hasn't answered is sent again then. `device` is for the screen where they sign in. `team` is the team's name as the frame shows it, `null`
  *  while it isn't known or where there is none.
  *
  *  A panel of the dock stands beside a screen: `beside` is that screen's id, and `address` what it is about. Of a screen

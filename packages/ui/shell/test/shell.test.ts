@@ -14,7 +14,6 @@ import {
   offer,
   onThing,
   opened,
-  pause,
   pointer,
   press,
   q,
@@ -762,8 +761,6 @@ test("light or dark is the device's until the member chooses, and the choice is 
     `[...document.querySelectorAll(".mk-menu [role=radio]")].find((one) => one.innerText === ${JSON.stringify(word("screen.shell.theme-dark"))}).click()`,
   );
   assert.equal(await tab.run("document.documentElement.dataset.theme"), "dark");
-  // What the program keeps is read again as the page opens, so the choice has to have reached it.
-  while (sent("set_own_settings").length === 0) await pause(15);
   await tab.go(`${here.address}/app`);
   assert.equal(await tab.run("document.documentElement.dataset.theme"), "dark");
   await done(tab);

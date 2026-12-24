@@ -181,12 +181,13 @@ function claiming({ address, memory, remember, device }: Setup): View {
 }
 
 /** The parts that come once it is claimed, in their order. */
+// canon:xm97kp — Set up and claim: claiming and setting up
 const LATER = [
   ["screen.setup.team", "screen.setup.team-why"],
   ["screen.setup.places", "screen.setup.places-why"],
   ["screen.setup.offices", "screen.setup.offices-why"],
-  ["screen.setup.assistant", "screen.setup.assistant-why"],
   ["screen.setup.privacy", "screen.setup.privacy-why"],
+  ["screen.setup.assistant", "screen.setup.assistant-why"],
   ["screen.setup.security", "screen.setup.security-why"],
   ["screen.setup.administrators", "screen.setup.administrators-why"],
   ["screen.setup.members", "screen.setup.members-why"],
@@ -655,7 +656,7 @@ const offices = ({ memory, remember }: Setup): View => {
 const privacy = (view: Setup): View => {
   const tell = value(view.readings.court)?.tell ?? null;
   return part(
-    6,
+    5,
     "screen.setup.privacy",
     "screen.setup.privacy-why",
     tell === null ? "optional" : "done",
@@ -710,7 +711,7 @@ function assistant(view: Setup): View {
   });
   const chosen = memory.assistant;
   return part(
-    5,
+    6,
     "screen.setup.assistant",
     "screen.setup.assistant-why",
     value(view.readings.kept)?.on === true || reached !== null ? "done" : "optional",
@@ -940,8 +941,8 @@ const parts = (view: Setup): View =>
       team(view),
       places(view),
       offices(view),
-      assistant(view),
       privacy(view),
+      assistant(view),
       security,
       administrators(view),
       members(view),

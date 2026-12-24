@@ -19,6 +19,7 @@ import {
   link,
   look,
   moment,
+  type Phrase,
   paragraph,
   type Reading,
   type Screen,
@@ -126,6 +127,17 @@ function invited(view: Join, invitation: string): View {
   if (view.memory.joined !== null) return choosing(view, invitation);
   return state(view.readings.offer as Reading<InvitationOffer>, () => choosing(view, invitation));
 }
+/** The heading. It speaks of an invitation to the team only once the link has shown that there is one. */
+// canon:f726xp — A used or leaked invitation link reveals nothing
+function named({ address, me, team, memory, readings }: Join, byLink: boolean): Phrase {
+  const { offer } = readings;
+  const unusable = offer?.is === "refused" && offer.refusal.code === "invitation_unusable";
+  if (me === null && !byLink && (unusable || invitationIn(address, memory) === null))
+    return "screen.join.no-link-title";
+  if (team === null || !(byLink || offer?.is === "read" || memory.joined !== null)) return "screen.join.title";
+  return { key: byLink ? "screen.join.link-title" : "screen.join.invited", values: { team } };
+}
+
 /** The line under the heading: what the invitation offers, and until when it is good. */
 function offered({ readings, memory }: Join): ViewPart {
   const { offer } = readings;
@@ -222,7 +234,9 @@ function choosing(view: Join, invitation: string): View {
       // Joining takes no language, so it is kept as the member's own once they are in.
       next: async (_, __, send) => void (await send(OPS.setOwnSettings, { language: languageOf(view) })),
       label:
-        joined || view.team === null ? "screen.entry.to-sign-in" : { key: "screen.join.join", values: { team: view.team } },
+        joined || view.team === null
+          ? "screen.entry.to-sign-in"
+          : { key: "screen.join.join", values: { team: view.team } },
       tone: "primary",
       signs: signsOn,
       opens: JOIN,
@@ -290,13 +304,7 @@ export const join: Screen<Reads, Memory> = {
       );
     const byLink = invitation === null && address.subject === TEAM_LINK && address.secret !== null;
     return together(
-      heading(
-        "screen.join.purpose",
-        view.team === null || (invitation === null && !byLink)
-          ? "screen.join.title"
-          : { key: byLink ? "screen.join.link-title" : "screen.join.invited", values: { team: view.team } },
-        byLink ? said("screen.join.by-link-says") : offered(view),
-      ),
+      heading("screen.join.purpose", named(view, byLink), byLink ? said("screen.join.by-link-says") : offered(view)),
       me !== null
         ? alreadyIn(me, "screen.join.signed-in")
         : together(
