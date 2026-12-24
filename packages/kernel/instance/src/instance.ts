@@ -2,7 +2,6 @@
 // handlers of its ops. Every value is read from the store at the moment asked; nothing is kept between calls.
 import { type Instant, instantAt, type Outcome, parseTeamSlug, type TeamSlug } from "@civicsmith/kernel-grammar";
 import {
-  type CallContext,
   type DryRunMismatch,
   type OpNameTaken,
   type OpNotOwned,
@@ -22,7 +21,6 @@ import {
 } from "@civicsmith/kernel-store";
 import type {
   InstanceRoot,
-  NotAnAdministrator,
   PartReport,
   PartsProbe,
   ProducingTeamReader,
@@ -67,41 +65,12 @@ import {
   teamFiscalYear,
   teamZone,
 } from "./ops.ts";
+import { Root } from "./root.ts";
+import { provideSetup } from "./setup.ts";
+import { administers, appendNext, newest, recordedChoice } from "./stored.ts";
 
 /** The actor the install act's write is attributed to: the install is made before any member exists. */
 const INSTALL: Actor = settled(parseActor("install"), "the install's actor");
-
-/** Instance's hold: its store handle, reachable only through this class. */
-class Root {
-  readonly #store: PackageStore;
-
-  constructor(store: PackageStore) {
-    this.#store = store;
-    Object.freeze(this);
-  }
-
-  /** Returns the store handle of a hold, or throws: a hold not made by `startInstance` is a defect. */
-  static storeOf(root: InstanceRoot): PackageStore {
-    const value: unknown = root;
-    if (value instanceof Root) return value.#store;
-    throw new TypeError("instance: a hold is made only by startInstance");
-  }
-}
-
-/** Takes a context and refuses unless its sight says the caller administers. Instance does not depend on authority,
- *  so the sight the call carries is what decides. */
-// canon:y830vm — An administrator's powers beyond membership, and nothing else
-function administers(ctx: CallContext): Outcome<true, NotAnAdministrator> {
-  return ctx.sight.administers ? { ok: true, value: true } : { ok: false, code: "not_an_administrator" };
-}
-
-/** Reads one column of the newest row of a table, or `null` when it holds none. A read the store refuses is a defect:
- *  every statement here names only instance's own tables. */
-function newest(store: PackageStore, statement: ReturnType<typeof sql>, column: string): string | null {
-  const rows = settled(read(store, statement), "a read of its own table");
-  const value = rows[0]?.[column];
-  return typeof value === "string" ? value : null;
-}
 
 // canon:xvg0vd — The store's recorded producing team governs
 function recordedTeam(store: PackageStore): TeamSlug | null {
@@ -111,12 +80,6 @@ function recordedTeam(store: PackageStore): TeamSlug | null {
     sql`SELECT team FROM ${TEAM_TABLE} ORDER BY write_order DESC LIMIT 1`,
     "team",
   ) as TeamSlug | null;
-}
-
-function recordedChoice(store: PackageStore): ProfileChoice | null {
-  const text = newest(store, sql`SELECT profiles FROM ${PROFILES_TABLE} ORDER BY write_order DESC LIMIT 1`, "profiles");
-  // Written only as JSON of a checked choice. An id the release no longer holds is answered as recorded, never dropped.
-  return text === null ? null : (Object.freeze(JSON.parse(text)) as ProfileChoice);
 }
 
 function recordedZone(store: PackageStore): string | null {
@@ -169,16 +132,6 @@ function reportOf(report: PartReport): PartReport {
       ? { part: report.part, name: report.name, build, binding }
       : { part: report.part, build, binding },
   );
-}
-
-/** Appends a row numbered one past the table's highest, inside the transaction given. */
-function appendNext(
-  tx: Parameters<typeof run>[0],
-  table: typeof PROFILES_TABLE,
-  row: { readonly [column: string]: string | null },
-): void {
-  const [top] = settled(run(tx, sql`SELECT coalesce(max(step), 0) + 1 AS next FROM ${table}`), "the next step");
-  settled(append(tx, table, { step: Number(top?.next ?? 1), ...row }), "an append to its own table");
 }
 
 /** Records a choice of profiles as the actor's write. */
@@ -404,6 +357,8 @@ export function startInstance(
       return { ok: false, code: provided.code };
     }
   }
+  const refused = provideSetup(store, ops, clock);
+  if (refused !== null) return refused;
   return { ok: true, value: new Root(store) as unknown as InstanceRoot };
 }
 
