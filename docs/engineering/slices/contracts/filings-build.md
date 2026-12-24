@@ -206,4 +206,4 @@ Every act: read and judge (this may wait), then in the transaction read again wi
 
 - **C1: `text_withheld`,** as `packet_withheld` has it already: the same rule for the same reason. *Tradeoff:* an approver who may not see all of a text has to ask somebody who may.
 - **C8: a team's own template takes a purpose.** *Tradeoff:* one more thing asked when a template is made.
-- **C9 and C13** go to the writer of `action-build.md`.
+- **C9 and C13** are taken in by [`action-build.md`](action-build.md), C13 in another form: `empty` is a promise, called in the same member's call before the action's own words are removed, and not inside its transaction, since a hold's answer covers only the rows of the bundle it was asked of.
