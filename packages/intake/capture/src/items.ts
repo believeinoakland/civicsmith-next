@@ -1,7 +1,7 @@
 // What members are told: the three kinds of item, and what raises the first two. The third is raised in `still.ts`. An
 // item is derived at each reading, under the caller's own sight, and is gone when what it tells of is.
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import { type AnyOp, declareItemKind, type Item, type ItemAct, type ItemProducerSpec } from "@civicsmith/kernel-notice";
+import { declareItemKind, type Item, type ItemProducerSpec } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";

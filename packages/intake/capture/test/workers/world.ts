@@ -1,7 +1,13 @@
 // The world of this package's tests: what it rests on, started by the shared starters, and itself over it. The starter
 // of capture in `tools/world` is for the packages above, and can't be used here.
 import type { Browser } from "@civicsmith/fleet-browser";
-import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
+import {
+  FETCH_PACKAGE,
+  type MandateReader,
+  registerMandateReader,
+  registerUnattendedGate,
+  startFetch,
+} from "@civicsmith/intake-fetch";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { registerActReader } from "@civicsmith/kernel-provenance";
@@ -76,12 +82,13 @@ const fetchOf = starter("capture's own fetch", (w) => {
       randomness: w.randomness,
     }),
   );
+  const mandates = new Map<string, MandateReader>();
   for (const kind of ["sweep", "follow", "run"] as const) {
-    value(registerMandateReader(fetching, kind, () => null));
+    value(registerMandateReader(fetching, kind, (ctx, act) => mandates.get(kind)?.(ctx, act) ?? null));
     value(registerActReader(provenance, kind, () => true));
   }
   value(registerUnattendedGate(fetching, () => true));
-  return { fetching, sources, visits, asked };
+  return { fetching, sources, visits, asked, mandates };
 });
 
 const captureOf = starter("intake-capture", (w) => {
@@ -106,8 +113,9 @@ const captureOf = starter("intake-capture", (w) => {
       joined: w.authority.joined,
       owners: w.authority.owners,
       everyProject: w.authority.everyProject as never,
-      systemOf: () => null,
-      systemKnown: () => true,
+      // Two hosts of one origin each, and any other of several.
+      systemOf: (address) => /^https?:\/\/(records|council)\.example\.gov\//.exec(address)?.[1] ?? null,
+      systemKnown: (system) => ["records", "council"].includes(system),
       demandKnown: w.demandKnown,
       redactor: null,
       forgetters: [FORGETS],
@@ -132,7 +140,8 @@ export const stateOf = (w: World): State => State.of(capturingOf(w));
 /** The codes files are held out of use for, by digest; a file not here is in use. */
 export const heldForOf = (w: World) => captureOf(w).heldFor;
 export const forgottenOf = (w: World) => captureOf(w).forgotten;
-/** What each address answers a plain request, archives and timestamps included; the visits; and what was asked. */
+/** What each address answers a plain request, archives and timestamps included; the visits; what was asked; and what an
+ *  act of another package's directs, by its kind: nothing unless a test says so. */
 export const outsideOf = (w: World) => fetchOf(w);
 
 /** Has a member bring in a text, given by a clerk at letter B unless stated otherwise, and settles. */
