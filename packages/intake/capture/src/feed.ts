@@ -3,9 +3,10 @@
 import type { Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { fileStands } from "./keep.ts";
 import { insert, rowOf, runIn } from "./rows.ts";
 import { nextNumber, State } from "./state.ts";
-import { FILE, FILE_GIVEN, type FileGivenRow } from "./tables.ts";
+import { FILE_GIVEN, type FileGivenRow } from "./tables.ts";
 import { limitOf } from "./values.ts";
 
 /** A file as it is given to the feed. */
@@ -20,13 +21,13 @@ export type Given = Pick<C.FileArrived, "is" | "document" | "capture" | "bytes" 
 // canon:xxbrrr — Every capture is queued for scanning from its receipt, each file cut from an archive as its own
 export function giveFile(tx: Transaction, state: State, given: Given): boolean {
   const { document, capture } = given;
-  const [file] = state.rows(sql`SELECT state FROM ${FILE} WHERE digest = ${capture} AND store = 'captured'`);
-  if (file === undefined || file.state === "arriving" || file.state === "clearing") return false;
+  const stands = fileStands(state, capture);
+  if (stands === "none") return false;
   const [held] = state.rows(
     sql`SELECT 1 AS held FROM ${FILE_GIVEN} WHERE document = ${document} AND capture = ${capture}`,
   );
   if (held !== undefined) return true;
-  const ready = file.state === "whole" || file.state === "unsound";
+  const ready = stands !== "pieces";
   insert(tx, FILE_GIVEN, {
     position: ready ? nextNumber<C.CaptureFeedPosition>(tx, "file_given") : null,
     at: given.at,
@@ -37,7 +38,7 @@ export function giveFile(tx: Transaction, state: State, given: Given): boolean {
     name: given.name,
     media_type: given.mediaType,
     fetched: given.fetched,
-    sound: file.state !== "unsound",
+    sound: stands !== "unsound",
     ready,
   });
   return true;

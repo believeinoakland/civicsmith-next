@@ -55,7 +55,7 @@ The contract binds each item to a file of `src/`, and each file's head says what
 | Requests, suggestions and items    | `requests.ts`, `suggestions.ts`, `items.ts`, `still.ts`                                                                                                                                                                              |
 | A page                             | `pages.ts` (read as it is filed), `plan.ts` (its plan, its parts' rows, how whole it is), `gather.ts` (its parts taken up), `companion.ts` and `links.ts` (made of it), `frontier.ts` (what it and the archive tell the log)         |
 | An archive                         | `unpack.ts` opens it, `large.ts` asks the archive worker for one that needs more memory than there is here, `archives.ts` says where its files stand                                                                                 |
-| What is held                       | `held.ts` (every read), `grade.ts`, `derive.ts` (what is due to be made, digests, repeats), `acts.ts`, `release.ts`                                                                                                                  |
+| What is held                       | `held.ts` (every read), `grade.ts`, `derive.ts` (what is due to be made, digests, repeats), `acts.ts`, `release.ts`, `people.ts` (whose a document is), `standing.ts` (public, or a paid result)                                     |
 | Who may see it, and taking it away | `limited.ts`, `expunge.ts`, `cut.ts`                                                                                                                                                                                                 |
 | A team's copy put back             | `rebuild.ts`, `readings.ts`                                                                                                                                                                                                          |
 
@@ -66,7 +66,17 @@ The contract binds each item to a file of `src/`, and each file's head says what
 - **A part has its row from its page's filing on,** and counts are read from the rows alone; the plan is only what the fetching goes by, and is made again where a copy put back lacks it.
 - **A document's own facts are not copied.** Its state, its projects and whether it is in use are asked of the record at each read; `document.limited` is only an index of them.
 - **An arrival is named where it is written,** in `filing.ts`, and by nothing else. Whatever answers after the landing finds the arrival a request made by `cameBy`, never the document's last. An expunging leaves the names in `arrival_gone`, so that a package that kept one still learns what it named.
-- **A page's plan is every request's that met the page.** `finishParts` ends one request's part in it, and closes it with the last that still brings parts in: an act that ends one member's request never ends another's.
+- **A page's plan is every request's that met the page.** `finishParts` ends one request's part in it, and closes it with the last that still brings parts in: an act that ends one member's request never ends another's. Only `closeUnbrought` closes a plan.
+- **Each fact has one holder, and everything else asks there.** One that is worked out again elsewhere comes to answer otherwise.
+  - What holds these bytes now: `holdersOfBytes`, and `openHolders` of those the whole team reads (`held.ts`). In what form a file is held: `fileStands` (`keep.ts`).
+  - Who sees one document that sees another: `readersAlso` (`sight.ts`). `members` is enough only where the call itself is asked too, since one from which a project is kept away sees less than its members do.
+  - Who brought it in, who holds it, who is told: three facts, in `people.ts`.
+  - Which arrival is meant: `arrivalOf`, and `firstArrival` for who brought the document in. An instant names none without its document.
+  - Whether an arrival is public, or a paid result: `standing.ts`. Whether a document may be limited is another fact, its arrivals' `published`.
+  - Which requests still bring in a page's parts: `bringing` (`settle.ts`). That a page lacks parts says nothing of one request.
+  - At which addresses a document stands: `standsAt` (`sight.ts`). A cut address is never compared, and one of two that is cut leaves the other whole.
+  - What a copy may tell of its original: `toldOfOriginal`. What may be told of attestations: `attestationsFor`, by whether the caller hears it or every reader (`grade.ts`).
+  - The files of an archive: `filesCutFrom`, those that stand under it; `filesLyingIn`, those whose bytes are in it (`archives.ts`).
 - **An arrival's `at` is not its receipt's instant.** Provenance gives each receipt of a document an instant of its own (`receipt_at`), and an arrival that has none takes one too, so of several in one millisecond the later arrivals' `at` is moved on. Whatever is told to `kernel/provenance`, or looked up there, goes by `receipt_at`; all else by `at`.
 
 A new table with a document in it names that document as its bundle column, so that a purge takes its rows; whatever keeps an address is reached by `cut.ts`, and what an expunging must do beyond its rows stands in `expunge.ts`.

@@ -26,7 +26,8 @@ import {
   tried,
   triesOf,
 } from "./settle.ts";
-import { docRow, everCut, limitsOf } from "./sight.ts";
+import { docRow, limitsOf, standsAt } from "./sight.ts";
+import { fetchedPublicly } from "./standing.ts";
 import type { State } from "./state.ts";
 import { ARRIVAL, type ArrivalRow, REQUEST, type RequestRow, type ServedKept, SPOOL } from "./tables.ts";
 
@@ -64,7 +65,8 @@ export function validatorsOf(state: State, row: RequestRow): { readonly held: Ar
         ORDER BY a.n DESC LIMIT 1`,
   );
   const held = found === undefined ? null : rowOf(ARRIVAL, found);
-  if (held === null || !held.public || held.route !== "publisher" || !canStand(state, held.document)) return null;
+  if (held === null || !fetchedPublicly(held) || held.route !== "publisher" || !canStand(state, held.document))
+    return null;
   const { validators } = held;
   return validators === null || (validators.etag === null && validators.lastModified === null) ? null : { held };
 }
@@ -72,7 +74,7 @@ export function validatorsOf(state: State, row: RequestRow): { readonly held: Ar
 export function canStand(state: State, document: C.InformationId): boolean {
   const row = docRow(state, document);
   if (row === null || row.capture === null || row.rendered !== null || limitsOf(state, document) !== null) return false;
-  return !everCut(state, document);
+  return standsAt(state, document).cut.length === 0;
 }
 /** How much of a body that broke off is held, and by which strong tag the rest may be asked for. */
 function takenUp(state: State, served: ServedKept | null): { readonly offset: number; readonly etag: string } | null {

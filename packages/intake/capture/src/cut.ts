@@ -1,6 +1,7 @@
 // Cutting a paid result's address back, in every place that kept it: in this package's own rows, and through the
 // packages that keep it elsewhere. It is a member's act on one arrival, made in the transaction of the package that
 // keeps the marks, and reaches every other arrival of the same address that isn't a public one.
+import { planJson, readPlan } from "@civicsmith/found-html-capture";
 import { cutAddress, type PublicAddress, readPublicAddress, type Through } from "@civicsmith/intake-fetch";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { cutReceiptAddress, isCutBack, type ReceiptCut } from "@civicsmith/kernel-provenance";
@@ -9,15 +10,28 @@ import { cutLookAddress } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import { nameFrom, normOf } from "./address.ts";
 import { cutRequests } from "./advance.ts";
+import { baseOf, cutPage } from "./companion.ts";
 import { cutBeside } from "./frontier.ts";
-import { cutLinks } from "./links.ts";
-import { closePlan } from "./parts.ts";
+import { tellLinking } from "./links.ts";
+import { planHeld } from "./parts.ts";
+import { writePlan } from "./plan.ts";
 import { rowOf, update } from "./rows.ts";
-import { signedIn } from "./settle.ts";
-import { arrivalAt, docRow, ownSession, seenDoc } from "./sight.ts";
-import { paidOf } from "./slots.ts";
+import { bringing, closeUnbrought, signedIn } from "./settle.ts";
+import { arrivalOf, docRow, ownSession, seenDoc } from "./sight.ts";
+import { paidStanding } from "./standing.ts";
 import { changed, State } from "./state.ts";
-import { ACT, ARRIVAL, type ArrivalRow, DOCUMENT, FILE_GIVEN, LOOK_OWED, PART, SUGGESTION, UPLOAD } from "./tables.ts";
+import {
+  ACT,
+  ARRIVAL,
+  type ArrivalRow,
+  DOCUMENT,
+  FILE_GIVEN,
+  LOOK_OWED,
+  PART,
+  REQUEST,
+  SUGGESTION,
+  UPLOAD,
+} from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
 export { registerPaidReader } from "./slots.ts";
@@ -66,15 +80,9 @@ function arrivalsOf(state: State, member: Actor, { address, norm, is }: Cut): Re
       : state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE address_norm = ${norm} OR through_norm = ${norm} ORDER BY n`)
   ).map((row) => rowOf(ARRIVAL, row));
   const own = rows.filter((one) => one.address !== null && is(one.address));
-  const marked = ({ document, by_actor: by, came, at }: ArrivalRow): boolean => {
-    // A fetch that was signed in by nobody is public by what it is; and with nobody to keep marks, none is marked.
-    if (came !== "own_browser" || by === null) return false;
-    const paid = paidOf(state, document, { by, at });
-    return paid === true || paid === null;
-  };
-  const isCut = (one: ArrivalRow): boolean => one.by_actor === member || one.signed_in !== false || marked(one);
+  const isCut = (one: ArrivalRow): boolean => one.by_actor === member || paidStanding(state, one) !== "public";
   const ofArchive = (one: ArrivalRow): boolean => {
-    const from = own.find((arrival) => arrival.at === one.through_at && arrival.by_actor === one.through_by);
+    const from = own.find((arrival) => arrival.arrival === one.through_arrival);
     return from === undefined ? one.through_by === member || one.through_signed !== false : isCut(from);
   };
   const files = rows.filter((one) => one.address === null && one.through_address !== null && is(one.through_address));
@@ -96,7 +104,7 @@ export const cutPaidAddress: typeof C.cutPaidAddress = (capturing, given, hold, 
   if (!ownSession(ctx)) throw new TypeError("capture: an address is cut back in a member's own session alone");
   const row = seenDoc(state, ctx, document);
   if (row === null) return refuse("document_unknown");
-  const arrival = arrivalAt(state, row.document, arrived);
+  const arrival = arrivalOf(state, { document: row.document, at: arrived });
   if (arrival === null) throw new TypeError("capture: the document has no arrival of that instant");
   if (arrival.by_actor !== ctx.caller) return refuse("not_the_capturer");
   if (arrival.address === null)
@@ -147,9 +155,8 @@ export const cutPaidAddress: typeof C.cutPaidAddress = (capturing, given, hold, 
     cutWords(tx, state, one, cut);
     cutPart(tx, state, one, cut);
     if (norm === null || !found.cut.some((arrival) => arrival.document === one && arrival.address !== null)) continue;
-    // The plan holds the longer address and goes, whichever request it is of.
-    closePlan(tx, state, one, "address_cut_back");
-    cutLinks(tx, state, one, norm);
+    cutPlan(tx, state, one, found.cut);
+    tellLinking(tx, state, [norm]);
   }
   for (const one of new Set(found.cut.map((arrival) => arrival.document))) changed(tx, state, one);
   cutUploads(tx, state, ctx.caller, cut);
@@ -199,6 +206,35 @@ function cutThrough(through: Through, address: PublicAddress): Through {
   return { ...through, address };
 }
 
+/** What was made of a page as of the longer address, which holds it: its links, its companion and its plan. The parts
+ *  still to come are given up, but not where a request of another address, at which the page stands whole, still brings
+ *  them in. The plan then goes on as that of a page of that address, and whoever is at work by the longer one stops:
+ *  what it has in hand would write that back. */
+function cutPlan(tx: Transaction, state: State, document: C.InformationId, arrivals: readonly ArrivalRow[]): void {
+  const row = docRow(state, document);
+  if (row?.page !== true) return;
+  const held = closeUnbrought(tx, state, document, "address_cut_back", null) ? null : planHeld(state, document);
+  cutPage(tx, state, document);
+  if (held?.open !== true) return;
+  const long = new Set<string>();
+  // Where a longer address led is cut with it.
+  const keep = (value: unknown): void => {
+    const as = typeof value === "string" ? normOf(value) : null;
+    if (as !== null) long.add(as);
+    if (typeof value === "object" && value !== null) for (const one of Object.values(value)) keep(one);
+  };
+  for (const { document: of, address, transport } of arrivals)
+    if (of === document) keep([address, transport?.servedFrom, transport?.redirects]);
+  const is = (text: string): boolean => long.has(normOf(text) ?? "");
+  const read = readPlan(cutIn(planJson(held.plan), { is, kept: baseOf(state, row) }));
+  if (!read.ok) throw new TypeError("capture: a page's plan could not be read once an address was cut out of it");
+  writePlan(tx, document, read.plan, true);
+  for (const { n, state: stands, claim_mark } of bringing(state, document))
+    if (claim_mark !== null) {
+      const until_at = stands === "captured" ? state.instant() : null;
+      update(tx, REQUEST, { n }, { claim_mark: null, claim_until: null, until_at });
+    }
+}
 /** The name a document took from the address, or from that of its archive, where the words of it were cut. */
 function cutNames(
   tx: Transaction,
@@ -245,7 +281,7 @@ function cutLooks(tx: Transaction, state: State, cut: Cut): void {
   for (const { n, look } of rows) update(tx, LOOK_OWED, { n }, { look: cutIn(look, cut) });
 }
 /** A value with the shorter address wherever the longer one stands in it as a text of its own. */
-function cutIn<T>(value: T, cut: Cut): T {
+function cutIn<T>(value: T, cut: Pick<Cut, "is" | "kept">): T {
   if (typeof value === "string") return (cut.is(value) ? cut.kept : value) as T;
   if (Array.isArray(value)) return value.map((one) => cutIn(one, cut)) as T;
   if (typeof value !== "object" || value === null) return value;

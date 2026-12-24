@@ -34,15 +34,27 @@ import { normOf } from "./address.ts";
 import { archiveFiled } from "./archives.ts";
 import { markDue } from "./derive.ts";
 import { giveFile } from "./feed.ts";
-import { asksSave, gradeNote, keepGradesFrom, keptGrade, keptGradeOfArrival } from "./grade.ts";
-import { capturedAt, holdersOfBytes } from "./held.ts";
+import { asksSave, gradeNote, keepGradesFrom, keptGrade, keptGradeOfArrival, toldOfOriginal } from "./grade.ts";
+import { capturedAt, holdersOfBytes, openHolders } from "./held.ts";
 import { ARRIVAL_ID, INFORMATION } from "./ids.ts";
 import { intended, isHeld, type Kept } from "./keep.ts";
 import type { FileKind } from "./kinds.ts";
 import { completeness } from "./parts.ts";
 import { isOpen } from "./plan.ts";
 import { insert } from "./rows.ts";
-import { arrivalRows, docRow, limitsOf, ownSession, purposeRows, seenDoc } from "./sight.ts";
+import {
+  arrivalOf,
+  arrivalRows,
+  docRow,
+  firstArrival,
+  limitsOf,
+  normsOf,
+  ownSession,
+  purposeRows,
+  sameLimits,
+  seenDoc,
+  standsAt,
+} from "./sight.ts";
 import { changed, type Named, nextNumber, type State, writeAct } from "./state.ts";
 import { ARRIVAL, type ArrivalRow, DOCUMENT, type NewArrival, PURPOSE } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -139,13 +151,11 @@ export type FileRefused =
 /** What a route's observation says of the arrival, for this package's own row. */
 type Said = Pick<
   NewArrival,
-  "came" | "route" | "from_document" | "address" | "signed_in" | "served_at" | "served_by" | "public" | "unprotected"
+  "came" | "route" | "from_document" | "address" | "signed_in" | "served_at" | "served_by" | "unprotected"
 > &
-  Partial<Pick<NewArrival, "grade_kept" | "through_at" | "through_address" | "through_by" | "through_signed">>;
+  Partial<Pick<NewArrival, "grade_kept" | "through_arrival" | "through_address" | "through_by" | "through_signed">>;
 
 const addressIn = (locator: Locator): string | null => (locator.locator === "address" ? locator.address : null);
-/** Whether an arrival, or any of a document's, came of a public address with nobody signed in. */
-const isPublic = (arrivals: readonly ArrivalRow[]): boolean => arrivals.some((arrival) => arrival.public);
 /** Whether a document came signed in, for what is made from it: not where it ever came with nobody signed in, and `null`
  *  where it can't be told. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
@@ -158,7 +168,7 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
   const { observed, fetched } = given;
   const unprotected = fetched?.unprotected ?? false;
   const nowhere = { from_document: null, address: null, signed_in: null, served_at: null, served_by: null } as const;
-  const received = { ...nowhere, route: observed.route, public: false, unprotected: false } as const;
+  const received = { ...nowhere, route: observed.route, unprotected: false } as const;
   switch (observed.route) {
     case "direct":
     case "archive": {
@@ -174,7 +184,6 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
         signed_in: signedIn,
         served_at: byArchive ? observed.archivedAt : transport.at,
         served_by: byArchive ? "archive" : "publisher",
-        public: !signedIn,
         unprotected,
       };
     }
@@ -191,7 +200,6 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
         address: addressIn(observed.locator),
         served_by: "stated",
         signed_in: signedIn,
-        public: !signedIn,
         unprotected: observed.source.unprotected,
       };
     }
@@ -206,7 +214,6 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
         address: addressIn(observed.locator),
         served_by: "stated",
         signed_in: observed.fetch === null ? null : observed.fetch.signedInAs !== null,
-        public: observed.fetch !== null && observed.fetch.signedInAs === null,
         unprotected,
       };
     // It is no version of what the file's address serves, so it is at no address here.
@@ -220,9 +227,8 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
         came: "register_part",
         from_document: from,
         signed_in: arrivals === null ? signedIn : signedInOf(arrivals),
-        public: arrivals === null ? signedIn === false : isPublic(arrivals),
         unprotected,
-        grade_kept: from === null ? null : keptGrade(state, ctx, from),
+        grade_kept: from === null ? null : toldOfOriginal(state, ctx, from).grade,
       };
     }
     case "unpacked": {
@@ -236,20 +242,19 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
         came: "unpacked",
         from_document: from,
         signed_in: signedInOf(arrivals),
-        public: isPublic(arrivals),
         unprotected: false,
         grade_kept: keptGrade(state, ctx, from),
         through_address: own ? through.address : (through?.through_address ?? null),
         through_by: own ? through.by_actor : (through?.through_by ?? null),
         through_signed: own ? through.signed_in : (through?.through_signed ?? null),
-        through_at: own ? through.at : (through?.through_at ?? null),
+        through_arrival: own ? through.arrival : (through?.through_arrival ?? null),
       };
     }
     case "with_page": {
       const from = observed.pageDocument as C.InformationId;
       const { by, at } = observed.pageArrival;
-      const page = arrivalRows(state, from).find((one) => one.receipt_at === at && one.by_actor === by) ?? null;
-      if (page === null) throw new TypeError("capture: a part names an arrival its page doesn't have");
+      const page = arrivalOf(state, { document: from, receiptAt: at });
+      if (page?.by_actor !== by) throw new TypeError("capture: a part names an arrival its page doesn't have");
       const archived = observed.archivedAt !== null;
       return {
         ...received,
@@ -259,11 +264,10 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
         signed_in: page.signed_in,
         served_at: observed.archivedAt ?? observed.servedAt,
         served_by: archived ? "archive" : "publisher",
-        public: page.public,
         unprotected,
-        grade_kept: keptGradeOfArrival(state, ctx, from, page.at),
+        grade_kept: keptGradeOfArrival(state, ctx, from, page.arrival),
         // By this alone the part's letter finds that arrival's again.
-        through_at: page.at,
+        through_arrival: page.arrival,
       };
     }
     case "redacted": {
@@ -274,8 +278,7 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
         came: "redacted",
         from_document: from,
         signed_in: signedInOf(arrivals),
-        public: isPublic(arrivals),
-        grade_kept: keptGrade(state, ctx, from),
+        grade_kept: toldOfOriginal(state, ctx, from).grade,
       };
     }
   }
@@ -300,8 +303,6 @@ function limitsFor(state: State, given: Filing, from: string | null): readonly I
   if (given.limitedTo === null && source === null) return null;
   return [...new Set([...(given.limitedTo ?? []), ...(source ?? [])])];
 }
-const alike = (a: readonly string[], b: readonly string[]): boolean =>
-  a.length === b.length && a.every((one) => b.includes(one));
 
 /** The document this arrival is a second sighting of, `null` where it is to be one of its own; or the document that
  *  holds the bytes openly, where they were to be limited. A document it may not be a sighting of is told to nobody. */
@@ -313,31 +314,21 @@ function homeFor(
   limits: readonly Id<string>[] | null,
   receivedBy: Actor | null,
 ): Outcome<C.InformationId | null, C.HeldOpenly, Named> {
-  const homes = registeredHomes(state.given.provenance, capture);
-  if (homes.home === "unregistered") return accept(null);
-  const documents = homes.home === "held" ? homes.documents : [];
   let fits: C.InformationId | null = null;
-  for (const home of documents) {
-    const row = docRow(state, home);
+  for (const { document, as } of holdersOfBytes(state, capture)) {
+    const row = as === "capture" ? docRow(state, document) : null;
     if (row === null) continue;
     const theirs = limitsOf(state, row.document);
     if (limits !== null && theirs === null) return refuse("held_openly", { items: [row.document] });
-    const same =
-      limits === null || theirs === null ? limits === theirs : alike(limits, theirs) && row.received_by === receivedBy;
+    const same = sameLimits(limits, theirs) && (limits === null || row.received_by === receivedBy);
     if (same) fits ??= row.document;
   }
-  // A register that can't be read is never taken for one that holds nothing.
-  if (fits === null && (homes.home !== "held" || homes.unresolved > 0))
+  // A home is about to be registered, and a register that can't be read is never taken for one that has none.
+  const homes = fits === null ? registeredHomes(state.given.provenance, capture) : null;
+  if (homes?.home === "undetermined" || (homes?.home === "held" && homes.unresolved > 0))
     throw new TypeError("capture: which documents hold these bytes can't be read");
   return accept(fits);
 }
-
-/** The open document that holds these bytes and is no home of them, as a page does by a part, and an original by a
- *  redacted copy that waits. It counts against limiting what a member hands in, as an open document of them does; a file
- *  cut from what is limited already is filed all the same. */
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-const openHolder = (state: State, capture: Sha256Hex): C.InformationId | null =>
-  holdersOfBytes(state, capture).find(({ document }) => limitsOf(state, document) === null)?.document ?? null;
 
 const TITLE = "A captured document";
 const PATH = "capture";
@@ -456,8 +447,10 @@ export function file(
   const limits = limitsFor(state, given, from);
   const home = homeFor(state, capture, limits, given.receivedBy);
   if (!home.ok) return home;
-  const open = given.limitedTo === null ? null : openHolder(state, capture);
-  if (open !== null) return refuse("held_openly", { items: [open] });
+  // An open document that holds them and is no home of them, as a page does by a part, counts against limiting what a
+  // member hands in as well; a file cut from what is limited already is filed all the same.
+  const [open] = given.limitedTo === null ? [] : openHolders(state, capture);
+  if (open !== undefined) return refuse("held_openly", { items: [open] });
 
   const held = home.value === null ? [] : arrivalRows(state, home.value);
   const letter = given.letter?.letter ?? null;
@@ -472,7 +465,7 @@ export function file(
     one.signed_in === said.signed_in &&
     one.unprotected === said.unprotected &&
     one.by_actor === given.by &&
-    one.through_at === (said.through_at ?? null) &&
+    one.through_arrival === (said.through_arrival ?? null) &&
     one.address_norm === normed(said.address);
   // Whatever may make the copy worth more, or marks this arrival as another's, is a receipt of its own.
   // canon:h8jsex — A capture with receipts by more than one route takes the strongest grade among them
@@ -494,7 +487,7 @@ export function file(
       "the home of a document's bytes",
     );
   }
-  const source = from === null ? null : (arrivalRows(state, from)[0] ?? null);
+  const source = from === null ? null : firstArrival(state, from);
   const evidence = given.evidence ?? source?.evidence ?? "document";
   let receiptAt: Instant | null = null;
   if (receipted) {
@@ -708,7 +701,6 @@ export function secondSighting(
     came: "fetched",
     route: fetched.transport.through.route,
     address: given.address,
-    public: !signedIn,
     signed_in: signedIn,
     unprotected: fetched.unprotected,
     evidence: "document",
@@ -757,7 +749,6 @@ export function fileCitation(
     first: true,
     came: "cited",
     address,
-    public: address !== null,
     unprotected: false,
     evidence: "document",
     served_by: address === null ? null : "stated",
@@ -781,7 +772,8 @@ export function told(state: State, ctx: CallContext, filed: Filed): C.Captured |
 // canon:78jct7 — A new capture of the same address is a new document, and its passages are new content
 function earlierOf(state: State, ctx: CallContext, document: C.InformationId): C.InformationId | null {
   const own = docRow(state, document)?.n ?? 0;
-  const norms = new Set(arrivalRows(state, document).flatMap((one) => (one.cut ? [] : (one.address_norm ?? []))));
-  const before = [...norms].flatMap((norm) => capturedAt(state, norm)).filter((row) => row.n < own);
+  const before = normsOf(standsAt(state, document))
+    .flatMap((norm) => capturedAt(state, norm))
+    .filter((row) => row.n < own);
   return before.sort((a, b) => b.n - a.n).find((row) => seenDoc(state, ctx, row.document) !== null)?.document ?? null;
 }

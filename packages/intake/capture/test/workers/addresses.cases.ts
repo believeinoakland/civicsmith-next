@@ -511,7 +511,7 @@ export const Cases = casesObject({
     assert.equal(again.state, "captured");
     assert(again.document !== null);
     const [arrival] = arrivalRows(stateOf(w), again.document);
-    assert.partialDeepStrictEqual(arrival, { signed_in: true, public: false });
+    assert.partialDeepStrictEqual(arrival, { signed_in: true });
 
     // A run's is fetched in its own call, and only the system writes down that it was.
     const run = aiIn(TIPS);
@@ -645,7 +645,7 @@ export const Cases = casesObject({
       assert.partialDeepStrictEqual(end, { request: signed.request, state: "captured" });
       assert.deepEqual(more, []);
       assert(end?.document != null);
-      assert.partialDeepStrictEqual(arrivalRows(state, end.document)[0], { signed_in: true, public: false });
+      assert.partialDeepStrictEqual(arrivalRows(state, end.document)[0], { signed_in: true });
       const waiting = async () =>
         (await w.done(run, captureRequests, { which: "all", after: null, limit: 9 })).items[0];
       assert.partialDeepStrictEqual(await waiting(), { state: "needs_login", outstanding: 1 });

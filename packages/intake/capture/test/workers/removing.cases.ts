@@ -489,6 +489,22 @@ export const Cases = casesObject({
     assert.partialDeepStrictEqual(second, { made: "by_member", told: null, copy: sha256(own) });
     assert.equal(await w.refused("bo", redactDocument, { document, removals, copy: spent }), "upload_unknown");
     await w.done("ann", handOver, { documents: [document], to: bo, reason: "I am leaving." });
+    // While an open page has the same bytes as a part, limiting the copy would keep nothing.
+    const page = await filed(w, "cy", "a page of the letter");
+    write(w, PART as never, {
+      document: page,
+      seq: 0,
+      address: "https://records.example.gov/letter.txt",
+      kind: "image",
+      capture: sha256(own),
+      bytes: own.length,
+      reused: false,
+      unprotected: false,
+      signed_in: false,
+    });
+    const limiting = { redaction: second.redaction, copyTo: "as_original", reason: "It is gone." } as const;
+    assert.equal(await w.refused("bo", approveRedaction, limiting), "held_openly");
+    stateOf(w).transact(null, (tx) => ({ ok: true as const, value: remove(tx, PART, { document: page }) }));
     const kept = await w.done("bo", approveRedaction, {
       redaction: second.redaction,
       copyTo: "as_original",

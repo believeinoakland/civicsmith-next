@@ -201,22 +201,41 @@ export function endRequest(tx: Transaction, state: State, n: number, how: Reques
     },
   );
 }
-/** Whether another request still brings in what is left of a request's page. */
-const isShared = (state: State, { document, request }: RequestRow): boolean =>
-  state.rows(
-    sql`SELECT 1 AS live FROM ${REQUEST} WHERE document = ${document} AND request <> ${request} AND (state = 'needs_login'
-        OR (state = 'captured' AND (until_at IS NOT NULL OR claim_mark IS NOT NULL))) LIMIT 1`,
-  ).length > 0;
-/** Ends what a request still did for the parts of its page. Those that are still to come, if any, are told as not held,
- *  for the reason given, but not while another request still brings them in: the plan is every request's that met the
- *  page. What the page loaded as any of them rendered it is kept until the last has ended. */
+/** Whether a request whose document is in still brings in the rest of it: it waits for its turn or its login, or is
+ *  being worked. That the document still lacks parts says nothing of it, since another request may bring those in. One
+ *  that rests because its member has left counts: whoever takes it over goes on with it. */
+export const brings = ({ document, state, until_at, claim_mark }: RequestRow): boolean =>
+  document !== null &&
+  (state === "needs_login" || (state === "captured" && (until_at !== null || claim_mark !== null)));
+/** The requests that still bring in the parts of a page. */
+export const bringing = (state: State, document: string): readonly RequestRow[] =>
+  state
+    .rows(sql`SELECT * FROM ${REQUEST} WHERE document = ${document} ORDER BY n`)
+    .map((row) => rowOf(REQUEST, row))
+    .filter(brings);
+/** Has the parts of a page that are still to come told as not held, for the reason given, but not while a request other
+ *  than the one that ends still brings them in: the plan is every request's that met the page. Answers whether nobody
+ *  does. No plan is closed in any other way. */
+// canon:mqs8ht — A failed supporting file is recorded as failed
+export function closeUnbrought(
+  tx: Transaction,
+  state: State,
+  document: C.InformationId,
+  why: C.PartNotHeld,
+  ends: C.CaptureRequestId | null,
+): boolean {
+  if (bringing(state, document).some((one) => one.request !== ends)) return false;
+  closePlan(tx, state, document, why);
+  return true;
+}
+/** Ends what a request still did for the parts of its page. What the page loaded as any of its requests rendered it is
+ *  kept until the last has ended. */
 // canon:mqs8ht — A failed supporting file is recorded as failed
 export function finishParts(tx: Transaction, state: State, row: RequestRow, why: C.PartNotHeld): void {
   if (row.document === null) return;
-  if (isShared(state, row)) {
+  if (!closeUnbrought(tx, state, row.document, why, row.request)) {
     if (why === "address_cut_back") letLoadsGo(tx, state, row.request);
   } else {
-    closePlan(tx, state, row.document, why);
     const all = state.rows(sql`SELECT request FROM ${REQUEST} WHERE document = ${row.document}`);
     for (const { request } of all) letLoadsGo(tx, state, request as C.CaptureRequestId);
   }

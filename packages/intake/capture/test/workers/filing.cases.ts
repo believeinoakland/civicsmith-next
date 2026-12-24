@@ -337,6 +337,27 @@ export const Cases = casesObject({
     });
     assert.equal((await filed(w, "ann", "a page", { ...by, ...fetched(w, ann) })).receipt, false);
 
+    // What came by a member's own browser may be marked too, though nobody was signed in there.
+    const own = await filed(w, "ann", "a result a member saved", {
+      ...by,
+      observed: {
+        route: "own_browser",
+        locator: { locator: "address", address: `${PAGE}/own` },
+        source: {
+          source: "own_browser",
+          began: at(0),
+          means: "saved_file",
+          signedInAs: null,
+          unprotected: false,
+          copy: null,
+        },
+      },
+    });
+    marks.set(own.at, false);
+    assert.partialDeepStrictEqual(await gradeFor(w, "bo", own.document), { letter: "B", lowered: false });
+    marks.set(own.at, true);
+    assert.partialDeepStrictEqual(await gradeFor(w, "bo", own.document), { letter: "C", lowered: true });
+
     // A file cut from an archive has the archive's letter, as it is now, and as it last was once the archive is gone.
     const c = { letter: { letter: "C", by: ann } } as const;
     const archive = await filed(w, "ann", "an archive", {
@@ -435,7 +456,7 @@ export const Cases = casesObject({
         archivedAt: null,
       },
     });
-    assert.equal(arrivalRows(state, part.document)[0]?.through_at, publicly.at);
+    assert.equal(arrivalRows(state, part.document)[0]?.through_arrival, publicly.arrival);
     assert.partialDeepStrictEqual(await gradeFor(w, "cy", part.document), { letter: "B", unprotected: false });
   },
 

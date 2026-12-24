@@ -6,7 +6,7 @@ import { changeState, dependentsOf, readBundle } from "@civicsmith/kernel-record
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { asideOf, matchesOf, recordState } from "./acts.ts";
-import { attestationsShown, gradeNote } from "./grade.ts";
+import { attestationsFor, gradeNote } from "./grade.ts";
 import { heldFrom, isPartial, notInABatch } from "./held.ts";
 import { dropEdgesTo } from "./links.ts";
 import { documentStanding, inUse, mayContribute, seenDoc } from "./sight.ts";
@@ -65,7 +65,7 @@ function attestationsOf(
   ctx: CallContext,
   row: DocRow,
 ): readonly { readonly kind: "timestamp" | "archive_save"; readonly held: boolean }[] {
-  const found = attestationsShown(state, ctx, row);
+  const found = attestationsFor(state, ctx, row, "caller");
   if (row.capture === null) return [];
   const attempts = [...(found?.attempts ?? []), ...(found?.carried ?? []).flatMap((one) => one.attempts)];
   const held = (kind: "timestamp" | "archive_save") =>

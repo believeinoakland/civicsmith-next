@@ -24,10 +24,11 @@ import {
   repeatsOf,
   useJudged,
 } from "../../contract.ts";
+import { cutPage } from "../../src/companion.ts";
 import type { Filing } from "../../src/filing.ts";
 import { cutBeside } from "../../src/frontier.ts";
 import { intended, putWhole } from "../../src/keep.ts";
-import { cutLinks, dropEdgesTo, dropEdgesUnseen } from "../../src/links.ts";
+import { dropEdgesTo, dropEdgesUnseen, tellLinking } from "../../src/links.ts";
 import { insert, remove, update } from "../../src/rows.ts";
 import { arrivalRows } from "../../src/sight.ts";
 import type { State } from "../../src/state.ts";
@@ -84,6 +85,12 @@ async function limitedAt(w: World, text: string, address: string, projects: read
   write(stateOf(w), (tx) => update(tx, ARRIVAL, { document }, there));
   return document;
 }
+
+/** What a cut does to what was made of a page, and of the pages that link to its address. */
+const cutLinks = (tx: Transaction, state: State, document: InformationId, norm: string) => {
+  cutPage(tx, state, document);
+  tellLinking(tx, state, [norm]);
+};
 
 export const Cases = casesObject({
   "a page tells where it links and how it looked once it is in use, and shows no part that isn't": async (
@@ -427,7 +434,10 @@ export const Cases = casesObject({
         [`${SITE}/reports/3.pdf`, one],
       ],
     );
-    write(state, (tx) => cutBeside(tx, state, beside, [one]));
+    write(state, (tx) => {
+      update(tx, ARRIVAL, { document: one }, { address: `${SITE}/`, address_norm: `${SITE}/`, cut: true });
+      cutBeside(tx, state, beside, [one]);
+    });
     assert.deepEqual(await told("cy", null, 10, adjacent), { said: [], next: null });
     assert.equal(folders().length, 2);
   },

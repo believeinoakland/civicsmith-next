@@ -12,13 +12,14 @@ import {
 } from "@civicsmith/kernel-record";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { filesCut } from "./archives.ts";
+import { archivesCutInto, filesLyingIn } from "./archives.ts";
 import { markDue } from "./derive.ts";
-import { holdersOfBytes } from "./held.ts";
+import { openHolders } from "./held.ts";
 import { documentId } from "./ids.ts";
 import { dropEdgesTo, dropEdgesUnseen } from "./links.ts";
+import { holderNow, holds } from "./people.ts";
 import { rowOf, sqlOf, update } from "./rows.ts";
-import { arrivalRows, docRow, hasLeft, isActive, limitsOf, limitsShown, ownSession, seenDoc } from "./sight.ts";
+import { arrivalRows, docRow, isActive, limitsOf, limitsShown, ownSession, seenDoc } from "./sight.ts";
 import {
   armAll,
   changed,
@@ -80,10 +81,7 @@ const approved: Step = step(
   (batch) => sqlOf`SELECT d.document AS document FROM ${DOCUMENT} AS d JOIN ${REDACTION} AS r
     ON r.approved_as = d.document WHERE r.document IN ${batch}`,
 );
-const containers: Step = step(
-  (batch) => sqlOf`SELECT d.document AS document FROM ${DOCUMENT} AS d JOIN ${ARRIVAL} AS a
-    ON a.from_document = d.document WHERE a.came = 'unpacked' AND a.document IN ${batch}`,
-);
+const containers: Step = (state, from) => from.flatMap((one) => archivesCutInto(state, one as Doc));
 const copied: Step = step(
   (batch) => sqlOf`SELECT d.document AS document FROM ${DOCUMENT} AS d JOIN ${ARRIVAL} AS a
     ON a.document = d.document WHERE a.came = 'redacted' AND a.from_document IN ${batch}`,
@@ -106,8 +104,6 @@ const madeInto = (state: State, document: Doc): readonly Doc[] => reached(state,
 
 // ---- who holds it, and who may open it ----
 
-const holds = (state: State, ctx: CallContext, document: Id<string>): boolean =>
-  ownSession(ctx) && docRow(state, document)?.holder === ctx.caller;
 const sees = (state: State, ctx: CallContext, document: Id<string>): boolean =>
   heldAndVisible(state.given.record, ctx, document).ok;
 
@@ -126,7 +122,7 @@ export const restrictionJudge =
 /** The limited documents whose bytes would open with a document: itself, and what the files of an archive are held as. */
 const opening = (state: State, document: Doc): readonly Doc[] => [
   document,
-  ...filesCut(state, document, true).filter((file) => limitsOf(state, file) !== null),
+  ...filesLyingIn(state, document, true).filter((file) => limitsOf(state, file) !== null),
 ];
 /** Whether the caller could open a document they see to the team now, an archive with all its files; `true` for one that
  *  is open. */
@@ -135,10 +131,6 @@ export const mayOpen = (state: State, ctx: CallContext, document: Doc): boolean 
   limitsOf(state, document) === null ||
   (holds(state, ctx, document) &&
     opening(state, document).every((one) => holds(state, ctx, one) && sees(state, ctx, one)));
-
-/** The member who holds it, until they are known to have left the team: nobody stands in for them then. */
-const holderNow = (state: State, { holder }: DocRow): Actor | null =>
-  holder === null || hasLeft(state, holder) ? null : holder;
 
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
@@ -158,18 +150,6 @@ function whomToAsk(state: State, ctx: CallContext, row: DocRow): Actor | null {
     .filter((one) => one === null || one.holder !== holder)
     .map((one) => (one === null ? null : holderNow(state, one)));
   return others.includes(null) ? null : (others[0] ?? holder);
-}
-
-/** Who is told that a document still holds bytes removed elsewhere, with no sight applied: the member, until they are
- *  known to have left the team, or have left every project it is limited to and so see neither it nor what is told. */
-// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-export function holderTold(state: State, document: Doc): C.HolderTold {
-  const row = docRow(state, document);
-  const limits = limitsOf(state, document);
-  const member = row === null ? null : limits === null ? row.received_by : row.holder;
-  const sees = limits === null || (member !== null && limits.some((project) => state.given.joined(project, member)));
-  if (member !== null && sees && !hasLeft(state, member)) return { member };
-  return limits === null ? "administrators" : { ownersOf: limits };
 }
 
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
@@ -354,7 +334,7 @@ export const handOverStanding: Standing<typeof C.handOver> = (_state, ctx) =>
  *  these, that the caller holds and sees. What another holds stays with them, and is not spoken of. */
 function goingWith(state: State, ctx: CallContext, document: Doc): readonly Doc[] {
   const own = (one: Doc): boolean => limitsOf(state, one) !== null && holds(state, ctx, one) && sees(state, ctx, one);
-  const files = [document, ...filesCut(state, document, true).filter(own)];
+  const files = [document, ...filesLyingIn(state, document, true).filter(own)];
   return [...files, ...reached(state, files, (at, from) => [...copied(at, from), ...approved(at, from)].filter(own))];
 }
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
@@ -430,9 +410,9 @@ function toLimit(state: State, ctx: CallContext, named: readonly Doc[]) {
   const open = all
     .flatMap((one) => {
       const capture = docRow(state, one)?.capture ?? null;
-      return capture === null ? [] : holdersOfBytes(state, capture).map(({ document }) => document);
+      return capture === null ? [] : openHolders(state, capture);
     })
-    .filter((holder) => !all.includes(holder) && limitsOf(state, holder) === null);
+    .filter((holder) => !all.includes(holder));
   if (open.length > 0) return no("held_openly", [...new Set(open)]);
   return accept(all);
 }

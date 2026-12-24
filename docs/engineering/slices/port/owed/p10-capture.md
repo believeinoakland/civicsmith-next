@@ -16,6 +16,8 @@
 - `intake/capture`: the third route of `c3bj1m`, a web archive that held the target at the date, is given of no link: nothing here keeps which copy an archive had standing at an instant, and the canon doesn't say how near the date one must be.
 - `intake/capture`: an archive whose unpacking ends `stuck` lists the files still waiting without a reason.
 - `intake/capture`: in a team's copy put back the secret that marks are sealed under is drawn anew, so the same bytes brought again with the same statement have one receipt more than they need. Nothing is lost by it.
+- `intake/capture`: a purge of one bundle takes a file's document and leaves no word that its archive holds the bytes, so the archive is no holder of them to `holdersOf` any more. No package makes such a purge outside its tests.
+- `intake/capture`: a request whose member left, and which nobody takes over, counts as still bringing in its page's parts, so the page says for good that they are to come, as the contract has it.
 
 ## Must act
 
@@ -31,6 +33,12 @@
 - `intake/capture` `documentsGone` -> none: a redacted copy that waited as the same bytes were removed is told of by its original, and once approved by the document it is.
 - `intake/capture` `NotPosted`, `ArrivalMalformed`, `captureAddress`, `CAPTURE_PACKAGE` -> none: the comments now say what is refused, and what never leaves; which members want no suggestions now travels, as was promised.
 - `intake/capture` `transportOf` -> none: it answers for a page's part that was made a document too, and its comment says when it has nothing to answer.
+- `intake/capture` `PaidReader`, `registerPaidReader` -> none: a file from a member's own browser is now asked about though nobody was signed in, and a mark lowers its letter as it cuts its address. `intake/sources`' reader answers `true` for a mark and `false` for the rest of these already.
+- `intake/capture` `cutPaidAddress` -> none: a document that stands whole at another address too keeps the parts that a request of that address brings in, and its folder.
+- `intake/capture` `RequestState`, `requestsToPause` -> none: a request reads `paused` only while something of its own is left to do.
+- `intake/capture` `HeldCapture` -> none: a file of a limited archive that the team held openly already is listed by itself, and is counted under the archive no more.
+- `intake/capture` `approveRedaction` -> none: a copy that is to stay limited is refused `held_openly` also where the team holds its bytes openly as a page's part or in an archive, as was promised.
+- `intake/capture` `linkFrontier`, `digestsOf`, `CaptureRequest`, `Arrived` -> none: the comments now say what was so: which targets get no edge, who is told of no repeat, that parts are counted whichever request brings them in, and that a redacted copy's arrival is by who made it.
 - `intake/capture` * -> none: a field more, which readers may pass over; the other comments promise the same, or say more of what is kept. `CaptureStart.largeArchives` is given by everybody who starts capture, and an archive whose `waits` is not `null` still reads as one that is not whole.
 - `app/plane` `Installed` -> none: a binding more, which may be left out.
 - `kernel/provenance` `recordReceipt` -> none: no two receipts of a document have one instant, so what names one by the two reaches that one alone.

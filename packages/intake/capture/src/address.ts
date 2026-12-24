@@ -5,7 +5,8 @@ import { type AddressCode, type PublicAddress, readPublicAddress } from "@civics
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { accept, lineOf, refuse } from "./values.ts";
 
-type AddressRead = { readonly raw: string; readonly address: PublicAddress; readonly norm: string };
+/** An address that was judged, as it is taken into a row. */
+export type AddressRead = { readonly raw: string; readonly address: PublicAddress; readonly norm: string };
 
 /** An address from outside, as it was written but for the space around it, as it is asked and as it is compared; or why
  *  it is none. Provenance takes no receipt of one that holds a control character, or a login within it, so whoever asks

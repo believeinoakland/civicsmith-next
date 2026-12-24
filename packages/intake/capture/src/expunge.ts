@@ -3,7 +3,7 @@
 import { forgetDocument } from "@civicsmith/intake-fetch";
 import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { homesOf, removalHolders, expungeDocument as removeProvenance } from "@civicsmith/kernel-provenance";
+import { removalHolders, expungeDocument as removeProvenance } from "@civicsmith/kernel-provenance";
 import { deleteBundle, expungeHistory, readBundle } from "@civicsmith/kernel-record";
 import {
   askHold,
@@ -22,8 +22,9 @@ import { keepEntriesOf } from "./archives.ts";
 import { clearDerived } from "./derive.ts";
 import { keepGradesFrom } from "./grade.ts";
 import { holdersOfBytes } from "./held.ts";
-import { letGo } from "./keep.ts";
-import { holderTold } from "./limited.ts";
+import { filesNamedBy, letGo } from "./keep.ts";
+import { holderTold } from "./people.ts";
+
 import { insert, remove, rowOf, runIn, update } from "./rows.ts";
 import { arrivalRows, docRow, documentStanding, limitsOf, seenDoc } from "./sight.ts";
 import { armAll, nextNumber, type Run, type Standing, State } from "./state.ts";
@@ -41,7 +42,6 @@ import {
   type HolderBeside,
   IN_FOLDER,
   OPENING,
-  PART,
   REDACTION,
   REQUEST,
   STILL_HELD,
@@ -131,7 +131,7 @@ export function expungeIn(
   const { version } = must(readBundle(record, ctx, document), "the bundle of a document being expunged");
   const limitedTo = limitsOf(state, document);
   const beside = row.capture === null ? [] : notHomes(state, row.capture).filter((one) => one.document !== document);
-  const files = filesOf(state, document);
+  const files = filesNamedBy(state, document);
   const [folder] = state.rows(sql`SELECT folder FROM ${IN_FOLDER} WHERE document = ${document}`);
   const [archive] = state.rows(sql`SELECT opening FROM ${ARCHIVE} WHERE document = ${document}`);
   // Before any mark, receipt or attestation that the grade rests on goes.
@@ -193,8 +193,7 @@ export function expungeIn(
     }
   }
 
-  const homes = row.capture === null ? null : homesOf(provenance, ctx, row.capture);
-  const holders = [...(homes?.home === "held" ? homes.documents : []), ...beside.map((one) => one.document)];
+  const holders = row.capture === null ? [] : holdersOfBytes(state, row.capture).map((one) => one.document);
   return accept({
     expunged: document,
     ground,
@@ -206,15 +205,6 @@ export function expungeIn(
 
 /** What says that a document held bytes removed elsewhere. */
 const SILENT: readonly TableDeclaration[] = [STILL_HOLDER, ENTRY_GONE, ENTRY_GONE_APART];
-/** The captured files a document's own rows name: its capture, its page's parts, and redacted copies that wait. */
-const filesOf = (state: State, document: C.InformationId): readonly Sha256Hex[] =>
-  state
-    .rows(
-      sql`SELECT capture AS digest FROM ${PART} WHERE document = ${document} AND capture IS NOT NULL
-          UNION SELECT copy AS digest FROM ${REDACTION} WHERE document = ${document} AND copy IS NOT NULL`,
-    )
-    .map((row) => row.digest as Sha256Hex)
-    .concat(docRow(state, document)?.capture ?? []);
 /** What an archive's index listed beside documents goes with the last document of that folder. */
 function dropFolder(tx: Transaction, state: State, folder: number): void {
   if (state.rows(sql`SELECT 1 AS held FROM ${IN_FOLDER} WHERE folder = ${folder} LIMIT 1`).length > 0) return;

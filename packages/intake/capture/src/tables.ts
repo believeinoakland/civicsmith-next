@@ -111,8 +111,6 @@ const arrival = {
   address: orNone(words()),
   address_norm: orNone(words()),
   cut: flags(),
-  /** The bytes came from a public address, asked signed in by nobody. It is kept for good: a cut doesn't change it. */
-  public: flags(),
   /** It was fetched, or is said to have been published, or what it was made from was: such a document is never limited.
    *  Kept for good, whatever is cut or removed later. */
   published: flags(),
@@ -140,12 +138,15 @@ const arrival = {
   served_by: orNone(words<Exclude<C.AddressVersion["by"], "no_address">>()),
   transport: orNone(json<C.Transport>()),
   validators: orNone(json<Validators>()),
-  /** Of a file cut from an archive: the archive's own arrival, by which a cut of its address reaches the file. */
+  /** The arrival of what this was made from that it came by: of a part of a page, the page's; of a file cut from an
+   *  archive, the outermost archive's own that has an address. */
+  through_arrival: orNone(words<C.ArrivalId>()),
+  /** Of a file cut from an archive: what is known of that arrival, by which a cut of its address reaches the file still
+   *  once the archive is gone. */
   through_address: orNone(words()),
   through_norm: orNone(words()),
   through_by: orNone(actors()),
   through_signed: orNone(flags()),
-  through_at: orNone(instants()),
 };
 export const ARRIVAL = table("arrival", arrival, {
   ...exported,

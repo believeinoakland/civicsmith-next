@@ -20,7 +20,7 @@ import {
 import { type Filing, file } from "../../src/filing.ts";
 import { keepGradesFrom } from "../../src/grade.ts";
 import { putWhole } from "../../src/keep.ts";
-import { holderTold } from "../../src/limited.ts";
+import { holderTold } from "../../src/people.ts";
 import { insert } from "../../src/rows.ts";
 import { docRow, limitsOf } from "../../src/sight.ts";
 import { ENTRY, PART } from "../../src/tables.ts";

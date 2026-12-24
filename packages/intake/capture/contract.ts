@@ -943,7 +943,8 @@ export type RequestState =
   /** A run's request was not answered in a day. */
   // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
   | "expired"
-  /** Its member has left the team; or, for another package's act, the member behind that act has, and it goes on as the
+  /** Its member has left the team while something of it was still to be done, which parts that another's request alone
+   *  brings in are not; or, for another package's act, the member behind that act has, and it goes on as the
    *  act does. A run's request never pauses: it ends with its run, or when it expires. */
   // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
   | "paused"
@@ -955,8 +956,8 @@ export type RequestState =
  *  parts of its page, wait for that, where it needs a sign-in anew because of it, or where it was waiting for that as it
  *  expired (`null` for not): that it is down, asked again within the hour, or full, neither of which says anything of the
  *  source or counts as a failure of it; the document it brought in or found, where
- *  the call may see it; how many parts and files are outstanding; why it brought nothing, with what could be done
- *  next; and when it expires, `null` for a member's, which does not. */
+ *  the call may see it; how many parts and files of that document are outstanding, whichever request brings them in; why
+ *  it brought nothing, with what could be done next; and when it expires, `null` for a member's, which does not. */
 // canon:zsck4k — A request's addresses are ordered fallbacks for its one document, never a list of documents
 // canon:65jd3f — Capturing several documents takes one request for each
 export type CaptureRequest = {
@@ -2201,7 +2202,8 @@ export type DocumentDigests = {
  *  (`HeldDocument`), is no second item to review, and stays held unless a member releases it by name. Two are compared
  *  only where every reader of the later may see the earlier: the earlier is open to the team, or is limited to at least
  *  every project the later is. So a document never tells of one that some of its readers may not see. It is judged as
- *  the two stand now, and anew when either is opened or expunged. No member is ever asked about any of it. */
+ *  the two stand now, and anew when either is opened or expunged. A call that may not see the earlier, as one from which
+ *  a project's material is kept away, is told of no repeat. No member is ever asked about any of it. */
 // canon:0khz0t — Duplicate detection and change comparison use the stable digest, not the raw hash
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 // canon:w32y90 — None of the volatile-region work is put to a member
@@ -2351,9 +2353,11 @@ export const registerWatchedReader: (
  *  page in use links to, with that page, as the call may see it. Startup registers it with the log.
  *
  *  Between two held documents a link is also an edge of the record, `links_to`, from the page to its target, written as
- *  the system's own act when both are in use, whichever came first. None is written to a document that fewer members
- *  see than see the page, since the edge would name it to the rest, nor to one whose address was cut back; an edge
- *  written before the cut stays, and names no address. */
+ *  the system's own act when both are in use, whichever came first. None is written to a document that some
+ *  call which sees the page may not see, since the edge would name it there: so only to one that is open, or is limited
+ *  to the very projects the page is, since a call from which the material of one of several projects is kept away sees
+ *  nothing limited to that one among others. Nor is one written to a document whose address was cut back; an edge written
+ *  before the cut stays, and names no address. */
 // canon:0jk819 — The frontier has two sources: derived and authored
 // canon:x02zsb — The address is a comment on a connection, not the connection
 // canon:gh4hs4 — A captured page's outbound links are evidence, never blanked and never left live
@@ -2388,7 +2392,8 @@ export type NotInABatch =
 /** One capture still held: the document, as `heldDocument` answers it; who captured it, and for whom where that
  *  differs; what it was captured for and who asked, each entry told only as `Purpose` is, and absent whole, its asker
  *  with it, where the call may see neither half or it was for nothing; why it may not be released with others; and
- *  how many files of it, an archive, are held beside it. */
+ *  how many files cut from it, an archive, are held beside it. A file of a limited archive whose bytes the team held
+ *  openly already was not cut from it (`EntryState`): its document is listed by itself, and is not counted. */
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
 // canon:ceh9dm — A question the viewer may not see is withheld whole from the list
 // canon:c6h4j6 — From the list a member acts on several captures together, and nothing is ticked in advance
@@ -3213,8 +3218,8 @@ export const registerFileUse: (capturing: Capturing, reader: UseReader) => Outco
 
 /** One arrival of a document, whether it brought the document in or was a second sighting of it: its id, the same in a
  *  team's copy put back; when, no two arrivals of one document having the same instant; the member who
- *  brought it or whom the fetch presented as, `null` where no member stood behind it; how it came, `cited` being a
- *  source with no bytes, and `with_page`, `unpacked` and `redacted` one made from the document that `from` names, the
+ *  brought it or whom the fetch presented as, and of a redacted copy whoever made it, which need not be who approved it,
+ *  `null` where no member stood behind it; how it came, `cited` being a source with no bytes, and `with_page`, `unpacked` and `redacted` one made from the document that `from` names, the
  *  page, the archive or the original, as is a `register_part` where the record holds the register's file it was kept
  *  from as a document; `null` for the rest; and whether it came signed in, `null` where that cannot be
  *  told. */
@@ -3332,7 +3337,8 @@ export const recordSourceStatus: (
 
 /** Answers whether one arrival of a document, by the member who brought it and its instant, was a result of a paid or
  *  account-gated service, as that member marked it, or `null` when that cannot be told, which lowers that arrival too.
- *  A fetch that was not signed in is public by what it is, and is never asked about. */
+ *  A fetch the system made signed in by nobody is public by what it is, and is never asked about; a file from a
+ *  member's own browser is asked about, signed in or not. */
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:eamk94 — A paid-service result is capped one rank below a public capture of the same page
 export type PaidReader = (
@@ -3379,7 +3385,9 @@ export type AddressKept = { readonly address: string | null; readonly wholeElsew
  *
  *  A request of an address so cut asks the source nothing more, since what is left names another page: parts still to
  *  be fetched read as not held (`address_cut_back`), a rendering or a login it waited for is given up, what needs
- *  nothing of the source goes on, and one that brought nothing in yet ends `withdrawn`.
+ *  nothing of the source goes on, and one that brought nothing in yet ends `withdrawn`. A document that stands whole at
+ *  another address too keeps what it has by that: the parts that a request of that address still brings in, that request
+ *  itself, and its place in the folder of that address.
  *
  *  It is no expunging, whose grounds are not asked, but destroys as one does: while any litigation hold stands in the
  *  team, or none can be asked about, it is refused, as one on the confidential ground is, since the words kept with a

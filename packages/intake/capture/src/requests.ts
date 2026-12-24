@@ -12,13 +12,13 @@ import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import type { ActReader, DirectingAct } from "@civicsmith/kernel-provenance";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { addressOf, normOf } from "./address.ts";
+import { type AddressRead, addressOf } from "./address.ts";
 import { workRequest } from "./advance.ts";
 import { leftOf } from "./held.ts";
 import { CAPTURE_REQUEST_ID, requestId } from "./ids.ts";
 import { outstanding } from "./parts.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
-import { endRequest, isForAlarm, letLoadsGo, letServedGo, signedIn } from "./settle.ts";
+import { brings, endRequest, isForAlarm, letLoadsGo, letServedGo, signedIn } from "./settle.ts";
 import {
   hasLeft,
   mayContribute,
@@ -40,17 +40,16 @@ const DAY = 24 * 60 * 60_000;
 /** How long a call that is signed in goes on asking the source, which nothing asks once it has ended. */
 export const SIGNED_IN_MS = 5 * 60_000;
 
-/** Writes a new request and answers its row. The caller has judged who asks and what; the id, the number and what the
- *  address is compared by are given here. */
+/** Writes a new request and answers its row. The caller has judged who asks and what, the address by `addressOf`; the id
+ *  and the number are given here. */
 export function newRequest(
   tx: Transaction,
   state: State,
-  given: Omit<NewRequest, "n" | "request" | "address_norm">,
+  { raw, norm }: AddressRead,
+  given: Omit<NewRequest, "n" | "request" | "address" | "address_norm">,
 ): RequestRow {
-  const address_norm = normOf(given.address);
-  if (address_norm === null) throw new TypeError("capture: a request was made of no public address");
   const request = must(allocateId(tx, CAPTURE_REQUEST_ID, state.year(), null), "a request's id");
-  insert(tx, REQUEST, { ...given, n: nextNumber(tx, "request"), request, address_norm });
+  insert(tx, REQUEST, { ...given, n: nextNumber(tx, "request"), request, address: raw, address_norm: norm });
   return rowNow(state, request);
 }
 function rowNow(state: State, request: string): RequestRow {
@@ -62,9 +61,10 @@ function rowNow(state: State, request: string): RequestRow {
 // ---- where a request stands ----
 
 const ENDED: ReadonlySet<C.RequestState> = new Set(["captured", "refused", "expired", "withdrawn"]);
-/** Whether the source is still to be asked something for it. What an archive has yet to be cut into asks nobody. */
+/** Whether the source is still to be asked something for it: not where what is still to come of its document is brought
+ *  in by others alone. What an archive has yet to be cut into asks nobody. */
 const asksStill = (state: State, row: RequestRow): boolean =>
-  !ENDED.has(row.state) || (row.state === "captured" && row.document !== null && outstanding(state, row.document) > 0);
+  !ENDED.has(row.state) || (row.document !== null && brings(row) && outstanding(state, row.document) > 0);
 /** Whether a request rests because the member behind it has left. It is asked at each use and is in no row, so that it
  *  ends as they are back. For another package's act the word is fetch's, as it last answered. */
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
@@ -339,8 +339,7 @@ export const askForCaptureRun: Run<typeof C.askForCapture> = async (state, ctx, 
   if (!order.ok) return order;
   const made = state.transact(ctx, (tx) =>
     accept(
-      newRequest(tx, state, {
-        address: read.value.raw,
+      newRequest(tx, state, read.value, {
         asked_by: "member",
         member: ctx.caller,
         first_member: ctx.caller,
@@ -401,8 +400,7 @@ export const requestCaptureRun: Run<typeof C.requestCapture> = async (state, ctx
       return accept(before.request);
     }
     const { kind } = run.context;
-    const made = newRequest(tx, state, {
-      address: read.value.raw,
+    const made = newRequest(tx, state, read.value, {
       asked_by: "run",
       run: run.id,
       run_project: run.context.kind === "project" ? run.context.item : null,

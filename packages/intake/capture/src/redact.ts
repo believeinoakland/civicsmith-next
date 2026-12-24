@@ -5,10 +5,11 @@ import { canonicalJson, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { weighingOf } from "./acts.ts";
 import { copyIsDocument } from "./expunge.ts";
 import { giveFile } from "./feed.ts";
 import type { Filed, FileRefused } from "./filing.ts";
+import { toldOfOriginal } from "./grade.ts";
+import { openHolders } from "./held.ts";
 import { fileRow, giveUp, intended, type Kept, kindOf, putWhole, readBytes } from "./keep.ts";
 import type { FileKind } from "./kinds.ts";
 import { mayOpen } from "./limited.ts";
@@ -344,6 +345,9 @@ export const approveRun: Run<typeof C.approveRedaction> = async (state, ctx, { r
     const { row } = now.value;
     const { n, document, made, by_actor: madeBy, at: madeAt, removals: withheld, told, media_type: mediaType } = row;
     if (!opens(document)) return refuse("not_the_receiver");
+    // The team may hold them by a page's part or in an archive too, and not only as a document of their own.
+    const [open] = copyTo === "team" || limitsOf(state, document) === null ? [] : openHolders(state, kept.digest);
+    if (open !== undefined) return refuse("held_openly", { items: [open] });
     const filed = fileCopy(state, tx, ctx, {
       original: document,
       kept,
@@ -425,13 +429,9 @@ export function fileCopy(
   const withheld = [...new Map(given.withheld.map((one) => [`${one.class} ${one.reason}`, one])).values()].map(
     ({ class: kind, reason }) => ({ class: kind, reason }),
   );
-  const { by, ...weighing } = weighingOf(state, original);
-  // Who weighed what is limited, and what they had it for, would tell the copy's readers who gave it: a limited copy may
-  // be opened by itself too.
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  const confided = limitsOf(state, original) !== null;
+  const { weighing, askedFor } = toldOfOriginal(state, ctx, original);
   // Provenance has the member whose call this is as its bringer; who holds the original holds a limited copy of it.
-  const limited = to === "as_original" && confided;
+  const limited = to === "as_original" && limitsOf(state, original) !== null;
   const filed = fileRead(
     state,
     tx,
@@ -458,8 +458,8 @@ export function fileCopy(
       evidence: null,
       letter: null,
       fetched: null,
-      weighing: { weighing, by: confided && by !== null ? ctx.caller : by },
-      askedFor: confided ? [] : "as_its_source",
+      weighing,
+      askedFor,
       asked: null,
       ownAct: true,
       archiveSave: "team_setting",

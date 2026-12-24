@@ -23,7 +23,7 @@ import { giveUp, type Kept, keepStream, kindOf, RUN_CLAIM, sourceOf } from "./ke
 import { CAPTURE_LIMITS, LARGEST_FILE, limitFor, overLimit } from "./kinds.ts";
 import { cutLarge, listLarge } from "./large.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
-import { arrivalRows, seenDoc } from "./sight.ts";
+import { firstArrival, seenDoc } from "./sight.ts";
 import type { State } from "./state.ts";
 import { ARCHIVE, type ArchiveRow, DOCUMENT, type DocRow, ENTRY, type EntryRow, OPENING } from "./tables.ts";
 import { accept, digestOf, must, refuse } from "./values.ts";
@@ -441,7 +441,7 @@ function fileOne(
       nameFromAddress: entry.name === "" && own.name_from_address,
       mediaType: null,
       // Who brought it in is another fact: nobody did where a run or another package's act fetched it for a member.
-      by: arrivalRows(state, own.document)[0]?.by_actor ?? null,
+      by: firstArrival(state, own.document)?.by_actor ?? null,
       receivedBy: own.received_by,
       holder: own.holder,
       limitedTo: null,

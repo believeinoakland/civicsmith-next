@@ -20,7 +20,7 @@ import { giveFile } from "./feed.ts";
 import { isHeld } from "./keep.ts";
 import type { Begun } from "./pages.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
-import { arrivalAt, arrivalRows, cameBy, docRow } from "./sight.ts";
+import { arrivalOf, arrivalRows, cameBy, docRow } from "./sight.ts";
 import type { State } from "./state.ts";
 import {
   type ArrivalRow,
@@ -300,7 +300,7 @@ export function loaded(state: State, document: string, load: LoadRow) {
 }
 /** The arrival of its page that a held part came with: signed in, public or an archive's, and for whom, as that was. */
 export const pageArrival = (state: State, { document, came_with }: PartRow): ArrivalRow | null =>
-  arrivalAt(state, document, came_with);
+  came_with === null ? null : arrivalOf(state, { document, at: came_with });
 
 /** Writes what a rendering loaded beside the parts the page names, once those are all known. */
 function writeOthers(tx: Transaction, state: State, document: C.InformationId, loads: Loads): void {
