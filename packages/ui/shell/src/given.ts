@@ -32,6 +32,8 @@ type TableState = {
 type Gap = { readonly column: number; readonly heading: Phrase; readonly why: readonly Content[] };
 
 const PHOTO = "image/*";
+/** How long after the last key somebody is taken to have paused, in milliseconds. */
+const PAUSED = 500;
 
 export class GivenHere {
   readonly #redraw: () => void;
@@ -45,6 +47,10 @@ export class GivenHere {
   readonly #drafts = new Map<string, string>();
   readonly #tables = new Map<string, TableState>();
   readonly #changed: () => void;
+  /** Of each line that is told once its member pauses, the wait that is running. */
+  readonly #pauses = new Map<string, ReturnType<typeof setTimeout>>();
+  /** The text that was copied last, whose button says so. */
+  #copied: string | null = null;
   /** What the member asked to be brought to, once it is drawn. */
   #sought: string | null = null;
 
@@ -128,6 +134,14 @@ export class GivenHere {
     const typed = (_: Event, field: HTMLElement): void => {
       this.#typed.set(name, (field as HTMLInputElement).value);
       this.#theirs.add(name);
+      if (options.paused !== undefined) {
+        const { value } = field as HTMLInputElement;
+        clearTimeout(this.#pauses.get(name));
+        this.#pauses.set(
+          name,
+          setTimeout(() => options.paused?.(value), PAUSED),
+        );
+      }
       if (drafted) this.#redraw();
       this.#changed();
     };
@@ -243,6 +257,54 @@ export class GivenHere {
         ),
       ],
       { key: `field-${name}` },
+    );
+  }
+
+  // ---- what is taken away ----
+
+  keep(text: string, file: string | undefined): Content {
+    const say = (copied: boolean) => (): void => {
+      this.#copied = copied ? text : null;
+      this.#redraw();
+    };
+    const copy = (_: Event, at: HTMLElement): void => {
+      const clipboard = at.ownerDocument.defaultView?.navigator.clipboard;
+      // A browser that lets no page copy leaves the text there to be marked by hand.
+      if (clipboard === undefined) return say(false)();
+      void clipboard.writeText(text).then(say(true), say(false));
+    };
+    const save = (_: Event, at: HTMLElement): void => {
+      const page = at.ownerDocument;
+      const address = URL.createObjectURL(new Blob([text], { type: "text/plain" }));
+      const leads = page.createElement("a");
+      leads.href = address;
+      leads.download = file ?? "";
+      leads.click();
+      setTimeout(() => URL.revokeObjectURL(address), 1_000);
+    };
+    const copied = this.#copied === text;
+    return element(
+      "div",
+      { class: "mk-keep" },
+      [
+        element("pre", { class: "id", tabindex: "0" }, [{ is: "text", text }]),
+        element("div", { class: "mk-acts" }, [
+          element(
+            "button",
+            { type: "button", class: "cs-btn", "data-done": copied },
+            [sayIt(copied ? "screen.shell.copied" : "screen.shell.copy")],
+            { on: { click: copy } },
+          ),
+          ...(file === undefined
+            ? []
+            : [
+                element("button", { type: "button", class: "cs-btn" }, [sayIt("screen.shell.save-file")], {
+                  on: { click: save },
+                }),
+              ]),
+        ]),
+      ],
+      { key: `keep-${text}` },
     );
   }
 

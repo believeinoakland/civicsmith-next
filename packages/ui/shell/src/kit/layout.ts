@@ -7,13 +7,17 @@ import { contentOf, element, guidance, icon, made, mark, type Phrase, parts, pla
 const CLASSES: Readonly<Record<LayoutName, string>> = {
   acts: "mk-acts",
   areas: "mk-areas",
+  beside: "mk-frontgrid",
   cards: "mk-cards",
   card: "mk-card",
   columns: "mk-grid2",
   doors: "mk-doors",
   note: "mk-note",
+  panel: "mk-signin",
   passage: "mk-passage rec",
   sheet: "cs-sheet",
+  stack: "mk-stack",
+  step: "cs-wizard",
   tiles: "mk-tiles",
   welcome: "mk-welcome",
 };
@@ -139,6 +143,23 @@ export const thing = (given: ThingShown): View =>
     name: contentOf(given.name),
     card: mark(...given.card.flatMap(parts)),
   });
+
+export const link = (
+  address: string,
+  words: ViewPart,
+  options: { readonly as?: "button" | "primary" } = {},
+): View =>
+  made(
+    element(
+      "a",
+      {
+        href: address,
+        class: options.as === undefined ? null : "cs-btn",
+        "data-tone": options.as === "primary" ? "primary" : null,
+      },
+      parts(words),
+    ),
+  );
 
 export const withIcon = (name: IconName, ...given: readonly ViewPart[]): View =>
   made(element("span", {}, [icon(name), { is: "text", text: " " }, ...given.flatMap(parts)]));

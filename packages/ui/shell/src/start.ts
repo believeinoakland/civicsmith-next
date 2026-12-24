@@ -13,9 +13,10 @@ import type {
   Liking,
   Reading,
   RefusalCame,
+  SignsIn,
   TeamShown,
 } from "../contract.ts";
-import { mapOf, type Opened, screenAddress } from "./address.ts";
+import { mapOf, type Opened, screenAddress, secretIn } from "./address.ts";
 import { Device, DOCK, SAID } from "./device.ts";
 import { type Drawing, draw, textOf, wordsAlone } from "./drawn.ts";
 import { type FrameState, framed, lockedOver, type Panelled } from "./frame.ts";
@@ -110,6 +111,10 @@ class Running {
   #me: MemberFacts | null = null;
   #here: Instance | null = null;
   #path = "";
+  /** The secret of a link that opened an address, until the address's screen takes it. */
+  #secret: { readonly path: string; readonly value: string } | null = null;
+  /** How the last session ended since the page was opened. */
+  #left: "signed_out" | "ended" | null = null;
   #panels: { assistant: Instance | null; guide: Instance | null } = { assistant: null, guide: null };
   #assistantOpen = false;
   #guideShown = false;
@@ -157,6 +162,7 @@ class Running {
 
   async begin(): Promise<void> {
     this.#root.replaceChildren();
+    this.#takeSecret();
     if (this.#device.get("firstSeen") === 0) this.#device.set("firstSeen", this.#browser.now());
     this.#dress();
     this.#listen();
@@ -214,7 +220,14 @@ class Running {
     document.addEventListener("click", (event) => this.#followed(event), { signal });
     document.addEventListener("keydown", (event) => this.#keyed(event), { signal });
     document.addEventListener("visibilitychange", () => this.#lookAway(), { signal });
-    window.addEventListener("popstate", () => this.#open(), { signal });
+    window.addEventListener(
+      "popstate",
+      () => {
+        this.#takeSecret();
+        this.#open();
+      },
+      { signal },
+    );
     window.addEventListener("storage", (event) => this.#toldByAnother(event), { signal });
     this.#narrow.addEventListener("change", () => this.#redraw(), { signal });
     window.addEventListener("resize", () => this.#redraw(), { signal });
@@ -268,6 +281,7 @@ class Running {
     const came = await this.#signOutThere();
     if (this.#ended) return;
     if (!wasHeard(came)) return this.#askWhoLater(came);
+    this.#left = "ended";
     this.#device.set("active", 0);
     return this.#whoIsHere();
   }
@@ -293,7 +307,7 @@ class Running {
     void this.#learn("zone", zone);
     if (openItems !== null) void this.#learn("open", openItems);
     if (assistant !== null) void this.#learn("assistant", assistant.serves);
-    const nowhere: Address = { subject: null, within: null };
+    const nowhere: Address = { subject: null, within: null, secret: null };
     if (assistant !== null)
       this.#panels.assistant ??= this.#instance({ screen: heldScreen(assistant.screen), address: nowhere });
     if (guide !== null) this.#panels.guide ??= this.#instance({ screen: heldScreen(guide.screen), address: nowhere });
@@ -306,7 +320,7 @@ class Running {
     for (const panel of [this.#panels.assistant, this.#panels.guide]) {
       if (panel === null) continue;
       panel.beside = this.#here?.screen.id ?? null;
-      panel.address = this.#here?.address ?? { subject: null, within: null };
+      panel.address = this.#here?.address ?? { subject: null, within: null, secret: null };
     }
   }
 
@@ -339,7 +353,10 @@ class Running {
    *  locked already holds nothing to take away, and is kept for its password. */
   async #over(): Promise<void> {
     if (this.#away !== null) return;
-    if (this.#me !== null) this.#device.returnsTo = this.#window.location.pathname;
+    if (this.#me !== null) {
+      this.#device.returnsTo = this.#window.location.pathname;
+      this.#left = "ended";
+    }
     await this.#startAgain();
   }
   async #startAgain(): Promise<void> {
@@ -352,14 +369,16 @@ class Running {
   async #signOutThere(): Promise<Came> {
     return this.#program.send(SHELL_OPS.signOut.name, {}, null);
   }
-  async #signOut(): Promise<void> {
+  async #signOut(left: "signed_out" | "ended"): Promise<void> {
     const came = await this.#signOutThere();
     // Said as it is: a session that could not be ended still stands, so the member is not shown as signed out.
     if (!wasHeard(came)) return this.#askWhoLater(came);
+    this.#left = left;
     await this.#leave();
   }
 
-  async #signedIn(device: "own_device" | "shared_device"): Promise<void> {
+  async #signedIn(device: SignsIn, opens: string | null): Promise<void> {
+    this.#left = null;
     this.#device.set("kind", device === "own_device" ? "own" : "shared");
     // Noted before it is known who they are: whoever was here last may have been away for long.
     this.#device.set("active", this.#browser.now());
@@ -367,7 +386,10 @@ class Running {
     this.#device.tell("back", this.#browser.now());
     this.#forget();
     await this.#whoIsHere();
-    if (this.#me !== null) this.#replace(this.#takeReturn());
+    if (this.#me !== null) {
+      const going = this.#takeReturn();
+      this.#replace(opens ?? going);
+    }
     this.#open();
   }
 
@@ -404,11 +426,13 @@ class Running {
 
   #lookAway(): void {
     if (this.#away !== null) {
-      if (this.#browser.now() - this.#away.since >= GONE) void this.#leave();
+      if (this.#browser.now() - this.#away.since < GONE) return;
+      this.#left = "ended";
+      void this.#leave();
       return;
     }
     if (this.#me === null || this.#unknown !== null || !this.#isAway()) return;
-    if (this.#device.get("kind") === "shared") return void this.#signOut();
+    if (this.#device.get("kind") === "shared") return void this.#signOut("ended");
     this.#noteLocked(this.#me.member, this.#browser.now());
     this.#lock(this.#me.member);
     this.#device.tell("away", this.#browser.now());
@@ -529,6 +553,16 @@ class Running {
     this.#window.history.replaceState(null, "", address);
   }
 
+  /** Takes a link's secret out of the browser's address, so that neither its history nor whoever looks on has it. */
+  // canon:f726xp — A used or leaked invitation link reveals nothing
+  #takeSecret(): void {
+    const { hash, pathname } = this.#window.location;
+    const value = secretIn(hash);
+    if (value === null) return;
+    this.#secret = { path: pathname, value };
+    this.#replace(pathname);
+  }
+
   #instance({ screen, address }: Opened): Instance {
     const at: Surroundings = {
       program: this.#program,
@@ -544,12 +578,13 @@ class Running {
         language: this.#device.get("language"),
       }),
       choose: (some) => this.#choose(some),
+      device: () => ({ own: this.#device.get("kind") === "own", left: this.#left }),
       sessionOver: () => void this.#over(),
       again: () => this.#askAgain(),
       acting: {
         phone: () => this.#narrow.matches,
         moment: (moment) => this.#moment(moment),
-        signedIn: (device) => void this.#signedIn(device),
+        signedIn: (device, opens) => void this.#signedIn(device, opens),
         pressed: (op, answered) => {
           if (this.#ring?.op === op) this.#ring = null;
           this.#onAct(op, answered);
@@ -578,10 +613,13 @@ class Running {
       opened = this.#map.open("/");
     }
     const now = this.#window.location.pathname;
-    if (now === this.#path && this.#here !== null && opened !== null) return this.#redraw();
+    const secret = this.#secret?.path === now ? this.#secret.value : null;
+    this.#secret = null;
+    if (now === this.#path && this.#here !== null && opened !== null && secret === null) return this.#redraw();
     this.#path = now;
     this.#here?.end();
-    this.#here = opened === null ? null : this.#instance(opened);
+    this.#here =
+      opened === null ? null : this.#instance({ ...opened, address: { ...opened.address, secret } });
     this.#standPanels();
     this.#menuOpen = false;
     this.#ring = null;
@@ -752,6 +790,8 @@ class Running {
             return instance.given.field(content.options);
           case "table":
             return instance.given.table(content.options, this.#narrow.matches);
+          case "keep":
+            return instance.given.keep(content.text, content.file);
           case "thing": {
             const screen = this.#map.opening(content.kind);
             const lines = { tip: content.card };
@@ -873,7 +913,7 @@ class Running {
         dock: (width) => this.#set(() => this.#device.set("dock", width)),
         dockSide: () =>
           this.#set(() => this.#device.set("dockSide", this.#device.get("dockSide") === "right" ? "left" : "right")),
-        signOut: () => void this.#signOut(),
+        signOut: () => void this.#signOut("signed_out"),
       },
     };
     patch(

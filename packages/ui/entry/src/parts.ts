@@ -1,0 +1,75 @@
+// What several of these screens share: their addresses, the panel of a public page, and the fields of a sign-in.
+
+import type { TeamPage } from "@civicsmith/slice-public-read";
+import { field, HANDED, link, type Missing, said, screenAddress, type SignsIn, type View } from "@civicsmith/ui-shell";
+
+/** The address parts of each screen. */
+export const AT = {
+  front: [],
+  tour: ["how-we-work", ":subject"],
+  join: ["join", ":subject"],
+  setup: HANDED.claim,
+  forgot: ["forgot-password"],
+  newPassword: HANDED.password_reset,
+  doorbell: ["hand-over"],
+  about: ["about"],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+/** Where the published cases are listed, and each one's own page: addresses fixed for good by `slice/public-read`'s
+ *  `publicPath`. */
+export const CASES = "/public/cases";
+export const caseAddress = (id: string): string => `${CASES}/${encodeURIComponent(id)}`;
+/** The team's public signing keys, as a file the checker reads. */
+export const KEYS_FILE = "/public/keys";
+
+/** The team's name as people read it: the one it shows, or its short name; `null` where neither can be told. */
+// canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
+export const nameOf = ({ identity: { team } }: Pick<TeamPage, "identity">): string | null =>
+  typeof team === "string" ? null : (team.displayName ?? team.slug);
+
+export const toFront: View = link(screenAddress(AT.front), said("screen.front.to"));
+
+/** A handle as somebody typed it: phones begin a line with a capital, and no handle has one. */
+export const handleTyped = (text: string): string => text.trim().toLowerCase();
+
+/** The least length of a password (`kernel/credentials` refuses a shorter one). */
+// canon:xg0af9 — A password has at least 12 characters
+const PASSWORD_LEAST = 12;
+
+/** A new password, asked twice, since nobody sees what they type. */
+export const newPasswordFields = (): readonly View[] => [
+  field({
+    name: "password",
+    label: "screen.entry.new-password",
+    help: "screen.entry.password-help",
+    takes: "password",
+    autocomplete: "new-password",
+  }),
+  field({ name: "again", label: "screen.entry.again", takes: "password", autocomplete: "new-password" }),
+];
+/** The password given in those fields, or what is missing. */
+export function newPassword(typed: (field: string) => string): string | Missing {
+  const password = typed("password");
+  if ([...password].length < PASSWORD_LEAST) return { missing: "screen.entry.password-short" };
+  return password === typed("again") ? password : { missing: "screen.entry.passwords-differ" };
+}
+
+export type Computer = "own" | "shared";
+/** Whose device this is. Nothing is chosen beforehand but what whoever signed in here last said: that it is their own. */
+// canon:cagrsg — Your team's page
+// canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
+export const computerField = (stands: Computer | null, choose: (computer: Computer) => void): View =>
+  field({
+    name: "computer",
+    label: "screen.entry.device",
+    takes: {
+      one: [
+        { value: "own", words: said("screen.entry.device-own"), means: "screen.entry.device-own-means" },
+        { value: "shared", words: said("screen.entry.device-shared"), means: "screen.entry.device-shared-means" },
+      ],
+    },
+    atOnce: { stands: stands ?? "", choose: (value) => choose(value === "own" ? "own" : "shared") },
+  });
+/** What the shell is told of the device a session begins on, by what the sign-in itself said. */
+export const signsOn = ({ computer }: { readonly computer?: unknown }): SignsIn =>
+  computer === "own" ? "own_device" : "shared_device";

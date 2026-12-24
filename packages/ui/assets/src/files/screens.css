@@ -1604,6 +1604,43 @@ button.mk-avatar {
   display: grid;
   gap: 10px;
 }
+.mk-stack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 18px;
+  align-content: start;
+}
+.mk-stack p {
+  margin: 0;
+  max-width: 68ch;
+}
+.mk-signin .mk-stack {
+  gap: 10px;
+}
+.cs-page > .cs-frame > .cs-pubhead,
+.cs-page > .cs-frame > .cs-pubfoot {
+  padding-inline: 24px;
+}
+.cs a.cs-btn {
+  text-decoration: none;
+}
+.cs a.cs-btn:not([data-tone]) {
+  color: var(--c-ink);
+}
+.mk-keep {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: var(--hair-strong);
+  background: var(--c-sheet);
+}
+.mk-keep pre {
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 16em;
+  overflow: auto;
+}
 .tw {
   overflow-x: auto;
 }

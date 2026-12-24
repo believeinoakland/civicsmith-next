@@ -3,7 +3,7 @@
 
 import type { MemberFacts } from "@civicsmith/kernel-authority";
 import type { ActNeeds } from "@civicsmith/kernel-ops";
-import type { Address, Ask, Liking, Reading, ScreenView } from "../contract.ts";
+import type { Address, Ask, DeviceKnown, Liking, Reading, ScreenView } from "../contract.ts";
 import { type ActDesk, Acts } from "./acts.ts";
 import { GivenHere } from "./given.ts";
 import {
@@ -36,6 +36,7 @@ export type Surroundings = {
   readonly sessionOver: () => void;
   readonly liking: () => Liking;
   readonly choose: (some: Partial<Liking>) => void;
+  readonly device: () => DeviceKnown;
   /** Something was not answered that may be later: it is to be asked again. */
   readonly again: () => void;
   readonly acting: Pick<ActDesk, "phone" | "moment" | "signedIn" | "pressed" | "sound" | "later"> & {
@@ -111,6 +112,7 @@ export class Instance {
       print: this.#at.print,
       liking: this.#at.liking(),
       choose: this.#at.choose,
+      device: this.#at.device(),
     };
   }
 
