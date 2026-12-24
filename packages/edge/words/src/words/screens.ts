@@ -1691,6 +1691,7 @@ export const SCREEN_WORDS = {
   "screen.find.where-help": { en: "What you can see never changes with this, only where the search looks." },
   "screen.find.where-whole": { en: "Everything your team holds" },
   "screen.find.words": { en: "Words to find" },
+  "screen.find.words-held": { en: "Not shown while its document is out of use" },
   "screen.find-in.a-document": { en: "This document" },
   "screen.find-in.a-period": { en: "a length of time" },
   "screen.find-in.a-requirement": { en: "a sentence that says somebody shall or must do something" },

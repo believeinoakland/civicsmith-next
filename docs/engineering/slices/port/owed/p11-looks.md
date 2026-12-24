@@ -12,6 +12,6 @@ What a look took from a document or a register's import goes with it, and is wit
 
 ## Must act
 
-- `slice/looks` * -> none: `app/plane`, `slice/registers` and `slice/steps` are brought into step here, and the other items promise the same to those who use them.
+- `slice/looks` * -> none: `app/plane`, `slice/registers`, `slice/steps`, `ui/find`, `ui/intake` and `edge/words` are brought into step here, and the other items promise the same to those who use them.
 - `slice/registers` `expungeRegisterWords` -> none: no package calls it, and the screens' words for it hold.
 - `slice/steps` `StepLook` -> none: its shape is the same; its comment says what a `null` in it may mean.

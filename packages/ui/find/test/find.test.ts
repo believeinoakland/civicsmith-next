@@ -241,6 +241,20 @@ test("where nobody looked is told from where somebody looked and found nothing",
   const nobody = ({ keys }: { readonly keys: readonly string[] }) =>
     keys.filter((key) => key === "mark.gap.nobody.name").length;
   assert.equal(nobody(none), nobody(absent) + 1);
+  // An address that is not told is said to be gone for good only where it is.
+  const untold = (withheld: object) =>
+    frontier("looked", {
+      looked: true,
+      latest: { subject: { kind: "address", address: null, ...withheld }, state: "present", at: AT, lastSeen: null },
+      lastVerified: AT,
+      unreachableSince: null,
+      candidate: false,
+      repair: null,
+      known: [],
+    });
+  assert.ok(untold({}).says("screen.shell.expunged"));
+  const held = untold({ withheld: true });
+  assert.ok(held.says("screen.find.words-held") && !held.says("screen.shell.expunged"));
 });
 
 // canon:crnvxr — Find
