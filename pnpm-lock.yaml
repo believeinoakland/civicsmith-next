@@ -6086,6 +6086,43 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/ui/intake:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../../intake/fetch
+      '@civicsmith/intake-file-safety':
+        specifier: workspace:*
+        version: link:../../intake/file-safety
+      '@civicsmith/kernel-provenance':
+        specifier: workspace:*
+        version: link:../../kernel/provenance
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../../slice/content
+      '@civicsmith/slice-inquiry':
+        specifier: workspace:*
+        version: link:../../slice/inquiry
+      '@civicsmith/slice-operations':
+        specifier: workspace:*
+        version: link:../../slice/operations
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/ui/interface:
     dependencies:
       '@civicsmith/kernel-instance':
@@ -6097,6 +6134,9 @@ importers:
       '@civicsmith/ui-entry':
         specifier: workspace:*
         version: link:../entry
+      '@civicsmith/ui-intake':
+        specifier: workspace:*
+        version: link:../intake
       '@civicsmith/ui-shell':
         specifier: workspace:*
         version: link:../shell

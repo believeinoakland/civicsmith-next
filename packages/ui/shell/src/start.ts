@@ -64,6 +64,7 @@ export const SHELL_OPS = {
 const SECOND = 1_000;
 const MINUTE = 60 * SECOND;
 const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 // canon:cagrsg — Your team's page
 const AWAY = { own: 30 * MINUTE, shared: 15 * MINUTE } as const;
 const GONE = 12 * HOUR;
@@ -73,7 +74,7 @@ const LOOKED = 10 * SECOND;
 const FRESH = 45 * SECOND;
 /** When a member is asked whether to keep explanations as they are. */
 // canon:6214yv — Two levels of explanation: marks and names always, and guidance
-const MONTH = 30 * 24 * HOUR;
+const MONTH = 30 * DAY;
 const PHONE = "(max-width: 760px)";
 
 type Said = { readonly said?: unknown };
@@ -825,6 +826,14 @@ class Running {
       }) + (stated ? "" : " UTC")
     );
   };
+  #age = (at: string): string => {
+    const days = Math.floor((this.#browser.now() - new Date(at).getTime()) / DAY);
+    if (Number.isNaN(days)) return at;
+    if (days < 1) return this.#say("screen.shell.age-today");
+    return days === 1
+      ? this.#say("screen.shell.age-day")
+      : this.#say({ key: "screen.shell.age-days", values: { days } });
+  };
   get #language(): string {
     const language = this.#likes.language;
     return language === "en" ? "en-US" : language;
@@ -842,6 +851,7 @@ class Running {
           : when.toLocaleDateString(this.#language, { dateStyle: "long", timeZone: "UTC" });
       },
       moment: this.#moment,
+      age: this.#age,
       place: "",
       folded: (element, place) => this.#folded(instance, element, place),
       made: (content, place) => {

@@ -14,6 +14,8 @@ export const identifier = (text: string): View => made(element("span", { class: 
 export const figure = (value: number): View => made({ is: "figure", value });
 export const day = (value: string): View => made(element("time", { datetime: value }, [{ is: "day", day: value }]));
 export const moment = (at: string): View => made(element("time", { datetime: at }, [{ is: "moment", at }]));
+// canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
+export const age = (at: string): View => made(element("time", { datetime: at }, [{ is: "age", at }]));
 
 export const together = (...given: readonly ViewPart[]): View => made(several(...given.flatMap(parts)));
 

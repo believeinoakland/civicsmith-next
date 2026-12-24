@@ -92,6 +92,7 @@ import {
   loading as loadingImpl,
   refusal as refusalImpl,
   state as stateImpl,
+  turnedAway as turnedAwayImpl,
   wait as waitImpl,
 } from "./src/kit/states.ts";
 import {
@@ -101,6 +102,7 @@ import {
   steps as stepsImpl,
 } from "./src/kit/story.ts";
 import {
+  age as ageImpl,
   called as calledImpl,
   day as dayImpl,
   figure as figureImpl,
@@ -154,6 +156,9 @@ export const figure: (value: number) => View = figureImpl;
 export const day: (value: string) => View = dayImpl;
 /** Shows an instant, by its day and time in the team's zone; in UTC, and said so, while the team has stated none. */
 export const moment: (at: string) => View = momentImpl;
+/** Shows how long ago an instant was, in whole days, for what waits: that it came in today, "1 day old", "3 days old". */
+// canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
+export const age: (at: string) => View = ageImpl;
 /** Joins several into one. */
 export const together: (...given: readonly ViewPart[]) => View = togetherImpl;
 /** Takes what is drawn on a wide screen and on a phone, and draws the one that fits. */
@@ -739,6 +744,10 @@ export type RefusalShown = {
 // canon:bectt8 — A refusal reads as the standard sentence for its condition, then the act's own recommendation of what to do next or instead
 // canon:wekg40 — A surface may render a refusal it received from the system, and never computes one
 export const refusal: (given: RefusalShown) => View = refusalImpl;
+/** Says in a refusal's look what came to nothing outside the acts of this page, such as an address that a site didn't
+ *  give, or a file that was not filed: what it was and why, by the words of the package that says so. */
+// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
+export const turnedAway: (...says: readonly ViewPart[]) => View = turnedAwayImpl;
 
 /** A wait: for what, from whom, and by when, `null` where no date is set. */
 export type WaitShown = { readonly what: ViewPart; readonly from: ViewPart; readonly by: ViewPart };

@@ -1,0 +1,212 @@
+// Adding a document from its address: capturing it now or asking for it later, what came of it, and watching it.
+
+import { codeWord } from "@civicsmith/edge-words";
+import type { PageAs, Weighing } from "@civicsmith/intake-capture";
+import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
+import type { Look, Looked } from "@civicsmith/slice-operations";
+import {
+  act,
+  called,
+  field,
+  form,
+  type Given,
+  layout,
+  type Missing,
+  moment,
+  type Phrase,
+  press,
+  row,
+  said,
+  screenAddress,
+  section,
+  strong,
+  together,
+  type View,
+  withIcon,
+} from "@civicsmith/ui-shell";
+import { type Adding, another, forWhich, named, openedFrom, purposeOf, weighing } from "./adding.ts";
+import { broughtIn, broughtNothing, goingOn } from "./came.ts";
+import { OPS } from "./ops.ts";
+import { AT, waysOn } from "./parts.ts";
+
+const PAGES: readonly { readonly value: PageAs; readonly words: Phrase }[] = [
+  { value: "as_served", words: "screen.add.page-sent" },
+  { value: "as_seen", words: "screen.add.page-seen" },
+];
+const SAVES: readonly ArchiveSaveChoice[] = ["team_setting", "ask", "declined"];
+const among = <T extends string>(all: readonly T[], value: string, otherwise: T): T =>
+  all.find((one) => one === value) ?? otherwise;
+
+/** Whether a public web archive is asked to save the page too: the team's setting, or the member's choice this once. */
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+function saving({ readings, memory, remember }: Adding): View {
+  const set = readings.saving?.is === "read" ? readings.saving.value.on : null;
+  return field({
+    name: "archive-save",
+    label: "screen.add.save",
+    help: [
+      "screen.add.save-tells",
+      set === null ? "screen.add.save-unread" : set ? "screen.add.save-on" : "screen.add.save-off",
+    ],
+    takes: { one: SAVES.map((value) => ({ value, words: said(codeWord("fetch", value)) })) },
+    choices: "plain",
+    atOnce: { stands: memory.save, choose: (value) => remember({ save: among(SAVES, value, "team_setting") }) },
+  });
+}
+
+/** What is asked of an address, whether it is captured now or later. */
+type Stated = {
+  readonly address: string;
+  readonly page: PageAs;
+  readonly weighing: Weighing;
+  readonly purpose: ReturnType<typeof purposeOf>;
+  readonly archiveSave: ArchiveSaveChoice;
+};
+function asking(view: Adding): View {
+  const { memory, remember } = view;
+  const stated = (given: Given): Stated | Missing => {
+    const address = given.typed(named(view, "address")).trim();
+    if (address === "") return { missing: "screen.add.address-needed" };
+    const { classification, criticality } = memory.weighed;
+    return {
+      address,
+      page: memory.page,
+      weighing: { classification, criticality },
+      purpose: purposeOf(view, given),
+      archiveSave: memory.save,
+    };
+  };
+  return form(
+    field({
+      name: named(view, "address"),
+      label: "screen.add.address",
+      help: "screen.add.address-help",
+      takes: "line",
+      autocomplete: "off",
+    }),
+    forWhich(view),
+    field({
+      name: "page-as",
+      label: "screen.add.page",
+      help: "screen.add.page-help",
+      takes: { one: PAGES.map(({ value, words }) => ({ value, words: said(words) })) },
+      choices: "plain",
+      atOnce: {
+        stands: memory.page,
+        choose: (value) => remember({ page: value === "as_seen" ? "as_seen" : "as_served" }),
+      },
+    }),
+    ...weighing(view, false),
+    saving(view),
+    layout("note", said("screen.add.team-sees")),
+    layout(
+      "acts",
+      act(OPS.captureAddress, {
+        args: (given) => {
+          const now = stated(given);
+          return "missing" in now ? now : { ...now, signIn: null };
+        },
+        first: async (args) => {
+          remember({ asked: args.address, came: null, watch: null, looked: null });
+          return args;
+        },
+        label: "screen.add.capture",
+        tone: "primary",
+        then: ({ written }) => remember({ came: written }),
+      }),
+      act(OPS.askForCapture, { args: stated, label: "screen.add.later" }),
+    ),
+  );
+}
+
+// ---- once it is captured ----
+
+const foundOf = (found: Look["found"]): View => {
+  switch (found.found) {
+    case "refused":
+    case "unreachable":
+      return said(codeWord("operations.found-unreachable.found", found.found));
+    case "changed":
+      return said("screen.add.look-changed");
+    case "unchanged":
+      return said("screen.add.look-unchanged");
+    case "removed":
+      return said("screen.add.look-removed");
+    default:
+      return said(codeWord("operations", found.found));
+  }
+};
+const lookedAt = ({ looks, paused }: Looked): View =>
+  layout(
+    "sheet",
+    ...looks.map(({ at, found }) =>
+      row({
+        mark: withIcon(found.found === "unchanged" ? "accepted" : found.found === "changed" ? "changed" : "clock"),
+        words: foundOf(found),
+        beneath: moment(at),
+      }),
+    ),
+    paused === null ? null : row({ mark: withIcon("clock"), words: said("screen.add.paused") }),
+  );
+
+/** Watching the address of what was captured, and looking there now. */
+// canon:y550ez — Add
+function watching({ address, memory, remember }: Adding, document: string): View {
+  const { watch, looked } = memory;
+  return section(
+    "screen.add.watching",
+    together(
+      layout("small", said("screen.add.watching-says")),
+      watch === null
+        ? act(OPS.watchDocument, {
+            args: () => ({
+              document,
+              project: openedFrom(address).project,
+              page: memory.page,
+              archiveSave: memory.save,
+              until: null,
+            }),
+            label: "screen.add.watch",
+            then: ({ written }) => remember({ watch: written.watch.watch }),
+          })
+        : together(
+            layout("sheet", row({ mark: withIcon("accepted"), words: said("screen.add.watched") })),
+            looked === null ? null : lookedAt(looked),
+            act(OPS.checkNow, {
+              on: watch,
+              args: () => ({ act: watch }),
+              label: "screen.add.check-now",
+              then: ({ written }) => remember({ looked: written }),
+            }),
+            waysOn([screenAddress(AT.watched, { subject: watch }), "screen.add.set-how-often"]),
+          ),
+    ),
+  );
+}
+
+function outcome(view: Adding): View | null {
+  const { came, asked } = view.memory;
+  if (came === null) return null;
+  const about = layout("small", said("screen.add.asked-for"), called(" "), strong(called(asked)));
+  switch (came.outcome) {
+    case "captured":
+    case "already_held":
+      return together(about, broughtIn(came), watching(view, came.document), another(view));
+    case "going_on":
+      return together(about, goingOn(came), another(view));
+    case "not_captured":
+      return together(about, broughtNothing(came, "now", bringIt(view)));
+  }
+}
+/** Goes over to bringing the file in oneself. */
+export const bringIt = ({ remember }: Adding, key = "now"): View =>
+  press({
+    key,
+    label: "screen.add.bring-instead",
+    means: "screen.add.bring-instead-means",
+    does: () => remember({ way: "file" }),
+  });
+
+// canon:y550ez — Add
+export const fromAddress = (view: Adding): View => together(asking(view), outcome(view));

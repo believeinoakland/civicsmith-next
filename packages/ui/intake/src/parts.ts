@@ -1,0 +1,205 @@
+// What several of these screens share: their addresses, the names and grades of documents, pages of a list, and the acts
+// by which held documents are released, set aside or taken up again.
+
+import { codeWord } from "@civicsmith/edge-words";
+import type { GradeNote, HeldDocument } from "@civicsmith/intake-capture";
+import {
+  act,
+  called,
+  field,
+  figure,
+  grade,
+  identifier,
+  layout,
+  link,
+  type PathStep,
+  type Phrase,
+  paragraph,
+  press,
+  said,
+  screenAddress,
+  thing,
+  together,
+  type View,
+  type ViewPart,
+} from "@civicsmith/ui-shell";
+import { OPS } from "./ops.ts";
+
+/** The address parts of each screen. */
+export const AT = {
+  add: ["app", "add", ":subject", ":within"],
+  held: ["app", "held", ":subject"],
+  archive: ["app", "archive", ":subject"],
+  file: ["app", "file", ":subject", ":within"],
+  inbox: ["app", "inbox", ":subject"],
+  source: ["app", "source", ":subject"],
+  leads: ["app", "leads", ":subject"],
+  watched: ["app", "watched", ":subject"],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+/** The step of a path that leads back to the held captures. That to Add, whose place these screens stand in, comes by
+ *  itself. */
+export const TO_HELD: PathStep = { words: said("screen.held.title"), to: screenAddress(AT.held) };
+
+/** Whether an id that an address carries is a question's (`INQ` of `slice/inquiry`), and so no project's. */
+export const isQuestion = (id: string): boolean => id.startsWith("INQ-");
+
+// ---- pages of a list ----
+
+/** The positions a member has turned to in a list, the last being the page before them; none for its first page. */
+export type Turned = readonly string[];
+export const pageAt = (turned: Turned): string | null => turned.at(-1) ?? null;
+/** The ways to the next page and back, where there is one. `name` tells the list from another on the same screen. */
+export function turning(name: string, turned: Turned, next: string | null, turn: (to: Turned) => void): View | null {
+  if (next === null && turned.length === 0) return null;
+  return layout(
+    "acts",
+    turned.length === 0
+      ? null
+      : press({
+          key: name,
+          label: "screen.intake.page-back",
+          means: "screen.intake.page-means",
+          icon: "back",
+          tone: "quiet",
+          does: () => turn(turned.slice(0, -1)),
+        }),
+    next === null
+      ? null
+      : press({
+          key: name,
+          label: "screen.intake.page-next",
+          means: "screen.intake.page-means",
+          icon: "next",
+          tone: "quiet",
+          does: () => turn([...turned, next]),
+        }),
+  );
+}
+
+// ---- a document ----
+
+const KIBIBYTE = 1_024;
+/** A size as people read one. */
+export function sizeOf(bytes: number): View {
+  if (bytes < KIBIBYTE) return said({ key: "screen.intake.size-small", values: { size: bytes } });
+  const [size, key] =
+    bytes < KIBIBYTE ** 2
+      ? ([bytes / KIBIBYTE, "screen.intake.size-kb"] as const)
+      : bytes < KIBIBYTE ** 3
+        ? ([bytes / KIBIBYTE ** 2, "screen.intake.size-mb"] as const)
+        : ([bytes / KIBIBYTE ** 3, "screen.intake.size-gb"] as const);
+  return said({ key, values: { size: size < 10 ? Math.round(size * 10) / 10 : Math.round(size) } });
+}
+
+type Naming = Pick<HeldDocument, "document" | "name" | "address" | "uncaptured">;
+/** What a document is called: the name it came with, else the address it is of, else that it has neither. */
+export const nameOf = ({ name, address, uncaptured }: Omit<Naming, "document">): View =>
+  name !== null && name.trim() !== ""
+    ? called(name)
+    : address !== null
+      ? identifier(address)
+      : uncaptured !== null
+        ? called(uncaptured)
+        : said("screen.intake.no-name");
+/** The same as plain text, for a heading, where a document's name stands in the face of what people wrote; empty where it
+ *  has none. */
+export const namedAs = ({ name, address, uncaptured }: Omit<Naming, "document">): string =>
+  name?.trim() || address || uncaptured || "";
+/** A document by its name, which leads to its own screen. */
+export const documentNamed = (held: HeldDocument): View =>
+  thing({
+    kind: "document",
+    id: held.document,
+    name: nameOf(held),
+    card: [
+      nameOf(held),
+      ...(held.address === null ? [] : [identifier(held.address)]),
+      ...(held.bytes === null ? [] : [sizeOf(held.bytes)]),
+    ],
+  });
+/** A document of which only the id is known here. */
+export const documentAt = (document: string, words: Phrase = "screen.intake.open-it"): View =>
+  thing({ kind: "document", id: document, name: said(words), card: [said("screen.intake.document-card")] });
+
+/** A capture's grade, and why it is that one. */
+// canon:a3z71f — Clicking a reached ladder step shows how it was reached; clicking a grade opens its scale's full ladder
+export const gradeOf = (note: GradeNote, short = false): View =>
+  grade({ scale: "capture", letter: note.letter, because: whyGrade(note).map((one) => paragraph(one)), short });
+/** Why a capture has its grade, a sentence for each thing it rests on. */
+export const whyGrade = (note: GradeNote): readonly View[] => [
+  together(said("screen.intake.grade-is"), called(" "), said(codeWord("capture", note.rests)), called(".")),
+  ...(note.by === null ? [] : [said({ key: "screen.intake.grade-by", values: { member: note.by } })]),
+  ...(note.unprotected ? [said("screen.intake.grade-unprotected")] : []),
+  ...(note.lowered ? [said("screen.intake.grade-lowered")] : []),
+  said(note.coAttested ? "screen.intake.attested" : "screen.intake.not-attested"),
+  ...(note.owed.length === 0
+    ? []
+    : [
+        together(
+          said("screen.intake.grade-owed"),
+          called(" "),
+          ...note.owed.map((one, index) => [index === 0 ? null : called(", "), said(codeWord("capture", one))]),
+          called("."),
+        ),
+      ]),
+  said(codeWord("capture", note.gap)),
+];
+
+// ---- acts on several documents ----
+
+/** Documents a member picked, and how a refusal names one. */
+type Picked = { readonly picked: readonly string[]; readonly names: (document: string) => ViewPart };
+
+/** Setting aside what is picked. */
+// canon:46dfe4 — A capture for one member's question set aside by another is never silent
+const setAside = ({ picked, names }: Picked): View =>
+  act(OPS.setAsideDocuments, {
+    args: ({ reason }) => ({ documents: picked, reason }),
+    label: "screen.intake.set-aside",
+    names,
+  });
+
+/** Releasing what is picked: for several, with the member's words that they are alike and what they sampled. */
+// canon:jxh2ye — Documents alike in trustworthiness may be released as a batch, each with its own release
+// canon:1kvxym — Release asserts only that a document appears to be what it claims to be
+const release = ({ picked, names }: Picked): View =>
+  act(OPS.releaseDocuments, {
+    args: ({ reason, typed }) => {
+      const alike = typed("alike").trim();
+      if (picked.length > 1 && alike === "") return { missing: "screen.intake.alike-needed" };
+      return {
+        documents: picked.map((document) => ({ document, seen: null })),
+        reason,
+        alike: picked.length > 1 ? alike : null,
+      };
+    },
+    reason: "asked",
+    phone: "larger",
+    label: picked.length > 1 ? "screen.intake.vouch-several" : "screen.intake.vouch-one",
+    tone: "primary",
+    names,
+  });
+
+/** What stands with documents a member picked: for several, the field in which they say that those are alike; and the two
+ *  acts. */
+export const onPicked = (given: Picked): readonly (View | null)[] => [
+  given.picked.length > 1
+    ? field({
+        name: "alike",
+        label: "screen.intake.alike",
+        help: "screen.intake.alike-help",
+        takes: "lines",
+        ownWords: true,
+      })
+    : null,
+  setAside(given),
+  release(given),
+];
+
+/** A count with its words, as a row says it. */
+export const counted = (key: Phrase, count: number): View => together(figure(count), called(" "), said(key));
+
+/** The ways on from a screen, an address to a line. */
+export const waysOn = (...ways: readonly (readonly [address: string, words: Phrase])[]): View =>
+  layout("links", ...ways.map(([address, words]) => link(address, said(words))));

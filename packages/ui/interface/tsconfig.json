@@ -10,6 +10,7 @@
     { "path": "../../kernel/instance" },
     { "path": "../../slice/public-read" },
     { "path": "../entry" },
+    { "path": "../intake" },
     { "path": "../shell" }
   ]
 }
