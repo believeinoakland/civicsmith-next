@@ -7,6 +7,7 @@ import { wholeRestriction } from "@civicsmith/kernel-record";
 import { sql } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
+import { originalsOf } from "./arrival.ts";
 import {
   actOn,
   callerOf,
@@ -21,7 +22,6 @@ import {
   isSettled,
   isWithdrawn,
   keylessOf,
-  originalsOf,
   owes,
   type Seen,
   sawOf,
@@ -66,7 +66,7 @@ function copyRefused(
   if (one.document === null) return "copy_not_fitting";
   const [held = null] = heldDocuments(state.given.capturing, ctx, [copy as Id<string>]);
   if (held === null) return "document_unknown";
-  const isIts = originalsOf(state, held).some(
+  const isIts = originalsOf(state, held.document).some(
     (from) => from === one.document || (from === one.filedOn && sawOf(state, ctx, from)),
   );
   // Sight goes by the first document where the one in force was purged (`seenOf`).

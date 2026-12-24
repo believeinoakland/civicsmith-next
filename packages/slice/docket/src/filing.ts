@@ -1,13 +1,7 @@
 // A filing: how it is read, who sees it and how it stands; what a member may state of one; and the one place where an
 // act on it is written. Nothing else writes these tables but what expunges, which takes words out of them.
 import { isCalendarDate } from "@civicsmith/found-civil-time";
-import {
-  arrivalsOf,
-  type HeldDocument,
-  heldDocuments,
-  type InformationId,
-  redactionsOf,
-} from "@civicsmith/intake-capture";
+import { type HeldDocument, heldDocuments, type InformationId, redactionsOf } from "@civicsmith/intake-capture";
 import type { InboxId } from "@civicsmith/intake-sources";
 import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type SessionId } from "@civicsmith/kernel-ops";
@@ -24,9 +18,9 @@ import {
 } from "@civicsmith/kernel-store";
 import type { EntryDay, EntryFrom } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { type Came, isAsSent, type Other, senderAsked } from "./arrival.ts";
+import { type Came, type Covering, coveringsOf, isAsSent, isTeamsCopy, type Other, senderAsked } from "./arrival.ts";
 import { FILING_ID } from "./ids.ts";
-import { cameBy, caseOf, dayOf, entryAt, grantsOf, namedIn } from "./record.ts";
+import { caseOf, dayOf, entryAt, grantsOf, itselfSignedIn, namedIn } from "./record.ts";
 import { addTo, maybe, type State } from "./state.ts";
 import { ACT, FILING, MOVED, NOTE, REASON, SESSION, STATED, UNDER_WAY } from "./tables.ts";
 import { accept, digestOf, must, plain, refuse } from "./values.ts";
@@ -290,21 +284,11 @@ export function partyRefused(
   return grant.ended !== null && day !== null && grant.ended.day < day ? "no_standing" : null;
 }
 
-/** Every document that a redacted copy was made from: the same bytes may be a copy of several. How it came still tells of
- *  one that is no longer held. */
-export const originalsOf = (state: State, copy: HeldDocument): readonly InformationId[] => [
-  ...new Set(
-    [
-      copy.redactedFrom,
-      ...arrivalsOf(state.given.capturing, copy.document).map(({ came, from }) => (came === "redacted" ? from : null)),
-    ].filter((one) => one !== null),
-  ),
-];
-/** Of a redacted copy, and of those it was made from, each original from which only what may be a key to a session was
- *  taken out to make it (`madeOf`). */
+/** Of every covering behind a document (`coveringsOf`), and behind what was covered, each by which only what may be a key to
+ *  a session was taken out (`madeOf`). */
 export type Keyless = ReadonlySet<string>;
 export const NOT_KEYLESS: Keyless = new Set();
-const madeOf = (original: string, copy: string): string => `${original}\n${copy}`;
+const madeOf = ({ original, copy }: Covering): string => `${original}\n${copy}`;
 /** What of a document a statement would rest on is `Keyless`, asked before the transaction that judges it, since each
  *  original has to be waited for. `HeldDocument.redacted` tells what was taken out of one original, and the same bytes may
  *  be a copy of another too, from which something else was. An original the call may not see is not among them. */
@@ -321,22 +305,23 @@ export async function keylessOf(
   const looked = new Set<Id<string>>([document]);
   // What is added to it on the way is gone through too.
   for (const one of looked) {
-    const [copy = null] = heldDocuments(capturing, ctx, [one]);
-    if (copy === null || copy.redacted === null) continue;
-    for (const original of originalsOf(state, copy)) {
+    if (heldDocuments(capturing, ctx, [one])[0] === null) continue;
+    for (const covering of coveringsOf(state, ctx, one)) {
+      const { original, copy } = covering;
       looked.add(original);
       const told = await call(ops, ctx, redactionsOf, { document: original });
       if (!told.ok) continue;
-      const making = told.value.redactions.filter(({ approved }) => approved?.document === copy.document);
+      const making = told.value.redactions.filter(({ approved }) => approved?.document === copy);
       const removed = making.flatMap(({ removals }) => removals);
       const mayBeKey = removed.every((its) => its.class === "security" || its.class === "other");
-      if (making.length > 0 && mayBeKey) found.add(madeOf(original, copy.document));
+      if (making.length > 0 && mayBeKey) found.add(madeOf(covering));
     }
   }
   return found;
 }
-/** Whether a redacted copy may be what a filing of that kind rests on: for a document the team adds; and for a statement
- *  fetched signed in, where nothing was taken out that is about a person, so that it may be a key to that session. A copy
+/** Whether the team's own copy may be what a filing of that kind rests on: for a document the team adds; and for a
+ *  statement fetched signed in, where nothing was taken out that is about a person, so that it may be a key to that
+ *  session. What is taken out of an archive counts for each file cut from the copy. A copy
  *  put in the place of a filing's document (`own`) counts as made from that filing's documents alone, and has to fit as a
  *  copy of each; one that something is filed on from the start, as a copy of any. */
 // canon:yq4kcs — Only the submitter redacts its own material
@@ -346,23 +331,37 @@ function mayStandFor(
   state: State,
   ctx: CallContext,
   kind: C.FilingKind,
-  copy: HeldDocument,
+  document: InformationId,
   { own, keyless }: Pick<JudgedOn, "own" | "keyless">,
 ): boolean {
   if (kind === "outcome" || kind === "disclosure" || kind === "court_order") return true;
   if (kind !== "statement") return false;
-  if (copy.redacted === null) return cameBy(state, copy.document).signedIn;
-  const all = originalsOf(state, copy);
-  const its = all.filter((one) => own !== null && (one === own.document || one === own.filedOn));
-  const held = heldDocuments(state.given.capturing, ctx, its.length > 0 ? its : all).filter((one) => one !== null);
-  const isFit = (original: HeldDocument): boolean =>
-    keyless.has(madeOf(original.document, copy.document)) && mayStandFor(state, ctx, kind, original, { own, keyless });
-  return its.length > 0 ? held.length > 0 && held.every(isFit) : held.some(isFit);
+  /** `past` are the documents that led to this one: two may each be a copy of the other, which says nothing of either. */
+  const leavesOutKeys = (one: InformationId, past: readonly string[]): boolean => {
+    const all = coveringsOf(state, ctx, one);
+    const its = all.filter(({ original }) => own !== null && (original === own.document || original === own.filedOn));
+    const asked = its.length > 0 ? its : all;
+    const held = heldDocuments(
+      state.given.capturing,
+      ctx,
+      asked.map(({ original }) => original),
+    );
+    const seen = asked.filter((_, i) => held[i] !== null);
+    const passed = [...past, one];
+    const isFit = (covering: Covering): boolean => {
+      const { original } = covering;
+      if (!keyless.has(madeOf(covering))) return false;
+      return itselfSignedIn(state, original) || (!passed.includes(original) && leavesOutKeys(original, passed));
+    };
+    return its.length > 0 ? seen.length > 0 && seen.every(isFit) : seen.some(isFit);
+  };
+  return leavesOutKeys(document, []);
 }
 
-/** Whether a filing would rest on a redacted copy that the team made, which its kind doesn't admit. Bytes that somebody
+/** Whether a filing would rest on the team's own copy (`isTeamsCopy`), which its kind doesn't admit. Bytes that somebody
  *  sent are what they sent, though the team made a copy with the same: so it goes by the arrival the filing came by, and
- *  while that isn't chosen yet, by whether the bytes came in any other way than as a copy. */
+ *  while that isn't chosen yet, by whether the bytes came in any other way than as a copy. Where the copy would take the
+ *  place of a filing's document (`own`), it is that document with something left out, however else the same bytes came. */
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export function isUnfitCopy(
@@ -372,11 +371,10 @@ export function isUnfitCopy(
   { document, own, keyless }: JudgedOn,
   came: Came | null | "not_chosen",
 ): boolean {
-  const { capturing } = state.given;
-  const [held = null] = document === null ? [] : heldDocuments(capturing, ctx, [document]);
-  if (held === null || held.redacted === null) return false;
-  if (mayStandFor(state, ctx, kind, held, { own, keyless })) return false;
-  return !isAsSent(state, ctx, held.document, came);
+  const [held = null] = document === null ? [] : heldDocuments(state.given.capturing, ctx, [document]);
+  if (held === null || (own === null && !isTeamsCopy(state, ctx, held.document))) return false;
+  if (mayStandFor(state, ctx, kind, held.document, { own, keyless })) return false;
+  return own !== null || !isAsSent(state, ctx, held.document, came);
 }
 
 /** Judges what a filing would state, its form alone, and answers it as it is kept, with the case's project. It asks at
@@ -397,8 +395,7 @@ export function statedJudged(
     if (!isComing && NEEDS_DOCUMENT.includes(states.kind)) return refuse("document_missing");
   } else if (document !== own?.document) {
     if (heldDocuments(state.given.capturing, ctx, [document])[0] === null) return refuse("document_unknown");
-    const came = own === null ? "not_chosen" : own.came;
-    if (isUnfitCopy(state, ctx, states.kind, on, came)) return refuse("copy_not_fitting");
+    if (isUnfitCopy(state, ctx, states.kind, on, "not_chosen")) return refuse("copy_not_fitting");
   }
 
   const today = state.given.today();
