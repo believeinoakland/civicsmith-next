@@ -3,6 +3,7 @@
 ## Met
 - `intake/acquisition`: a register behind a fee is read as one where Civicsmith fetched it signed in at a member's act (records-4; known fault 13).
 - `intake/acquisition`: `passageText` gives the lines a reading places in a rectangle, and the whole page only where it places none (s-content).
+- `found/reading`: what a reader stated unread is counted by its `textLost` and not by its code, as `intake/acquisition` does (asked by `p11-textlost`).
 
 ## Owed by others
 - `slice/looks`: the log keeps the words of each name looked up (`ReferenceSubject.reference`), and expunging the document doesn't reach them, nor are they withheld while it is out of use; a forgetter there.
@@ -51,5 +52,6 @@
 - `intake/acquisition` `acceptReading` -> none: it also refuses with `NoText` where the document's text cannot be judged now, which had been told as `quote_not_there`; `edge/words` has the codes.
 - `intake/acquisition` `DocumentProfile`, `Progress`, `ChangeShown`, `recordCalibration` -> none: `by` and `declared` of a format nobody could tell are said to be `null`, as they were; no time is estimated while a reading stands still; `pages` is `null` where any text of either is missing; and a measurement of another version leaves the one owed as it is.
 - `intake/acquisition` `cellsIn`, `ASSISTANT_READS`, `RestsOnWorse`, `CalibratedEngine` -> none: words alone.
+- `found/reading` `Counters` -> none: what a document's reader stated unread is counted only where it says that text may be missing for it, so a list's numbers, a symbol font's signs, a deck's order and a web page's long tag no longer make a document `partial`, and links that may hide text do; `intake/acquisition`, which uses it, judges so already.
 - `found/formats-pdf` `pageSource` -> none: it also answers who made the text layer, and how many pages an encrypted file has.
 - `intake/acquisition` * -> none: no other package need change for the rest.

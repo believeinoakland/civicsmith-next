@@ -234,7 +234,10 @@ export const Cases = casesObject({
     landed(w, document, [paragraph(0, "one")]);
     const held = State.of(w.acquiring);
     held.transact(null, (tx) => {
-      const of = { document: document as never, body: documentRow(held, document)?.body ?? assert.fail("nothing landed") };
+      const of = {
+        document: document as never,
+        body: documentRow(held, document)?.body ?? assert.fail("nothing landed"),
+      };
       putAbout(held, tx, of, { lookedFor: ["image", "link"] });
       const dropped = { code: "links-unread", textLost: false, part: "slide1.xml", at: null, detail: null } as const;
       const item = { of: "part", ...dropped, count: null } as never;

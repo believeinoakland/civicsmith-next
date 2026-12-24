@@ -7,7 +7,7 @@ import {
   type DocumentRefusal,
   formatRows,
   type StructurePiece,
-  type UnreadCode,
+  type Unread,
 } from "@civicsmith/found-formats";
 import type { AnswerMismatch, PieceAnswer, ReadingAnswer, ReadingState, StepFailed } from "../../contract.ts";
 import { isElsewhere, openPdfFile, openPictureFile, overLimit, takePages, takePdfWorker } from "./pages.ts";
@@ -55,32 +55,12 @@ async function takeFormat(reading: Reading, answer: Detection | StepFailed): Pro
 
 // ---- a document's pieces ----
 
-/** How completeness counts what a reader stated unread: text it could not read is unread for good, a picture may be
- *  read later, and a link or a property is no text. */
+/** How completeness counts one thing a reader stated unread: by whether text may be missing for it, which only its reader
+ *  knows, and never by its code. A picture may be read later; any other text missing is unread for good. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-const unreadCounts: { readonly [C in UnreadCode]: "skipped" | "owed" | null } = {
-  "part-unreadable": "skipped",
-  "part-undecodable": "skipped",
-  "part-malformed": "skipped",
-  "part-partly-decoded": "skipped",
-  "part-not-opened": "skipped",
-  "list-numbers-unread": "skipped",
-  "symbols-unread": "skipped",
-  // The words were read, with those they stand among.
-  "hidden-words-kept": null,
-  // The words were read; whether any of them are hidden is what is not told.
-  "hidden-words-untold": null,
-  // The words were read; whether any of them are deleted is what is not told.
-  "deleted-words-untold": null,
-  "tag-over-limit": "skipped",
-  "markup-unterminated": "skipped",
-  // All of the page was read, and its furniture with it.
-  "furniture-kept": null,
-  "picture-unread": "owed",
-  "slide-order-unread": "skipped",
-  "links-unread": null,
-  "properties-unread": null,
-  "cells-undetermined": "skipped",
+const countsAs = ({ code, textLost }: Unread): "skipped" | "owed" | null => {
+  if (!textLost) return null;
+  return code === "picture-unread" ? "owed" : "skipped";
 };
 
 /** Whether the answer is another piece than the one asked for: the first where a later one is due or the reverse, which
@@ -134,8 +114,8 @@ async function takePiece(
     };
   }
   let { skipped, owed } = tally;
-  for (const { code } of piece.unread) {
-    const counts = unreadCounts[code];
+  for (const item of piece.unread) {
+    const counts = countsAs(item);
     if (counts === "skipped") skipped++;
     else if (counts === "owed") owed++;
   }
