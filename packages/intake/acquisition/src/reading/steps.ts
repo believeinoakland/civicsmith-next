@@ -9,10 +9,10 @@ import {
   type OcrWorkerStep,
   type PageProducer,
   type PagesAnswer,
+  type PagesStep,
   type PdfWorkerStep,
   type ReadingAnswer,
   type ReadingStep,
-  type StepFailed,
   type TranscriberStep,
 } from "@civicsmith/found-reading";
 import { objectForUse } from "@civicsmith/intake-file-safety";
@@ -20,13 +20,15 @@ import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import { liveCalibration } from "../calibrating/index.ts";
 import type { MayNot } from "../landing.ts";
-import { beginTry, failTry, goOn, passTry, takeBackTry } from "../queue.ts";
+import { beginTry, failTry, passTry } from "../queue.ts";
 import { type Measured, putSpeed } from "../requests.ts";
 import { asJson } from "../state.ts";
 import { digestOf } from "../values.ts";
+import { refusedAs } from "./file.ts";
 import { askOcr } from "./ocr.ts";
 import { paintedOf } from "./pages.ts";
-import { landing, type Run } from "./run.ts";
+import { boxesWith, failed, letGo, openedPdf, type Pdf } from "./pdf.ts";
+import { giveBack, landing, type Run } from "./run.ts";
 import { type Carried, readied, saveLadder } from "./saved.ts";
 import { transcribed } from "./transcription.ts";
 
@@ -118,14 +120,7 @@ async function tried<T>(run: Run, step: AskedStep, ask: () => Promise<Gave<T>>):
     return spent(run, go.code, go.ended);
   }
   const got = await ask();
-  if ("stopped" in got) {
-    landing(run, name, (tx) => {
-      // In use again by now: nothing was asked for, so this was no try, and it is asked for anew.
-      takeBackTry(tx, held, name);
-      goOn(state, tx, held);
-    });
-    return null;
-  }
+  if ("stopped" in got) return giveBack(run, name);
   if ("failed" in got && got.again) {
     const then = landing(run, isPaid ? null : name, (tx) => failTry(state, tx, held, name, got.failed));
     if (then !== "spent") return null;
@@ -141,7 +136,6 @@ function spent<T>(run: Run, code: string, wasEnded: boolean): Tried<T> {
   carry(run, { failed: code, isSpent: true });
   return { failed: code, wasEnded, isSpent: true };
 }
-const failed = (code: string, ended = false): StepFailed => ({ ok: false, code, again: false, ended });
 
 // ---- each step ----
 
@@ -150,8 +144,9 @@ async function answered(run: Run, step: AskedStep): Promise<ReadingAnswer | null
     case "format":
     case "piece":
     case "structure":
-    case "pages":
       return fromFile(run, step);
+    case "pages":
+      return fromPdf(run, step);
     case "pdf-worker":
       return fromPdfWorker(run, step);
     case "ocr-worker":
@@ -163,25 +158,48 @@ async function answered(run: Run, step: AskedStep): Promise<ReadingAnswer | null
   }
 }
 
-async function fromFile(run: Run, step: LocalStep): Promise<ReadingAnswer | null> {
-  const began = run.state.now();
-  const got = await tried<ReadingAnswer>(run, step, async () => {
-    run.file.again();
-    const answer = await run.reader.answer(step);
-    const code = run.file.refused() ?? (isUnreadable(answer) ? "source-unreadable" : null);
-    if (code === null) return { gave: answer };
-    if (code === "file_unknown" || code === "range_malformed")
-      throw new TypeError(`acquisition: a range of a file was refused (${code})`);
-    if (code === "file_not_in_use") return { stopped: "out_of_use" };
-    return code === "document_unknown" ? { stopped: "gone" } : { failed: code, again: true };
-  });
+async function fromFile(run: Run, step: Exclude<LocalStep, PagesStep>): Promise<ReadingAnswer | null> {
+  const got = await tried(run, step, () => ranges(run, () => run.reader.answer(step)));
   if (got === null) return null;
   // A program of ours that the platform ended each time costs what it was about for good.
   if ("failed" in got) return { to: step.ask, answer: failed(got.failed, got.wasEnded) };
   const { gave } = got;
   if (gave.to === "format" && gave.answer.ok) carry(run, { detection: gave.answer });
+  return gave;
+}
+/** Reads the file by its ranges; where one was refused, what that makes of the step takes the answer's place. */
+async function ranges(run: Run, read: () => Promise<ReadingAnswer>): Promise<Gave<ReadingAnswer>> {
+  run.file.again();
+  const answer = await read();
+  const code = run.file.refused() ?? (isUnreadable(answer) ? "source-unreadable" : null);
+  if (code === null) return { gave: answer };
+  const stopped = refusedAs(code);
+  return stopped === null ? { failed: code, again: true } : { stopped };
+}
+async function fromPdf(run: Run, step: PagesStep): Promise<ReadingAnswer | null> {
+  const pdf = await openedPdf(run);
+  if (pdf === null) return null;
+  if ("down" in pdf) return { to: "pages", answer: pdf.down };
+  const { pageDown } = run.ladder.carried;
+  if (pageDown?.page === step.from) return { to: "pages", answer: pageDown.answer };
+  const began = run.state.now();
+  const got = await tried(run, step, async () => {
+    const read = await ranges(run, async () => ({ to: "pages", answer: await pdf.range(step) }));
+    if (!("gave" in read) || read.gave.to !== "pages" || read.gave.answer.ok || !("again" in read.gave.answer))
+      return read;
+    return { failed: read.gave.answer.code, again: false };
+  });
+  if (got === null) return null;
+  if ("failed" in got) {
+    const answer = failed(got.failed, got.wasEnded);
+    // The storage failed as often as it may, which holds for every page left; anything else is of this page.
+    if (pdf.as === "pages")
+      carry(run, got.isSpent && !got.wasEnded ? { fileDown: answer } : { pageDown: { page: step.from, answer } });
+    return { to: "pages", answer };
+  }
+  const { gave } = got;
   if (gave.to === "pages" && gave.answer.ok) {
-    keepRange(run, gave.answer);
+    keepRange(run, gave.answer, pdf.as);
     measured(run, "page", gave.answer.range.count, run.state.now() - began);
   }
   return gave;
@@ -195,17 +213,18 @@ function isUnreadable(given: ReadingAnswer): boolean {
   return !answer.structure.ok && answer.structure.code === "source-unreadable";
 }
 /** The links and pictures of a range pass through here alone: the ladder gives of a PDF only where its pictures are. */
-function keepRange(run: Run, { range }: PagesAnswer): void {
-  const { links, painted, inline } = paintedOf(range);
+function keepRange(run: Run, { range }: PagesAnswer, as: Pdf["as"]): void {
+  const { links, painted, inline } = paintedOf(range, as === "copy");
   const { carried } = run.ladder;
   const missed = new Set(carried.missed);
   if (range.images === null) missed.add("image");
-  if (range.final === true) missed.add("link");
+  if (range.final === true || as === "pages") missed.add("link");
   carry(run, {
     links: [...carried.links, ...links],
     painted: [...carried.painted, ...painted],
     inline: [...carried.inline, ...inline],
     missed: [...missed],
+    ...(as === "pages" ? { boxes: boxesWith(carried.boxes, range.from, range.pageBoxes) } : {}),
   });
 }
 
@@ -224,8 +243,15 @@ const program = (tier: 2 | 3 | 4, name: PageProducer["program"], of: Partial<Pag
   ...of,
 });
 
-/** What the PDF worker answers that is about itself, and so of every page. */
+/** What the PDF worker answers that is about itself or the whole file, and so of every page: it takes the file's digest
+ *  anew at each request, and would answer the same. */
 const PDF_WORKER_UNFIT: readonly string[] = [
+  "over-worker-bound",
+  "password-required",
+  "document-unreadable",
+  "file-not-found",
+  "digest-mismatch",
+  "part-not-found",
   "request-malformed",
   "route-unknown",
   "answer-unreadable",
@@ -304,7 +330,7 @@ async function fromModel(run: Run, step: TranscriberStep): Promise<ReadingAnswer
   if (run.ladder.carried.isCutOff) return { to: "transcriber", answer: failed("reader-ended") };
   const began = state.now();
   // Whoever cuts the pictures out opens the file anew, and two of one file are more than is held at once.
-  run.reader.release();
+  letGo(run);
   const got = await tried(run, step, async () => {
     const gave = await transcribed(state, ctx, request, step);
     if (gave === "out_of_use") return { stopped: "out_of_use" };

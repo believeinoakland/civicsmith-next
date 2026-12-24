@@ -50,6 +50,7 @@ Export classes (`ACQUISITION_READINGS`): readings, their text, what they name, w
 - Work is a row in `queue.ts` with a claim that expires, its tries, and the instant it is due next. Two consumers take turns at it, `text-reading` what came in and `text-asked` what a member waits for; a third, `text-calibration`, says which engine is owed a measurement. A row that waits for something else gives no wake, and what it waits for wakes it. A turn lands something or moves its row's instant; a try is written before the step it is of.
 - What was awaited may have changed everything: a landing asks again, in its own transaction, before it writes.
 - A whole reading made again lands beside the one held and takes its place in one commit. Pages read again land in the body held, which takes a new reading's id with the first of them.
+- A PDF's pages are always this program's to read (`reading/pdf.ts`): from the file held whole, from a copy without its pictures where it is larger than is held, or cut out a page at a time where that too is too large or opening it ended the program at every try.
 - A model asked for a transcription is never asked twice for one request, since it may have been paid.
 - Tests are over the real kernel, capture and file safety (`test/workers/world.ts`, on `@civicsmith/world`), with stand-in workers for PDFs and scans that a test sets. `landed` puts a text there by hand; `came` has the ladder read a file.
 

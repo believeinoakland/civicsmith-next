@@ -7,10 +7,10 @@
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 // canon:m3nb22 — A count is a disclosure
 import { type DocumentFormat, openDocument, type StructureCursor } from "@civicsmith/found-formats";
-import { openPdfRange, pdfWithoutPictures } from "@civicsmith/found-formats-pdf";
+import { openPdfRange } from "@civicsmith/found-formats-pdf";
 import { classifyReference, normalizeAddress } from "@civicsmith/found-html-capture";
 import type { Extent } from "@civicsmith/found-passages";
-import { boundOf, readBounds } from "@civicsmith/found-runtime-limits";
+import { readBounds } from "@civicsmith/found-runtime-limits";
 import { documentFacts, documentsAt } from "@civicsmith/intake-capture";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
@@ -22,7 +22,7 @@ import { covers } from "../regions.ts";
 import { standing } from "../standing.ts";
 import type { UnitRow } from "../units.ts";
 import { ACQUISITION_PAGE_MAX, accept, refuse } from "../values.ts";
-import { formatOf, ownFile, PASSES, wholeFile, whyRefused } from "./file.ts";
+import { formatOf, ownFile, PASSES, pdfHeld, whyRefused } from "./file.ts";
 import { digestOfFile, givenRow, givesOnly, neverGiven, setGiven, type Thing } from "./given.ts";
 import { giverOf } from "./held.ts";
 import { failed, isReadAt, type Job, land, notDone, settle, tryStep, type Went } from "./job.ts";
@@ -68,22 +68,10 @@ async function linksOfOffice(file: File, format: DocumentFormat): Promise<Outcom
     cursor = piece.next;
   }
 }
-/** The most of a PDF that is held to read its links: a larger one is read without its pictures, which show none. */
-const HELD = boundOf("pdf", "bytes");
 async function linksOfPdf(file: File): Promise<Outcome<Links, string>> {
-  const { size, read } = file.source;
-  let bytes: Uint8Array;
-  if (size <= HELD) {
-    const whole = await wholeFile(file, HELD);
-    if (!whole.ok) return whole;
-    bytes = whole.value;
-  } else {
-    const readRange = async (offset: number, length: number) => (await read(offset, length)) as Uint8Array;
-    const copy = await pdfWithoutPictures({ size, readRange }, { maxBytes: HELD });
-    if (!copy.ok) return refuse(file.refused() ?? (copy.why === "over-bound" ? "over-limit" : copy.why));
-    bytes = copy.bytes;
-  }
-  const opened = await openPdfRange(bytes);
+  const held = await pdfHeld(file);
+  if (!held.ok) return held;
+  const opened = await openPdfRange(held.value.bytes);
   if (!opened.ok) return refuse(opened.code);
   const links: Link[] = [];
   for (let from = 0; from < opened.pages; ) {

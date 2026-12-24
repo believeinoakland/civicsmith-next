@@ -6,7 +6,14 @@ import type { OcrClient } from "@civicsmith/fleet-ocr-worker";
 import type { PdfWorker } from "@civicsmith/fleet-pdf-worker";
 import type { DocumentFacts, Extent } from "@civicsmith/found-passages";
 import { type Chain, layerChain } from "@civicsmith/found-text-chain";
-import { type FileStated, registerDocumentForgetter } from "@civicsmith/intake-capture";
+import {
+  beginUpload,
+  type FileStated,
+  finishUpload,
+  putUploadPart,
+  registerDocumentForgetter,
+  UPLOAD_PART_BYTES,
+} from "@civicsmith/intake-capture";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { registerTextReader } from "@civicsmith/substrate-ties";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
@@ -150,6 +157,28 @@ export async function came(
   who: Who = "ann",
 ): Promise<Id<string>> {
   const { document } = await bring(w, file, { name: null, mediaType, ...given }, who);
+  return document;
+}
+/** Has a member bring in a PDF larger than one part of an upload, as `came` does a small file. */
+export async function cameLarge(w: Own, file: Uint8Array, who: Who = "ann"): Promise<Id<string>> {
+  const { upload } = await w.done(who, beginUpload, {
+    sha256: sha256(file),
+    bytes: file.length,
+    name: null,
+    mediaType: "application/pdf",
+    arrival: { came: "given", from: "a clerk at the counter", where: null },
+    evidence: "document",
+    letter: "B",
+    weighing: { classification: "fact", criticality: "supporting" },
+    purpose: { question: null, project: null },
+    limitedTo: null,
+  });
+  for (let index = 0; index * UPLOAD_PART_BYTES < file.length; index += 1) {
+    const from = index * UPLOAD_PART_BYTES;
+    await w.done(who, putUploadPart, { upload, index, bytes: file.slice(from, from + UPLOAD_PART_BYTES) });
+  }
+  const { document } = await w.done(who, finishUpload, { upload });
+  await w.settle();
   return document;
 }
 /** Lets everything owed be done, the waits between a step's tries too, and answers where the document's text stands. */

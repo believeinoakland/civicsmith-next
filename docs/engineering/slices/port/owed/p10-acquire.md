@@ -22,4 +22,5 @@
 - `intake/acquisition` `UnitShown`, `UnitIndexed`, `PassagePart` -> `slice/find`, `slice/content`: where `hidden: false` is told to a member, don't say that the words show; the shape is the same.
 - `intake/acquisition` `compareCaptures` -> `slice/following`, `slice/operations`: versions that read alike, but where text is missing or a picture's words differ, are no longer told as unchanged but as `undetermined`; take that as not settled, never as a confirmation, and see that it doesn't flag what cites the document at every look.
 - `intake/acquisition` `interpretCited`, `acquisitionRebuild` -> `slice/inquiry`: hand your citations over again after a copy is put back.
+- `intake/acquisition` `startAcquisition`, `BesideItem`, `besideText` -> none: how a PDF over 24 MiB is read, and that of a file attached to one its name alone is told; every shape is the same.
 - `intake/acquisition` * -> none: no other package need change for the rest.

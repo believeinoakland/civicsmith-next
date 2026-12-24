@@ -4,6 +4,7 @@ import type { Chain, Step } from "@civicsmith/found-text-chain";
 import { heldDocuments, type InformationId, transportOf } from "@civicsmith/intake-capture";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import type { MayNot } from "../landing.ts";
 import type { State } from "../state.ts";
 
 /** What a file's source declares of it: its size and type, and the character set its server stated. */
@@ -32,6 +33,11 @@ export function conversionOf(state: State, ctx: CallContext, document: Informati
   return null;
 }
 
+// The runtime's own, which no library this package compiles against names.
+declare const setTimeout: (run: () => void, milliseconds: number) => unknown;
+/** Lets other calls be answered between two slices of long work. */
+export const yieldNow = (): Promise<void> => new Promise((go) => setTimeout(go, 0));
+
 /** The file by ranges, each asked for as in use. A reader of it can only say that its source gave nothing, so `refused`
  *  says why, by the code of the last range refused. */
 export type FileRead = RangeSource & { readonly refused: () => string | null; readonly again: () => void };
@@ -51,4 +57,11 @@ export function fileOf(state: State, ctx: CallContext, document: InformationId, 
       refused = null;
     },
   };
+}
+/** Why a step stops whose range was refused by a code; `null` for a code of storage, which another try may pass. */
+export function refusedAs(code: string): MayNot | null {
+  if (code === "file_unknown" || code === "range_malformed")
+    throw new TypeError(`acquisition: a range of a file was refused (${code})`);
+  if (code === "file_not_in_use") return "out_of_use";
+  return code === "document_unknown" ? "gone" : null;
 }

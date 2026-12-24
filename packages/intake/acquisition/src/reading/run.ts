@@ -4,12 +4,13 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type { DocumentRow } from "../documents.ts";
 import { mayLand, standDown } from "../landing.ts";
-import type { Held } from "../queue.ts";
+import { goOn, type Held, takeBackTry } from "../queue.ts";
 import type { Measured, RequestRow } from "../requests.ts";
 import type { InUse } from "../standing.ts";
 import type { State } from "../state.ts";
 import { accept } from "../values.ts";
 import type { FileRead } from "./file.ts";
+import type { Pdf } from "./pdf.ts";
 import { isCurrent, type Ladder } from "./saved.ts";
 
 /** What a turn found owed: the document's row as it then stood, and the request, `null` for a first reading. */
@@ -21,6 +22,9 @@ export type Run = Owed & {
   readonly until: number;
   readonly file: FileRead;
   readonly reader: LocalReader;
+  /** The file open for its pages, for a PDF whose pages were asked for in this turn; and since when the file is open. */
+  pdf: Pdf | null;
+  openedAt: number;
   ladder: Ladder;
   /** The step begun whose answer no transaction has kept yet: it stays a try until one does. */
   open: {
@@ -46,4 +50,13 @@ export function landing<T>(
     return accept<T | null>(isCurrent(state, held.document, run.ladder) ? work(tx, may.document) : null);
   });
   return done.ok ? done.value : null;
+}
+/** Gives a step's try back where the document went out of use as it was asked for. In use again by now, nothing was asked
+ *  for, and it is asked for anew. */
+export function giveBack(run: Parameters<typeof landing>[0], step: string): null {
+  landing(run, step, (tx) => {
+    takeBackTry(tx, run.held, step);
+    goOn(run.state, tx, run.held);
+  });
+  return null;
 }

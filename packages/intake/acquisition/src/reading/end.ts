@@ -46,6 +46,7 @@ import { STEP_TRIES } from "../values.ts";
 import { landHidden } from "./hidden.ts";
 import { standingNow } from "./land.ts";
 import { restUnread, unasked } from "./pages.ts";
+import { boxesAll } from "./pdf.ts";
 import { landing, type Run } from "./run.ts";
 import { dropLadder, type Found, saveLadder } from "./saved.ts";
 
@@ -247,7 +248,7 @@ function complete(run: Ends, tx: Transaction, of: BodyOf, done: Finish, kind: Ki
   putReadingLong(state, tx, document, reading, "compared", before && compareProvenance(earlier, provenance));
   const producers = provenance?.producers.map(({ producer }) => producer) ?? producersOf(state, of);
   putReadingLong(state, tx, document, reading, "producers", producers);
-  if (facts !== null) putFacts(state, tx, of, facts);
+  if (facts !== null) putFacts(state, tx, of, { ...facts, pageBoxes: boxesAll(facts.pageBoxes, carried.boxes) });
   if (!isPages) aboutAtEnd(run, tx, of, done);
   changeReading(state, tx, reading, {
     ended: state.instant(),

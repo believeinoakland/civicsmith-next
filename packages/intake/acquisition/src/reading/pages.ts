@@ -128,8 +128,12 @@ export function picturesBeside(record: PageRecord, inline: readonly string[], ha
 
 type Beside<K extends C.BesideItem["of"]> = Extract<C.BesideItem, { readonly of: K }>;
 /** What a range of a PDF's pages holds beside its text: the links it makes, the pictures it paints, and which of those
- *  are drawn in the page's own marks. */
-export function paintedOf(range: PdfRangeReading): {
+ *  are drawn in the page's own marks. `isCopy`: it is of a copy that keeps no data of attached files, so that one it
+ *  can't decode may be sound in the document. */
+export function paintedOf(
+  range: PdfRangeReading,
+  isCopy: boolean,
+): {
   readonly links: readonly C.BesideItem[];
   readonly painted: readonly C.BesideItem[];
   readonly inline: readonly string[];
@@ -137,7 +141,7 @@ export function paintedOf(range: PdfRangeReading): {
   const images = range.images ?? range.imagesListed ?? [];
   const at = new Map<number, number>();
   return {
-    links: range.links.map(pdfLink),
+    links: range.links.map((link) => pdfLink(link, isCopy)),
     painted: images.map(({ page, rect }) => {
       const nth = at.get(page) ?? 0;
       at.set(page, nth + 1);
@@ -146,7 +150,7 @@ export function paintedOf(range: PdfRangeReading): {
     inline: images.filter(({ inline }) => inline).map(({ page, rect }) => placeKey(page, rect)),
   };
 }
-function pdfLink(link: PdfLink): Beside<"link"> {
+function pdfLink(link: PdfLink, isCopy: boolean): Beside<"link"> {
   const { source, partition } = link;
   const from =
     source === null ? null : { ...pagePlace(source.page), ...(source.rect === null ? {} : { rect: source.rect }) };
@@ -161,6 +165,7 @@ function pdfLink(link: PdfLink): Beside<"link"> {
       return { ...said, target: link.target.url };
     case "undetermined": {
       const { why, dest, name, action } = link.target;
+      if (isCopy && why === "embedded-stream-undecodable") return { ...said, partition: "intra", target: name ?? null };
       return { ...said, target: dest ?? name ?? action ?? null, why };
     }
   }

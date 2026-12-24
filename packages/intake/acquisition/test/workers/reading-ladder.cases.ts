@@ -1,12 +1,14 @@
 import assert from "node:assert/strict";
+import { boundOf } from "@civicsmith/found-runtime-limits";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
-import { sql } from "@civicsmith/kernel-store";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import type * as C from "../../contract.ts";
 import {
   besideText,
+  citedFacts,
   contentOf,
   picturesOf,
   readingsOf,
@@ -23,10 +25,10 @@ import { judgeReread } from "../../src/reading/index.ts";
 import { ladderRow, putRequest, type RequestRow, requestOf } from "../../src/requests.ts";
 import { standing, textHeld } from "../../src/standing.ts";
 import { runIn, State } from "../../src/state.ts";
-import { DOCUMENT, LADDER_PART, UNIT } from "../../src/tables.ts";
+import { DOCUMENT, LADDER_PART, TRY, UNIT, WORK } from "../../src/tables.ts";
 import { accept, must } from "../../src/values.ts";
 import { DOCX, docx, pdf, workbook, XLSX } from "./reading-ladder.files.ts";
-import { came, type Fleet, type Own, searchedIn, UNREACHABLE, world } from "./world.ts";
+import { came, cameLarge, type Fleet, type Own, searchedIn, UNREACHABLE, world } from "./world.ts";
 
 const PDF = "application/pdf";
 const MINUTE = 60_000;
@@ -81,11 +83,13 @@ async function ask(
   document: Id<string>,
   what: RequestRow["what"],
   items: readonly ({ readonly page: number } | { readonly picture: string })[] = [],
+  also: (tx: Transaction) => void = () => undefined,
 ): Promise<void> {
   const state = stateOf(w);
   const asked = { by: "ann", at: state.instant(), reason: "It reads badly." } as never;
   state.transact(null, (tx) => {
     putRequest(state, tx, { document, what, asked, detail: {} }, items);
+    also(tx);
     return accept(true);
   });
   await arm(state.given.scheduler);
@@ -209,6 +213,79 @@ export const Cases = casesObject({
     const linked = await came(w, docx(["The seal", "The map"], ["held", "linked"]), DOCX);
     await ask(w, linked, "pictures", await asked(linked));
     assert.deepEqual([(await missing(w, linked)).length, await stands(linked)], [2, "partial"]);
+  },
+
+  // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
+  "a PDF too large to hold is read from a copy without its pictures, whose places and attached files are told": async (
+    it,
+    env,
+  ) => {
+    const most = boundOf("pdf", "bytes");
+    let ranged = 0;
+    const FILES = new Proxy(env.FILES, {
+      get: (bucket, name) => {
+        const is = Reflect.get(bucket, name) as unknown;
+        if (typeof is !== "function") return is;
+        return (...given: readonly [string, { readonly range?: { readonly length?: number } }?]) => {
+          if (name === "get") ranged += given[1]?.range?.length ?? 0;
+          return is.apply(bucket, given);
+        };
+      },
+    });
+    const w = world(it, { ...env, FILES });
+    const file = pdf([{ lines: [AGENDA], figure: true }, { lines: ["Adjourned."] }], {
+      attached: "fees.txt",
+      padded: most,
+    });
+    const document = await cameLarge(w, file);
+    assert.deepEqual(await textsOf(w, document), [AGENDA, "Adjourned."]);
+    const { state } = await shown(w, document);
+    assert.deepEqual(state.text === "read" && [state.complete, state.onlyPictures], ["partial", true]);
+    const pictures = await w.done("ann", picturesOf, { document, after: null, limit: 10 });
+    assert.equal(pictures.items.length, 1);
+    const links = await w.done("ann", besideText, { document, what: "link", after: null, limit: 10 });
+    assert.deepEqual(
+      [links.lookedFor, links.items.map((one) => one.of === "link" && [one.partition, one.target, one.why])],
+      [true, [["intra", "fees.txt", null]]],
+    );
+    // Read again, when nobody but its reader asks for the file: the data of its picture is left where it is.
+    ranged = 0;
+    await ask(w, document, "whole");
+    assert.deepEqual(await textsOf(w, document), [AGENDA, "Adjourned."]);
+    assert.ok(ranged > 0 && ranged < most);
+  },
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a PDF whose opening ended the program at every try is read a page at a time, each page in its own place": async (
+    it,
+    env,
+  ) => {
+    const w = world(it, env, { ocr: reads("Scanned") });
+    const document = await came(w, MIXED, PDF);
+    const links = async () => {
+      const { lookedFor } = await w.done("ann", besideText, { document, what: "link", after: null, limit: 10 });
+      return lookedFor;
+    };
+    assert.equal(await links(), true);
+    const before = textIn(w, document).reading;
+    // As the platform leaves it, which gives a program it ends no chance to say so.
+    await ask(w, document, "whole", [], (tx) => {
+      const began = stateOf(w).instant();
+      runIn(
+        tx,
+        sql`INSERT INTO ${TRY} (work, step, document, tries, began) SELECT work, 'open', document, 3, ${began} FROM ${WORK} WHERE document = ${document}`,
+      );
+    });
+    assert.notEqual(textIn(w, document).reading, before);
+    assert.deepEqual(await textsOf(w, document), [AGENDA, "Scanned 1", "3\nScanned 2"]);
+    const { state, reading } = await shown(w, document);
+    assert.deepEqual([state.text === "read" && state.complete, reading?.pages], ["whole", 3]);
+    const cited = must(citedFacts(w.acquiring, document), "what a citation is judged by");
+    assert.deepEqual(
+      [0, 1, 2, 3].map((page) => cited.facts.pageBoxes?.get(page)),
+      [[0, 0, 612, 792], [0, 0, 612, 792], [0, 0, 612, 792], undefined],
+    );
+    assert.equal(await links(), false);
   },
 
   "scans are read one after another into their places, and what landed before a stop isn't asked for again": async (

@@ -2,6 +2,8 @@
 // every range whether the file may still be used.
 import type { DocumentRefusal, FormatKey } from "@civicsmith/found-formats";
 import type { RangeSource } from "@civicsmith/found-formats-container";
+import { pdfWithoutPictures } from "@civicsmith/found-formats-pdf";
+import { boundOf } from "@civicsmith/found-runtime-limits";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
@@ -51,6 +53,24 @@ export async function wholeFile({ source, refused }: OwnFile, most: number): Pro
     }
   }
   return accept(bytes);
+}
+/** The most of a PDF that is held at once. */
+const PDF_HELD = boundOf("pdf", "bytes");
+/** A PDF as it is held to read its text and its links: whole, or, where it is larger than is held, a copy without the
+ *  data of its pictures and attached files, which show neither. `over-limit` where that is still too large. */
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+export async function pdfHeld(
+  file: OwnFile,
+): Promise<Outcome<{ readonly bytes: Uint8Array; readonly isCopy: boolean }, string>> {
+  const { size, read } = file.source;
+  if (size <= PDF_HELD) {
+    const whole = await wholeFile(file, PDF_HELD);
+    return whole.ok ? accept({ bytes: whole.value, isCopy: false }) : whole;
+  }
+  const readRange = async (offset: number, length: number) => (await read(offset, length)) as Uint8Array;
+  const copy = await pdfWithoutPictures({ size, readRange }, { maxBytes: PDF_HELD });
+  if (copy.ok) return accept({ bytes: copy.bytes, isCopy: true });
+  return refuse(file.refused() ?? (copy.why === "over-bound" ? "over-limit" : copy.why));
 }
 /** What the file is, as the reading that stands was told; `null` where nothing named it. */
 export const formatOf = (state: State, of: BodyOf): FormatKey | null =>

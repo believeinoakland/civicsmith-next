@@ -17,6 +17,7 @@ import { type LadderRow, ladderRow } from "../requests.ts";
 import { asJson, longJson, longOf, putLong, putLongJson, runIn, type State } from "../state.ts";
 import { LADDER, LADDER_PART } from "../tables.ts";
 import { accept, BATCH_BYTES, PART_CHARACTERS } from "../values.ts";
+import type { Boxes } from "./pdf.ts";
 
 /** What a reading began as. `lands`: `first`, into a body of its own that stands from its first piece; `beside`, into
  *  one that waits for its end; `pages`, into the body that stands. `held` is the reading, and its body, whose pages an
@@ -32,7 +33,10 @@ export type Input = {
  *  held to its digest, by page; the links and pictures of a range of pages; and which of the pictures are drawn in the
  *  page's own marks. `images` are an office file's pictures, and `isLinked` says that it shows one it doesn't hold;
  *  `missed` the kinds of thing not listed on every page; `hidden` how many of the things a workbook hides landed.
- *  `ocrDown` and `pdfDown` are what a worker answered that holds for every page left, so that it is asked no more. */
+ *  `ocrDown` and `pdfDown` are what a worker answered that holds for every page left, so that it is asked no more, and
+ *  `fileDown` why the file itself gives none. Of a PDF read a page at a time (`isInPages`), `boxes` are its pages'
+ *  boxes, and `pageDown` the last page that could not be read, which is not tried again as its range is asked for in
+ *  halves. */
 export type Carried = {
   readonly digestChecked: readonly (readonly [page: number, checked: boolean | null])[];
   readonly links: readonly C.BesideItem[];
@@ -48,6 +52,10 @@ export type Carried = {
   readonly tried: readonly PageProducer[];
   readonly ocrDown: OcrWorkerRefused | StepFailed | null;
   readonly pdfDown: StepFailed | null;
+  readonly fileDown: StepFailed | null;
+  readonly isInPages: boolean;
+  readonly boxes: Boxes;
+  readonly pageDown: { readonly page: number; readonly answer: StepFailed } | null;
   /** The last failure of a step, and whether any step was tried as often as it may be. */
   readonly failed: string | null;
   readonly isSpent: boolean;
@@ -70,6 +78,10 @@ const NOTHING: Carried = {
   tried: [],
   ocrDown: null,
   pdfDown: null,
+  fileDown: null,
+  isInPages: false,
+  boxes: [],
+  pageDown: null,
   failed: null,
   isSpent: false,
   isCutOff: false,

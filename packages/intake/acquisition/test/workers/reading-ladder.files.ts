@@ -149,13 +149,17 @@ export type Page = {
   readonly figure?: boolean;
   readonly coded?: boolean;
 };
-/** A PDF of these pages. */
-export function pdf(pages: readonly Page[]): Uint8Array {
+/** A PDF of these pages. `attached` names a file attached to it, and `padded` is how many bytes its one picture's data
+ *  takes besides what it shows. */
+export function pdf(
+  pages: readonly Page[],
+  { attached = null, padded = 0 }: { readonly attached?: string | null; readonly padded?: number } = {},
+): Uint8Array {
   const objects: string[] = [];
   const add = (body: string): number => objects.push(body);
   const stream = (dictionary: string, data: string): string =>
     `<< ${dictionary} /Length ${data.length} >>\nstream\n${data}\nendstream`;
-  const catalog = add("<< /Type /Catalog /Pages 2 0 R >>");
+  const catalog = add("");
   add("");
   const map = add(
     stream(
@@ -171,7 +175,7 @@ export function pdf(pages: readonly Page[]): Uint8Array {
   const image = add(
     stream(
       "/Type /XObject /Subtype /Image /Width 8 /Height 8 /ColorSpace /DeviceGray /BitsPerComponent 8 /Filter /ASCIIHexDecode",
-      `${"7F".repeat(64)}>`,
+      `${"7F".repeat(64)}>${" ".repeat(padded)}`,
     ),
   );
   const kids = pages.map(({ lines = [], scan = false, figure = false, coded = false }) => {
@@ -186,6 +190,12 @@ export function pdf(pages: readonly Page[]): Uint8Array {
     );
   });
   objects[1] = `<< /Type /Pages /Count ${kids.length} /Kids [${kids.map((kid) => `${kid} 0 R`).join(" ")}] >>`;
+  const files = () => {
+    const data = add(stream("/Type /EmbeddedFile", "Copies, 10 cents a page."));
+    const named = add(`<< /Type /Filespec /F (${attached}) /EF << /F ${data} 0 R >> >>`);
+    return ` /Names << /EmbeddedFiles << /Names [(${attached}) ${named} 0 R] >> >>`;
+  };
+  objects[catalog - 1] = `<< /Type /Catalog /Pages 2 0 R${attached === null ? "" : files()} >>`;
   let file = "%PDF-1.7\n";
   const offsets = objects.map((body, i) => {
     const at = file.length;

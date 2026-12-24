@@ -8,22 +8,27 @@ import { SECOND } from "../values.ts";
 import { goesOn, ladderFor, owedOf, runOf } from "./begin.ts";
 import { type Ends, endReading, stoppedAt } from "./end.ts";
 import { land } from "./land.ts";
+import { letGo } from "./pdf.ts";
 import type { Run } from "./run.ts";
 import { isLocal, take } from "./steps.ts";
 
-/** How long a turn goes on with what the file itself gives once it has landed a piece: to open a large file anew for
- *  each costs more than to read it on, and others wait their turn. */
+/** How long a turn goes on, once its file is open, with what the file itself gives after it has landed a piece: to open a
+ *  large file anew for each costs more than to read it on, and others wait their turn. */
 const GOES_ON = 5 * SECOND;
 
 async function drive(run: Run): Promise<void> {
   const { state, until } = run;
-  const goesOnUntil = Math.min(until, state.now() + GOES_ON);
   for (let hasLanded = false; ; ) {
     const step: ReadingStep = nextStep(run.ladder.machine);
-    if (step.ask === "nothing") return endReading(run, step.finished);
+    if (step.ask === "nothing") {
+      // What the end reads takes memory of its own.
+      letGo(run);
+      return endReading(run, step.finished);
+    }
     // A page the OCR worker or a model reads is a turn of its own, so that a long scan holds up nobody else's request.
-    const goes = hasLanded ? step.ask !== "land" && isLocal(step) && state.now() < goesOnUntil : state.now() < until;
-    if (!goes) return goesOn(run);
+    // What was read is landed whatever the time, since a turn that never landed would read it for ever.
+    const isTime = state.now() < (hasLanded ? Math.min(until, run.openedAt + GOES_ON) : until);
+    if (step.ask !== "land" && !(isTime && (!hasLanded || isLocal(step)))) return goesOn(run);
     if (step.ask !== "land") {
       if (!(await take(run, step))) return;
       continue;
@@ -43,7 +48,7 @@ const worker: Worker = {
     try {
       await drive(run);
     } finally {
-      run.reader.release();
+      letGo(run);
     }
   },
   end: (state, ctx, held, code) => stop(state, ctx, held, code),

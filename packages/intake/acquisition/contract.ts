@@ -300,7 +300,11 @@ export type RegistrationRefused = "registration_refused";
  *  for, one picture or page is read at a time, so that a report full of pictures holds up no other request.
  *  `text-calibration` finds the engines whose probe is owed; it runs none and records none.
  *
- *  A worker is given a file only by `objectForUse`, asked again for every call. A step whose failure may pass is tried
+ *  A worker is given a file only by `objectForUse`, asked again for every call. A PDF larger than is read inline
+ *  (`boundOf("pdf", "bytes")` of `found/runtime-limits`) is never held whole: it is read, by this program as any other,
+ *  from a copy without the data of its pictures and attached files, whose places and names are told all the same. One
+ *  still larger than that without them, or whose opening ended the program at every try, is read a page at a time; its
+ *  links are then not looked for (`besideText`), and its title may not be told. A step whose failure may pass is tried
  *  at most `STEP_TRIES` times within an hour, each wait longer than the last, and is then stated; a program the
  *  platform ended counts as a try. A model asked for a transcription is not asked again after such an end
  *  (`transcribePages`). A worker that does not answer is waited for once, not page by page. What a finished reading
@@ -1086,11 +1090,12 @@ export const linesOf: Op<
 
 /** One thing a document holds beside its text. `table`: a word-processing table, with its grid. `image`: a picture of
  *  the file, by its hash and part, or painted on a page. `name`: a workbook's defined name or table, and its range.
- *  `link`: a link the document makes, never followed; a web page's are capture's (`linksOf`). `envelope`: a tracked
- *  change, a comment, a hidden slide, which one the deck's order leaves out is too, a hidden shape, or a slide's notes,
- *  with its author and date as the file states them; or a workbook's hidden sheet, rows or columns, whose cells are
- *  read as any others and said to be hidden. `active`: a part that could act if the file were opened, found and never
- *  run. */
+ *  `link`: a link the document makes, never followed; a web page's are capture's (`linksOf`); a file attached to a PDF
+ *  is one, told by its name, and of a PDF larger than is read inline it isn't said whether that file's data can be
+ *  read. `envelope`: a tracked change, a comment, a hidden slide, which one the deck's order leaves out is too, a hidden
+ *  shape, or a slide's notes, with its author and date as the file states them; or a workbook's hidden sheet, rows or
+ *  columns, whose cells are read as any others and said to be hidden. `active`: a part that could act if the file were
+ *  opened, found and never run. */
 // canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
 // canon:dnts7c — The envelope is extracted and kept apart from the body, and a formula is held beside its cached value
 // canon:k0f1cb — An office document a public body published is a public record, and its envelope is surfaced, not redacted

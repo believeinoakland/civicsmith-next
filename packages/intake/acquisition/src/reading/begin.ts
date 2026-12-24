@@ -9,15 +9,10 @@ import { ladderRow, requestItems, requestOf, WORK_OF } from "../requests.ts";
 import type { HeldText } from "../standing.ts";
 import type { State } from "../state.ts";
 import { accept } from "../values.ts";
-import { conversionOf, declaredOf, fileOf } from "./file.ts";
+import { conversionOf, declaredOf, fileOf, yieldNow } from "./file.ts";
 import { heldReading } from "./held.ts";
 import type { Owed, Run } from "./run.ts";
 import { type Begun, carriedNothing, type Found, type Input, putLadder, readied, savedOf } from "./saved.ts";
-
-// The runtime's own, which no library this package compiles against names.
-declare const setTimeout: (run: () => void, milliseconds: number) => unknown;
-/** Lets other calls be answered between two slices of long work. */
-const yieldNow = (): Promise<void> => new Promise((go) => setTimeout(go, 0));
 
 /** What a turn still owes; `null` where it owes nothing or may not, and the row is moved then already. */
 export function owedOf(state: State, ctx: CallContext, held: Held): Owed | null {
@@ -74,7 +69,7 @@ export function runOf(
   if (ladder === null || "ended" in ladder) return ladder;
   const file = fileOf(state, ctx, row.document, declared.size);
   const reader = localReader(file, { yieldNow });
-  return { ...owed, state, ctx, held, until, ladder, file, reader, open: null };
+  return { ...owed, state, ctx, held, until, ladder, file, reader, pdf: null, openedAt: state.now(), open: null };
 }
 function leave(state: State, ctx: CallContext, held: Held): null {
   state.transact(null, (tx) => {
