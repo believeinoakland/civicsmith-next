@@ -1,6 +1,6 @@
 # `slice/escalation`: the design before the code
 
-24 December 2026, for the building session and its workers (harvest map §6 items 482, 496, 497, 517). Read: the contract whole, its canon, `escalation.md`, the items used of the packages beneath, `slice/plans` above, and the designs beside this one. This package never had code; nothing was run.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528). Read: the contract whole, its canon, `escalation.md`, the items used of the packages beneath, `slice/plans` above, and the designs beside this one. This package never had code; nothing was run.
 
 **In short.** One small package. Ten facts need one holder (§1), four things a table (§2). Of thirteen points of the contracts (§5), eight must be settled before code, and three may be Bob's. The worst: an escalation whose breach turns out to be none can't be ended, though the canon says it can; an answer nobody judged can be passed over for good; a filing sent the day before it is attached never counts; and a case would publish that the team attached a lawsuit it hasn't sent.
 
@@ -163,4 +163,4 @@ About **125 KB of source and 90 KB of tests** (a guess from its neighbors). **Or
 
 - **C1 and C9** are built as recommended, under item 494, and asked of Bob (on `pra5kr`, whose words C1 widens).
 - **C10** as recommended, under items 208 and 243: the page shows it, and no To-do does until a new evaluation.
-- **C3's rewording of `ksjztj`, and `62dj9f` and `vgb53y`,** are folded by the session that builds this package, before its code.
+- **C3's rewording of `ksjztj`, and `62dj9f` and `vgb53y`,** are folded before its code.

@@ -1,6 +1,6 @@
 # `slice/understanding`, written anew as three packages: the design before the code
 
-24 December 2026, for the building sessions and their workers (harvest map §6 items 482, 483, 496, 497, 517). Read: the contract whole (112 KB), the canon it cites, `understanding.md`, its two reports, `faults-splitting.md`, `faults-causes.md`, and the items used of the packages beneath (docket, docket-signing, publication, capture on their open branches; inquiry with `inquiry-build.md`). The thrown-out code and tests were not opened, nor the list of their 36 findings, which is on their branch alone; nothing was run.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528). Read: the contract whole (112 KB), the canon it cites, `understanding.md`, its two reports, `faults-splitting.md`, `faults-causes.md`, and the items used of the packages beneath (docket, docket-signing, publication, capture on their open branches; inquiry with `inquiry-build.md`). The thrown-out code and tests were not opened, nor the list of their 36 findings, which is on their branch alone; nothing was run.
 
 **In short.** The settled line in three is right and clean: `slice/understanding`, `slice/reevaluation`, `slice/aspirations` (§6). Sixteen facts need one holder (§1), seven things a table (§2). Thirteen points are settled first (§5); one may be Bob's (C12). Two need a small change beneath: `slice/docket-signing` (C9) and `slice/inquiry` (C10).
 
@@ -226,7 +226,7 @@ Consumers: `understanding-moves` becomes `reevaluation-moves`; each package has 
 
 ### For building
 
-**Order:** the three contracts and C9's and C10's changes, read whole by a worker who didn't write them; then understanding and reevaluation side by side; aspirations once `decisionsBy` stands, or beside them over its type. `slice/projects` waits for all three. Reevaluation needs the new inquiry's `chainOf`, `flagOf` and `settleFlag`.
+**Order:** the three contracts and C9's and C10's changes, read against the whole contract by somebody who didn't write them; then understanding and reevaluation side by side; aspirations once `decisionsBy` stands, or beside them over its type. `slice/projects` waits for all three. Reevaluation needs the new inquiry's `chainOf`, `flagOf` and `settleFlag`.
 
 | Package | Sections, in order | Source, KB |
 |---|---|---|
@@ -236,14 +236,14 @@ Consumers: `understanding-moves` becomes `reevaluation-moves`; each package has 
 | | 4 what was noticed (T3): the four sources first, then decisions and questions | 50 |
 | | 5 items, removal, consumers, feeds | 15 |
 | reevaluation | 1 spine, F10 to F13, the ids | 25 |
-| | 2 `causesOf`, T4, T5: one worker | 50 |
+| | 2 `causesOf`, T4, T5 | 50 |
 | | 3 reads, the act, the consumer, items, removal, feeds | 40 |
 | aspirations | 1 spine, F14, F15, declaring to departing, contacts | 50 |
 | | 2 goals, links, dead ends, `pursuit`, slots, `workServes`, removal, feeds | 50 |
 
-Sections 2 to 4 of understanding run side by side over section 1, which the lead alone changes. The other two fit one writer each, with a lead. Words and wiring last. Tests: some 60% of the source again. Each package is read whole twice (rule 14); understanding in two parts, 1 to 3 and 1 with 4 and 5.
+Sections 2 to 4 of understanding run side by side over section 1. The other two fit one writer each. Words and wiring last. Tests: some 60% of the source again.
 
-**For the research workers first:** what `wholeRestriction` and `documentsGone` tell of a removed document, and in a copy put back (F3, C5); whether `LegMove` is the same in a copy put back, else every closed cause stands again (T4); how `kernel/store` clears rows with a purged question or project (T1); which of `workServes`' questions can be answered without waiting (F15); how what one check found is paged from each of the four owners (F6), still owed in part.
+**To be settled before code:** what `wholeRestriction` and `documentsGone` tell of a removed document, and in a copy put back (F3, C5); whether `LegMove` is the same in a copy put back, else every closed cause stands again (T4); how `kernel/store` clears rows with a purged question or project (T1); which of `workServes`' questions can be answered without waiting (F15); how what one check found is paged from each of the four owners (F6), still owed in part.
 
 ## 7. The tests worth writing first
 
@@ -261,6 +261,6 @@ Sections 2 to 4 of understanding run side by side over section 1, which the lead
 
 ## Decided by the coordinator (Port #11, 24 December 2026, under items 208 and 243)
 
-- `slice/reevaluation` depends on `slice/docket-signing` for what is undisclosed (C9): the fact has one holder (rule 16). *Tradeoff:* it is built after that package has merged.
+- `slice/reevaluation` depends on `slice/docket-signing` for what is undisclosed (C9): the fact has one holder. *Tradeoff:* it is built after that package has merged.
 - `flagged` in `QuestionChanged` (C10) goes into `slice/inquiry`'s contract with that package's own changes, before its code.
 - C12 stands as read here: `f0w48t` settles it.

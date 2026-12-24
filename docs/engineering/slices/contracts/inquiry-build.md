@@ -1,6 +1,6 @@
 # `slice/inquiry`, written anew: the design before the code
 
-24 December 2026, for the building session and its workers (harvest map §6 items 482, 496, 497, 517). Read: the contract whole, the canon it cites, `inquiry.md`, the reports and checks of the contract and the first build, and the items used of the main packages beneath (capture, sources, publication on their open branches). The earlier code and tests were not opened, but for their total size; nothing was run.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528). The contract is over 100 KB, so the package is divided, and what this page says for keeping it whole no longer holds; the split is still to be drawn. Read: the contract whole, the canon it cites, `inquiry.md`, the reports and checks of the contract and the first build, and the items used of the main packages beneath (capture, sources, publication on their open branches). The earlier code and tests were not opened, but for their total size; nothing was run.
 
 **In short.** One package, not two. Eleven facts need one holder each (§1), nine things need a table (§2). Twelve points of the contract are settled first (§5); one of them may be Bob's. At least 20 of the 32 faults found in the first build turned on one of these.
 
@@ -180,9 +180,9 @@ Every act: read and judge, then in the transaction read again, judge by F4, F8, 
 | 6. Reads and feeds | reads, search, drawings, feeds, flags, other consumers, rebuild | 65 |
 | 7. Joining | `edge/words`, `app/plane` | small |
 
-**Shared, and changed only by the lead:** section 0, and the signatures of section 1. **Order:** the contract's changes, read against the whole contract (rule 13); 0; 1; then 2 to 5 side by side; 6 once 3 and 5 stand; 7. **Size:** about 480 KB of source and 300 KB of tests (before: 461 and 246). Section 1 may need a second worker, for origins and "what if". Each of the two whole readings (rule 14) in four parts: 0 with 1; 2 with 4; 3 with 5; 6.
+**Shared, and written first:** section 0, and the signatures of section 1. **Order:** the contract's changes, read against the whole contract; 0; 1; then 2 to 5 side by side; 6 once 3 and 5 stand; 7. **Size:** about 480 KB of source and 300 KB of tests (before: 461 and 246).
 
-**For the research workers first:** what `wholeRestriction` answers for an expunged document, and in a copy put back (F1); how each owner says when a thing moved (T4); which reads beneath must be waited for (F4).
+**To be settled before code:** what `wholeRestriction` answers for an expunged document, and in a copy put back (F1); how each owner says when a thing moved (T4); which reads beneath must be waited for (F4).
 
 ## 7. The tests worth writing first
 

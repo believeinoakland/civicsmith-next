@@ -4,32 +4,18 @@ How a package is built stands in [`BUILDERS.md`](BUILDERS.md). This page is for 
 
 ## The route
 
-Whoever launches a unit applies this (Bob, harvest map §6 items 486, 488 and 489):
+Whoever launches a unit applies this (Bob, harvest map §6 items 486, 489 and 528):
 
-1. **A package to be written, new or anew, whose `contract.ts` passes 100,000 bytes goes to a session at once.** A small mend to a package that large goes by the workflow.
-2. **Every other unit goes by the workflow,** and lands by itself.
-3. **If it returns `failed: 'COMPACTED'`,** nothing it made is used: its branch is left alone, its pull request, if any, closed, and a session does the work anew from `main`, on a new branch, without the old code. `UNCHECKED` is a failure too: its text says what to do. Where a session built the package and only its check, mending or landing was compacted, that step alone is done again, from the session's last commit.
-4. **If the session is compacted, the package is split.**
-5. **A unit changes at most five packages;** a wider change is divided. Two of the 13 compacted jobs changed many packages at once.
-
-**To start a session:** `mcp__claude-code-remote__create_session` with this repository as `source_url`, the `title` "Build <package>", `environment_id` left out, and this prompt, filled in:
-
-> Read docs/engineering/substrate/workflows/session.md on main and follow it. Package: packages/<tier>/<name>. Branch: claude/<new name>. Scratch folder: /tmp/<short>. Report to: <your session id>.
-
-**When it says DONE** and that nobody was compacted, bring its account over, have it checked in halves and landed by `units.js`:
-
-```
-git fetch origin <branch> && git worktree add --no-track -b <branch> <wt> origin/<branch> && cd <wt> && pnpm install
-mkdir -p <scratch>/<short> && cp <package>/left.md <scratch>/<short>/ && git rm -q <package>/left.md && git commit -m "<package>: the builder's account goes to the pull request"
-```
-
-Then a unit with `check: 'halves'`, its two `halves`, `from: 'check'`, `wt` and `branch`. After STOPPED start a fresh session with the same prompt; after STUCK, settle what it names first.
+1. **A package to be written, new or anew, whose `contract.ts` passes 100,000 bytes is split first.** The split is drawn on paper by [`DESIGN-BRIEF.md`](../../slices/contracts/DESIGN-BRIEF.md), and Bob sees it before anything is built. A small mend to a package that large goes by the workflow as it is.
+2. **Every unit goes by the workflow,** and lands by itself. A unit that builds a package builds that one alone.
+3. **If it returns `failed: 'COMPACTED'`,** nothing it made is used: its branch is left alone and its pull request, if any, closed. The package is split again, and the smaller ones are built from `main`, on new branches, without the old code; a unit that builds no package is divided. `UNCHECKED` is a failure too: its text says what to do.
+4. **A unit changes at most five packages;** a wider change is divided. Two of the 13 compacted jobs changed many packages at once.
 
 ## Running a workflow
 
 `units.js` runs chains of units, each landed by its own pull request. A unit says which it is:
 
-- **`check: 'blind'`,** for a new package or a change to what a package promises: one worker builds, another checks it blind against the canon and the contract, a third fixes, a fourth lands. The checker writes its own findings first, and only then reads the builder's account and judges its tradeoffs and open points (`BUILDERS.md`, rule 18).
+- **`check: 'blind'`,** for a new package or a change to what a package promises: one worker builds, another checks it blind against the canon and the contract, a third fixes, a fourth lands. The checker writes its own findings first, and only then reads the builder's account and judges its tradeoffs and open points (`BUILDERS.md`, rule 7).
 - **`check: 'halves'`,** for the same where the package is large (below): two blind checkers, and two fixers in line where they find more than 30 faults.
 - **`check: 'none'`,** for a tool, a small fix or notices: one worker builds and lands.
 
@@ -45,7 +31,7 @@ To run one: put your scratchpad path, commit trailer and session link in a copy 
 
 ## A large package
 
-A package is large when its `contract.ts` passes 75,000 bytes (harvest map §6 items 472 and 473); past 100,000 it goes to a session ("The route"). A smaller one that uses many packages may be large too. A `ui/` package's contract says little of its size: it keeps one writer and one checker (`ui/entry` ended at 673,000 tokens, so divide its like).
+A package is large when its `contract.ts` passes 75,000 bytes (harvest map §6 items 472 and 473); past 100,000 it is split ("The route"). A smaller one that uses many packages may be large too. A `ui/` package's contract says little of its size: it keeps one writer and one checker (`ui/entry` ended at 673,000 tokens, so divide its like).
 
 - **Checked in halves:** `check: 'halves'` with `halves`, two texts that name sections of `contract.ts` by their section lines, never by line number (one checker stopped short where a number fell between two), about equal in bytes and in canon entries, every section in exactly one. The first also checks what crosses them.
 - **Written in parts:** `parts`, likewise: two. The writers follow each other on one branch, each leaving `left.md`.
@@ -70,7 +56,7 @@ How Bob works with it, and what he has asked of it:
 - **He wants to be told of failures and changes of plan, plainly,** and watches how long steps run. Look at a step that has run for an hour before he does, and tell him why.
 - He decides what is built, and when (313). Put nothing off. Only what he typed is his: look at the canon, his rulings and the old log before asking him (208, 243), and raise what is his by the root `CLAUDE.md`, "Questions for Bob". **While he is away** (494, from 24 December until he is back) follow your own recommendation, and in the same step raise a question in the viewer: the issue, the options, what was decided and why, how to undo it, and last "Do you agree, Bob?"
 - **Building keeps its momentum** (488): it goes on while flaws in the process are found and mended.
-- **Keep your own session small.** Use workers wherever that is reasonable, on Opus at medium effort, for whole jobs. Send them paths; a worker or a building session returns at most 10 lines, and only when done, stuck or stopped; the rest is in files. Start few units, each sized so that its chain ends well before half your context, and replace yourself at about half (391; `docs/harvest/NEXT-SESSION-PROMPT.md`). Only one porting session works at a time.
+- **Keep your own session small.** Use workers wherever that is reasonable, on Opus at medium effort, for whole jobs. Send them paths; a worker returns at most 10 lines, and only when done, stuck or stopped; the rest is in files. Start few units, each sized so that its chain ends well before half your context, and replace yourself at about half (391; `docs/harvest/NEXT-SESSION-PROMPT.md`). Only one porting session works at a time.
 - **Settle the open notices on a unit's packages, and on the items they use of others, before you start it** (`canon notices --below`), or it can't merge.
 - **Waves can overlap:** writing needs contracts alone, and the machine is idle while workers write.
 - Technical questions are yours (208, 243, 309): each is an item of harvest map §6, numbered by the discussion session first. What a unit decided is in its pull request's description, worded for one.

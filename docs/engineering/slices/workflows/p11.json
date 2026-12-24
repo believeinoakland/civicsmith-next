@@ -1,7 +1,7 @@
 {
  "about": "For Port #11, from Port #10's handoff: two units side by side. Put in your scratchpad, trailer and session link.",
  "open": true,
- "plan": "the rebuilds of what compacted builders wrote (harvest map §6 items 481 to 483, 486, 488, 489, 492, 495, 496): what such a builder wrote is written anew from the contracts, by somebody who has not read it.",
+ "plan": "the rebuilds of what compacted builders wrote (harvest map §6 items 481 to 483, 486, 489, 495, 496): what such a builder wrote is written anew from the contracts, by somebody who has not read it.",
  "scratch": "SCRATCHPAD",
  "trailer": "TRAILER",
  "session": "SESSION",
@@ -21,7 +21,7 @@
     "from": "check",
     "read": "canon xycnc7, 8gthb9, xjdx5a, g89895",
     "old": "nothing to port",
-    "mode": "a part of two merged packages, written anew by a session",
+    "mode": "a part of two merged packages, written anew",
     "task": "the readers of Word before version 6 and of Excel before version 5 in found/formats, and what found/redaction needs with them, to their contracts",
     "notes": "Pull request 228 is not to be read, nor its reports (old-formats-*.md), nor these packages' earlier forms. Decided by Port #10, for the fixer: where a file leaves it open whether words were hidden (a style that hides, in Word for DOS) or struck out as deleted (Word 1 and DOS), the document states it as `hidden-words-untold` does, or by a code beside it, and never gives them as plain shown text unstated (vkfdk1, 8ghvb1; left.md, \"Gaps in the contract\", 1 and 2).",
     "probes": "damaged and cut files, counts and offsets that lie, a table that points past the end or back into itself; a file that states no code page; a password; a fast-saved file; deleted or hidden words shown as text; a file of 100,000 cells or paragraphs in a small heap; any way for a later file to be taken for an old one",

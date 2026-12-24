@@ -1,6 +1,6 @@
 # `slice/determinations`, written anew: the design before the code
 
-24 December 2026, for the building session and its workers (harvest map §6 items 482, 496, 497, 517). Read: the contract whole, the canon it cites, `determinations.md`, the packages that use it, and the items used of the packages beneath (publication on its open branch). The earlier code and tests were not opened; nothing was run.
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528). Read: the contract whole, the canon it cites, `determinations.md`, the packages that use it, and the items used of the packages beneath (publication on its open branch). The earlier code and tests were not opened; nothing was run.
 
 **In short.** One package, not two. Eleven facts need one holder each (§1) and eight things a table (§2). Of fourteen points of contracts (§5), eight must be settled before the code that rests on them, and one may be Bob's. The worst: a determination made on a held case voids the check it rests on; one made with no rows blocks its project's next edition; an acceptance ended and given again would read as if nothing had happened; and a question answered "no" would read as proof that the harm came of the act.
 
@@ -177,11 +177,11 @@ Every act: read and judge (this may wait), then in the transaction read again wi
 | 6. For a case | C1: `read`, `published`, `movedAfter` | 20 |
 | 7. Joining | `edge/words`, `app/plane` | small |
 
-**Shared, and changed only by the lead:** section 0 and the signatures of 1. **Order:** §5, read against the whole contract by somebody who didn't write it (rule 13); 0; 1; then 2, 3 and 4 side by side; 5; 6; 7. **Size:** about 310 KB of source and 200 KB of tests (an estimate from the first build's 267 KB of source and what §5 adds). Each whole reading (rule 14) in three parts: 0, 1 and 5; 2 and 6; 3 and 4.
+**Shared, and written first:** section 0 and the signatures of 1. **Order:** §5, read against the whole contract by somebody who didn't write it; 0; 1; then 2, 3 and 4 side by side; 5; 6; 7. **Size:** about 310 KB of source and 200 KB of tests (an estimate from the first build's 267 KB of source and what §5 adds).
 
 **Beneath it first:** the code written anew of inquiry and publication, and import with C3. `slice/case-preparation` gives only a type, with C2 in it; tests stand in for `HeldCases` and the slots.
 
-**For the research workers first:** how a piece is told to name a person, since `mentionsOf` answers for a document and not for a piece (`PersonNotNamed`); whether a calculation that nobody accepted may be a figure (`gradeFactsOf` tells, and no contract says); what `entityOf` answers for two entities found to be one; how what a question's answer rests on is walked by `chainOf` for `CauseOwnActOnly`, and what of it the refusal may name.
+**To be settled before code:** how a piece is told to name a person, since `mentionsOf` answers for a document and not for a piece (`PersonNotNamed`); whether a calculation that nobody accepted may be a figure (`gradeFactsOf` tells, and no contract says); what `entityOf` answers for two entities found to be one; how what a question's answer rests on is walked by `chainOf` for `CauseOwnActOnly`, and what of it the refusal may name.
 
 ## 7. The tests worth writing first
 

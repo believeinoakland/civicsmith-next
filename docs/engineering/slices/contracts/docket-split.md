@@ -1,6 +1,6 @@
 # Dividing `slice/docket`
 
-A design, 24 December 2026, under harvest map §6 item 496. No code; nothing was run. Read: the docket's contract on `claude/p9-docket` at 923b092d (125 KB), the reports of the three readings (`claude/p9-docket-evidence`, `docs/engineering/slices/port/owed/p9-docket-qa/`), the parts of `slice/publication` and `intake/sources` that bear, and the code where a fault's cause lay there. "By reading" marks what no reading has probed.
+A design, 24 December 2026, for harvest map §6 item 497. No code; nothing was run. Read: the docket's contract on `claude/p9-docket` at 923b092d (125 KB), the reports of the three readings (`claude/p9-docket-evidence`, `docs/engineering/slices/port/owed/p9-docket-qa/`), the parts of `slice/publication` and `intake/sources` that bear, and the code where a fault's cause lay there. "By reading" marks what no reading has probed.
 
 ## In short
 
@@ -143,7 +143,7 @@ The cost: today "nothing private is ever given to it", and three things in it re
 
 ## What can be carried over
 
-Nobody who wrote it was compacted. As BUILDERS says, a fresh checker reads each package whole, code and contract, carried or not.
+Nobody who wrote it was compacted.
 
 | From `src/` on `claude/p9-docket` | To | How |
 |---|---|---|
@@ -160,7 +160,7 @@ Nobody who wrote it was compacted. As BUILDERS says, a fresh checker reads each 
 
 **Written anew:** the two functions of the read, the arrival, `entryMoved`, the slot, the order's documents and the refusal by document, and `arrivalsGiven`.
 
-**Order of work:** `intake/sources` and `slice/publication`, each a change read against its whole contract first (rules 13 and 15); then `slice/docket`; then `slice/docket-signing`. The tests that come first: for each kind of part an order may name, the same document under its other form, in an entry and in an edition, before a deletion and after; and for each way a document may arrive twice, a withdrawal by each giver.
+**Order of work:** `intake/sources` and `slice/publication`, each a change read against its whole contract first (`BUILDERS.md`, rule 11); then `slice/docket`; then `slice/docket-signing`. The tests that come first: for each kind of part an order may name, the same document under its other form, in an entry and in an edition, before a deletion and after; and for each way a document may arrive twice, a withdrawal by each giver.
 
 ## Turned down
 
@@ -169,7 +169,7 @@ Nobody who wrote it was compacted. As BUILDERS says, a fresh checker reads each 
 - **Three packages, with deleting and what follows it apart.** That part is about 16 KB, and a deletion is prepared, signed and placed as every entry is. It would need most of signing's insides.
 - **What is owed in `slice/docket`.** An entry answers what is owed, and only signing knows which entry answered what. The docket would have to ask upward.
 - **The arrival, and "may it be published", in `intake/sources`.** It doesn't know which filing took which arrival, nor of private persons, home details or copies.
-- **Not dividing, and making only points 2 and 3.** This would meet the known faults at less cost. But 125 KB is more than one reading has yet covered without a serious fault, and item 496 has decided it.
+- **Not dividing, and making only points 2 and 3.** This would meet the known faults at less cost. But no contract over 100 KB is built (item 528).
 - **Naming the document in the entry's public text.** It would tell every reader that two fingerprints are one document.
 
 ## Uncertain
@@ -178,7 +178,7 @@ Nobody who wrote it was compacted. As BUILDERS says, a fresh checker reads each 
 - `slice/publication` stays above 100 KB. Its docket sections, about 30 KB, may one day be a package of their own; nothing here needs it.
 - The sizes are sums of today's sections and an estimate for what is new.
 - One letter from two people that came in once is one arrival with one stated giver. Filed for each of them, that giver's withdrawal ends both (by reading).
-- Five of the fifteen faults (1.1, 1.2, 1.8, 2.S1, 2.M1) are of no common kind. Nothing here prevents the next of these but smaller packages and whole readings.
+- Five of the fifteen faults (1.1, 1.2, 1.8, 2.S1, 2.M1) are of no common kind. Nothing here prevents the next of these but smaller packages and their checks.
 
 ## What a member would see: listed, not decided
 

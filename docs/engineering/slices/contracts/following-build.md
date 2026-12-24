@@ -1,6 +1,6 @@
 # Building `slice/following` anew
 
-A design for the building session, 24 December 2026 (items 482 to 517). Read: the contract whole, the canon it cites, what it uses of the contracts beneath (`intake/capture` and `slice/looks` as on their branches), and the reports on the old code. The old code and tests were not opened; nothing was run. "Holder" is meant as in [`docket-split.md`](docket-split.md).
+24 December 2026, material for dividing the package and for its builders (harvest map §6 items 482, 497, 528). The contract is over 100 KB, so the package is divided, and what this page says for keeping it whole no longer holds; the split is still to be drawn. Read: the contract whole, the canon it cites, what it uses of the contracts beneath (`intake/capture` and `slice/looks` as on their branches), and the reports on the old code. The old code and tests were not opened; nothing was run. "Holder" is meant as in [`docket-split.md`](docket-split.md).
 
 **In short.** One package, in seven sections. Fourteen facts need one holder (§1), eight things a table (§2). Five points are settled in the contracts before code (§5, A to E): three are the open findings 2, 3 and 4.
 
@@ -208,7 +208,7 @@ None on `faults-on-main.md` is named for this package; those known stand in `s-f
 
 | | Section | Shares | Expected source |
 |---|---|---|---|
-| 0 | The lead: tables, ids, spellings, F1 to F4, F9, F13, the claim and the course; then the changes of §5 | everything | 50 KB |
+| 0 | Shared: tables, ids, spellings, F1 to F4, F9, F13, the claim and the course; then the changes of §5 | everything | 50 KB |
 | 1 | Rows: reading any text, keys, comparing (F7). No sight, no clock | 0 | 80 KB |
 | 2 | A reading: planning, asking, T3 to T6, judging, writing on the document, given copies, the fetching consumers, interests' turns | 0, 1; F5, F6 | 90 KB |
 | 3 | A body's lists and records; handing on; rows left out | 1, 2 | 60 KB |
@@ -217,11 +217,11 @@ None on `faults-on-main.md` is named for this package; those known stand in `s-f
 | 6 | Watches and plans (T7, F10, F11), marks, flags | 0, 4 | 40 KB |
 | 7 | Items (F8), offered readers, export and a copy put back; then the wiring and the words | all | 45 KB |
 
-Order: 0; then 1 and 4; then 2; then 3 and 5; 6 beside them; 7 last. About 470 KB of source and 300 KB of tests: a guess from the ratio in capture, acquisition and the docket. For the two readings: sections 1 to 3 and 5, then 0, 4, 6 and 7.
+Order: 0; then 1 and 4; then 2; then 3 and 5; 6 beside them; 7 last. About 470 KB of source and 300 KB of tests: a guess from the ratio in capture, acquisition and the docket.
 
 **Rows and holds.** A row that a member's expunging removes has the follow as its bundle column; one that holds what a document said has that document. `kernel/store` throws otherwise. So a proposal's row carries its project while open and the follow once taken up, a flag's row its item. Rows left out keep a place and a reason; key and name are read from the document on asking.
 
-**To ask research workers first:** what `kernel/record` lets a team-wide bundle restricted to a project do on deletion and after; how a watch learns from norms, in another scope, that a policy ended; what capture's `requestsEnded` gives for an order whose act is gone; what `textStatesOf` says of a text that will never come.
+**To be settled before code:** what `kernel/record` lets a team-wide bundle restricted to a project do on deletion and after; how a watch learns from norms, in another scope, that a policy ended; what capture's `requestsEnded` gives for an order whose act is gone; what `textStatesOf` says of a text that will never come.
 
 ## 7. Tests worth writing first
 

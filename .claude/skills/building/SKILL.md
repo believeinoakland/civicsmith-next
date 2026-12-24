@@ -8,11 +8,11 @@ description: Building or changing one Civicsmith package: writing code to its co
 - Read the values, principles, design requirements and rules of the record that bind every package: `canon show 7njecs,jxeg92,kzpkr3,gje7x7,vzfjfn,4ygd6e,v2dfzs,4v51mg,hh252g,v8g3y7 --under`. The rest of the Common ground binds each package that touches its subject: `canon show 338g2k,hy0e10` names its groups; read those (`--under`) that yours touches.
 - Read the package's `CLAUDE.md`, its contract (`contract.ts`, the interface), and in full every canon entry it implements (`canon show <key>,<key>...`, all in one call). Those entries are the requirements.
 - The standards are canon entries: `canon ls` Engineering (the coding standard, the commenting and citation standard, tests). Follow them; they are not repeated here.
-- How a package is built, and by whom: `docs/engineering/substrate/workflows/BUILDERS.md`. Open none of a provider's files, its contract included; what every package does alike is in `tools/template`. If you have a session of your own, research workers answer what you need of providers, and you see `canon outline <package>` alone; a worker of a workflow looks the items up itself. These read your own checkout and need no network:
+- How a package is built: `docs/engineering/substrate/workflows/BUILDERS.md`. Open none of a provider's files, its contract included; what every package does alike is in `tools/template`. Look up the items you use of providers yourself. These read your own checkout and need no network:
   - `canon outline --for <your package> <words>` finds items by words in the contracts of the packages yours declares. `canon outline <package>` lists one contract's items, for a package you use much of.
   - `canon item <package> <item>...` gives them in full: their comments, the types they refer to, and the rules they depend on. Ask for several at once, of several packages: what they share comes once. What it names and doesn't show, ask for in turn if you need it.
   - `canon uses <package> <item>` says who else uses an item, and where, as `main` stands.
-  - Read a whole contract only for the package you are building; a research worker, also where the lookup isn't enough. They average 16,000 tokens, and a slice rests on twenty or more.
+  - Read a whole contract only for the package you are building. They average 16,000 tokens, and a slice rests on twenty or more.
 - Then read the open notices. Bring in more when an identified need calls for it, and never a section with no identified need. Use a worker for a wide search or a read-only check.
 
 ## While building

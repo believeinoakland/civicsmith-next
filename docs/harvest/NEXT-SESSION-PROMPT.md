@@ -20,7 +20,7 @@ At about 50% of your context:
 2. Have a worker take the files of port/owed/ into port/OWED.md, record what has no item of §6 yet, and bring docs/harvest/HANDOFF.md up to date, with "Running: none", and this file where it is wrong; merge that.
 3. **At depth 6, stop here:** start no successor, and wait for Bob.
 4. Otherwise start your successor with the tool `mcp__claude-code-remote__create_session`: `source_url` this repository, `https://github.com/believeinoakland/civicsmith-next`; `environment_id` left out, so that it takes yours; `title` "Port #N"; and as `prompt` the text below, word for word, with its own number and depth put in.
-   Where pull requests can't merge (the handoff says so), push the handoff to a branch, leave its pull request open, and put in the prompt, after "on main", "and on the branch <name>, which holds the newer handoff,". Tell the building sessions that still run whom to report to.
+   Where pull requests can't merge (the handoff says so), push the handoff to a branch, leave its pull request open, and put in the prompt, after "on main", "and on the branch <name>, which holds the newer handoff,".
 5. See with get_session that it has started. Then stop for good: start nothing, and answer it only if it asks.
 
 The prompt, where N is your number and one more, and D your depth and one more:
