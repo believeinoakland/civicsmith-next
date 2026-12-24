@@ -1395,6 +1395,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **528** [Every package whose contract passes 100 KB is split until the standard workflow can build it without compaction; the other way of building is dropped](rulings/528.md). 24 December, Bob
 - **529** [All 25 packages over 100 KB are split before the first installation, those already on `main` included](rulings/529.md). 24 December, Bob
 - **530** [Capture, acquisition and the docket are written anew by the standard process; the held code isn't moved](rulings/530.md). 24 December, Bob
+- **531** [Every known flaw on `main` stands as a notice, and the notice says when it is mended](rulings/531.md). 24 December, Bob
 
 ### Leaning, not yet firm
 
