@@ -28,7 +28,7 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is b
 | [operations](operations.md) | 130 | `standing-acts` 54, `operations` 69, `sweeps` 35 |
 | [fetch](fetch.md) | 129 | `fetch` 89 (93), `member-sign-ins` 27, `attestations` 31 |
 | [import](import.md) | 127 | `import` 81, `import-arrivals` 48, `import-lens` 26 |
-| [publication](publication.md) | 126 | `public-docket` 65 (72), `publication` 76 |
+| [publication](publication.md) | 126, with 401 (114 without) | `public-docket` 65 (72), `publication` 76 |
 | [contradiction](contradiction.md) | 118 | `contradiction` 78, `contradiction-acts` 54 |
 | [authority](authority.md) | 118 | `members` 65, `authority` 65 |
 | [content](content.md) | 113 | `content` 80, `renditions` 43 |

@@ -1396,6 +1396,16 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **529** [All 25 packages over 100 KB are split before the first installation, those already on `main` included](rulings/529.md). 24 December, Bob
 - **530** [Capture, acquisition and the docket are written anew by the standard process; the held code isn't moved](rulings/530.md). 24 December, Bob
 - **531** [Every known flaw on `main` stands as a notice, and the notice says when it is mended](rulings/531.md). 24 December, Bob
+- **532** [Nine flaws whose mends hang on later waves are mended by the job that splits or changes their package](rulings/532.md). 24 December, Bob
+- **533** [A flaw that can be mended at once is mended at once; a notice is for what can't be](rulings/533.md). 24 December, Bob
+- **534** [When an administrator adds an AI that isn't listed and pastes a key for it, Civicsmith itself tells the team's gateway of its address](rulings/534.md). 24 December, Bob
+- **535** [The installer tells the team's gateway of the listed AI providers it doesn't know, at an install and at an update](rulings/535.md). 24 December, a session, under Bob's delegation
+- **536** [A new name of a package that is being split is a contract with nothing but items passed on, and is known by that](rulings/536.md). 24 December, a session, under Bob's delegation
+- **537** [The names cut from `intake/capture` and `intake/acquisition` pass on what `main` has, and their handles are named for what each does](rulings/537.md). 24 December, a session, under Bob's delegation
+- **538** [What the readers of files decided when they were joined, beyond items 508, 514 and 519](rulings/538.md). 24 December, a session, under Bob's delegation
+- **539** [What destroys for good inside the record is `terminal` and says that it can never be undone](rulings/539.md). 24 December, a session, under Bob's delegation
+- **540** [How a docket entry says that it carries a cleaned copy](rulings/540.md). 24 December, a session, under Bob's delegation
+- **541** [A contract job checks its package's canon entries where that is necessary, and never where it is already clear that it isn't](rulings/541.md). 24 December, Bob
 
 ### Leaning, not yet firm
 

@@ -1,18 +1,19 @@
 // The words of `intake/sources`'s codes.
 
+import type * as Inbox from "@civicsmith/intake-inbox";
 import type * as Sources from "@civicsmith/intake-sources";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | Sources.KnockerSecret
-  | At<Sources.InboxItem, "status">
-  | At<Sources.SourceAnswer, "to">
-  | At<Sources.SourceAnswer, "answer">
-  | Sources.Detail
-  | Sources.Audience
-  | At<Sources.ItemHandled, "act">
-  | Sources.GatekeeperReason
+  | Inbox.KnockerSecret
+  | At<Inbox.InboxItem, "status">
+  | At<Inbox.SourceAnswer, "to">
+  | At<Inbox.SourceAnswer, "answer">
+  | Inbox.Detail
+  | Inbox.Audience
+  | At<Inbox.ItemHandled, "act">
+  | Inbox.GatekeeperReason
   | Sources.SourceRung
   | At<Sources.SourceEntry, "revealed.kind">
   | At<Sources.SourceEntry, "knownTo">

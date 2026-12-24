@@ -1621,7 +1621,8 @@ export type PaidMark = {
  *
  *  While any litigation hold stands in the team, or none can be asked about, no service can be named, since that
  *  destroys what a hold keeps, and the arrival, where it was signed in, stays lowered as it is; a mark can be taken
- *  back. Its rung is irreversible. Admitted to a session of the member who captured it, holding contribute. */
+ *  back. Its rung is terminal, and what it destroys can never be brought back. Admitted to a session of the member who
+ *  captured it, holding contribute. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 // canon:waqscn — A paid people-search database is used only by a member's own act, on their own account or the team's, under the vendor's terms
@@ -1687,8 +1688,9 @@ export type SourceExpunged = {
  *
  *  While any litigation hold stands in the team, or none can be asked about (`kernel/store`'s `askHold`, of the whole
  *  store, since a hold cannot be matched to an inbox item), the confidential ground is refused; the
- *  other three proceed and record it, a lawful demand only where its kind is one an active profile lists. Its rung is irreversible. Admitted to a session of a member who holds contribute
- *  and may see the item. */
+ *  other three proceed and record it, a lawful demand only where its kind is one an active profile lists. Its
+ *  rung is terminal, and it can never be undone. Admitted to a session of a member who holds contribute and may see the
+ *  item. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it

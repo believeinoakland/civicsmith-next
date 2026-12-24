@@ -20,6 +20,7 @@ import { give } from "../src/give.ts";
 import { join } from "../src/join.ts";
 import { deviceLanguages } from "../src/languages.ts";
 import { OPS } from "../src/ops.ts";
+import { wayTo } from "../src/parts.ts";
 import { chooseNewPassword, forgot } from "../src/passwords.ts";
 import { setup } from "../src/setup.ts";
 
@@ -182,6 +183,30 @@ test("a line that sends a member to a screen of the team's work leads there", ()
   for (const address of ["/app/security", "/app/settings", "/app/account"]) assert.ok(text.includes(address), address);
   assert.ok(drawn(forgot, { me: MEMBER }).text.includes("/app/account"));
   assert.ok(drawn(doorbell, { me: MEMBER }).text.includes("/app/add"));
+});
+
+// canon:f02fb3 — Set up your team's Civicsmith
+test("setup sends nobody to a screen that doesn't stand, and leads to one that does", () => {
+  const assistant = (on: boolean) =>
+    drawn(setup, {
+      me: FOUNDER,
+      readings: {
+        kept: yes({ on, by: "ana", at: "2026-12-24T00:00:00.000Z", reason: "Ours" }),
+        ai: yes({ assistantChosen: { reach: "team", by: "ana", at: "2026-12-24T00:00:00.000Z" } }),
+      },
+    });
+  for (const [{ keys, text }, line, screen] of [
+    [assistant(false), "screen.setup.assistant-connect", "providers"],
+    [assistant(false), "screen.setup.assistant-no-means", "providers"],
+    [assistant(true), "screen.setup.kept-away-undo", "providers"],
+    [drawn(setup, { me: FOUNDER }), "screen.setup.offices-check", "people"],
+  ] as const) {
+    const way = wayTo(screen);
+    assert.equal(keys.includes(line), way !== null, line);
+    assert.equal(keys.includes(`${line}-until`), way === null, line);
+    assert.ok(way === null || text.includes(JSON.stringify(way)), line);
+  }
+  assert.ok(wayTo("people") !== null || drawn(setup, { me: FOUNDER }).text.includes("/app/places"));
 });
 
 // canon:avy77b — The founder names the team, verifies its website if it has one, and chooses its places and languages

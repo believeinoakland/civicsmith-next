@@ -161,9 +161,10 @@ function parseExpunge(input: unknown): Outcome<Args<typeof C.expungeWords>, C.Ar
 /** The kind of object an act on a lead names. */
 const LEAD_TARGET = "lead";
 
-const weight = (rung: "reasoned" | "irreversible"): Weight => ({
+/** Of these acts the terminal one, an expunging, is the one that can never be undone. */
+const weight = (rung: "reasoned" | "terminal"): Weight => ({
   rung,
-  neverUndone: rung === "irreversible",
+  neverUndone: rung === "terminal",
   effectOutside: false,
 });
 
@@ -171,7 +172,7 @@ const weight = (rung: "reasoned" | "irreversible"): Weight => ({
 function authoredOp<A, T extends JsonValue, Codes extends string>(
   name: string,
   target: string | null,
-  rung: "reasoned" | "irreversible",
+  rung: "reasoned" | "terminal",
   parse: (input: unknown) => Outcome<A, Codes>,
   asksPassword?: boolean,
 ): Op<A, T, Codes, AuthoredNature> {
@@ -254,7 +255,7 @@ export const listLeads: typeof C.listLeads = lookOp(
 export const expungeWords: typeof C.expungeWords = authoredOp(
   "expunge_look_words",
   null,
-  "irreversible",
+  "terminal",
   parseExpunge,
   true,
 );

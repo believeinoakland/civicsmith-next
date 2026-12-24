@@ -24,7 +24,7 @@ import type * as Contract from "../contract.ts";
 import type { KeyNotAccepted, SignatureWhy, SignedEdition, SignedEntry } from "../contract.ts";
 import { evidenceFiles, findingText } from "./contents.ts";
 import { Crossing, type EditionAct, type EntryAct, type SignedPart } from "./crossing.ts";
-import { readDocketEntry } from "./entry-format.ts";
+import { fileOf, readDocketEntry } from "./entry-format.ts";
 import { Kernel, text } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { EDITIONS } from "./tables.ts";
@@ -204,7 +204,7 @@ export const verifyDocketEntry: VerifyEntry = async (publication, ctx, signed: S
     signer,
     entry,
     project,
-    owed: captured?.carried === true ? [{ sha256: captured.sha256, as: "captured_copy" }] : [],
+    owed: captured?.carried === true ? [{ sha256: fileOf(captured), as: "captured_copy" }] : [],
   };
   return accept(new Crossing(kernel, "verified", act) as unknown as Contract.VerifiedEntry);
 };

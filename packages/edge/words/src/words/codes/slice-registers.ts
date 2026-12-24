@@ -1,5 +1,6 @@
 // The words of `slice/registers`' codes.
 
+import type * as RegisterImports from "@civicsmith/slice-register-imports";
 import type * as Registers from "@civicsmith/slice-registers";
 import {
   type AnswerOf,
@@ -20,20 +21,20 @@ type Met = Codes<
   | At<Registers.RegisterFound, "columns.reads">
   | At<Registers.Figure, "how" | "why">
   | At<Registers.RegisterFrom, "from">
-  | At<Registers.ImportFrom, "at">
-  | Registers.ImportFor
-  | Registers.NotWatched
-  | At<Registers.ImportPlan, "watched.every">
-  | At<Registers.ImportReading, "because">
-  | At<Registers.ImportReading, "doing">
+  | At<RegisterImports.ImportFrom, "at">
+  | RegisterImports.ImportFor
+  | RegisterImports.NotWatched
+  | At<RegisterImports.ImportPlan, "watched.every">
+  | At<RegisterImports.ImportReading, "because">
+  | At<RegisterImports.ImportReading, "doing">
   | At<Registers.FileOrigin, "came">
   | At<Registers.SourceFile, "of">
   | At<Registers.RowStanding, "standing">
   | At<Registers.Searched, "others">
-  | Registers.AlertServiceName
-  | At<Registers.RegisterWork, "want">
-  | At<Registers.RegisterProposal, "propose">
-  | At<AnswerOf<typeof Registers.acceptForRegisters>, "took">
+  | RegisterImports.AlertServiceName
+  | At<RegisterImports.RegisterWork, "want">
+  | At<RegisterImports.RegisterProposal, "propose">
+  | At<AnswerOf<typeof RegisterImports.acceptForRegisters>, "took">
 >;
 
 /** Codes of other packages among them, by the vocabulary that has their words. */
@@ -160,7 +161,7 @@ export const registersRegisterForm = vocabulary<
   given: "A member gave the headings.",
 });
 
-export const registersPlanCount = vocabulary<Codes<At<Registers.PlanCount, "count">>>()({
+export const registersPlanCount = vocabulary<Codes<At<RegisterImports.PlanCount, "count">>>()({
   not_asked: "Not counted",
   going_on: "Being counted",
   done: "Counted",
@@ -168,7 +169,7 @@ export const registersPlanCount = vocabulary<Codes<At<Registers.PlanCount, "coun
 });
 
 export const registersReadingCut = vocabulary<
-  Codes<At<Registers.ReadingCut, "why"> | At<Registers.PlanCount, "cut.why">>,
+  Codes<At<RegisterImports.ReadingCut, "why"> | At<RegisterImports.PlanCount, "cut.why">>,
   Record<never, never>,
   { operations: readonly ["member_gone"] }
 >()(
@@ -185,7 +186,7 @@ export const registersReadingCut = vocabulary<
 );
 
 export const registersAlertNotRunning = vocabulary<
-  Codes<Registers.AlertNotRunning>,
+  Codes<RegisterImports.AlertNotRunning>,
   Record<never, never>,
   {
     operations: readonly ["fetching_paused", "pause_unread", "member_gone", "stopped", "ended", "project_deactivated"];

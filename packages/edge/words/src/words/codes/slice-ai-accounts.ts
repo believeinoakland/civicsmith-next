@@ -1,18 +1,20 @@
 // The words of `slice/ai-accounts`'s codes.
 
 import type * as AiAccounts from "@civicsmith/slice-ai-accounts";
+import type * as AiCatalog from "@civicsmith/slice-ai-catalog";
+import type * as AiUse from "@civicsmith/slice-ai-use";
 import { type At, type Codes, type Elsewhere, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
   | AiAccounts.AssistantReach
-  | At<AiAccounts.OwnerGiven, "kind">
-  | AiAccounts.ConnectWay
+  | At<AiCatalog.OwnerGiven, "kind">
+  | AiCatalog.ConnectWay
   | AiAccounts.Connection
   | keyof AiAccounts.AccountUses
   | AiAccounts.Exploring
-  | At<AiAccounts.Unattended, "answer">
-  | At<AiAccounts.Unattended, "because">
+  | At<AiCatalog.Unattended, "answer">
+  | At<AiCatalog.Unattended, "because">
   | At<AiAccounts.Amount, "in">
   | At<AiAccounts.AccountLimit, "covers">
   | At<AiAccounts.AccountLimit, "counts">
@@ -20,35 +22,35 @@ type Met = Codes<
   | AiAccounts.AiUse
   | At<AiAccounts.AccountHealth, "state">
   | AiAccounts.OpeningFor
-  | AiAccounts.SignInEnd
+  | AiCatalog.SignInEnd
   | AiAccounts.AtProvider
-  | AiAccounts.PrivacyCheck
-  | At<AiAccounts.UnreadEntry, "of">
-  | At<AiAccounts.AiList, "format">
-  | At<AiAccounts.ListedStanding, "standing">
-  | At<AiAccounts.ListedStanding, "because">
-  | AiAccounts.Metered
-  | AiAccounts.ProjectKeptAway
-  | AiAccounts.MemberNotServed
-  | AiAccounts.NoAccount
-  | AiAccounts.AccountOff
-  | AiAccounts.UseSwitchedOff
-  | AiAccounts.UnattendedRuledOut
-  | AiAccounts.SuggestionsOff
+  | AiCatalog.PrivacyCheck
+  | At<AiCatalog.UnreadEntry, "of">
+  | At<AiCatalog.AiList, "format">
+  | At<AiCatalog.ListedStanding, "standing">
+  | At<AiCatalog.ListedStanding, "because">
+  | AiCatalog.Metered
+  | AiUse.ProjectKeptAway
+  | AiUse.MemberNotServed
+  | AiUse.NoAccount
+  | AiUse.AccountOff
+  | AiUse.UseSwitchedOff
+  | AiUse.UnattendedRuledOut
+  | AiUse.SuggestionsOff
   | AiAccounts.AccountStopped
-  | AiAccounts.NoAiOffered
-  | AiAccounts.LimitReached
-  | AiAccounts.FreeAmountUsed
-  | AiAccounts.NoCredit
-  | AiAccounts.RoomTaken
-  | AiAccounts.PayerNotAgreed
-  | AiAccounts.ProviderDown
-  | AiAccounts.RecipientNotTold
-  | AiAccounts.PickNotOpen
-  | At<AiAccounts.AiAttention, "whose">
-  | At<AiAccounts.Estimate, "from">
-  | At<AiAccounts.AiTest, "state">
-  | AiAccounts.TestNotKnown
+  | AiUse.NoAiOffered
+  | AiUse.LimitReached
+  | AiUse.FreeAmountUsed
+  | AiUse.NoCredit
+  | AiUse.RoomTaken
+  | AiUse.PayerNotAgreed
+  | AiUse.ProviderDown
+  | AiUse.RecipientNotTold
+  | AiUse.PickNotOpen
+  | At<AiUse.AiAttention, "whose">
+  | At<AiCatalog.Estimate, "from">
+  | At<AiCatalog.AiTest, "state">
+  | AiCatalog.TestNotKnown
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -187,7 +189,7 @@ export const aiAccounts = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
   ELSEWHERE,
 );
 
-export const aiAccountsCheckAnswerMet = vocabulary<Codes<At<AiAccounts.CheckAnswer, "met">>>()({
+export const aiAccountsCheckAnswerMet = vocabulary<Codes<At<AiCatalog.CheckAnswer, "met">>>()({
   no: "Not met",
   yes: "Met",
   with_exceptions: "Met, with exceptions",
@@ -199,23 +201,23 @@ export const aiAccountsAccountOwnerKind = vocabulary<Codes<At<AiAccounts.Account
   project: "A project",
 });
 
-export const aiAccountsNotOfferedBy = vocabulary<Codes<At<AiAccounts.NotOffered, "by">>>()({
+export const aiAccountsNotOfferedBy = vocabulary<Codes<At<AiCatalog.NotOffered, "by">>>()({
   team: "by your team",
   project: "by the project",
 });
 
-export const aiAccountsPlanSignInBy = vocabulary<Codes<At<AiAccounts.PlanSignIn, "by">>>()({
+export const aiAccountsPlanSignInBy = vocabulary<Codes<At<AiCatalog.PlanSignIn, "by">>>()({
   program: "through the provider's own program",
   keyholder: "at the provider",
 });
 
-export const aiAccountsFactBy = vocabulary<Codes<At<AiAccounts.Fact<string>, "by">>>()({
+export const aiAccountsFactBy = vocabulary<Codes<At<AiCatalog.Fact<string>, "by">>>()({
   team: "Your team",
   provider: "The provider",
   civicsmith: "Civicsmith",
 });
 
-export const aiAccountsCheckStandingBy = vocabulary<Codes<At<AiAccounts.CheckStanding, "by">>>()({
+export const aiAccountsCheckStandingBy = vocabulary<Codes<At<AiCatalog.CheckStanding, "by">>>()({
   member: "Your own check",
   team: "Required by your team",
   project: "Required by the project",
@@ -226,13 +228,13 @@ export const aiAccountsAccountLimitPer = vocabulary<Codes<At<AiAccounts.AccountL
   month: "a month",
 });
 
-export const aiAccountsListedPlanMoney = vocabulary<Codes<At<AiAccounts.ListedPlan, "money">>>()({
+export const aiAccountsListedPlanMoney = vocabulary<Codes<At<AiCatalog.ListedPlan, "money">>>()({
   none: "What it costs can't be told.",
   reported: "The provider says what it costs.",
   priced: "Worked out from the provider's prices",
 });
 
-export const aiAccountsOwnSearchGiven = vocabulary<Codes<AiAccounts.OwnSearchGiven>>()({
+export const aiAccountsOwnSearchGiven = vocabulary<Codes<AiCatalog.OwnSearchGiven>>()({
   none: "It does not search the web by itself here.",
   results_given: "It searches the web by itself, and what it found can be shown.",
   results_not_given: "It searches the web by itself, and its provider doesn't let what it found be shown.",
@@ -249,7 +251,7 @@ export const aiAccountsConnectionGivenWay = vocabulary<
   { "ai-accounts": ["key", "key_at_gateway", "federated", "reference"] },
 );
 
-export const aiAccountsListedPlanKind = vocabulary<Codes<At<AiAccounts.ListedPlan, "kind">>>()({
+export const aiAccountsListedPlanKind = vocabulary<Codes<At<AiCatalog.ListedPlan, "kind">>>()({
   built_in: "Built in by your hosting provider",
   pay_per_use: "Paid by use",
   subscription: "Subscription",
@@ -288,7 +290,7 @@ export const aiAccountsAiChangeWhat = vocabulary<Codes<At<AiAccounts.AiChange, "
   retests_switched: "Testing again was switched on or off.",
 });
 
-export const aiAccountsMovedFromWhy = vocabulary<Codes<At<AiAccounts.Chosen, "movedFrom.why">>>()({
+export const aiAccountsMovedFromWhy = vocabulary<Codes<At<AiUse.Chosen, "movedFrom.why">>>()({
   limit: "because the account before reached a limit",
   free_amount_used: "because the account before has used its free amount for today",
   no_credit: "because the account before has no credit left",
@@ -298,7 +300,7 @@ export const aiAccountsMovedFromWhy = vocabulary<Codes<At<AiAccounts.Chosen, "mo
   changed: "because somebody changed which account pays",
 });
 
-export const aiAccountsAiAttentionAbout = vocabulary<Codes<At<AiAccounts.AiAttention, "about">>>()({
+export const aiAccountsAiAttentionAbout = vocabulary<Codes<At<AiUse.AiAttention, "about">>>()({
   limit: "A limit was reached.",
   stopped: "An account was stopped, because it would have cost your hosting account money.",
   alert: "An amount you asked to be told of was reached.",
@@ -322,7 +324,7 @@ export const aiAccountsAiAttentionAbout = vocabulary<Codes<At<AiAccounts.AiAtten
   retests_off: "Testing again is switched off.",
 });
 
-export const aiAccountsNotOfferedWhy = vocabulary<Codes<At<AiAccounts.NotOffered, "why">>>()({
+export const aiAccountsNotOfferedWhy = vocabulary<Codes<At<AiCatalog.NotOffered, "why">>>()({
   retired: "it is no longer listed",
   lapsed: "it is no longer tested",
   not_allowed: "not allowed",

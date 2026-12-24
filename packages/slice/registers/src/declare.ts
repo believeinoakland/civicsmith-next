@@ -153,7 +153,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       target: more.on ?? null,
       dryRun: false,
       nature: "authored",
-      weight: { ...weight, neverUndone: weight.rung === "irreversible", effectOutside: more.reaches === true },
+      weight: { ...weight, neverUndone: weight.rung === "terminal", effectOutside: more.reaches === true },
       asksPassword: more.asksPassword,
       parse,
     }),
@@ -354,13 +354,13 @@ export const matchRow: typeof C.matchRow = authored(
 );
 export const removeRow: typeof C.removeRow = authored(
   "remove_register_row",
-  rung("irreversible"),
+  rung("terminal"),
   parser<Args<typeof C.removeRow>>({ row: text, ground, reason: text }),
   { asksPassword: true },
 );
 export const expungeRegisterWords: typeof C.expungeRegisterWords = authored(
   "expunge_register_words",
-  rung("irreversible"),
+  rung("terminal"),
   parser<Args<typeof C.expungeRegisterWords>>({ of: read(shape.wordsItem), ground, reason: text }),
   { asksPassword: true },
 );

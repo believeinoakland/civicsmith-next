@@ -1,22 +1,24 @@
 // The words of `slice/inquiry`'s codes.
 
+import type * as Citing from "@civicsmith/slice-citing";
 import type * as Inquiry from "@civicsmith/slice-inquiry";
+import type * as QuestionReading from "@civicsmith/slice-question-reading";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | Inquiry.LegConditionCode
+  | QuestionReading.LegConditionCode
   | Inquiry.QuestionState
-  | At<Inquiry.Earning, "state">
-  | At<Inquiry.ConnectedThrough, "by">
-  | At<Inquiry.ConnectedThrough, "why">
+  | At<QuestionReading.Earning, "state">
+  | At<QuestionReading.ConnectedThrough, "by">
+  | At<QuestionReading.ConnectedThrough, "why">
   | Inquiry.HunchCleared
-  | At<Inquiry.StrengthShown, "structure">
-  | At<Inquiry.SetShown, "state">
-  | At<Inquiry.LegReadingShown, "state">
-  | At<Inquiry.OriginsShown, "shared.through">
+  | At<QuestionReading.StrengthShown, "structure">
+  | At<QuestionReading.SetShown, "state">
+  | At<QuestionReading.LegReadingShown, "state">
+  | At<QuestionReading.OriginsShown, "shared.through">
   | Inquiry.VersionState
-  | At<Inquiry.ExpungedPlace, "at">
+  | At<Citing.ExpungedPlace, "at">
   | Inquiry.WaitState
   | At<Inquiry.QuestionOrigin, "from">
 >;
@@ -103,7 +105,7 @@ export const inquiry = vocabulary<Met, Record<never, never>, typeof ELSEWHERE>()
 );
 
 export const inquiryQuestionActDid = vocabulary<
-  Codes<At<Inquiry.QuestionAct, "did">>,
+  Codes<At<QuestionReading.QuestionAct, "did">>,
   Record<never, never>,
   { inquiry: readonly ["concluded", "surfaced", "divided"] }
 >()(
@@ -139,13 +141,13 @@ export const inquiryQuestionActDid = vocabulary<
   { inquiry: ["concluded", "surfaced", "divided"] },
 );
 
-export const inquiryNarrowerPartBecause = vocabulary<Codes<At<Inquiry.NarrowerPart, "because">>>()({
+export const inquiryNarrowerPartBecause = vocabulary<Codes<At<Citing.NarrowerPart, "because">>>()({
   mention: "It names what the question is about.",
   marked_by_assistant: "Marked by the assistant",
   marked_by_member: "Marked by a member",
 });
 
-export const inquiryLegInIn = vocabulary<Codes<At<Inquiry.LegIn, "in">>>()({
+export const inquiryLegInIn = vocabulary<Codes<At<Citing.LegIn, "in">>>()({
   version: "A version",
   live: "The answer as it stands",
 });

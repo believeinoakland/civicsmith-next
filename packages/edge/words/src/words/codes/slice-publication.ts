@@ -1,24 +1,26 @@
 // The words of `slice/publication`'s codes.
 
+import type * as PublicDocket from "@civicsmith/slice-public-docket";
 import type * as Publication from "@civicsmith/slice-publication";
 import { type At, type Codes, type UnmetWhy, type Unworded, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
-  | At<Publication.DeletionGround, "is">
-  | At<Publication.Stamp, "is">
-  | At<Publication.OrderedPart, "part">
-  | Publication.OrderEffect
-  | Publication.Delivered
+  | At<PublicDocket.DeletionGround, "is">
+  | At<PublicDocket.Stamp, "is">
+  | At<PublicDocket.OrderedPart, "part">
+  | PublicDocket.OrderEffect
+  | PublicDocket.Delivered
   | At<Publication.ShownDocument, "shown">
   | Publication.LinkAs
   | At<Publication.CaseArchives, "state">
-  | At<Publication.EntryBody, "shelf">
-  | At<Publication.EntryBody, "outcome">
-  | At<Publication.EntryFrom, "who">
-  | At<Publication.CourtOrder, "effect">
-  | Publication.DocketFormat
+  | At<PublicDocket.EntryBody, "shelf">
+  | At<PublicDocket.EntryBody, "outcome">
+  | At<PublicDocket.EntryFrom, "who">
+  | At<PublicDocket.CourtOrder, "effect">
+  | PublicDocket.DocketFormat
   | At<Publication.FilePlace, "as">
+  | At<Publication.EntryCopy, "as">
 >;
 
 /** What nobody meets, each with why (`UnmetWhy`). */
@@ -60,10 +62,12 @@ export const publication = vocabulary<Met, typeof UNMET>()({
   holder: "From somebody the team gave the right to have their responses listed",
   other: "From somebody else",
   unseal: "Unseal",
-  captured_copy: "A captured copy",
+  captured_copy: "The copy an entry of the docket carries",
+  photo_copy: "A copy of the photo, without the camera's details",
+  cleaned_copy: "A copy cleaned of hidden details",
 });
 
-export const publicationEntryBodyKind = vocabulary<Codes<At<Publication.EntryBody, "kind">>>()({
+export const publicationEntryBodyKind = vocabulary<Codes<At<PublicDocket.EntryBody, "kind">>>()({
   deletion: "Deletion",
   copy_deletion: "Deletion of a document's copy",
   outcome: "Outcome",

@@ -718,7 +718,7 @@ export type WordsExpunged = {
  *  litigation hold stands, or it cannot be told, the confidential ground is refused: a hold on the project for a
  *  proposal from a run over one, any hold in the team for the rest, which belong to no project. The other grounds
  *  proceed; a lawful demand only of a kind an active profile lists, though the profiles differ on what that kind
- *  covers. Admitted to a member's session. Rung: irreversible. */
+ *  covers. Admitted to a member's session. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals

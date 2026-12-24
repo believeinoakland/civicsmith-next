@@ -409,7 +409,7 @@ export const SCREEN_WORDS = {
   "screen.setup.administrators": { en: "A second administrator" },
   "screen.setup.administrators-why": { en: "So your team never depends on one person." },
   "screen.setup.after": {
-    en: "Your team's Civicsmith is yours to set up. Open the parts you want to see to now. The others can wait, and stand in Settings too.",
+    en: "Your team's Civicsmith is yours to set up. Open the parts you want to see to now. The others can wait. You can come back to them on this page, and most stand in Settings too.",
   },
   "screen.setup.assistant": { en: "The AI assistant" },
   "screen.setup.assistant-both": {
@@ -418,9 +418,16 @@ export const SCREEN_WORDS = {
   "screen.setup.assistant-connect": {
     en: "Accounts are connected in Settings, under AI providers, with the most each may cost and each member may use.",
   },
+  "screen.setup.assistant-connect-until": {
+    en: "No AI account can be connected here yet. That comes in Settings, with the most each may cost and each member may use.",
+  },
   "screen.setup.assistant-no": { en: "No, keep your team's material away from AI" },
   "screen.setup.assistant-no-means": {
     en: "No assistant may be used, not even with a member's own account. Every member sees who chose this, and why.",
+    protected: true,
+  },
+  "screen.setup.assistant-no-means-until": {
+    en: "No assistant may be used, not even with a member's own account. No screen can take this back yet, or show every member who chose it, and why. Both come later.",
     protected: true,
   },
   "screen.setup.assistant-own": {
@@ -502,6 +509,9 @@ export const SCREEN_WORDS = {
   },
   "screen.setup.kept-away": { en: "Your team's material is kept away from AI, for this reason:" },
   "screen.setup.kept-away-undo": { en: "An administrator can change this in Settings, under AI providers." },
+  "screen.setup.kept-away-undo-until": {
+    en: "No screen can change this yet. An administrator will be able to in Settings.",
+  },
   "screen.setup.language": { en: "A language your members read" },
   "screen.setup.language-add": { en: "Add this language" },
   "screen.setup.language-drop": { en: "Take away" },
@@ -511,7 +521,7 @@ export const SCREEN_WORDS = {
   "screen.setup.language-needed": { en: "Enter a language first." },
   "screen.setup.languages": { en: "Languages" },
   "screen.setup.lede": {
-    en: "Welcome. Civicsmith is installed and waiting for you. First, claim it, so that only you can run it; it takes about two minutes. Only the claim is needed today: every other part can wait, and stands in Settings too.",
+    en: "Welcome. Civicsmith is installed and waiting for you. First, claim it, so that only you can run it; it takes about two minutes. Only the claim is needed today: every other part can wait. You can come back to them on this page, and most stand in Settings too.",
   },
   "screen.setup.link-made": {
     en: "The link of this invitation, shown only now. It lets one person join, once. Civicsmith sends no email: give it to them yourself.",
@@ -536,6 +546,9 @@ export const SCREEN_WORDS = {
   "screen.setup.offices": { en: "The officials you deal with" },
   "screen.setup.offices-check": {
     en: "Each was entered from what your places publish, with its source. Look through them under People before members rely on them, and correct what is wrong there.",
+  },
+  "screen.setup.offices-check-until": {
+    en: "Each was entered from what your places publish, with its source. Look them up under Places and offices before members rely on them. No screen can correct one yet.",
   },
   "screen.setup.offices-entered": { en: "{created} entered now, {held} already there." },
   "screen.setup.offices-says": {
@@ -576,7 +589,7 @@ export const SCREEN_WORDS = {
   "screen.setup.ready": { en: "You're ready" },
   "screen.setup.is-ready": { en: "Your team's Civicsmith is set up." },
   "screen.setup.ready-says": {
-    en: "Anything you left is waiting in Settings, where you can also say what kind of team you are and why it exists.",
+    en: "Anything you left waits on this page, so keep its address. Most of it stands in Settings too, where you can also say what kind of team you are and why it exists.",
   },
   "screen.setup.saved": { en: "Saved." },
   "screen.setup.second": { en: "Who it would be, by the name your team uses for them" },
@@ -4570,7 +4583,7 @@ export const SCREEN_WORDS = {
   "screen.bias.subject": { en: "Who or what it is about" },
   "screen.bias.subject-chosen": { en: "It is about" },
   "screen.bias.subject-help": {
-    en: "Someone or something your team's record already holds. Add it under People first if it isn't there.",
+    en: "Someone or something your team's record already holds.",
   },
   "screen.bias.subject-needed": { en: "Choose who or what it is about." },
   "screen.bias.subject-unchosen": { en: "somebody still to be chosen" },
