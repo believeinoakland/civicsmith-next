@@ -217,21 +217,23 @@ function paid({ state }: Reading, row: DocRow, arrival: ArrivalRow, note: C.Grad
 
 /** Whether the bytes are co-attested, and what is owed. */
 // canon:cx8aw6 — The gap to Grade A is recorded, and a failed capture is recorded as attempted and unavailable
-function attested({ state, ctx }: Reading, row: DocRow): Pick<C.GradeNote, "coAttested" | "owed"> {
-  const found = attestationsShown(state, ctx, row);
+function attested({ state, ctx, whole }: Reading, row: DocRow): Pick<C.GradeNote, "coAttested" | "owed"> {
+  const found = whole && !heldAlike(state, ctx, row) ? null : attestationsShown(state, ctx, row);
   return { coAttested: found?.coAttested ?? false, owed: found?.owed ?? [] };
 }
-/** What is said of a document's attestations, `null` where nothing is. They are kept by the bytes, over every document
- *  of them the call sees, so they count only where whoever sees this document sees those too: else what is said here
- *  would tell of another. */
-export function attestationsShown(state: State, ctx: CallContext, row: DocRow): Attestations | null {
-  if (row.capture === null) return null;
-  const homes = registeredHomes(state.given.provenance, row.capture);
-  if (homes.home !== "held") return null;
-  const told = homes.documents
+/** Whether whoever sees a document sees every other of the same bytes that the call sees. Attestations are kept by the
+ *  bytes, so a note that is kept to be told to others says nothing of them where it would tell of another document. */
+function heldAlike(state: State, ctx: CallContext, row: DocRow): boolean {
+  const homes = row.capture === null ? null : registeredHomes(state.given.provenance, row.capture);
+  if (homes?.home !== "held") return false;
+  return homes.documents
     .filter((home) => home !== row.document && heldAndVisible(state.given.record, ctx, home).ok)
     .every((home) => seenByReadersOf(state, home, row.document));
-  const found = told ? attestationsOf(state.given.fetching, ctx, row.capture) : null;
+}
+/** The attestations of a document's bytes as the call may be told of them, over every document of them that it sees;
+ *  `null` where there are none to tell of. */
+export function attestationsShown(state: State, ctx: CallContext, row: DocRow): Attestations | null {
+  const found = row.capture === null ? null : attestationsOf(state.given.fetching, ctx, row.capture);
   return found?.ok ? found.value : null;
 }
 /** Whether an act that meets a held document again asks an archive to save its address, and none is held or owed yet:

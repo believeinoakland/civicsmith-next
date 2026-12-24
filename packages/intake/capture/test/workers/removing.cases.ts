@@ -37,7 +37,17 @@ import {
 import type { Filing } from "../../src/filing.ts";
 import { insert, remove, type Table } from "../../src/rows.ts";
 import { arrivalRows, docRow, purposeRows } from "../../src/sight.ts";
-import { ACCOUNT, ENTRY, GONE_APART, PART, PURPOSE, STILL_HELD, STILL_HOLDER, WAITING } from "../../src/tables.ts";
+import {
+  ACCOUNT,
+  ENTRY,
+  GONE_APART,
+  IN_FOLDER,
+  PART,
+  PURPOSE,
+  STILL_HELD,
+  STILL_HOLDER,
+  WAITING,
+} from "../../src/tables.ts";
 import { filed, served, stated } from "./filed.ts";
 import { capturingOf, forgottenOf, heldForOf, stateOf, world } from "./world.ts";
 
@@ -509,6 +519,31 @@ export const Cases = casesObject({
     assert.deepEqual(w.keeps(CAPTURE_PACKAGE, "word-in"), []);
   },
 
+  "bytes a waiting copy holds are told of by its original, and once it is approved by the document it is": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    for (const ground of [UNLAWFUL, CONFIDENTIAL]) {
+      const copyText = `a letter with [removed], ${ground.ground}`;
+      const document = await filed(w, "ann", `a letter with a home address, ${ground.ground}`);
+      redactsBy(w, makes(copyText));
+      const { redaction } = await w.done("ann", redactDocument, { document, removals, copy: HERE });
+      const same = await filed(w, "bo", copyText);
+      await expunge(w, "bo", same, ground);
+      const named = async () => (await itemsOf(w, "bo")).map((one) => one.subject.id);
+      const told = () => gone(w).at(-1)?.stillHeld;
+      const confidential = ground === CONFIDENTIAL;
+      assert.deepEqual([await named(), told()], [[document], confidential ? null : [document]]);
+      const done = await w.done("ann", approveRedaction, { redaction, copyTo: "team", reason: "Nothing is left." });
+      const as = done.approved?.document as InformationId;
+      assert.deepEqual([await named(), told()], [[as], confidential ? null : [as]]);
+      await expunge(w, "ann", as, ground);
+      await w.settle();
+      assert.deepEqual(await itemsOf(w, "bo"), []);
+    }
+  },
+
   "a paid result's address is cut in every place that kept it, and a public copy keeps it whole": async (
     storage,
     env,
@@ -590,10 +625,13 @@ export const Cases = casesObject({
     const open = "https://open.example.org/list?q=a-word";
     const paid = await filed(w, "ann", "a list", signedIn(open, "ann"));
     const publicly = await filed(w, "bo", "the list, publicly", served(w, open, "bo"));
+    // The folder of the longer address would say where it lay.
+    write(w, IN_FOLDER as never, { document: paid, folder: 1, n: 1 });
     assert.deepEqual(value(await cut("ann", paid, null)), {
       address: "https://open.example.org/list",
       wholeElsewhere: true,
     });
+    assert.equal(heldIn(w, IN_FOLDER), 0);
     assert.equal((await w.done("dee", heldDocument, { document: publicly })).address, open);
     assert.equal((await w.done("dee", heldDocument, { document: paid })).address, "https://open.example.org/list");
     await w.pass(HOUR);

@@ -193,6 +193,11 @@ export const Cases = casesObject({
     const openly = await bring(w, "bo", "a leaflet");
     const told = (document: InformationId) => holderTold(stateOf(w), document);
     assert.deepEqual([told(letter), told(openly)], [{ member: bo }, { member: bo }]);
+    // One who has left every project it is limited to can't see it, so its owners are told.
+    const tips = w.here.projects.get(TIPS) ?? assert.fail("no project");
+    tips.joined.delete("bo");
+    assert.deepEqual([told(letter), told(openly)], [{ ownersOf: [TIPS, MINE] }, { member: bo }]);
+    tips.joined.add("bo");
     const member = w.here.members.get("bo") ?? assert.fail("no member");
     member.active = false;
     assert.deepEqual([told(letter), told(openly)], [{ ownersOf: [TIPS, MINE] }, "administrators"]);

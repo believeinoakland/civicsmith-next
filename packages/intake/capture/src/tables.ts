@@ -83,8 +83,6 @@ const document = {
   source_at: orNone(instants()),
   hash_of: orNone(words<C.ContentHash["of"]>()),
   hash_digest: orNone(digests()),
-  /** It was limited at some time, so it was never published from its first day. */
-  was_shut: flags(),
 };
 export const DOCUMENT = table("document", document, {
   ...exported,
@@ -726,7 +724,7 @@ const suggestion_count = { ended: primary(words<"taken" | "dismissed">()), count
 export const SUGGESTION_COUNT = table("suggestion_count", suggestion_count, never);
 const unwanted = { member: primary(actors()) };
 /** The members who want no suggestions. */
-export const UNWANTED = table("unwanted", unwanted, never);
+export const UNWANTED = table("unwanted", unwanted, exported);
 
 // ---- redactions ----
 
@@ -813,8 +811,21 @@ const still_held = { gone: primary(whole<C.CaptureFeedPosition>()), numbers: jso
 /** What still holds the bytes of one removed: provenance's numbers of the homes. A removal on the confidential ground
  *  is never here, since these travel; it stands in `GONE_APART` whole. */
 export const STILL_HELD = table("still_held", still_held, administrators);
-const still_holder = { gone: whole<C.CaptureFeedPosition>(), document: documents() };
-/** The archives and pages that hold them, which are no homes. */
+/** A document that holds bytes and is no home of them: whether it holds them for as long as it stands, as an archive by a
+ *  file of it or a page by a part; and the numbers of its redacted copies that wait and are those bytes, each of which
+ *  holds them for it until the copy is approved, and is a document of its own from then on. */
+export type HolderBeside = {
+  readonly document: C.InformationId;
+  readonly stays: boolean;
+  readonly copies: readonly number[];
+};
+const still_holder = {
+  gone: whole<C.CaptureFeedPosition>(),
+  document: documents(),
+  stays: flags(),
+  copies: json<HolderBeside["copies"]>(),
+};
+/** Those that hold them and are no homes. */
 export const STILL_HOLDER = table("still_holder", still_holder, {
   ...administrators,
   ...onDocument,
@@ -827,7 +838,7 @@ const gone_apart = {
   waits: orNone(digests()),
   /** Both for the confidential ground alone. */
   numbers: orNone(json<readonly RemovalNumber[]>()),
-  holders: orNone(json<readonly C.InformationId[]>()),
+  holders: orNone(json<readonly HolderBeside[]>()),
 };
 /** What no copy may carry of a removal, kept while something holds the bytes. */
 export const GONE_APART = table("gone_apart", gone_apart, { ...never, by: [["waits"]] });

@@ -6,6 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { weighingOf } from "./acts.ts";
+import { copyIsDocument } from "./expunge.ts";
 import { giveFile } from "./feed.ts";
 import type { Filed, FileRefused } from "./filing.ts";
 import { fileRow, giveUp, intended, type Kept, kindOf, putWhole, readBytes } from "./keep.ts";
@@ -363,6 +364,7 @@ export const approveRun: Run<typeof C.approveRedaction> = async (state, ctx, { r
     // The digest is the copy's own document's now, and stands in no row of its original's.
     const approved = { copy: null, approved_by: ctx.caller, approved_at: at, approved_as: filed.value.document };
     update(tx, REDACTION, { n }, approved);
+    copyIsDocument(tx, state, n, filed.value.document);
     const more = state.rows(
       sql`SELECT 1 AS held FROM ${REDACTION} WHERE document = ${document} AND copy = ${kept.digest}`,
     );

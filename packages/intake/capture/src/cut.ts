@@ -153,8 +153,8 @@ export const cutPaidAddress: typeof C.cutPaidAddress = (capturing, given, hold, 
   }
   for (const one of new Set(found.cut.map((arrival) => arrival.document))) changed(tx, state, one);
   cutUploads(tx, state, ctx.caller, cut);
+  if (norm !== null) cutBeside(tx, state, wholeElsewhere ? null : norm, documents);
   if (!wholeElsewhere) {
-    if (norm !== null) cutBeside(tx, state, norm, documents);
     cutLooks(tx, state, cut);
     // Fetch reads an address as it is spelled, so each spelling that was held is told to it.
     const spelled = found.cut.flatMap((one) => one.address ?? one.through_address ?? []);

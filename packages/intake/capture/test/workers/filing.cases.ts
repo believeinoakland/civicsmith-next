@@ -589,6 +589,10 @@ export const Cases = casesObject({
     assert.equal(await owed(quiet.document), false);
     await filed(w, "ann", "a page that stays as it is", { ...fetched(w, ann, {}, address), archiveSave: "ask" });
     assert.equal(await owed(quiet.document), true);
+    // Whoever sees the same bytes held for a project too is told no less of the open copy.
+    await filed(w, "ann", "a page left with ann too", { by: ann, limitedTo: [TIPS] });
+    const { document: both } = await filed(w, "ann", "a page left with ann too", { by: ann, ...fetched(w, ann) });
+    for (const who of ["ann", "cy"] as const) assert((await gradeFor(w, who, both)).owed.includes("timestamp"), who);
     assert.notEqual(unchanged.at, newer.at);
     assert.partialDeepStrictEqual(told(state, ctx, unchanged), {
       outcome: "already_held",

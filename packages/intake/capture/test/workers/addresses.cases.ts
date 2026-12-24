@@ -226,6 +226,23 @@ export const Cases = casesObject({
     assert.equal(headerOf(askedFor(w, FILE).at(-1), "if-none-match"), undefined);
   },
 
+  // What asks an address was once let in where no receipt could state it, and its answer was then never filed.
+  "an address no receipt could state is refused before it is asked, and the space around one is not kept": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    serves(w, FILE, { body: "the minutes" });
+    const { document } = came(await capture(w, `${FILE}\n`), "captured");
+    assert.equal((await w.done("bo", heldDocument, { document })).address, FILE);
+    const refused = (address: string) => w.refused("ann", captureAddress, args(address) as never);
+    const before = outsideOf(w).asked.length;
+    for (const within of ["https://user:pw@other.example.org/x", "https%3A%2F%2Fuser%3Apw%40other.example.org%2Fx"])
+      assert.equal(await refused(`https://records.example.gov/go?u=${within}`), "address_not_public");
+    assert.equal(await refused("https://records.example.gov/min\nutes"), "address_malformed");
+    assert.equal(outsideOf(w).asked.length, before);
+  },
+
   "what a source refuses is told with where it stands, and shown to those who may see why it was tried": async (
     storage,
     env,

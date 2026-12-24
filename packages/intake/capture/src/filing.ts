@@ -535,7 +535,6 @@ export function file(
       received_by: given.receivedBy,
       holder: given.holder === undefined ? given.receivedBy : given.holder,
       limited: limits !== null,
-      was_shut: limits !== null,
     });
   const transport = given.fetched !== null && "transport" in given.fetched ? given.fetched : null;
   const arrival = arrived(state, tx, document, at, given, {
@@ -752,7 +751,6 @@ export function fileCitation(
     received_by: by,
     holder: by,
     limited: false,
-    was_shut: false,
   });
   const address = "address" in source ? source.address : null;
   arrived(state, tx, document, at, given, {

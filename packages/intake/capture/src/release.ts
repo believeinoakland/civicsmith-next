@@ -12,7 +12,7 @@ import { dropEdgesTo } from "./links.ts";
 import { documentStanding, inUse, mayContribute, seenDoc } from "./sight.ts";
 import { type Named, type Run, type Standing, type State, writeAct } from "./state.ts";
 import type { DocRow } from "./tables.ts";
-import { accept, lineOf, must, refuse, WORDS_MAX, wordsOf } from "./values.ts";
+import { accept, lineOf, must, REASON_MAX, refuse, wordsOf } from "./values.ts";
 
 /** One refusal of a release that turns on the caller and the document alone. */
 type Refused = {
@@ -109,7 +109,7 @@ export const reviewRun: Run<typeof C.reviewForRelease> = async (state, ctx, { do
 // ---- the release ----
 
 /** A reason the record can keep in a document as it was written, on one line; `null` for `words_malformed`. */
-const reasonOf = (words: string): string | null => lineOf(words, WORDS_MAX);
+const reasonOf = (words: string): string | null => lineOf(words, REASON_MAX);
 
 export const releaseStanding: Standing<typeof C.releaseDocuments> = (state, ctx, target) => {
   const caller = mayContribute(state, ctx);

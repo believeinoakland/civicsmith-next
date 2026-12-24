@@ -43,7 +43,7 @@ import {
   REDACTION,
   type SweepWhat,
 } from "./tables.ts";
-import { accept, must, refuse, wordsOf } from "./values.ts";
+import { accept, must, REASON_MAX, refuse, wordsOf } from "./values.ts";
 
 export { registerRestingReader } from "./slots.ts";
 
@@ -160,14 +160,15 @@ function whomToAsk(state: State, ctx: CallContext, row: DocRow): Actor | null {
   return others.includes(null) ? null : (others[0] ?? holder);
 }
 
-/** Who is told that a document still holds bytes removed elsewhere, with no sight applied: the member,
- *  until they are known to have left. */
+/** Who is told that a document still holds bytes removed elsewhere, with no sight applied: the member, until they are
+ *  known to have left the team, or have left every project it is limited to and so see neither it nor what is told. */
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export function holderTold(state: State, document: Doc): C.HolderTold {
   const row = docRow(state, document);
   const limits = limitsOf(state, document);
   const member = row === null ? null : limits === null ? row.received_by : row.holder;
-  if (member !== null && !hasLeft(state, member)) return { member };
+  const sees = limits === null || (member !== null && limits.some((project) => state.given.joined(project, member)));
+  if (member !== null && sees && !hasLeft(state, member)) return { member };
   return limits === null ? "administrators" : { ownersOf: limits };
 }
 
@@ -301,7 +302,7 @@ export const openToTeamRun: Run<typeof C.openToTeam> = async (state, ctx, args) 
   const documents = idsOf(args.documents);
   if (documents === null) return refuse("arguments_malformed");
   if (!ownSession(ctx)) return refuse("not_a_session");
-  const reason = wordsOf(args.reason);
+  const reason = wordsOf(args.reason, REASON_MAX);
   if (reason === null) return refuse("words_malformed");
 
   type Opened = ItemOutcome<{ readonly opened: readonly Doc[] }, HeldRefused>;
@@ -491,7 +492,7 @@ export const limitToProjectsRun: Run<typeof C.limitToProjects> = async (state, c
   const documents = idsOf(args.documents);
   if (documents === null) return refuse("arguments_malformed");
   if (!ownSession(ctx)) return refuse("not_a_session");
-  const reason = wordsOf(args.reason);
+  const reason = wordsOf(args.reason, REASON_MAX);
   if (reason === null) return refuse("words_malformed");
   const restrictedTo = args.projects as readonly Id<string>[];
   const { record, everyProject } = state.given;
@@ -506,7 +507,7 @@ export const limitToProjectsRun: Run<typeof C.limitToProjects> = async (state, c
     for (const document of limited) {
       dropEdgesTo(tx, state, ctx, document);
       // Written first, since the record then asks of each whether the caller holds it.
-      update(tx, DOCUMENT, { document }, { holder: ctx.caller, limited: true, was_shut: true });
+      update(tx, DOCUMENT, { document }, { holder: ctx.caller, limited: true });
     }
     const restricted = restrictBundles(record, tx, ctx, { bundles: limited, restrictedTo, projects, reason });
     if (!restricted.ok && restricted.code !== "restriction_cited") {

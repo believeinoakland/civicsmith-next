@@ -296,10 +296,11 @@ function ordersFor(state: State, ctx: CallContext, folder: number) {
   return orders;
 }
 
-/** Takes an address that was cut back out of what is known beside it, and its documents out of their folder. What is
- *  known of a folder goes with its last document. */
-export function cutBeside(tx: Transaction, state: State, norm: string, documents: readonly Doc[]): void {
-  remove(tx, BESIDE, { address_norm: norm });
+/** Takes an address that was cut back out of what is known beside it, `null` where another's public copy keeps it; and
+ *  its documents out of their folder, which the longer address alone placed them in. What is known of a folder goes with
+ *  its last document. */
+export function cutBeside(tx: Transaction, state: State, norm: string | null, documents: readonly Doc[]): void {
+  if (norm !== null) remove(tx, BESIDE, { address_norm: norm });
   for (const document of documents) {
     const [found] = state.rows(sql`SELECT folder FROM ${IN_FOLDER} WHERE document = ${document}`);
     if (found === undefined) continue;

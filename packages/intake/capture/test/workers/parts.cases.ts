@@ -428,7 +428,9 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(storage, env);
-    serves(w, PAGE, pageOf("", `<img src="/plan.png"><img src="/framed">`));
+    const within = `${HOST}/sized?u=https://user@other.example.org/x.png`;
+    serves(w, PAGE, pageOf("", `<img src="/plan.png"><img src="/framed"><img src="${within}">`));
+    serves(w, within, { body: "a picture asked for with a login" });
     serves(w, `${HOST}/plan.png`, { body: "a plan of the site" });
     serves(w, `${HOST}/framed`, pageOf("", `<img src="/inner.png">`));
     const { document } = await capture(w);
@@ -462,6 +464,9 @@ export const Cases = casesObject({
     assert.deepEqual(counts(page.page), { held: 0, not: { fetch_failed: 1 }, outstanding: 0 });
 
     assert.equal(await w.refused("bo", fileOnItsOwn, { page: document, part: digest("no"), weighing }), "part_unknown");
+    // No receipt could state such an address, so it stays the page's part alone.
+    const unstated = { page: document, part: digest("a picture asked for with a login"), weighing };
+    assert.equal(await w.refused("bo", fileOnItsOwn, unstated), "address_not_public");
     const nowhere = { page: "INFO-2026-nothing", part: digest("no"), weighing };
     assert.equal(await w.refused("bo", fileOnItsOwn, nowhere), "document_unknown");
   },

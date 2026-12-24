@@ -262,6 +262,12 @@ export const Cases = casesObject({
     w.clock.advance(3 * DAY);
     const { grade } = await w.done("ann", finishUpload, { upload });
     assert.partialDeepStrictEqual(grade, { letter: "C", rests: "member", unprotected: true, lowered: false });
+    // One whose address no receipt could state is refused before its bytes are sent, and spends nothing.
+    const within = "https://records.example.gov/go?u=https://user:pw@other.example.org/x" as PublicAddress;
+    const other = await w.done("ann", beginOwnBrowserFetch, { address: within, costsShown: OWN_BROWSER_COSTS });
+    const arrival = { ...own, ticket: other.ticket };
+    for (let time = 0; time < 2; time += 1) assert.equal(await begin("ann", { arrival }), "observation_malformed");
+    assert.equal(rows(w, UPLOAD), 0);
   },
 
   "what changed while the bytes came is judged again as they are filed": async (storage, env) => {

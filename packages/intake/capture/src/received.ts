@@ -96,8 +96,6 @@ export const waitingFiles: typeof C.waitingFiles = (capturing) => {
   };
 };
 
-/** Where what came through the doorbell was found: the team had it from the hand of whoever left it. */
-const AT_THE_DOORBELL = "handed in at the team's doorbell";
 // canon:t9mq2k — Pulling admits a knock's material as a held capture and commits the member to nothing more
 // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
 // canon:jgsbj4 — The knocker's note travels with the capture as their words; their contact detail never leaves the inbox
@@ -126,7 +124,9 @@ export const admitPulled: typeof C.admitPulled = (capturing, theirs, ctx, pulled
 
   const by = ctx.caller;
   const at = state.instant();
-  const locator = { locator: "in_hand", custody: AT_THE_DOORBELL } as const;
+  // Nobody wrote a custody note, and its route says where it came in: words of ours would read as a member's.
+  // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+  const locator = { locator: "in_hand", custody: "" } as const;
   const filing = {
     kept: { digest: capture, bytes: waiting.bytes, spool: null },
     kind: { ...waiting.kind, sized },

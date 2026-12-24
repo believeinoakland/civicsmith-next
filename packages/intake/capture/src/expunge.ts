@@ -38,6 +38,7 @@ import {
   GONE_APART,
   type GoneApartRow,
   type GoneRow,
+  type HolderBeside,
   IN_FOLDER,
   OPENING,
   PART,
@@ -129,7 +130,7 @@ export function expungeIn(
   // What is gone afterwards.
   const { version } = must(readBundle(record, ctx, document), "the bundle of a document being expunged");
   const limitedTo = limitsOf(state, document);
-  const beside = row.capture === null ? [] : notHomes(state, row.capture).filter((one) => one !== document);
+  const beside = row.capture === null ? [] : notHomes(state, row.capture).filter((one) => one.document !== document);
   const files = filesOf(state, document);
   const [folder] = state.rows(sql`SELECT folder FROM ${IN_FOLDER} WHERE document = ${document}`);
   const [archive] = state.rows(sql`SELECT opening FROM ${ARCHIVE} WHERE document = ${document}`);
@@ -188,12 +189,12 @@ export function expungeIn(
     });
     if (!apart) {
       insert(tx, STILL_HELD, { gone: position, numbers: removals });
-      for (const holder of beside) insert(tx, STILL_HOLDER, { gone: position, document: holder });
+      for (const holder of beside) insert(tx, STILL_HOLDER, { gone: position, ...holder });
     }
   }
 
   const homes = row.capture === null ? null : homesOf(provenance, ctx, row.capture);
-  const holders = [...(homes?.home === "held" ? homes.documents : []), ...beside];
+  const holders = [...(homes?.home === "held" ? homes.documents : []), ...beside.map((one) => one.document)];
   return accept({
     expunged: document,
     ground,
@@ -232,9 +233,39 @@ const isWaiting = (state: State, digest: Sha256Hex): boolean =>
 /** The documents that hold bytes and are no home of them: an archive by a file of it, at any depth, a page by a part,
  *  and an original by a redacted copy that waits. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
-const notHomes = (state: State, digest: Sha256Hex): readonly C.InformationId[] => [
-  ...new Set(holdersOfBytes(state, digest).flatMap((one) => (one.as === "capture" ? [] : [one.document]))),
-];
+function notHomes(state: State, digest: Sha256Hex): readonly HolderBeside[] {
+  const held = holdersOfBytes(state, digest).filter((one) => one.as !== "capture");
+  return [...new Set(held.map((one) => one.document))].map((document) => ({
+    document,
+    stays: held.some((one) => one.document === document && one.as !== "waiting_copy"),
+    copies: state
+      .rows(sql`SELECT n FROM ${REDACTION} WHERE document = ${document} AND copy = ${digest} ORDER BY n`)
+      .map((row) => Number(row.n)),
+  }));
+}
+/** Has what is kept of each removal follow a redacted copy, by its number, that is a document of its own from now on: it
+ *  holds the bytes itself, and its original holds them no longer by it. In the transaction that approves it. */
+// canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+export function copyIsDocument(tx: Transaction, state: State, copy: number, document: C.InformationId): void {
+  const followed = (holders: readonly HolderBeside[]): readonly HolderBeside[] => {
+    const left = holders.flatMap((one) => {
+      const copies = one.copies.filter((each) => each !== copy);
+      return one.stays || copies.length > 0 ? [{ ...one, copies }] : [];
+    });
+    return left.some((one) => one.document === document) ? left : [...left, { document, stays: true, copies: [] }];
+  };
+  const isOf = (holders: readonly HolderBeside[]) => holders.some((one) => one.copies.includes(copy));
+  for (const gone of keptBeside(state)) {
+    const listed = holdersKept(state, gone);
+    if (isOf(listed)) {
+      remove(tx, STILL_HOLDER, { gone });
+      for (const { document, stays, copies } of followed(listed))
+        insert(tx, STILL_HOLDER, { gone, document, stays, copies });
+    }
+    const apart = apartOf(state, gone)?.holders ?? [];
+    if (isOf(apart)) update(tx, GONE_APART, { gone }, { holders: followed(apart) });
+  }
+}
 
 /** What is kept of one removal while something holds the bytes. */
 type Remains = {
@@ -245,20 +276,22 @@ type Remains = {
   /** The digest, while a file of it waits. */
   readonly waits: Sha256Hex | null;
 };
+const apartOf = (state: State, gone: C.CaptureFeedPosition): GoneApartRow | null => {
+  const [kept] = state.rows(sql`SELECT * FROM ${GONE_APART} WHERE gone = ${gone}`);
+  return kept === undefined ? null : rowOf(GONE_APART, kept);
+};
+const holdersKept = (state: State, gone: C.CaptureFeedPosition): readonly HolderBeside[] =>
+  state.rows(sql`SELECT * FROM ${STILL_HOLDER} WHERE gone = ${gone}`).map((row) => rowOf(STILL_HOLDER, row));
 /** What holds the bytes of a removed document now, judged at each reading, with no sight applied. */
 export function remainsOf(state: State, gone: C.CaptureFeedPosition): Remains {
-  const [kept] = state.rows(sql`SELECT * FROM ${GONE_APART} WHERE gone = ${gone}`);
-  const apart = kept === undefined ? null : rowOf(GONE_APART, kept);
+  const apart = apartOf(state, gone);
   const [numbered] = state.rows(sql`SELECT * FROM ${STILL_HELD} WHERE gone = ${gone}`);
   const numbers = numbered === undefined ? (apart?.numbers ?? []) : rowOf(STILL_HELD, numbered).numbers;
-  const beside = state
-    .rows(sql`SELECT * FROM ${STILL_HOLDER} WHERE gone = ${gone}`)
-    .map((row) => rowOf(STILL_HOLDER, row).document)
-    .concat(apart?.holders ?? []);
+  const beside = [...holdersKept(state, gone), ...(apart?.holders ?? [])];
   const homes = new Set(numbers.flatMap((number) => removalHolders(state.given.provenance, number)));
   const holders = [
     ...[...homes].map((document) => ({ document: document as C.InformationId, home: true })),
-    ...beside.map((document) => ({ document, home: false })),
+    ...beside.map(({ document }) => ({ document, home: false })),
   ].filter(({ document }) => docRow(state, document) !== null);
   const waits = apart?.waits ?? null;
   return { apart, holders, waits: waits !== null && isWaiting(state, waits) ? waits : null };

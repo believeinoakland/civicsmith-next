@@ -25,6 +25,7 @@ import type {
   ActiveMemberReader,
   AddressCode,
   AddressNotCovered,
+  AddressNotPublic,
   AllowanceSpent,
   ArchiveSaveChoice,
   BrowserDown,
@@ -257,13 +258,18 @@ import {
 } from "./src/slots.ts";
 import { startCapture as startCaptureImpl } from "./src/start.ts";
 import { suggestionsAnswered as suggestionsAnsweredImpl } from "./src/suggestions.ts";
-import { CAPTURE_PAGE_MAX as CAPTURE_PAGE_MAXImpl, WORDS_MAX as WORDS_MAXImpl } from "./src/values.ts";
+import {
+  CAPTURE_PAGE_MAX as CAPTURE_PAGE_MAXImpl,
+  REASON_MAX as REASON_MAXImpl,
+  WORDS_MAX as WORDS_MAXImpl,
+} from "./src/values.ts";
 
 // ---- binding ----
 
 /** What capture declares to the store, to ops, to the record and to the scheduler: its name, the corpus, its tables,
  *  its id kinds and its dependencies. The rows that say what a capture was made for (`Purpose`), the suggestions
- *  made of held captures and the requests are never exported; nor is what this copy alone needs to know of its files.
+ *  made of held captures, with how many were answered, and the requests are never exported; nor is why a redacted copy
+ *  could not be made for a member, or what this copy alone needs to know of its files.
  *  What was removed, with the names of its arrivals (`arrivalNamed`), that other documents still hold the bytes of one
  *  removed on any ground but the confidential, and the last number given to the rows of each table that numbers them are
  *  exported for administrators only. Every other table is exported, or is stated as derived (`captureRebuild`). */
@@ -453,9 +459,14 @@ export type Purpose = { readonly question: Id<string> | null; readonly project: 
 // canon:ceh9dm — A question the viewer may not see is withheld whole from the list
 export type PurposeUnknown = "purpose_unknown";
 
-/** The longest words a member writes with any act here, in characters. */
+/** The longest words a member writes with any act here, in characters, but for a reason that `REASON_MAX` bounds. */
 export const WORDS_MAX: 2000 = WORDS_MAXImpl;
-/** Words are blank or longer than `WORDS_MAX`. */
+/** The longest reason, in characters, for opening a document to the team, limiting one to projects, releasing one or
+ *  retiring one (`openToTeam`, `limitToProjects`, `releaseDocuments`, `retireDocument`). The record keeps such a reason
+ *  for good as one sentence, so it is one line too. */
+export const REASON_MAX: 500 = REASON_MAXImpl;
+/** Words are blank or longer than `WORDS_MAX`; or a reason that `REASON_MAX` bounds is longer than that, or of more than
+ *  one line. */
 export type WordsMalformed = "words_malformed";
 
 /** The document is not held, or the call may not see it; the two answer alike. */
@@ -810,7 +821,8 @@ export type RunSignIn = Extract<SignIn, { readonly opening: unknown }>;
  *  they made none), and how the fetch is signed in (`null` for not), and captures the address as the member's own act,
  *  answering how that came out. An archive save tells the public that someone is interested in the address, so the
  *  screen shows the setting (`intake/fetch`'s `archiveSaving`) before the member captures. A refusal is given before
- *  anything is sent; whatever the source answered is recorded, and is no refusal.
+ *  anything is sent; whatever the source answered is recorded, and is no refusal. An address that carries a login
+ *  within another address in it is no public one (`address_not_public`), here and wherever an address is asked for.
  *
  *  The address is asked first at the publisher, then by the other routes fetch offers. An address already held is asked
  *  conditionally, so an unchanged source costs it little; but never by a document whose address was cut back, since the
@@ -1249,7 +1261,7 @@ export type PublicNotLimited = "public_not_limited";
 export type LimitRefused =
   PublicNotLimited | RestrictionMalformed | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable;
 /** An observation is stated that cannot be what happened, as `kernel/provenance` judges it, a copy (`CopyStated`) in
- *  words it doesn't know among them, or an instant that is later than now or no instant. When a copy was taken, by its
+ *  words it doesn't know among them, or an address, that of a hand-over too, with a login within it; or an instant that is later than now or no instant. When a copy was taken, by its
  *  device's clock, may be later than now. */
 export type ArrivalMalformed = ObservationMalformed;
 
@@ -2015,13 +2027,20 @@ export type PartUnknown = "part_unknown";
 
 /** Takes a page's document and the digest of a part it holds, and files that part as a document of its own, so that
  *  it can be released and cited whole; or answers the document it already is. It keeps the page's sight, its fetch
- *  and its letter. Admitted to a session of a member who holds contribute. */
+ *  and its letter. A part whose address carries a login within it is refused as `address_not_public`, since no receipt
+ *  could state where it came from; it stays a part of its page. Admitted to a session of a member who holds contribute. */
 // canon:1vxe1w — An image addressed by part belongs to an office container's own bytes; a web page's image is its own document
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
 export const fileOnItsOwn: Op<
   { readonly page: string; readonly part: string; readonly weighing: Weighing },
   Captured | AlreadyHeld,
-  ArgumentsMalformed | NotASession | CapabilityMissing | DocumentUnknown | PartUnknown | FilesUnavailable,
+  | ArgumentsMalformed
+  | NotASession
+  | CapabilityMissing
+  | DocumentUnknown
+  | PartUnknown
+  | AddressNotPublic
+  | FilesUnavailable,
   "authored"
 > = fileOnItsOwnImpl;
 
@@ -2698,8 +2717,8 @@ export const originReader: (
 
 /** The document was not received, nor obtained in person. */
 export type NotInHand = "not_in_hand";
-/** The posted copy was not fetched from its publisher or an archive, or is limited to projects; or it is the
- *  document itself. */
+/** The posted copy was not fetched from its publisher or an archive, is limited to projects, or was retired; or it is
+ *  the document itself. */
 export type NotPosted = "not_posted";
 
 /** Takes a document held in hand, the posted copy the member compared it with and what they compared, and records,
@@ -3021,8 +3040,8 @@ export type DocumentExpunged = {
 };
 
 /** Who may be told that a document still holds bytes removed elsewhere, as `CAPTURE_ITEMS` says: the member who brought
- *  it in, or of a limited one who holds it now (`handOver`); or, once they have left, the owners of the projects it is
- *  limited to, or for an open one the administrators. */
+ *  it in, or of a limited one who holds it now (`handOver`); or, once they have left the team, or every project it is
+ *  limited to and so can't see it, the owners of those projects, or for an open one the administrators. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 export type HolderTold = { readonly member: Actor } | { readonly ownersOf: readonly Id<string>[] } | "administrators";
@@ -3102,8 +3121,9 @@ export const expungedUnderHold: (
  *
  *  `stillHeld` is the documents that held its bytes too as it was removed and hold them yet, counted as `holdersOf`
  *  counts them: one of the same bytes, an archive it was cut from, or a page it is a part of. It is judged as the feed
- *  is read, and nothing is told again when one of them goes, but that one's own removal. One that brought the bytes in
- *  later is not among them. It is empty where none does. Of a removal on the confidential ground it is always `null`,
+ *  is read, and nothing is told again when one of them goes, but that one's own removal. A redacted copy that waited
+ *  then is told of by its original, and once it is approved by the document it is. One that brought the bytes in later
+ *  is not among them. It is empty where none does. Of a removal on the confidential ground it is always `null`,
  *  here as in a team's copy put back, whether anything holds the bytes or not: of `null` nobody is told anything, and
  *  whoever could see the removed document hears of one that holds its bytes yet by `CAPTURE_ITEMS` alone. Of a removal
  *  on another ground a copy put back answers it as before. Whoever reads it tells of such a document only to those who

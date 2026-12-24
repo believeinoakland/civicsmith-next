@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Observation } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { nameFrom } from "./address.ts";
+import { addressOf, nameFrom } from "./address.ts";
 import { type Filed, type FileRefused, type Filing, file, told, transportOf } from "./filing.ts";
 import { gradeNote } from "./grade.ts";
 import { fileRow, intend, intended, isHeld, type Kept } from "./keep.ts";
@@ -127,6 +127,8 @@ export const fileOnItsOwnRun: Run<typeof C.fileOnItsOwn> = async (state, ctx, gi
   const already = filedAs(state, ctx, first.value);
   if (already !== null) return accept(already);
   const { capture, bytes, address, media_type: mediaType } = first.value.part;
+  // Provenance would take no receipt of it at such an address.
+  if (!addressOf(address).ok) return refuse("address_not_public");
   if (!isHeld(state, capture)) return refuse("files_unavailable");
   const going = intend(state, [capture]);
   if (!going.ok) return going;
