@@ -24,18 +24,23 @@ import { addTo, isSession, keep, orderAfter, owns, PHASE, positionAt, type Run, 
 import { CITED_TOLD, KEPT } from "./tables.ts";
 import { accept, isObject, limitOf, refuse } from "./values.ts";
 
-/** A passage an edition quotes: its place among them, its document, its address as the record has it, and its words. */
+/** A passage an edition quotes: its place among them, its document, its address as the record has it, and its words.
+ *  `isLost` where the call can't see the document, or nothing of it is held: then the address is as the edition has it. */
 type Cited = {
   readonly n: number;
   readonly document: Id<string>;
   readonly passage: string;
   readonly quoted: string;
+  readonly isLost: boolean;
 };
+type Stands = C.CitationMoved["survives"];
+const untold = (why: C.CitedUntold): Stands => ({ grade: "undetermined", why });
+const isAffected = (stands: Stands): boolean => affectedBy(stands as Survival) !== "unaffected";
 
-/** Every passage an edition quotes from a document the call may see, once each; and in `lost` the documents of which one
- *  has no words here to compare. What an order withholds is left out of both, as from the edition itself. */
+/** Every passage an edition quotes from a document, once each. What an order withholds is left out, as from the edition
+ *  itself. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
-function citedIn(state: State, ctx: CallContext, ref: EditionRef, lost = new Set<Id<string>>()): readonly Cited[] {
+function citedIn(state: State, ctx: CallContext, ref: EditionRef): readonly Cited[] {
   const facts = shownFacts(state, ref);
   if (!isObject(facts)) return [];
   const each = (list: unknown) =>
@@ -64,56 +69,64 @@ function citedIn(state: State, ctx: CallContext, ref: EditionRef, lost = new Set
       const document = material?.document as Id<string> | undefined;
       const its = document === undefined ? null : (held.get(document)?.capture ?? null);
       if (document === undefined || typeof quoted !== "string") continue;
-      if (its === null) {
-        lost.add(document);
-        continue;
-      }
       if (isWithholding(extent) || isWithholding(chain) || typeof address !== "string") continue;
       // Where the edition seals the document's fingerprint, its passages' addresses are not the record's own.
       const passage =
-        material?.sealed === true
+        material?.sealed === true && its !== null
           ? contentAddress(its, extent as Extent, chain as string | null, (text) => sha256(text))
           : address;
       const key = `${document} ${passage}`;
-      if (!cited.has(key)) cited.set(key, { n, document, passage, quoted });
+      if (!cited.has(key)) cited.set(key, { n, document, passage, quoted, isLost: its === null });
     }
   }
   return [...cited.values()];
 }
 
-/** How a passage stands in a newer document: `null` where the call may not see that one, and `waits` where the document
- *  cited is itself held out of use now, so that nothing can be compared. */
+/** How a passage stands in a newer document, or, given `null`, in those that can't be looked for: `null` where the call
+ *  may not see that one. */
+// canon:cs5gc8 — An undetermined answer names its cause, and keeps facts about the document apart from facts about the record
 async function standsIn(
   state: State,
   ctx: CallContext,
-  { document, passage }: Cited,
-  newer: Id<string>,
-): Promise<Survival | "waits" | null> {
-  if (heldDocuments(state.given.capturing, ctx, [newer])[0] === null) return null;
+  { document, passage, isLost }: Cited,
+  newer: Id<string> | null,
+): Promise<Stands | null> {
+  if (newer !== null && !isSeen(state, ctx, newer)) return null;
+  if (isLost) return untold("not_held");
+  if (newer === null) return untold("history_unread");
   const piece = { document, address: passage as ReturnType<typeof contentAddress> };
   const stands = await survivesIn(state.given.contents, ctx, piece, newer);
   if (stands.ok) return stands.value;
-  if (stands.code === "document_not_in_use") return "waits";
-  // The document is seen and the piece is held no longer: there are no words of it to compare.
-  return stands.code === "content_unknown" ? { grade: "undetermined", why: "words_not_kept" } : null;
+  return untold(NOT_COMPARED[stands.code]);
 }
 
-/** The documents served at the same address after one, oldest first; none where the address's history can't be read. */
-const newerThan = (state: State, document: Id<string>): readonly InformationId[] =>
-  [...((newerDocuments(state.given.capturing)(document) ?? []) as readonly InformationId[])].reverse();
-/** The documents an edition cites whose newer copies can't all be looked for. It is asked of each document by itself, so
- *  that it tells nothing of a newer copy the call may not see. */
+const isSeen = (state: State, ctx: CallContext, document: Id<string>): boolean =>
+  heldDocuments(state.given.capturing, ctx, [document])[0] !== null;
+/** Why a passage can't be compared. One held no longer has no words of it here. */
+const NOT_COMPARED = {
+  document_unknown: "not_held",
+  document_not_in_use: "not_in_use",
+  content_unknown: "words_not_kept",
+} as const;
+
+/** The documents served at the same address after one, oldest first; `null` alone where the address's history can't be
+ *  read, so that what can't be looked for is told as any newer copy is. */
+const newerThan = (state: State, document: Id<string>): readonly (InformationId | null)[] =>
+  (newerDocuments(state.given.capturing)(document) as readonly InformationId[] | null)?.toReversed() ?? [null];
+/** The documents an edition cites of which a passage can't be compared, where no newer copy is listed with it. It is
+ *  asked of each document by itself, so that it tells nothing of a newer copy the call may not see. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-async function untoldOf(state: State, ctx: CallContext, cited: readonly Cited[], lost: ReadonlySet<Id<string>>) {
-  const untold = new Set(lost);
-  const history = newerDocuments(state.given.capturing);
-  for (const { document, passage } of cited) {
-    if (untold.has(document)) continue;
+async function untoldOf(state: State, ctx: CallContext, cited: readonly Cited[]) {
+  const found = new Map<Id<string>, C.CitedUntold>();
+  for (const { document, passage, isLost } of cited) {
+    if (found.has(document)) continue;
+    if (newerThan(state, document).some((one) => one === null || isSeen(state, ctx, one))) continue;
     const piece = { document, address: passage as ReturnType<typeof contentAddress> };
-    if (history(document) === null || !(await survivesIn(state.given.contents, ctx, piece, document)).ok)
-      untold.add(document);
+    const itself = isLost ? null : await survivesIn(state.given.contents, ctx, piece, document);
+    if (itself === null) found.set(document, "not_held");
+    else if (!itself.ok) found.set(document, NOT_COMPARED[itself.code]);
   }
-  return [...untold];
+  return [...found].map(([document, why]) => ({ document, why }));
 }
 
 // ---- for an owner ----
@@ -131,25 +144,24 @@ export const citationsMovedRun: Run<typeof C.citationsMoved> = async (state, ctx
   const from = orderAfter(state, list, after, -1);
   if (!from.ok) return from;
   const newest = newestStanding(state, of);
-  if (newest === null) return accept({ items: [], next: null, untold: [] });
+  if (newest === null) return accept({ items: [], next: null, untold: [], of: "copies_you_may_see" });
   const { edition } = newest;
   const most = limitOf(limit, DOCKET_PAGE_MAX);
   const items: C.CitationMoved[] = [];
   let last = -1;
-  const lost = new Set<Id<string>>();
-  const cited = citedIn(state, ctx, { case: of.case, edition }, lost);
-  const untold = await untoldOf(state, ctx, cited, lost);
+  const cited = citedIn(state, ctx, { case: of.case, edition });
+  const said = { untold: await untoldOf(state, ctx, cited), of: "copies_you_may_see" } as const;
   for (const one of cited)
     for (const [i, newer] of newerThan(state, one.document).entries()) {
       const n = one.n * NEWER_MOST + i;
       if (n <= from.value) continue;
       const survives = await standsIn(state, ctx, one, newer);
-      if (survives === null || survives === "waits" || affectedBy(survives) === "unaffected") continue;
-      if (items.length === most) return accept({ items, next: positionAt(state, list, last), untold });
+      if (survives === null || !isAffected(survives)) continue;
+      if (items.length === most) return accept({ items, next: positionAt(state, list, last), ...said });
       items.push({ edition, document: one.document, newer, quoted: one.quoted, survives });
       last = n;
     }
-  return accept({ items, next: null, untold });
+  return accept({ items, next: null, ...said });
 };
 
 /** What owners were told of and that the call, an owner's, may still be shown: of its cases' newest standing editions,
@@ -167,23 +179,24 @@ export async function* citationsTold(state: State, ctx: CallContext, from: numbe
     const of = cases.get(id) ?? ofCase(id);
     cases.set(id, of);
     if (of === null || of.edition !== Number(row.edition)) continue;
-    const newer = String(row.newer) as InformationId;
+    const newer = row.newer === "" ? null : (String(row.newer) as InformationId);
     const one = of.cited.find(({ passage }) => passage === row.passage);
     const survives = one === undefined ? null : await standsIn(state, ctx, one, newer);
-    if (one === undefined || survives === null || survives === "waits") continue;
-    if (affectedBy(survives) !== "unaffected")
+    if (one === undefined || survives === null) continue;
+    if (isAffected(survives))
       yield { ...of, ...one, newer, survives, n: Number(row.write_order), at: row.at as Instant };
   }
 }
 
 // ---- telling them ----
 
-type Pair = { readonly ref: EditionRef; readonly cited: Cited; readonly newer: InformationId; readonly key: string };
-const pairOf = (ref: EditionRef, cited: Cited, newer: InformationId): Pair => ({
+type Pair = { readonly ref: EditionRef; readonly cited: Cited; readonly newer: string; readonly key: string };
+/** `newer` is empty where the newer copies can't be looked for, as in `CITED_TOLD`. */
+const pairOf = (ref: EditionRef, cited: Cited, newer: InformationId | null): Pair => ({
   ref,
   cited,
-  newer,
-  key: `${ref.case} ${cited.passage} ${newer}`,
+  newer: newer ?? "",
+  key: `${ref.case} ${cited.passage} ${newer ?? ""}`,
 });
 const isNewestStanding = (state: State, ref: EditionRef): boolean => {
   const of = caseOf(state, ref.case);
@@ -263,7 +276,7 @@ function pairsOfPage(state: State, ctx: CallContext, { seen, at }: Sweep) {
   const page = restingDocuments(state.given.publication, at as PublishedPosition | null, RESTING);
   const sought = new Set(seen);
   const pairs = page.items.flatMap(({ document, findings }) => {
-    const newer = newerThan(state, document).filter((one) => sought.has(one));
+    const newer = newerThan(state, document).filter((one) => sought.has(one ?? document));
     if (newer.length === 0) return [];
     const refs = new Map(findings.map(({ at: ref }) => [`${ref.case} ${ref.edition}`, ref]));
     return [...refs.values()]
@@ -279,8 +292,8 @@ const isTold = (state: State, { ref, cited, newer }: Pair): boolean =>
   state.rows(
     sql`SELECT 1 FROM ${CITED_TOLD} WHERE case_id = ${ref.case} AND passage = ${cited.passage} AND newer = ${newer}`,
   ).length > 0;
-const isUnread = (survives: Survival): boolean =>
-  survives.grade === "undetermined" && (survives.why === "there_unread" || survives.why === "there_being_read");
+const isUnread = (survives: Stands): boolean =>
+  survives.grade === "undetermined" && ["there_unread", "there_being_read", "not_in_use"].includes(survives.why);
 
 /** Compares a pair, and keeps that it was told of where it is to be: once for a case, whichever edition quotes it. One
  *  that can't be compared yet is looked at again in a day. `beside` is written with it. */
@@ -288,15 +301,14 @@ const isUnread = (survives: Survival): boolean =>
 // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
 async function compare(state: State, ctx: CallContext, pair: Pair, beside: (tx: Transaction) => void): Promise<void> {
   const { ref, cited, newer } = pair;
-  const survives = await standsIn(state, ctx, cited, newer);
+  const survives = await standsIn(state, ctx, cited, newer === "" ? null : (newer as InformationId));
   const now = state.given.clock.now();
-  const entered = documentFacts(state.given.capturing, [newer])[0]?.entered ?? null;
-  const waits =
-    survives === "waits" ||
-    (survives !== null && isUnread(survives) && entered !== null && now - Date.parse(entered) < WAITED);
+  const entered =
+    newer === "" ? null : (documentFacts(state.given.capturing, [newer as InformationId])[0]?.entered ?? null);
+  const waits = survives !== null && isUnread(survives) && entered !== null && now - Date.parse(entered) < WAITED;
   state.transact(null, (tx) => {
     if (waits) keep(tx, `${UNREAD}${newer}`, instantAt(now + DAY, "millisecond"));
-    else if (survives !== null && affectedBy(survives) !== "unaffected")
+    else if (survives !== null && isAffected(survives))
       if (isNewestStanding(state, ref) && !isTold(state, pair))
         addTo(tx, CITED_TOLD, {
           case_id: ref.case,

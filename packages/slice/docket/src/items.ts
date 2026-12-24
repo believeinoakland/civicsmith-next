@@ -83,7 +83,7 @@ const PUBLISHED_CITATION = must(
     name: "docket_cited_passage",
     id: "docket-4",
     aboutBody: true,
-    says: ["changed", "not_found", "undetermined", "newer_copy", "by_comparison"],
+    says: ["changed", "not_found", "undetermined", "newer_copy", "newer_copies_unknown", "by_comparison"],
     class: "noticed",
     setAside: true,
   }),
@@ -268,6 +268,7 @@ const due: Part = async (state, ctx, after, limit) => {
   return accept({ items, next: page.value.next });
 };
 
+const ENDS: readonly string[] = ["placed", "received", "declined", "taken_back"];
 /** A placing that stopped, until the same is on its way or in public, or its filing was ended otherwise. */
 const stopped = numbered("stopped", function* (state, ctx, from) {
   const rows = state.rows(sql`SELECT * FROM ${UNDER_WAY} WHERE stopped IS NOT NULL AND n > ${from} ORDER BY n`);
@@ -279,6 +280,8 @@ const stopped = numbered("stopped", function* (state, ctx, from) {
     if (row.filing !== null) {
       const filing = filingSeen(state, ctx, String(row.filing));
       if (filing === null || isSettled(standsOf(state, filing))) continue;
+      // What was placed, declined or taken back since is no less so for having been undone after.
+      if (filing.acts.some(({ did, at }) => ENDS.includes(did) && at > String(row.stopped_at ?? row.at))) continue;
     }
     // The same signed again since is known by the digest of what was asked.
     const asked = String(row.asked_sha256);
@@ -326,12 +329,15 @@ const stopped = numbered("stopped", function* (state, ctx, from) {
 
 // ---- what changed since ----
 
+const NOT_COMPARED: readonly C.CitedUntold[] = ["history_unread", "not_held", "not_in_use", "words_not_kept"];
+
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
 // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
 const citations = numbered("cited", async function* (state, ctx, from) {
   for await (const one of citationsTold(state, ctx, from)) {
     const values = { quoted: one.quoted, edition: one.edition };
     const { grade } = one.survives;
+    const why = "why" in one.survives ? one.survives.why : null;
     yield [
       one.n,
       {
@@ -339,19 +345,22 @@ const citations = numbered("cited", async function* (state, ctx, from) {
         ...toOwners(one.project),
         kind: PUBLISHED_CITATION,
         // Without the edition, so that a later one that quotes the same is no second notice.
-        key: digestOf([one.case, one.passage, one.newer]),
+        key: digestOf([one.case, one.passage, one.newer ?? ""]),
         subject: subjectOf(state, heldCase(state, one.case)),
         summary: {
           code: grade === "C" ? "changed" : grade === "not_found" ? "not_found" : "undetermined",
-          values: { ...values, why: "why" in one.survives ? one.survives.why : null },
+          values: { ...values, why },
         },
-        detail: { code: "newer_copy", values },
+        detail: { code: one.newer === null ? "newer_copies_unknown" : "newer_copy", values },
         basis: {
           rests: [
             { kind: "document", id: one.document },
-            { kind: "document", id: one.newer },
+            ...(one.newer === null ? [] : [{ kind: "document", id: one.newer }]),
           ],
-          derivation: { shown: true, how: { code: "by_comparison", values: {} } },
+          derivation:
+            why !== null && (NOT_COMPARED as readonly string[]).includes(why)
+              ? { shown: false, why: "undetermined" }
+              : { shown: true, how: { code: "by_comparison", values: {} } },
         },
         raised: { at: one.at },
       },

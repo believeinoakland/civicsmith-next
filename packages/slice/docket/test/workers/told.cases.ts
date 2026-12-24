@@ -1,10 +1,13 @@
 import assert from "node:assert/strict";
-import { sql } from "@civicsmith/kernel-store";
+import { CAPTURE_PACKAGE, cutPaidAddress } from "@civicsmith/intake-capture";
+import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
+import { askHold, sql, transact } from "@civicsmith/kernel-store";
 import { cite } from "@civicsmith/slice-content";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DAY, DUES, project, SECOND, STRANGER, TIPS, value } from "@civicsmith/world";
 import { carried, type Paper, placed, published } from "@civicsmith/world/editions";
-import { bring, capture } from "@civicsmith/world/intake-capture";
+import { arrivedAt, bring, capture, capturingOf } from "@civicsmith/world/intake-capture";
+import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import { contentsOf, paragraph } from "@civicsmith/world/slice-content";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { entity } from "@civicsmith/world/substrate-entities";
@@ -74,7 +77,8 @@ export const Cases = casesObject({
     const page = await w.done("bo", citationsMoved, { ...all(other.case), limit: 1 });
     const last = await w.done("bo", citationsMoved, { ...all(other.case), limit: 1, after: page.next });
     assert.deepEqual([page.items.length, last.items.length, last.next], [1, 1, null]);
-    assert.deepEqual([page.untold, last.untold], [[paper.document], [paper.document]]);
+    const why = [{ document: paper.document, why: "words_not_kept" }];
+    assert.deepEqual([page.untold, last.untold], [why, why]);
 
     // A page seen again at another address, where a passage cited was served before, is told of too.
     const elsewhere = `${PAGE}/may`;
@@ -87,6 +91,58 @@ export const Cases = casesObject({
     assert.equal((await w.done("bo", citationsMoved, all(third.case))).items.length, 1);
     assert.equal((await told("bo")).length, 3);
   },
+
+  // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined
+  "a cited page whose history can't be read any more, or that is out of use, is told to the owners once as undetermined":
+    async (s, env) => {
+      const w = world(s, env, OWNED);
+      const papers: Paper[] = [];
+      for (const address of [`${PAGE}?for=june`, `${PAGE}/july`]) {
+        const paper = await capture(w, address, `The lease of ${address} was approved.\n`);
+        const { chain } = value(await cite(contentsOf(w), await w.as("ann"), paper.document, paragraph(0)));
+        papers.push({ ...paper, chain });
+      }
+      const [june, july] = papers as [Paper, Paper];
+      const { question } = await concluded(w, "Was it put to a vote?", "It was not", june.document as never);
+      const one = await published(w, { project: TIPS, question, papers });
+      await w.settle();
+      const told = async (who: string) =>
+        (await w.items(who, DOCKET_PACKAGE))
+          .filter(({ kind }) => kind.id === "docket-4")
+          .map(({ summary, detail }) => [summary.code, summary.values.why, detail.code]);
+      assert.deepEqual(await told("ann"), []);
+
+      const ctx = await w.as("ann");
+      const at = arrivedAt(w, june.document) as Instant;
+      const { store } = w.holds(CAPTURE_PACKAGE);
+      const as = { producedBy: { component: CAPTURE_PACKAGE.name, version: "1.0.0" }, actor: ctx.caller };
+      value(
+        await askHold(store, { form: "whole" }, (hold) =>
+          transact(store, as as never, (tx) =>
+            cutPaidAddress(capturingOf(w), tx, hold, ctx, june.document as never, at, null),
+          ),
+        ),
+      );
+      await w.pass(DAY);
+      const unread = ["undetermined", "history_unread", "newer_copies_unknown"];
+      assert.deepEqual([await told("ann"), await told("bo"), await told("cy")], [[unread], [unread], []]);
+
+      // The scanner, at its weekly look, finds something in a file that was in use.
+      threatsOf(w).set(sha256(july.bytes as Uint8Array), ["Eicar-Signature"]);
+      await w.pass(8 * DAY);
+      const newer = await capture(w, `${PAGE}/july`, "This page was removed by its publisher on Friday.\n");
+      await w.pass(8 * DAY);
+      assert.deepEqual(await told("ann"), [unread, ["undetermined", "not_in_use", "newer_copy"]]);
+      const { items, untold, of } = await w.done("ann", citationsMoved, all(one.case));
+      assert.deepEqual(
+        items.map((its) => [its.document, its.newer, its.survives]),
+        [
+          [june.document, null, { grade: "undetermined", why: "history_unread" }],
+          [july.document, newer.document, { grade: "undetermined", why: "not_in_use" }],
+        ],
+      );
+      assert.deepEqual([untold, of], [[], "copies_you_may_see"]);
+    },
 
   "what a stranger sent, and a placing that stopped, are told to the owners, and to who signed": async (s, env) => {
     const w = world(s, env, OWNED);
