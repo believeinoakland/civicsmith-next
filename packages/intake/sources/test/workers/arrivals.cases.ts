@@ -88,8 +88,10 @@ async function from(w: World, document: string, { source }: Person, who: CallerN
   return document;
 }
 
-/** An archive of one text file, a TAR. */
-function archive(name: string, text: string): string {
+/** An archive of text files, a TAR. */
+const archive = (name: string, text: string, ...more: readonly (readonly [string, string])[]): string =>
+  `${[[name, text] as const, ...more].map(([each, holds]) => entryOf(each, holds)).join("")}${"\0".repeat(1024)}`;
+function entryOf(name: string, text: string): string {
   const octal = (number: number, digits: number) => `${number.toString(8).padStart(digits, "0")}\0`;
   const [before, after] = [
     `${name.padEnd(100, "\0")}${octal(0o644, 7)}${octal(0, 7)}${octal(0, 7)}${octal(text.length, 11)}${octal(0, 11)}`,
@@ -97,16 +99,28 @@ function archive(name: string, text: string): string {
   ];
   const sum = [...`${before}${" ".repeat(8)}${after}`].reduce((all, one) => all + one.charCodeAt(0), 0);
   const body = text.padEnd(Math.ceil(text.length / 512) * 512, "\0");
-  return `${before}${octal(sum, 6)} ${after}${body}${"\0".repeat(1024)}`;
+  return `${before}${octal(sum, 6)} ${after}${body}`;
+}
+/** The documents of the files cut from an archive, in their order. */
+async function cutFrom(w: World, who: CallerName, document: string): Promise<readonly string[]> {
+  await w.settle();
+  const { entries } = await w.done(who, archiveEntries, { document, state: null, after: null, limit: 9 });
+  return entries.items.map(({ state }) => {
+    if (state.entry !== "filed" && state.entry !== "already_held") assert.fail(JSON.stringify(entries));
+    return state.document ?? assert.fail("the file is not seen");
+  });
 }
 /** Has a member bring in an archive that holds a file, answering the archive's document and the file's. */
-async function packed(w: World, who: CallerName, name: string, text: string) {
-  const whole = await w.bring(who, archive(name, text));
-  await w.settle();
-  const { entries } = await w.done(who, archiveEntries, { document: whole, state: null, after: null, limit: 9 });
-  const state = entries.items[0]?.state;
-  if (state?.entry !== "filed" && state?.entry !== "already_held") assert.fail(JSON.stringify(entries));
-  return { whole, file: state.document ?? assert.fail("the file is not seen") };
+async function packed(
+  w: World,
+  who: CallerName,
+  name: string,
+  text: string,
+  stated: Parameters<World["bring"]>[2] = {},
+) {
+  const whole = await w.bring(who, archive(name, text), stated);
+  const [file] = await cutFrom(w, who, whole);
+  return { whole, file: file ?? assert.fail("the archive is empty") };
 }
 
 /** Has a person's sending of a text brought into the record, answering its document. */
@@ -295,6 +309,7 @@ export const Cases = casesObject({
         reached: at(w.clock.now()),
         throughInbox: false,
         own: true,
+        fromCopy: false,
         gave: "unstated",
       },
     ]);
@@ -341,6 +356,90 @@ export const Cases = casesObject({
     refusedWith(await asked(w, copy, "no name at all"), "arrival_unknown");
   },
 
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:d5fzkw — Source and disclosure
+  "a file that came again in a limited archive is told to whoever sees that, and is whole for nobody else": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [one, two] = [await person(w, "one"), await person(w, "two")];
+    const letter = await from(w, await w.bring("ann", "a letter"), one, "ann");
+    // The file has a copy of its own, whose original so came untold.
+    const copy = await w.redacted("ann", letter, "a let");
+    w.clock.advance(MINUTE);
+    const { whole, file } = await packed(w, "ann", "one.txt", "a letter", { limitedTo: [TIPS] });
+    assert.equal(file, letter);
+    await from(w, whole, two, "ann");
+    const told = async (document: string, who: CallerName) => {
+      const { arrivals: all, whole: isWhole } = await given(w, document, who);
+      return [all.map(({ of, gave, fromCopy }) => [of, gave, fromCopy]), isWhole];
+    };
+    const open = (fromCopy: boolean) => [letter, "person", fromCopy];
+    // The archive may have held the copy's own bytes too, beside the letter.
+    for (const [document, fromCopy, archived] of [
+      [letter, false, false],
+      [copy, true, null],
+    ] as const) {
+      assert.deepEqual(await told(document, "bo"), [[open(fromCopy), [whole, "person", archived]], true]);
+      assert.deepEqual(await told(document, "cy"), [[open(fromCopy)], false]);
+    }
+    const names = (await arrivals(w, letter)).map(({ arrival }) => arrival);
+    await tookBack(w, two);
+    assert.deepEqual(await each(w, letter, names), ["none", "stands"]);
+    // Once that is expunged it can't be told from an original that a redacted copy took the place of.
+    await expunged(w, whole);
+    assert.deepEqual(await told(letter, "bo"), [[open(false), [whole, "person", null]], false]);
+    assert.deepEqual(await told(letter, "cy"), [[open(false)], false]);
+    assert.deepEqual(await each(w, letter, names), ["none", "stands"]);
+  },
+
+  // canon:d5fzkw — Source and disclosure
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "what an original archive came by is never told as surely behind the team's redacted copy, nor denied of a file that stood in it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [one, two] = [await person(w, "one"), await person(w, "two")];
+      const rest = ["two.txt", "the rest"] as const;
+      const original = await from(w, await w.bring("ann", archive("one.txt", "a letter", rest)), one, "ann");
+      await w.settle();
+      const covered = archive("one.txt", "a let", rest);
+      const copy = await w.redacted("ann", original, covered);
+      const [cut = "", stood = ""] = await cutFrom(w, "ann", copy);
+      w.clock.advance(MINUTE);
+      const told = async () => {
+        const found = [];
+        for (const document of [copy, cut, stood])
+          found.push((await arrivals(w, document)).map(({ of, fromCopy }) => [of, fromCopy]));
+        return found;
+      };
+      // Of a file cut from the copy, nothing says whether the archive that was sent held it so.
+      const behind = [original, null];
+      assert.deepEqual(await told(), [[behind], [behind], [[original, false]]]);
+      // Somebody sends the covered archive itself: that is a sending of it, and of each file in it.
+      assert.equal(await w.bring("bo", covered), copy);
+      await from(w, copy, two, "bo");
+      const sent = [copy, false];
+      assert.deepEqual(await told(), [
+        [behind, sent],
+        [behind, sent],
+        [[original, false], sent],
+      ]);
+      await expunged(w, copy);
+      assert.deepEqual(
+        (await arrivals(w, cut)).map(({ of, fromCopy }) => [of, fromCopy]),
+        [behind, sent],
+      );
+      // A file that stood unchanged in a limited archive has no arrival but the open copy's, and was sent all the same.
+      const more = ["two.txt", "more of it"] as const;
+      const limited = await w.bring("ann", archive("one.txt", "a memo", more), { limitedTo: [TIPS] });
+      await w.settle();
+      const opened = await w.redacted("ann", limited, archive("one.txt", "a me", more));
+      const [, unchanged = ""] = await cutFrom(w, "ann", opened);
+      const { arrivals: only, whole } = await given(w, unchanged);
+      assert.deepEqual([only.map(({ of, fromCopy }) => [of, fromCopy]), whole], [[[limited, null]], true]);
+    },
+
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "once an archive is expunged its known givers answer still, and that there may be others is said": async (
     state,
@@ -383,16 +482,8 @@ export const Cases = casesObject({
       secret: { own: SECRET },
     });
     const outer = await w.pulled("ann", receipt);
-    await w.settle();
-    const cut = async (document: string) => {
-      const { entries } = await w.done("ann", archiveEntries, { document, state: null, after: null, limit: 9 });
-      const state = entries.items[0]?.state;
-      return state?.entry === "filed" && state.document !== null
-        ? state.document
-        : assert.fail(JSON.stringify(entries));
-    };
-    const inner = await cut(outer);
-    const file = await cut(inner);
+    const [inner = ""] = await cutFrom(w, "ann", outer);
+    const [file = ""] = await cutFrom(w, "ann", inner);
     const [{ arrival, of } = assert.fail("it never arrived")] = await arrivals(w, file);
     assert.equal(of, outer);
     await withdraw(w, { secret: SECRET, source: "" });

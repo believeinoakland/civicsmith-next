@@ -6,7 +6,7 @@ import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { asideOf, weighingOf } from "./acts.ts";
 import { normOf } from "./address.ts";
-import { archivesCutInto, entriesHolding, filesCutFrom, filesLeft } from "./archives.ts";
+import { archivesCutInto, entriesHolding, filesCutFrom, filesLeft, fromCopy, waysUntold } from "./archives.ts";
 import { repeatedOf, repeatedWhole, repeating } from "./derive.ts";
 import { gradeNote } from "./grade.ts";
 import { arrivalId } from "./ids.ts";
@@ -169,14 +169,20 @@ export const transportOf: typeof C.transportOf = (capturing, ctx, document) => {
 
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) =>
-  arrivalRows(State.of(capturing), document).map(arrivedAs);
-const arrivedAs = (one: ArrivalRow): C.Arrived => ({
+export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) => {
+  const state = State.of(capturing);
+  return arrivalRows(state, document).map((one) => arrivedAs(state, one));
+};
+// canon:d5fzkw — Source and disclosure
+export const arrivalsUntold: typeof C.arrivalsUntold = (capturing, document) =>
+  waysUntold(State.of(capturing), document as C.InformationId);
+const arrivedAs = (state: State, one: ArrivalRow): C.Arrived => ({
   arrival: one.arrival,
   at: one.at,
   by: one.by_actor,
   came: one.came,
   from: one.from_document,
+  fromCopy: fromCopy(state, one),
   signedIn: one.signed_in,
 });
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
@@ -189,7 +195,7 @@ export const arrivalNamed: typeof C.arrivalNamed = (capturing, asked) => {
   const [row] = state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE arrival = ${id}`);
   if (row !== undefined) {
     const held = rowOf(ARRIVAL, row);
-    return { document: held.document, arrived: arrivedAs(held) };
+    return { document: held.document, arrived: arrivedAs(state, held) };
   }
   const [gone] = state.rows(sql`SELECT * FROM ${ARRIVAL_GONE} WHERE arrival = ${id}`);
   return gone === undefined ? null : { document: rowOf(ARRIVAL_GONE, gone).document, arrived: null };

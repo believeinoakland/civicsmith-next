@@ -43,7 +43,16 @@ import {
   registerFileUse,
   startCapture,
 } from "../../contract.ts";
+import { insert, update } from "../../src/rows.ts";
 import { State } from "../../src/state.ts";
+import {
+  PART_AT,
+  type PartAtRow,
+  type PartAtTable,
+  REQUEST,
+  type RequestRow,
+  type RequestTable,
+} from "../../src/tables.ts";
 
 type Request = Parameters<Browser["send"]>[0];
 type Answer = Awaited<ReturnType<Browser["send"]>>;
@@ -141,6 +150,14 @@ const captureOf = starter("intake-capture", (w) => {
 export const capturingOf = (w: World) => captureOf(w).capturing;
 /** What the package's own functions take, for a test of what no op reaches by itself. */
 export const stateOf = (w: World): State => State.of(capturingOf(w));
+const ROWS: RequestTable = REQUEST;
+/** Writes a request's row as a case wants it to stand, which only `settle.ts` does in the package. */
+export const writesRequest = (w: World, request: string, to: Partial<RequestRow>) =>
+  stateOf(w).transact(null, (tx) => ({ ok: true as const, value: update(tx, ROWS, { request } as never, to) }));
+const NEXT: PartAtTable = PART_AT;
+/** Writes what is known of a page's next part as a case wants it to stand, which only `plan.ts` does in the package. */
+export const writesPartAt = (w: World, row: PartAtRow) =>
+  stateOf(w).transact(null, (tx) => ({ ok: true as const, value: insert(tx, NEXT, row, "replace") }));
 /** The codes files are held out of use for, by digest; a file not here is in use. */
 export const heldForOf = (w: World) => captureOf(w).heldFor;
 export const forgottenOf = (w: World) => captureOf(w).forgotten;

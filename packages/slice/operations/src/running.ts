@@ -13,7 +13,7 @@ import { bothSchemes, isClosed, isUnder, keyOf } from "./address.ts";
 import { backlogOf } from "./backlog.ts";
 import { askUnder, type Came, endOf, requestOf, requestSince } from "./fetching.ts";
 import { readable } from "./judging.ts";
-import { dueAfter } from "./looks.ts";
+import { dueAfter, isOwnStop } from "./looks.ts";
 import { anomalyOf } from "./runs.ts";
 import { plan, whyNot } from "./schedule.ts";
 import { actRow } from "./sight.ts";
@@ -161,13 +161,13 @@ const isDue = (state: OperationsState, failures: Parameters<typeof dueAfter>[1])
 };
 
 /** How what a page or a link was found to be counts in a row of failures: our own holds, what was not sent, what still
- *  goes on and a browser of ours that stopped say nothing of the source. */
+ *  goes on and a browser or a copy of ours that stopped say nothing of the source. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 // canon:fyjjkw — The governor records capacity signals only, and its refusal is never counted as the source failing
 function countOf(found: Found): "failed" | "silent" | "reached" {
   if (found.found === "refused" || found.found === "unreachable") return "failed";
   if (["held_back", "not_sent", "waiting"].includes(found.found)) return "silent";
-  return found.found === "indeterminate" && found.why === "browser_stopped" ? "silent" : "reached";
+  return found.found === "indeterminate" && isOwnStop(found) ? "silent" : "reached";
 }
 
 /** The removal of a page or a link, as this sweep's earlier runs say when it was first gone. */

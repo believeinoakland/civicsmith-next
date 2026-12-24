@@ -40,11 +40,11 @@ export function* looksAt(state: FollowingState, followed: string, key: string, b
   }
 }
 
-/** Whether what could not be told was the source's answer: that the team's own browser stopped is none. */
+/** Whether what could not be told was the source's answer: that the team's own browser or copy stopped is none. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 const isAnswered = (row: Row): boolean => {
   const found = foundOf(row);
-  return found.found === "indeterminate" && found.why !== "browser_stopped";
+  return found.found === "indeterminate" && found.why !== "browser_stopped" && found.why !== "capture_stopped";
 };
 
 /** What a look reached: something that can be read; nothing that can, whatever the source did; nothing, since our own

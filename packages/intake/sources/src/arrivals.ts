@@ -7,14 +7,14 @@ import { sql } from "@civicsmith/kernel-store";
 import type { ArrivalGiven, ArrivalUnknown, Audience, Sources, Withdrawn } from "../contract.ts";
 import { isHeld, waitingSince } from "./attribution.ts";
 import { Consents } from "./history.ts";
-import { arrivalBy, type Behind, originOf } from "./origin.ts";
+import { arrivalBy, type Behind, type ByCopy, originOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, SourcesState } from "./state.ts";
 import { ENTRY } from "./tables.ts";
 import { msOf } from "./values.ts";
 import { ownSession, seesHeld, View } from "./view.ts";
 
-const givenIn = (ctx: CallContext, one: Behind): readonly ArrivalGiven[] =>
+const givenIn = (ctx: CallContext, one: Behind, fromCopy: ByCopy): readonly ArrivalGiven[] =>
   one.arrival === null || one.gave === "no_one"
     ? []
     : [
@@ -25,6 +25,7 @@ const givenIn = (ctx: CallContext, one: Behind): readonly ArrivalGiven[] =>
           reached: one.item !== null ? (String(one.item.received) as Instant) : one.throughInbox ? null : one.at,
           throughInbox: one.throughInbox,
           own: one.broughtBy === ctx.caller,
+          fromCopy,
           gave: one.gave === "unstated" ? "unstated" : "person",
         },
       ];
@@ -39,9 +40,11 @@ export function arrivalsGiven(
   const state = SourcesState.of(sources);
   if (!ownSession(state, ctx) || !seesHeld(state, ctx, document)) return refuse("document_unknown");
   const view = new View(state, ctx);
-  const { origins, arrivals, whole } = originOf(state, document);
+  const { origins, byCopy, arrivals, whole } = originOf(state, document, { untold: true });
   return accept({
-    arrivals: arrivals.filter((one) => view.document(one.document)).flatMap((one) => givenIn(ctx, one)),
+    arrivals: arrivals
+      .filter((one) => view.document(one.document))
+      .flatMap((one) => givenIn(ctx, one, byCopy.get(one.document) ?? null)),
     whole: whole && origins.every((origin) => view.document(origin)),
   });
 }
@@ -82,7 +85,7 @@ export function withdrawnOf(
   if (named === null) return refuse("arrival_unknown");
   if (named.document !== of.document) {
     // What one that is expunged was made from is known only where it was read in time, so a name isn't refused past one.
-    const { origins, whole } = originOf(state, of.document);
+    const { origins, whole } = originOf(state, of.document, { untold: true });
     if (whole && !origins.includes(named.document)) return refuse("arrival_unknown");
   }
   const { behind } = named;

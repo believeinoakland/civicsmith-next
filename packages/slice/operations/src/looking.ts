@@ -9,7 +9,7 @@ import { isClosed } from "./address.ts";
 import { askUnder, type Came, endOf, requestOf } from "./fetching.ts";
 import { note } from "./history.ts";
 import { judge, noteKind, settle } from "./judging.ts";
-import { fallbackFrom, removedAs } from "./looks.ts";
+import { fallbackFrom, OWN_STOPS, removedAs } from "./looks.ts";
 import { wasPaused } from "./pausing.ts";
 import { plan, whyNot } from "./schedule.ts";
 import { actRow } from "./sight.ts";
@@ -104,7 +104,7 @@ const checkAt = (state: OperationsState, until: number | null): number =>
 
 // ---- a turn ----
 
-const NOTHING_CAME: readonly CannotTell[] = ["not_rendered", "browser_stopped", "version_removed"];
+const NOTHING_CAME: readonly CannotTell[] = ["not_rendered", ...OWN_STOPS, "version_removed"];
 
 /** Whether what an address gave ends the turn: it gave the document, or the document is still to come from it. */
 const gave = (found: Found): boolean =>

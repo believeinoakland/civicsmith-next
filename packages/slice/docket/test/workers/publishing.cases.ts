@@ -31,6 +31,7 @@ import {
   orders,
   outcome,
   redacted,
+  renamed,
   response,
   STATED,
   world,
@@ -304,6 +305,26 @@ export const Cases = casesObject({
       const cut = await fileOf(w, await redacted(w, document, await zipped(bytesOf("The vote was held."))));
       const filing = await files(w, outcome(of, { printed: { is: "covered" } }), cut);
       assert.equal((await may(w, { filing, as: "whole" })).file?.supplied, true);
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  "a home address that the original of a redacted archive shows too still bars its file once that archive is expunged, whoever asks":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const text = "We wrote it, from 4 Shore Road.";
+      const over = { name: "letter.txt.gz", limitedTo: [TIPS] };
+      const { document } = await bring(w, await zipped(bytesOf(text)), over);
+      await w.settle();
+      const copy = await redacted(w, document, await renamed(text));
+      const filing = await files(w, outcome(of, { printed: { is: "covered" } }), await fileOf(w, copy));
+      const isBarred = async (who: string) =>
+        (await w.done(who, readFiling, { filing })).bars.includes("home_to_cover");
+      assert.deepEqual([await isBarred("ann"), await isBarred("dee")], [true, true]);
+      const removal = { document: copy, ground: { ground: "confidential" }, reason: "They asked." };
+      await w.done("ann", expungeDocument, removal as never);
+      await w.settle();
+      assert.deepEqual([await isBarred("ann"), await isBarred("dee")], [true, true]);
     },
 
   // canon:ycvscw — The member who approves publication judges a document that was fetched signed in

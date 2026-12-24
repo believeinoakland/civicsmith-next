@@ -30,7 +30,7 @@ import {
 import { ARRIVAL_TABLE } from "../../src/arrival.ts";
 import { filingHeld } from "../../src/filing.ts";
 import { State } from "../../src/state.ts";
-import { aCase, docketOf, fileOf, NEIGHBOR, redacted, response, STATED, world, zipped } from "./world.ts";
+import { aCase, docketOf, fileOf, NEIGHBOR, redacted, renamed, response, STATED, world, zipped } from "./world.ts";
 
 const today = (w: World) => new Date(w.clock.now()).toISOString().slice(0, 10);
 const asked = (of: string, document: string, came: CameNamed | null = null, over: object = {}) => ({
@@ -90,12 +90,6 @@ const takesBack = async (w: World, source: unknown, given = iso(w.clock.now())) 
   const evidence = { words: "They wrote to us.", cites: null };
   await w.done("dee", recordWithdrawal, { source, of: "everything", given, evidence } as never);
   w.clock.advance(MINUTE);
-};
-/** The archive of one text with another name stated in it, so that the same file stands in both. */
-const renamed = async (text: string) => {
-  const packed = await zipped(bytesOf(text));
-  const head = [...packed.slice(0, 3), 8, ...packed.slice(4, 10)];
-  return Uint8Array.from([...head, ...bytesOf("a.txt\0"), ...packed.slice(10)]);
 };
 /** Brings in an archive of one file, a text, and answers both documents. */
 const archived = async (w: World, text: string) => {
@@ -581,6 +575,112 @@ export const Cases = casesObject({
       assert.equal(await fileOf(w, covers), letter.document);
       assert.deepEqual((await filedBy(w, of, letter.document, null, from("The sender"))).kept, came);
       await w.done("ann", fileToDocket, { states, rests: { document: letter.document, came: null } });
+    },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:yq4kcs — Only the submitter redacts its own material
+  "a file cut from the team's redacted archive stays the team's copy once that is expunged, unless its bytes came in another way":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const { inPlaceOf: _, homeDetails: __, ...outside } = response(of, NEIGHBOR);
+      const states = { ...outside, kind: "reaction", summary: null } as never;
+      const reacts = async (document: string) => {
+        const done = await w.ask("ann", fileToDocket, { states, rests: { document, came: null } });
+        return done.ok ? "filed" : done.code;
+      };
+      /** An archive whose giver is stated, so that its arrival is told of still once what lies between is gone. */
+      const sends = async (packed: Uint8Array, over: object = {}) => {
+        const { document } = await bring(w, packed, { name: "letter.txt.gz", ...over });
+        await w.settle();
+        await gives(w, document, "someone_new");
+        w.clock.advance(MINUTE);
+        return document;
+      };
+
+      const text = "We live at [covered].";
+      const archive = await sends(await zipped(bytesOf("We live at 4 Shore Road.")));
+      const { name } = newestOf(w, archive);
+      const covers = await redacted(w, archive as never, await zipped(bytesOf(text)));
+      const document = await fileOf(w, covers);
+      await expunges(w, covers);
+      assert.deepEqual(await w.done("ann", arrivalsToName, { document }), { arrivals: [], whole: false });
+      for (const came of [null, name, "not_told"] as const)
+        assert.equal((await filedBy(w, of, document, came, from("The sender"))).kept, "copy_not_fitting");
+      assert.equal(await reacts(document), "copy_not_fitting");
+
+      // The same bytes come from outside, in an archive within another whose inner one is expunged as well.
+      const outer = await sends(await zipped(await zipped(bytesOf(text))), { name: "letter.txt.gz.gz" });
+      const inner = await fileOf(w, outer);
+      assert.equal(await fileOf(w, inner), document);
+      await expunges(w, inner);
+      const theirs = newestOf(w, outer);
+      assert.deepEqual((await filedBy(w, of, document, theirs.name, from("The sender"))).kept, theirs.came);
+      assert.equal((await filedBy(w, of, document, name, from("A second signer"))).kept, "copy_not_fitting");
+      assert.equal(await reacts(document), "filed");
+
+      // The original of this one, limited to a project, held the same file.
+      const holds = await sends(await zipped(bytesOf("We wrote it in confidence.")), { limitedTo: [TIPS] });
+      const opened = await redacted(w, holds as never, await renamed("We wrote it in confidence."));
+      const file = await fileOf(w, opened);
+      await expunges(w, opened);
+      const { name: sent, came } = newestOf(w, holds);
+      assert.deepEqual((await filedBy(w, of, file, sent, from("The sender"))).kept, came);
+      assert.equal(await reacts(file), "filed");
+
+      // A redacted archive redacted again: that the first held the same file, itself since expunged, makes it no letter.
+      const first = await redacted(
+        w,
+        (await sends(await zipped(bytesOf("We answer from 4 Shore Road.")))) as never,
+        await zipped(bytesOf("We answer from [covered].")),
+      );
+      const second = await redacted(w, first as never, await renamed("We answer from [covered]."));
+      const twice = await fileOf(w, second);
+      assert.equal(await fileOf(w, first), twice);
+      await expunges(w, first);
+      assert.equal(await reacts(twice), "copy_not_fitting");
+    },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a file that a limited archive held whole is what was sent, though no person gave that archive and the team's copy is expunged":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      /** A limited archive that a member says no one gave. */
+      const sends = async (packed: Uint8Array) => {
+        w.clock.advance(MINUTE);
+        const { document } = await bring(w, packed, { name: "letter.txt.gz", limitedTo: [TIPS] });
+        await w.settle();
+        await gives(w, document, "no_one");
+        w.clock.advance(MINUTE);
+        return document;
+      };
+      const isFiled = async (document: string, archive: string, name: string) => {
+        const { name: named, came } = newestOf(w, archive);
+        assert.deepEqual((await filedBy(w, of, document, named, from(name))).kept, came);
+      };
+
+      // The original of the team's copy held the same file.
+      const text = "We wrote it in confidence.";
+      const original = await sends(await zipped(bytesOf(text)));
+      const copy = await redacted(w, original as never, await renamed(text));
+      const same = await fileOf(w, copy);
+      await isFiled(same, original, "The sender");
+      await expunges(w, copy);
+      await isFiled(same, original, "A second signer");
+
+      // Another archive brought the file that the team already held as its own copy.
+      const covers = await redacted(
+        w,
+        (await sends(await zipped(bytesOf("We live at 4 Shore Road.")))) as never,
+        await zipped(bytesOf("We live at [covered].")),
+      );
+      const document = await fileOf(w, covers);
+      const theirs = await sends(await renamed("We live at [covered]."));
+      await isFiled(document, theirs, "The sender");
+      await expunges(w, covers);
+      await isFiled(document, theirs, "A second signer");
     },
 
   // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done

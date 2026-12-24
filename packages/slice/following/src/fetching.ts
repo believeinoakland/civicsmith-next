@@ -123,6 +123,7 @@ function foundIn({ why, reason, status, until }: NotCaptured, now: Instant): Fou
       return { found: "indeterminate", why: "not_rendered" };
     // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
     case "browser_stopped":
+    case "capture_stopped":
       return { found: "indeterminate", why };
     default:
       return { found: "not_taken", why: why as FoundNotTaken["why"] };

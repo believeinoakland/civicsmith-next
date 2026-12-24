@@ -33,8 +33,8 @@ import {
 import { intended, putWhole } from "../../src/keep.ts";
 import { keepPlan, planHeld } from "../../src/parts.ts";
 import { insert, remove, update } from "../../src/rows.ts";
-import { FOLDER, IN_FOLDER, LOAD, PART, PLAN, REQUEST } from "../../src/tables.ts";
-import { bring, capturingOf, heldForOf, outsideOf, stateOf, world } from "./world.ts";
+import { FILE, FOLDER, IN_FOLDER, LOAD, PART, PLAN, REQUEST } from "../../src/tables.ts";
+import { bring, capturingOf, heldForOf, outsideOf, stateOf, world, writesPartAt, writesRequest } from "./world.ts";
 
 const HOST = "https://records.example.gov";
 const PAGE = `${HOST}/notices/12`;
@@ -274,14 +274,15 @@ export const Cases = casesObject({
       outstanding: 0,
     });
 
-    // A part that ended each call that asked for it is asked for no more.
+    // A part that ended each call that asked for it is asked for no more, and the others come.
     serves(w, image(1), { body: "picture 1" });
     serves(w, `${PAGE}/c`, pageOf("", `<img src="/1.png"><img src="/3.png">`));
     const third = await capture(w, `${PAGE}/c`);
-    state.transact(null, (tx) => ({
-      ok: true as const,
-      value: update(tx, REQUEST, { document: third.document }, { tries: { part_begun: 3 } }),
-    }));
+    const [its] = state.rows(sql`SELECT request FROM ${REQUEST} WHERE document = ${third.document}`);
+    const cutOff = { claim_mark: "a call that died", claim_until: at(w.clock.now()), until_at: null };
+    writesRequest(w, String(its?.request), cutOff);
+    const { claim_mark, claim_until } = cutOff;
+    writesPartAt(w, { document: third.document, seq: 0, claim_mark, claim_until, tries: { begun: 3 } });
     await w.settle();
     assert.deepEqual(counts(await wholeness(w, third.document)), {
       held: 1,
@@ -346,6 +347,30 @@ export const Cases = casesObject({
     await w.pass(2 * HOUR);
     assert.deepEqual(counts(await wholeness(w, document)), { held: 2, not: {}, outstanding: 0 });
     assert.equal(state.rows(sql`SELECT 1 AS kept FROM ${LOAD}`).length, 0);
+  },
+
+  "a purge of a page leaves nothing of what it loaded as it was rendered": async (storage, env) => {
+    const w = world(storage, env);
+    const state = stateOf(w);
+    serves(w, PAGE, pageOf("", `<img src="/1.png">`));
+    outsideOf(w).sources.set(`${HOST}/1.png`, () => ({
+      ok: false,
+      code: "browser-full",
+      until: at(w.clock.now() + DAY),
+    }));
+    const { document } = await capture(w);
+    const [its] = state.rows(sql`SELECT request FROM ${REQUEST} WHERE document = ${document}`);
+    const { digest, bytes } = value(await putWhole(state, bytesOf("a font")));
+    const load = { request: String(its?.request) as never, seq: 0, address: `${HOST}/font.woff2`, kind: "Font" };
+    state.transact(null, (tx) => {
+      insert(tx, LOAD, { ...load, outcome: "completed", capture: digest, bytes });
+      return { ok: true as const, value: intended(tx, [digest]) };
+    });
+    await w.purge(document);
+    await w.pass(DAY + HOUR);
+    await w.settle();
+    assert.equal(state.rows(sql`SELECT 1 AS kept FROM ${LOAD}`).length, 0);
+    assert.equal(state.rows(sql`SELECT 1 AS kept FROM ${FILE} WHERE digest = ${digest}`).length, 0);
   },
 
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer

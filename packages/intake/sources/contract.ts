@@ -1598,7 +1598,21 @@ export const withdrawalsWaiting: (sources: Sources, documents: readonly Id<strin
  *  another; when it came into the record, no two arrivals of one document at the same instant; when it reached the team,
  *  which for what came through the inbox is when the item came, `null` where that isn't known, as of what was pulled
  *  before the team's copy was put back (rule: a copy put back), and else the same instant; whether it came through the
- *  inbox; whether the caller brought it in; and whether a source is stated for it, or a member has still to say. */
+ *  inbox; whether the caller brought it in; whether it leads to the document asked of only as what the team's redacted copy
+ *  was made from; and whether a source is stated for it, or a member has still to say.
+ *
+ *  `fromCopy` is `true` where the document is itself a redacted copy of what came by this arrival, and no file is known to
+ *  have been cut from that: its bytes were sent by nobody then, and this arrival is never taken for how they were. An
+ *  archive that was not opened is not told here from what holds no file. It is `false` where the document's bytes are
+ *  known to have come by it, as for a file that stood in an archive that was sent, whatever copies hold it too; and for
+ *  an arrival of the copy itself, which somebody sent. So it is asked of this arrival, where capture's field of that name
+ *  (`Arrived.fromCopy`) is of the cutting.
+ *
+ *  It is `null` where neither can be told, though `whole` be true and what this is an arrival of be held. So it is where
+ *  a redacted copy lies between and files were cut on the way: a file of the team's copy of an archive may have stood
+ *  unchanged in the archive that was sent, or been covered, and the copy of a file may have been sent beside it. And so
+ *  it is where a document in which the bytes came untold (`arrivalsUntold` of `intake/capture`) is expunged, be it the
+ *  one this is an arrival of or one between: it may have held them, or been the original of a redacted copy. */
 // canon:d5fzkw — Source and disclosure
 // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
 export type ArrivalGiven = {
@@ -1608,18 +1622,23 @@ export type ArrivalGiven = {
   readonly reached: Instant | null;
   readonly throughInbox: boolean;
   readonly own: boolean;
+  readonly fromCopy: boolean | null;
   readonly gave: "person" | "unstated";
 };
 
 /** Takes the handle, the context of a member's session and a document, and returns each arrival in which a person gave it,
  *  or may have, the first first and each once, through the inbox too; or refuses. For every other class of caller the
  *  document is unknown. One made from another has the arrivals of what it was made from, as `sourcesOf` says, beside
- *  any of its own; being cut from an archive, or made as a redacted copy, is itself no arrival here. One that no person
- *  gave, or that a member states no one gave, is absent.
+ *  any of its own; being cut from an archive, or made as a redacted copy, is itself no arrival here. The same bytes may
+ *  also have come in a limited document though no arrival of this one says so (`arrivalsUntold` of `intake/capture`): the
+ *  arrivals of that document are among these as though this one had been made from it, which `sourcesOf` doesn't tell. One
+ *  that no person gave, or that a member states no one gave, is absent.
  *
  *  `whole` is false where the document was made from one the call may not see, whose arrivals are left out, or from one
  *  since expunged, of which only those are known that came through the inbox or whose giver was stated, and those of what
- *  it was made from in its turn (`sourcesOf`): there may then be others, and the caller takes none for the only one.
+ *  it was made from in its turn (`sourcesOf`); and where one in which its bytes came untold is either: there may then be
+ *  others, and the caller takes none for the only one. That a document lies behind that is told to nobody who may not
+ *  see it.
  *
  *  It is for the package that keeps by which arrival something came. It tells of no source. The names and the instants
  *  are for that package to judge by: it publishes none of them, and shows a member no name (`ArrivalId`), but the
@@ -1647,8 +1666,8 @@ export type Withdrawn = "stands" | "waits" | "ended" | "none" | "unstated";
 /** Takes the handle, a call's context, a document, the name of the arrival it is asked of, the instant from which that was
  *  given, and an audience, and returns whether whoever gave that arrival has withdrawn it, as its giver is stated now; or
  *  refuses a document the call may not see, nor could as it last was, and a name that is no arrival the document stands
- *  on. Where the document, or one it was made from, is expunged, that a name of another document was one it stood on is
- *  taken from the caller.
+ *  on, those among them that `arrivalsGiven` gives of a document in which its bytes came untold. Where the document, or
+ *  one of those it stands on, is expunged, that a name of another document was one it stood on is taken from the caller.
  *
  *  It goes by that arrival and no other: neither who else gave the same bytes, nor how they came besides, nor what the same
  *  source gave before or since changes it, nor whether the call may see what the document was made from; and it is

@@ -2,6 +2,7 @@
 
 1. **Met:**
    - `p10-capture.md`: `documentsGone` -> `slice/docket`: in the contract of `slice/docket-signing` (`DOCKET_SIGNING_ITEMS`), whose code it is.
+   - `p10-capture.md` and `p11-arrivals.md`, "Must act": `Arrived.fromCopy` and `ArrivalGiven.fromCopy` are asked, so a file cut from the team's redacted archive is never what somebody sent by the original's arrival, also once that archive is expunged; and `arrivalsUntold`, so a file that a limited archive brought once more counts as sent for whoever may see that archive.
    - `p11-arrivals.md`: `fileItem`, `ItemFiled`, `arrivalsGiven`: the arrival is kept with every response, and chosen or asked for.
    - `p11-arrivals.md`, "Must act": `withdrawnOf` is asked of a response by its own arrival alone, and holds it on `stands` and on `waits`; `unstated` is said (`senderUntold`) and holds nothing.
    - `p11-orders.md`: the third reason of `mayPublish` is built (`unlawful`); the acts and warnings owed by `slice/docket-signing` are in its contract.
@@ -10,7 +11,6 @@
    - `intake/sources`: `sourcesOf` tells a member an arrival's instant and not the document it is an arrival of, so of a file cut from an archive two arrivals at one instant can't be told apart by it. `slice/docket` has a read of its own for a member who is asked (`arrivalsToName`); it blocks nothing.
    - `intake/sources`: `arrivalsGiven` leaves out an arrival of which a member said that no one gave it, so when an item so spoken of came to the inbox is told to nobody above. `slice/docket` shows its `reached` as `null` and asks the member instead of taking it for a response's; it blocks nothing.
    - `intake/capture`: `HeldDocument.redacted` tells what one redaction removed, and not from which original, though the same copy may be of several. `slice/docket` asks `redactionsOf` of each original instead, which only an op can wait for; it blocks nothing.
-   - `intake/capture`: once a redacted copy is expunged, nothing says that it was one (`arrivalsOf` of it is empty, `redactionsOf` its original no longer names it), so a file cut from a redacted archive can't be told from one cut from any archive that is gone. `slice/docket` then never takes an arrival behind it for the only one, but a member may name the original's, and a statement or a reaction may rest on it. It needs of `Arrived` or `ArrivalNamed` whether what a file was cut from was the team's own copy, kept past the expunging.
 3. **Owes:**
    - `slice/docket`: a filing doesn't say that a court order holds its document, nor that the document was deleted as unlawful to hold. An owner learns it from `mayPublish`, as they prepare the entry.
 

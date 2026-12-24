@@ -42,11 +42,9 @@ import {
 import { addressOf } from "../../src/address.ts";
 import { notCaptured } from "../../src/outcomes.ts";
 import { newRequest, requestReaders } from "../../src/requests.ts";
-import { update } from "../../src/rows.ts";
 import { arrivalRows, requestRow } from "../../src/sight.ts";
-import { REQUEST, type RequestRow } from "../../src/tables.ts";
 import { holdQuestions, question } from "./questions.ts";
-import { bring, capturingOf, outsideOf, stateOf, world } from "./world.ts";
+import { bring, capturingOf, writesRequest as comesTo, outsideOf, stateOf, world } from "./world.ts";
 
 const PAGE = "https://records.example.gov/minutes/12";
 const ann = actor("ann");
@@ -62,9 +60,6 @@ const ask = (w: World, who: Who, purpose: { question?: Id<string>; project?: Id<
 const listed = async (w: World, who: Who, which: "open" | "refused" | "all" = "all") =>
   w.done(who, captureRequests, { which, after: null, limit: 50 });
 const idsOf = (items: readonly CaptureRequest[]) => items.map((one) => one.request);
-/** Writes what the machine would of a request. */
-const comesTo = (w: World, request: string, to: Partial<RequestRow>) =>
-  stateOf(w).transact(null, (tx) => ({ ok: true as const, value: update(tx, REQUEST, { request } as never, to) }));
 const leaves = (w: World, name: string, active = false) => {
   const member = w.here.members.get(name);
   assert(member !== undefined);
@@ -164,8 +159,9 @@ export const Cases = casesObject({
         (["bo", "ann"] as const).map(async (who) => readers.mandate(await w.as(who), tips.request)?.member ?? null),
       );
       assert.deepEqual(overs, [null, "ann"]);
+      // Ann's call asked signed in, so what is left is Bo's to ask for with a login, and never asked for publicly.
       const taken = await w.done("bo", takeOverCaptureRequest, { request: tips.request });
-      assert.partialDeepStrictEqual(taken, { askedBy: { by: "member", member: "bo" }, state: "waiting" });
+      assert.partialDeepStrictEqual(taken, { askedBy: { by: "member", member: "bo" }, state: "needs_login" });
       assert.partialDeepStrictEqual(requestRow(state, tips.request), {
         first_member: "ann",
         claim_mark: null,
@@ -242,14 +238,12 @@ export const Cases = casesObject({
         asked_by: "act",
         act_kind: act.kind,
         act: act.act,
+        look: { kind: act.kind, act: act.act },
         asked: at(w.clock.now()),
         page_as: "as_served",
         project: MINE,
         archive_save: "team_setting",
-        state: "waiting",
-        step: "fetch",
-        ended_unattended: false,
-        cut: false,
+        signs: false,
       }),
     })).value;
     comesTo(w, under.request, { refusal: "member_gone" });

@@ -136,6 +136,12 @@ export const zipped = async (bytes: Uint8Array) => {
   const all = new Response(new Blob([new Uint8Array(bytes)]).stream().pipeThrough(new CompressionStream("gzip")));
   return new Uint8Array(await all.arrayBuffer());
 };
+/** The archive of one text with another name stated in it, so that the same file stands in both. */
+export const renamed = async (text: string) => {
+  const packed = await zipped(bytesOf(text));
+  const head = [...packed.slice(0, 3), 8, ...packed.slice(4, 10)];
+  return Uint8Array.from([...head, ...bytesOf("a.txt\0"), ...packed.slice(10)]);
+};
 /** The document that the one file of an archive became. */
 export const fileOf = async (w: World, archive: string) => {
   const asked = { document: archive, state: null, after: null, limit: 1 };
