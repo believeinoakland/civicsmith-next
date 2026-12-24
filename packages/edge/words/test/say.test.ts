@@ -131,6 +131,11 @@ test("no word uses an exclamation mark, the words Civicsmith avoids, or British 
     "refusal.setting_malformed_instance.says",
     "refusal.setting_missing_dcr_id.says",
     "refusal.setting_missing_instance.says",
+    "screen.security.credential-api-token",
+    "screen.security.credential-hec",
+    "screen.security.credential-token",
+    "screen.security.setting-instance",
+    "screen.security.setting-rule",
     // The name of a published format.
     "export.fiscal_data_package",
     // A member's own word that they know who a source is, which a published case prints (canon:c9t9tb).

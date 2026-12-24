@@ -3200,7 +3200,7 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.account.purpose": {
-    en: "How you like Civicsmith, what your team knows you by, where you are signed in, your password and your signing keys.",
+    en: "How you like Civicsmith, the name your team has for you, where you are signed in, your password and your signing keys.",
   },
   "screen.account.sign-ins": { en: "Where you are signed in" },
   "screen.account.sign-out-here": { en: "Sign out on this device" },
@@ -3352,7 +3352,7 @@ export const SCREEN_WORDS = {
   "screen.bias.policy": { en: "The policy, in its own words" },
   "screen.bias.policy-address": { en: "Its web address (optional)" },
   "screen.bias.policy-from": { en: "Where it comes from" },
-  "screen.bias.policy-from-help": { en: "Kept with the set, so that a reader knows whose words it began as." },
+  "screen.bias.policy-from-help": { en: "Kept with the set, so that a reader can tell whose words it began as." },
   "screen.bias.policy-from-needed": { en: "Say where the policy comes from." },
   "screen.bias.policy-help": { en: "Paste the policy here." },
   "screen.bias.policy-needed": { en: "Paste the policy first." },
@@ -3468,7 +3468,7 @@ export const SCREEN_WORDS = {
   "screen.bias.will-disclose": { en: "Readers will be told:" },
   "screen.bias.withdraw-offer": { en: "Take the offer back" },
   "screen.bias.wording-unjudged": {
-    en: "The wording was not checked, since Civicsmith doesn't know your team's language well enough. Read it once more: a statement never says that a source is false, or how strong support must be.",
+    en: "The wording was not checked: Civicsmith can't do that in your team's language. Read it once more: a statement never says that a source is false, or how strong support must be.",
   },
   "screen.bias.words-gone": { en: "because the words of a version are no longer held" },
   "screen.bias.work-finding": { en: "A finding" },
@@ -3549,7 +3549,7 @@ export const SCREEN_WORDS = {
   "screen.members.confirmed": { en: "confirmed" },
   "screen.members.confirmed-by": { en: "Confirmed by {member}," },
   "screen.members.cover": { en: "Cover" },
-  "screen.members.cover-ask": { en: "A name your team knows them by, never their legal name" },
+  "screen.members.cover-ask": { en: "The name your team has for them, never their legal name" },
   "screen.members.cover-help": {
     en: "Only administrators see it, beside the handle they choose when they join. The record shows the handle alone.",
     protected: true,
@@ -3950,7 +3950,7 @@ export const SCREEN_WORDS = {
   "screen.security.setting-index": { en: "The index the counts are written to" },
   "screen.security.setting-instance": { en: "The instance" },
   "screen.security.setting-list": { en: "One to a line." },
-  "screen.security.setting-location": { en: "Where the instance is" },
+  "screen.security.setting-location": { en: "Where it is" },
   "screen.security.setting-log-type": { en: "The log type the counts are kept as" },
   "screen.security.setting-optional": { en: "You may leave it blank." },
   "screen.security.setting-path": { en: "The path at its address" },
@@ -3987,7 +3987,7 @@ export const SCREEN_WORDS = {
   "screen.security.tools-says": {
     en: "Built in: a file scanner, which looks for viruses and other harmful code, and the safe view. You can add your organization's own tools: file scanners, tools that make safe copies of files, tools that open a file in a closed room, checks of web addresses, and a place to send the counts above.",
   },
-  "screen.security.tor": { en: "The Tor network" },
+  "screen.security.tor": { en: "Tor" },
   "screen.security.totals": { en: "Totals for the period" },
   "screen.security.unchecked": { en: "New files are not being checked." },
   "screen.security.uncounted": { en: "Not counted here, so unknown and not none:" },
@@ -4032,7 +4032,7 @@ export const SCREEN_WORDS = {
   "screen.team.copies": { en: "Copies of your team's record" },
   "screen.team.copies-none": { en: "No copy has been taken." },
   "screen.team.copies-says": {
-    en: "Whoever holds the hosting account can take a copy of everything your team keeps, with a program on their own computer. It can't be done from here. Each copy is listed for good, with the reason given, so that every administrator knows.",
+    en: "Whoever holds the hosting account can take a copy of everything your team keeps, with a program on their own computer. It can't be done from here. Each copy is listed for good, with the reason given, for every administrator to see.",
   },
   "screen.team.copy-finished": { en: "finished" },
   "screen.team.copy-holds": { en: "{rows} entries of the record, {files} files" },
