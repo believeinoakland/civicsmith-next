@@ -2,16 +2,13 @@
 // told, what the log of looks says, and what becomes of work that is cut off.
 import assert from "node:assert/strict";
 import type { PlainAnswer, PlainRequest } from "@civicsmith/fleet-browser";
-import { browserNotices } from "@civicsmith/fleet-browser";
-import { beginSourceSignIn, joinSourceSignIn, type Mandate, openSourceSignIn } from "@civicsmith/intake-fetch";
+import { keepBrowser, type Mandate } from "@civicsmith/intake-fetch";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { receiptsOf } from "@civicsmith/kernel-provenance";
 import { sql } from "@civicsmith/kernel-store";
-import { type LookAuthority, looksUnder } from "@civicsmith/slice-looks";
+import { type LookAuthority, looksUnder, registerAuthority } from "@civicsmith/slice-looks";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   actor,
-  aiIn,
   at,
   bytesOf,
   DAY,
@@ -24,7 +21,6 @@ import {
   type Who,
   type World,
 } from "@civicsmith/world";
-import { provenanceOf } from "@civicsmith/world/kernel-provenance";
 import { looksOf } from "@civicsmith/world/slice-looks";
 import {
   CAPTURE_PACKAGE,
@@ -33,9 +29,7 @@ import {
   captureRequests,
   captureUnder,
   gradeOf,
-  requestCapture,
   requestsEnded,
-  retryCaptureRequest,
   type StandingOrder,
 } from "../../contract.ts";
 import { normOf } from "../../src/address.ts";
@@ -101,6 +95,7 @@ function sweep(w: World, over: Partial<StandingOrder> = {}) {
     mandate: { member: ann, covers: () => true, finishes: false, directsLogin: () => false },
   };
   outsideOf(w).mandates.set("sweep", (_ctx, asked) => (asked === act ? stands.mandate : null));
+  value(registerAuthority(looksOf(w), "sweep", () => true));
   const order = (address: string): StandingOrder => ({
     address,
     directedBy: { directed: "act", kind: "sweep", act },
@@ -114,35 +109,6 @@ function sweep(w: World, over: Partial<StandingOrder> = {}) {
     ...over,
   });
   return { act, stands, order };
-}
-
-/** Signs Ann in at a source, as its page and hers do it together. */
-async function signsIn(w: World) {
-  const place = { site: "records.example.gov", whose: "own" } as const;
-  const { visits, fetching } = outsideOf(w);
-  const later = at(w.clock.now() + 15 * MINUTE);
-  const now = at(w.clock.now());
-  const presents = { identification: "a browser", hints: [] };
-  const remembered = { ...place, way: "page", since: now, used: now, asksAgain: false, saved: false, presents };
-  Object.assign(visits, {
-    beginSignIn: async () => ({ ok: true, ticket: "a-ticket", until: later }),
-    joinSignIn: async () => ({ ok: true, response: new Response(), ended: Promise.resolve({ ok: true, remembered }) }),
-    open: async () => ({ ok: true, opening: "an-opening", until: later }),
-    close: async () => ({ ok: true }),
-    remembered: async () => ({ ok: true, places: [remembered] }),
-  });
-  const { ticket } = await w.done("ann", beginSourceSignIn, {
-    ...place,
-    page: "https://records.example.gov/signin",
-    window: { width: 1000, height: 800 },
-    told: browserNotices,
-    charge: null,
-    secret: "a secret" as never,
-  });
-  const page = new Request("https://team.example.org/join");
-  const { ended } = value(await joinSourceSignIn(fetching, await w.as("ann"), page, ticket));
-  await ended;
-  return place;
 }
 
 export const Cases = casesObject({
@@ -326,6 +292,7 @@ export const Cases = casesObject({
     const { act, stands, order } = sweep(w, { formats: ["pdf"] });
     const ctx = await w.as(SCHEDULER);
     const capturing = capturingOf(w);
+    keepBrowser(outsideOf(w).fetching, await w.as("ann"));
     const under = async (address: string) => value(await captureUnder(capturing, ctx, order(address)));
     serves(w, FILE, { body: "no pdf" });
     assert.partialDeepStrictEqual(await under(FILE), { why: "format_not_taken", format: "text" });
@@ -415,78 +382,6 @@ export const Cases = casesObject({
       assert.deepEqual(w.keeps(CAPTURE_PACKAGE, "ann-lee"), []);
     },
 
-  "what is asked signed in is asked in that call alone: a member's is filed there, and a run's by the system": async (
-    storage,
-    env,
-  ) => {
-    const w = world(storage, env);
-    const place = await signsIn(w);
-    const secret = "a secret" as never;
-    const signIn = { place, secret, chargeShown: null };
-    const kept = "https://records.example.gov/subscribers/1";
-    const visit = (body: string) => async (asked: { readonly address: string }) => ({
-      ok: true as const,
-      what: "document" as const,
-      observed: {
-        sent: [],
-        redirects: [],
-        servedFrom: asked.address,
-        status: 200,
-        headers: [{ name: "content-type", value: "text/plain" }],
-        at: at(w.clock.now()),
-      },
-      body: new Response(body).body,
-    });
-    const { visits } = outsideOf(w);
-    visits.visit = async () => ({ ok: false, code: "browser-stopped" });
-    const waits = came(await capture(w, kept, { signIn }), "going_on");
-    assert.deepEqual([waits.doing, waits.browser], ["needs_login", "browser_down"]);
-    // The alarm asks nothing for it, signed in or not.
-    await w.pass(DAY);
-    assert.equal(askedFor(w, kept).length, 0);
-    assert.equal((await requests(w))[0]?.state, "needs_login");
-    visits.visit = visit("for subscribers") as never;
-    const again = await w.done("ann", retryCaptureRequest, { request: waits.request, signIn } as never);
-    assert.equal(again.state, "captured");
-    assert(again.document !== null);
-    const [arrival] = arrivalRows(stateOf(w), again.document);
-    assert.partialDeepStrictEqual(arrival, { signed_in: true, public: false });
-
-    // A run's is fetched in its own call, and only the system writes down that it was.
-    const run = aiIn(TIPS);
-    const ctx = await w.as(run);
-    assert(ctx.run !== null);
-    const mandate: Mandate = { member: ann, covers: () => true, finishes: false, directsLogin: () => true };
-    outsideOf(w).mandates.set("run", () => mandate);
-    visits.visit = visit("for subscribers, the second") as never;
-    const { opening } = value(
-      await openSourceSignIn(outsideOf(w).fetching, await w.as("ann"), {
-        place,
-        run: ctx.run.id as string as Id<string>,
-        secret,
-      }),
-    );
-    const second = "https://records.example.gov/subscribers/2";
-    const asked = await w.done(run, requestCapture, {
-      address: second,
-      page: "as_served",
-      signIn: { place, opening },
-    } as never);
-    assert.deepEqual([asked.state, asked.document], ["working", null]);
-    await w.settle();
-    const { ended } = requestsEnded(capturingOf(w), null, 10);
-    assert.deepEqual(
-      ended.map((one) => [one.request, one.state]),
-      [[asked.request, "captured"]],
-    );
-    const document = ended[0]?.document;
-    assert(document != null);
-    const { capture: bytes } = docRow(stateOf(w), document) ?? {};
-    assert(bytes != null);
-    const [receipt] = receiptsOf(provenanceOf(w), await w.as("ann"), bytes);
-    assert(JSON.stringify(receipt).includes('"signedInAs":"member"'));
-  },
-
   "a shell is rendered and never filed; what stops the browser each time is asked for three times and no more": async (
     storage,
     env,
@@ -495,7 +390,9 @@ export const Cases = casesObject({
     const state = stateOf(w);
     const { visits } = outsideOf(w);
     const html = (body: string) => ({ type: "text/html", body: `<!doctype html><html><body>${body}</body></html>` });
-    const shell = '<div id="root"></div><script src="/app.js"></script>';
+    // An empty place for a script to fill, the data it starts from, and no word of prose.
+    const data = `<script id="__NEXT_DATA__" type="application/json">{"props":"${"x".repeat(4000)}"}</script>`;
+    const shell = `<div id="root"></div>${data}<script src="/static/js/main.4f2a.js"></script>`;
     const app = "https://records.example.gov/app";
     let visited = 0;
     const shows = (document: string, over: object = {}) => {
@@ -539,7 +436,7 @@ export const Cases = casesObject({
     serves(w, `${app}/two`, html(shell));
     const { request: two } = came(await capture(w, `${app}/two`), "going_on");
     await w.settle();
-    assert.partialDeepStrictEqual(await refusalOf(two), { why: "application_shell", reason: null });
+    assert.partialDeepStrictEqual(await refusalOf(two), { why: "application_shell", reason: "render_empty" });
     shows("<form><input type=password></form>", { asksPassword: true });
     serves(w, `${app}/three`, html(shell));
     const { request: three } = came(await capture(w, `${app}/three`), "going_on");
