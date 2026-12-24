@@ -38,6 +38,7 @@ export type Surroundings = {
   readonly liking: () => Liking;
   readonly choose: (some: Partial<Liking>) => void;
   readonly device: () => DeviceKnown;
+  readonly team: () => string | null;
   /** Something was not answered that may be later: it is to be asked again. */
   readonly again: () => void;
   readonly acting: Pick<ActDesk, "phone" | "moment" | "signedIn" | "pressed" | "sound" | "later"> & {
@@ -129,6 +130,7 @@ export class Instance {
       liking: this.#at.liking(),
       choose: this.#at.choose,
       device: this.#at.device(),
+      team: this.#at.team(),
     };
   }
 

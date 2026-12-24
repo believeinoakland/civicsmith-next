@@ -449,7 +449,7 @@ test("the keyboard's explanation stays though reaching it scrolls the page", asy
   const last = `document.querySelectorAll('${button("undoable")}')[1]`;
   await tab.until(last);
   assert.ok(await tab.run(`${last}.getBoundingClientRect().top > innerHeight`));
-  await tab.run("document.querySelector('details.mk-more summary').focus({ preventScroll: true })");
+  await tab.run("document.querySelector('details.mk-details summary').focus({ preventScroll: true })");
   await key(tab, "Tab", 9);
   await tab.until(`document.activeElement === ${last}`);
   await tab.until(TIP);

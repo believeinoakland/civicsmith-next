@@ -1,8 +1,7 @@
 // A release made from this checkout: every program bundled, what each is installed with written down, and one statement
 // over all of it.
 import { createHash } from "node:crypto";
-import { readFile } from "node:fs/promises";
-import { join, resolve } from "node:path";
+import { join } from "node:path";
 import { mainConfiguration, type Release } from "@civicsmith/app-plane";
 import { FEED_WORDS } from "@civicsmith/edge-words";
 import { AI_LIST_KEYS, NS_AI_LIST, releaseNoticeStatement, verifySshsig } from "@civicsmith/found-signatures";
@@ -24,14 +23,13 @@ import type {
   ReleaseGiven,
   WorkerRefused,
 } from "../contract.ts";
-import { isFile, placesIn } from "./folder.ts";
 import { malformedIn } from "./form.ts";
 import { browserImages, IMAGE_NAMES, PACKAGES, programImages, publishedImages } from "./images.ts";
+import { interfaceFiles } from "./interface.ts";
 import { builtKeyholder } from "./keyholder.ts";
 import {
   IMAGES,
   INTERFACE,
-  isStatable,
   LICENCES,
   LIST,
   MAKING,
@@ -50,14 +48,9 @@ import { asciiOf, bundled, workerOf } from "./worker.ts";
 
 /** Where the release puts files of its own among the interface's. */
 const OWN = "release/";
-/** The folders closed to the interface's files: that one, and those whose addresses the main program answers by itself,
- *  under `public/` only some of them, and more as `slice/public-read` gains any. */
-const CLOSED = [OWN, "api/", "public/"];
 const CHECKER = `${OWN}check-case.mjs`;
 const TEAM_COPY = `${OWN}team-copy.mjs`;
 const BUILD = `${OWN}build.txt`;
-/** The largest file the platform serves beside a program. */
-const LARGEST_SERVED = 25 * 1024 * 1024;
 
 const HERE = "dist/bundler";
 const NODE = "22";
@@ -73,32 +66,6 @@ type Built = {
   readonly parts: readonly Part[];
   readonly images: readonly ReleasedImage[];
 };
-
-// ---- the interface ----
-
-/** Whether a file at a place may be one of the interface's: it can be stated, stands where neither the release nor the
- *  program has its own, and is no hidden file and no map of the source, which nobody means to publish. */
-const isFit = (place: string): boolean =>
-  isStatable(place) &&
-  !CLOSED.some((folder) => place.startsWith(folder)) &&
-  !place.endsWith(".map") &&
-  !place.split("/").some((step) => step.startsWith("."));
-
-/** The interface's own files, each held to what a release can state and the platform serve. */
-async function interfaceParts(given: string) {
-  const folder = resolve(given);
-  const places = await placesIn(folder).catch((): readonly string[] => []);
-  if (!places.includes("index.html")) return { ok: false, code: "interface_absent" } as const;
-  const parts: Part[] = [];
-  for (const place of places) {
-    const unfit = { ok: false, code: "interface_file_unfit", file: place } as const;
-    if (!isFit(place) || !(await isFile(folder, place))) return unfit;
-    const bytes = new Uint8Array(await readFile(join(folder, place)));
-    if (bytes.length > LARGEST_SERVED) return unfit;
-    parts.push({ path: `${INTERFACE}/${place}`, kind: "interface", bytes });
-  }
-  return { ok: true, parts } as const;
-}
 
 // ---- the programs ----
 
@@ -128,7 +95,9 @@ const partsOf = ({ modules, licences }: BuiltWorker): readonly Part[] => [
 ];
 
 /** The main program with the interface's files, the release's own among them. Its entry holds what the release fixes. */
-async function builtMain(given: ReleaseGiven, stated: Stated, interfaceFiles: readonly Part[], packages: string) {
+async function builtMain(given: ReleaseGiven, stated: Stated, packages: string) {
+  const interfaces = await interfaceFiles(packages);
+  if (!interfaces.ok) return interfaces;
   const checker = await nodeProgram("check-case", packages);
   if (!checker.ok) return checker;
   const teamCopy = await nodeProgram("team-copy", packages);
@@ -166,7 +135,7 @@ async function builtMain(given: ReleaseGiven, stated: Stated, interfaceFiles: re
   );
   if (!worker.ok) return { ...worker, program: "main" };
   const parts = [
-    ...interfaceFiles,
+    ...[...interfaces.files].map(([path, bytes]) => own(path, bytes)),
     checkerPart,
     own(TEAM_COPY, teamCopy.bytes),
     own(BUILD, utf8(given.notes.version)),
@@ -241,13 +210,7 @@ function isMet(programs: Programs, owner: ProgramName, binding: ProgramBinding):
 }
 
 /** A program's settings, or the binding of it that leads nowhere. */
-export function settingsOf(
-  programs: Programs,
-  name: ProgramName,
-  stated: Stated,
-  calledAs: string | null,
-  given: ReleaseGiven,
-) {
+export function settingsOf(programs: Programs, name: ProgramName, stated: Stated, calledAs: string | null) {
   const { entry: _, bindings, ...its } = stated;
   const unmet = bindings.filter((binding) => !isMet(programs, name, binding));
   const refused = unmet.find(
@@ -268,7 +231,7 @@ export function settingsOf(
       one.policy === "durable-object" ? { ...one, images: images.map((image) => image.name) } : one,
     ),
     images,
-    interface: name === "main" ? { binding: "ASSETS", programFirst: true, unknown: given.interface.unknown } : null,
+    interface: name === "main" ? { binding: "ASSETS", programFirst: true, unknown: "first_page" } : null,
   };
   return { ok: true, settings } as const;
 }
@@ -286,13 +249,11 @@ export async function assembleRelease(
     if (!(await verifySshsig(signature, utf8(text), NS_AI_LIST, AI_LIST_KEYS)).ok)
       return { ok: false, code: "list_refused" };
   }
-  const interfaceFiles = await interfaceParts(given.interface.folder);
-  if (!interfaceFiles.ok) return interfaceFiles;
   const images = await publishedImages(version, given.images, packages);
   if (!images.ok) return images;
 
   const stated = statedFor(given.service);
-  const main = await builtMain(given, stated.main, interfaceFiles.parts, packages);
+  const main = await builtMain(given, stated.main, packages);
   if (!main.ok) return main;
   const built: [ProgramName, Built][] = [["main", main.value]];
   for (const name of MEMBER_NAMES) {
@@ -306,7 +267,7 @@ export async function assembleRelease(
   const listed: Listed[] = [];
   for (const program of PROGRAM_NAMES) {
     const callers = stated.main.bindings.filter((one) => one.is === "program" && one.program === program);
-    const its = settingsOf(programs, program, stated[program], callers[0]?.name ?? null, given);
+    const its = settingsOf(programs, program, stated[program], callers[0]?.name ?? null);
     if (!its.ok) return its;
     const { settings } = its;
     const { worker, parts } = programs[program];

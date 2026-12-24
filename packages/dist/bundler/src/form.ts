@@ -143,7 +143,6 @@ const gateway = shape<GatewaySettings>({
   providers: each(shape<GatewaySettings["providers"][number]>({ slug: text, name: text, base: text })),
 });
 
-const unknownAddress = only("first_page", "absent");
 const settings = shape<ProgramSettings>({
   format: only("civicsmith-settings/1"),
   program,
@@ -161,7 +160,7 @@ const settings = shape<ProgramSettings>({
   images: each(image),
   gateways: each(gateway),
   interface: orNull(
-    shape<InterfaceSettings>({ binding: only("ASSETS"), programFirst: only(true), unknown: unknownAddress }),
+    shape<InterfaceSettings>({ binding: only("ASSETS"), programFirst: only(true), unknown: only("first_page") }),
   ),
 });
 
@@ -199,8 +198,6 @@ export function malformedIn(value: unknown, images: readonly string[]): string |
   if (!isObject(given.notes)) return "notes";
   const stated = releaseNoticeStatement({ ...given.notes, manifest: "0".repeat(64) });
   if (!stated.ok) return stated.field;
-  if (!isObject(given.interface) || !text(given.interface.folder)) return "interface.folder";
-  if (!unknownAddress(given.interface.unknown)) return "interface.unknown";
   if (!orNull(shape<NonNullable<ReleaseGiven["list"]>>({ text, signature: text }))(given.list)) return "list";
   if (given.service !== null) {
     if (!isObject(given.service) || !isHost(given.service.address)) return "service.address";

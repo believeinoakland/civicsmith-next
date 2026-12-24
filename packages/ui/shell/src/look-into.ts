@@ -2,7 +2,7 @@
 
 import type { WordKey } from "@civicsmith/edge-words";
 import type { View } from "../contract.ts";
-import { type Content, contentOf, type Phrase, parts } from "./view.ts";
+import { type Content, contentOf, helpOf, type Phrase, parts } from "./view.ts";
 
 const keysOf = (said: Phrase): readonly WordKey[] =>
   typeof said === "string"
@@ -38,7 +38,7 @@ function see(content: Content, seen: Seen): void {
       return;
     case "field": {
       const { label, help, takes, draft } = content.options;
-      seen.keys.push(...keysOf(label), ...(help === undefined ? [] : keysOf(help)));
+      seen.keys.push(...keysOf(label), ...helpOf(help).flatMap(keysOf));
       const choices = typeof takes === "object" && !("file" in takes) ? ("one" in takes ? takes.one : takes.any) : [];
       for (const { words, means } of choices) {
         see(contentOf(words), seen);

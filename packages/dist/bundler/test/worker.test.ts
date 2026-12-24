@@ -14,9 +14,10 @@ import {
 } from "../contract.ts";
 import { asciiProgram, nodeProgram, settingsOf } from "../src/assemble.ts";
 import { digestOf } from "../src/images.ts";
+import { interfaceFiles } from "../src/interface.ts";
 import { builtKeyholder } from "../src/keyholder.ts";
 import { statedFor } from "../src/programs.ts";
-import { folderOf, given } from "./support.ts";
+import { folderOf } from "./support.ts";
 
 const utf8 = (text: string) => new TextEncoder().encode(text);
 const textOf = (bytes: Uint8Array) => new TextDecoder().decode(bytes);
@@ -106,8 +107,8 @@ const git = (folder: string, ...args: readonly string[]): string =>
 
 // canon:zpfv0m — A deploy verified is not a build serving: each step is read back, not believed
 test("a source is confirmed only unchanged, at a commit the main line has", async () => {
-  const folder = await folderOf({ ".gitignore": "ignored/\n", "page/index.html": "one", "ignored/index.html": "one" });
-  const its = (name = "page") => sourceOf(folder, join(folder, name));
+  const folder = await folderOf({ "a.txt": "one" });
+  const its = () => sourceOf(folder);
   assert.deepEqual(await its(), { ok: false, code: "source_unread" });
   git(folder, "init", "--quiet");
   git(folder, "add", ".");
@@ -118,25 +119,18 @@ test("a source is confirmed only unchanged, at a commit the main line has", asyn
   git(folder, "update-ref", "refs/remotes/origin/main", commit);
   assert.deepEqual(await its(), { ok: true, value: { commit } });
 
-  // An interface that Git ignores, or that stands outside, is not shown to be what the commit makes.
-  assert.deepEqual(await its("ignored"), { ok: false, code: "interface_unconfirmed" });
-  assert.deepEqual(await sourceOf(folder, await folderOf({ "index.html": "" })), {
-    ok: false,
-    code: "interface_unconfirmed",
-  });
-
   const changed = { ok: false, code: "tree_changed" };
-  const page = join(folder, "page/index.html");
+  const file = join(folder, "a.txt");
   // A file that Git was told to look past is not known to be unchanged.
   for (const [past, seen] of [
     ["--assume-unchanged", "--no-assume-unchanged"],
     ["--skip-worktree", "--no-skip-worktree"],
   ] as const) {
-    git(folder, "update-index", past, "page/index.html");
-    await writeFile(page, "another");
+    git(folder, "update-index", past, "a.txt");
+    await writeFile(file, "another");
     assert.deepEqual(await its(), changed, past);
-    await writeFile(page, "one");
-    git(folder, "update-index", seen, "page/index.html");
+    await writeFile(file, "one");
+    git(folder, "update-index", seen, "a.txt");
   }
   assert.ok((await its()).ok);
   await writeFile(join(folder, "b.txt"), "added");
@@ -156,7 +150,6 @@ test("a source is confirmed only with what its lock names installed, unchanged s
   execFileSync("pnpm", ["pack"], at);
   const folder = await folderOf({
     ".gitignore": "node_modules/\n",
-    "page/index.html": "",
     "package.json": `{"name":"whole","private":true,"dependencies":{"part":"file:./part-1.0.0.tgz"}}`,
     "part-1.0.0.tgz": await readFile(join(part, "part-1.0.0.tgz")),
   });
@@ -167,13 +160,13 @@ test("a source is confirmed only with what its lock names installed, unchanged s
   git(folder, "add", ".");
   git(folder, "commit", "--quiet", "--no-gpg-sign", "-m", "one");
   git(folder, "update-ref", "refs/remotes/origin/main", "HEAD");
-  assert.ok((await sourceOf(folder, join(folder, "page"))).ok);
+  assert.ok((await sourceOf(folder)).ok);
   const file = join(folder, "node_modules/part/index.js");
   await writeFile(file, "two");
-  assert.deepEqual(await sourceOf(folder, join(folder, "page")), { ok: false, code: "tree_changed" });
+  assert.deepEqual(await sourceOf(folder), { ok: false, code: "tree_changed" });
   await writeFile(file, "one");
   await writeFile(join(folder, "node_modules/.pnpm/lock.yaml"), "another lock");
-  assert.deepEqual(await sourceOf(folder, join(folder, "page")), { ok: false, code: "tree_changed" });
+  assert.deepEqual(await sourceOf(folder), { ok: false, code: "tree_changed" });
 });
 
 // ---- what stops a program or an image ----
@@ -194,18 +187,32 @@ test("a program that does not bundle is named", async () => {
   assert.deepEqual([made.code, made.program], ["build_failed", "absent"]);
 });
 
+// canon:0c8e49 — Everything the interface needs ships inside the team's own installation: no outside fonts, analytics or trackers
+test("an interface that brings in a script from outside the release is refused, at its start or later", async () => {
+  const [first, later] = ["https://cdn.example.org/first.js", "https://cdn.example.org/later.js"];
+  const folder = await folderOf({
+    "packages/dist/bundler/node_modules/@civicsmith/ui-interface/index.js": `
+      import first from "${first}";
+      export const startCivicsmith = async () => [first, await import("./inside.js")];`,
+    "packages/dist/bundler/node_modules/@civicsmith/ui-interface/inside.js": `
+      export const later = () => import("${later}");`,
+  });
+  const made = await interfaceFiles(join(folder, "packages"));
+  assert.ok(!made.ok && made.code === "import_unmet");
+  assert.deepEqual([made.program, [...made.imports].sort()], ["interface", [first, later]]);
+});
+
 test("a binding whose other end is not there stops the release, but for one that is awaited", async () => {
-  const release = await given();
   const all = (exports: readonly string[]) =>
     Object.fromEntries(PROGRAM_NAMES.map((name) => [name, { worker: { exports }, parts: [], images: [] }])) as never;
   const scanner = statedFor(null)["file-scanner"];
-  assert.deepEqual(settingsOf(all(["default"]), "file-scanner", scanner, null, release), {
+  assert.deepEqual(settingsOf(all(["default"]), "file-scanner", scanner, null), {
     ok: false,
     code: "binding_unmet",
     program: "file-scanner",
     binding: "SCANNER",
   });
-  assert.ok(settingsOf(all(["default", "FileScanner", "SafeViewRenderer"]), "file-scanner", scanner, null, release).ok);
+  assert.ok(settingsOf(all(["default", "FileScanner", "SafeViewRenderer"]), "file-scanner", scanner, null).ok);
 });
 
 test("the keyholder is taken only from a build of its own that ended well and is what it said", async () => {

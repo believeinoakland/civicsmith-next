@@ -40,28 +40,22 @@ import {
   type Screen,
   type ScreenView,
   said,
+  screenAddress,
   section,
   state,
+  strong,
   together,
   toKeep,
   undetermined,
   type View,
   type ViewPart,
+  withIcon,
   written,
 } from "@civicsmith/ui-shell";
 import { type CodesLeft, recoveryCodes } from "./codes.ts";
 import { languageName, offeredLanguages } from "./languages.ts";
 import { OPS } from "./ops.ts";
-import {
-  AT,
-  type Computer,
-  computerField,
-  handleTyped,
-  newPassword,
-  newPasswordFields,
-  signsOn,
-  toSignIn,
-} from "./parts.ts";
+import { AT, type Computer, computerField, handleTyped, newPassword, newPasswordFields, signsOn } from "./parts.ts";
 
 /** What is asked for an administrator, once they are one. */
 type Reads = {
@@ -113,14 +107,14 @@ const read = <K extends keyof Reads>({ readings }: Setup, name: K): Reading<NonN
 /** That an answer is kept, said beside it. */
 // canon:f02fb3 — Set up your team's Civicsmith
 const saved = (...given: readonly ViewPart[]): View =>
-  layout("note", said("screen.setup.saved"), called(" "), ...given);
+  row({ mark: withIcon("accepted"), words: [said("screen.setup.saved"), called(" "), ...given] });
 
 // canon:ad1tdc — The claim page and setup say plainly who controls the copy
 const whoControls = (name: string): View =>
   fold(
     name,
     "screen.setup.controls",
-    together(paragraph(said("screen.setup.controls-says")), paragraph(said("screen.setup.controls-do"))),
+    together(layout("note", said("screen.setup.controls-says")), layout("note", said("screen.setup.controls-do"))),
   );
 
 // ---- the claim ----
@@ -138,7 +132,7 @@ function claiming({ address, memory, remember, device }: Setup): View {
       claimed
         ? paragraph(said({ key: "screen.setup.claimed-not-in", values: { handle: memory.claimed ?? "" } }))
         : together(
-            paragraph(said("screen.setup.claim-says")),
+            layout("note", said("screen.setup.claim-says")),
             whoControls("controls-claim"),
             field({
               name: "one-time",
@@ -156,7 +150,7 @@ function claiming({ address, memory, remember, device }: Setup): View {
               autocomplete: "username",
             }),
           ),
-      ...newPasswordFields(),
+      ...newPasswordFields("screen.entry.password"),
       computerField(computer, (chosen) => remember({ computer: chosen })),
       act(OPS.signIn, {
         args: ({ typed }) => {
@@ -186,26 +180,33 @@ function claiming({ address, memory, remember, device }: Setup): View {
   );
 }
 
+/** The parts that come once it is claimed, in their order. */
+// canon:xm97kp — Set up and claim: claiming and setting up
+const LATER = [
+  ["screen.setup.team", "screen.setup.team-why"],
+  ["screen.setup.places", "screen.setup.places-why"],
+  ["screen.setup.offices", "screen.setup.offices-why"],
+  ["screen.setup.privacy", "screen.setup.privacy-why"],
+  ["screen.setup.assistant", "screen.setup.assistant-why"],
+  ["screen.setup.security", "screen.setup.security-why"],
+  ["screen.setup.administrators", "screen.setup.administrators-why"],
+  ["screen.setup.members", "screen.setup.members-why"],
+] as const;
+
 const unclaimed = (view: Setup): View =>
   together(
-    paragraph(said("screen.setup.lede")),
-    claiming(view),
-    layout("note", said("screen.setup.then")),
-    list(
-      [
-        said("screen.setup.team"),
-        said("screen.setup.places"),
-        said("screen.setup.offices"),
-        said("screen.setup.privacy"),
-        said("screen.setup.assistant"),
-        said("screen.setup.administrators"),
-        said("screen.setup.members"),
-        said("screen.setup.security"),
-      ],
-      { numbered: true },
+    layout(
+      "parts",
+      claiming(view),
+      layout("note", said("screen.setup.then")),
+      ...LATER.map(([title, why], index) => part(index + 2, title, why, "later", null)),
     ),
-    layout("note", said("screen.setup.claimed-already")),
-    toSignIn("button"),
+    layout(
+      "small",
+      said("screen.setup.claimed-already"),
+      called(" "),
+      link(screenAddress(AT.front), said("screen.entry.to-sign-in")),
+    ),
   );
 
 // ---- the parts, for an administrator ----
@@ -217,7 +218,7 @@ function codes({ me, memory, readings, remember }: Setup): View {
     "screen.setup.claim-why",
     "done",
     together(
-      paragraph(said({ key: "screen.setup.claimed", values: { handle: me?.member ?? "" } })),
+      layout("note", said({ key: "screen.setup.claimed", values: { handle: me?.member ?? "" } })),
       recoveryCodes(readings.left as Reading<CodesLeft> | undefined, memory.codes, (made) => remember({ codes: made })),
     ),
     { open: true },
@@ -437,7 +438,7 @@ function fiscalYear(view: Setup): View {
     state(read(view, "year"), ({ fiscalYear: stands }) => {
       const named = memory.named ?? (stands === null ? null : (`calendar_${stands.namedBy}` as const));
       return together(
-        paragraph(said("screen.setup.year-says")),
+        layout("note", said("screen.setup.year-says")),
         stands === null ? null : saved(identifier(stands.start)),
         field({
           name: "year-start",
@@ -597,7 +598,7 @@ const places = (view: Setup): View =>
     "screen.setup.places-why",
     (value(view.readings.profiles)?.profiles.length ?? 0) > 0 ? "done" : "optional",
     together(
-      paragraph(said("screen.setup.places-says")),
+      layout("note", said("screen.setup.places-says")),
       choosePlaces(view),
       section("screen.setup.languages", languages(view)),
       section("screen.setup.zone-title", zone(view)),
@@ -616,7 +617,7 @@ const offices = ({ memory, remember }: Setup): View => {
     "screen.setup.offices-why",
     memory.offices === null && memory.added.length === 0 ? "optional" : "done",
     together(
-      paragraph(said("screen.setup.offices-says")),
+      layout("note", said("screen.setup.offices-says")),
       act(OPS.seedOffices, {
         args: () => ({}),
         reason: "none",
@@ -660,8 +661,8 @@ const privacy = (view: Setup): View => {
     "screen.setup.privacy-why",
     tell === null ? "optional" : "done",
     together(
-      paragraph(said("screen.setup.people-seen")),
-      paragraph(said("screen.setup.court-says")),
+      layout("note", said("screen.setup.people-seen")),
+      layout("note", said("screen.setup.court-says")),
       state(read(view, "court"), (notice) =>
         together(
           notice.tell === null
@@ -717,14 +718,14 @@ function assistant(view: Setup): View {
     state(read(view, "kept"), ({ on, by, at, reason }) =>
       on
         ? together(
-            paragraph(said("screen.setup.kept-away")),
+            layout("note", said("screen.setup.kept-away")),
             reason === null ? null : paragraph(written(reason)),
             by === null || at === null ? null : saved(called(by), called(" · "), day(at.slice(0, 10))),
             layout("note", said("screen.setup.kept-away-undo")),
           )
         : together(
-            paragraph(said("screen.setup.assistant-says")),
-            paragraph(said("screen.setup.assistant-goes")),
+            layout("note", said("screen.setup.assistant-says")),
+            layout("note", said("screen.setup.assistant-goes")),
             state(read(view, "ai"), ({ assistantChosen }) =>
               assistantChosen !== null
                 ? together(
@@ -739,7 +740,7 @@ function assistant(view: Setup): View {
                     fold(
                       "keep-away",
                       "screen.setup.assistant-no",
-                      together(paragraph(said("screen.setup.assistant-no-means")), keepAway),
+                      together(layout("note", said("screen.setup.assistant-no-means")), keepAway),
                     ),
                   )
                 : together(
@@ -797,7 +798,7 @@ const administrators = (view: Setup): View => {
   const { memory, remember } = view;
   const count = value(view.readings.roster)?.filter(({ administrator, active }) => administrator && active).length ?? 0;
   return part(
-    7,
+    8,
     "screen.setup.administrators",
     "screen.setup.administrators-why",
     count > 1 && memory.holder !== null ? "done" : "optional",
@@ -819,7 +820,7 @@ const administrators = (view: Setup): View => {
       memory.holder === null ? null : saved(written(memory.holder)),
       // canon:6trghc — Setup recommends a second administrator once
       state(read(view, "roster"), () =>
-        paragraph(said(count > 1 ? "screen.setup.second-agreed" : "screen.setup.second-says")),
+        layout("note", said(count > 1 ? "screen.setup.second-agreed" : "screen.setup.second-says")),
       ),
       field({ name: "second", label: "screen.setup.second", help: "screen.setup.cover-help", takes: "line" }),
       act(OPS.endorseAdministrator, {
@@ -864,7 +865,7 @@ const capField = (name: string): View =>
 const members = (view: Setup): View => {
   const { memory, remember } = view;
   return part(
-    8,
+    9,
     "screen.setup.members",
     "screen.setup.members-why",
     (value(view.readings.roster)?.length ?? 0) > 1 ? "done" : "optional",
@@ -885,7 +886,7 @@ const members = (view: Setup): View => {
         "join-link",
         "screen.setup.join-link",
         together(
-          paragraph(said("screen.setup.join-link-says")),
+          layout("note", said("screen.setup.join-link-says")),
           mayDo("link-may"),
           capField("link-cap"),
           act(OPS.setJoinLink, {
@@ -905,7 +906,7 @@ const members = (view: Setup): View => {
         "website-key",
         "screen.setup.website-key",
         together(
-          paragraph(said("screen.setup.website-key-says")),
+          layout("note", said("screen.setup.website-key-says")),
           mayDo("key-may"),
           capField("key-cap"),
           act(OPS.createWebsiteKey, {
@@ -917,7 +918,7 @@ const members = (view: Setup): View => {
           }),
           memory.websiteKey === null
             ? null
-            : together(paragraph(said("screen.setup.website-key-made")), toKeep({ text: memory.websiteKey })),
+            : together(layout("note", said("screen.setup.website-key-made")), toKeep({ text: memory.websiteKey })),
         ),
       ),
     ),
@@ -925,31 +926,36 @@ const members = (view: Setup): View => {
 };
 
 const security: View = part(
-  9,
+  7,
   "screen.setup.security",
   "screen.setup.security-why",
   "done",
-  together(paragraph(said("screen.setup.security-says")), paragraph(said("screen.setup.security-own"))),
+  together(layout("note", said("screen.setup.security-says")), layout("note", said("screen.setup.security-own"))),
 );
 
 const parts = (view: Setup): View =>
   together(
-    paragraph(said("screen.setup.after")),
-    codes(view),
-    team(view),
-    places(view),
-    offices(view),
-    privacy(view),
-    assistant(view),
-    administrators(view),
-    members(view),
-    security,
+    layout(
+      "parts",
+      codes(view),
+      team(view),
+      places(view),
+      offices(view),
+      privacy(view),
+      assistant(view),
+      security,
+      administrators(view),
+      members(view),
+    ),
     section(
       "screen.setup.ready",
       together(
-        paragraph(said("screen.setup.ready-says")),
+        row({
+          mark: withIcon("accepted"),
+          words: [strong(said("screen.setup.is-ready")), called(" "), said("screen.setup.ready-says")],
+        }),
         whoControls("controls-end"),
-        layout("acts", link("/", said("screen.join.home"), { as: "primary" })),
+        layout("acts", link("/", withIcon("next", said("screen.setup.open")), { as: "primary" })),
       ),
     ),
   );
@@ -961,7 +967,7 @@ export const setup: Screen<Reads, Memory> = {
   id: "setup",
   at: AT.setup,
   frame: "setup",
-  title: "screen.setup.title",
+  title: "screen.setup.path",
   memory: {
     computer: null,
     claimed: null,
@@ -1000,14 +1006,21 @@ export const setup: Screen<Reads, Memory> = {
       : {},
   draw: (view) =>
     together(
-      heading("screen.setup.purpose", "screen.setup.title"),
+      heading(
+        "screen.setup.purpose",
+        "screen.setup.title",
+        said(
+          view.me === null
+            ? "screen.setup.lede"
+            : administers(view.me)
+              ? "screen.setup.after"
+              : "screen.setup.not-yours",
+        ),
+      ),
       view.me === null
         ? unclaimed(view)
         : administers(view.me)
           ? parts(view)
-          : together(
-              paragraph(said("screen.setup.not-yours")),
-              layout("acts", link("/", said("screen.join.home"), { as: "primary" })),
-            ),
+          : layout("acts", link("/", said("screen.join.home"), { as: "primary" })),
     ),
 };

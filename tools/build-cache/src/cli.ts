@@ -2,6 +2,8 @@
 // all of them share, the same environment everywhere, and at the end what ran, what didn't have to, and what failed.
 //   cli.ts check [folder ...]        typecheck and test the packages named, or those changed since main
 //   cli.ts since <commit> [flags]    typecheck and test what a change since that commit affects
+//                                    (in ci, a large run only shares them out over machines: shares.ts)
+//   cli.ts these <package#task ...>  those tasks and no other, on one of these machines
 //   cli.ts part <folder> <part>      test one part of a package (parts.ts)
 //   cli.ts all                       typecheck and test every package, each on all the code beneath it as it stands
 //   cli.ts walk [--anyway]           walk the whole program, once that is due (walk.ts), or without waiting for it
@@ -21,6 +23,7 @@ import { hashOf, runOnce } from "./once.ts";
 import { partTasks, pastTheCache, undeclaredReaches, withoutTests } from "./reaches.ts";
 import { startRelay } from "./relay.ts";
 import { codeOf, type Ending, endsOf, failuresOf, isWork, type Summary, totalsOf } from "./report.ts";
+import { sharesOf } from "./shares.ts";
 import { machineStore, storeOf } from "./stores.ts";
 import { askCanon, notYet } from "./walk.ts";
 
@@ -83,7 +86,7 @@ function checkArguments(folders: readonly string[]): string[] {
 function plannedOf(turbo: string, args: readonly string[], env: Record<string, string>) {
   const said = execFileSync(turbo, ["run", ...args, "--dry=json"], { cwd: ROOT, env, maxBuffer: 1 << 28 }).toString();
   const { tasks } = JSON.parse(said.slice(said.indexOf("{"))) as {
-    tasks: { package: string; task: string; hash: string; command: string }[];
+    tasks: { taskId: string; package: string; task: string; hash: string; command: string }[];
   };
   return tasks.filter(isWork);
 }
@@ -146,9 +149,12 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
           ? [`test:${rest[1]}`, `--filter=${nameIn(rest[0] ?? "")}`]
           : verb === "all" || verb === "carry"
             ? [...CHECKS, ...(verb === "all" ? rest : [])]
-            : words.filter((word, at) => word !== ANYWAY && (word !== "run" || at !== words.indexOf("run")));
+            : verb === "these"
+              ? [...rest, "--continue=dependencies-successful"]
+              : words.filter((word, at) => word !== ANYWAY && (word !== "run" || at !== words.indexOf("run")));
   // Whoever asks for the tests, of all packages or of one by its name, asks for every part of them.
-  const parts = asked.some((word) => /^(.+#)?test$/.test(word)) ? partTasks(ROOT) : new Map<string, string[]>();
+  const parts =
+    verb !== "these" && asked.some((word) => /^(.+#)?test$/.test(word)) ? partTasks(ROOT) : new Map<string, string[]>();
   const withParts = (word: string): string[] => {
     if (word === "test") return [word, ...new Set([...parts.values()].flat())];
     const [name = "", task] = word.split("#");
@@ -173,11 +179,21 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
   const changed = () => touched() || !listed();
   const reaches = undeclaredReaches(ROOT);
   const planned = plannedOf(turbo, args, own);
+  const unknown = verb === "these" ? rest.filter((id) => !planned.some(({ taskId }) => taskId === id)) : [];
+  if (unknown.length > 0) throw new Error(`no such task here: ${unknown.join(", ")}`);
   const barred = new Set(planned.flatMap((it) => (isTest(it.task) && reaches.has(it.package) ? [it.hash] : [])));
   const store = storeOf(process.env);
   const tests = planned.filter((it) => isTest(it.task) && !barred.has(it.hash));
   const base = verb === "since" ? (rest[0] ?? "") : mergeBase();
-  const commits = verb === "carry" && rest.length > 0 ? rest : hasCommit(base) ? commitsBefore(ROOT, base) : [];
+  // What there was to carry over, the run that shared the tasks out has carried.
+  const commits =
+    verb === "these"
+      ? []
+      : verb === "carry" && rest.length > 0
+        ? rest
+        : hasCommit(base)
+          ? commitsBefore(ROOT, base)
+          : [];
   const stores = [ownPasses(), ...(store === null ? [] : [store])];
   const { carried, lacking } = await carryOver(ROOT, turbo, commits, relyingOnNone ? [] : tests, stores, changed);
   if (verb === "carry") {
@@ -190,6 +206,31 @@ async function main([verb = "--help", ...rest]: readonly string[]): Promise<numb
     return 0;
   }
   const relay = await startRelay(ownPasses(), store, { barred: (hash) => barred.has(hash), changed });
+
+  if (verb === "since" && inCi && process.env.GITHUB_OUTPUT) {
+    const lacking: typeof planned = [];
+    const waiting = [...planned];
+    const look = async (): Promise<void> => {
+      for (let next = waiting.shift(); next !== undefined; next = waiting.shift())
+        if (!(await relay.holds(next.hash))) lacking.push(next);
+    };
+    await Promise.all(Array.from({ length: 16 }, look));
+    const shares = sharesOf(ROOT, lacking);
+    const split = shares.length > 1;
+    const include = shares.map((tasks, at) => ({ share: at + 1, tasks: tasks.join(" ") }));
+    appendFileSync(
+      process.env.GITHUB_OUTPUT,
+      `split=${split}\n${split ? `shares=${JSON.stringify({ include })}\n` : ""}`,
+    );
+    if (split) {
+      await relay.stop();
+      const line = `${planned.length - lacking.length} of ${planned.length} tasks had passed before; the other ${lacking.length} are shared out over ${shares.length} machines (${shares.map((tasks) => tasks.length).join(", ")}).`;
+      console.log(carried.size > 0 ? `${line} ${carried.size} passes were carried over.` : line);
+      if (relay.trouble() !== null) console.log(`::warning::The build cache failed: ${relay.trouble()}`);
+      if (process.env.GITHUB_STEP_SUMMARY) appendFileSync(process.env.GITHUB_STEP_SUMMARY, `${line}\n`);
+      return 0;
+    }
+  }
 
   const log = join(ROOT, ".turbo", `check-${start}.log`);
   mkdirSync(dirname(log), { recursive: true });

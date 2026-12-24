@@ -1,8 +1,8 @@
-// Passes kept under an earlier form of a hash, which counted the whole of every contract beneath a package, carried over
-// to the hashes that the same code has now. A commit of that form has values.ts.
+// Passes kept under the form of a hash before this one, which counted the comments of the items a package uses, carried
+// over to the hashes that the same code has now. A commit of that form has beneath.ts and lacks uncommented.ts.
 
 import { execFileSync, spawnSync } from "node:child_process";
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync } from "node:fs";
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, statSync, symlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, matchesGlob } from "node:path";
 import { pathToFileURL } from "node:url";
@@ -12,7 +12,7 @@ import { readIn, settingsOf } from "./machine.ts";
 import { digest, FROM_ROOT, type Package, packagesOf, testTasks } from "./packages.ts";
 import type { Store } from "./stores.ts";
 
-const OLD = "tools/build-cache/src/values.ts";
+const TOOL = "tools/build-cache/src/";
 /** How many passes are asked for at once. */
 const AT_ONCE = 16;
 
@@ -32,22 +32,27 @@ export async function inCommit<T>(root: string, commit: string, act: (folder: st
   }
 }
 
-/** Whether a commit is from before the present form of a hash. */
-export const isOfOldForm = (root: string, commit: string): boolean =>
-  spawnSync("git", ["cat-file", "-e", `${commit}:${OLD}`], { cwd: root, stdio: "ignore" }).status === 0;
-
-/** The commits that passes may be taken from: `base`, and the last ones of this branch from before the present form. */
-export function commitsBefore(root: string, base: string): string[] {
-  if (!isOfOldForm(root, base)) return [];
-  const git = (...args: string[]) => execFileSync("git", args, { cwd: root }).toString().trim().split("\n");
-  const ending = git("log", "--diff-filter=D", "--format=%H", "HEAD", "--", OLD).filter((each) => each !== "");
-  // Until the form itself is committed, the branch's last commit is one.
-  const last = isOfOldForm(root, "HEAD") ? ["HEAD"] : ending.flatMap((each) => git("rev-parse", `${each}^@`));
-  const found = [base, ...last].map((each) => git("rev-parse", `${each}^{commit}`)[0] ?? "");
-  return [...new Set(found)].filter((each) => each !== "" && isOfOldForm(root, each));
+/** Whether a commit is of the form before the present one. Of those before that no pass is taken. */
+export function isOfOldForm(root: string, commit: string): boolean {
+  const { stdout } = spawnSync("git", ["ls-tree", "--name-only", commit, TOOL], { cwd: root, encoding: "utf8" });
+  const has = (name: string) => stdout.split("\n").includes(`${TOOL}${name}`);
+  return has("beneath.ts") && !has("values.ts") && !has("uncommented.ts");
 }
 
-/** What the tests of each package rest on under the present form, but for the shared tools, by its name and task. */
+/** The commits that passes may be taken from: `base`, and the last ones since then from before the present form, such as
+ *  a branch's own last commit before main brought it that form. */
+export function commitsBefore(root: string, base: string): string[] {
+  const git = (...args: string[]) => execFileSync("git", args, { cwd: root }).toString().trim().split("\n");
+  const since = git("rev-list", "--parents", "HEAD", `^${base}`)
+    .filter((line) => line !== "")
+    .map((line) => line.split(" "));
+  const old = since.filter(([commit = ""]) => isOfOldForm(root, commit));
+  const followed = new Set(old.flatMap(([, ...parents]) => parents));
+  const last = old.flatMap(([commit = ""]) => (followed.has(commit) ? [] : [commit]));
+  return [...(isOfOldForm(root, base) ? git("rev-parse", `${base}^{commit}`) : []), ...last];
+}
+
+/** What the tests of each package rest on under the present form, by its name and task. */
 function restsOf(root: string): Map<string, string> {
   const beneath = beneathOf(root);
   const lockfile = new Lockfile(root);
@@ -67,14 +72,13 @@ function restsOf(root: string): Map<string, string> {
     const outside = (each.tasks[task]?.inputs ?? []).flatMap((input) =>
       input.startsWith(FROM_ROOT) ? all.filter((file) => matchesGlob(file, input.slice(FROM_ROOT.length))) : [],
     );
-    const below = (beneath.get(each.folder) ?? "").split("\n").filter((line) => !/^\w+ tools\//.test(line));
     return digest(
       [
         ...settings,
         lockfile.givenTo("."),
         lockfile.givenTo(each.folder),
         ...[...own, ...outside].map(fileOf),
-        ...below,
+        beneath.get(each.folder) ?? "",
       ].join("\n"),
     );
   };
@@ -85,13 +89,17 @@ function restsOf(root: string): Map<string, string> {
   );
 }
 
-/** Each test's hash in the commit laid out at `folder`, by that commit's own rules. These load contracts, with the
- *  modules installed three folders above their own code: so that code is laid beside this checkout's. */
+/** Each test's hash in the commit laid out at `folder`, by that commit's own rules. These read contracts by the canon
+ *  tool's code beside their own and by the parser installed here: so both are laid together in this checkout. */
 async function hashesIn(root: string, turbo: string, folder: string): Promise<Map<string, string>> {
   const code = join(root, ".turbo", basename(folder));
   try {
-    cpSync(join(folder, "tools/build-cache/src"), join(code, "src"), { recursive: true });
-    const then = (await import(pathToFileURL(join(code, "src/beneath.ts")).href)) as typeof import("./beneath.ts");
+    for (const part of ["build-cache/src", "canon/cli"])
+      cpSync(join(folder, "tools", part), join(code, part), { recursive: true });
+    symlinkSync(join(root, "tools/build-cache/node_modules"), join(code, "build-cache/node_modules"));
+    const then = (await import(
+      pathToFileURL(join(code, "build-cache/src/beneath.ts")).href
+    )) as typeof import("./beneath.ts");
     then.writeBeneath(folder, then.beneathOf(folder));
   } finally {
     rmSync(code, { recursive: true, force: true });
@@ -116,7 +124,7 @@ export type Source = { readonly task: string; readonly hash: string; readonly co
 type Planned = { readonly package: string; readonly task: string; readonly hash: string };
 
 /** The passes of a commit that the present code's tests could have, by the hash a test has now: those of a package whose
- *  own files, and all that counts beneath it, are what they were there. The shared tools don't count for this. */
+ *  own files, and all that counts beneath it, are what they were there. */
 export const sourcesIn = (
   root: string,
   turbo: string,
@@ -144,7 +152,7 @@ export const sourcesIn = (
  *  such notes that whoever unpacks it passes over. */
 export function noted(pass: Uint8Array, { task, hash, commit }: Source): Uint8Array<ArrayBuffer> {
   const note = new TextEncoder().encode(
-    `Carried over: ${task} passed under the hash ${hash} at the commit ${commit}. Its package and the items it uses of contracts are the same here (harvest map §6 item 447); the shared tools may differ.`,
+    `Carried over: ${task} passed under the hash ${hash} at the commit ${commit}. Its package and the items it uses of contracts are the same here but for comments (harvest map §6 item 470).`,
   );
   const whole = new Uint8Array(pass.byteLength + 8 + note.byteLength);
   whole.set(pass);

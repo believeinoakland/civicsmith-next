@@ -13,6 +13,7 @@
     { "path": "../../kernel/grammar" },
     { "path": "../../kernel/notice" },
     { "path": "../../kernel/ops" },
+    { "path": "../../tool/browser-capture" },
     { "path": "../assets" }
   ]
 }

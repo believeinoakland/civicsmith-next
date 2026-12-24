@@ -26,6 +26,7 @@ import {
   said,
   startInterface,
   state,
+  type TeamShown,
   table,
   taken,
   thing,
@@ -71,7 +72,7 @@ const front = defineScreen<Record<never, never>, Record<never, never>>({
       act(opRef<typeof signIn>("sign_in"), {
         args: ({ typed }) => ({ handle: typed("handle"), password: typed("password"), computer: "shared" }),
         signs: "shared_device",
-        label: "screen.shell.not-me",
+        label: "screen.shell.nowhere-home",
       }),
     ),
 });
@@ -278,7 +279,7 @@ if (localStorage.getItem("refuse") !== null)
       },
     });
 const browser: Browser = { window, now: () => Date.now() + window.ahead };
-const teams = ref<Record<never, never>, { readonly name: string | null; readonly logo: string | null }, "look">("team");
+const teams = ref<Record<never, never>, TeamShown, "look">("team");
 const screens = [
   front,
   home,

@@ -55,6 +55,7 @@ function drawn<R, M>(screen: Screen<R, M>, { me, secret, memory, readings = {} }
     liking: { theme: "device", pace: "promptly", sounds: false, language: "en" },
     choose: () => {},
     device: { own: false, left: null },
+    team: null,
   } as unknown as ScreenView<R, M>);
   return { keys: keysIn(view) as readonly string[], acts: actsIn(view), text: JSON.stringify(view) };
 }

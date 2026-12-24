@@ -14,6 +14,7 @@ Written with the code, 23 December 2026. Which screens there are and how they di
 8. **What the frame leads to is said by `landmark`,** never by a screen's name: `account`, `team`, `more` and `about`. Without one the frame has no link there.
 9. **What takes time between a press and the sending is `first`:** the member's key signs, or a file goes up in parts by `send`. A choice that is no act (a filter, a language) is a field with `atOnce`.
 10. **Its tests** check keys and acts (`keysIn`, `actsIn`) of a screen drawn from given readings, in plain Node, for each state the canon names. A walk in a browser is `e2e/journeys`'.
+11. **It joins itself to the interface** in its own pull request, as `packages/ui/interface/CLAUDE.md` says. Until it does, no member meets its screens.
 
 ## Choices, with their tradeoffs
 
@@ -44,6 +45,9 @@ Carried from the design as it last stood in the old repository, which is a littl
 | "Why:" is no longer written by the stylesheet | `tb0cph` |
 | Print is light, whatever the theme | `4vfy8a` |
 | New rules: the dock on the left, its edge, the page's own height, no ring on the work itself when it is only scrolled to | `jyarfw` |
+| New rules for the entry screens: the place a file is dropped on takes the drop itself, and says which file it has; help under a plain choice; the logo in the team's head, 24 pixels high at most; long keys wrap; a name beside its value stands level with it | `nasjdn`, item 471 |
+
+**The frames outside the work** (24 December 2026, item 471): the public and setup pages are the design's `mk-plain`, one column of 720 pixels on the ground, with the path, then who heads the page (`Screen.head`), then the screen. Only a published case has the clean sheet with its head and foot. The credit stands as the last line of a public page, where the design has "<team> uses Civicsmith." (`vd97x0`, `ezdzd5`).
 
 None changes what Bob approved in a way he would have to be asked about: each brings the files to a rule he has. **`q5wym0` says that the wizard's ring is the only movement,** while a button that is working turns a ring too (`3y9hax`, and his ruling DEC-280 of 15 October). Both are kept; the entry should name the second.
 

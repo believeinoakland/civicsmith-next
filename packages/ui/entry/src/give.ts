@@ -36,7 +36,7 @@ import {
   type View,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, type Computer, toFront } from "./parts.ts";
+import { AT, type Computer } from "./parts.ts";
 import { signInForm } from "./sign-in.ts";
 
 /** The size of each part of an upload but its last, as capture takes them. */
@@ -410,5 +410,5 @@ export const give: Screen<Record<never, never>, Memory> = {
   },
   asks: () => ({}),
   begins,
-  draw: (view) => together(heading("screen.give.purpose", "screen.give.title"), drawn(view), paragraph(toFront)),
+  draw: (view) => together(heading("screen.give.purpose", "screen.give.title"), drawn(view)),
 };

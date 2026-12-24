@@ -53,7 +53,7 @@ beforeEach(() => {
       likes = { ...likes, ...args };
       return receipt(likes);
     },
-    team: () => yes({ name: "Harbor <b>Watch</b>", logo: null }),
+    team: () => yes({ name: "Harbor <b>Watch</b>", shortName: "harbor", logo: null }),
     zone: () => yes("America/Los_Angeles"),
     open_items: () => yes(3),
     is_test: () => yes(false),

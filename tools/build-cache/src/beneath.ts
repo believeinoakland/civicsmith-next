@@ -6,19 +6,26 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { Lockfile } from "./lockfile.ts";
 import { digest, type Package, packagesOf, pathsRead, restsOn, usedBy } from "./packages.ts";
+import { uncommented } from "./uncommented.ts";
 
 // The canon's tool reads contracts, for its notices as for this, so that both mean the same by what a package uses.
 type Source = { readonly list: () => string[]; readonly read: (file: string) => string };
+type Contract = { readonly items: readonly { readonly name: string; readonly text: string }[] };
 const { usesOf } = (await import(new URL("../../canon/cli/contracts.mjs", import.meta.url).href)) as {
-  usesOf: (source: Source, folder: string, reader: Map<string, unknown>) => Map<string, { readonly says: string[] }>;
+  /** The names used of each file. It puts each file it reads in `reader`. */
+  usesOf: (
+    source: Source,
+    folder: string,
+    reader: Map<string, Contract>,
+  ) => Map<string, { readonly names: ReadonlySet<string> }>;
 };
 
 /** Where a package's list stands, from its folder. */
 const LIST = ".turbo/beneath";
 
 /** What the tests of each package of the checkout at `root` rest on beneath it, by the package's folder: one line for
- *  each thing, with its digest. They are the items it uses of contracts, and what these refer to at any depth, told by
- *  the file that states them; the whole of a contract whose package it names by path; and what the lockfile gives the
+ *  each thing, with its digest. They are the items it uses of contracts, and what these refer to at any depth, without
+ *  their comments, told by the file that states them; the whole of a contract whose package it names by path; and what the lockfile gives the
  *  tools it uses. With `whole` it is all the code beneath, for a run that relies on no contract. */
 // canon:6arkxn — A test that has passed is not run again until one of its inputs changes
 export function beneathOf(root: string, whole = false): Map<string, string> {
@@ -28,7 +35,7 @@ export function beneathOf(root: string, whole = false): Map<string, string> {
   const text = (file: string): string => readFileSync(join(root, file), "utf8");
   const files = packages.flatMap((each) => each.files).filter((file) => file.startsWith("packages/"));
   const source: Source = { list: () => files, read: text };
-  const reader = new Map<string, unknown>();
+  const reader = new Map<string, Contract>();
   const given = ({ folder }: Package) => `${lockfile.givenTo(folder)} ${folder}'s part of the lockfile`;
   const code = ({ folder, files }: Package): string => {
     const its = files.filter(
@@ -37,6 +44,13 @@ export function beneathOf(root: string, whole = false): Map<string, string> {
     const each = its.map((file) => `${file} ${digest(readFileSync(join(root, file)))}`);
     return `${digest(each.join("\n"))} ${folder}, all of its code`;
   };
+  const codeUsed = (file: string, names: ReadonlySet<string>): string =>
+    names.has("*")
+      ? uncommented(text(file))
+      : (reader.get(file)?.items ?? [])
+          .filter(({ name }) => names.has(name))
+          .map((item) => uncommented(item.text))
+          .join("\n");
   const toolsOf = (of: Package, into = new Set<Package>()): Set<Package> => {
     for (const next of usedBy(of, byName)) if (!next.hasContract && !into.has(next)) toolsOf(next, into.add(next));
     return into;
@@ -48,7 +62,9 @@ export function beneathOf(root: string, whole = false): Map<string, string> {
       ({ path }) => below.find(({ folder, hasContract }) => hasContract && path.startsWith(`${folder}/`)) ?? [],
     );
     return [
-      ...[...usesOf(source, each.folder, reader)].map(([file, { says }]) => `${digest(says.join("\n"))} ${file}`),
+      ...[...usesOf(source, each.folder, reader)].map(
+        ([file, { names }]) => `${digest(codeUsed(file, names))} ${file}`,
+      ),
       ...new Set(named.map(({ folder }) => `${digest(text(`${folder}/contract.ts`))} ${folder}/contract.ts, whole`)),
       ...[...toolsOf(each)].map(given),
     ];
