@@ -106,20 +106,21 @@ export function putPicture(tx: Transaction, { document, body }: BodyOf, one: Pic
     sql`INSERT OR REPLACE INTO ${PICTURE} (document, body, picture, seq, at, place, anchor, page, readable, unit, words, words_try, unread, owed, tried_since) VALUES (${document}, ${body}, ${one.picture}, ${seq}, ${at}, ${asJson(one.place)}, ${anchor}, ${page}, ${asFlag(one.readable)}, ${one.unit}, ${words}, ${one.wordsTry}, ${unread}, ${asFlag(owed)}, ${since})`,
   );
 }
-/** The pictures beside the text that none has read and asking may read, as this copy is now, in order: those that
- *  `"unread"` asks for. One an engine found no text in is none of them. */
-export const picturesToAsk = (
+/** The pictures beside the text that none has read and a later try may, in order, whatever this copy has installed. One an
+ *  engine found no text in is none of them. */
+export const picturesUnread = (
   state: State,
   { document, body }: BodyOf,
   most: number | null = null,
 ): readonly PictureRow[] =>
-  state.given.ocr === null
-    ? []
-    : state
-        .rows(
-          sql`SELECT * FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND owed = 1 ORDER BY seq, at LIMIT ${most ?? -1}`,
-        )
-        .map(pictureIn);
+  state
+    .rows(
+      sql`SELECT * FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND owed = 1 ORDER BY seq, at LIMIT ${most ?? -1}`,
+    )
+    .map(pictureIn);
+/** Those of them that asking may read as this copy is now: what `"unread"` asks for. */
+export const picturesToAsk = (state: State, of: BodyOf, most: number | null = null): readonly PictureRow[] =>
+  state.given.ocr === null ? [] : picturesUnread(state, of, most);
 export const picturesOwed = (state: State, of: BodyOf): boolean => picturesToAsk(state, of, 1).length > 0;
 export const askable = (state: State, one: PictureRow): C.PictureShown["askable"] => {
   if (!one.readable) return "picture_not_readable";

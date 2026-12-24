@@ -1,5 +1,6 @@
 // A member's request to read a document again, while it goes on, and a reading in progress. Neither leaves the team's
 // copy: what is told of them once they end is told by the readings and the tries of pictures.
+import type { OcrWorkerRefused, StepFailed } from "@civicsmith/found-reading";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -8,14 +9,16 @@ import { asJson, jsonIn, numberIn, orNull, runIn, type State, textIn } from "./s
 import { LADDER, REQUEST, REQUEST_ITEM, SPEED } from "./tables.ts";
 import { SECOND } from "./values.ts";
 
-/** A request that is not finished. `engine` is the one that read its first picture, by which the rest are held; the
- *  project and the account are a transcription's, and are in no answer. */
+/** A request that is not finished. `engine` is the one that read its first picture, by which the rest are held; `down`
+ *  what the OCR worker answered that holds for every picture left, so that it is asked for none of them; the project and
+ *  the account are a transcription's, and are in no answer. */
 export type RequestRow = {
   readonly document: Id<string>;
   readonly what: C.Again["what"];
   readonly asked: C.ReadingAsked;
   readonly detail: {
     readonly engine?: { readonly engine: string; readonly version: string };
+    readonly down?: OcrWorkerRefused | StepFailed;
     readonly project?: Id<string> | null;
     readonly account?: string;
   };

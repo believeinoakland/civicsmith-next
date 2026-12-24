@@ -15,6 +15,7 @@
     "@civicsmith/found-formats": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-formats-pdf": "workspace:*",
+    "@civicsmith/found-html-capture": "workspace:*",
     "@civicsmith/found-images": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",

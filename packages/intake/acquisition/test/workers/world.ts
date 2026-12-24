@@ -10,7 +10,7 @@ import { type FileStated, registerDocumentForgetter } from "@civicsmith/intake-c
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { registerTextReader } from "@civicsmith/substrate-ties";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { world as begin, type Given, packageName, starter, value, type Who, type World } from "@civicsmith/world";
+import { at, world as begin, type Given, packageName, starter, value, type Who, type World } from "@civicsmith/world";
 import { bring, capturingOf } from "@civicsmith/world/intake-capture";
 import { safetyOf } from "@civicsmith/world/intake-file-safety";
 import { looksOf } from "@civicsmith/world/slice-looks";
@@ -29,6 +29,7 @@ import {
 } from "../../contract.ts";
 import { judgeComplete } from "../../src/body.ts";
 import { addReading, changeReading, newBody, putChain, takeUp } from "../../src/documents.ts";
+import { putContent } from "../../src/names.ts";
 import { putFacts } from "../../src/places.ts";
 import { disown } from "../../src/queue.ts";
 import { State } from "../../src/state.ts";
@@ -174,6 +175,21 @@ export const paragraph = (para: number, text: string, more: Partial<NewUnit> = {
   producers: [{ tier: null, program: "main", build: "build-1", engine: null, version: null }],
   ...more,
 });
+/** What a text landed by hand is held to be: a plain text of no kind that was recognized. */
+const PROFILE = {
+  at: at(0),
+  stack: null,
+  format: { format: "txt", unread: null, variant: null, by: null, declared: null },
+  kind: {
+    type: null,
+    version: null,
+    confidence: "none",
+    signals: [],
+    also: [],
+    watching: "substance",
+    why: "no_type_recognised",
+  },
+} as unknown as C.DocumentProfile;
 /** Lands a text by hand, read whole, so that what rests on one is tried without a reading. The document came before, and
  *  its own first reading is no longer owed. */
 export function landed(
@@ -211,6 +227,7 @@ export function landed(
       putChain(state, tx, document, reading, chain);
       const { pageImages: _, ...own } = facts;
       putFacts(state, tx, { document: document as never, body }, own);
+      putContent(tx, { document: document as never, body }, { profile: PROFILE, content: null, run: 0, madeBy: null });
       judgeComplete(state, tx, document);
       const words = units.reduce((sum, unit) => sum + unit.words, 0);
       changeReading(state, tx, reading, {

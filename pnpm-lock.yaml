@@ -1344,6 +1344,9 @@ importers:
       '@civicsmith/found-formats-pdf':
         specifier: workspace:*
         version: link:../../found/formats-pdf
+      '@civicsmith/found-html-capture':
+        specifier: workspace:*
+        version: link:../../found/html-capture
       '@civicsmith/found-images':
         specifier: workspace:*
         version: link:../../found/images

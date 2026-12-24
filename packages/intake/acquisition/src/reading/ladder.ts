@@ -1,26 +1,80 @@
 // The ladder's work: a document's first reading, a request to read all of it or some pages again, and a request's pages by
 // a model, each driven step by step, landed and ended alike.
-import { putOff, type Worker, type Workers } from "../queue.ts";
-import { accept } from "../values.ts";
+import { nextStep, type ReadingStep } from "@civicsmith/found-reading";
+import type { CallContext } from "@civicsmith/kernel-ops";
+import { ENDED_BY_PLATFORM, type Held, type Worker, type Workers } from "../queue.ts";
+import type { State } from "../state.ts";
+import { SECOND } from "../values.ts";
+import { goesOn, ladderFor, owedOf, runOf } from "./begin.ts";
+import { type Ends, endReading, stoppedAt } from "./end.ts";
+import { land } from "./land.ts";
+import type { Run } from "./run.ts";
+import { isLocal, take } from "./steps.ts";
 
-/** UNWRITTEN: leaves the work waiting, so that the others can be tried meanwhile. */
-const later: Worker = {
-  turn: async (state, _ctx, held) => {
-    state.transact(null, (tx) => {
-      putOff(state, tx, held, null);
-      return accept(true);
-    });
+/** How long a turn goes on with what the file itself gives once it has landed a piece: to open a large file anew for
+ *  each costs more than to read it on, and others wait their turn. */
+const GOES_ON = 5 * SECOND;
+
+async function drive(run: Run): Promise<void> {
+  const { state, until } = run;
+  const goesOnUntil = Math.min(until, state.now() + GOES_ON);
+  for (let hasLanded = false; ; ) {
+    const step: ReadingStep = nextStep(run.ladder.machine);
+    if (step.ask === "nothing") return endReading(run, step.finished);
+    // A page the OCR worker or a model reads is a turn of its own, so that a long scan holds up nobody else's request.
+    const goes = hasLanded ? step.ask !== "land" && isLocal(step) && state.now() < goesOnUntil : state.now() < until;
+    if (!goes) return goesOn(run);
+    if (step.ask !== "land") {
+      if (!(await take(run, step))) return;
+      continue;
+    }
+    if (!(await land(run, step.piece))) return;
+    hasLanded = true;
+  }
+}
+
+const worker: Worker = {
+  turn: async (state, ctx, held, until) => {
+    const owed = owedOf(state, ctx, held);
+    if (owed === null) return;
+    const run = runOf(state, ctx, held, until, owed);
+    if (run === null) return;
+    if ("ended" in run) return stop(state, ctx, held, run.ended);
+    try {
+      await drive(run);
+    } finally {
+      run.reader.release();
+    }
   },
-  end: async () => {
-    throw new Error("unwritten");
-  },
+  end: (state, ctx, held, code) => stop(state, ctx, held, code),
 };
+/** Ends a reading that can't go on, by the code given; `null` where everything asked for was done. One whose machine has
+ *  nothing more to ask, as where only what comes after its last piece failed, ends as it would have. */
+async function stop(state: State, ctx: CallContext, held: Held, code: string | null): Promise<void> {
+  const owed = owedOf(state, ctx, held);
+  if (owed === null) return;
+  const found = ladderFor(state, ctx, held, owed);
+  if (found === null) return;
+  const { machine, carried } = found;
+  const isSpent = carried.isSpent || code === ENDED_BY_PLATFORM;
+  const run: Ends = {
+    ...owed,
+    state,
+    ctx,
+    held,
+    ladder: { ...found, carried: { ...carried, isSpent, failed: code ?? carried.failed } },
+  };
+  const step = machine === null ? null : nextStep(machine);
+  if (step?.ask === "nothing") return endReading(run, step.finished);
+  return endReading(run, stoppedAt(run, code ?? "nothing-read"));
+}
+
 /** `first`: a document's first reading, begun or gone on with. `again`: a request to read all of it, or some pages, by
  *  the OCR worker. `transcription`: a request's pages, by a model; its one step that isn't as another reading's is
  *  `transcribed` (`transcription.ts`), whose try is a `once` of `beginTry`. A turn first asks whether the work is still
  *  owed: that the document is in use (else it is put off with no instant), no register's file, and not read already. */
 export const ladderWorkers: Pick<Workers, "first" | "again" | "transcription"> = {
-  first: later,
-  again: later,
-  transcription: later,
+  first: worker,
+  again: worker,
+  transcription: worker,
 };

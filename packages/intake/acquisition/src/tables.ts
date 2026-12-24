@@ -265,8 +265,8 @@ export const PART_KIND = table(
   ],
   { key: ["document", "part", "kind"], ...STAYS },
 );
-/** Why a part was interpreted: a member's request (`ask`), or a finding that cites it. `dated` says that the part's dates
- *  were given for this reason, which each reason owes apart. */
+/** Why a part was interpreted: a member's request (`ask`), or a finding that cites it. `dated` says whether the part's
+ *  dates were given for this reason, which each reason owes apart: 0 owed, 1 given, 2 refused. */
 export const PART_REASON = table(
   "part_reason",
   (t) => [
@@ -277,7 +277,8 @@ export const PART_REASON = table(
   { key: ["document", "n"], ...STAYS },
 );
 /** What was given to entities, time or ties, exactly as given (`value`), written before the call (`state` is `giving`),
- *  then `given` with the ids answered, then `gone` once its holder was told that no reading gives it any longer. */
+ *  then `given` with the id answered, or `refused` with why; then `gone` once its holder was told that no reading gives
+ *  it any longer. */
 export const GIVEN = table(
   "given",
   (t) => [

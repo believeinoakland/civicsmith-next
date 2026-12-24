@@ -29,6 +29,9 @@ export type PageAsked<T> = {
   /** Of a document with pages, which page an item is on: an answer to the assistant then ends by pages and not by
    *  items. */
   readonly onPage?: (item: T) => number | null;
+  /** How much of what one answer holds is taken by what is given beside the items: characters or bytes, as `roomOf` has
+   *  them. */
+  readonly taken?: number;
   /** How many rows are read at once: few where one may be long. */
   readonly atOnce?: number;
 };
@@ -70,7 +73,7 @@ export function pageOf<R, T>(
   const sizeOf = (item: T): number => (characters === null ? bytesIn(says(item)) : [...says(item)].length);
   const room = characters ?? bytes ?? Number.POSITIVE_INFINITY;
   const items: T[] = [];
-  let used = 0;
+  let used = asked.taken ?? 0;
   let passed = 0;
   let last: Order | null = from.value;
   /** Where the next page begins: after the last item given, so that it tells of nothing passed over since. */

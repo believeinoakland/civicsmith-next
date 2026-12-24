@@ -32,7 +32,8 @@ export type Lane = "reading" | "asked";
  *  `leaving`: it proved to be a register's kept file, so its text goes; nothing.
  *  `again`: a request to read all of it or some pages; `pictures`: one for pictures; `transcription`: one for a model;
  *  each the one request the document has; nothing.
- *  `part`: a part to be interpreted; its canonical place. `stated`: names of a stated reading to be resolved; its id.
+ *  `part`: a part to be interpreted; its canonical place, or one of `parts/`' own words before it, for an agenda whose
+ *  files are looked through again. `stated`: names of a stated reading to be resolved; its id.
  *  `stale`: what no reading gives any longer is to be told to who holds it; nothing. */
 export type TaskKind =
   "first" | "clearing" | "leaving" | "again" | "pictures" | "transcription" | "part" | "stated" | "stale";

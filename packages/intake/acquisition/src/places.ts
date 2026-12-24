@@ -214,10 +214,23 @@ export function wordsStand(
   pictures = false,
 ): { readonly machineRead: boolean } | null {
   if (words === "") return null;
+  const own = standIn(textAt(state, of, place), place, words);
+  if (own !== null || !pictures) return own;
+  for (const one of unitsWalked(state, of))
+    if (one.order[1] === 1 && one.text.includes(words)) return { machineRead: true };
+  return null;
+}
+
+/** The same of several words at one place, whose text is then walked once: whether they all stand. */
+export function allStand(state: State, of: BodyOf, place: Extent, words: readonly string[]): boolean {
+  const pieces = words.length > 1 ? [...textAt(state, of, place)] : textAt(state, of, place);
+  return words.every((one) => one !== "" && standIn(pieces, place, one) !== null);
+}
+function standIn(pieces: Iterable<Piece>, place: Extent, words: string): { readonly machineRead: boolean } | null {
   let element: number | null = null;
   let held = "";
   let heldByMachine = false;
-  for (const { unit, text } of textAt(state, of, place)) {
+  for (const { unit, text } of pieces) {
     if (unit.says === "envelope" && place.kind !== "doc-part") continue;
     const [seq] = unit.order;
     // Of what was read before, only as much is kept as the words may still begin in.
@@ -228,9 +241,6 @@ export function wordsStand(
     heldByMachine = unit.machineRead || (heldByMachine && text.length < words.length);
     element = seq;
   }
-  if (!pictures) return null;
-  for (const one of unitsWalked(state, of))
-    if (one.order[1] === 1 && one.text.includes(words)) return { machineRead: true };
   return null;
 }
 
@@ -249,7 +259,7 @@ export function stillThere(
   const isRead = unitsAt(state, held.value, place).next().done !== true;
   if (!isRead) return null;
   const all = typeof words === "string" ? [words] : words;
-  if (all.every((one) => wordsStand(state, held.value, place, one) !== null)) return true;
+  if (allStand(state, held.value, place, all)) return true;
   return firstEnded(state, document) ? false : null;
 }
 

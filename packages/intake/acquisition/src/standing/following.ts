@@ -4,6 +4,7 @@ import { type SafetyFeedPosition, type UseChange, useChangesAfter } from "@civic
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import { documentRow, takeUp } from "../documents.ts";
+import { fileCame } from "../parts/index.ts";
 import { disownAll, owe, wakeDocument } from "../queue.ts";
 import { isRegister, standing } from "../standing.ts";
 import { keep, type State } from "../state.ts";
@@ -53,4 +54,5 @@ function stand(state: State, tx: Transaction, ctx: CallContext, { document, file
     owe(state, tx, { document, kind: "first", since: now.since });
   // A request to read it again, and the parts that waited with it, go on.
   wakeDocument(state, tx, document);
+  fileCame(state, tx, document);
 }

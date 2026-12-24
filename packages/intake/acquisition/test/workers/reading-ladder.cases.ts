@@ -1,0 +1,461 @@
+import assert from "node:assert/strict";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
+import { arm } from "@civicsmith/kernel-scheduler";
+import { sql } from "@civicsmith/kernel-store";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { threatsOf } from "@civicsmith/world/intake-file-safety";
+import type * as C from "../../contract.ts";
+import {
+  besideText,
+  picturesOf,
+  readingsOf,
+  readText,
+  registerRegisterFiles,
+  registerTranscriber,
+  textOf,
+  unreadOf,
+} from "../../contract.ts";
+import { pageRow } from "../../src/body.ts";
+import { picturesUnread } from "../../src/pictures.ts";
+import { isOwed } from "../../src/queue.ts";
+import { judgeReread } from "../../src/reading/index.ts";
+import { ladderRow, putRequest, type RequestRow, requestOf } from "../../src/requests.ts";
+import { standing, textHeld } from "../../src/standing.ts";
+import { runIn, State } from "../../src/state.ts";
+import { DOCUMENT, LADDER_PART, UNIT } from "../../src/tables.ts";
+import { accept, must } from "../../src/values.ts";
+import { DOCX, docx, pdf } from "./reading-ladder.files.ts";
+import { came, type Fleet, type Own, searchedIn, UNREACHABLE, world } from "./world.ts";
+
+const PDF = "application/pdf";
+const MINUTE = 60_000;
+const HOUR = 60 * MINUTE;
+type Ocr = NonNullable<Fleet["ocr"]>;
+const engine = { name: "tesseract", version: "5", model: "eng", coreSha256: "", modelSha256: "" };
+const reads =
+  (words: string): Ocr =>
+  ({ page, picture }) =>
+    ({
+      ok: true,
+      build: "ocr-1",
+      engine,
+      page,
+      kind: picture === undefined ? "page" : "picture",
+      digestChecked: true,
+      lines: [
+        {
+          text: `${words} ${page}`,
+          confidence: { basis: "engine", value: 0.9 },
+          source: { kind: "pdf-page", page, rect: [0, 0, 10, 10], space: "pixels" },
+        },
+      ],
+      dropped: { blank: 0, unanchored: 0 },
+      image: {},
+      legibility: { words: 2, read: 2 },
+      notes: [],
+      cap: "B",
+      measuredBy: "a bench",
+    }) as never;
+const AGENDA = "The Board met on Monday and approved the whole budget for the coming year.";
+/** A page of text, a scan, and a scan that shows its page number as text. */
+const MIXED = pdf([{ lines: [AGENDA] }, { scan: true }, { scan: true, lines: ["3"] }]);
+
+const stateOf = (w: Own): State => State.of(w.acquiring);
+const textIn = (w: Own, document: string) => must(textHeld(stateOf(w), document), "the text");
+const shown = async (w: Own, document: string): Promise<C.TextShown> => w.done("ann", textOf, { document });
+const pagesAsked = (w: Own): readonly number[] => w.fleet.ocrAsked.map(({ page }) => page);
+const textsOf = async (w: Own, document: string): Promise<readonly string[]> =>
+  (await w.done("ann", readText, { document, from: null, limit: 50 })).items.map(({ text }) => text);
+const missing = async (w: Own, document: string): Promise<readonly C.UnreadItem[]> =>
+  (await w.done("ann", unreadOf, { document, after: null, limit: 50 })).items;
+const past = async (w: Own, document: string): Promise<readonly C.ReadingPast[]> =>
+  (await w.done("ann", readingsOf, { document, after: null, limit: 50 })).items;
+const heldBodies = (w: Own, document: string): readonly number[] =>
+  stateOf(w)
+    .rows(sql`SELECT DISTINCT body FROM ${UNIT} WHERE document = ${document} ORDER BY body`)
+    .map(({ body }) => Number(body));
+
+async function ask(
+  w: Own,
+  document: Id<string>,
+  what: RequestRow["what"],
+  items: readonly ({ readonly page: number } | { readonly picture: string })[] = [],
+): Promise<void> {
+  const state = stateOf(w);
+  const asked = { by: "ann", at: state.instant(), reason: "It reads badly." } as never;
+  state.transact(null, (tx) => {
+    putRequest(state, tx, { document, what, asked, detail: {} }, items);
+    return accept(true);
+  });
+  await arm(state.given.scheduler);
+  await w.settle();
+}
+
+export const Cases = casesObject({
+  "a text, a delimited file, a web page and a document of paragraphs are each read whole": async (it, env) => {
+    const w = world(it, env);
+    const text = await came(w, "The Board met.\n\nIt adjourned.\n", "text/plain");
+    assert.deepEqual(await textsOf(w, text), ["The Board met.", "It adjourned."]);
+    const { state, reading } = await shown(w, text);
+    assert.deepEqual([state.text, state.text === "read" && state.complete], ["read", "whole"]);
+    assert.deepEqual(
+      [reading?.words, reading?.totals?.paragraphs, reading?.machineRead],
+      [{ read: 5, total: 5 }, 2, false],
+    );
+    assert.equal(ladderRow(stateOf(w), text), null);
+
+    const table = await came(w, "vendor,amount\nAcme,10\nBolt,20\n", "text/csv");
+    const listed = await shown(w, table);
+    assert.deepEqual([listed.reading?.totals?.rows, listed.reading?.dialect?.delimiter !== null], [3, true]);
+
+    const page = await came(
+      w,
+      "<html><head><title>Notices</title></head><body><p>Hearing on Monday</p></body></html>",
+      "text/html",
+    );
+    assert.equal((await shown(w, page)).reading?.title, "Notices");
+    // Nobody looked for a page's links here: that is said, and never that it has none.
+    const links = await w.done("ann", besideText, { document: page, what: "link", after: null, limit: 10 });
+    assert.equal(links.lookedFor, false);
+
+    const letter = await came(w, docx(["Dear Clerk", "Please find the seal"], true), DOCX);
+    assert.deepEqual(await textsOf(w, letter), ["Dear Clerk", "Please find the seal"]);
+    const stands = (await shown(w, letter)).state;
+    assert.deepEqual(stands.text === "read" && [stands.complete, stands.onlyPictures], ["partial", true]);
+    const { items } = await w.done("ann", picturesOf, { document: letter, after: null, limit: 10 });
+    assert.deepEqual(
+      items.map(({ at, words, askable }) => [at?.kind, words.are, askable]),
+      [["doc-para", "unread", "no_ocr_worker"]],
+    );
+  },
+
+  "scans are read one after another into their places, and what landed before a stop isn't asked for again": async (
+    it,
+    env,
+  ) => {
+    const w = world(it, env, { ocr: () => UNREACHABLE });
+    const document = await came(w, MIXED, PDF);
+    const waiting = await shown(w, document);
+    assert.equal(waiting.state.text, "reading");
+    assert.equal(waiting.state.text === "reading" && waiting.state.stalled?.code, "worker-unreachable");
+    assert.deepEqual(searchedIn(w.told, document), [AGENDA, "3"]);
+
+    w.fleet.ocr = (request) => {
+      if (request.page === 2) throw new Error("the program was ended");
+      return reads("Scanned")(request);
+    };
+    await assert.rejects(w.pass(6 * MINUTE));
+    assert.deepEqual(await textsOf(w, document), [AGENDA, "Scanned 1", "3"]);
+    w.fleet.ocr = reads("Scanned");
+    await w.pass(HOUR);
+    assert.deepEqual(await textsOf(w, document), [AGENDA, "Scanned 1", "3\nScanned 2"]);
+    assert.deepEqual(pagesAsked(w), [1, 1, 2, 2]);
+    const { state, reading } = await shown(w, document);
+    assert.deepEqual([state.text === "read" && state.complete, reading?.machineRead], ["whole", true]);
+    assert.equal(pageRow(stateOf(w), textIn(w, document), 2)?.ownText, "3");
+    assert.equal(pageRow(stateOf(w), textIn(w, document), 1)?.digestChecked, true);
+    assert.equal(w.told.changes.length, 1);
+    assert.equal(w.told.changes[0]?.before, null);
+  },
+
+  "a long text lands in batches, and one stopped between two goes on with the next": async (it, env) => {
+    const w = world(it, env);
+    const state = stateOf(w);
+    const { index } = state;
+    let batches = 0;
+    state.index = index && {
+      ...index,
+      take: (...given) => {
+        batches += 1;
+        if (batches === 2) throw new Error("the program was ended");
+        index.take(...given);
+      },
+    };
+    const lines = Array.from({ length: 600 }, (_, i) => `Item ${i}`);
+    await assert.rejects(came(w, lines.join("\n\n"), "text/plain"));
+    const [row] = state.rows(sql`SELECT document FROM ${DOCUMENT}`);
+    const document = String(row?.document);
+    assert.equal((await shown(w, document)).state.text, "reading");
+    assert.equal(searchedIn(w.told, document).length, 256);
+    await w.pass(HOUR);
+    assert.deepEqual(searchedIn(w.told, document), lines);
+    assert.equal(batches, 4);
+    const { state: stands, reading } = await shown(w, document);
+    assert.deepEqual([stands.text === "read" && stands.complete, reading?.words.read], ["whole", 1200]);
+  },
+
+  "pages this program can't decode are the PDF worker's, and owed where a team has none": async (it, env) => {
+    const w = world(it, env, {
+      pdf: ({ from = 0, count = 1 }) => ({
+        ok: true,
+        build: "pdf-1",
+        pageCount: 1,
+        from,
+        pages: Array.from({ length: count }, (_, i) => ({
+          page: from + i,
+          text: AGENDA,
+          unread: null,
+          undetermined: 0,
+        })),
+        cutShort: false,
+      }),
+    });
+    const file = pdf([{ lines: [AGENDA], coded: true }]);
+    const document = await came(w, file, PDF);
+    assert.deepEqual(await textsOf(w, document), [AGENDA]);
+    const { state, reading } = await shown(w, document);
+    assert.deepEqual(
+      [state.text === "read" && state.complete, reading?.tier, reading?.machineRead],
+      ["whole", 2, false],
+    );
+    // As in a team without one.
+    Object.assign(stateOf(w), { given: { ...stateOf(w).given, pdf: null } });
+    const without = await came(w, pdf([{ lines: [AGENDA, "Again"], coded: true }]), PDF);
+    assert.deepEqual(
+      (await missing(w, without)).map((one) => one.of === "page" && [one.why, one.owed]),
+      [["no-pdf-worker", true]],
+    );
+    assert.deepEqual((await shown(w, without)).better, []);
+  },
+
+  "a worker that never answers is waited for once, and its pages stay owed": async (it, env) => {
+    const w = world(it, env, { ocr: () => UNREACHABLE });
+    const document = await came(w, MIXED, PDF);
+    await w.pass(HOUR);
+    assert.deepEqual(pagesAsked(w), [1, 1, 1]);
+    const { state, better } = await shown(w, document);
+    assert.deepEqual(state.text === "read" && [state.complete, state.onlyPictures], ["partial", false]);
+    assert.deepEqual(better, ["pages_now_readable"]);
+    assert.deepEqual(
+      (await missing(w, document)).map((one) => one.of === "page" && [one.page, one.why, one.refusal, one.owed]),
+      [
+        [1, "worker-failed", "worker-unreachable", true],
+        [2, "worker-failed", "worker-unreachable", true],
+      ],
+    );
+  },
+
+  "nothing more lands of a file withdrawn while it is read, nor of a register's": async (it, env) => {
+    const w = world(it, env, { ocr: () => UNREACHABLE });
+    const document = await came(w, MIXED, PDF);
+    threatsOf(w).set(sha256(MIXED), ["a threat"]);
+    w.fleet.ocr = reads("Scanned");
+    const before = w.fleet.ocrAsked.length;
+    w.clock.advance(60 * 24 * HOUR);
+    await w.settle();
+    assert.equal((await shown(w, document)).state.text, "held");
+    assert.deepEqual(searchedIn(w.told, document), []);
+    assert.equal(w.fleet.ocrAsked.length, before);
+    // It goes on once it is in use again: what it stands at is kept.
+    assert.notEqual(ladderRow(stateOf(w), document), null);
+
+    let isRegister = false;
+    must(
+      registerRegisterFiles(w.acquiring, () => isRegister),
+      "the register's files",
+    );
+    w.fleet.ocr = (request) => {
+      isRegister = true;
+      return reads("Proved")(request);
+    };
+    const kept = await came(w, pdf([{ scan: true }]), PDF);
+    await w.settle();
+    assert.deepEqual(searchedIn(w.told, kept), []);
+    assert.deepEqual(
+      w.told.taken.filter((one) => one.document === kept),
+      [],
+    );
+    assert.equal(isOwed(stateOf(w), kept, "first"), false);
+  },
+
+  "a state that no longer reads begins again, what landed standing meanwhile and an engine's pages kept": async (
+    it,
+    env,
+  ) => {
+    const w = world(it, env, { ocr: () => UNREACHABLE });
+    const document = await came(w, MIXED, PDF);
+    w.fleet.ocr = (request) => (request.page === 1 ? reads("Scanned")(request) : UNREACHABLE);
+    await w.pass(6 * MINUTE);
+    const state = stateOf(w);
+    const { body } = textIn(w, document);
+    state.transact(null, (tx) => {
+      runIn(tx, sql`UPDATE ${LADDER_PART} SET value = '{}' WHERE document = ${document} AND name LIKE 'state:%'`);
+      return accept(true);
+    });
+    assert.equal(searchedIn(w.told, document).includes("Scanned 1"), true);
+    w.fleet.ocr = reads("Anew");
+    await w.pass(HOUR);
+    assert.deepEqual(await textsOf(w, document), [AGENDA, "Scanned 1", "3\nAnew 2"]);
+    assert.deepEqual([...searchedIn(w.told, document)].sort(), ["3\nAnew 2", "Scanned 1", AGENDA].sort());
+    assert.notEqual(textIn(w, document).body, body);
+    assert.deepEqual(heldBodies(w, document), [textIn(w, document).body]);
+    assert.equal((await past(w, document)).length, 1);
+  },
+
+  "read again whole, the new text takes the old one's place at its end with what was read of its pictures": async (
+    it,
+    env,
+  ) => {
+    const w = world(it, env, { ocr: reads("Scanned") });
+    const document = await came(w, pdf([{ lines: [AGENDA, AGENDA], figure: true }, { scan: true }]), PDF);
+    const { items } = await w.done("ann", picturesOf, { document, after: null, limit: 10 });
+    assert.equal(items.length, 1);
+    const [figure] = picturesUnread(stateOf(w), textIn(w, document));
+    await ask(w, document, "pictures", [{ picture: figure?.picture ?? "" }]);
+    const before = textIn(w, document);
+    assert.deepEqual(await textsOf(w, document), [`${AGENDA}\n${AGENDA}`, "Scanned 0", "Scanned 1"]);
+    w.fleet.ocr = reads("Otherwise");
+    const asked = w.fleet.ocrAsked.length;
+    await ask(w, document, "whole");
+    await w.settle();
+    const now = textIn(w, document);
+    assert.notEqual(now.reading, before.reading);
+    assert.equal(w.fleet.ocrAsked.length, asked);
+    assert.deepEqual(await textsOf(w, document), [`${AGENDA}\n${AGENDA}`, "Scanned 0", "Scanned 1"]);
+    assert.equal(searchedIn(w.told, document).length, 3);
+    assert.deepEqual(heldBodies(w, document), [now.body]);
+    const { state, again } = await shown(w, document);
+    assert.deepEqual([state.text === "read" && state.complete, again], ["whole", null]);
+    const [changed] = w.told.changes.slice(-1);
+    assert.deepEqual(
+      [changed?.before?.reading, changed?.now.reading, changed?.pages, changed?.pictures],
+      [before.reading, now.reading, null, []],
+    );
+    const [newest, first] = await past(w, document);
+    assert.deepEqual(
+      [newest?.current, newest?.asked?.reason, newest?.compared?.compared],
+      [true, "It reads badly.", "agrees"],
+    );
+    assert.deepEqual([first?.current, first?.complete], [false, "whole"]);
+  },
+
+  "a reading again that fails leaves the text that stands, and is told with why": async (it, env) => {
+    const w = world(it, env, { ocr: reads("Scanned") });
+    const document = await came(w, MIXED, PDF);
+    const before = { ...textIn(w, document), row: null };
+    const texts = await textsOf(w, document);
+    const told = w.told.changes.length;
+    w.fleet.ocr = () => UNREACHABLE;
+    await ask(w, document, "pages", [{ page: 1 }]);
+    assert.equal((await shown(w, document)).again?.stalled?.code, "worker-unreachable");
+    await w.pass(HOUR);
+    const unmoved = async () => {
+      assert.deepEqual({ ...textIn(w, document), row: null }, before);
+      assert.deepEqual(await textsOf(w, document), texts);
+      const { state, again } = await shown(w, document);
+      assert.deepEqual([state.text === "read" && state.complete, again], ["whole", null]);
+      assert.equal(w.told.changes.length, told);
+      assert.equal(ladderRow(stateOf(w), document), null);
+    };
+    await unmoved();
+    const [failed] = await past(w, document);
+    assert.deepEqual(
+      [failed?.current, failed?.complete, failed?.why, failed?.asked?.by],
+      [false, "stated", { why: "reader-failed", code: "worker-unreachable" }, "ann"],
+    );
+    // A whole reading that ends in a defect, tried as often as a step may be, ends the same.
+    const state = stateOf(w);
+    const { index } = state;
+    state.index = index && {
+      ...index,
+      take: () => {
+        throw new Error("the index is broken");
+      },
+    };
+    await assert.rejects(ask(w, document, "whole"));
+    await assert.rejects(w.pass(6 * MINUTE));
+    await assert.rejects(w.pass(HOUR));
+    await w.settle();
+    state.index = index;
+    await unmoved();
+    assert.deepEqual((await past(w, document))[0]?.why, { why: "reader-ended" });
+    assert.deepEqual(heldBodies(w, document), [before.body]);
+  },
+
+  "a document refused whole says why, and asked for again may be refused once more": async (it, env) => {
+    const w = world(it, env);
+    const document = await came(w, new Uint8Array([1, 2, 3, 0, 0, 5, 200, 255]), null);
+    const refused = await shown(w, document);
+    assert.deepEqual(refused.state, { text: "not_read", why: { why: "format-undetermined", detail: "no-evidence" } });
+    assert.equal(refused.reading?.chain, null);
+    await w.refused("ann", readText, { document, from: null, limit: 5 });
+    await ask(w, document, "whole");
+    const again = await shown(w, document);
+    assert.deepEqual([again.state.text, again.again], ["not_read", null]);
+    assert.deepEqual(
+      (await past(w, document)).map(({ complete }) => complete),
+      ["stated", "stated"],
+    );
+    assert.deepEqual(w.told.changes, []);
+  },
+
+  "a request to read again is judged as a reading would begin": async (it, env) => {
+    const w = world(it, env, { ocr: () => UNREACHABLE });
+    const document = await came(w, MIXED, PDF);
+    const judge = async (what: C.RereadWhat) => {
+      const one = standing(stateOf(w), await w.as("ann"), document);
+      if (one.is !== "in_use") assert.fail("the document is in use");
+      const judged = judgeReread(stateOf(w), one, what);
+      return judged.ok ? [judged.value.what, judged.value.pages, judged.value.ocrPages] : judged.code;
+    };
+    assert.equal(await judge({ again: "whole" }), "reading_under_way");
+    await w.pass(HOUR);
+    assert.deepEqual(await judge({ again: "whole" }), ["whole", [0, 1, 2], [1, 2]]);
+    assert.deepEqual(await judge({ again: "unread" }), ["pages", [1, 2], [1, 2]]);
+    assert.deepEqual(await judge({ again: "pages", pages: [2, 1, 2] }), ["pages", [1, 2], [1, 2]]);
+    assert.equal(await judge({ again: "pages", pages: [0] }), "page_not_a_picture");
+    assert.equal(await judge({ again: "pages", pages: [9] }), "page_absent");
+    w.fleet.ocr = reads("Scanned");
+    await ask(w, document, "pages", [{ page: 1 }, { page: 2 }]);
+    assert.equal(await judge({ again: "unread" }), "nothing_unread");
+    // Each page landed under the one new reading, which the listener heard of at each.
+    const now = textIn(w, document).reading;
+    assert.deepEqual(
+      w.told.changes.slice(-2).map((one) => [one.now.reading === now, one.before?.reading === now, one.pages]),
+      [
+        [true, false, [1]],
+        [true, true, [2]],
+      ],
+    );
+    assert.deepEqual(await textsOf(w, document), [AGENDA, "Scanned 1", "3\nScanned 2"]);
+    assert.deepEqual([...searchedIn(w.told, document)].sort(), ["3\nScanned 2", "Scanned 1", AGENDA].sort());
+    const { state } = await shown(w, document);
+    assert.equal(state.text === "read" && state.complete, "whole");
+  },
+
+  "a transcription lands as a model's, and one cut off is not asked again": async (it, env) => {
+    const w = world(it, env);
+    let asked = 0;
+    let cutOff = false;
+    must(
+      registerTranscriber(w.acquiring, {
+        quote: async () => accept(null),
+        transcribe: async (_ctx, { pages }) => {
+          asked += 1;
+          if (cutOff) throw new Error("the program was ended");
+          return accept({ model: "claude", version: "5", pages: pages.map((page) => ({ page, text: "By a model" })) });
+        },
+      }),
+      "the transcriber",
+    );
+    // Its picture's samples stand as they are: no decoder of pictures takes them in hexadecimal.
+    const filter = "/Filter /ASCIIHexDecode";
+    const drawn = new TextDecoder().decode(MIXED).replace(filter, " ".repeat(filter.length));
+    const document = await came(w, drawn, PDF);
+    await ask(w, document, "transcription", [{ page: 1 }]);
+    assert.deepEqual(await textsOf(w, document), [AGENDA, "By a model", "3"]);
+    const { reading } = textIn(w, document);
+    cutOff = true;
+    await assert.rejects(ask(w, document, "transcription", [{ page: 2 }]));
+    await w.pass(HOUR);
+    assert.equal(asked, 2);
+    assert.equal(textIn(w, document).reading, reading);
+    assert.equal(requestOf(stateOf(w), document), null);
+    const [attempt] = await past(w, document);
+    assert.deepEqual([attempt?.why, attempt?.asked?.by], [{ why: "reader-ended" }, "ann"]);
+    assert.deepEqual(
+      (await missing(w, document)).map((one) => one.of === "page" && [one.page, one.why]),
+      [[2, "no-ocr-worker"]],
+    );
+  },
+});

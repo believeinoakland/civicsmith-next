@@ -59,7 +59,8 @@ export const takeUp = (tx: Transaction, document: string, capture: Sha256Hex): v
     tx,
     sql`INSERT INTO ${DOCUMENT} (document, capture, state) VALUES (${document}, ${capture}, 'waiting') ON CONFLICT (document) DO NOTHING`,
   );
-/** Writes where a document's text stands. `standsNow` (`units.ts`) alone calls it. */
+/** Writes where a document's text stands. `standsNow` (`units.ts`) alone calls it, and what gives up the text of a
+ *  register's kept file (`standing/leaving.ts`). */
 export const writeStands = (
   tx: Transaction,
   document: string,
@@ -69,7 +70,8 @@ export const writeStands = (
     tx,
     sql`UPDATE ${DOCUMENT} SET state = ${now.state}, reading = ${now.reading}, body = ${now.body} WHERE document = ${document}`,
   );
-/** Writes how whole a document's text is, `null` where it has none. `judgeComplete` and `standsNow` alone call it. */
+/** Writes how whole a document's text is, `null` where it has none. `judgeComplete` and `standsNow` alone call it, and
+ *  `standing/leaving.ts`. */
 export const writeComplete = (
   tx: Transaction,
   document: string,

@@ -19,7 +19,7 @@ import {
   type State,
   textIn,
 } from "./state.ts";
-import { CONTENT, FOUND_BY, FOUND_WORD, LONG, NAME } from "./tables.ts";
+import { CONTENT, DOCUMENT, FOUND_BY, FOUND_WORD, LONG, NAME } from "./tables.ts";
 import type { BodyOf } from "./units.ts";
 import { foldedWords } from "./values.ts";
 
@@ -154,6 +154,47 @@ export const runsHeld = (state: State, { document, body }: BodyOf): readonly num
 /** The words a name is looked up by, in the log's look (`parts/`) and in the frontier's channel (`standing/`) alike;
  *  `null` for one with neither. */
 export const lookedUpAs = ({ key, label }: Pick<C.Named, "key" | "label">): string | null => key ?? label;
+/** A name that a document's reading carries, by the words it is looked up by: `null` for one that has none, or whose
+ *  words an earlier name of the same reading has. */
+export type Mention = {
+  readonly n: number;
+  readonly document: Id<string>;
+  readonly words: string | null;
+  readonly references: readonly Reference[];
+};
+/** The names of every document's standing reading, after a number of their own. It applies no sight. */
+export function mentionsAfter(state: State, after: number, most: number): readonly Mention[] {
+  const firsts = new Map<string, ReadonlySet<number>>();
+  return state
+    .rows(
+      sql`SELECT n.* FROM ${NAME} n JOIN ${DOCUMENT} d ON d.document = n.document AND d.body = n.body JOIN ${CONTENT} c ON c.document = n.document AND c.body = n.body AND c.run = n.run WHERE n.n > ${after} ORDER BY n.n LIMIT ${most}`,
+    )
+    .map((row) => {
+      const document = String(row.document) as Id<string>;
+      const name = nameIn(state, row);
+      const words = lookedUpAs(name);
+      let first = firsts.get(document);
+      if (first === undefined) {
+        const found = state.rows(
+          sql`SELECT min(n) AS n FROM ${NAME} WHERE document = ${document} AND body = ${Number(row.body)} AND run = ${Number(row.run)} GROUP BY coalesce(key, label)`,
+        );
+        first = new Set(found.map(({ n }) => Number(n)));
+        firsts.set(document, first);
+      }
+      const n = Number(row.n);
+      return { n, document, words: first.has(n) ? words : null, references: referencesOf(document, name) };
+    });
+}
+/** Whether a document's standing reading carries a name looked up by these words. */
+export function isNamed(state: State, of: BodyOf, words: string): boolean {
+  const run = contentRow(state, of)?.run ?? null;
+  const { document, body } = of;
+  return (
+    state.row(
+      sql`SELECT 1 FROM ${NAME} WHERE document = ${document} AND body = ${body} AND run = ${run} AND coalesce(key, label) = ${words} LIMIT 1`,
+    ) !== null
+  );
+}
 /** A name as it is given to entities, once for each place it stands at, or of the document whole where none is known. A
  *  stated name's text is its quote, any other's its label or key. What was given is given back exactly so, to be marked
  *  or asked about, the places' own `ref` with it. */
