@@ -6,8 +6,8 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type BiasSet,
   biasSetHistory,
-  biasSetText,
   biasSets,
+  biasSetText,
   CITATIONS_MAX,
   checkBiasSet,
   createBiasSet,
@@ -605,7 +605,7 @@ export const Cases = casesObject({
       assert.equal(view().type, type);
       // A revision offered and not yet adopted is told to no search.
       const other = content([statement()], { title: "Other" });
-      await wrote(w, reviseBiasSet, { set, from: 1, content: other, standsAt: "proposed", reason: null });
+      await wrote(w, reviseBiasSet, { set, from: 1, content: other, standsAt: "proposed", reason: "Clearer." });
       const justification = "Its figures were revised twice this year.";
       assert.deepEqual(told(view()), {
         title: "How we read the record",
