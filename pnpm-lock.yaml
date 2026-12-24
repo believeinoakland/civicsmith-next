@@ -2489,9 +2489,21 @@ importers:
 
   packages/slice/case-preparation:
     dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
       '@civicsmith/found-civil-time':
         specifier: workspace:*
         version: link:../../found/civil-time
+      '@civicsmith/found-id-spaces':
+        specifier: workspace:*
+        version: link:../../found/id-spaces
+      '@civicsmith/found-jurisdictions':
+        specifier: workspace:*
+        version: link:../../found/jurisdictions
+      '@civicsmith/found-passages':
+        specifier: workspace:*
+        version: link:../../found/passages
       '@civicsmith/found-redaction':
         specifier: workspace:*
         version: link:../../found/redaction

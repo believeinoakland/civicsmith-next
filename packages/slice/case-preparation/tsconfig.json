@@ -7,7 +7,22 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/calc"
+    },
+    {
       "path": "../../found/civil-time"
+    },
+    {
+      "path": "../../found/id-spaces"
+    },
+    {
+      "path": "../../found/jurisdictions"
+    },
+    {
+      "path": "../../found/passages"
+    },
+    {
+      "path": "../../found/redaction"
     },
     {
       "path": "../../intake/acquisition"

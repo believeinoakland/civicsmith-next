@@ -21,7 +21,7 @@
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type { RedactRefusal } from "@civicsmith/found-redaction";
 import type { Acquiring } from "@civicsmith/intake-acquisition";
-import type { Capturing, DocumentNotInUse, ReceivedLetter } from "@civicsmith/intake-capture";
+import type { Capturing, DocumentNotInUse, ReceivedLetter, RestingReader } from "@civicsmith/intake-capture";
 import type { Fetching } from "@civicsmith/intake-fetch";
 import type { AsData, FileSafety, HoldRelease } from "@civicsmith/intake-file-safety";
 import type { Shown, Sources } from "@civicsmith/intake-sources";
@@ -36,6 +36,7 @@ import type {
   NotASession,
   OwnMatterReader,
   PositionReader,
+  StakeReader,
 } from "@civicsmith/kernel-authority";
 import type { Branded, Id, IdKind, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
@@ -49,7 +50,7 @@ import type {
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
 import type { Provenance } from "@civicsmith/kernel-provenance";
-import type { TeamReader } from "@civicsmith/kernel-record";
+import type { ProjectReader, TeamReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -89,10 +90,12 @@ import type {
   RecordCheck,
   RiskTier,
   ShownBy,
+  ShownGenuine,
 } from "@civicsmith/slice-case-document";
 import type {
   CaseDraftId,
   CaseDrafts,
+  CoverReader,
   DemandKindReader,
   DraftAside,
   DraftPublished,
@@ -133,6 +136,55 @@ import type { Organisations } from "@civicsmith/substrate-organisations";
 import type { Standards } from "@civicsmith/substrate-standards";
 import type { Ties } from "@civicsmith/substrate-ties";
 import type { Time } from "@civicsmith/substrate-time";
+import { CHECK_VOIDS as CHECK_VOIDSImpl, UNREAD_AS as UNREAD_ASImpl, WANTED_AS as WANTED_ASImpl } from "./src/codes.ts";
+import {
+  acknowledgeForCase as acknowledgeForCaseImpl,
+  askForCredits as askForCreditsImpl,
+  CASE_PREPARATION_PACKAGE as CASE_PREPARATION_PACKAGEImpl,
+  checkCase as checkCaseImpl,
+  checkHomeDetails as checkHomeDetailsImpl,
+  chooseCredit as chooseCreditImpl,
+  creditAsked as creditAskedImpl,
+  credits as creditsImpl,
+  endHold as endHoldImpl,
+  expungeFromPreparation as expungeFromPreparationImpl,
+  expungeMyCredit as expungeMyCreditImpl,
+  homeDetails as homeDetailsImpl,
+  leaveOutOfCase as leaveOutOfCaseImpl,
+  leaveVisible as leaveVisibleImpl,
+  prepareCase as prepareCaseImpl,
+  preparedCases as preparedCasesImpl,
+  readPrepared as readPreparedImpl,
+  readyEvidence as readyEvidenceImpl,
+  sayHowTheyKnow as sayHowTheyKnowImpl,
+} from "./src/declare.ts";
+import {
+  heldFindings as heldFindingsImpl,
+  heldMovedAfter as heldMovedAfterImpl,
+  heldStateOf as heldStateOfImpl,
+  preparationsExpungedUnderHold as preparationsExpungedUnderHoldImpl,
+  preparationsResting as preparationsRestingImpl,
+  preparedCaseSeen as preparedCaseSeenImpl,
+  registerDeterminations as registerDeterminationsImpl,
+  registerOutwardActs as registerOutwardActsImpl,
+} from "./src/held.ts";
+import { PREPARATION_ID as PREPARATION_IDImpl } from "./src/ids.ts";
+import { CASE_PREPARATION_ITEMS as CASE_PREPARATION_ITEMSImpl } from "./src/items.ts";
+import {
+  CASE_PREPARATION_PAGE_MAX as CASE_PREPARATION_PAGE_MAXImpl,
+  CASE_PREPARATION_TEXT_MAX as CASE_PREPARATION_TEXT_MAXImpl,
+  PARTS_AT_ONCE as PARTS_AT_ONCEImpl,
+  READY_AT_ONCE as READY_AT_ONCEImpl,
+} from "./src/limits.ts";
+import { CASE_PREPARATION_READINGS as CASE_PREPARATION_READINGSImpl } from "./src/readings.ts";
+import {
+  lastLook as lastLookImpl,
+  preparedFor as preparedForImpl,
+  preparedWasPublished as preparedWasPublishedImpl,
+  readOwedFile as readOwedFileImpl,
+  recheck as recheckImpl,
+} from "./src/signing.ts";
+import { startCasePreparation as startCasePreparationImpl } from "./src/start.ts";
 
 // ---- binding ----
 
@@ -141,15 +193,15 @@ import type { Time } from "@civicsmith/substrate-time";
  *  in a document or to leave visible, and what owners acknowledged are exported. The text of a case not signed never is: it is made again from the record. */
 // canon:vkf4bz — A project scope, one per project, holds the project's own thinking
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const CASE_PREPARATION_PACKAGE: PackageDeclaration<ProjectScope>;
+export const CASE_PREPARATION_PACKAGE: PackageDeclaration<ProjectScope> = CASE_PREPARATION_PACKAGEImpl;
 /** What the rows of this package name, for an export: no file. */
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
-export declare const CASE_PREPARATION_READINGS: OwnerReadings;
+export const CASE_PREPARATION_READINGS: OwnerReadings = CASE_PREPARATION_READINGSImpl;
 
 /** A prepared case's id kind: prefix `PREP`, opaque and with no slug. */
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:a7ncz0 — The id grammar
-export declare const PREPARATION_ID: IdKind<"PREP">;
+export const PREPARATION_ID: IdKind<"PREP"> = PREPARATION_IDImpl;
 /** A prepared case's id, which is also its check's: the two are recorded by one act and there is never one without the
  *  other. Preparing again gives another. */
 // canon:v3y5jf — An owner may run a case through every publication check and hold it unsigned
@@ -160,10 +212,13 @@ export type Preparing = Branded<object, "Preparing">;
 
 /** What this package is given at startup: its store handle, which names no project yet; its holds on ops, the scheduler
  *  and items, bound with `CASE_PREPARATION_ITEMS`; the handles of the packages a case is composed from; authority's
- *  readers; the team's slug; the team's jurisdiction, by whose calendar and zone the days of the world are read (a
- *  period of a calculation, an event's day, a meeting's); the kinds of lawful demand; the clock and the randomness. The
- *  day an unnamed source's material came in, and every time cut to a day for its sake, is never read in that zone: it is
- *  by UTC (`dayOf` of `slice/case-document`). */
+ *  readers, the stake a project declares among them; a project's owners; the cover the roster has of a member; the
+ *  team's slug; the team's jurisdiction, by whose calendar and zone the days of the world are read (a period of a
+ *  calculation, an event's day, a meeting's); the kinds of lawful demand; the clock and the randomness; and the
+ *  scheduler's own context, admitted by the composition root once the whole Durable Object is started, by which where a
+ *  prepared case stands is judged alike whoever asks, and nobody is told anything read by it but that. The day an
+ *  unnamed source's material came in, and every time cut to a day for its sake, is never read in that zone: it is by
+ *  UTC (`dayOf` of `slice/case-document`). */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 export type CasePreparationStart = {
@@ -206,11 +261,15 @@ export type CasePreparationStart = {
   readonly counselMatter: CounselMatterReader;
   readonly ownMatter: OwnMatterReader;
   readonly everyProject: EveryProjectReader;
+  readonly owners: ProjectReader;
+  readonly stake: StakeReader;
+  readonly cover: CoverReader;
   readonly team: TeamReader;
   readonly jurisdiction: () => Jurisdiction;
   readonly demandKinds: DemandKindReader;
   readonly clock: Clock;
   readonly randomness: Randomness;
+  readonly whole: () => CallContext;
 };
 
 /** A registration with another package was refused; the detail names the package and carries its code. */
@@ -218,7 +277,8 @@ export type RegistrationRefused = "registration_refused";
 
 /** Takes what this package is given; gives `slice/case-drafts` its composer (`registerDraftComposer`), by which a review
  *  copy shows the evidence of a draft and what is missing from it, and `slice/docket` what a case signed today would
- *  have to disclose (`registerLateDisclosures`, in the codes of `LateDisclosureCode`); registers its producer of items
+ *  have to disclose (`registerLateDisclosures`, in the codes of `LateDisclosureCode`); tells the log of looks who may see
+ *  one made at a ratification (`registerAuthority`), who may see the draft it was made for; registers its producer of items
  *  and its one consumer; provides every op below; and returns the handle, or refuses. Called once by the composition
  *  root, at startup.
  *
@@ -240,21 +300,23 @@ export type RegistrationRefused = "registration_refused";
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 // canon:6vd4ys — The instance recovers from the loss of any signal by state, never by signal
 // canon:aqe6nw — What a consumer costs a team
-export declare const startCasePreparation: (
+export const startCasePreparation: (
   start: CasePreparationStart,
 ) => Outcome<
   Preparing,
   RegistrationRefused | OpNotOwned | OpNameTaken | DryRunMismatch | StandingCheckMismatch,
   { readonly package?: string; readonly packageCode?: string }
->;
+> = startCasePreparationImpl;
 
 /** The bounds, in characters: a reason, and a name a member would appear under. */
-export declare const CASE_PREPARATION_TEXT_MAX: { readonly reason: 2000; readonly name: 200 };
+export const CASE_PREPARATION_TEXT_MAX: { readonly reason: 2000; readonly name: 200 } = CASE_PREPARATION_TEXT_MAXImpl;
 /** A text is blank, longer than its bound, on more than one line where it is a name, or not one that can be kept as it
- *  stands. It is never cut. */
+ *  stands; or it holds a telephone number or a street address, whoever's it is, since words don't show whose. It is
+ *  never cut. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type TextMalformed = "text_malformed";
 /** The most items one page holds. A larger limit is read as this one, and one that is no positive whole number as 1. */
-export declare const CASE_PREPARATION_PAGE_MAX: 200;
+export const CASE_PREPARATION_PAGE_MAX: 200 = CASE_PREPARATION_PAGE_MAXImpl;
 /** A page of a read: its items, and the opaque position to read the next page after, or `null` when nothing more
  *  follows. */
 export type PreparationPage<T> = { readonly items: readonly T[]; readonly next: string | null };
@@ -330,12 +392,12 @@ export type CreditShown = {
  *  member who has joined the project. */
 // canon:1xppq4 — Case
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
-export declare const credits: Op<
+export const credits: Op<
   DraftNamed & { readonly after: string | null; readonly limit: number },
   { readonly credits: PreparationPage<CreditShown>; readonly withheld: boolean },
   ArgumentsMalformed | NotASession | DraftUnknown | PositionMalformed,
   "look"
->;
+> = creditsImpl;
 
 /** The id of a request put to a member, opaque. It alone finds what was asked: it tells no project, and two of them do
  *  not tell whether they come from one. */
@@ -358,12 +420,12 @@ export type CreditAskId = Branded<string, "CreditAskId">;
 // canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:m3nb22 — A count is a disclosure
 // canon:2s39kf — The attribution level decides how the member's testimony counts, and the answer never names the member
-export declare const askForCredits: Op<
+export const askForCredits: Op<
   DraftNamed,
   { readonly asked: number; readonly withheld: boolean },
   OwnerRefused | DraftPublished | DraftAside,
   "authored"
->;
+> = askForCreditsImpl;
 
 /** No request of that id was put to the caller. */
 export type AskUnknown = "ask_unknown";
@@ -375,12 +437,12 @@ export type AskUnknown = "ask_unknown";
  *  a session of the member asked, who need not have joined it, and is told nothing more of it. */
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const creditAsked: Op<
+export const creditAsked: Op<
   { readonly ask: string },
   { readonly for: CreditedFor; readonly at: Instant; readonly chosen: CreditShown["chosen"]; readonly open: boolean },
   ArgumentsMalformed | NotASession | AskUnknown,
   "look"
->;
+> = creditAskedImpl;
 
 /** A contribution as the caller names their own: by the request put to them, or by a draft that would carry it. */
 export type MyContribution =
@@ -415,7 +477,7 @@ export type CoverAbsent = "cover_absent";
 // canon:9xr2xx — Choose how I am named for my observation in a case
 // canon:qf5gjf — What an observation counts for follows the level of attribution chosen
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
-export declare const chooseCredit: Op<
+export const chooseCredit: Op<
   { readonly on: MyContribution; readonly credit: CreditChosen; readonly reason: string },
   CreditShown,
   | ArgumentsMalformed
@@ -429,7 +491,7 @@ export declare const chooseCredit: Op<
   | DraftPublished
   | TextMalformed,
   "authored"
->;
+> = chooseCreditImpl;
 
 // ---- making the evidence ready ----
 
@@ -441,17 +503,39 @@ export declare const chooseCredit: Op<
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 export type Lacking = "timestamp" | "archive_save";
 
-/** What came of making one document ready: what the case still could not show of its capture after asking again; and
- *  whether a timestamp of it `waits` to be asked for after a day has ended, which is not said why. */
+/** What came of asking a page's reused parts again, for one draft: a stylesheet, a font or an icon that a captured page
+ *  names and an earlier capture's copy stood in for (`intake/capture`'s `PagePart.reused`), each fetched again from its
+ *  own address. How many came back the `same`, by digest; `changed`; could not be had (`notHad`), the source or the
+ *  way to it failing; and were not tried (`notTried`), with why each was not: the act's bound was reached, the source's
+ *  host was held back by our own pacing, or the part has no address that may be asked. When the last was asked. None of
+ *  it changes the page, its grade or the case, or stops anything: the part is evidence as it was held. */
+// canon:y120j7 — A re-fetch at ratification that was not attempted writes no row
+export type PartsAgain = {
+  readonly same: number;
+  readonly changed: number;
+  readonly notHad: number;
+  readonly notTried: Readonly<Record<PartNotTried, number>>;
+  readonly at: Instant;
+};
+/** Why a page's reused part was not asked for again. */
+// canon:y120j7 — A re-fetch at ratification that was not attempted writes no row
+export type PartNotTried = "bound" | "held_back" | "no_address";
+/** The most reused parts one act asks for again. Those past it are recorded as not tried. */
+export const PARTS_AT_ONCE: 40 = PARTS_AT_ONCEImpl;
+
+/** What came of making one document ready: what the case still could not show of its capture after asking again;
+ *  whether a timestamp of it `waits` to be asked for after a day has ended, which is not said why; and what came of
+ *  its reused parts, `null` for what is no page or has none. */
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 export type MadeReady = {
   readonly document: Id<string>;
   readonly lacking: readonly Lacking[];
   readonly waits: boolean;
+  readonly parts: PartsAgain | null;
 };
 /** The most documents one act asks for, since each is a request to an outside service. */
-export declare const READY_AT_ONCE: 10;
+export const READY_AT_ONCE: 10 = READY_AT_ONCEImpl;
 /** Takes a draft and a position to begin after (or `null`), and asks again, for each document its relied-on findings
  *  rest on that the caller may see, for whatever the case could not show of its capture: a timestamp, though an earlier
  *  one is held that this case may not show; and an archive's copy only where the member who captured it, or the team, had
@@ -471,21 +555,27 @@ export declare const READY_AT_ONCE: 10;
  *  is lacking here like one never asked for. It is later than that one, and shows that the team had the file by then. A
  *  member's signed account is shown of such a document only where it is over that fingerprint too.
  *
+ *  It also fetches again each part of a page that an earlier capture's copy stood in for, from the part's own address,
+ *  and records what came (`PartsAgain`), each asking as a look in the log, under the authority of a ratification, seen by
+ *  who may see the draft. One not tried writes no look. One that came is not asked again for this draft; one that was
+ *  not tried or could not be had is, at the next act.
+ *
  *  A service that fails refuses nothing: a document that stays without is acknowledged (`acknowledgeForCase`). Admitted
  *  to a session of a member who has joined the project and holds contribute. Rung: reversible; its effect is outside the
  *  team. */
+// canon:y120j7 — A re-fetch at ratification that was not attempted writes no row
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
 // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const readyEvidence: Op<
+export const readyEvidence: Op<
   DraftNamed & { readonly after: string | null },
   { readonly made: readonly MadeReady[]; readonly next: string | null; readonly withheld: boolean },
   ArgumentsMalformed | NotASession | DraftUnknown | CapabilityMissing | DraftPublished | DraftAside | PositionMalformed,
   "authored"
->;
+> = readyEvidenceImpl;
 
 /** What an owner may leave out of a case with an unnamed source, of one document: its timestamps dated on a day such
  *  material came in; the address of its archived copy; or the signed accounts of its capture. */
@@ -502,12 +592,12 @@ export type TellsNoHour = "tells_no_hour";
  *  one is asked for (`readyEvidence`) or the want of one is acknowledged. The case doesn't say that something was left
  *  out. Admitted to a session of an owner. Rung: reversible. */
 // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
-export declare const leaveOutOfCase: Op<
+export const leaveOutOfCase: Op<
   DraftNamed & { readonly document: string; readonly what: LeavesOut; readonly leftOut: boolean },
   { readonly document: Id<string>; readonly what: LeavesOut; readonly leftOut: boolean },
   OwnerRefused | DraftPublished | DraftAside | NotInTheCase | TellsNoHour,
   "authored"
->;
+> = leaveOutOfCaseImpl;
 
 /** The case withholds the source of no such document or observation. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
@@ -521,12 +611,12 @@ export type SourceNotWithheld = "source_not_withheld";
  *  reversible. */
 // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
 // canon:wf89sa — Only the source's identity is withheld, labeled "Withheld" with the reason
-export declare const sayHowTheyKnow: Op<
+export const sayHowTheyKnow: Op<
   DraftNamed & { readonly material: string; readonly knows: HowTheyKnow },
   { readonly material: Id<string>; readonly knows: HowTheyKnow },
   OwnerRefused | DraftPublished | DraftAside | NotInTheCase | SourceNotWithheld | TextMalformed,
   "authored"
->;
+> = sayHowTheyKnowImpl;
 
 // ---- what of a person a document tells ----
 
@@ -566,12 +656,12 @@ export type HomeDetailsShown = {
  *  observation is its author's own words: neither is a document here. Admitted to a session of a member who has joined
  *  the project and may see the document. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-export declare const homeDetails: Op<
+export const homeDetails: Op<
   DraftNamed & { readonly document: string },
   HomeDetailsShown,
   ArgumentsMalformed | NotASession | DraftUnknown | NotInTheCase | DocumentNotInUse | FilesUnavailable,
   "look"
->;
+> = homeDetailsImpl;
 /** A key given names nothing found in the document, or a mark is no place in it. */
 export type DetailUnknown = "detail_unknown";
 /** What is asked to stay visible is a person's telephone number, which is always covered. */
@@ -594,7 +684,7 @@ export type DetailUnplaced = "detail_unplaced";
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:8rmqvz — The unredacted original stays in the team as it is, and only the redacted copy leaves
 // canon:343836 — A write over a stale base is never silently applied
-export declare const checkHomeDetails: Op<
+export const checkHomeDetails: Op<
   DraftNamed & {
     readonly document: string;
     readonly shown: string;
@@ -616,7 +706,7 @@ export declare const checkHomeDetails: Op<
   | CoverRefused
   | FilesUnavailable,
   "authored"
->;
+> = checkHomeDetailsImpl;
 /** Takes a draft, a document of its case as it was shown, something found in it that is a person's, and why it is to stay
  *  visible, such as that whether an official lives in the district is the question; or `null` to cover it again; and
  *  records it, making the copy anew, and answers how it stands. Everywhere it stands in the document it then does. The
@@ -627,7 +717,7 @@ export declare const checkHomeDetails: Op<
  *  reasoned. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-export declare const leaveVisible: Op<
+export const leaveVisible: Op<
   DraftNamed & {
     readonly document: string;
     readonly shown: string;
@@ -651,7 +741,7 @@ export declare const leaveVisible: Op<
   | FilesUnavailable
   | TextMalformed,
   "authored"
->;
+> = leaveVisibleImpl;
 
 // ---- what an owner acknowledges ----
 
@@ -689,7 +779,7 @@ export type Acknowledged = { readonly by: Actor; readonly at: Instant };
 // canon:0pr841 — Publish a document whose co-attestation failed, by an acknowledgment
 // canon:jcf09z — A named member's own capture may still carry a case, with a stated reason
 // canon:10edsg — A member's own matter with a public body is helped in a hidden project of their own, and nothing about the private person is ever published
-export declare const acknowledgeForCase: Op<
+export const acknowledgeForCase: Op<
   DraftNamed & {
     readonly shown: string;
     readonly of:
@@ -700,7 +790,7 @@ export declare const acknowledgeForCase: Op<
   Acknowledged,
   OwnerRefused | DraftPublished | DraftAside | ShownMoved | NotAskedAgain | TextMalformed,
   "authored"
->;
+> = acknowledgeForCaseImpl;
 
 // ---- the checks ----
 
@@ -810,6 +900,15 @@ export type Wanted =
       readonly askedAgain: Instant | null;
       readonly shown: AsShown;
     }
+  /** Parts of a page that a finding rests on were taken from an earlier capture's copy, and nobody asked for them again
+   *  for this draft since it came to rest on the page (`readyEvidence`). Whatever came of asking, it is then wanted no
+   *  more. */
+  // canon:y120j7 — A re-fetch at ratification that was not attempted writes no row
+  | { readonly want: "parts_asked_again"; readonly document: Id<string> }
+  /** The case withholds the source of this document, and a member who gives their word for it hasn't said whether they
+   *  know who the source is (`intake/sources`' `sayKnowsSource`). Which member that is is not said. */
+  // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
+  | { readonly want: "knows_source"; readonly document: Id<string> }
   /** The case withholds the source of this document or observation, and no owner has said how that source knows, or that
    *  it is not safe to say (`sayHowTheyKnow`). */
   // canon:c9t9tb — A published case that relies on a withheld source says why, who vouches, how the source knows, and what independent evidence supports it
@@ -838,7 +937,7 @@ export type Wanted =
 
 /** Something the case needs and does not have yet, for want of which part of it cannot be stated; and who may be told that
  *  it is wanted. A word for a document, which tells that it came off the record, how a source the case withholds knows,
- *  which tells that somebody unnamed gave it, a conflict, a part out of the owner's
+ *  which tells that somebody unnamed gave it, or whether a member knows them, a conflict, a part out of the owner's
  *  sight, a document nothing confirms and a member's own matter are told to the owners alone; an observation with no
  *  level chosen, or whose member is to be asked again, to the members who have joined at most. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
@@ -850,15 +949,15 @@ export type CaseWant = {
 /** The check each thing wanted would fail were the case published without it, by which a review copy lists it. How a
  *  withheld source knows has a check of its own. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
-export declare const WANTED_AS: Readonly<
+export const WANTED_AS: Readonly<
   Record<Exclude<CaseWant["want"], "readable" | "how_they_know">, DocumentCheck | RecordCheck> & {
     readonly how_they_know: "withheld_source_unexplained";
   }
->;
+> = WANTED_ASImpl;
 /** The same for a part that could not be read: the check that holds a case to that part. */
 // canon:g13t55 — A review copy is taken from a draft, and the checks' refusals become its list of what is missing
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const UNREAD_AS: Readonly<Record<EvidencePart, DocumentCheck | RecordCheck>>;
+export const UNREAD_AS: Readonly<Record<EvidencePart, DocumentCheck | RecordCheck>> = UNREAD_ASImpl;
 
 /** Something in the case only a reader can judge, where a source is unnamed: whether its words tell the hour or the day
  *  the source's material came in, or who they are; and, of what is said to show their document genuine, whether that is
@@ -917,6 +1016,15 @@ export type CaseNotice =
   // canon:877fx6 — Consent is obtained for any source identity a case would reveal
   // canon:f5684r — A consent covers one entry for one audience
   | { readonly notice: "source_shown"; readonly document: Id<string>; readonly shown: readonly AsData<Shown>[] }
+  /** What the case states to show an unnamed source's document genuine, and the member who said so, whom the case never
+   *  names: whether it is independent of the source, and of whoever brought the document, is the owner's to judge. */
+  // canon:qbvmsv — A withheld source's document counts one letter lower in a published case, unless it is shown independently to be genuine
+  | {
+      readonly notice: "shown_genuine";
+      readonly document: Id<string>;
+      readonly shown: AsData<ShownGenuine>;
+      readonly by: Actor;
+    }
   /** A document was fetched signed in, so it may hold a key to that member's session. */
   // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
   | { readonly notice: "fetched_signed_in"; readonly document: Id<string> }
@@ -1043,8 +1151,8 @@ export type FindingWeighed = {
 
 /** One document of the case as its owners are shown it before signing: the grade of its capture, as the case states it,
  *  `null` for an observation; whether the case shows it co-attested, and what it could not show; which owner
- *  acknowledged that and why, `null` where none did; and the signed accounts of its capture, with whether the case shows
- *  each. Whose account one is, is not said here: the case says it only of a member credited by name. */
+ *  acknowledged that and why, `null` where none did; what came of asking its reused parts again, `null` for what is no
+ *  page, has none, or was not asked; and the signed accounts of its capture, with whether the case shows each. Whose account one is, is not said here: the case says it only of a member credited by name. */
 // canon:jnt858 — A co-attested Grade B is sufficient to publish
 // canon:cg6zej — Publication ceremony
 // canon:mxjzg3 — A load-bearing Grade B whose co-attestation failed is never refused outright
@@ -1055,6 +1163,7 @@ export type DocumentShown = {
   readonly coAttested: boolean;
   readonly lacking: readonly Lacking[];
   readonly acknowledged: (Acknowledged & { readonly reason: string }) | null;
+  readonly parts: PartsAgain | null;
   readonly accounts: readonly { readonly words: string; readonly at: Instant; readonly inTheCase: boolean }[];
 };
 
@@ -1101,12 +1210,12 @@ export type CaseChecked = {
 // canon:t404bk — A missing basis refuses publication before it starts, naming the person to the publisher only
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:cg6zej — Publication ceremony
-export declare const checkCase: Op<
+export const checkCase: Op<
   DraftNamed & { readonly opens: OpenedTo },
   CaseChecked,
   OwnerRefused | DraftPublished | DraftAside | CaseTooLarge,
   "look"
->;
+> = checkCaseImpl;
 
 // ---- a case prepared, checked and held ----
 
@@ -1191,7 +1300,7 @@ export type VoidCause =
  *  sight, and `check_fails` for the rest; a part that can't be read is `undetermined`. */
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
-export declare const CHECK_VOIDS: {
+export const CHECK_VOIDS: {
   readonly counsel_matter: readonly ["counsel_matter"];
   readonly finding_moved: readonly ["finding_moved"];
   readonly contradiction_undisclosed: readonly ["conflict_moved"];
@@ -1221,7 +1330,7 @@ export declare const CHECK_VOIDS: {
   readonly searched_misstated: readonly [];
   readonly machine_drafts_misstated: readonly [];
   readonly framing_carried: readonly [];
-};
+} = CHECK_VOIDSImpl;
 
 /** Where a prepared case stands, worked out at each read: `held`, everything it was checked over being as it was, with
  *  no limit of time; `void`, with every cause found, and the findings that moved; `published`, as the edition signed
@@ -1290,12 +1399,12 @@ export type PreparedShown = {
 // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
 // canon:enk06k — Only a concluded finding may be a member of a case
 // canon:hcfewr — Publishing a case opens what it carries; the rest of a hidden project's thinking is the publisher's choice
-export declare const prepareCase: Op<
+export const prepareCase: Op<
   DraftNamed & { readonly opens: OpenedTo; readonly over: string; readonly noUndeclaredTie: boolean },
   PreparedShown,
   OwnerRefused | DraftPublished | DraftAside | CheckMoved | CaseNotReady | TiesUnattested | CaseTooLarge,
   "authored"
->;
+> = prepareCaseImpl;
 
 /** No prepared case of that id is in that project, or no such project, or the caller has not joined it; all answer
  *  alike. */
@@ -1309,12 +1418,12 @@ export type ProjectUnknown = "project_unknown";
 /** Takes a project, a position (or `null`) and a limit, and answers its prepared cases, newest first, those void and
  *  published included. Admitted to a session of a member who has joined it. */
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
-export declare const preparedCases: Op<
+export const preparedCases: Op<
   { readonly project: string; readonly after: string | null; readonly limit: number },
   PreparationPage<PreparedShown>,
   ArgumentsMalformed | NotASession | ProjectUnknown | PositionMalformed,
   "look"
->;
+> = preparedCasesImpl;
 
 /** Takes a prepared case, and answers it with its text exactly as it would be signed, `null` once the check is void or
  *  the edition is published, and `null` to a member who may not see all that it rests on (`unseen`); and what an owner is
@@ -1329,7 +1438,7 @@ export declare const preparedCases: Op<
 // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
 // canon:z5zsfd — When something a finding rests on changes, the system says which findings are affected, and changes nothing
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const readPrepared: Op<
+export const readPrepared: Op<
   { readonly project: string; readonly preparation: string },
   PreparedShown & {
     readonly text: string | null;
@@ -1338,7 +1447,7 @@ export declare const readPrepared: Op<
   },
   ArgumentsMalformed | NotASession | PreparationUnknown,
   "look"
->;
+> = readPreparedImpl;
 
 /** The check does not stand, so there is nothing to end. */
 export type NotHeld = "not_held";
@@ -1346,12 +1455,12 @@ export type NotHeld = "not_held";
  *  may be prepared again. Admitted to a session of an owner. Rung: reasoned. */
 // canon:m6s7s4 — Holding has no time limit, is shown as a state, and nothing of it is public
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
-export declare const endHold: Op<
+export const endHold: Op<
   { readonly project: string; readonly preparation: string; readonly reason: string },
   PreparedShown,
   ArgumentsMalformed | NotASession | PreparationUnknown | NotAnOwner | NotHeld | TextMalformed,
   "authored"
->;
+> = endHoldImpl;
 
 // ---- removing what may not be held ----
 
@@ -1388,7 +1497,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-export declare const expungeFromPreparation: Op<
+export const expungeFromPreparation: Op<
   {
     readonly project: string;
     readonly places: readonly ExpungedPlace[];
@@ -1407,7 +1516,7 @@ export declare const expungeFromPreparation: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = expungeFromPreparationImpl;
 
 /** Takes a contribution of the caller's own, the ground and why, and removes for good every reason they gave for how it
  *  is credited and the cover or handle kept with it, as `expungeFromPreparation` does. No level is then in force for it
@@ -1416,7 +1525,7 @@ export declare const expungeFromPreparation: Op<
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const expungeMyCredit: Op<
+export const expungeMyCredit: Op<
   { readonly on: MyContribution; readonly ground: AsData<ExpungeGround>; readonly reason: string },
   { readonly expunged: true },
   | ArgumentsMalformed
@@ -1431,7 +1540,7 @@ export declare const expungeMyCredit: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = expungeMyCreditImpl;
 
 /** A position in one of this package's feeds, of one project. Positions only increase. */
 export type PreparationPosition = Branded<number, "PreparationPosition">;
@@ -1439,7 +1548,7 @@ export type PreparationPosition = Branded<number, "PreparationPosition">;
  *  there that went on while a litigation hold covered the project, or could not be asked, in order, for the package that
  *  keeps the holds. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const preparationsExpungedUnderHold: (
+export const preparationsExpungedUnderHold: (
   preparing: Preparing,
   project: Id<string>,
   after: PreparationPosition | null,
@@ -1453,7 +1562,7 @@ export declare const preparationsExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: PreparationPosition | null;
-};
+} = preparationsExpungedUnderHoldImpl;
 
 // ---- for the package that signs ----
 
@@ -1477,12 +1586,12 @@ export type PreparedCase = Omit<PreparedShown, "state" | "unseen"> & {
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 // canon:ac84h9 — The statement's writer and the case's publisher are two acts and two names
-export declare const preparedFor: (
+export const preparedFor: (
   preparing: Preparing,
   ctx: CallContext,
   project: Id<string>,
   preparation: unknown,
-) => Outcome<PreparedCase, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld>;
+) => Outcome<PreparedCase, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld> = preparedForImpl;
 
 /** Why a prepared case may not be signed or published now: its check is void or cannot be told, with where it stands;
  *  and what fails or is wanted, where the checks were run again. */
@@ -1501,7 +1610,7 @@ export type RecheckDetail = {
 // canon:36t8tj — The checks before signing
 // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
 // canon:8wzbyj — A case's statement of what was searched is computed when it is written, before it is signed, and never moves
-export declare const recheck: (
+export const recheck: (
   preparing: Preparing,
   ctx: CallContext,
   prepared: PreparedCase,
@@ -1511,7 +1620,7 @@ export declare const recheck: (
     PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld | CaseNotReady,
     RecheckDetail
   >
->;
+> = recheckImpl;
 
 /** Takes the same, and answers at once, waiting for nothing, whether anything the case shows of a source lacks consent
  *  or a public record of it, whether whoever prepared it is an owner still, whether a withdrawal waits, whether an acceptance it states lapsed, whether a copy it
@@ -1521,11 +1630,12 @@ export declare const recheck: (
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
 // canon:tzstsc — A leg on another team's finding is refused unless an acceptance of the named edition is in force
-export declare const lastLook: (
+export const lastLook: (
   preparing: Preparing,
   ctx: CallContext,
   prepared: PreparedCase,
-) => Outcome<true, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld | CaseNotReady, RecheckDetail>;
+) => Outcome<true, PreparationUnknown | NotAnOwner | PreparedByAnother | NotHeld | CaseNotReady, RecheckDetail> =
+  lastLookImpl;
 
 /** The prepared case carries no such file. */
 export type FileNotOwed = "file_not_owed";
@@ -1542,7 +1652,7 @@ export type FileNotOwed = "file_not_owed";
 // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
 // canon:4v8k5m — A held check is void as soon as anything it covered changes
 // canon:v61dms — A wrong mark on a photo is withdrawn with a reason by any member who can see the photo, and never erased
-export declare const readOwedFile: (
+export const readOwedFile: (
   preparing: Preparing,
   ctx: CallContext,
   prepared: PreparedCase,
@@ -1553,7 +1663,7 @@ export declare const readOwedFile: (
     { readonly bytes: Uint8Array; readonly size: number },
     PreparationUnknown | NotHeld | FileNotOwed | RangeMalformed | FileAbsent | FilesUnavailable
   >
->;
+> = readOwedFileImpl;
 
 /** Takes the handle, a project, a prepared case and the edition published from it, and closes it: it stands as
  *  `published`, its text is cleared, since the published record holds it, every level of credit in it is permanent, and
@@ -1562,12 +1672,12 @@ export declare const readOwedFile: (
  *  nothing. A prepared case whose very text is published stands as published whether or not this has run. */
 // canon:cva6z9 — Publishing pins versions; a finding changed after publication becomes a new version
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-export declare const preparedWasPublished: (
+export const preparedWasPublished: (
   preparing: Preparing,
   project: Id<string>,
   preparation: PreparationId,
   as: EditionRef,
-) => Outcome<true, PreparationUnknown | EditionUnknown>;
+) => Outcome<true, PreparationUnknown | EditionUnknown> = preparedWasPublishedImpl;
 
 // ---- for the packages that rest on a held case ----
 
@@ -1590,27 +1700,24 @@ export type HeldFinding = {
 // canon:pqeqn9 — A determination may rest on findings of a held case, and says so
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const heldFindings: (
+export const heldFindings: (
   preparing: Preparing,
   ctx: CallContext,
   project: unknown,
   question: unknown,
-) => { readonly held: readonly HeldFinding[]; readonly untold: boolean };
+) => { readonly held: readonly HeldFinding[]; readonly untold: boolean } = heldFindingsImpl;
 /** Takes the handle, a project and a prepared case, and returns where it stands, `null` for none such. Internal: it
  *  applies no sight, for the package whose record rests on it. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
-export declare const heldStateOf: (
-  preparing: Preparing,
-  project: Id<string>,
-  preparation: Id<string>,
-) => HeldState | null;
+export const heldStateOf: (preparing: Preparing, project: Id<string>, preparation: Id<string>) => HeldState | null =
+  heldStateOfImpl;
 /** Takes the handle, a project, a position to read after (`null` for the start) and a limit, and returns the prepared
  *  cases there that came to be void or published since, in order: a determination on one then reads undetermined until a
  *  member looks again, or moves to the edition. Internal: it applies no sight. */
 // canon:e2accy — A determination reads "undetermined" until re-evaluated when its held or accepted findings are voided or changed
 // canon:t1ys5v — A determination resting on held findings moves to the edition when the case is published
-export declare const heldMovedAfter: (
+export const heldMovedAfter: (
   preparing: Preparing,
   project: Id<string>,
   after: PreparationPosition | null,
@@ -1623,7 +1730,7 @@ export declare const heldMovedAfter: (
     readonly at: Instant;
   }[];
   readonly next: PreparationPosition | null;
-};
+} = heldMovedAfterImpl;
 
 // ---- for the package that keeps litigation holds ----
 
@@ -1634,18 +1741,28 @@ export declare const heldMovedAfter: (
 // canon:zvg7vw — Any member who can see an action, entry, case or project may place a litigation hold on it with a reason, and release it the same way
 // canon:b3sx20 — A signed case document answers anybody; an unsigned one answers only those with standing in its project and a live grant
 // canon:yw3b6b — A hidden project answers as an id that names nothing
-export declare const preparedCaseSeen: (
+export const preparedCaseSeen: (
   preparing: Preparing,
   ctx: CallContext,
   project: unknown,
   id: unknown,
-) => { readonly case: Id<"CASE">; readonly project: Id<string> } | null;
+) => { readonly case: Id<"CASE">; readonly project: Id<string> } | null = preparedCaseSeenImpl;
+
+// ---- for the package that limits documents ----
+
+/** Takes the handle, and returns the reader the composition root gives `intake/capture` (`registerRestingReader`) of what
+ *  rests here on documents about to be limited to some projects: each prepared case, still held, of another project than
+ *  the ones named whose text states one of them. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const preparationsResting: (preparing: Preparing) => RestingReader = preparationsRestingImpl;
 
 // ---- the slots higher packages fill ----
 
 /** What the package that keeps the team's outward acts says of a project for its case: each act the case's record of
  *  actions is to hold, in the case document's own form, none of it confidential, weighed inside or a counsel matter's;
- *  and how much harm a wrong filing on this evidence could do, as a member stated it. `null` where it cannot be read. */
+ *  and how much harm a wrong filing on this evidence could do, as a member stated it. `named` gives the record's own id of
+ *  each act, by its place, by which a draft's sentence cites it; without it none can be cited. `null` where it cannot be
+ *  read. */
 // canon:mdzrps — A published case's record of actions holds the team's outward acts only
 // canon:62dj9f — Which escalation acts are public in a published record of actions, and evidence-seeking actions shown as context
 // canon:nnqd0j — A published record of actions shows "stopped pursuing" with its date, the reason staying inside
@@ -1654,17 +1771,17 @@ export type OutwardActsReader = (
   ctx: CallContext,
   project: Id<string>,
   of: { readonly draft: CaseDraftId; readonly case: Id<"CASE"> | null },
-) => { readonly acts: readonly OutwardAct[]; readonly risk: RiskTier } | null;
+) => { readonly acts: readonly OutwardAct[]; readonly risk: RiskTier; readonly named?: readonly Id<string>[] } | null;
 /** A reader is already registered. */
 export type OutwardActsRegistered = "outward_acts_registered";
 /** Takes the handle and the reader `slice/action` offers, and registers it; there is one. Until it is, the record of
  *  actions cannot be read, so no case is prepared: one that said the team did nothing might not be true. */
 // canon:mdzrps — A published case's record of actions holds the team's outward acts only
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const registerOutwardActs: (
+export const registerOutwardActs: (
   preparing: Preparing,
   reader: OutwardActsReader,
-) => Outcome<true, OutwardActsRegistered>;
+) => Outcome<true, OutwardActsRegistered> = registerOutwardActsImpl;
 
 /** What shows something of a determination or an outcome, by the record's own ids: a piece of a document, a question,
  *  or a calculation. */
@@ -1739,10 +1856,10 @@ export type DeterminationsRegistered = "determinations_registered";
  *  whole. */
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const registerDeterminations: (
+export const registerDeterminations: (
   preparing: Preparing,
   given: DeterminationsForCases,
-) => Outcome<true, DeterminationsRegistered>;
+) => Outcome<true, DeterminationsRegistered> = registerDeterminationsImpl;
 
 // ---- what others are told ----
 
@@ -1780,8 +1897,8 @@ export type NoteTravelsCode = "method_note_in_a_case";
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
 // canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
 // canon:pn8y9a — A calculation records its question, terms, period, inputs, engine, recipe, kind, method and focus
-export declare const CASE_PREPARATION_ITEMS: readonly [
+export const CASE_PREPARATION_ITEMS: readonly [
   ItemKind<CreditAskedCode>,
   ItemKind<CheckVoidCode>,
   ItemKind<NoteTravelsCode>,
-];
+] = CASE_PREPARATION_ITEMSImpl;

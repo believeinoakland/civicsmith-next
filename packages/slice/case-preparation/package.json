@@ -10,7 +10,11 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/found-calc": "workspace:*",
     "@civicsmith/found-civil-time": "workspace:*",
+    "@civicsmith/found-id-spaces": "workspace:*",
+    "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-redaction": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",

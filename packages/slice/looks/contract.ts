@@ -192,9 +192,11 @@ export const LOOK_STATES: readonly LookState[] = LOOK_STATESImpl;
 /** The kinds of authority whose id names an act another package keeps, so that who may see it is that package's to say
  *  (`registerAuthority`): an assistant's `run`; a `sweep` in force; a `watch` of an address; something `follow`ed; a
  *  member's named `request`; a `step`, on questions, in a project or for the team; a project's `objective`; the bringing in
- *  of a public `register`. */
+ *  of a public `register`; or a `ratification`, the making ready of one case's draft before it is signed, when what its
+ *  pages took from an earlier capture is asked for again. */
 // canon:7senfn — Authority, for a look
-export type ActAuthorityKind = "run" | "sweep" | "watch" | "follow" | "request" | "step" | "objective" | "register";
+export type ActAuthorityKind =
+  "run" | "sweep" | "watch" | "follow" | "request" | "step" | "objective" | "register" | "ratification";
 
 /** The kinds, in the order above. */
 // canon:7senfn — Authority, for a look
