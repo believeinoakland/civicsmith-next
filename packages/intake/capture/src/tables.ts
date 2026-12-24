@@ -1,0 +1,807 @@
+// The tables. No statement applies a call's sight, so every read does. Each names the document its rows go with in a
+// purge. What a key holds stays in a tombstone, so none holds words, a name, an address or a digest; and a row about
+// one document holds another's id and never its digest.
+import type { FormatKey, UnreadFormat } from "@civicsmith/found-formats";
+import type { LinkRecord } from "@civicsmith/found-html-capture";
+import type {
+  ArchiveSaveChoice,
+  BrowserDown,
+  BrowserFull,
+  HandOver,
+  Observed,
+  OrderCode,
+  RenderLoad,
+  SourcePlace,
+  Through,
+  Validators,
+  Visit,
+} from "@civicsmith/intake-fetch";
+import type { SigningKey } from "@civicsmith/kernel-credentials";
+import type { Id, Sha256Hex, Sha256Snapshot } from "@civicsmith/kernel-grammar";
+import type { RunId } from "@civicsmith/kernel-ops";
+import type { DirectingAct, EvidenceClass, Fetch, RemovalNumber } from "@civicsmith/kernel-provenance";
+import type { Actor, ExpungeGround, FileUpload, TableDeclaration } from "@civicsmith/kernel-store";
+import type { LookGiven, UnderAct } from "@civicsmith/slice-looks";
+import type * as C from "../contract.ts";
+import type { FileKind, Packed } from "./kinds.ts";
+import {
+  digests,
+  flags,
+  instants,
+  json,
+  type NewRow,
+  numbered,
+  orNone,
+  primary,
+  type RowOf,
+  table,
+  unique,
+  whole,
+  words,
+} from "./rows.ts";
+
+const documents = () => words<C.InformationId>();
+const actors = () => words<Actor>();
+const ids = () => words<Id<string>>();
+const exported = { exportClass: "exported" } as const;
+const never = { exportClass: "never" } as const;
+const administrators = { exportClass: "administrators_only" } as const;
+const onDocument = { bundle: "document" } as const;
+
+// ---- documents, and how each came ----
+
+const document = {
+  n: numbered(),
+  document: unique(documents()),
+  /** Nothing for a source cited and not captured, with its size, and `uncaptured` says why. */
+  capture: orNone(digests()),
+  bytes: orNone(whole()),
+  format: orNone(words<FormatKey>()),
+  unread: orNone(words<UnreadFormat>()),
+  packed: orNone(words<Packed>()),
+  page: flags(),
+  shell: flags(),
+  rendered: orNone(words<NonNullable<C.Completeness["rendered"]>>()),
+  name: orNone(words()),
+  /** The name was taken from the address, and goes when that is cut back. */
+  name_from_address: flags(),
+  media_type: orNone(words()),
+  /** The first note a stranger sent with it. */
+  note: orNone(words()),
+  uncaptured: orNone(words()),
+  /** What a citation names where there is no address. */
+  cited_words: orNone(words()),
+  entered: instants(),
+  /** Who brought it in, by whom homes, receipts and lists go. */
+  received_by: orNone(actors()),
+  /** Who holds it now, by whom opening and handing on go. */
+  holder: orNone(actors()),
+  /** An index of what is limited now. The record's word is the truth, asked at each use. */
+  limited: flags(),
+  source_status: orNone(words<C.SourceStatus["status"]>()),
+  source_at: orNone(instants()),
+  /** The word on the source is the team's to tell, not one project's. */
+  source_team: flags(),
+  hash_of: orNone(words<C.ContentHash["of"]>()),
+  hash_digest: orNone(digests()),
+  /** It was limited at some time, so it was never published from its first day. */
+  was_shut: flags(),
+};
+export const DOCUMENT = table("document", document, {
+  ...exported,
+  ...onDocument,
+  key: ["n"],
+  by: [["capture"], ["received_by"], ["holder", "limited"]],
+});
+export type DocRow = RowOf<typeof document>;
+
+const arrival = {
+  n: numbered(),
+  document: documents(),
+  /** The receipt's own instant, by which every package names the arrival; unique within its document. */
+  at: instants(),
+  receipt: flags(),
+  first: flags(),
+  /** The member who brought it, or whom the fetch presented as; nobody for one no member stood behind. */
+  by_actor: orNone(actors()),
+  came: words<C.Arrived["came"]>(),
+  /** By which route it is told of; nothing for a citation. */
+  route: orNone(words<C.ObservationNoted["route"]>()),
+  from_document: orNone(documents()),
+  address: orNone(words()),
+  address_norm: orNone(words()),
+  cut: flags(),
+  /** The bytes came from a public address, asked signed in by nobody. It is kept for good: a cut doesn't change it. */
+  public: flags(),
+  /** Nothing where it can't be told. */
+  signed_in: orNone(flags()),
+  unprotected: flags(),
+  evidence: words<EvidenceClass>(),
+  letter: orNone(words<C.ReceivedLetter>()),
+  letter_by: orNone(actors()),
+  letter_rests: orNone(words<C.GradeBasis>()),
+  /** The note of what this was made from, as it stood then. */
+  grade_kept: orNone(json<C.GradeNote>()),
+  confirmed: orNone(words<C.AlreadyHeld["confirmed"]>()),
+  note: orNone(words()),
+  /** When it was asked for, for a member's own act, which is dated so. */
+  asked: orNone(instants()),
+  own_act: flags(),
+  /** When the source, or the archive, had it. */
+  served_at: orNone(instants()),
+  served_by: orNone(words<Exclude<C.AddressVersion["by"], "no_address">>()),
+  transport: orNone(json<C.Transport>()),
+  validators: orNone(json<Validators>()),
+  /** Of a file cut from an archive: the archive's own arrival, by which a cut of its address reaches the file. */
+  through_address: orNone(words()),
+  through_norm: orNone(words()),
+  through_by: orNone(actors()),
+  through_signed: orNone(flags()),
+  through_at: orNone(instants()),
+};
+export const ARRIVAL = table("arrival", arrival, {
+  ...exported,
+  ...onDocument,
+  key: ["n"],
+  also: "UNIQUE (document, at)",
+  by: [["address_norm"], ["through_norm"], ["from_document"], ["by_actor", "document"]],
+});
+export type ArrivalRow = RowOf<typeof arrival>;
+export type NewArrival = NewRow<typeof arrival>;
+
+const purpose = {
+  document: documents(),
+  question: orNone(ids()),
+  project: orNone(ids()),
+  asker: actors(),
+  at: instants(),
+};
+export const PURPOSE = table("purpose", purpose, {
+  ...never,
+  ...onDocument,
+  by: [["document"], ["question"], ["project"], ["asker"]],
+});
+export type PurposeRow = RowOf<typeof purpose>;
+
+/** What each act of a member's on a document says beside its reason. */
+export type ActDetails = {
+  readonly weighed: C.Weighing;
+  readonly set_aside: null;
+  readonly restored: null;
+  /** What the member said they sampled, of a document released with others. */
+  readonly released: { readonly alike: string };
+  readonly origin: { readonly system: string };
+  readonly matched: { readonly posted: C.InformationId };
+  readonly limited: null;
+  readonly opened: null;
+  readonly handed_over: { readonly from: Actor; readonly to: Actor };
+  readonly flagged_link: { readonly index: number; readonly written: string; readonly furniture: boolean };
+  readonly passed_over: { readonly candidates: readonly number[] };
+  readonly approved: { readonly redaction: C.RedactionId };
+};
+export type ActKind = keyof ActDetails;
+const act = {
+  n: numbered(),
+  document: documents(),
+  act: words<ActKind>(),
+  by_actor: orNone(actors()),
+  at: instants(),
+  reason: orNone(words()),
+  detail: orNone(json<ActDetails[ActKind]>()),
+};
+/** The latest of a kind governs, and none is changed. */
+// canon:nnapet — The store is accretive
+export const ACT = table("act", act, { ...exported, ...onDocument, key: ["n"], by: [["document", "act"]] });
+export type ActRow = RowOf<typeof act>;
+
+const account = {
+  n: numbered(),
+  document: documents(),
+  by_actor: actors(),
+  at: instants(),
+  words: words(),
+  signature: words(),
+  key_json: json<SigningKey>(),
+};
+export const ACCOUNT = table("account", account, { ...exported, ...onDocument, key: ["n"], by: [["document"]] });
+export type AccountRow = RowOf<typeof account>;
+
+// ---- requests ----
+
+/** What a request is being done, in order; `parts` is all that its document still waits for. */
+export type RequestStep = "fetch" | "keep" | "render" | "file" | "parts";
+/** What fetch answered, kept until it is filed: the bytes are in the store, named here by their digest or spool. */
+export type ServedKept =
+  | {
+      readonly answer: "served";
+      readonly through: Through;
+      readonly observed: Observed;
+      readonly made: Fetch;
+      readonly validators: Validators;
+      readonly digest: Sha256Hex | null;
+      readonly bytes: number;
+      readonly spool: string | null;
+    }
+  | {
+      readonly answer: "unchanged";
+      readonly observed: Observed;
+      readonly made: Fetch;
+      readonly document: C.InformationId;
+    };
+const request = {
+  n: numbered(),
+  request: unique(words<C.CaptureRequestId>()),
+  address: words(),
+  address_norm: words(),
+  asked_by: words<C.AskedBy["by"]>(),
+  /** Whose it is now, for a member's; whoever takes it over takes this place. */
+  member: orNone(actors()),
+  first_member: orNone(actors()),
+  run: orNone(words<RunId>()),
+  /** The project the run is over, whose run is shown to no one else. */
+  run_project: orNone(ids()),
+  act_kind: orNone(words<DirectingAct["kind"]>()),
+  act: orNone(ids()),
+  asked: instants(),
+  page_as: words<C.PageAs>(),
+  question: orNone(ids()),
+  project: orNone(ids()),
+  weighing: orNone(json<C.Weighing>()),
+  archive_save: words<ArchiveSaveChoice>(),
+  formats: orNone(json<readonly FormatKey[]>()),
+  archives: orNone(words<C.StandingOrder["archives"]>()),
+  look: orNone(json<UnderAct>()),
+  /** `paused` is never here: it is judged at each reading, by whether the member is active. */
+  state: words<Exclude<C.RequestState, "paused">>(),
+  step: words<RequestStep>(),
+  until_at: orNone(instants()),
+  browser: orNone(words<BrowserDown | BrowserFull>()),
+  document: orNone(documents()),
+  refusal: orNone(json<C.NotCaptured | OrderCode>()),
+  expires: orNone(instants()),
+  /** Its place in the feed of ends, for one that is no member's. */
+  end_n: orNone(whole<C.CaptureFeedPosition>()),
+  ended_at: orNone(instants()),
+  /** It came to where it stands in no call of its member's, who is then told. */
+  ended_unattended: flags(),
+  cut: flags(),
+  claim_mark: orNone(words()),
+  claim_until: orNone(instants()),
+  /** How often each kind of work was begun, or failed, by its name. */
+  tries: orNone(json<Readonly<Record<string, number>>>()),
+  /** Where it is signed in, and whose sign-in: never the secret or the opening. */
+  sign_place: orNone(json<SourcePlace>()),
+  /** Its document came publicly, or signed in; nothing while it has none. */
+  public_only: orNone(flags()),
+  visit: orNone(words<Visit>()),
+  served: orNone(json<ServedKept>()),
+};
+export const REQUEST = table("request", request, {
+  ...never,
+  ...onDocument,
+  by: [["state", "until_at"], ["address_norm"], ["document"], ["end_n"], ["act_kind", "act"], ["run"], ["member"]],
+});
+export type RequestRow = RowOf<typeof request>;
+export type NewRequest = NewRow<typeof request>;
+
+const load = {
+  request: words<C.CaptureRequestId>(),
+  seq: whole(),
+  address: words(),
+  address_sha256: orNone(digests()),
+  kind: words(),
+  outcome: words<RenderLoad["outcome"]>(),
+  status: orNone(whole()),
+  capture: orNone(digests()),
+  bytes: orNone(whole()),
+  media_type: orNone(words()),
+};
+/** What a page loaded as it was rendered, until the page is filed. */
+export const LOAD = table("load", load, { ...never, also: "PRIMARY KEY (request, seq)", by: [["capture"]] });
+export type LoadRow = RowOf<typeof load>;
+
+const look_owed = { n: numbered(), look: json<LookGiven>(), by_actor: actors() };
+/** Looks to be recorded in the name of the member who tried, by a call that is none of theirs. */
+export const LOOK_OWED = table("look_owed", look_owed, never);
+export type LookOwedRow = RowOf<typeof look_owed>;
+
+// ---- a page's parts ----
+
+const part = {
+  document: documents(),
+  seq: whole(),
+  address: words(),
+  address_norm: orNone(words()),
+  kind: words<C.PagePart["kind"]>(),
+  capture: orNone(digests()),
+  bytes: orNone(whole()),
+  media_type: orNone(words()),
+  why: orNone(words<C.PartNotHeld>()),
+  reused: flags(),
+  filed_as: orNone(documents()),
+  unprotected: flags(),
+  signed_in: flags(),
+  status: orNone(whole()),
+  fetched_at: orNone(instants()),
+  fetched_by: orNone(json<{ readonly through: Through; readonly observed: Observed; readonly made: Fetch }>()),
+};
+export const PART = table("part", part, {
+  ...exported,
+  ...onDocument,
+  key: ["seq"],
+  also: "PRIMARY KEY (document, seq)",
+  by: [["address_norm"], ["capture"], ["filed_as"]],
+});
+export type PartRow = RowOf<typeof part>;
+
+const page_over = { document: primary(documents()), code: words<C.PartNotHeld>(), size: whole() };
+/** A page that names more than a page is read for, so that none of its parts was taken up. */
+export const PAGE_OVER = table("page_over", page_over, { ...exported, ...onDocument });
+export type PageOverRow = RowOf<typeof page_over>;
+
+const plan = { document: primary(documents()), plan: json<unknown>(), open: flags() };
+/** What a page's capture has asked for and what became of each; `open` while parts may still come. */
+export const PLAN = table("plan", plan, { ...exported, ...onDocument, derivedFrom: ["document", "part"] });
+export type PlanRow = RowOf<typeof plan>;
+
+// ---- archives ----
+
+const archive = {
+  document: primary(documents()),
+  format: words<Packed>(),
+  tar: flags(),
+  depth: whole(),
+  opening: words(),
+  since: instants(),
+  state: words<"not_opened" | "needs_memory" | "listed" | "refused">(),
+  why: orNone(words<C.ArchiveRefused>()),
+  limit_n: orNone(whole()),
+  count_n: orNone(whole()),
+  claim_mark: orNone(words()),
+  claim_until: orNone(instants()),
+  /** Runs in a row that cut nothing: after a few, it is tried once a day. */
+  idle_runs: whole(),
+};
+export const ARCHIVE = table("archive", archive, { ...exported, ...onDocument, by: [["state"], ["opening"]] });
+export type ArchiveRow = RowOf<typeof archive>;
+
+const entry = {
+  document: documents(),
+  idx: whole(),
+  name: words(),
+  bytes: whole(),
+  state: words<C.EntryState["entry"]>(),
+  /** The document it is held as, or a second sighting of. */
+  filed_as: orNone(documents()),
+  /** Why it is not filed, or what it is that holds no file. */
+  why: orNone(words()),
+  limit_n: orNone(whole()),
+  /** The archive reader's own row, while the file is still to be cut. */
+  row_json: orNone(json<unknown>()),
+};
+export const ENTRY = table("entry", entry, {
+  ...exported,
+  ...onDocument,
+  key: ["idx"],
+  also: "PRIMARY KEY (document, idx)",
+  by: [["document", "state", "idx"], ["filed_as"]],
+});
+export type EntryRow = RowOf<typeof entry>;
+
+const opening = { opening: primary(words()), files: whole(), unpacked: whole() };
+/** What one outermost archive and all inside it came to, by an id that names no document. */
+export const OPENING = table("opening", opening, exported);
+export type OpeningRow = RowOf<typeof opening>;
+
+// ---- the files, and what is known of each ----
+
+/** Which of the package's two stores a file is in: what was captured, or what was made from it. */
+export type StoreWord = "captured" | "derived";
+/** `arriving`: named before its bytes are put. `pieces`: held as the parts it came in. `assembling`: being made one of
+ *  them. `whole`: held, and known to be its digest's bytes. `unsound`: held, and not. `clearing`: being removed. */
+export type FileState = "arriving" | "pieces" | "assembling" | "whole" | "unsound" | "clearing";
+const file = {
+  digest: digests(),
+  store: words<StoreWord>(),
+  bytes: orNone(whole()),
+  state: words<FileState>(),
+  spool: orNone(words()),
+  upload_json: orNone(json<FileUpload>()),
+  touched: instants(),
+};
+/** Every file put in a store: neither can list what it holds, and a purge tells nobody, so this outlives one. */
+export const FILE = table("file", file, {
+  ...never,
+  purge: "exempt",
+  also: "PRIMARY KEY (digest, store)",
+  by: [["state", "touched"]],
+});
+export type FileRow = RowOf<typeof file>;
+
+const intent = { n: numbered(), digest: digests(), store: words<StoreWord>(), until_at: instants() };
+/** That a file is about to be named by a row, so that it isn't cleared meanwhile. */
+export const INTENT = table("intent", intent, { ...never, purge: "exempt", by: [["digest"], ["until_at"]] });
+export type IntentRow = RowOf<typeof intent>;
+
+const spool = {
+  spool: primary(words()),
+  /** What it is for: a request's or an upload's id. */
+  owner: words(),
+  digest: orNone(digests()),
+  bytes: whole(),
+  hash: json<Sha256Snapshot>(),
+  until_at: instants(),
+};
+export const SPOOL = table("spool", spool, { ...never, by: [["owner"], ["digest"], ["until_at"]] });
+export type SpoolRow = RowOf<typeof spool>;
+const piece = { spool: words(), idx: whole(), digest: digests(), bytes: whole() };
+export const PIECE = table("piece", piece, { ...never, also: "PRIMARY KEY (spool, idx)", by: [["digest"]] });
+export type PieceRow = RowOf<typeof piece>;
+
+const file_given = {
+  /** Given when the file is ready to be told of, and nothing until then. */
+  position: orNone(unique(whole<C.CaptureFeedPosition>())),
+  at: instants(),
+  capture: digests(),
+  bytes: whole(),
+  is_what: words<C.FileArrived["is"]>(),
+  document: documents(),
+  name: orNone(words()),
+  media_type: orNone(words()),
+  fetched: flags(),
+  sound: flags(),
+  ready: flags(),
+};
+export const FILE_GIVEN = table("file_given", file_given, {
+  ...never,
+  ...onDocument,
+  by: [["capture"], ["document"]],
+});
+export type FileGivenRow = RowOf<typeof file_given>;
+
+const upload = {
+  n: numbered(),
+  upload: unique(words<C.UploadId>()),
+  member: actors(),
+  stated: json<C.FileStated>(),
+  /** What fetch answered of a hand-over, whose ticket is spent. */
+  handed: orNone(json<HandOver>()),
+  spool: words(),
+  parts: whole(),
+  kind: orNone(json<FileKind>()),
+  until_at: instants(),
+};
+export const UPLOAD = table("upload", upload, { ...never, by: [["member"], ["until_at"]] });
+export type UploadRow = RowOf<typeof upload>;
+
+const waiting = {
+  digest: primary(digests()),
+  bytes: whole(),
+  kind: json<FileKind>(),
+  at: instants(),
+};
+/** The files that wait outside the record, for the package that keeps the inbox. */
+export const WAITING = table("waiting", waiting, never);
+export type WaitingRow = RowOf<typeof waiting>;
+
+// ---- what is made of a document ----
+
+const link = {
+  document: documents(),
+  idx: whole(),
+  written: words(),
+  address: orNone(words()),
+  address_norm: orNone(words()),
+  host: orNone(words()),
+  partition: words<C.PageLink["partition"]>(),
+  refused: orNone(words<NonNullable<LinkRecord["reason"]>>()),
+  chrome: flags(),
+  region: orNone(words()),
+};
+export const LINK = table("link", link, {
+  ...exported,
+  ...onDocument,
+  derivedFrom: ["document"],
+  also: "PRIMARY KEY (document, idx)",
+  by: [["address_norm", "document"]],
+});
+export type LinkRow = RowOf<typeof link>;
+
+const digest = {
+  document: primary(documents()),
+  identity: digests(),
+  rendition: digests(),
+  evidentiary: digests(),
+  normalized: json<C.DocumentDigests["normalized"]>(),
+  method: words(),
+};
+export const DIGEST = table("digest", digest, {
+  ...exported,
+  ...onDocument,
+  derivedFrom: ["document"],
+  by: [["method", "rendition"], ["identity"]],
+});
+export type DigestRow = RowOf<typeof digest>;
+
+const companion = {
+  document: primary(documents()),
+  of_capture: digests(),
+  digest: digests(),
+  made: instants(),
+  unavailable: whole(),
+};
+export const COMPANION = table("companion", companion, {
+  ...exported,
+  ...onDocument,
+  derivedFrom: ["document", "part"],
+  by: [["digest"]],
+});
+export type CompanionRow = RowOf<typeof companion>;
+
+/** What may be due of a document, each made by itself. */
+export type SweepWhat = "digests" | "links" | "companion" | "edges" | "verdicts" | "folder";
+const sweep = {
+  document: documents(),
+  what: words<SweepWhat>(),
+  since: instants(),
+  tries: whole(),
+  /** Not before then; nothing for as soon as it can be. */
+  later: orNone(instants()),
+  /** The instant a companion under way carries, the same when it is made again. */
+  pinned: orNone(instants()),
+};
+export const SWEEP = table("sweep", sweep, {
+  ...never,
+  ...onDocument,
+  also: "PRIMARY KEY (document, what)",
+  by: [["later", "since"]],
+});
+export type SweepRow = RowOf<typeof sweep>;
+
+const verdict = {
+  n: numbered(),
+  document: documents(),
+  idx: whole(),
+  written: words(),
+  verdict: words<C.LinkVerdict>(),
+  basis: orNone(words<C.VerdictBasis>()),
+  /** The documents it rests on; their digests are looked up as it is read. */
+  rests: json<readonly C.InformationId[]>(),
+  target: orNone(documents()),
+  at: instants(),
+};
+// canon:59fezs — Verdicts are dated and appended, never overwritten
+export const VERDICT = table("verdict", verdict, { ...exported, ...onDocument, key: ["n"], by: [["document", "idx"]] });
+export type VerdictRow = RowOf<typeof verdict>;
+
+const folder = {
+  folder: numbered(),
+  folder_norm: unique(words()),
+  /** The instant the archive's index is read up to, the same until the folder was read whole. */
+  up_to: instants(),
+  whole: flags(),
+  read_at: orNone(instants()),
+  tries: whole(),
+};
+export const FOLDER = table("folder", folder, { ...exported, key: ["folder"] });
+export type FolderRow = RowOf<typeof folder>;
+const beside = { folder: whole(), address: words(), address_norm: words() };
+export const BESIDE = table("beside", beside, {
+  ...exported,
+  key: ["folder"],
+  also: "PRIMARY KEY (folder, address_norm)",
+  by: [["address_norm"]],
+});
+export type BesideRow = RowOf<typeof beside>;
+const in_folder = { document: primary(documents()), folder: whole() };
+export const IN_FOLDER = table("in_folder", in_folder, { ...exported, ...onDocument, by: [["folder"]] });
+export type InFolderRow = RowOf<typeof in_folder>;
+
+// ---- suggestions ----
+
+const suggestion = {
+  n: numbered(),
+  suggestion: unique(words<C.SuggestionId>()),
+  document: documents(),
+  question: ids(),
+  reason: words(),
+  connects: json<readonly string[]>(),
+  at: instants(),
+  /** The project the run was over, whose thinking the reason is. */
+  run_project: orNone(ids()),
+  state: words<"standing" | "taken" | "dismissed">(),
+};
+export const SUGGESTION = table("suggestion", suggestion, {
+  ...never,
+  ...onDocument,
+  by: [["question", "state"], ["document"]],
+});
+export type SuggestionRow = RowOf<typeof suggestion>;
+const suggestion_count = { ended: primary(words<"taken" | "dismissed">()), count_n: whole() };
+/** How many were taken up and dismissed, by no name. */
+export const SUGGESTION_COUNT = table("suggestion_count", suggestion_count, never);
+const unwanted = { member: primary(actors()) };
+/** The members who want no suggestions. */
+export const UNWANTED = table("unwanted", unwanted, never);
+
+// ---- redactions ----
+
+const candidate = {
+  n: numbered(),
+  document: documents(),
+  place: json<C.RemovalPlace>(),
+  class: words<C.RemovalClass>(),
+  reason: words(),
+  by_assistant: flags(),
+  state: words<"standing" | "taken_up" | "passed_over">(),
+};
+export const CANDIDATE = table("candidate", candidate, { ...exported, ...onDocument, key: ["n"], by: [["document"]] });
+export type CandidateRow = RowOf<typeof candidate>;
+
+const redaction = {
+  n: numbered(),
+  redaction: unique(words<C.RedactionId>()),
+  /** The original. */
+  document: documents(),
+  removals: json<readonly C.Removal[]>(),
+  made: words<C.Redaction["made"]>(),
+  told: orNone(json<C.CopyTold>()),
+  /** The copy while it waits; once approved it is the capture of `approved_as`, and stands here no more. */
+  copy: orNone(digests()),
+  bytes: orNone(whole()),
+  media_type: orNone(words()),
+  by_actor: actors(),
+  at: instants(),
+  approved_by: orNone(actors()),
+  approved_at: orNone(instants()),
+  approved_as: orNone(documents()),
+};
+export const REDACTION = table("redaction", redaction, {
+  ...exported,
+  ...onDocument,
+  key: ["n"],
+  by: [["document"], ["copy"], ["approved_as"]],
+});
+export type RedactionRow = RowOf<typeof redaction>;
+
+const copy_refused = { document: documents(), by_actor: actors(), refusal: json<C.CopyRefused>() };
+/** Why a member's last try to have a copy made was refused, for that member. */
+export const COPY_REFUSED = table("copy_refused", copy_refused, {
+  ...never,
+  ...onDocument,
+  also: "PRIMARY KEY (document, by_actor)",
+});
+export type CopyRefusedRow = RowOf<typeof copy_refused>;
+
+const copy_told = {
+  document: primary(documents()),
+  withheld: json<readonly Pick<C.Removal, "class" | "reason">[]>(),
+  made: words<C.Redaction["made"]>(),
+  left_out: json<C.CopyTold["leftOut"]>(),
+  from_document: documents(),
+};
+/** What the readers of a redacted copy are told of it. */
+export const COPY_TOLD = table("copy_told", copy_told, { ...exported, ...onDocument, by: [["from_document"]] });
+export type CopyToldRow = RowOf<typeof copy_told>;
+
+// ---- what was removed ----
+
+const gone = {
+  position: numbered<C.CaptureFeedPosition>(),
+  document: unique(documents()),
+  ground: json<ExpungeGround>(),
+  by_actor: actors(),
+  at: instants(),
+  /** What the hold's check found, where it wasn't that none stood. */
+  hold: orNone(words<"in_place" | "unknown">()),
+};
+/** No purge of the document takes this with it: that it was removed is all that is left. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export const GONE = table("gone", gone, administrators);
+export type GoneRow = RowOf<typeof gone>;
+
+const still_held = { gone: primary(whole<C.CaptureFeedPosition>()), numbers: json<readonly RemovalNumber[]>() };
+/** What still holds the bytes of one removed: provenance's numbers of the homes. A removal on the confidential ground
+ *  is never here, since these travel; it stands in `GONE_APART` whole. */
+export const STILL_HELD = table("still_held", still_held, administrators);
+export type StillHeldRow = RowOf<typeof still_held>;
+const still_holder = { gone: whole<C.CaptureFeedPosition>(), document: documents() };
+/** The archives and pages that hold them, which are no homes. */
+export const STILL_HOLDER = table("still_holder", still_holder, {
+  ...administrators,
+  ...onDocument,
+  key: ["gone"],
+  also: "PRIMARY KEY (gone, document)",
+});
+export type StillHolderRow = RowOf<typeof still_holder>;
+const gone_apart = {
+  gone: primary(whole<C.CaptureFeedPosition>()),
+  limited_to: orNone(json<readonly Id<string>[]>()),
+  waits: orNone(digests()),
+  /** Both for the confidential ground alone. */
+  numbers: orNone(json<readonly RemovalNumber[]>()),
+  holders: orNone(json<readonly C.InformationId[]>()),
+};
+/** What no copy may carry of a removal, kept while something holds the bytes. */
+export const GONE_APART = table("gone_apart", gone_apart, { ...never, by: [["waits"]] });
+export type GoneApartRow = RowOf<typeof gone_apart>;
+
+// ---- the package's own ----
+
+const changed = { document: primary(documents()), position: unique(whole<C.CaptureFeedPosition>()) };
+/** The documents of which something changed by no write to their bundle, each once, at its last change. */
+export const CHANGED = table("changed", changed, { ...exported, ...onDocument });
+export type ChangedRow = RowOf<typeof changed>;
+
+/** The tables whose rows are numbered here, and the feed of ended requests. */
+export type Numbered =
+  | "document"
+  | "arrival"
+  | "act"
+  | "account"
+  | "request"
+  | "request_end"
+  | "look_owed"
+  | "intent"
+  | "file_given"
+  | "upload"
+  | "verdict"
+  | "folder"
+  | "suggestion"
+  | "candidate"
+  | "redaction"
+  | "gone"
+  | "changed";
+const last_number = { name: primary(words<Numbered>()), n: whole() };
+/** The last number given in each. A purge spares it, so that no position is ever given twice. */
+export const LAST_NUMBER = table("last_number", last_number, { ...administrators, purge: "exempt" });
+
+const kept = { name: primary(words()), value: words() };
+/** The secret that positions are sealed under, and what the alarm's steps put off. */
+export const KEPT = table("kept", kept, never);
+
+export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  DOCUMENT,
+  ARRIVAL,
+  PURPOSE,
+  ACT,
+  ACCOUNT,
+  REQUEST,
+  LOAD,
+  LOOK_OWED,
+  PART,
+  PAGE_OVER,
+  PLAN,
+  ARCHIVE,
+  ENTRY,
+  OPENING,
+  FILE,
+  INTENT,
+  SPOOL,
+  PIECE,
+  FILE_GIVEN,
+  UPLOAD,
+  WAITING,
+  LINK,
+  DIGEST,
+  COMPANION,
+  SWEEP,
+  VERDICT,
+  FOLDER,
+  BESIDE,
+  IN_FOLDER,
+  SUGGESTION,
+  SUGGESTION_COUNT,
+  UNWANTED,
+  CANDIDATE,
+  REDACTION,
+  COPY_REFUSED,
+  COPY_TOLD,
+  GONE,
+  STILL_HELD,
+  STILL_HOLDER,
+  GONE_APART,
+  CHANGED,
+  LAST_NUMBER,
+  KEPT,
+]);

@@ -7,12 +7,7 @@
   },
   "scripts": {
     "typecheck": "tsc -b test test/workers",
-    "test": "node ../../../tools/build-cache/src/suite.ts",
-    "test:pages": "node ../../../tools/build-cache/src/suite.ts pages",
-    "test:races": "node ../../../tools/build-cache/src/suite.ts races",
-    "test:rebuilt": "node ../../../tools/build-cache/src/suite.ts rebuilt",
-    "test:refusals": "node ../../../tools/build-cache/src/suite.ts refusals",
-    "test:uploads": "node ../../../tools/build-cache/src/suite.ts uploads"
+    "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
     "@civicsmith/found-formats": "workspace:*",
@@ -37,7 +32,10 @@
   },
   "devDependencies": {
     "@civicsmith/fleet-browser": "workspace:*",
+    "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/kernel-work": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",
+    "@civicsmith/world": "workspace:*",
     "@cloudflare/workers-types": "5.20261216.1",
     "@types/node": "^22",
     "typescript": "7.1.2"
