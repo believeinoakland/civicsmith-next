@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  administratorBallots,
+  administratorBallotsReader,
   type Cover,
   createWebsiteKey,
   deactivateMember,
@@ -17,6 +19,7 @@ import {
   ownFacts,
   proposeAdministrator,
   type Remark,
+  reactivateMember,
   roster,
   setJoinLink,
   stepDown,
@@ -197,6 +200,8 @@ export const Cases = casesObject({
       reason: reason("r"),
     });
     assert.deepEqual(standing, { votes: 1, needed: 2, removed: false });
+    const [ballot] = await w.look("session:fay", administratorBallots, {});
+    assert.deepEqual(ballot?.tally, { acted: ["fay"], awaited: [], needed: 2, eligible: 1 });
     refusedWith(
       await w.act("session:ann", voteAdministratorRemoval, {
         member: actor("ann"),
@@ -273,6 +278,80 @@ export const Cases = casesObject({
     const removed = w.rows(sql`SELECT deciders FROM ${MEMBER_EVENTS} WHERE event = 'administrator_removed'`);
     assert.deepEqual(removed, [{ deciders: JSON.stringify(["a2", "a3", "fay"]) }]);
   },
+
+  // canon:6gpj97 — Removing an administrator takes a majority of all administrators
+  "a removal that has its majority because an administrator left carries when one who voted votes again": async (
+    state,
+  ) => {
+    const w = await administered(state, ["a1", "a2", "a3"]);
+    const vote = (by: string) =>
+      w.act(`session:${by}`, voteAdministratorRemoval, { member: actor("a3"), reason: reason(by) });
+    for (const by of ["a1", "a2"]) value(await vote(by));
+    refusedWith(await vote("a1"), "already_voted");
+    await w.done("session:fay", stepDown, {});
+    const [ballot] = await w.look("session:a3", administratorBallots, {});
+    assert.deepEqual(ballot?.tally, { acted: ["a1", "a2"], awaited: ["a1", "a2"], needed: 2, eligible: 2 });
+    assert.deepEqual(value(await vote("a2")), { votes: 2, needed: 2, removed: true });
+    assert.deepEqual(await w.look("session:a1", administratorBallots, {}), []);
+  },
+
+  // canon:3k91tn — Members
+  // canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+  "every administrator reads the open ballots on who administers, with who has acted, who is awaited and how many it takes":
+    async (state) => {
+      const w = await administered(state, ["ann", "bea"]);
+      await w.member("cy");
+      const at = new Date(w.clock.now()).toISOString();
+      await w.done("operator", proposeAdministrator, { candidate: { cover: "Green" as Cover } });
+      w.clock.advance(1000);
+      await w.done("session:bea", endorseAdministrator, { candidate: { member: actor("cy") } });
+      w.clock.advance(1000);
+      await w.done("session:fay", voteAdministratorRemoval, { member: actor("ann"), reason: reason("private") });
+      const later = (seconds: number) => new Date(Date.parse(at) + seconds * 1000).toISOString();
+      const green = {
+        kind: "administrator_proposed",
+        candidate: { cover: "Green" },
+        by: "operator",
+        at,
+        tally: { acted: [], awaited: ["ann", "bea", "fay"], needed: 3, eligible: 3 },
+      };
+      const cy = {
+        kind: "administrator_proposed",
+        candidate: { member: "cy" },
+        by: "bea",
+        at: later(1),
+        tally: { acted: ["bea"], awaited: ["ann", "fay"], needed: 3, eligible: 3 },
+      };
+      const ann = {
+        kind: "administrator_removal",
+        member: "ann",
+        by: "fay",
+        at: later(2),
+        tally: { acted: ["fay"], awaited: ["bea"], needed: 2, eligible: 2 },
+      };
+      for (const by of ["fay", "ann", "bea"])
+        assert.deepEqual(await w.look(`session:${by}`, administratorBallots, {}), [green, cy, ann], by);
+      refusedWith(await w.act("session:cy", administratorBallots, {}), "not_an_administrator");
+      const read = administratorBallotsReader(w.root);
+      assert.deepEqual(read(await w.admit("session:ann")), [green, cy, ann]);
+      for (const other of ["session:cy", "away:fay", "ai:fay", "scheduler", "operator", undefined])
+        assert.deepEqual(read(await w.admit(other)), [], other);
+
+      // Nobody can endorse a member who is deactivated, so their proposal waits for nobody meanwhile.
+      await w.done("session:fay", deactivateMember, { member: actor("cy"), reason: null });
+      assert.deepEqual(await w.look("session:fay", administratorBallots, {}), [green, ann]);
+      await w.done("session:fay", reactivateMember, { member: actor("cy") });
+      await w.done("session:bea", voteAdministratorRemoval, { member: actor("ann"), reason: reason("r") });
+      const left = await w.look("session:fay", administratorBallots, {});
+      assert.deepEqual(
+        left.map((ballot) => ballot.tally),
+        [
+          { acted: [], awaited: ["bea", "fay"], needed: 2, eligible: 2 },
+          { acted: ["bea"], awaited: ["fay"], needed: 2, eligible: 2 },
+        ],
+        "one who no longer administers is awaited no more",
+      );
+    },
 
   // canon:6gpj97 — Removing an administrator takes a majority of all administrators
   "a removed administrator's own votes close with their removal": async (state) => {

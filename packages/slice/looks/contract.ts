@@ -1070,7 +1070,7 @@ export const expungeWords: Op<
 > = expungeWordsImpl;
 
 /** A position in the feed of words expunged under a litigation hold. Positions only increase, and are no count. */
-export type WordsExpungedPosition = Branded<number, "WordsExpungedPosition">;
+export type LookWordsExpungedPosition = Branded<number, "LookWordsExpungedPosition">;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the acts that expunged
  *  words here while a litigation hold stood, or could not be asked, in order, each once however many words it took, for
  *  the package that keeps the holds, which alone can tell the hold's placer and the administrators: that it was made,
@@ -1079,17 +1079,17 @@ export type WordsExpungedPosition = Branded<number, "WordsExpungedPosition">;
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const wordsExpungedUnderHold: (
   looks: Looks,
-  after: WordsExpungedPosition | null,
+  after: LookWordsExpungedPosition | null,
   limit: number,
 ) => {
   readonly expunged: readonly {
-    readonly position: WordsExpungedPosition;
+    readonly position: LookWordsExpungedPosition;
     readonly ground: ExpungeGround["ground"];
     readonly by: Actor;
     readonly at: Instant;
     readonly hold: "in_place" | "unknown";
   }[];
-  readonly next: WordsExpungedPosition | null;
+  readonly next: LookWordsExpungedPosition | null;
 } = wordsExpungedUnderHoldImpl;
 
 // ---- the frontier ----

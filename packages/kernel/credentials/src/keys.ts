@@ -1,5 +1,5 @@
 // Signing keys: registering a member's own key or, for the operator, a member's; revoking and approving; the roster of
-// keys and whether a signature under a key would be accepted now; and the keys of projects' owners, without names.
+// keys and whether a signature under a key would be accepted now; the keys that wait for approval; and the keys of projects' owners, without names.
 import { keyKind, type SshPublicKey } from "@civicsmith/found-signatures";
 import type { ProjectReader } from "@civicsmith/kernel-authority";
 import type { Instant } from "@civicsmith/kernel-grammar";
@@ -11,6 +11,7 @@ import type {
   KeyStatus,
   KeyUnaccepted,
   OwnerKeyReader,
+  PendingKeysReader,
   SigningKey,
   SIGNING_KEY_KINDS as SigningKeyKinds,
 } from "../contract.ts";
@@ -58,8 +59,8 @@ function keyRow(cr: Credentials, member: string, key: string): Row | null {
   return cr.one(sql`SELECT * FROM ${KEYS} WHERE signing_key = ${key} AND member = ${member}`);
 }
 
-/** Registers a key to a member, pending an administrator's approval. It raises no item: the pending key stands on every
- *  administrator's roster, from which the task feed tells them. */
+/** Registers a key to a member, pending an administrator's approval. It raises no item: the task feed
+ *  tells every administrator, from `pendingKeysReader`. */
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 function register(cr: Credentials, member: Actor, given: unknown, by: Actor) {
   const key = signingKeyOf(given);
@@ -100,6 +101,18 @@ function setStatus(cr: Credentials, row: Row, status: KeyStatus, by: Actor): Key
       return accept(true);
     });
   return entryOf(cr, keyRow(cr, member, key) as Row);
+}
+
+// canon:t9ncqh — A signing key is registered only to an enrolled, active member
+export function pendingKeysReader(root: CredentialsRoot): PendingKeysReader {
+  const cr = Credentials.of(root);
+  return (ctx) =>
+    cr.administrator(ctx).ok
+      ? cr
+          .rows(sql`SELECT * FROM ${KEYS} WHERE status = 'pending' ORDER BY at, signing_key`)
+          .filter((row) => cr.active(String(row.member)))
+          .map((row) => entryOf(cr, row))
+      : [];
 }
 
 // Sorted by the key's own text, which is as good as random, so the order says nothing of who holds a key or when it
