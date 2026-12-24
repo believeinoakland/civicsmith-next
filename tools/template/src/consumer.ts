@@ -1,6 +1,7 @@
 // The consumer that removes the words written on a document that capture expunged. It reads capture's feed by a position
 // of its own, does a piece before it marks it done, and may be stopped at any instant or run twice.
-import { type CaptureFeedPosition, documentsGone } from "@civicsmith/intake-capture";
+import type { CaptureFeedPosition } from "@civicsmith/intake-capture";
+import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { askHold, sql } from "@civicsmith/kernel-store";

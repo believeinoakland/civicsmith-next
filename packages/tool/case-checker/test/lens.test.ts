@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { AppliedStatement } from "@civicsmith/slice-basis";
-import type { CaseDocument, CaseLeg } from "@civicsmith/slice-case-document";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
+import type { CaseLeg } from "@civicsmith/slice-case-facts";
 import { type Lens, type LensMade, readLens, reweigh, type StatementRef } from "../contract.ts";
 import {
   APPROVED,

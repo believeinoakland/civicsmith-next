@@ -56,4 +56,4 @@ The entry that bundles the tool must leave the functions' own text whole: no opt
 
 ## Dependencies
 
-`intake/fetch` (types alone: the costs of using one's own browser, the means of a hand-over, and its reading of an address, which the entry binds), `kernel/grammar`, `kernel/store` (types alone: the clock and the randomness). No third-party dependency at run time. For the tests only: `intake/capture`, whose limits `largestOf` is held to, and `esbuild` (the version `tools/workers-test` pins), which bundles the tool as its entry will be, so that the functions given to the page are seen to outlast it.
+`intake/fetch` (types alone: its reading of an address, which the entry binds), `intake/member-sign-ins` (types alone, but for one test: the costs of using one's own browser, the means of a hand-over), `kernel/grammar`, `kernel/store` (types alone: the clock and the randomness). No third-party dependency at run time. For the tests only: `intake/capture`, whose limits `largestOf` is held to, and `esbuild` (the version `tools/workers-test` pins), which bundles the tool as its entry will be, so that the functions given to the page are seen to outlast it.

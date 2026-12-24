@@ -5,20 +5,15 @@ import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import {
   CASE_LIMITS,
   type CaseDetermination,
-  type CaseFileEntry,
   type CaseOutcome,
-  CHECKS,
   type ContradictionStanding,
   type DisclosedContradiction,
   gradingMethodText,
-  type HowTheyKnow,
-  MANIFEST_PATH,
-  type ManifestFaultCode,
   type OpenedThinking,
-  type ReleasedFromHold,
-  type ShownGenuine,
   writeCaseDocument,
 } from "@civicsmith/slice-case-document";
+import { type HowTheyKnow, type ReleasedFromHold, type ShownGenuine } from "@civicsmith/slice-case-facts";
+import { type CaseFileEntry, CHECKS, MANIFEST_PATH, type ManifestFaultCode } from "@civicsmith/slice-case-judging";
 import { CHECKER_VERSIONS, caseFileSpecification } from "../contract.ts";
 import {
   at,

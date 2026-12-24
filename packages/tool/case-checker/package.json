@@ -18,6 +18,8 @@
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
+    "@civicsmith/slice-case-facts": "workspace:*",
+    "@civicsmith/slice-case-judging": "workspace:*",
     "@civicsmith/slice-seal-format": "workspace:*"
   },
   "devDependencies": {
