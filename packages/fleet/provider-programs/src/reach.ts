@@ -15,6 +15,16 @@ const COPILOT_PATHS = [
   "/v1/messages",
 ] as const;
 
+/** What a sign-in, the rules of the member's organization and an answer need of Factory's host, by the calls Droid was
+ *  seen to make. The same host serves the member's sessions, automations, files and connected apps. */
+const FACTORY_PATHS = [
+  "/api/cli/",
+  "/api/feature-flags",
+  "/api/organization/managed-settings",
+  "/api/billing/limits",
+  "/api/llm/",
+] as const;
+
 /** What Amp's own package names for a sign-in and an answer. The same host serves its threads' files and pages, its
  *  webhooks and its workspaces' members. */
 const AMP_PATHS = [
@@ -24,14 +34,6 @@ const AMP_PATHS = [
   "/api/thread-actors/",
   "/api/threads/",
   "/api/user-actor-credentials",
-] as const;
-
-/** What Droid was seen to need of its provider's hosts to sign in and to answer. */
-const DROID_PATHS = [
-  "/api/cli/whoami",
-  "/api/feature-flags",
-  "/api/llm/",
-  "/api/organization/managed-settings",
 ] as const;
 
 /** Every use of a program, and what its sign-in renews by, passes these hosts; its telemetry and its updates go
@@ -98,6 +100,57 @@ export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = O
       paths: ["/backend-api/codex/", "/backend-api/wham/accounts/check", "/backend-api/wham/settings/user"],
     },
   ],
+  // The same hosts serve the account's balance, its notifications and its conversations.
+  "deepseek-harness": [
+    { host: "platform.deepseek.com", paths: ["/auth-api/v0/dsh/", "/auth-api/v0/users/logout"] },
+    { host: "api.deepseek.com", paths: ["/models", "/anthropic/v1/messages"] },
+  ],
+  "kimi-code": [
+    { host: "auth.kimi.com", paths: ["/api/oauth/"] },
+    { host: "api.kimi.com", paths: ["/coding/v1/models", "/coding/v1/me", "/coding/v1/chat/completions"] },
+  ],
+  // Its list of models is asked for by nobody in particular.
+  opencode: [
+    {
+      host: "opencode.ai",
+      paths: ["/console/auth/", "/console/api/user", "/console/api/orgs", "/console/api/v2/config", "/inference/"],
+    },
+    { host: "models.opencode.ai" },
+  ],
+  "poe-code": [
+    {
+      host: "api.poe.com",
+      paths: ["/token", "/v1/models", "/v1/responses", "/v1/chat/completions"],
+    },
+  ],
+  // The provider's documents name the others of its hosts: one for each place, and one for some organizations.
+  droid: [
+    { host: "api.workos.com", paths: ["/user_management/authorize/device", "/user_management/authenticate"] },
+    { host: "api.factory.ai", paths: FACTORY_PATHS },
+    { host: "api.eu.factory.ai", paths: FACTORY_PATHS },
+    { host: "prem.factory.ai", paths: FACTORY_PATHS },
+    { host: "prem.eu.factory.ai", paths: FACTORY_PATHS },
+  ],
+  junie: [{ host: "ingrazzio-cloud-prod.labs.jb.gg" }],
+  // By their published sources, these three.
+  "step-code": [
+    { host: "platform.stepfun.com", paths: ["/api/stdhttp/v1/cli-login/"] },
+    { host: "api.stepfun.com", paths: ["/step_plan/v1/"] },
+  ],
+  // What its page gives has the key in it, so its sign-in calls nobody.
+  "mimo-code": [
+    { host: "api.xiaomimimo.com", paths: ["/v1/"] },
+    { host: "token-plan-cn.xiaomimimo.com" },
+    { host: "token-plan-ams.xiaomimimo.com" },
+    { host: "token-plan-sgp.xiaomimimo.com" },
+  ],
+  // The same host serves the member's team and what it keeps there.
+  oz: [
+    {
+      host: "app.warp.dev",
+      paths: ["/api/v1/oauth/", "/api/v1/agent/", "/proxy/", "/client/login", "/graphql/v2", "/ai/"],
+    },
+  ],
   // By its source: its sign-in, the key it makes of it for the plan, and the plan's models. The same hosts serve the
   // member's payments, sites and remote devices.
   zcode: [
@@ -115,46 +168,6 @@ export const programReach: Readonly<Record<string, readonly ProgramReach[]>> = O
       host: "api.z.ai",
       paths: ["/api/auth/z/login", "/api/biz/customer/getCustomerInfo", "/api/biz/v1/organization/", "/api/anthropic/"],
     },
-  ],
-  // By its source. The same host serves the account's payments, notices and exported conversations.
-  "deepseek-harness": [{ host: "platform.deepseek.com", paths: ["/auth-api/v0/dsh/"] }, { host: "api.deepseek.com" }],
-  // The host its key is taken at, by what it was seen to call there.
-  junie: [
-    { host: "ingrazzio-cloud-prod.labs.jb.gg", paths: ["/api/feature-flags/", "/auth/reset", "/v1/", "/v1beta1/"] },
-  ],
-  // Its site outside mainland China, on which the member signs in.
-  "kimi-code": [{ host: "auth.kimi.ai" }, { host: "api.kimi.ai", paths: ["/coding/"] }],
-  // Its console, its models, and the list of them. The host serves shared conversations beside them.
-  opencode: [{ host: "opencode.ai", paths: ["/console/", "/zen/"] }, { host: "models.opencode.ai" }],
-  "poe-code": [{ host: "api.poe.com" }],
-  // Its site outside mainland China: a sign-in by its command, and the plan's models.
-  "step-code": [
-    { host: "platform.stepfun.ai", paths: ["/api/stdhttp/v1/cli-login", "/api/stdhttp/v1/cli-login/"] },
-    { host: "api.stepfun.ai", paths: ["/step_plan/"] },
-  ],
-  // Its pages are opened by the member's browser alone; the program is given the address of its models by the sign-in.
-  "mimo-code": [
-    { host: "api.xiaomimimo.com" },
-    { host: "token-plan-cn.xiaomimimo.com" },
-    { host: "token-plan-ams.xiaomimimo.com" },
-    { host: "token-plan-sgp.xiaomimimo.com" },
-  ],
-  // Its sign-in's host serves others' sign-ins too. Its provider's are those its network page names, which also keep the
-  // member's sessions, automations and connectors.
-  droid: [
-    { host: "api.workos.com", paths: ["/user_management/authorize/device", "/user_management/authenticate"] },
-    { host: "api.factory.ai", paths: DROID_PATHS },
-    { host: "api.eu.factory.ai", paths: DROID_PATHS },
-    { host: "prem.factory.ai", paths: DROID_PATHS },
-    { host: "prem.eu.factory.ai", paths: DROID_PATHS },
-  ],
-  // By its source: its sign-in gives a token that it trades at Google's service for others' sign-ins too, once when the
-  // member signs in and then each time it is renewed. Where that service refuses, it asks by its provider's own host.
-  oz: [
-    { host: "app.warp.dev" },
-    { host: "rtc.app.warp.dev" },
-    { host: "securetoken.googleapis.com", paths: ["/v1/token"] },
-    { host: "identitytoolkit.googleapis.com", paths: ["/v1/accounts:signInWithCustomToken"] },
   ],
 });
 
