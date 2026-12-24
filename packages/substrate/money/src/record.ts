@@ -10,6 +10,7 @@ import { inTransaction, isMember } from "./acts.ts";
 import { documentsInUse } from "./citations.ts";
 import { parseFactArgs, parseRecordFact, parseWithdrawFact, parseWriteFromTable } from "./declare.ts";
 import { factRow, gradeOf, seenRow, withdrawnOf } from "./facts.ts";
+import { nextPosition } from "./feed.ts";
 import {
   holdFact,
   hypothesisFence,
@@ -91,6 +92,7 @@ export async function withdrawFactRun(
   if (withdrawnOf(state, fact) !== null) return refuse("fact_withdrawn");
   const done = inTransaction(state, ctx, (tx) => {
     must(append(tx, WITHDRAWAL, { fact, reason, author: ctx.caller, made_at: state.now() }), "a withdrawal");
+    runIn(tx, sql`UPDATE ${FACT} SET withdrawn_position = ${nextPosition(state, tx)} WHERE id = ${fact}`);
     markDetectorsDue(state, tx);
     return accept(true);
   });

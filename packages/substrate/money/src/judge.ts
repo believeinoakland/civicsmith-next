@@ -19,6 +19,7 @@ import type {
   FactSource,
   MoneyFactId,
   MoneyKind,
+  MoneyProposal,
   Party,
   PassageUnknown,
   Phase,
@@ -39,6 +40,7 @@ import {
   STAGES,
 } from "./declare.ts";
 import { seenRow, tablePassage } from "./facts.ts";
+import { nextPosition } from "./feed.ts";
 import { fundTypeNow } from "./funds.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { type HeldPeriod, readPeriod } from "./period.ts";
@@ -64,28 +66,32 @@ const OBLIGATION_PREFIX = "DUT-";
 const EVENT_PREFIX = "EVT-";
 const LINE_PREFIX = "LIN-";
 
-export type JudgeCode =
+/** Why an amount is refused by its figure, its axes or its period. */
+type AmountCode =
   | "arguments_malformed"
-  | "text_malformed"
-  | ContactInText
   | "figure_malformed"
   | "vocabulary_unknown"
   | "stage_mismatch"
   | "period_malformed"
+  | "entity_unknown";
+
+/** Why a proposed fact is refused: it states an amount and a passage, and nothing else to refuse. */
+export type ProposedCode = AmountCode | CitationRefused | "hypothesis_cited" | "hypotheses_unreadable";
+
+export type JudgeCode =
+  | ProposedCode
+  | "text_malformed"
+  | ContactInText
   | "balance_class_refused"
   | "source_not_one"
-  | CitationRefused
   | "fact_unknown"
   | "binding_refused"
   | "bindings_unreadable"
-  | "entity_unknown"
   | "event_unknown"
   | "line_unknown"
   | "lines_unreadable"
   | "concerns_obligation"
-  | "inquiry_unseen"
-  | "hypothesis_cited"
-  | "hypotheses_unreadable";
+  | "inquiry_unseen";
 
 /** A fact judged and ready to hold. */
 export type Judged = {
@@ -112,8 +118,8 @@ export type Judged = {
   readonly inquiry: string | null;
 };
 
-type Judging<T> = T | Refused<JudgeCode, OffendingItems>;
-const refused = (value: unknown): value is Refused<JudgeCode, OffendingItems> =>
+type Judging<T, C extends string = JudgeCode> = T | Refused<C, OffendingItems>;
+const refused = <T, C extends string>(value: Judging<T, C>): value is Refused<C, OffendingItems> =>
   isObject(value) && value.ok === false && typeof value.code === "string";
 
 /** The hypothesis fence: until the test is registered every write is refused; a value naming a hypothesis is refused
@@ -214,30 +220,36 @@ function restsOn(state: MoneyState, ctx: CallContext, row: Row): string | null {
   return row.sight_document !== null ? text(row.sight_document) : (tablePassage(state, ctx, row)?.document ?? null);
 }
 
+/** What a fact holds of its source. */
+type Sourced = Pick<Judged, "source" | "sight" | "sourceFact" | "sourceDocument" | "restsOn">;
+
+/** A passage as the one source: of a document the call may see that is in use, and inside it. */
+async function readPassageSource(
+  state: MoneyState,
+  ctx: CallContext,
+  value: unknown,
+): Promise<Judging<Sourced, "arguments_malformed" | CitationRefused>> {
+  const given = passageOf(value);
+  if (given === null) return refuse("arguments_malformed");
+  const cited = await citePassage(state.record, ctx, given);
+  if (!cited.ok) return cited;
+  return {
+    source: { passage: cited.value },
+    sight: { document: given.document, table: null, binding: null },
+    sourceFact: null,
+    sourceDocument: given.document,
+    restsOn: given.document,
+  };
+}
+
 /** The one source: a passage the call may see, a row of a table under a binding a member adopted, or a fact the call
  *  may see, whose sight the new fact then follows. Whatever document it rests on must be in use. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:gcc1fk — Each money fact cites exactly one source
 // canon:9t1783 — A money fact's source is never a calculation
-async function readSource(
-  state: MoneyState,
-  ctx: CallContext,
-  value: unknown,
-): Promise<Judging<Pick<Judged, "source" | "sight" | "sourceFact" | "sourceDocument" | "restsOn">>> {
+async function readSource(state: MoneyState, ctx: CallContext, value: unknown): Promise<Judging<Sourced>> {
   if (!isObject(value) || Object.keys(value).length !== 1) return refuse("source_not_one");
-  if ("passage" in value) {
-    const given = passageOf(value.passage);
-    if (given === null) return refuse("arguments_malformed");
-    const cited = await citePassage(state.record, ctx, given);
-    if (!cited.ok) return cited;
-    return {
-      source: { passage: cited.value },
-      sight: { document: given.document, table: null, binding: null },
-      sourceFact: null,
-      sourceDocument: given.document,
-      restsOn: given.document,
-    };
-  }
+  if ("passage" in value) return readPassageSource(state, ctx, value.passage);
   if ("tableRow" in value) {
     const row = value.tableRow;
     if (!isObject(row) || !keysAre(row, ["table", "row", "binding"], ["use"])) return refuse("arguments_malformed");
@@ -299,9 +311,73 @@ function readBuys(value: unknown): Judging<Judged["buys"]> {
   return { what, quantity: quantity as Figure };
 }
 
-/** Judges a fact as given from outside, in the order its refusals are listed, and answers it ready to hold. */
+/** What a fact states of its amount alone. */
+type Amount = Pick<
+  Judged,
+  "figure" | "kind" | "phase" | "stage" | "basis" | "period" | "debtPart" | "balanceClass" | "method"
+>;
+
+/** An amount from outside: its figure and how it was read, its axes each from its closed list, and its period. Whether
+ *  its fund takes the balance class is judged with the parties. */
 // canon:s1c80z — Every amount names its kind, phase or stage, basis, currency and period
 // canon:16881y — Which kinds take which stage family
+function readAmount(
+  state: MoneyState,
+  ctx: CallContext,
+  args: {
+    readonly figure: string;
+    readonly kind: string;
+    readonly phase: string;
+    readonly stage: string | null;
+    readonly basis: string;
+    readonly period: unknown;
+    readonly debtPart: string | null;
+    readonly balanceClass: string | null;
+    readonly method: string;
+  },
+): Judging<Amount, AmountCode> {
+  const { kind, phase, stage, basis, debtPart, balanceClass, method } = args;
+  const figure = readFigure(args.figure);
+  if (figure === null) return refuse("figure_malformed");
+  if (!oneOf(MONEY_KINDS, kind) || !oneOf(PHASES, phase) || !oneOf(BASES, basis)) return refuse("vocabulary_unknown");
+  if (!oneOf(METHODS, method)) return refuse("vocabulary_unknown");
+  if (stage !== null && !oneOf(STAGES, stage)) return refuse("vocabulary_unknown");
+  if (debtPart !== null && !oneOf(DEBT_PARTS, debtPart)) return refuse("vocabulary_unknown");
+  if (balanceClass !== null && !oneOf(BALANCE_CLASSES, balanceClass)) return refuse("vocabulary_unknown");
+  if ((phase === "actual") !== (stage !== null)) return refuse("stage_mismatch");
+  if (stage !== null && !STAGE_FAMILIES[kind].includes(stage)) return refuse("stage_mismatch");
+  if (debtPart !== null && kind !== "debt") return refuse("arguments_malformed");
+  const period = readPeriod(state, ctx, args.period);
+  if (typeof period === "string") return refuse(period);
+  return { figure, kind, phase, stage, basis, period, debtPart, balanceClass, method };
+}
+
+/** Judges a fact the assistant proposed, as the member who takes it up sends it: an amount read by a machine from a
+ *  passage, which states no party, purchase, thing concerned, adjusted fact or inquiry. */
+export async function judgeProposed(
+  state: MoneyState,
+  ctx: CallContext,
+  given: Extract<MoneyProposal, { readonly fact: unknown }>["fact"],
+): Promise<Outcome<Judged, ProposedCode, OffendingItems>> {
+  const fence = hypothesisFence(state, Object.values(given));
+  if (fence !== null) return fence;
+  const amount = readAmount(state, ctx, { ...given, debtPart: null, balanceClass: null, method: "reader" });
+  if (refused(amount)) return amount;
+  const source = await readPassageSource(state, ctx, given.passage);
+  if (refused(source)) return source;
+  return accept({
+    ...amount,
+    ...source,
+    adjusts: null,
+    payer: { stated: false },
+    payee: { stated: false },
+    buys: null,
+    concerns: [],
+    inquiry: null,
+  });
+}
+
+/** Judges a fact as given from outside, in the order its refusals are listed, and answers it ready to hold. */
 // canon:bg0ks5 — A fund's balance uses the classes of its fund type's family
 export async function judgeFact(
   state: MoneyState,
@@ -327,26 +403,13 @@ export async function judgeFact(
 ): Promise<Outcome<Judged, JudgeCode, OffendingItems>> {
   const fence = hypothesisFence(state, Object.values(args));
   if (fence !== null) return fence;
-  const figure = readFigure(args.figure);
-  if (figure === null) return refuse("figure_malformed");
-  if (!oneOf(MONEY_KINDS, args.kind) || !oneOf(PHASES, args.phase) || !oneOf(BASES, args.basis))
-    return refuse("vocabulary_unknown");
-  if (!oneOf(METHODS, args.method)) return refuse("vocabulary_unknown");
-  if (args.stage !== null && !oneOf(STAGES, args.stage)) return refuse("vocabulary_unknown");
-  if (args.debtPart !== null && !oneOf(DEBT_PARTS, args.debtPart)) return refuse("vocabulary_unknown");
-  if (args.balanceClass !== null && !oneOf(BALANCE_CLASSES, args.balanceClass)) return refuse("vocabulary_unknown");
-  const kind = args.kind;
-  const stage = args.stage as Stage | null;
-  if ((args.phase === "actual") !== (stage !== null)) return refuse("stage_mismatch");
-  if (stage !== null && !STAGE_FAMILIES[kind].includes(stage)) return refuse("stage_mismatch");
-  if (args.debtPart !== null && kind !== "debt") return refuse("arguments_malformed");
-  const period = readPeriod(state, ctx, args.period);
-  if (typeof period === "string") return refuse(period);
+  const amount = readAmount(state, ctx, args);
+  if (refused(amount)) return amount;
+  const { kind, balanceClass } = amount;
   const payer = readParty(state, ctx, args.payer);
   if (refused(payer)) return payer;
   const payee = readParty(state, ctx, args.payee);
   if (refused(payee)) return payee;
-  const balanceClass = args.balanceClass as BalanceClass | null;
   if (balanceClass !== null) {
     const fund = [payee, payer].map((party) => (party.stated ? party.fund : null)).find((one) => one !== null) ?? null;
     const type = kind === "balance" && fund !== null ? fundTypeNow(state, fund) : null;
@@ -371,21 +434,13 @@ export async function judgeFact(
     inquiry = id;
   }
   return accept({
-    figure,
-    kind,
-    phase: args.phase,
-    stage,
+    ...amount,
     adjusts,
-    basis: args.basis,
-    period,
-    debtPart: args.debtPart as DebtPart | null,
     payer,
     payee,
-    balanceClass,
     buys,
     concerns,
     ...source,
-    method: args.method,
     inquiry,
   });
 }
@@ -398,7 +453,8 @@ export type Matched = { readonly payer: boolean; readonly payee: boolean };
 
 /** Holds a judged fact in the transaction under a new id, as the actor's, with which sides an identifier matched, and
  *  marks the detectors due; answers its id, or refuses where the document it rests on went out of use since it was
- *  judged. The figure is held as `found/calc` read it, never as a number. */
+ *  judged. The figure is held as `found/calc` read it, never as a number. Every fact enters here, and is given its
+ *  place in the feed of what was recorded. */
 // canon:3ztqd4 — Each fact has one owner, and the one-owner rule is a check at the record's gate
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export function holdFact(
@@ -419,7 +475,7 @@ export function holdFact(
   const fiscal = fact.period.period.fiscal;
   runIn(
     tx,
-    sql`INSERT INTO ${FACT} (id, figure, currency, kind, phase, stage, adjusts, basis, period, period_start, period_end, fiscal_label, fiscal_body, debt_part, payer, payee, payer_entity, payer_fund, payer_account, payee_entity, payee_fund, payee_account, balance_class, buys, source, source_document, source_fact, sight_document, sight_table, sight_binding, row_key, payer_matched, payee_matched, method, inquiry, author, made_at, machine) VALUES (${id}, ${JSON.stringify(fact.figure)}, ${fact.figure.currency ?? ""}, ${fact.kind}, ${fact.phase}, ${fact.stage}, ${fact.adjusts}, ${fact.basis}, ${JSON.stringify(fact.period.period)}, ${fact.period.start}, ${fact.period.end}, ${fiscal?.label ?? null}, ${fiscal?.body ?? null}, ${fact.debtPart}, ${JSON.stringify(fact.payer)}, ${JSON.stringify(fact.payee)}, ${payerEntity}, ${payerFund}, ${payerAccount}, ${payeeEntity}, ${payeeFund}, ${payeeAccount}, ${fact.balanceClass}, ${fact.buys === null ? null : JSON.stringify(fact.buys)}, ${JSON.stringify(fact.source)}, ${fact.sourceDocument}, ${fact.sourceFact}, ${fact.sight.document}, ${fact.sight.table}, ${fact.sight.binding}, ${rowKey}, ${matched.payer ? 1 : 0}, ${matched.payee ? 1 : 0}, ${fact.method}, ${fact.inquiry}, ${by}, ${state.now()}, ${machine ? 1 : 0})`,
+    sql`INSERT INTO ${FACT} (id, figure, currency, kind, phase, stage, adjusts, basis, period, period_start, period_end, fiscal_label, fiscal_body, debt_part, payer, payee, payer_entity, payer_fund, payer_account, payee_entity, payee_fund, payee_account, balance_class, buys, source, source_document, source_fact, sight_document, sight_table, sight_binding, row_key, payer_matched, payee_matched, method, inquiry, author, made_at, machine, position) VALUES (${id}, ${JSON.stringify(fact.figure)}, ${fact.figure.currency ?? ""}, ${fact.kind}, ${fact.phase}, ${fact.stage}, ${fact.adjusts}, ${fact.basis}, ${JSON.stringify(fact.period.period)}, ${fact.period.start}, ${fact.period.end}, ${fiscal?.label ?? null}, ${fiscal?.body ?? null}, ${fact.debtPart}, ${JSON.stringify(fact.payer)}, ${JSON.stringify(fact.payee)}, ${payerEntity}, ${payerFund}, ${payerAccount}, ${payeeEntity}, ${payeeFund}, ${payeeAccount}, ${fact.balanceClass}, ${fact.buys === null ? null : JSON.stringify(fact.buys)}, ${JSON.stringify(fact.source)}, ${fact.sourceDocument}, ${fact.sourceFact}, ${fact.sight.document}, ${fact.sight.table}, ${fact.sight.binding}, ${rowKey}, ${matched.payer ? 1 : 0}, ${matched.payee ? 1 : 0}, ${fact.method}, ${fact.inquiry}, ${by}, ${state.now()}, ${machine ? 1 : 0}, ${nextPosition(state, tx)})`,
   );
   for (const target of fact.concerns) must(append(tx, CONCERN, { fact: id, target }), "a fact's concern");
   markDetectorsDue(state, tx);

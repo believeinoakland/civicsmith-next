@@ -5,8 +5,11 @@ import { heldAndVisible } from "@civicsmith/kernel-record";
 import { addIdentifier } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  acceptMoneyProposal,
   attestFigure,
   BALANCE_FAMILIES,
+  factsChangedAfter,
+  proposeToMoney,
   readFact,
   recordFact,
   STAGE_FAMILIES,
@@ -544,6 +547,74 @@ export const Cases = casesObject({
     assert.deepEqual(done, { fact: id, withdrawn: { by: "ann", at: done.withdrawn.at, reason: "a typo" } });
     refusedWith(await act(w, withdrawFact, { fact: id, reason: "again" }), "fact_withdrawn");
     assert.deepEqual((await looked(w, readFact, { fact: id })).fact.withdrawn, done.withdrawn);
+  },
+
+  // canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+  "each fact recorded, from a table and a proposal too, and each withdrawal is told in order, after the position given":
+    async (s) => {
+      const w = await world(s);
+      const all = () => factsChangedAfter(w.money, null, 100);
+      assert.deepEqual(all(), { changes: [], next: null });
+      const doc = document(w, true);
+      const typed = await fact(w, doc);
+      const [table, binding] = [hex("a"), hex("b")];
+      w.bindings.set(`${table}:${binding}`, { by: "ann", seenBy: "all" });
+      await supplier(w, await entity(w, "body", "Town of Harbor"), "V-999");
+      const { payer, payerSpace, ...axes } = { payer: "V-999", payerSpace: "vendor", kind: "payment", basis: "cash" };
+      const fields = { ...axes, payer, payerSpace, payee: payer, payeeSpace: payerSpace, amount: "$5" };
+      const [row] = await wrote(w, writeFactsFromTable, {
+        table,
+        binding,
+        rows: [{ row: "2", fields: { ...fields, phase: "actual", stage: "paid", period: "2026-03-15" } }],
+      });
+      const fromTable = row !== undefined && "written" in row ? row.written : null;
+      const { figure, kind, phase, stage, basis, period } = factArgs(doc);
+      const { proposal } = await looked(
+        w,
+        proposeToMoney,
+        { request: null, proposal: { fact: { figure, kind, phase, stage, basis, period, passage: onPage(doc) } } },
+        w.ctx.assistant,
+      );
+      const taken = { proposal, taken: { uptake: "as_proposed" }, reason: "It is what the page says." };
+      const { made } = await wrote(w, acceptMoneyProposal, taken);
+      const then = new Date(w.clock.now()).toISOString();
+      w.clock.advance(5);
+      await wrote(w, withdrawFact, { fact: typed, reason: "a typo" });
+      const { changes, next } = all();
+      assert.deepEqual(
+        changes.map(({ fact, did, at }) => [fact, did, at]),
+        [
+          [typed, "recorded", then],
+          [fromTable, "recorded", then],
+          [made, "recorded", then],
+          [typed, "withdrawn", new Date(w.clock.now()).toISOString()],
+        ],
+      );
+      const first = factsChangedAfter(w.money, null, 3);
+      assert.deepEqual(first.changes, changes.slice(0, 3));
+      assert.deepEqual(factsChangedAfter(w.money, first.next, 3), { changes: changes.slice(3), next });
+      assert.deepEqual(factsChangedAfter(w.money, next, 3), { changes: [], next });
+    },
+
+  "a copy put back, which lacks what was done since it was taken, goes on past every position read before": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const doc = document(w);
+    await fact(w, doc);
+    await fact(w, doc);
+    const { next } = factsChangedAfter(w.money, null, 10);
+    const db = s.storage.sql;
+    const [table] = db
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%money%\\_fact' ESCAPE '\\'")
+      .toArray();
+    db.exec(`DELETE FROM "${table?.name}"`);
+    w.clock.advance(1);
+    const since = await fact(w, doc);
+    assert.deepEqual(
+      factsChangedAfter(w.money, next, 10).changes.map((one) => one.fact),
+      [since],
+    );
   },
 
   // canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade

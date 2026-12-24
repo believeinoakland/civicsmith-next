@@ -243,6 +243,10 @@ export const Cases = casesObject({
         [detector, big, [a, b].sort(), "meaning", "the paid amounts of the population"],
       );
       assert.match(noticed?.derivation ?? "", /^each payee's paid amounts over all paid amounts;ratio=/);
+      const first = new Date(w.clock.now()).toISOString();
+      assert.deepEqual([noticed?.version, noticed?.found], [1, first]);
+      w.clock.advance(60_000);
+      await fact(w, document(w), { kind: "gift" });
       await fireOnce(w);
       assert.deepEqual(await results(w), shown);
       w.contributors.add("ann");
@@ -254,8 +258,31 @@ export const Cases = casesObject({
       await wrote(w, withdrawFact, { fact: a, reason: "a duplicate" });
       await fireOnce(w);
       assert.deepEqual(
-        (await results(w)).items.map((one) => [one.subject, one.facts]),
-        [[small, [b]]],
+        (await results(w)).items.map((one) => [one.subject, one.facts, one.found]),
+        [[small, [b], new Date(w.clock.now()).toISOString()]],
+      );
+    },
+
+  // canon:zxxqde — Undetermined is never a default and never zero, and it is counted apart
+  "a result held undetermined for want of a fiscal year is noticed by the next run once the year is stated, from then":
+    async (s) => {
+      const w = await world(s, { profile: (town) => ({ ...town, fiscal_year: [] }) });
+      const payee = await entity(w, "institution", "Acme Paving");
+      const period = { period: null, fiscal: { label: "FY2026", body: null } };
+      await fact(w, document(w), { payee: party(payee), period });
+      const { detector } = await wrote(w, defineDetector, definition());
+      const gate = { detector, version: 1, goldSet: "Harbor 2025", falseAlarmRate: 0 };
+      await wrote(w, recordDetectorGate, gate, w.ctx.admin);
+      await fireOnce(w);
+      assert.deepEqual(await results(w), { items: [], next: null, undetermined: 1 });
+      w.reprofile((town) => town);
+      w.clock.advance(60_000);
+      await fact(w, document(w), { kind: "gift" });
+      await fireOnce(w);
+      const { items, undetermined } = await results(w);
+      assert.deepEqual(
+        [items.map((one) => [one.subject, one.found]), undetermined],
+        [[[payee, new Date(w.clock.now()).toISOString()]], 0],
       );
     },
 

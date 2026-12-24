@@ -82,6 +82,7 @@ import {
   defineDetector as defineDetectorImpl,
   detectorResults as detectorResultsImpl,
   detectors as detectorsImpl,
+  factLabelsOf as factLabelsOfImpl,
   factsFromPassage as factsFromPassageImpl,
   flowChecks as flowChecksImpl,
   followFlow as followFlowImpl,
@@ -109,6 +110,7 @@ import {
   withdrawFact as withdrawFactImpl,
   writeFactsFromTable as writeFactsFromTableImpl,
 } from "./src/declare.ts";
+import { factsChangedAfter as factsChangedAfterImpl } from "./src/feed.ts";
 import { MONEY_FIND_FIELDS as MONEY_FIND_FIELDSImpl, MONEY_LOOK_MAX as MONEY_LOOK_MAXImpl } from "./src/find.ts";
 import {
   contractMoneyReader as contractMoneyReaderImpl,
@@ -550,6 +552,85 @@ export type MoneyFact = {
 // canon:5nm0qr — A figure's revision history is evidence
 export type FactRead = { readonly fact: MoneyFact; readonly adjustments: readonly MoneyFact[] };
 
+// ---- what an act or a read is given ----
+
+/** A passage as an op is given it, unchecked: its document, and where in it, an extent of `found/passages`' grammar. The
+ *  mark of a held passage (`HeldPassage`) may stand beside them, and is set aside. */
+export type PassageAsked = {
+  readonly document: string;
+  readonly extent: CitedPassage["extent"];
+  readonly within?: string;
+  readonly level?: string;
+  readonly why?: string;
+};
+
+/** An accounting period as an op is given it, unchecked: a date-time with its precision (`day`, `minute`, `second` or
+ *  `edtf`) and IANA zone, a fiscal label as written with the body whose year it is (`null` where the label names none),
+ *  or both; one left out or `null` is not stated, and at least one is. A period read from a fact is given back without
+ *  its `undetermined`. */
+// canon:cypkr2 — Period, of an amount
+export type PeriodAsked = {
+  readonly period?: { readonly value: string; readonly precision: string; readonly zone: string } | null;
+  readonly fiscal?: { readonly label: string; readonly body: string | null } | null;
+};
+
+/** One side of a fact as an op is given it, unchecked: not stated by the source, or what the source states of it, at
+ *  least one of an entity, a fund, an account, its words and an identifier; one left out or `null` is not stated. */
+// canon:xp2zmd — Parties, of a money fact
+export type PartyAsked =
+  | { readonly stated: false }
+  | {
+      readonly stated: true;
+      readonly entity?: string | null;
+      readonly fund?: string | null;
+      readonly account?: string | null;
+      readonly asWritten?: string | null;
+      readonly identifier?: { readonly space: string; readonly value: string } | null;
+    };
+
+/** What a fact buys as an op is given it, unchecked: what, and the quantity as the source prints it, a figure with no
+ *  currency, or `null` where unstated. */
+// canon:ankyqb — What money buys: purchases and quantities, with unit costs as calculations
+export type BuysAsked = { readonly what: string; readonly quantity: string | null };
+
+/** A fact's one source as an op is given it, unchecked: a passage, a row of a table under a binding, or another fact. A
+ *  row read from a held fact may carry its `use`, which is set aside. */
+// canon:gcc1fk — Each money fact cites exactly one source
+export type SourceAsked =
+  | { readonly passage: PassageAsked }
+  | {
+      readonly tableRow: {
+        readonly table: string;
+        readonly row: string;
+        readonly binding: string;
+        readonly use?: string;
+      };
+    }
+  | { readonly fact: string };
+
+/** What a parameter cites as an op is given it, unchecked: a held norm's passage, or the member's own word. */
+// canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+export type CitesAsked = { readonly passage: PassageAsked } | { readonly memberWord: string };
+
+/** A detector's population as an op is given it, unchecked: its subject, and the kinds and phases of its facts, each
+ *  `null` for all and never an empty list (`Population`). */
+export type PopulationAsked = {
+  readonly subject: string;
+  readonly kinds: readonly string[] | null;
+  readonly phases: readonly string[] | null;
+};
+
+/** A detector's condition as an op is given it, unchecked: a recipe in `found/calc`'s closed grammar. Its inputs are the
+ *  tables `facts` and `population` and the detector's parameters as figures, and its output a comparison whose first
+ *  operand is a ratio or a share. */
+// canon:7078en — A detector is data-defined and carries its denominator and its cited derivation
+export type ConditionAsked = AsJson<Recipe>;
+
+/** A detector's parameter as an op is given it, unchecked: its name, by which the condition reads it (lower-case words
+ *  joined by underscores, at most 64 characters, given once), its value as a figure, and what it cites. */
+// canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
+export type ParameterAsked = { readonly name: string; readonly value: string; readonly cites: CitesAsked };
+
 // ---- codes ----
 
 /** An argument is missing or not of its type. */
@@ -656,16 +737,16 @@ export const recordFact: Op<
     readonly stage: string | null;
     readonly adjusts: string | null;
     readonly basis: string;
-    readonly period: unknown;
+    readonly period: PeriodAsked;
     readonly debtPart: string | null;
-    readonly payer: unknown;
-    readonly payee: unknown;
+    readonly payer: PartyAsked;
+    readonly payee: PartyAsked;
     readonly balanceClass: string | null;
-    readonly buys: unknown;
+    readonly buys: BuysAsked | null;
     readonly concerns: readonly string[];
-    readonly source: unknown;
+    readonly source: SourceAsked;
     readonly method: string;
-    readonly inquiry: unknown;
+    readonly inquiry: string | null;
   },
   { readonly fact: MoneyFactId },
   | ArgumentsMalformed
@@ -714,7 +795,7 @@ export const attestFigure: Op<
   "authored"
 > = attestFigureImpl;
 
-/** One row of a bound table, as `substrate/analysis` gives it: the row's key (the decimal form of the row number its
+/** One row of a bound table, as `substrate/analysis` gives it, unchecked: the row's key (the decimal form of the row number its
  *  sheet gave it, as every `row` below is), and the fact's fields its adopted column roles give, each as written in
  *  the row: `amount`, `currency`, `kind`, `phase`, `stage`, `basis` and `period` (a day, an EDTF band, or a fiscal
  *  year's label), and `payer` and `payee` (each the identifier as written) with `payerSpace` and `payeeSpace` (the
@@ -759,7 +840,7 @@ export type RowsOver = "rows_over";
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 // canon:t9qem8 — Money facts written from a table are attributed to the machine, and no row is written twice
 export const writeFactsFromTable: Op<
-  { readonly table: string; readonly binding: string; readonly rows: readonly unknown[] },
+  { readonly table: string; readonly binding: string; readonly rows: readonly BoundRow[] },
   readonly RowWritten[],
   | ArgumentsMalformed
   | RowsOver
@@ -788,7 +869,7 @@ export const readFact: Op<{ readonly fact: string }, FactRead, ArgumentsMalforme
 export const moneyOf: Op<
   {
     readonly entity: string;
-    readonly period: unknown;
+    readonly period: PeriodAsked | null;
     readonly kinds: readonly string[] | null;
     readonly phases: readonly string[] | null;
     readonly withdrawn: boolean;
@@ -803,11 +884,50 @@ export const moneyOf: Op<
 /** Takes a passage, and answers the standing facts whose source is that passage or lies inside it, for the slice that
  *  reads documents. It is a read, so a document out of use is answered as any other. */
 export const factsFromPassage: Op<
-  { readonly passage: unknown; readonly limit: number },
+  { readonly passage: PassageAsked; readonly limit: number },
   { readonly facts: readonly MoneyFactId[]; readonly more: boolean },
   ArgumentsMalformed | PassageUnknown,
   "look"
 > = factsFromPassageImpl;
+
+/** One side of a fact as a short name says it: the entity it names, or else the fund or the account it names; the
+ *  words the source wrote where it names none of them, or its identifier where the source wrote only that; or not
+ *  stated. */
+// canon:6cneqw — A party the source does not state reads "not stated in this source"
+export type SideLabel =
+  | { readonly stated: true; readonly entity: EntityId }
+  | { readonly stated: true; readonly asWritten: string }
+  | { readonly stated: false };
+
+/** What a short name of a fact is made of, as data: its figure as the source printed it, its currency, its kind, phase
+ *  and stage, each side, its period, which says where it is undetermined, and whether the fact was withdrawn. The words
+ *  are the interface's. */
+// canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
+// canon:zmnmcn — Every amount keeps the figure as the source printed it
+// canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+export type FactLabel = {
+  readonly figure: string;
+  readonly currency: string;
+  readonly kind: MoneyKind;
+  readonly phase: Phase;
+  readonly stage: Stage | null;
+  readonly payer: SideLabel;
+  readonly payee: SideLabel;
+  readonly period: AccountingPeriod;
+  readonly withdrawn: boolean;
+};
+
+/** Takes up to 500 ids of any kind, more being malformed, and answers for each, in the order given, what a short name of
+ *  that fact is made of, or `null` for an id that names no fact the call may see: one that is not held and one that the
+ *  call may not see are told alike. */
+// canon:m6svhy — A money fact follows its source's visibility
+// canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+export const factLabelsOf: Op<
+  { readonly ids: readonly string[] },
+  readonly { readonly id: string; readonly label: FactLabel | null }[],
+  ArgumentsMalformed,
+  "look"
+> = factLabelsOfImpl;
 
 /** Takes the handle, the call's context and a fact's id from outside, and answers the fact, or refuses. */
 export const factOf: (
@@ -844,6 +964,30 @@ export const factsOutside: (
  *  Internal: it applies no sight. Read by `substrate/organisations`, whose lines a fact may concern. */
 export const factsConcerning: (money: Money, targets: readonly Id<string>[]) => readonly MoneyFactId[] =
   factsConcerningImpl;
+
+/** A position in the feed of facts recorded and withdrawn. Positions only increase, and those given to what is done
+ *  follow the clock, so that a team's copy put back goes on past every position read before. */
+export type FactPosition = Branded<number, "FactPosition">;
+
+/** What was done to a fact, which of the two, and when. */
+export type FactChanged = {
+  readonly position: FactPosition;
+  readonly fact: MoneyFactId;
+  readonly did: "recorded" | "withdrawn";
+  readonly at: Instant;
+};
+
+/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 500 count, and returns
+ *  in order each fact recorded, in whatever way it entered, and each withdrawal, a fact withdrawn being told twice; and
+ *  `next`, the position to read after: the one given where nothing followed. It is for `slice/contradiction`. No fact is
+ *  removed but by a purge of the whole store, so none is told as gone; that a document a fact rests on was expunged or
+ *  limited is told by the record and by `intake/capture`, never here. Internal: it applies no sight. */
+// canon:mhm35y — Withdrawing a money fact deletes nothing, and a withdrawn fact is never counted
+export const factsChangedAfter: (
+  money: Money,
+  after: FactPosition | null,
+  limit: number,
+) => { readonly changes: readonly FactChanged[]; readonly next: FactPosition | null } = factsChangedAfterImpl;
 
 /** Takes the handle, the call's context, the id to read after (or `null` for the start) and a limit (1 to 1,000), and
  *  answers a page of the standing facts the call may see, in the order of their ids as text, whatever the call's class:
@@ -1147,7 +1291,7 @@ export type FundTypeAbsent = "fund_type_absent";
  *  observation. */
 // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
 export const setFundType: Op<
-  { readonly fund: string; readonly type: string; readonly basis: unknown },
+  { readonly fund: string; readonly type: string; readonly basis: PassageAsked | null },
   { readonly fund: EntityId; readonly type: FundType },
   ArgumentsMalformed | NotAMember | EntityUnknown | VocabularyUnknown | CitationRefused,
   "authored"
@@ -1175,7 +1319,11 @@ export const fundTypeOf: Op<
 // ---- amount checks ----
 
 /** What every check and detector answers through: "Noticed", the machine's, as a hypothesis, with its derivation and
- *  denominator, and the facts it read; never a fact, a finding about a person, or a verdict. */
+ *  denominator, and the facts it read; never a fact, a finding about a person, or a verdict. `version` is the version
+ *  of the detector whose run raised it, so that what was decided on one version's result is not taken for another's.
+ *  `found` is when a run first raised it over the facts it names, however often it was raised since; a result over
+ *  other facts is another result, with its own instant. Both are `null` for an amount check, which has no versions and
+ *  is worked out at each read. */
 // canon:9dbf4x — Setting a flow against a rule or commitment raises a question, never a violation, and never "overpaid"
 // canon:183v1s — Committed against paid states what was found and at what level, and concludes nothing
 // canon:yfa4h2 — Nothing a check produces is a fact, a finding about a person or a score standing for a judgment
@@ -1183,11 +1331,13 @@ export const fundTypeOf: Op<
 // canon:jtskk7 — "Improper" is never a stored state
 export type Noticed = {
   readonly check: string;
+  readonly version: number | null;
   readonly subject: Id<string>;
   readonly derivation: string;
   readonly denominator: string;
   readonly facts: readonly MoneyFactId[];
   readonly level: SearchLevel;
+  readonly found: Instant | null;
 };
 
 /** A threshold or share a check reads: its value and its citation, a held norm's passage or the member's own word. */
@@ -1235,7 +1385,7 @@ export const stateCheckParameter: Op<
     readonly check: string;
     readonly name: string;
     readonly value: string;
-    readonly cites: unknown;
+    readonly cites: CitesAsked;
     readonly contract: string | null;
   },
   CheckParameter,
@@ -1337,9 +1487,9 @@ export const defineDetector: Op<
   {
     readonly detector: string | null;
     readonly label: string;
-    readonly population: unknown;
-    readonly condition: unknown;
-    readonly parameters: readonly unknown[];
+    readonly population: PopulationAsked;
+    readonly condition: ConditionAsked;
+    readonly parameters: readonly ParameterAsked[];
     readonly denominator: string;
     readonly derivation: string;
   },
@@ -1455,8 +1605,8 @@ export const openMoneyProposals: Op<
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept: a fact
- *  through `recordFact`, an inclusion through `actInSet`, each refusing as that act does, after `kernel/work`'s
- *  `judgeUptake`. The member gives their own reason, which is kept with the uptake and is the inclusion's reason in
+ *  through `recordFact`, its parties not stated, since a proposed fact states none; an inclusion through `actInSet`;
+ *  each refusing as that act does, after `kernel/work`'s `judgeUptake`. The member gives their own reason, which is kept with the uptake and is the inclusion's reason in
  *  place of the one proposed. Rung: reasoned, the heaviest of the acts it performs. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const acceptMoneyProposal: Op<
@@ -1467,7 +1617,6 @@ export const acceptMoneyProposal: Op<
   | ProposalUnknown
   | OwnWordsRequired
   | TextMalformed
-  | ContactInText
   | FigureMalformed
   | VocabularyUnknown
   | StageMismatch

@@ -1,6 +1,7 @@
 // Money's tables in the meaning scope, under no project. Every row is team data a whole-store purge clears; a fact is
-// never updated in place but by its withdrawal and its attestations, written beside it. A fact keeps the document whose
-// sight it follows (its passage's, or the root of the facts it rests on), so a read applies that sight at each call.
+// never updated in place but by the position of its withdrawal in the feed; the withdrawal and the attestations are
+// written beside it. A fact keeps the document whose sight it follows (its passage's, or the root of the facts it rests
+// on), so a read applies that sight at each call.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
 
@@ -26,7 +27,9 @@ const table = (
  *  body; its debt part; each party (as JSON) with the entity, fund and account it names for lookups; its balance
  *  class; what it buys (as JSON); its source (as JSON) with the document whose sight it follows, or the table and
  *  binding whose sight it follows, and the row's key for a fact from a table; how it was read; the inquiry it was
- *  recorded while asking; who recorded it and when; and whether the machine wrote it. */
+ *  recorded while asking; who recorded it and when; whether the machine wrote it; and the positions of its recording
+ *  and of its withdrawal in the feed (`feed.ts`), where the facts held before there was one stand in the order of what
+ *  was done, before any position the clock gives. */
 // canon:m6baa1 — Money fact
 // canon:1cztmj — The team's money is never marked as the team's, and there is no separate ledger of it
 export const FACT = table(
@@ -46,6 +49,14 @@ export const FACT = table(
       sql`CREATE INDEX ${t}_by_row ON ${t} (row_key)`,
     ],
     (t) => [sql`CREATE INDEX ${t}_by_made ON ${t} (made_at, id)`],
+    (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN position INTEGER`,
+      sql`ALTER TABLE ${t} ADD COLUMN withdrawn_position INTEGER`,
+      sql`UPDATE ${t} SET position = done.n FROM (SELECT fact, w, row_number() OVER (ORDER BY made_at, w, fact) AS n FROM (SELECT id AS fact, 0 AS w, made_at FROM ${t} UNION ALL SELECT fact, 1, made_at FROM ${WITHDRAWAL})) AS done WHERE done.fact = ${t}.id AND done.w = 0`,
+      sql`UPDATE ${t} SET withdrawn_position = done.n FROM (SELECT fact, w, row_number() OVER (ORDER BY made_at, w, fact) AS n FROM (SELECT id AS fact, 0 AS w, made_at FROM ${t} UNION ALL SELECT fact, 1, made_at FROM ${WITHDRAWAL})) AS done WHERE done.fact = ${t}.id AND done.w = 1`,
+      sql`CREATE INDEX ${t}_by_position ON ${t} (position)`,
+      sql`CREATE INDEX ${t}_by_withdrawn_position ON ${t} (withdrawn_position)`,
+    ],
   ),
 );
 
@@ -179,7 +190,8 @@ export const DETECTOR_GATE = table(
 );
 
 /** What the detectors noticed, held apart: one row per detector version and subject, keyed by both and the inputs read,
- *  so a run over unchanged inputs writes nothing; the result as answered (as JSON), and when it was first written. A
+ *  so a run over unchanged inputs writes nothing; the result as answered (as JSON) but for its version and when it was
+ *  found, which are the columns `version` and `made_at`; and why it is undetermined, `null` where it is noticed. A
  *  result whose subject no longer raises it is removed by the next run. */
 // canon:9pp8x7 — A detector's results are held apart and reach members only as "Noticed", the machine's, as a hypothesis
 export const DETECTOR_RESULT = table(
@@ -220,10 +232,11 @@ export const PROPOSAL = table(
   ),
 );
 
+/** The withdrawals come first, since a step of the facts' table reads them. */
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
+  WITHDRAWAL,
   FACT,
   CONCERN,
-  WITHDRAWAL,
   ATTESTATION,
   MONEY_SET,
   SET_ACT,
