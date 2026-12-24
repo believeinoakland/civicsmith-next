@@ -4,11 +4,13 @@ As of 24 December 2026, kept by Port #12, which starts no successor (391). **Thi
 
 ## What may merge
 
-Bob, 24 December (524): finished pull requests may merge, `ci` green and the compaction check passed, one at a time. 390, 392, 394 and 399 are merged.
+Bob, 24 December (524, 525): finished pull requests may merge, `ci` green, the compaction check passed and **no known fault named in the description**, one at a time. A merge that the permission check refuses is left alone and told to him. Merged that day: 390 to 394, 399, 402, 408, 412, 414 and the documents.
 
-- **The five large ones don't: 400, 405, 406, 407 and 410.** Bob, to Arch #10 on `q5btd6cta`: "it makes no sense to merge a package with known flaws". He has asked why their builders can't make them without flaws. Arch has a study made of how the docket's workers dealt with one flaw that kept coming back. **Until it is done, nothing more is mended or checked on them, and no transcript, workflow folder or scratch file of a docket unit is deleted.**
-- **Finished, and held by the notice `nqvx91jp9` alone:** 391, 396, 398, 404, 411; 393, whose other two notices (`nda33y5gm,ncafkr7zx`) it meets itself; 401, by `nexw7b107` too. 402, 408, 412 and 414 rest on some of those and on `edge/words`, so it holds them too. The notice says that a rule moved from `slice/docket` to `slice/docket-signing`; its work is 407 and 410. The gate counts it for whoever uses an item that cites the rule. Loosening the gate is with Arch, for Bob.
-- **403** waits for 400: its `ci` fails on a fault of `main` in `intake/capture`.
+- **The five large ones don't: 400, 405, 406, 407 and 410.** Arch has a study made of how the docket's workers dealt with one flaw that kept coming back. **Until it is done, nothing more is mended or checked on them, and no transcript, workflow folder or scratch file of a docket unit is deleted.**
+- **418** (`fleet/provider-programs`: stop reasons told truly, prompts sent once) is green and has no known fault; the permission check refused its auto-merge, and Bob is asked.
+- **398, 404 and 411** merge only together with 405, which holds the mends of one fault or two of each. 405 must first take 398's new code `styles-untold` (loses no text, told to members).
+- **396** comes after 398: its lint looks for no `number_as_text` until `numberAsText` of 398 is on `main`.
+- **403** waits for 400: its `ci` fails on a fault of `main` in `intake/capture`. **401** waits with the docket: what was deleted as unlawful can be published again from another document with the same bytes, and mending that needs `intake/capture`.
 
 ## Where the large ones stand
 
@@ -24,7 +26,7 @@ Each holds the newest commits of those beneath it, but 410 lacks b7a0c4d6 of 407
 
 Most of capture's turned on which attempt the log is told of; most of the docket's on how a file cut from a redacted archive reached the team. Both came back after the fact had been given one holder. Bob let the docket be mended and checked again (523); that round ended with b7a0c4d6 for 407, and 410's was stopped before it began.
 
-**If they merge:** 400, 401, 406, 407 and 410 together through 410's branch, never 407 without 410; 405 after 398, 404 and 411. Close `nexw7b107,nqvx91jp9`.
+**If they merge:** 400, 401, 406, 407 and 410 together through 410's branch, never 407 without 410; 405 with 398, 404 and 411. **Before 407 and 410 land, the canon change `ck2gak7bn` is folded again:** Arch backed it out (`c04h7h6m9`), since `main` has one docket, and their code cites its key `7j5xwa`. The two notices it raised are closed.
 
 ## Running
 
@@ -33,10 +35,11 @@ None.
 ## Queued, in this order
 
 1. **What the study of the docket's workers leads to,** by Bob's word. Then the five large pull requests.
-2. **Small faults that 399 brought to `main`,** in `fleet/provider-programs`: Kimi Code's refused sign-in is told as `program-failed`, and Junie's and Step Code's plan at its limit may be told as `time-limit`.
+2. **New builds wait for the study too** (Port #12's choice, not Bob's word): the same way of building would bring the same flaws.
+   Meanwhile the small faults of `main` that `OWED.md` names may be mended: those of the screens first.
 3. **After the merges: one contract round** for what the designs ask of packages beneath, `slice/plans` (`ReplyRuns`, for the assistant) and `intake/file-safety` (an act by which a reader has altered bytes held at once, for 405) among them (each design's §5, and "Decided by the coordinator" at its end): `kernel/authority`, `substrate/time`, `substrate/money`, `substrate/obligations`, `intake/capture` (`forgetRequestsUnder`), `slice/steps`, `slice/contradiction`, `slice/publication` (`foreseeEdition`, and a copy older than its last publishing, which must be settled before a first case is signed), `slice/docket` (`pressureOf`), `slice/docket-signing` (`undisclosedOf`), and `over` in the feeds of what a hold covered. It closes 403's notice on `slice/registers`, too.
 4. **The builds, by session, three at a time** (496, 517), each from its design in `docs/engineering/slices/contracts/<package>-build.md`: `inquiry`, `following`, `registers`; then `project-stances`, `understanding`, `reevaluation`, `aspirations`, the other two of `projects`; `determinations`; `action`, `litigation-holds`; `filings`, `escalation`, `plans`; `case-preparation`, `case-signing`; the assistant. A session changes its contract first, by the design's text. Known faults of [`faults-on-main.md`](../engineering/slices/port/faults-on-main.md) are met in them.
-5. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md): `ui/question`, `ui/subjects`, `ui/published`, the code of `ui/feed`, then those whose packages are written. No sign-in at a source can begin from Add until `intake/fetch` has an op for `browserOwner`. `ui/entry` takes `firstReliedOn` once 390 is in.
+5. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md): `ui/question`, `ui/subjects`, `ui/published`, the code of `ui/feed`, then those whose packages are written. No sign-in at a source can begin from Add until `intake/fetch` has an op for `browserOwner`.
 6. Wave 3 (`wave3.json`), Wave 4 (`wave4.json`), the installer; the trial installation and its walks (454, 457); the full development release (457); real AIs (459).
 
 **For a design,** the brief is `docs/engineering/slices/contracts/DESIGN-BRIEF.md`: one worker, one page, no code.
@@ -57,7 +60,7 @@ Bob wants usage not held back until 26 December. How he works with us is in [`wo
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 525, given out by Arch |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 526, given out by Arch |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md). Each open pull request has a page of its own in `port/owed/` on its branch, taken in once it merges |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
