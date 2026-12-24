@@ -143,10 +143,6 @@ export const ACTS = {
     "They can no longer sign in, and what runs under their name pauses. What they did stays in the record.",
   ],
   deactivate_project: ["Stand the project down", "The project is closed. An owner can reopen it."],
-  declare_expertise: [
-    "Declare this expertise",
-    "Members see it beside your name, and questions about it may come to you.",
-  ],
   declare_kinds_of_work: [
     "Say what kinds of work this project does",
     "It is shown on the project, in place of what was said before.",
@@ -878,6 +874,10 @@ export const ACTS = {
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const WARNED_ACTS = {
+  declare_expertise: [
+    "Declare this expertise",
+    "Members see it beside your name from now on, and questions about it may come to you. You can't take it back.",
+  ],
   open_observation: ["Open to the whole team", "Every member can read this account from now on. This can't be undone."],
   expunge_organisations_item: [
     "Remove this for good",

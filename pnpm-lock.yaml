@@ -229,6 +229,9 @@ importers:
       '@civicsmith/substrate-traverse':
         specifier: workspace:*
         version: link:../../substrate/traverse
+      '@civicsmith/tool-browser-capture':
+        specifier: workspace:*
+        version: link:../../tool/browser-capture
       '@civicsmith/tool-team-copy':
         specifier: workspace:*
         version: link:../../tool/team-copy

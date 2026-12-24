@@ -35,7 +35,7 @@ A start that refuses stops the program, saying which package refused and with wh
 
 ## Dependencies
 
-Every package it starts, and `tool/team-copy`, for a type. No third-party dependency. The contract names no type of the platform's, and importing it starts nothing.
+Every package it starts, `tool/browser-capture`, for the address its copies arrive at, and `tool/team-copy`, for a type. No third-party dependency. The contract names no type of the platform's, and importing it starts nothing.
 
 ## Tests
 

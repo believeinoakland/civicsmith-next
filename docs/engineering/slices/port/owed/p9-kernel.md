@@ -1,6 +1,6 @@
 # p9-kernel
 
-Faults 7, 15 (authority, instance, provenance), 22, 24 and the kernel's part of 8 (harvest map §6 item 483).
+Faults 7, 11, 15 (authority, instance, provenance), 22, 24 and the kernel's part of 8 (harvest map §6 item 483).
 
 ## Owed by others
 
@@ -16,9 +16,9 @@ Faults 7, 15 (authority, instance, provenance), 22, 24 and the kernel's part of 
 
 ## Must act
 
-- `kernel/authority` * -> none: the reasons and comments of a project's history, marks, requests and leaving can read `null`, each beside a new field `words`, and nobody reads them yet; `expungeWords`, `registerDemandKinds` and the feed are new; the rest is only which weight an act publishes.
+- `kernel/authority` * -> none: the reasons and comments of a project's history, marks, requests and leaving can read `null`, each beside a new field `words`, and nobody reads them yet; `expungeWords`, `registerDemandKinds` and the feed are new; the rest is only which weight an act publishes, `declareExpertise` as terminal, and that a name in `words` is of one request to leave alone.
 - `kernel/instance` * -> none: four settings are published as reversible, as they were enforced.
 - `kernel/provenance` * -> none: `determineAuthority` is published as reversible, as it was enforced.
 - `kernel/store` `exportRows`, `ExportedRows` -> `slice/export`: compare `moves` of a table's first and last page, as above.
 - `kernel/store` * -> none: `deleteUnnamedFile` is new, and the comments that name it promise the same as before.
-- `kernel/record` * -> none: `changeState`, `promote` and `deleteBundle` keep their types; a retirement is now refused for a citer in a project the caller sees too, by the code its callers already handle, and nobody reads the `unreached` of a deletion. `registerEveryProjectReader` is new, and `app/plane` calls it here; a test world needs it only where a caller who sees every project retires, deletes or audits with a package of the projects' scope bound.
+- `kernel/record` * -> none: `changeState`, `promote` and `deleteBundle` keep their types; a retirement is now refused for a citer in a project the caller sees too, by the code its callers already handle, and nobody reads the `unreached` of a deletion. `registerEveryProjectReader` is new, and `app/plane` calls it here, and `tools/world` fills it; an older test world needs it only where a caller who sees every project retires, deletes or audits with a package of the projects' scope bound.
