@@ -64,6 +64,10 @@ export const done = (is: Phrase, ...then: readonly View[]): View =>
 /** What a member typed in a field, `null` where that is nothing. */
 export const orNull = (typed: string): string | null => typed.trim() || null;
 
+/** What is asked only at times, as it stands: still awaited where it was asked just now. */
+export const asked = <T>(reading: Reading<T | undefined> | undefined): Reading<T> =>
+  (reading ?? { is: "waiting" }) as Reading<T>;
+
 // ---- pages of a list ----
 
 /** The positions a member has turned to in a list, the last being the page before them; none for its first page. */
@@ -79,6 +83,31 @@ export function turning(name: string, turned: Turned, next: string | null, turn:
     turned.length === 0 ? null : way("screen.settings.page-back", "back", turned.slice(0, -1)),
     next === null ? null : way("screen.settings.page-next", "next", [...turned, next]),
   );
+}
+
+// ---- hours and days ----
+
+const HOUR = 3_600_000;
+/** The beginning of the hour an instant is in. */
+export const hourOf = (instant: number): number => Math.floor(instant / HOUR) * HOUR;
+/** The instant a day (`YYYY-MM-DD`) begins in a zone. */
+export function midnight(day: string, zone: string): number {
+  const utc = Date.parse(`${day}T00:00:00Z`);
+  const ahead = (at: number): number => {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone: zone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "numeric",
+      day: "numeric",
+      hour: "numeric",
+      minute: "numeric",
+    }).formatToParts(at);
+    const { year, month, day: on, hour, minute } = Object.fromEntries(parts.map(({ type, value }) => [type, +value]));
+    return Date.UTC(year ?? 0, (month ?? 1) - 1, on, hour, minute) - at;
+  };
+  // The second time by what the zone is ahead at the instant found, since that may have changed on that day.
+  return utc - ahead(utc - ahead(utc));
 }
 
 // ---- members, and what is handed to somebody ----

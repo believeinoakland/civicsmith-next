@@ -9,14 +9,18 @@
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { account as accountImpl } from "./src/account.ts";
+import { bias as biasImpl } from "./src/bias.ts";
 import { identity as identityImpl } from "./src/identity.ts";
 import { members as membersImpl } from "./src/members.ts";
 import { notes as notesImpl } from "./src/notes.ts";
 import { places as placesImpl } from "./src/places.ts";
 import { recoveryCodes as recoveryCodesImpl } from "./src/recovery.ts";
+import { security as securityImpl } from "./src/security.ts";
 import { settings as settingsImpl } from "./src/settings.ts";
 import { team as teamImpl } from "./src/team.ts";
 import { ties as tiesImpl } from "./src/ties.ts";
+import { translations as translationsImpl } from "./src/translations.ts";
+import { updates as updatesImpl } from "./src/updates.ts";
 
 // ---- a member's own ----
 
@@ -71,16 +75,16 @@ export const places: AnyScreen = defineScreen(placesImpl);
 
 /** How hard the team is being tried, and its security tools, at `/app/security`. */
 // canon:pe24m0 — Security
-export declare const security: AnyScreen;
+export const security: AnyScreen = defineScreen(securityImpl);
 
 /** What is installed of the team's Civicsmith, at `/app/updates`. */
 // canon:x9nkj5 — Updates
-export declare const updates: AnyScreen;
+export const updates: AnyScreen = defineScreen(updatesImpl);
 
 /** The words of the interface and the languages they are read in, at `/app/translations`. */
 // canon:r7njab — Translations
-export declare const translations: AnyScreen;
+export const translations: AnyScreen = defineScreen(translationsImpl);
 
 /** The bias the team, or a project (`/app/bias/<project>`), declares and reads evidence through. */
 // canon:4710mj — Declared bias
-export declare const bias: AnyScreen;
+export const bias: AnyScreen = defineScreen(biasImpl);

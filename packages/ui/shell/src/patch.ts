@@ -41,6 +41,7 @@ function setAttribute(element: Element, name: string, value: string | true): voi
   else if (name === "data-tall") (element as HTMLElement).style.height = `${text}px`;
   else if (name === "data-from") (element as HTMLElement).style.left = `${text}%`;
   else if (name === "data-share") (element as HTMLElement).style.width = `${text}%`;
+  else if (name === "data-n") (element as HTMLElement).style.setProperty("--n", text);
   else if (name === "data-rail" || name === "data-dock")
     (element as HTMLElement).style.setProperty(`--${name.slice("data-".length)}`, `${text}px`);
   else if (element.getAttribute(name) !== text) element.setAttribute(name, text);

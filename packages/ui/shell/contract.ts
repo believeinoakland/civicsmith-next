@@ -35,10 +35,12 @@ import {
   area as areaImpl,
   cannotWait as cannotWaitImpl,
   days as daysImpl,
+  hourGrid as hourGridImpl,
   machineWork as machineWorkImpl,
   meter as meterImpl,
   nextSteps as nextStepsImpl,
   people as peopleImpl,
+  ranked as rankedImpl,
   reading as readingImpl,
   storyInBrief as storyInBriefImpl,
   strip as stripImpl,
@@ -530,6 +532,25 @@ export type DaysShown = {
 // canon:rv0aqz — What reads at a glance on a dashboard
 // canon:0rsab6 — Every chart and badge has a text equivalent a screen reader can speak
 export const days: (given: DaysShown) => View = daysImpl;
+
+/** A grid of hours: what it is of; the instant each hour began, the oldest first, at most 24; and for each kind of thing
+ *  counted, its name, and its count and its usual in each of those hours, in their order. */
+export type HourGridShown = {
+  readonly label: Phrase;
+  readonly hours: readonly string[];
+  readonly kinds: readonly {
+    readonly name: Phrase;
+    readonly counts: readonly number[];
+    readonly usual: readonly number[];
+  }[];
+};
+/** Draws it, a square an hour, each of which names its count and the usual, with what its four steps mean: at or below
+ *  the usual, up to 5 times, up to 50, and over that. An hour whose usual is less than one is judged as if it were one. */
+// canon:3xma62 — How hard the team is being tried: the security screen's level and hour grid
+export const hourGrid: (given: HourGridShown) => View = hourGridImpl;
+/** Counts ranked by the caller, each with its name and a bar of its part of the largest. */
+// canon:rv0aqz — What reads at a glance on a dashboard
+export const ranked: (rows: readonly { readonly name: ViewPart; readonly count: number }[]) => View = rankedImpl;
 
 /** Weeks of activity as bars, with the word they say. */
 // canon:0rsab6 — Every chart and badge has a text equivalent a screen reader can speak

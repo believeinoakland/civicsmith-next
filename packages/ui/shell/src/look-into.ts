@@ -84,6 +84,7 @@ function see(content: Content, seen: Seen): void {
     case "figure":
     case "day":
     case "moment":
+    case "hour":
     case "age":
     case "keep":
     case "drawn":

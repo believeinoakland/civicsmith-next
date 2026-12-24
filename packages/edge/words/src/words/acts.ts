@@ -349,21 +349,24 @@ export const ACTS = {
   ],
   accept_statements: [
     "Take up these statements",
-    "A draft of a bias statement is made from those you kept, in your own words. The proposal is decided for good.",
+    "A set of statements is made from those you kept, as a draft in your own words. The proposal is decided for good.",
   ],
   adopt_bias_set: [
-    "Adopt this bias statement",
+    "Adopt this set of bias statements",
     "It applies from now on. What was made under the one before is listed to be looked at again.",
   ],
   ask_for_policy_reading: [
     "Ask to read this policy for statements",
     "Members see your request among the work to be done.",
   ],
-  create_bias_set: ["Write a bias statement", "It is a draft and applies to nothing until it is adopted."],
+  create_bias_set: ["Write a set of bias statements", "It is a draft and applies to nothing until it is adopted."],
   keep_statement: ["Keep this statement", "It stands, though its support has weakened. Your reason is recorded."],
   move_bias_set: ["Move it on", "Its words stay the same."],
   propose_statements: ["Propose statements", "They wait until a member decides."],
-  resolve_bias_debt: ["Settle this", "Your word that the work still holds, or what you changed, is recorded."],
+  resolve_bias_debt: [
+    "Settle this",
+    "Your reason why the change does not bear on this work is recorded, with your name.",
+  ],
   revise_bias_set: ["Revise", "A new version is written. Earlier ones are kept."],
   set_aside_statements: ["Set aside", "The proposal is kept and never taken up."],
   withdraw_bias_adoption: ["Stop applying it", "It no longer applies there. Its history stays."],

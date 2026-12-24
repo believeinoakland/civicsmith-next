@@ -831,6 +831,13 @@ class Running {
       }) + (stated ? "" : " UTC")
     );
   };
+  #hour = (at: string): string => {
+    const zone = this.#known.get("zone");
+    return new Date(at).toLocaleTimeString(this.#language, {
+      hour: "numeric",
+      timeZone: typeof zone === "string" ? zone : "UTC",
+    });
+  };
   #age = (at: string): string => {
     const zone = this.#known.get("zone");
     const days = daysBetween(at, this.#browser.now(), typeof zone === "string" ? zone : "UTC");
@@ -857,6 +864,7 @@ class Running {
           : when.toLocaleDateString(this.#language, { dateStyle: "long", timeZone: "UTC" });
       },
       moment: this.#moment,
+      hour: this.#hour,
       age: this.#age,
       place: "",
       folded: (element, place) => this.#folded(instance, element, place),

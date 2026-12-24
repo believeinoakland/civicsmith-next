@@ -1,11 +1,14 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
+import type * as fileSafety from "@civicsmith/intake-file-safety";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as credentials from "@civicsmith/kernel-credentials";
 import type * as instance from "@civicsmith/kernel-instance";
 import type { Op } from "@civicsmith/kernel-ops";
+import type * as biases from "@civicsmith/slice-bias";
 import type * as content from "@civicsmith/slice-content";
 import type * as sliceExport from "@civicsmith/slice-export";
+import type * as find from "@civicsmith/slice-find";
 import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as publicRead from "@civicsmith/slice-public-read";
 import type * as understanding from "@civicsmith/slice-understanding";
@@ -48,6 +51,7 @@ type Owned = Pick<
     | "recoveryCodesLeft"
     | "registerOwnKey"
     | "revokeOwnKey"
+    | "securityPeriod"
     | "setKeyStatus"
     | "signIns"
     | "signOut"
@@ -59,6 +63,7 @@ type Owned = Pick<
     | "chooseProfiles"
     | "courtNotice"
     | "heldPlaces"
+    | "instanceReport"
     | "nameWantedPlace"
     | "placesToTurnTo"
     | "profiles"
@@ -76,6 +81,38 @@ type Owned = Pick<
     | "toldOfCourt"
     | "wantedPlace"
   > &
+  Pick<
+    typeof fileSafety,
+    | "addSecurityTool"
+    | "fetchSignatures"
+    | "removeSecurityTool"
+    | "scannerState"
+    | "securityTools"
+    | "testSecurityTool"
+    | "toolCatalog"
+  > &
+  Pick<
+    typeof biases,
+    | "acceptStatements"
+    | "adoptBiasSet"
+    | "askForPolicyReading"
+    | "biasDebts"
+    | "biasOpeningText"
+    | "biasSetHistory"
+    | "biasSets"
+    | "checkBiasSet"
+    | "createBiasSet"
+    | "moveBiasSet"
+    | "openStatementProposals"
+    | "readBiasSet"
+    | "readLens"
+    | "readPolicy"
+    | "resolveBiasDebt"
+    | "reviseBiasSet"
+    | "setAsideStatements"
+    | "withdrawBiasAdoption"
+  > &
+  Pick<typeof find, "search"> &
   Pick<typeof content, "recordObservation"> &
   Pick<typeof inquiry, "openQuestion" | "personsNamed" | "questions"> &
   Pick<typeof sliceExport, "exportLog"> &
@@ -106,12 +143,22 @@ type Owned = Pick<
 
 /** An op under each name its owner's contract has it by. */
 export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
+  acceptStatements: opRef("accept_statements"),
+  addSecurityTool: opRef("add_security_tool"),
+  adoptBiasSet: opRef("adopt_bias_set"),
+  askForPolicyReading: opRef("ask_for_policy_reading"),
+  biasDebts: opRef("bias_debts"),
+  biasOpeningText: opRef("bias_opening_text"),
+  biasSetHistory: opRef("bias_set_history"),
+  biasSets: opRef("bias_sets"),
   changePassword: opRef("change_password"),
+  checkBiasSet: opRef("check_bias_set"),
   checkDomain: opRef("check_domain"),
   chooseProfiles: opRef("choose_profiles"),
   claimDomain: opRef("claim_domain"),
   confirmExpertise: opRef("confirm_expertise"),
   courtNotice: opRef("court_notice"),
+  createBiasSet: opRef("create_bias_set"),
   createEntity: opRef("create_entity"),
   createWebsiteKey: opRef("create_website_key"),
   deactivateMember: opRef("deactivate_member"),
@@ -123,10 +170,12 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   endorseAdministrator: opRef("endorse_administrator"),
   endSignIn: opRef("end_sign_in"),
   exportLog: opRef("export_log"),
+  fetchSignatures: opRef("fetch_signatures"),
   heldPlaces: opRef("held_places"),
   holderAt: opRef("holder_at"),
   holdHypothesis: opRef("hold_hypothesis"),
   identitySettings: opRef("identity_settings"),
+  instanceReport: opRef("instance_report"),
   invitations: opRef("invitations"),
   inviteMember: opRef("invite_member"),
   issueRecoveryCodes: opRef("issue_recovery_codes"),
@@ -135,10 +184,12 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   labelsOf: opRef("labels_of"),
   memberFacts: opRef("member_facts"),
   memberPauses: opRef("member_pauses"),
+  moveBiasSet: opRef("move_bias_set"),
   nameWantedPlace: opRef("name_wanted_place"),
   noteBecame: opRef("note_became"),
   notes: opRef("notes"),
   openQuestion: opRef("open_question"),
+  openStatementProposals: opRef("open_statement_proposals"),
   ownFacts: opRef("own_facts"),
   personsNamed: opRef("persons_named"),
   placesToTurnTo: opRef("places_to_turn_to"),
@@ -146,15 +197,26 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   projectStanding: opRef("project_standing"),
   questions: opRef("questions"),
   reactivateMember: opRef("reactivate_member"),
+  readBiasSet: opRef("read_bias_set"),
+  readLens: opRef("read_lens"),
+  readPolicy: opRef("read_policy_sentences"),
   readTeamPage: opRef("read_team_page"),
   recordHostingHolder: opRef("record_hosting_holder"),
   recordObservation: opRef("record_observation"),
   recoveryCodesLeft: opRef("recovery_codes_left"),
   registerOwnKey: opRef("register_own_key"),
+  removeSecurityTool: opRef("remove_security_tool"),
+  resolveBiasDebt: opRef("resolve_bias_debt"),
+  reviseBiasSet: opRef("revise_bias_set"),
   reviseNote: opRef("revise_note"),
   revokeOwnKey: opRef("revoke_own_key"),
   roster: opRef("roster"),
+  scannerState: opRef("scanner_state"),
+  search: opRef("search"),
+  securityPeriod: opRef("security_period"),
+  securityTools: opRef("security_tools"),
   seedOffices: opRef("seed_offices"),
+  setAsideStatements: opRef("set_aside_statements"),
   setCapabilities: opRef("set_capabilities"),
   setCourtNotice: opRef("set_court_notice"),
   setDisplayName: opRef("set_display_name"),
@@ -178,12 +240,15 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   teamFiscalYear: opRef("team_fiscal_year"),
   teamLanguages: opRef("team_languages"),
   teamZone: opRef("team_zone"),
+  testSecurityTool: opRef("test_security_tool"),
   tieDisclosuresOf: opRef("tie_disclosures_of"),
   tieMatches: opRef("tie_matches"),
   tiesOf: opRef("ties_of"),
   toldOfCourt: opRef("told_of_court"),
+  toolCatalog: opRef("tool_catalog"),
   voteAdministratorRemoval: opRef("vote_administrator_removal"),
   wantedPlace: opRef("wanted_place"),
+  withdrawBiasAdoption: opRef("withdraw_bias_adoption"),
   withdrawConfirmation: opRef("withdraw_confirmation"),
   withdrawInvitation: opRef("withdraw_invitation"),
   withdrawLine: opRef("withdraw_line"),

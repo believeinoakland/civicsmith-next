@@ -11,7 +11,13 @@
       "path": "../../edge/words"
     },
     {
+      "path": "../../fleet/file-scanner"
+    },
+    {
       "path": "../../found/signatures"
+    },
+    {
+      "path": "../../intake/file-safety"
     },
     {
       "path": "../../kernel/authority"
@@ -29,10 +35,16 @@
       "path": "../../kernel/store"
     },
     {
+      "path": "../../slice/bias"
+    },
+    {
       "path": "../../slice/content"
     },
     {
       "path": "../../slice/export"
+    },
+    {
+      "path": "../../slice/find"
     },
     {
       "path": "../../slice/inquiry"

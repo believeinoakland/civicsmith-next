@@ -5,14 +5,18 @@ import { about, chooseNewPassword, doorbell, forgot, front, give, join, setup, t
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
 import {
   account,
+  bias,
   identity,
   members,
   notes,
   places,
   recoveryCodes,
+  security,
   settings,
   team,
   ties,
+  translations,
+  updates,
 } from "@civicsmith/ui-settings";
 import type { AnyScreen } from "@civicsmith/ui-shell";
 
@@ -49,4 +53,8 @@ export const SCREENS: readonly AnyScreen[] = [
   members,
   team,
   places,
+  security,
+  updates,
+  translations,
+  bias,
 ];

@@ -1455,15 +1455,18 @@ ol.cs-ladder {
   background: var(--c-surface);
   border: 1px solid var(--c-rule);
 }
-.cs-heat i[data-x="1"] {
+.cs-heat i[data-x="1"],
+.cs-heatkey i[data-x="1"] {
   background: color-mix(in srgb, var(--c-signal) 20%, var(--c-surface));
   border-color: color-mix(in srgb, var(--c-signal) 40%, var(--c-rule));
 }
-.cs-heat i[data-x="2"] {
+.cs-heat i[data-x="2"],
+.cs-heatkey i[data-x="2"] {
   background: color-mix(in srgb, var(--c-signal) 50%, var(--c-surface));
   border-color: var(--c-signal);
 }
-.cs-heat i[data-x="3"] {
+.cs-heat i[data-x="3"],
+.cs-heatkey i[data-x="3"] {
   background: var(--c-signal)
     repeating-linear-gradient(45deg, transparent 0 3px, color-mix(in srgb, var(--c-sheet) 40%, transparent) 3px 5px);
   border-color: var(--c-signal);

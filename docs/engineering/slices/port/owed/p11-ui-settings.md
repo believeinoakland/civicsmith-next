@@ -4,6 +4,7 @@
 
 - `ui/settings`: registering a key (`5eypw9`, `byydpx`), with all that `packages/ui/signing/CLAUDE.md` says a screen must show for either kind; the list of where a member is signed in, with a way to end each.
 - `ui/shell`, with `ui/settings`: what `press` was added for (keep my key here, remove it from this browser); a key's file is saved by `toKeep`.
+- `ui/shell`, with `ui/settings`: the hour grid and the places of the security screen (`hourGrid`, `ranked`).
 - `ui/settings`: the address of a reset link and of an invitation, by `handedAddress`.
 
 ## Owed by others
@@ -24,13 +25,25 @@
 - `slice/understanding`: its code. Your notes is built to its contract (`note_became` and the rest), and works once `claude/s-understanding` merges.
 - `slice/network`, or nobody's yet: the network directory of `8b7npp`. The screen offers the public page alone.
 - `ui/shell`: a screen can't say a word as plain text in the member's language, which the name of a device's key needs (`DEVICE_KEY_NAME`). It is written in English until the shell gives that.
+- `kernel/instance`, `app/plane` or `dist/installer`: the release ready, with its date, security mark and notes in three parts; Update, Not now and Skip this version with a reason; the link for whoever holds the hosting account; when a new release was last looked for; and the releases installed and skipped, with who allowed each (`x9nkj5`). Until then Updates has the release running and what each part runs, and says that it can't tell of a newer one.
+- `kernel/ops`, or whoever measures requests: what running costs, which `x9nkj5` has as "Show what running costs".
+- `slice/guides`, `edge/words` or nobody's yet: keeping, adopting and undoing a translation, the grant for a language, a word marked as wrong, and a language's words for `InterfaceParts.language` (`r7njab`; put off, harvest map §6 item 82). Until then Translations has the team's languages, and every word by its English.
+- `kernel/credentials`: whether a key, a credential or an administrator was made in a period, which the drawing of Security tells. And `ui/feed`: an item on the level opens Security at the last 24 hours, since an address can't name a period.
+- `kernel/authority`: a list of the caller's own projects, with their names. Until then Declared bias has no choice of whose lens, and a project's is opened by `/app/bias/<project>`: `ui/projects` links to it from a project.
+- `slice/bias`: the titles of the sets in `pinsNotInForce` and of the kinds of work a debt is of; the first are named by their ids, and the second by a list of two on the screen.
+- `ui/ai`: "Help me write this" on Declared bias (`4710mj`), and handing the reading of a policy to the assistant.
+- `ui/document`: a way to cite a passage of a page straight into a statement of a bias set. Until then it is found by its words.
 - `ui/shell`: `turning` and `pageAt`, a list's way to its next page, now stand in `ui/intake`, `ui/document` and here. They belong in the kit.
 
 ## Owes
 
 - `ui/settings`: removing for good the reasons written about a member (`expungeWords` with a member), which no answer shows and which needs the choice of a ground; on Members once the kit has that choice for every screen.
 
+- `ui/settings`: on Declared bias, the evidence of a statement that has a measurable form (`statement_evidence`, `keep_statement`), and giving a statement one: no screen's acts name them (`4710mj`), and a measure already held is kept through a revision.
+
 ## For the canon
+
+- `4710mj`: its acts have "Adopt this set" alone, while a lens is in force only once the set's words are accepted as well (`yez18h`, `8ja166`). Add "Accept these words", "Offer it", "Retire this set" and "Stop applying it", which the screen has.
 
 - `3k91tn`: "Register a key for this member" is among its acts, while `hsk2aa` and `registerMemberKey` give that to the operator's class alone. Strike it, or give administrators the op. Not on the screen now.
 - `2qtvrv`: "Take a copy of the record" is among its acts, while a copy is taken by whoever holds the root of trust, with `tool/team-copy`. It would read: "Show the list of copies, and say how one is taken".
@@ -47,7 +60,13 @@
 - Your team: the time zone is set alone, without how and where it was checked, which the op doesn't take; the fiscal year, chosen at setup too, folds beneath it. Whether members are told of a court is a yes or no that is saved, and says how it stands. A logo has a place to drop a file on. Any other member, whom the team's name in the frame leads here, reads what they may.
 - Places and offices: each place held is a box to tick, since a team may follow several. Offices are found by name. "Courts" and "Your team's own rules" are not there: the canon's acts for the screen have neither, and no screen holds a team's rules yet.
 
+- Security: the period applies as it is chosen, and only dates have "Show". A period longer than a day has its hours drawn 24 at a time, the 24 with the busiest hour first, since a grid of 720 columns can't be read. "Let in soon after a pause" is a kind of its own, and requests blocked by Cloudflare are none: they are never counted here. A tool's row has its state, its test, and how it handles files folded beneath. What the item in the queue would say is told in words alone.
+- Updates: what each part runs stands in one list with whether it answers, without a second button.
+- Translations: no table of two languages, and no act.
+- Declared bias: the drawing's states are four views, by tabs: In force, Sets, From a policy, Earlier work. A set has several statements, each written by itself, and who it is about is found in the record. What a lens discloses, and the versions adopted and not in force, stand in plain sight where the drawing folds them. A set's history is added (`moved`, `adopted` and the rest). Proposals that came of a request are listed under From a policy.
+
 ## Must act
 
-- `ui/shell` * -> none: `held` of a field and `ends` of an act are new, there to be used.
-- `edge/words` * -> none: words were only added.
+- `ui/shell` * -> none: `held` of a field, `ends` of an act, `hourGrid` and `ranked` are new, there to be used.
+- `edge/words` * -> none: words were added, and some of `slice/bias`, `kernel/credentials` and `fleet/file-scanner` say better what their codes mean, under the same keys.
+- `ui/assets` * -> none: the key of the hour grid has the grid's own colors by `data-x`.

@@ -1,11 +1,14 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
+import * as fileSafety from "@civicsmith/intake-file-safety";
 import * as authority from "@civicsmith/kernel-authority";
 import * as credentials from "@civicsmith/kernel-credentials";
 import * as instance from "@civicsmith/kernel-instance";
+import * as biases from "@civicsmith/slice-bias";
 import * as content from "@civicsmith/slice-content";
 import * as sliceExport from "@civicsmith/slice-export";
+import * as find from "@civicsmith/slice-find";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as publicRead from "@civicsmith/slice-public-read";
 import * as understanding from "@civicsmith/slice-understanding";
@@ -14,15 +17,20 @@ import * as organisations from "@civicsmith/substrate-organisations";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { KEY_ADVICE, KEY_KINDS } from "@civicsmith/ui-signing";
 import { account } from "../src/account.ts";
+import { bias } from "../src/bias.ts";
+import { begun } from "../src/bias-writing.ts";
 import { identity } from "../src/identity.ts";
 import { members } from "../src/members.ts";
 import { notes } from "../src/notes.ts";
 import { OPS } from "../src/ops.ts";
 import { places } from "../src/places.ts";
 import { recoveryCodes } from "../src/recovery.ts";
+import { security } from "../src/security.ts";
 import { settings } from "../src/settings.ts";
 import { team as teamSettings } from "../src/team.ts";
 import { ties } from "../src/ties.ts";
+import { translations } from "../src/translations.ts";
+import { updates } from "../src/updates.ts";
 
 const MEMBER = {
   member: "ana",
@@ -44,11 +52,15 @@ type Given = {
   readonly memory?: object;
   readonly readings?: Readonly<Record<string, Reading<never>>>;
   readonly own?: boolean;
+  readonly subject?: string | null;
 };
 /** A screen as it stands with what is given, by the words it says and the acts it offers. */
-function drawn<R, M>(screen: Screen<R, M>, { me = MEMBER, memory, readings = {}, own = true }: Given = {}) {
+function drawn<R, M>(
+  screen: Screen<R, M>,
+  { me = MEMBER, memory, readings = {}, own = true, subject = null }: Given = {},
+) {
   const view = screen.draw({
-    address: { subject: null, within: null, secret: null },
+    address: { subject, within: null, secret: null },
     beside: null,
     me,
     // What a test doesn't give is still being asked for.
@@ -80,6 +92,9 @@ test("each op is asked for by its own name", () => {
     ...understanding,
     ...entities,
     ...organisations,
+    ...fileSafety,
+    ...biases,
+    ...find,
   };
   // An op whose package has its contract and not yet its code has no name to be held to: it is held once it has.
   const coded = Object.fromEntries(Object.entries(OPS).filter(([name]) => ops[name] !== undefined));
@@ -97,6 +112,11 @@ test("what could not be read is never said to be none", () => {
     [drawn(members, { me: ADMINISTRATOR, readings: { invitations: UNREAD } }), "screen.members.invitations-none"],
     [drawn(teamSettings, { me: ADMINISTRATOR, readings: { copies: UNREAD } }), "screen.team.copies-none"],
     [drawn(teamSettings, { me: ADMINISTRATOR, readings: { zone: UNREAD } }), "screen.team.zone-none"],
+    [
+      drawn(bias, { memory: { view: "earlier" }, readings: { debts: UNREAD, settled: UNREAD } }),
+      "screen.bias.debts-none",
+    ],
+    [drawn(bias, { readings: { lens: UNREAD } }), "screen.bias.none-team"],
     [drawn(places, { memory: { words: "clerk" }, readings: { found: UNREAD } }), "screen.places.office-none"],
   ] as const) {
     assert.ok(says("screen.shell.could-not-read") > 0, none);
@@ -371,4 +391,266 @@ test("a team whose name could not be told is not said to have none", () => {
   };
   const at = drawn(teamSettings, { me: ADMINISTRATOR, readings: { identity: yes(identity) } });
   assert.equal(at.says("screen.setup.team-none") + at.says("screen.setup.team-unnamed"), 0);
+});
+
+// ---- security ----
+
+const SECURED = { sends: ["file-bytes"], neverSends: ["file-name"], subProcessors: "not-stated" };
+const HANDLING = {
+  ...SECURED,
+  ownServers: false,
+  recipient: { code: "company", company: "A maker" },
+  region: "not-stated",
+  fileRetention: "not-stated",
+  resultRetention: "not-stated",
+  sharing: { value: "none", said: { page: "p", readOn: "2026-09-01", words: "Never." } },
+};
+const FIGURES = { signin: 0, credential: 0, rate: 0, handover: 0, through: 0, total: 0 };
+const PICTURE = {
+  from: AT,
+  to: AT,
+  level: "ordinary",
+  since: null,
+  counted: ["signin", "credential", "rate", "handover", "through"],
+  hours: [{ hour: "2026-10-04T16:00:00.000Z", counts: FIGURES, usual: FIGURES }],
+  totals: { counts: FIGURES, usual: FIGURES, busiest: null },
+  countries: [],
+  unplaced: 0,
+};
+const secured = (readings: Readonly<Record<string, Reading<never>>>, memory: object = {}) =>
+  drawn(security, { me: ADMINISTRATOR, readings, memory });
+
+// canon:pe24m0 — Security
+test("how hard the team is tried, its tools and what is installed are asked and shown for an administrator alone", () => {
+  for (const [screen, only] of [
+    [security, "screen.security.administrators-only"],
+    [updates, "screen.updates.administrators-only"],
+  ] as const) {
+    const at = drawn(screen as unknown as Screen<object, object>);
+    assert.equal(at.says(only), 1);
+    assert.deepEqual(at.acts, []);
+  }
+  const address = { subject: null, within: null, secret: null };
+  assert.deepEqual(security.asks(address, security.memory, MEMBER as never, null), {});
+});
+
+// canon:a13q0z — Security figures forwarded to a team's log tool are counts only, and an unread figure is sent as absent
+test("a kind of attempt that is not counted is said to be unknown, and never shown as none", () => {
+  const uncounted = { ...PICTURE, counted: ["credential", "rate", "handover", "through"] };
+  const at = (picture: object) => secured({ picture: yes(picture) });
+  assert.equal(at(PICTURE).says("screen.security.uncounted"), 0);
+  assert.equal(at(uncounted).says("screen.security.uncounted"), 1);
+  assert.ok(at(PICTURE).says("credentials.signin") > at(uncounted).says("credentials.signin"));
+});
+
+// canon:qqk2mf — Every outside tool states its data handling before it is enabled
+// canon:h9bgvs — A vendor that keeps the files it judges malicious is allowed only with that keeping confirmed
+test("a tool is offered to be added with how it handles files, and its keeping of dangerous ones to be confirmed", () => {
+  const offered = (sharing: string) => ({
+    offered: "scanii",
+    company: "A maker",
+    product: "Scanii",
+    generic: false,
+    kinds: ["scan"],
+    settings: [],
+    credentials: ["api_key"],
+    regions: [],
+    maxBytes: null,
+    handling: { ...HANDLING, sharing: { ...HANDLING.sharing, value: sharing } },
+    license: "scanii-key",
+    sources: [],
+    seen: "s",
+  });
+  const adding = (sharing: string) =>
+    secured(
+      { catalog: yes({ readOn: "2026-09-01", offered: [offered(sharing)], refused: [], heldBack: [] }) },
+      { adding: true, offered: "scanii" },
+    );
+  const [none, keeps] = [adding("none"), adding("maker-research")];
+  for (const at of [none, keeps]) {
+    assert.ok(at.acts.includes(OPS.addSecurityTool.name));
+    for (const part of ["sends", "never-sends", "recipient", "region", "files-kept", "results-kept", "shares"])
+      assert.equal(at.says(`screen.security.${part}`), 1, part);
+  }
+  assert.deepEqual(
+    [none, keeps].map(({ says }) => says("screen.security.keeping-yes")),
+    [0, 1],
+  );
+});
+
+// canon:cwnwzn — An instance reports which build each part serves and whether its bindings are healthy
+test("a part that runs another release, or doesn't answer, is told, and one that could not be asked is no fault", () => {
+  const at = (part: object) => {
+    const main = { part: "main", build: "2", binding: "healthy" };
+    const report = yes([main, { part: "fleet_member", name: "browser", ...part }]);
+    return drawn(updates, { me: ADMINISTRATOR, memory: { checked: { report, at: AT } } });
+  };
+  assert.equal(at({ build: "2", binding: "healthy" }).says("screen.updates.problem"), 0);
+  assert.equal(at({ build: null, binding: "unknown" }).says("screen.updates.problem"), 0);
+  assert.equal(at({ build: null, binding: "unhealthy" }).says("screen.updates.problem"), 1);
+  const other = at({ build: "1", binding: "healthy" });
+  assert.ok(other.says("screen.updates.problem") && other.says("screen.updates.other-release"));
+});
+
+// canon:r7njab — Translations
+test("each language the team reads but English is said to be untranslated", () => {
+  const at = (...languages: readonly string[]) =>
+    drawn(translations, { readings: { languages: yes({ languages }) } }).says("screen.translations.untranslated");
+  assert.deepEqual([at("en"), at("en", "es", "vi")], [0, 2]);
+});
+
+// ---- declared bias ----
+
+const STATEMENT = {
+  id: "s1",
+  kind: "scrutiny",
+  effect: null,
+  subject: "ENT-1",
+  text: "Read closely.",
+  justification: "It reports on itself.",
+  citations: [],
+  overrides: null,
+  locked: false,
+  measure: null,
+  drafted: { text: null, justification: null },
+};
+const NONE_IN_FORCE = { inForce: false, pinsNotInForce: [] };
+const PIN = { set: "BIAS-1", revision: 1, level: "team", standsAt: "proposed", by: "rosa", at: AT };
+const lens = (value: object) => ({ lens: each({ lens: value, total: 0, next: null }) });
+const SET = (standsAt: string, project: string | null = null) => ({
+  set: "BIAS-1",
+  project,
+  state: standsAt,
+  shown: { revision: 1, standsAt, by: "ana", at: AT },
+  content: {
+    title: "A set",
+    opening: null,
+    statements: [STATEMENT],
+    doesNotEnforce: null,
+    source: null,
+    drafted: { title: null, opening: null, doesNotEnforce: null },
+  },
+  standing: 1,
+  offered: null,
+});
+const opened = (standsAt: string, over: Given = {}, inForce: object = NONE_IN_FORCE) =>
+  drawn(bias, {
+    ...over,
+    memory: { view: "sets", set: "BIAS-1" },
+    readings: { ...lens(inForce), set: each(SET(standsAt)), ...over.readings },
+  });
+
+// canon:q84dy1 — With nothing adopted, "no manifest was in force", never an empty lens
+// canon:jbv9ws — A pin whose text cannot be produced is undetermined, never "not in force"
+// canon:vm8mwb — An adoption that pins a proposed revision says so wherever the lens is read
+test("no lens, one that can't be told and one only offered are told apart", () => {
+  const says = (value: object) => {
+    const { says: count } = drawn(bias, { readings: lens(value) });
+    return ["none-team", "words-gone", "not-in-force"].map((key) => count(`screen.bias.${key}`));
+  };
+  assert.deepEqual(says(NONE_IN_FORCE), [1, 0, 0]);
+  assert.deepEqual(says({ inForce: null, unreadable: [], pinsNotInForce: [] }), [0, 1, 0]);
+  assert.deepEqual(says({ inForce: false, pinsNotInForce: [PIN] }), [1, 0, 1]);
+});
+
+// canon:er92en — The reader is the backstop
+test("what a project's statements do to the team's is told in plain sight, a locked one that stands among it", () => {
+  const ref = { set: "BIAS-1", statement: "s1" };
+  const override = { by: ref, of: ref, does: "replaces", justification: "a", teamJustification: "b" };
+  const inForce = (overrides: readonly object[]) => ({
+    inForce: true,
+    fingerprint: "f",
+    sets: [],
+    statements: [{ ...STATEMENT, set: "BIAS-1", level: "team" }],
+    disclosures: { overrides, interactions: [], newSubjects: [] },
+    pinsNotInForce: [],
+  });
+  const at = (...overrides: readonly object[]) => drawn(bias, { readings: lens(inForce(overrides)) });
+  assert.equal(at().says("screen.bias.disclosed"), 0);
+  assert.equal(at({ ...override, outcome: "violation" }).says("screen.bias.locked-stands"), 1);
+  assert.equal(at({ ...override, outcome: "applied" }).says("screen.bias.locked-stands"), 0);
+});
+
+// canon:2j6wq5 — Declare a bias set and adopt it
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
+test("a contributing member offers a set, and only who decides accepts its words and adopts it", () => {
+  const offers = (at: ReturnType<typeof opened>) => [
+    at.says("screen.bias.offer"),
+    at.says("screen.bias.accept"),
+    at.says("screen.bias.adopt"),
+  ];
+  assert.deepEqual(offers(opened("draft")), [1, 0, 0]);
+  assert.deepEqual(offers(opened("proposed")), [0, 0, 0]);
+  assert.deepEqual(offers(opened("proposed", { me: ADMINISTRATOR })), [0, 1, 1]);
+  assert.deepEqual(offers(opened("adopted", { me: ADMINISTRATOR })), [0, 0, 1]);
+  assert.deepEqual(opened("draft", { me: { ...MEMBER, capabilities: [] } }).acts, []);
+  // An owner adopts the team's set for their project, and doesn't accept words for the team.
+  const owner = { subject: "PROJ-1", readings: { project: yes({ name: "A project", position: "owner" }) } };
+  assert.deepEqual(offers(opened("proposed", owner)), [0, 0, 1]);
+  const joined = { subject: "PROJ-1", readings: { project: yes({ name: "A project", position: "joined" }) } };
+  assert.deepEqual(offers(opened("adopted", joined)), [0, 0, 0]);
+});
+
+// canon:w9sxtm — An adoption pins exactly the revision the member read and chose
+test("a version adopted already is offered to be taken back, and not to be adopted again", () => {
+  const { acts } = opened("proposed", { me: ADMINISTRATOR }, { inForce: false, pinsNotInForce: [PIN] });
+  assert.ok(acts.includes(OPS.withdrawBiasAdoption.name) && !acts.includes(OPS.adoptBiasSet.name));
+});
+
+// canon:ktanx7 — Refusals teach: what is wrong, why, in the member's own terms
+test("what is wrong with a set being written is told by its code, beside what readers would be told", () => {
+  const checked = {
+    findings: [{ code: "verdict_stated", at: 0 }],
+    notices: [{ code: "subject_shared", at: 0, team: null }],
+    wordingJudged: false,
+  };
+  const at = drawn(bias, {
+    readings: lens(NONE_IN_FORCE),
+    memory: { view: "sets", writing: begun(null, { checked: checked as never }) },
+  });
+  for (const key of ["bias.verdict_stated", "bias.subject_shared", "screen.bias.wording-unjudged"])
+    assert.equal(at.says(key), 1, key);
+  assert.deepEqual(at.acts, [OPS.createBiasSet.name, OPS.createBiasSet.name]);
+});
+
+// canon:r3byxf — Reading an outside organization's policy produces a proposal only
+test("what is read of a policy is marked as machine work and saves nothing, with what was left out", () => {
+  const items = [
+    { reads: "statement", text: "a", kind: "scrutiny", effect: null },
+    { reads: "bar", text: "b" },
+    { reads: "left_over", text: "c", why: "verdict" },
+  ];
+  const at = drawn(bias, {
+    readings: { ...lens(NONE_IN_FORCE), sentences: yes({ sentences: { items, next: null }, total: 3 }) },
+    memory: { view: "policy", policy: { text: "a", source: { name: "A paper" } } },
+  });
+  assert.ok(at.says("mark.origin.machine.name"));
+  assert.equal(at.says("screen.bias.a-bar") + at.says("screen.bias.not-a-statement"), 2);
+  assert.deepEqual(at.acts, [OPS.askForPolicyReading.name]);
+});
+
+// canon:7e02jj — Who decides a Noticed item, and who resolves a To-do; a machine credential may not resolve
+test("work made under an earlier lens is settled by whom it goes to, an administrator, or anybody where it goes to nobody", () => {
+  const stamp = { project: null, lens: { inForce: false } };
+  const debt = (to: readonly string[], now: object = stamp) => ({
+    product: { kind: "finding", id: "1" },
+    project: null,
+    then: stamp,
+    now,
+    difference: { added: [], removed: [], changed: [] },
+    raisedAt: AT,
+    to,
+    open: true,
+    settlements: [],
+  });
+  const settles = (one: object, me: object = MEMBER) =>
+    drawn(bias, {
+      me,
+      readings: { ...lens(NONE_IN_FORCE), debts: each({ items: [one], next: null }) },
+      memory: { view: "earlier" },
+    }).acts.includes(OPS.resolveBiasDebt.name);
+  assert.deepEqual([settles(debt(["ana"])), settles(debt([])), settles(debt(["ben"]))], [true, true, false]);
+  assert.ok(settles(debt(["ben"]), ADMINISTRATOR));
+  // Nothing is settled against a lens that can't be told.
+  assert.ok(!settles(debt(["ana"], { project: null, lens: { inForce: null } })));
 });
