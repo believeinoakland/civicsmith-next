@@ -3,8 +3,9 @@
 import type { FetchRefusal, NextStep, OrderCode, Tried } from "@civicsmith/intake-fetch";
 import type * as C from "../contract.ts";
 import { CAPTURE_LIMITS, LARGEST_FILE } from "./kinds.ts";
-import { failedLook, notCaptured } from "./outcomes.ts";
-import { happens, type Job, type Turn } from "./settle.ts";
+import type { Given } from "./life.ts";
+import { notCaptured, untoldLook } from "./outcomes.ts";
+import { happens, type Job, still, type Turn } from "./settle.ts";
 import type { RequestRow } from "./tables.ts";
 
 const MINUTE = 60_000;
@@ -34,20 +35,28 @@ export function orderRefused(job: Job, row: RequestRow, code: OrderCode): Turn {
   if (!pauses && code !== "unattended_paused") return happens(job, "order_refused", { word: code });
   return waits(job, job.state.later(HOUR), { word: pauses && row.asked_by === "act" ? code : null });
 }
-/** Puts a request off until what holds it back ends, which says nothing of its source. */
-export const waits = (
+/** Puts a request off until what holds it back ends, which says nothing of its source. `held`: what the log is told that
+ *  this attempt met, if there is no other; none where nobody was to be asked at all. */
+// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+export function waits(
   job: Job,
-  until: Parameters<typeof happens<"held">>[2]["until"],
-  also: Partial<Parameters<typeof happens<"held">>[2]> = {},
-): Turn =>
-  happens(job, "held", {
+  until: Given["held"]["until"],
+  { held = null, ...also }: Partial<Omit<Given["held"], "untold">> & { readonly held?: C.NotCaptured | null } = {},
+): Turn {
+  const { state, ctx } = job;
+  const row = still(job);
+  if (row === null) return "rest";
+  const met = held === null || row.document !== null ? null : untoldLook(state, ctx, row, held);
+  return happens(job, "held", {
     until,
     browser: null,
     word: null,
     answer: null,
-    inAlarm: job.ctx.class === "scheduler",
+    inAlarm: ctx.class === "scheduler",
+    untold: row.untold ?? met,
     ...also,
   });
+}
 
 /** The team's files can't be reached. */
 export const storeDown = (job: Job): Turn => happens(job, "store_away", { answer: notCaptured("files_unavailable") });
@@ -102,17 +111,18 @@ export function browserHeld(
   refused: Extract<FetchRefusal, { readonly code: "browser_down" | "browser_full" }>,
   answer: C.NotCaptured,
 ): Turn {
-  if (refused.code === "browser_full") return waits(job, refused.until, { browser: "browser_full" });
+  const held = notCaptured("capture_unfinished");
+  if (refused.code === "browser_full") return waits(job, refused.until, { browser: "browser_full", held });
   const { fault } = refused;
   if (fault === "stopped") return happens(job, "browser_stopped", { answer });
   const lasts = fault === "absent" || fault === "not_installed" || fault === "other_build";
-  return waits(job, job.state.later(lasts ? HOUR : 10 * MINUTE), { browser: "browser_down" });
+  return waits(job, job.state.later(lasts ? HOUR : 10 * MINUTE), { browser: "browser_down", held });
 }
 
 /** The source failed, and did not refuse: `failure` is what the log is told if it is never asked again, and `answer`
  *  what is told where this was the last time. */
 export const failedOnce = (job: Job, row: RequestRow, failure: C.NotCaptured, answer = failure): Turn =>
-  happens(job, "source_failed", { failed: failedLook(job.state, job.ctx, row, failure), answer });
+  happens(job, "source_failed", { untold: untoldLook(job.state, job.ctx, row, failure), answer });
 
 /** What fetch refused as the address itself was asked. */
 export function fetchRefused(job: Job, row: RequestRow, refused: FetchRefusal & Explained): Turn {
@@ -122,7 +132,7 @@ export function fetchRefused(job: Job, row: RequestRow, refused: FetchRefusal & 
     // A member who asks for an act of another package's, or signed in, is told of it there and then.
     // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
     case "host_held":
-      return waits(job, refused.until, { answer });
+      return waits(job, refused.until, { answer, held: answer });
     case "browser_down":
     case "browser_full":
       return browserHeld(job, refused, answer);

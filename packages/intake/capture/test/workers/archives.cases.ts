@@ -17,6 +17,7 @@ import { actor, bytesOf, MINUTE, SCHEDULER, TIPS, value, type Who, type World } 
 import {
   type ArchiveEntry,
   archiveEntries,
+  arrivalsUntold,
   CAPTURE_PACKAGE,
   expungeDocument,
   gradeOf,
@@ -344,6 +345,8 @@ export const Cases = casesObject({
     assert.deepEqual(entries.items.map(said), ["already_held", "filed", "filed"]);
     assert.equal(heldAs(entries.items[0]), agenda.document);
     assert.equal(arrivalRows(state, agenda.document).length, 1);
+    // Whoever has to know every way it came is told that there was another.
+    assert.deepEqual(arrivalsUntold(capturingOf(w), agenda.document), [document]);
     // So it is listed by itself, and is no file that stands under the archive.
     const asked = { of: null, which: "held", after: null, limit: 9 } as const;
     const listed = (await w.done("bo", heldCaptures, asked)).items;

@@ -1,6 +1,6 @@
-// The life of a request, walked from its own table: each line, from each place it names, brought about by what brings it
-// about in use. Every write of a request's row is seen in the storage itself, whoever made it, and must be a line of the
-// table; and every line must be seen.
+// The life of a request, and that of a page's part, each walked from its own table: each line, from each place it names,
+// brought about by what brings it about in use. Every write of a request's row, and of what is known of a page's next
+// part, is seen in the storage itself, whoever made it, and must be a line of its table; and every line must be seen.
 import assert from "node:assert/strict";
 import { fetchAddress, keepBrowser, type Mandate, openSourceSignIn } from "@civicsmith/intake-fetch";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
@@ -49,12 +49,20 @@ import {
   signedIn,
 } from "../../src/life.ts";
 import { notCaptured } from "../../src/outcomes.ts";
-import { closePlan, isOpen, partRows } from "../../src/plan.ts";
+import {
+  PART_LIFE,
+  PART_LIMITS,
+  type PartCount,
+  type PartHappening,
+  type PartLine,
+  type PartPlace,
+} from "../../src/part-life.ts";
+import { isOpen, partAt, partRows } from "../../src/plan.ts";
 import { insert, rowOf, update } from "../../src/rows.ts";
 import { arrivalRows, requestRow } from "../../src/sight.ts";
-import { ARRIVAL, LOAD, REQUEST, type RequestRow } from "../../src/tables.ts";
+import { ARRIVAL, LOAD, type PartAtRow, REQUEST, type RequestRow } from "../../src/tables.ts";
 import { answerOf, type Said, SECRET, serves, signsIn, sweep } from "./sources.ts";
-import { capturingOf, outsideOf, stateOf, world, writesRequest } from "./world.ts";
+import { capturingOf, outsideOf, stateOf, world, writesPartAt, writesRequest } from "./world.ts";
 
 const HOST = "https://records.example.gov";
 const MiB = 1_048_576;
@@ -64,11 +72,17 @@ const ONCE = Object.fromEntries(COUNTS.filter((one) => one !== "whole").map((one
 const LINES = Object.entries(LIFE).flatMap(([event, lines]) =>
   Object.entries(lines as Readonly<Record<string, Line>>).map(([name, line]) => ({ name: `${event}.${name}`, line })),
 );
+const PART_LINES = Object.entries(PART_LIFE).flatMap(([event, lines]) =>
+  Object.entries(lines as Readonly<Record<string, PartLine>>).map(([name, line]) => ({
+    name: `${event}.${name}`,
+    line,
+  })),
+);
 
 // ---- what a line says of a write ----
 
 const OVER: readonly string[] = ["captured", "refused", "expired", "withdrawn"];
-const STANDING = ["state", "until_at", "claim_mark", "claim_until", "refusal", "browser"];
+const STANDING = ["state", "until_at", "claim_mark", "claim_until", "trying", "refusal", "browser"];
 const ENDED = ["ended_at", "ended_unattended", "end_n", "end_was"];
 const OF_THE_LOGIN = [...STANDING, ...ENDED, "tries", "sign_place", "public_only", "expires"];
 
@@ -95,7 +109,7 @@ function faults(line: Line, before: RequestRow | null, after: RequestRow | null)
   for (const count of to === "before" ? [] : COUNTS) {
     const was = before?.tries?.[count] ?? 0;
     const said = none ? "none" : (counts?.[count] ?? (count === `stopped_${stood.step}` ? counts?.stopped : undefined));
-    const is = said === "none" ? 0 : said === "up" ? was + 1 : said === "spent" ? LIMITS[count] : was;
+    const is = said === "none" ? 0 : said === "up" ? was + 1 : was;
     holds((after.tries?.[count] ?? 0) === is, `${count} ${was} -> ${after.tries?.[count] ?? 0}`);
   }
 
@@ -108,8 +122,9 @@ function faults(line: Line, before: RequestRow | null, after: RequestRow | null)
     ...(counts === undefined ? [] : ["tries"]),
     ...(lets.includes("bytes") ? ["served"] : []),
     ...(line.forgets === undefined ? [] : ["sign_place", "public_only"]),
+    ...(line.attempt === undefined ? [] : ["untold"]),
     ...(ends || comes || line.item === true || line.goesOn === true ? ENDED : []),
-    ...(ends ? ["tries", "visit", "served", "sign_place", "failed"] : []),
+    ...(ends ? ["tries", "visit", "served", "sign_place", "untold"] : []),
   ]);
   if (before !== null && to !== "gone")
     for (const [column, is] of Object.entries(after)) {
@@ -118,6 +133,11 @@ function faults(line: Line, before: RequestRow | null, after: RequestRow | null)
     }
   for (const [column, is] of Object.entries(sets)) holds(after[column as keyof RequestRow] === is, `${column} is set`);
   if (lets.includes("bytes")) holds(after.served === null, "its bytes");
+  if (line.attempt !== undefined && before !== null) {
+    const { trying, untold } = before;
+    const told = line.attempt === "kept" ? (untold ?? trying) : (trying ?? untold);
+    holds(JSON.stringify(after.untold) === JSON.stringify(told), "the attempt to tell of");
+  }
   if (to !== "same" && to !== "before") {
     const { refusal, browser } = after;
     if (line.tells === undefined) holds(refusal === null, "told with nothing");
@@ -135,8 +155,31 @@ function faults(line: Line, before: RequestRow | null, after: RequestRow | null)
   return found;
 }
 
+/** In what a step of a page's next part is not what the line says, in words; none where it is. */
+function partFaults({ to, counts }: PartLine, { before, after, settled }: PartSeen): readonly string[] {
+  const found: string[] = [];
+  const holds = (is: boolean, what: string) => void (is || found.push(what));
+  const goes = settled ?? (after?.claim_mark == null ? "to_come" : "asked");
+  const from = before?.claim_mark == null ? "to_come" : "asked";
+  holds(goes === (to === "same" ? from : to), `to ${goes}`);
+  const { claim_mark, claim_until } = after ?? {};
+  if (to === "same") holds(claim_mark === before?.claim_mark && claim_until === before?.claim_until, "its claim");
+  for (const count of Object.keys(PART_LIMITS) as readonly PartCount[]) {
+    const was = before?.tries?.[count] ?? 0;
+    const said = counts === "all" ? "none" : counts?.[count];
+    const is = said === "none" ? 0 : said === "up" ? was + 1 : was;
+    holds((after?.tries?.[count] ?? 0) === is, `${count} ${was} -> ${after?.tries?.[count] ?? 0}`);
+  }
+  return found;
+}
+
 // ---- the walk ----
 
+type PartSeen = {
+  readonly before: PartAtRow | null;
+  readonly after: PartAtRow | null;
+  readonly settled: "held" | "not_held" | null;
+};
 type Asker = "member" | "run" | "act";
 type Seen = {
   readonly names: readonly string[];
@@ -184,6 +227,81 @@ class Walk {
                  INSERT INTO walked SELECT 0, * FROM ${name} WHERE n = NEW.n; END`);
     db.exec(`CREATE TRIGGER walked_DELETE AFTER DELETE ON ${name} BEGIN
                INSERT INTO walked (removed, n) VALUES (1, OLD.n); END`);
+
+    const [at, part] = ["part_at", "part"].map((one) => this.nameOf(one));
+    db.exec("CREATE TABLE stepped (what TEXT, document TEXT, seq INTEGER, claim_mark, claim_until, tries)");
+    const says = (what: string, on: string, of: string) =>
+      `INSERT INTO stepped VALUES ('${what}', ${on}.document, ${on}.seq, ${of})`;
+    db.exec(`CREATE TRIGGER stepped_at AFTER INSERT ON ${at} BEGIN
+               ${says("at", "NEW", "NEW.claim_mark, NEW.claim_until, NEW.tries")}; END`);
+    db.exec(`CREATE TRIGGER stepped_gone AFTER DELETE ON ${at} BEGIN ${says("gone", "OLD", "NULL, NULL, NULL")}; END`);
+    db.exec(`CREATE TRIGGER stepped_part AFTER UPDATE ON ${part}
+               WHEN OLD.capture IS NULL AND OLD.why IS NULL AND (NEW.capture IS NOT NULL OR NEW.why IS NOT NULL) BEGIN
+               ${says("settled", "NEW", "NEW.why, NULL, NULL")}; END`);
+  }
+  /** The name the storage has for one of the package's tables. */
+  private nameOf(table: string): string {
+    const like = `%capture%\\_${table.replaceAll("_", "\\_")}`;
+    const found = this.storage.sql.exec(
+      "SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE ? ESCAPE '\\'",
+      like,
+    );
+    return String(found.toArray().sort((a, b) => String(a.name).length - String(b.name).length)[0]?.name);
+  }
+  /** What became of a page's next part since the last time, step by step. `known`: what was known of it by then. */
+  private stepped(known: PartAtRow | null): readonly PartSeen[] {
+    const { sql: db } = this.storage;
+    const rows = db.exec("SELECT * FROM stepped ORDER BY rowid").toArray();
+    db.exec("DELETE FROM stepped");
+    const seen: PartSeen[] = [];
+    let before = known;
+    for (const { what, document, seq, claim_mark, claim_until, tries } of rows) {
+      const after =
+        what === "at"
+          ? ({
+              document,
+              seq,
+              claim_mark,
+              claim_until,
+              tries: tries === null ? null : JSON.parse(String(tries)),
+            } as PartAtRow)
+          : null;
+      const settled = what === "settled" ? (claim_mark === null ? "held" : "not_held") : null;
+      // What was known of a part goes with its settling, which is one step.
+      if (what === "gone" && seen.at(-1)?.settled != null) continue;
+      seen.push({ before, after, settled });
+      before = after;
+    }
+    return seen;
+  }
+  /** Goes one line of a part's life from one place. */
+  async partGoes(name: string, line: PartLine, from: PartPlace, drive: PartDrive): Promise<void> {
+    this.w.clock.advance(DAY);
+    this.files = true;
+    const request = await this.page();
+    const { document } = this.row(request);
+    assert(document !== null);
+    const now = this.w.clock.now();
+    const claim = { claim_mark: from === "asked" ? "another call" : null, claim_until: at(now) };
+    const begins = async (to: Partial<PartAtRow> = {}) => {
+      writesPartAt(this.w, { document, seq: 0, ...claim, tries: { begun: 1, stopped: 1, store: 1 }, ...to });
+      this.hand(request, { until_at: at(now) });
+      this.stepped(null);
+      return partAt(this.state, document);
+    };
+    const known = await drive(this, request, begins);
+    this.files = true;
+    const seen = this.stepped(known);
+    const step = seen.find(
+      (one) => (one.before?.claim_mark == null ? "to_come" : "asked") === from && partFaults(line, one).length === 0,
+    );
+    const steps = seen.map((one) => [one, partFaults(line, one)]);
+    assert(step !== undefined, `${name} from ${from} was not seen, but ${JSON.stringify(steps)}`);
+    for (const one of seen) {
+      const place = one.before?.claim_mark == null ? "to_come" : "asked";
+      const fits = PART_LINES.some((each) => each.line.from.includes(place) && partFaults(each.line, one).length === 0);
+      assert(fits, `no line of the table is this step: ${JSON.stringify(one)}`);
+    }
   }
   private written(): readonly Pick<Seen, "before" | "after">[] {
     const rows = this.storage.sql.exec("SELECT * FROM walked ORDER BY rowid").toArray();
@@ -218,6 +336,22 @@ class Walk {
     return requestRow(this.state, request) ?? assert.fail("the request is gone");
   }
 
+  /** Has the next part of a request's page stand so, with the claim of the request's own call where that had it. */
+  handPart(request: string, tries: PartAtRow["tries"], claimed = true): void {
+    const { claim_mark, claim_until, document } = this.row(request);
+    assert(document !== null);
+    const claim = claimed ? { claim_mark, claim_until } : { claim_mark: null, claim_until: null };
+    writesPartAt(this.w, { document, seq: 0, ...claim, tries });
+  }
+  /** Has a request's rendering of its page have loaded this. */
+  async loads(request: CaptureRequestId, address: string, text: string): Promise<void> {
+    const { digest, bytes } = value(await putWhole(this.state, bytesOf(text)));
+    const load = { request, seq: 0, address, kind: "Image", outcome: "completed", capture: digest, bytes } as const;
+    this.state.transact(null, (tx) => {
+      insert(tx, LOAD, load);
+      return { ok: true as const, value: intended(tx, [digest]) };
+    });
+  }
   /** Has the storage refuse every write of a page's part meanwhile. */
   async whilePartsCannotLand(work: () => Promise<unknown>): Promise<void> {
     const { sql: db } = this.storage;
@@ -272,7 +406,9 @@ class Walk {
       }
     }
     if (line.look === "attempt") assert(looks > 0, "the attempt is told");
-    if (line.look === "earlier_failure" && before?.failed != null) assert(looks > 0, "the failure is told");
+    const untold = before?.untold ?? (line.look === "untold" ? before?.trying : null);
+    if (line.look !== undefined && line.look !== "attempt" && untold != null)
+      assert(looks > 0, "that there was an attempt is told");
     // Where more happened, what that told isn't told apart.
     if (isLast && line.look === undefined) assert.equal(looks, 0, "nothing is told");
     const document = after?.document ?? null;
@@ -387,7 +523,13 @@ class Walk {
     const request = has ? await this.page(by) : await this.asked(by);
     const { w, state } = this;
     const sign_place = place.startsWith("login") || place === "to_file" ? (await this.signIn()).place : null;
-    const claim = { claim_mark: "another call", claim_until: at(w.clock.now() + HOUR), until_at: null };
+    const failure = has || OVER.includes(place) ? null : await this.failure();
+    const claim = {
+      claim_mark: "another call",
+      claim_until: at(w.clock.now() + HOUR),
+      until_at: null,
+      trying: failure === null ? null : { ...failure, look: { ...failure.look, at: at(1) } },
+    };
     const now = at(w.clock.now());
     const until_at = at(w.clock.now() + 2 * HOUR);
     const refusal = notCaptured("source_refused", { reason: "forbidden", status: 403 });
@@ -405,19 +547,18 @@ class Walk {
       withdrawn: { state: "withdrawn", until_at: null, ended_at: now },
     } as const satisfies Record<Place, Partial<RequestRow>>;
     const over = OVER.includes(place);
-    const failed = over || has ? {} : { failed: await this.failure() };
     const said = over ? {} : ({ tries: ONCE, browser: "browser_down" } as const);
-    this.hand(request, { ...by_place[place], ...said, ...failed, ...to });
+    this.hand(request, { ...by_place[place], ...said, untold: failure, ...to });
     const load = { request, seq: 999, address: `${HOST}/loaded`, kind: "Font", outcome: "still_open" } as const;
     state.transact(null, (tx) => ({ ok: true as const, value: insert(tx, LOAD, load) }));
     return request;
   }
-  private look: RequestRow["failed"] = null;
-  private async failure(): Promise<RequestRow["failed"]> {
+  private look: RequestRow["untold"] = null;
+  private async failure(): Promise<RequestRow["untold"]> {
     if (this.look === null) {
       const address = this.address();
       await this.captures(address);
-      this.look = this.row(this.requestAt(address)).failed;
+      this.look = this.row(this.requestAt(address)).untold;
       assert(this.look !== null);
     }
     return this.look;
@@ -656,10 +797,11 @@ const DRIVES: {
       await walk.works(request);
       assert.partialDeepStrictEqual(walk.row(request).refusal, { why: "capture_stopped" });
     },
-    part_given_up_signed_in: async (walk, from, now) => {
+    at_a_part_signed_in: async (walk, from, now) => {
       const { place } = await walk.signIn();
-      const to = { ...died(walk), public_only: false, sign_place: place, tries: { ...LAST, part_begun: 1 } };
+      const to = { ...died(walk), public_only: false, sign_place: place, tries: LAST };
       const request = await walk.stands(from as Place, "member", to);
+      walk.handPart(request, { begun: 3 });
       now();
       await walk.works(request);
       // It is told as not held once its member is back, and nobody is asked for it.
@@ -671,8 +813,9 @@ const DRIVES: {
       await walk.works(request, true);
       assert.deepEqual([asked, placeOf(walk.row(request))], [0, "captured"]);
     },
-    part_given_up: async (walk, from, now) => {
-      const request = await walk.stands(from as Place, "member", { ...died(walk), tries: { ...LAST, part_begun: 1 } });
+    at_a_part: async (walk, from, now) => {
+      const request = await walk.stands(from as Place, "member", { ...died(walk), tries: LAST });
+      walk.handPart(request, { begun: 1 });
       now();
       await walk.works(request);
     },
@@ -697,7 +840,7 @@ const DRIVES: {
   },
   threw: {
     given_up: throwing({ tries: LAST }),
-    part_given_up: throwing({ tries: LAST }, true),
+    at_a_part: throwing({ tries: LAST }, true),
     page_given_up: throwing({ tries: LAST }),
     put_off: throwing({ tries: { died: 1 } }),
   },
@@ -810,13 +953,26 @@ const DRIVES: {
     },
   },
 
-  part_begins: { counted: alarm((walk: Walk) => answerOf(walk.w, { type: "image/png", body: "a picture" })) },
-  part_answered: { counted: alarm((walk: Walk) => walk.full(), { tries: ONCE }) },
   part_settled: {
-    next: async (walk, from, now) => {
-      const served = (on: Walk) => answerOf(on.w, { type: "image/png", body: "a seal" });
-      if (from === "work_parts") return alarm(served, { tries: ONCE })(walk, from, now);
-      // Another request of the page brings the part in, about which this one had counted.
+    gets_on: alarm((walk: Walk) => answerOf(walk.w, { type: "image/png", body: "a seal" }), { tries: ONCE }),
+  },
+  page_failed: { counted: pageAskedFor(() => FAILS) },
+  page_reopened: {
+    visit: async (walk, from, now) => {
+      const request = await walk.page();
+      walk.w.clock.advance(HOUR);
+      walk.hand(request, { until_at: at(walk.w.clock.now()), tries: { page: 1 } });
+      now();
+      await walk.works(request);
+      assert.equal(from, "work_parts");
+    },
+  },
+  page_came: { visit: pageAskedFor(null) },
+  parts_done: {
+    ended: async (walk, from, now) => {
+      const served = (on: Walk) => answerOf(on.w, { type: "image/png", body: `the last of ${from}` });
+      if (from === "work_parts") return alarm(served)(walk, from, now);
+      // Another request of the page brings the last part in.
       const { mine, theirs, address } = await together(walk);
       const { place } = await walk.signIn();
       const signed = { state: "needs_login", until_at: null, sign_place: place, public_only: false } as const;
@@ -827,42 +983,6 @@ const DRIVES: {
       await walk.works(mine);
     },
   },
-  part_stopped: { counted: alarm(STOPPED) },
-  part_store: {
-    counted: async (walk, _from, now) => {
-      const address = walk.address();
-      const sheet = `${address}.css`;
-      serves(walk.w, sheet, { type: "text/css", body: `p { color: red } /* ${sheet} */` });
-      const pages = [1, 2, 3].map((n) => `${address}/${n}`);
-      for (const one of pages)
-        serves(walk.w, one, html(`<link rel="stylesheet" href="${sheet}"><p>The minutes of ${one}.</p>`));
-      for (const one of pages) {
-        walk.w.clock.advance(MINUTE);
-        await walk.captures(one);
-        const request = walk.requestAt(one);
-        // Once two pages had it, it stands in for the third, whose own markup is read, and its file then can't be.
-        if (one === pages.at(-1)) {
-          now();
-          walk.awayAfter = 1;
-        }
-        await walk.works(request);
-      }
-      walk.awayAfter = null;
-    },
-  },
-  page_failed: { counted: pageAskedFor(() => FAILS) },
-  page_reopened: {
-    visit: async (walk, from, now) => {
-      const request = await walk.page();
-      walk.w.clock.advance(HOUR);
-      walk.hand(request, { until_at: at(walk.w.clock.now()) });
-      now();
-      await walk.works(request);
-      assert.equal(from, "work_parts");
-    },
-  },
-  page_came: { visit: pageAskedFor(null) },
-  parts_done: { ended: alarm((walk: Walk) => answerOf(walk.w, { type: "image/png", body: "the last" })) },
 
   withdrawn: { nothing_in: withdraws, parts: withdraws },
   taken_over: {
@@ -950,7 +1070,7 @@ function unchanged(meanwhile: (walk: Walk, document: InformationId) => void): Dr
 function pageAskedFor(answer: (() => object) | null): Drive {
   return async (walk, _from, now) => {
     const request = await walk.page();
-    walk.hand(request, { until_at: at(walk.w.clock.now()), visit: null, tries: { part_page: 1 } });
+    walk.hand(request, { until_at: at(walk.w.clock.now()), visit: null, tries: { page: 1 } });
     if (answer !== null) walk.says(walk.row(request).address, answer());
     now();
     await walk.works(request);
@@ -1042,6 +1162,91 @@ function loses(by: "act" | "member"): Drive {
   };
 }
 
+/** Brings a line of a part's life about, once `begins` has the part stand where the line is to find it: of a page whose
+ *  one part it is, and whose request the alarm may work. Answers what `begins` did. */
+type PartDrive = (
+  walk: Walk,
+  request: CaptureRequestId,
+  begins: (to?: Partial<PartAtRow>) => Promise<PartAtRow | null>,
+) => Promise<PartAtRow | null>;
+/** The alarm works the page, whose part is answered so, and what is counted of that by then. */
+const partMeets =
+  (answer: (walk: Walk) => object, tries?: PartAtRow["tries"]): PartDrive =>
+  async (walk, request, begins) => {
+    walk.says(`${walk.row(request).address}.png`, () => answer(walk));
+    const known = await begins(tries === undefined ? {} : { tries });
+    await walk.works(request);
+    return known;
+  };
+const picture = (walk: Walk) => answerOf(walk.w, { type: "image/png", body: "a picture" });
+/** The page's part comes, and the team's files are away as it is to be kept. */
+const partUnkept = (store: number) =>
+  partMeets(
+    (walk) => {
+      walk.files = false;
+      return answerOf(walk.w, { type: "image/png", body: `a picture that can't be kept, ${store}` });
+    },
+    { store },
+  );
+/** The last request that brings the page in is withdrawn, whose rendering had loaded the part, or not. */
+const partCloses =
+  (loaded: boolean): PartDrive =>
+  async (walk, request, begins) => {
+    if (loaded) await walk.loads(request, `${walk.row(request).address}.png`, "what the browser loaded");
+    const known = await begins();
+    await walk.w.done("ann", withdrawCaptureRequest, { request });
+    return known;
+  };
+const PART_DRIVES: {
+  readonly [E in PartHappening]: { readonly [L in keyof (typeof PART_LIFE)[E]]: PartDrive };
+} = {
+  taken: {
+    yields: async (walk, request, begins) => {
+      const until = at(walk.w.clock.now() + 9 * MINUTE);
+      const known = await begins({ claim_until: until });
+      await walk.works(request);
+      assert.equal(walk.row(request).until_at, until);
+      return known;
+    },
+    given_up: partMeets(() => assert.fail("it is asked for"), { begun: 3, stopped: 1 }),
+    begins: partMeets(picture),
+  },
+  kept: { held: partMeets(picture) },
+  lost: { told: partMeets((walk) => answerOf(walk.w, { status: 404 })) },
+  let_go: { free: partMeets((walk) => walk.full()) },
+  broke_off: {
+    free: async (walk, request, begins) => {
+      walk.says(`${walk.row(request).address}.png`, () => picture(walk));
+      const known = await begins();
+      await walk.whilePartsCannotLand(() => assert.rejects(walk.works(request)));
+      return known;
+    },
+  },
+  browser_stopped: {
+    last: partMeets(() => STOPPED, { stopped: 2 }),
+    again: partMeets(() => STOPPED, { stopped: 1 }),
+  },
+  store_away: { last: partUnkept(2), again: partUnkept(1) },
+  closed: { loaded: partCloses(true), given_up: partCloses(false) },
+};
+
+const partsWalked = Object.entries(PART_LIFE).map(([event, lines]): readonly [string, Case] => [
+  `what the table of a part's life says of ${event} is what becomes of it, from each place`,
+  async (state, env) => {
+    const walk = new Walk(state, env);
+    await walk.begins();
+    const drives = PART_DRIVES[event as PartHappening] as Readonly<Record<string, PartDrive>>;
+    for (const [name, line] of Object.entries(lines as Readonly<Record<string, PartLine>>))
+      for (const from of line.from)
+        await walk.partGoes(
+          `${event}.${name}`,
+          line,
+          from,
+          drives[name] ?? assert.fail(`nothing brings ${name} about`),
+        );
+  },
+]);
+
 const walked = Object.entries(LIFE).map(([event, lines]): readonly [string, Case] => [
   `what the table of a request's life says of ${event} is what becomes of it, from each place`,
   async (state, env) => {
@@ -1065,6 +1270,7 @@ const walking =
 
 export const Cases = casesObject({
   ...Object.fromEntries(walked),
+  ...Object.fromEntries(partsWalked),
 
   // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
   "a run's request that was refused, then captured, is told as captured once its document is expunged": walking(
@@ -1089,8 +1295,8 @@ export const Cases = casesObject({
   ),
 
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
-  "a signed-in call that was cut off counts though its asker is back before its claim ends, and one that runs is left":
-    walking(async (walk) => {
+  "a signed-in call that runs is left to it, and one that was cut off counts though its asker is back first": walking(
+    async (walk) => {
       const { w } = walk;
       const signIn = await walk.signIn();
       const sign_place = signIn.place;
@@ -1099,9 +1305,15 @@ export const Cases = casesObject({
         asked += 1;
         return STOPPED;
       });
-      // A page's part, at which two calls were cut off before: it is told as not held, and the source isn't asked.
+      // A page's part, at which three calls were cut off: it is told as not held, and the source isn't asked. But while
+      // the claim runs the last of them may be alive, and no login puts that aside.
       const parts = { state: "needs_login", public_only: false, sign_place } as const;
-      const its = await walk.stands("work_parts", "member", { ...parts, tries: { ...LAST, part_begun: 1 } });
+      const its = await walk.stands("work_parts", "member", { ...parts, tries: LAST });
+      walk.handPart(its, { begun: 3 });
+      const stood = walk.row(its);
+      assert.equal(await w.refused("ann", retryCaptureRequest, { request: its, signIn }), "request_standing");
+      assert.deepEqual(walk.row(its), stood);
+      w.clock.advance(2 * HOUR);
       const page = value(await w.ask("ann", retryCaptureRequest, { request: its, signIn }));
       assert.partialDeepStrictEqual(page, { state: "captured", outstanding: 0 });
 
@@ -1115,48 +1327,66 @@ export const Cases = casesObject({
       const third = { state: "refused", refusal: { why: "capture_stopped" } };
       assert.partialDeepStrictEqual(await walk.runAsks(address, true), { value: third });
       assert.equal(asked, 0);
-    }),
+    },
+  ),
 
   // canon:mqs8ht — A failed supporting file is recorded as failed
   "a part taken from what the rendering loaded that ends each call loses that part alone": walking(async (walk) => {
     const { state } = walk;
-    const request = await walk.page();
-    const address = `${walk.row(request).address}.png`;
-    const { digest, bytes } = value(await putWhole(state, bytesOf("a picture the browser loaded")));
-    const load = { request, seq: 0, address, kind: "Image", outcome: "completed", capture: digest, bytes } as const;
-    state.transact(null, (tx) => {
-      insert(tx, LOAD, load);
-      return { ok: true as const, value: intended(tx, [digest]) };
-    });
-    walk.hand(request, { until_at: at(walk.w.clock.now()), tries: LAST });
-    await walk.whilePartsCannotLand(() => assert.rejects(walk.works(request)));
-    assert.equal(placeOf(walk.row(request)), "due_parts");
-    assert(isOpen(state, walk.documentOf(request)));
+    const last = `${HOST}/last.png`;
+    walk.says(last, walk.full());
+    const { mine, document, address } = await together(walk, `<img src="${last}">`);
+    await walk.loads(mine, `${address}.png`, "a picture the browser loaded");
+    walk.hand(mine, { until_at: at(walk.w.clock.now()), tries: LAST });
+    walk.handPart(mine, { begun: 2 }, false);
+    await walk.whilePartsCannotLand(() => assert.rejects(walk.works(mine)));
+    assert.equal(placeOf(walk.row(mine)), "due_parts");
+    walk.w.clock.advance(HOUR);
+    await walk.works(mine);
+    const [lost, other] = partRows(state, document);
+    assert.partialDeepStrictEqual([lost, other], [{ why: "fetch_failed" }, { why: null }]);
+    assert(isOpen(state, document));
   }),
 
   // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
-  "a part that one call brought in stays as it came, whatever another call for the same page then meets": walking(
-    async (walk) => {
+  "one call at a time is at a part of a page, and one whose request ends leaves it to the page's other requests":
+    walking(async (walk) => {
       const { w, state } = walk;
-      const last = `${HOST}/last.png`;
-      walk.says(last, walk.full());
-      const { mine, theirs, document, address } = await together(walk, `<img src="${last}">`);
+      const { mine, theirs, document, address } = await together(walk);
       for (const one of [mine, theirs]) walk.hand(one, { until_at: at(w.clock.now()) });
       let asked = 0;
       walk.says(`${address}.png`, async () => {
         asked += 1;
         if (asked > 1) return answerOf(w, { type: "image/png", body: "a seal" });
+        // As Ann's call waits for it, Bo's comes to the page; and then Ann withdraws hers.
         await walk.works(theirs);
+        assert.equal(walk.row(theirs).until_at, walk.row(mine).claim_until);
+        await w.done("ann", withdrawCaptureRequest, { request: mine });
         return answerOf(w, { status: 404 });
       });
       await walk.works(mine);
-      assert.equal(asked, 2);
-      const [seal, other] = partRows(state, document);
-      assert.partialDeepStrictEqual(seal, { capture: sha256(bytesOf("a seal")), why: null, status: 200 });
-      assert.partialDeepStrictEqual(other, { capture: null, why: null });
-      // And once the rest is given up, which goes by the plan.
-      state.transact(null, (tx) => ({ ok: true as const, value: closePlan(tx, state, document, "fetch_failed") }));
-      assert.deepEqual(partRows(state, document)[0], seal);
+      assert.equal(asked, 1);
+      assert.equal(partAt(state, document), null);
+      assert.partialDeepStrictEqual(partRows(state, document)[0], { capture: null, why: null });
+      walk.hand(theirs, { until_at: at(w.clock.now()) });
+      await walk.works(theirs);
+      const seal = { capture: sha256(bytesOf("a seal")), why: null, status: 200 };
+      assert.partialDeepStrictEqual(partRows(state, document)[0], seal);
+      assert.equal(walk.row(theirs).state, "captured");
+    }),
+
+  // canon:mqs8ht — A failed supporting file is recorded as failed
+  "a part that its source refuses one member is held where another's rendering of the page had loaded it": walking(
+    async (walk) => {
+      const { w, state } = walk;
+      const { mine, theirs, document, address } = await together(walk);
+      const { place } = await walk.signIn();
+      walk.hand(theirs, { state: "needs_login", until_at: null, sign_place: place, public_only: false });
+      await walk.loads(theirs, `${address}.png`, "for subscribers");
+      walk.hand(mine, { until_at: at(w.clock.now()) });
+      walk.says(`${address}.png`, () => answerOf(w, { status: 403 }));
+      await walk.works(mine);
+      assert.equal(partRows(state, document)[0]?.capture, sha256(bytesOf("for subscribers")));
     },
   ),
 });

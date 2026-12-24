@@ -8,7 +8,7 @@ import type { ImportedEdition, PartOfRegister } from "@civicsmith/kernel-provena
 import { type Actor, askHold, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { expungeIn, mayExpunge } from "./expunge.ts";
-import { type FileRefused, type Filing, limitRefused, told } from "./filing.ts";
+import { type FileRefused, type Filing, leaveUntold, limitRefused, told } from "./filing.ts";
 import { gradeNote, importedLetter } from "./grade.ts";
 import { intended, isHeld, keepStream, letGo, outOfPieces, putWhole } from "./keep.ts";
 import { LARGEST_FILE, overLimit, sizedKindOf } from "./kinds.ts";
@@ -322,6 +322,9 @@ export const admitRegisterPart: typeof C.admitRegisterPart = async (capturing, c
       const row = open === undefined ? null : seenDoc(state, ctx, open);
       if (row === null || row.capture === null) return must<never>(answer, "a register's part");
       const { document, capture } = row;
+      const { fromDocument } = observed;
+      if (fromDocument !== null)
+        state.transact(ctx, (tx) => accept(leaveUntold(tx, state, document, fromDocument as C.InformationId)));
       const grade = gradeNote(state, ctx, document);
       return accept({ outcome: "already_held", document, arrival: null, capture, confirmed: "same_bytes", grade });
     }

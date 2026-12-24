@@ -36,6 +36,8 @@ import {
   ACT,
   ARRIVAL,
   ARRIVAL_GONE,
+  ARRIVAL_UNTOLD,
+  ARRIVAL_UNTOLD_APART,
   type ArrivalRow,
   CHANGED,
   COPY_TOLD,
@@ -171,6 +173,14 @@ export const transportOf: typeof C.transportOf = (capturing, ctx, document) => {
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const arrivalsOf: typeof C.arrivalsOf = (capturing, document) =>
   arrivalRows(State.of(capturing), document).map(arrivedAs);
+// canon:d5fzkw — Source and disclosure
+export const arrivalsUntold: typeof C.arrivalsUntold = (capturing, document) =>
+  State.of(capturing)
+    .rows(
+      sql`SELECT from_document FROM ${ARRIVAL_UNTOLD} WHERE document = ${document}
+          UNION SELECT from_document FROM ${ARRIVAL_UNTOLD_APART} WHERE document = ${document}`,
+    )
+    .map((row) => String(row.from_document) as C.InformationId);
 const arrivedAs = (one: ArrivalRow): C.Arrived => ({
   arrival: one.arrival,
   at: one.at,

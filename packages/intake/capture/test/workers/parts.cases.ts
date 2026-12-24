@@ -34,7 +34,7 @@ import { intended, putWhole } from "../../src/keep.ts";
 import { keepPlan, planHeld } from "../../src/parts.ts";
 import { insert, remove, update } from "../../src/rows.ts";
 import { FILE, FOLDER, IN_FOLDER, LOAD, PART, PLAN, REQUEST } from "../../src/tables.ts";
-import { bring, capturingOf, heldForOf, outsideOf, stateOf, world, writesRequest } from "./world.ts";
+import { bring, capturingOf, heldForOf, outsideOf, stateOf, world, writesPartAt, writesRequest } from "./world.ts";
 
 const HOST = "https://records.example.gov";
 const PAGE = `${HOST}/notices/12`;
@@ -280,7 +280,9 @@ export const Cases = casesObject({
     const third = await capture(w, `${PAGE}/c`);
     const [its] = state.rows(sql`SELECT request FROM ${REQUEST} WHERE document = ${third.document}`);
     const cutOff = { claim_mark: "a call that died", claim_until: at(w.clock.now()), until_at: null };
-    writesRequest(w, String(its?.request), { ...cutOff, tries: { died: 2, part_begun: 3 } });
+    writesRequest(w, String(its?.request), cutOff);
+    const { claim_mark, claim_until } = cutOff;
+    writesPartAt(w, { document: third.document, seq: 0, claim_mark, claim_until, tries: { begun: 3 } });
     await w.settle();
     assert.deepEqual(counts(await wholeness(w, third.document)), {
       held: 1,

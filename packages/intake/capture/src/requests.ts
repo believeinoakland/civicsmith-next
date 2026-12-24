@@ -13,11 +13,10 @@ import type { ActReader, DirectingAct } from "@civicsmith/kernel-provenance";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type AddressRead, addressOf } from "./address.ts";
-import { isClaimed, workRequest } from "./advance.ts";
+import { cutOffAt, isClaimed, workRequest } from "./advance.ts";
 import { leftOf } from "./held.ts";
 import { CAPTURE_REQUEST_ID, requestId } from "./ids.ts";
 import { brings, endTold, isForAlarm, placeOf, signedIn } from "./life.ts";
-import { notCaptured } from "./outcomes.ts";
 import { outstanding } from "./parts.ts";
 import { rowOf } from "./rows.ts";
 import { begun, happened } from "./settle.ts";
@@ -288,8 +287,9 @@ const NAMED_HERE = { directed: "none" } as const;
  *  stands as what it is, and is never gone on with publicly. Answers the order's refusal, where nobody was asked. */
 const workSignedIn = (state: State, ctx: CallContext, request: C.CaptureRequestId, signIn: SignIn) =>
   workRequest(state, ctx, request, { signIn, until: state.now() + SIGNED_IN_MS });
-/** Has a request go on with a login. A call that was at it signed in is counted first, as one that was cut off: its claim
- *  goes, and nothing else would ever count it. Answers the request as it stood when the login was given, or `null` where
+/** Has a request go on with a login. A call that was at it signed in, whose claim has run out, is counted first, as one
+ *  that was cut off: its claim goes, and nothing else would ever count it. One that is at it still is never put aside for
+ *  a login, which whoever calls has seen to. Answers the request as it stood when the login was given, or `null` where
  *  that call was the last there may be, and ended it. */
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
 function goesOnSigned(
@@ -301,8 +301,8 @@ function goesOnSigned(
   let now = row;
   if (at === "work_parts" || (at === "work" && signedIn(row))) {
     const { sign_place } = row;
-    const answer = notCaptured("capture_stopped");
-    happened(within, row, "cut_off", { claim_mark: null, claim_until: null, sign_place, signs: false, answer });
+    const nobodys = { claim_mark: null, claim_until: null, trying: null, sign_place, signs: false };
+    happened(within, row, "cut_off", { ...nobodys, ...cutOffAt(within.state, row) });
     now = rowNow(within.state, row.request);
     if (placeOf(now) !== "login" && placeOf(now) !== "login_parts") return null;
   }
@@ -384,7 +384,7 @@ export const requestCaptureRun: Run<typeof C.requestCapture> = async (state, ctx
   const isIn =
     before !== null &&
     (before.state === "needs_login"
-      ? false
+      ? isClaimed(state, before)
       : before.document !== null ||
         (before.state === "working" && signedIn(before) && (isForAlarm(before) || isClaimed(state, before))));
   if (before !== null && (signIn === null || isIn)) return accept(answered(state, ctx, before.request));
@@ -443,18 +443,20 @@ function requestFor(state: State, ctx: CallContext, asked: string, fits: (row: R
 }
 const standingOf = (mine: Mine) => ("code" in mine ? [{ code: mine.code }] : []);
 
-const mayRetry = (ctx: CallContext) => (row: RequestRow) =>
-  isOwn(ctx, row) && !row.cut && (row.state === "refused" || row.state === "needs_login");
+/** Not one that a call is still at, which asks for what is left with the login it has. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+const mayRetry = (state: State, ctx: CallContext) => (row: RequestRow) =>
+  isOwn(ctx, row) && !row.cut && (row.state === "refused" || row.state === "needs_login") && !isClaimed(state, row);
 export const retryStanding: Standing<typeof C.retryCaptureRequest> = (state, ctx, request) => {
   const refused = mayContribute(state, ctx);
-  return refused !== null ? [{ code: refused }] : standingOf(requestFor(state, ctx, request, mayRetry(ctx)));
+  return refused !== null ? [{ code: refused }] : standingOf(requestFor(state, ctx, request, mayRetry(state, ctx)));
 };
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:y550ez — Add
 export const retryRun: Run<typeof C.retryCaptureRequest> = async (state, ctx, { request, signIn }) => {
   const refused = mayContribute(state, ctx);
   if (refused !== null) return refuse(refused);
-  const mine = requestFor(state, ctx, request, mayRetry(ctx));
+  const mine = requestFor(state, ctx, request, mayRetry(state, ctx));
   if ("code" in mine) return refuse(mine.code);
   const { row } = mine;
   if (row.state === "needs_login" && signIn === null) return refuse("request_standing");

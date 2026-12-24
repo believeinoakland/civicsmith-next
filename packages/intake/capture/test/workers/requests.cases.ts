@@ -238,6 +238,7 @@ export const Cases = casesObject({
         asked_by: "act",
         act_kind: act.kind,
         act: act.act,
+        look: { kind: act.kind, act: act.act },
         asked: at(w.clock.now()),
         page_as: "as_served",
         project: MINE,

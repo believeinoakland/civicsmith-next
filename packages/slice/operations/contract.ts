@@ -14,6 +14,7 @@ import type { ChangeKind, Significance } from "@civicsmith/found-recognisers";
 import type { Acquiring } from "@civicsmith/intake-acquisition";
 import type {
   BrowserStopped,
+  CaptureStopped,
   Capturing,
   DocumentUnknown,
   FilesUnavailable,
@@ -526,6 +527,10 @@ export type CannotTell =
    *  source, so nothing is written on the document, and it counts as no failure. */
   // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
   | BrowserStopped
+  /** The team's own copy stopped, or failed, each time it worked at that very address, and tries it no more. It says
+   *  nothing of the source either, and is taken as a browser that stopped is. */
+  // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+  | CaptureStopped
   /** The file was held out of use: a threat was found, or no scanner could clear it. */
   | "held_from_use"
   /** One of the two versions was removed from the record. */

@@ -78,12 +78,9 @@ export const LIMITS = {
   anew: 3,
   /** A mark: what the source called unchanged is held no more, so the address is asked whole. */
   whole: 1,
-  /** How often the next part was begun, asked for or taken from what is held, and nothing came of it; and what went
-   *  wrong with it, or with its page. That part is the page's next, whichever request settles it. */
-  part_begun: 3,
-  part_stopped: 3,
-  part_store: 3,
-  part_page: 3,
+  /** Times its page, asked for again for its parts alone, didn't come. What is counted of a part is the part's own
+   *  (`part-life.ts`). */
+  page: 3,
 } as const;
 export type Count = keyof typeof LIMITS;
 export const triesOf = (row: RequestRow, count: Count): number => row.tries?.[count] ?? 0;
@@ -106,12 +103,14 @@ export type Given = {
   login_given: Is<"expires">;
   tried_again: Nothing;
   taken: Claimed;
-  cut_off: Claimed & { readonly answer: C.NotCaptured };
-  threw: { readonly answer: C.NotCaptured };
+  /** `at_part`: the call was at a part of its page, of which that is counted. */
+  cut_off: Claimed & { readonly answer: C.NotCaptured; readonly at_part: boolean };
+  threw: { readonly answer: C.NotCaptured; readonly at_part: boolean };
   leaves: Nothing;
   read_on: Nothing;
-  /** `answer`: what whoever asks there and then is told in place of waiting, where that is so of what holds it. */
-  held: Is<"browser"> & {
+  /** `answer`: what whoever asks there and then is told in place of waiting, where that is so of what holds it.
+   *  `untold`: what the log is then to be told of the attempt, if it ends before it is tried again. */
+  held: Is<"browser" | "untold"> & {
     readonly until: Instant;
     readonly word: OrderCode | null;
     readonly answer: C.NotCaptured | null;
@@ -119,7 +118,7 @@ export type Given = {
   };
   login_needed: { readonly word: OrderCode | null };
   order_refused: { readonly word: OrderCode };
-  source_failed: Is<"failed"> & { readonly answer: C.NotCaptured };
+  source_failed: Is<"untold"> & { readonly answer: C.NotCaptured };
   browser_stopped: { readonly answer: C.NotCaptured };
   store_away: { readonly answer: C.NotCaptured };
   unrendered: { readonly answer: C.NotCaptured };
@@ -136,11 +135,7 @@ export type Given = {
   visit_opened: Is<"visit">;
   came_in: Is<"arrived">;
   filed: Is<"document" | "public_only"> & { readonly parts: boolean };
-  part_begins: Nothing;
-  part_answered: Nothing;
   part_settled: Nothing;
-  part_stopped: Nothing;
-  part_store: Nothing;
   page_failed: Nothing;
   page_reopened: Is<"visit">;
   page_came: Is<"visit">;
@@ -157,13 +152,14 @@ export type Given = {
   never_asked: Nothing;
 };
 /** `signs`: the call is signed in. The place is then its own, and else as it was. */
-type Claimed = Is<"claim_mark" | "claim_until" | "sign_place"> & { readonly signs: boolean };
+type Claimed = Is<"claim_mark" | "claim_until" | "sign_place" | "trying"> & { readonly signs: boolean };
 export type Happening = keyof Given;
 /** What any of them may bring, as the facts below read it. */
 type Any = Partial<Is<keyof RequestRow>> & {
   readonly signs?: boolean;
   readonly inAlarm?: boolean;
   readonly parts?: boolean;
+  readonly at_part?: boolean;
   readonly until?: Instant;
   readonly word?: OrderCode | null;
   readonly answer?: C.NotCaptured | null;
@@ -179,7 +175,7 @@ const FACTS = {
   comes_publicly: (row) => !signedIn(row),
   stands_for_login: (row) => signedIn(row) || row.state === "needs_login",
   died_last: (row) => isLast(row, "died"),
-  part_was_begun: (row) => triesOf(row, "part_begun") > 0,
+  was_at_a_part: (_row, { at_part }) => at_part === true,
   /** Whoever asked there and then is told what holds it: a member signed in, whose call alone may ask; and another
    *  package's act, which has a cadence of its own. */
   asker_is_told: (row, { answer, inAlarm }) =>
@@ -202,8 +198,8 @@ const FACTS = {
 } satisfies Readonly<Record<string, (row: RequestRow, given: Any) => boolean>>;
 export type Fact = keyof typeof FACTS;
 
-/** What a line says a count becomes: one more; none; or as many as end it. `stopped` is that of the step it is at. */
-type Becomes = "up" | "none" | "spent";
+/** What a line says a count becomes: one more, or none. `stopped` is that of the step it is at. */
+type Becomes = "up" | "none";
 /** One line: from any of these places, and where the facts hold, to another. What it doesn't name stays as it is. */
 export type Line = {
   /** `none`: there is no request yet. */
@@ -227,8 +223,14 @@ export type Line = {
   readonly tells?: "word" | "answer";
   /** What was said of the browser is told on, or what is said of it now; else nothing is. */
   readonly browser?: "kept" | "given" | "browser_down";
-  /** What the log is told: of this attempt; or, where the end is no word of the source's, that it failed before. */
-  readonly look?: "attempt" | "earlier_failure";
+  /** What becomes of the look of the call that is at it, of which nobody is told now. `kept`: it is one to tell of, if
+   *  the request ends before there is another; where an earlier one is still to be told of, it is that. `answered`: a
+   *  source answered, so what an earlier attempt met is no longer how it stands. */
+  readonly attempt?: "kept" | "answered";
+  /** What the log is told where nothing came in. `attempt`: how this one came out. `untold`: that there was one, the
+   *  last of which nobody was told, or that of the call at it now. `earlier`: the first of these alone, since this
+   *  call asked nobody. */
+  readonly look?: "attempt" | "untold" | "earlier";
   /** Its member has an item of it, where no call of theirs brought it here. */
   readonly item?: true;
   /** It goes on after an end or a stop: that is no news to its member any more. */
@@ -245,7 +247,6 @@ const NOTHING_IN = ["due", "work", "login", "to_file"] as const;
 const PARTS = ["due_parts", "work_parts", "login_parts"] as const;
 /** A call that got to its end: none was cut off in a row any more, and what is counted within one call is over. */
 const RESTED = { died: "none", visit: "none" } as const;
-const OF_A_PART = { part_begun: "none", part_stopped: "none", part_store: "none", part_page: "none" } as const;
 /** The end of what brought nothing in, told by what the event says. */
 const REFUSED = {
   from: ["work"],
@@ -264,6 +265,7 @@ const AS_SERVED = { from: ["work"], to: "same", sets: { step: "file" } } as cons
 /** Nothing it had fetched is used further. */
 const FROM_THE_START = { step: "fetch", visit: null } as const;
 const ANEW = { lets: ["bytes", "loads"], forgets: "sign_in", goesOn: true } as const;
+const CLAIMS = ["claim_mark", "claim_until", "sign_place", "trying"] as const;
 const ASKED_AGAIN = { from: ["work"], to: "same", sets: FROM_THE_START, lets: ["bytes", "loads"] } as const;
 const HANDED_ON = { counts: { visit: "none" }, takes: ["member"], forgets: "sign_in", goesOn: true } as const;
 
@@ -275,7 +277,7 @@ export const LIFE = {
     for_its_turn: { from: ["none"], to: "due", waits: "now" },
   },
   /** By its member, or its run. What was fetched as it needed a login stays, and so do its counts. A call that was at it
-   *  signed in is told as cut off first (`goesOnSigned`), or nothing would count it. */
+   *  signed in, and whose claim ran out, is told as cut off first (`goesOnSigned`), or nothing would count it. */
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
   login_given: {
     goes_on: { from: ["login", "login_parts"], to: "login", takes: ["expires"], goesOn: true },
@@ -286,6 +288,7 @@ export const LIFE = {
       counts: "all",
       takes: ["expires"],
       sets: FROM_THE_START,
+      attempt: "kept",
       ...ANEW,
     },
   },
@@ -314,28 +317,28 @@ export const LIFE = {
       from: ["due", "login", "to_file", "due_parts", "login_parts"],
       to: "work",
       counts: { visit: "none" },
-      takes: ["claim_mark", "claim_until", "sign_place"],
+      takes: CLAIMS,
     },
   },
   /** The call that had it left no word, and its claim ran out. Three in a row: what it asks for may be what ends them.
-   *  Of a page, that is the part that was being taken up, and the others go on. */
+   *  One that was at a part of its page is counted there, and the others go on. */
   // canon:amzw46 — A claim carries its time and expires by itself
   // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
   cut_off: {
     given_up: { ...REFUSED, when: ["died_last"] },
-    part_given_up_signed_in: {
+    at_a_part_signed_in: {
       from: ["work_parts"],
-      when: ["died_last", "part_was_begun", "wants_login"],
+      when: ["was_at_a_part", "wants_login"],
       to: "login",
-      counts: { ...RESTED, part_begun: "spent" },
+      counts: { visit: "none" },
       item: true,
     },
-    part_given_up: {
+    at_a_part: {
       from: ["work_parts"],
-      when: ["died_last", "part_was_begun"],
+      when: ["was_at_a_part"],
       to: "work",
-      counts: { ...RESTED, part_begun: "spent" },
-      takes: ["claim_mark", "claim_until", "sign_place"],
+      counts: { visit: "none" },
+      takes: CLAIMS,
     },
     page_given_up: { from: ["work_parts"], when: ["died_last"], ...NO_MORE_PARTS },
     wants_login: {
@@ -343,24 +346,26 @@ export const LIFE = {
       when: ["wants_login"],
       to: "login",
       counts: { died: "up", visit: "none" },
+      attempt: "kept",
       item: true,
     },
     again: {
       from: AT_WORK,
       to: "work",
       counts: { died: "up", visit: "none" },
-      takes: ["claim_mark", "claim_until", "sign_place"],
+      attempt: "kept",
+      takes: CLAIMS,
     },
   },
   /** It is put off, so that it holds no other back. */
   threw: {
     given_up: { ...REFUSED, when: ["died_last"] },
-    part_given_up: {
+    at_a_part: {
       from: ["work_parts"],
-      when: ["died_last", "part_was_begun"],
+      when: ["was_at_a_part"],
       to: "rest",
-      waits: "now",
-      counts: { ...RESTED, part_begun: "spent" },
+      waits: [5 * MINUTE],
+      counts: { visit: "none" },
       item: true,
     },
     page_given_up: { from: ["work_parts"], when: ["died_last"], ...NO_MORE_PARTS },
@@ -369,11 +374,12 @@ export const LIFE = {
       to: "rest",
       waits: [5 * MINUTE, 10 * MINUTE],
       counts: { died: "up", visit: "none" },
+      attempt: "kept",
       item: true,
     },
   },
   /** The call's time is over, or the rest isn't its to do. */
-  leaves: { rest: { from: AT_WORK, to: "rest", waits: "now", counts: RESTED, item: true } },
+  leaves: { rest: { from: AT_WORK, to: "rest", waits: "now", counts: RESTED, attempt: "kept", item: true } },
   /** The call's time is over as a body comes, which the next takes up where this one left it. */
   read_on: {
     rest: {
@@ -381,6 +387,7 @@ export const LIFE = {
       to: "rest",
       waits: "now",
       counts: { ...RESTED, stopped: "none", read: "up" },
+      attempt: "kept",
       item: true,
     },
   },
@@ -397,6 +404,7 @@ export const LIFE = {
       to: "rest",
       waits: "until",
       counts: RESTED,
+      takes: ["untold"],
       tells: "word",
       browser: "given",
       item: true,
@@ -407,7 +415,7 @@ export const LIFE = {
   /** There is no right left to ask by. */
   // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
   order_refused: {
-    ended: { ...REFUSED, tells: "word", look: "earlier_failure" },
+    ended: { ...REFUSED, tells: "word", look: "earlier" },
     parts: { from: ["work_parts"], ...NO_MORE_PARTS },
   },
   source_failed: {
@@ -419,7 +427,7 @@ export const LIFE = {
       to: "rest",
       waits: [HOUR, DAY],
       counts: { ...RESTED, stopped: "none", failed: "up" },
-      takes: ["failed"],
+      takes: ["untold"],
       item: true,
     },
   },
@@ -432,6 +440,7 @@ export const LIFE = {
       to: "rest",
       waits: [10 * MINUTE],
       counts: { ...RESTED, stopped: "up" },
+      attempt: "kept",
       browser: "browser_down",
       item: true,
     },
@@ -444,6 +453,7 @@ export const LIFE = {
       to: "rest",
       waits: [10 * MINUTE],
       counts: { ...RESTED, stopped: "none", store: "up" },
+      attempt: "kept",
       item: true,
     },
   },
@@ -468,17 +478,25 @@ export const LIFE = {
       when: ["read_before"],
       to: "same",
       counts: { anew: "up", read: "none" },
+      attempt: "answered",
       lets: ["bytes"],
       takes: ["visit"],
     },
-    first: { from: ["work"], to: "same", lets: ["bytes"], takes: ["visit"] },
+    first: { from: ["work"], to: "same", attempt: "answered", lets: ["bytes"], takes: ["visit"] },
   },
   body_kept: { piece: { from: ["work"], to: "same", takes: ["served", "visit"] } },
   body_whole: {
     to_judge: { from: ["work"], to: "same", counts: { stopped: "none" }, takes: ["served"], sets: { step: "keep" } },
   },
   source_unchanged: {
-    to_file: { from: ["work"], to: "same", counts: { stopped: "none" }, takes: ["served"], sets: { step: "file" } },
+    to_file: {
+      from: ["work"],
+      to: "same",
+      counts: { stopped: "none" },
+      attempt: "answered",
+      takes: ["served"],
+      sets: { step: "file" },
+    },
   },
   judged: { goes_on: { from: ["work"], to: "same", takes: ["served", "step"] } },
   rendered: {
@@ -496,7 +514,7 @@ export const LIFE = {
       to: "work",
       counts: "all",
       takes: ["document", "public_only"],
-      sets: { step: "parts", served: null, failed: null },
+      sets: { step: "parts", served: null, trying: null, untold: null },
       item: true,
     },
     whole: {
@@ -510,20 +528,13 @@ export const LIFE = {
   },
 
   // ---- a page's parts ----
-  /** Counted before it is asked for, or read from what is held: where that ends this very call, nothing else ever says
-   *  so. */
-  part_begins: { counted: { from: ["work_parts"], to: "same", counts: { part_begun: "up" } } },
-  /** An answer came, if none about the part. */
-  part_answered: { counted: { from: ["work_parts"], to: "same", counts: { part_begun: "none" } } },
-  // canon:mqs8ht — A failed supporting file is recorded as failed
-  /** By this request or by another of the page's: what each had counted was of this part, and not of the next. */
-  part_settled: { next: { from: PARTS, to: "same", counts: { ...OF_A_PART, died: "none" } } },
-  part_stopped: { counted: { from: ["work_parts"], to: "same", counts: { part_begun: "none", part_stopped: "up" } } },
-  part_store: { counted: { from: ["work_parts"], to: "same", counts: { part_begun: "none", part_store: "up" } } },
-  page_failed: { counted: { from: ["work_parts"], to: "same", counts: { part_begun: "none", part_page: "up" } } },
-  page_reopened: { visit: { from: ["work_parts"], to: "same", takes: ["visit"] } },
-  page_came: { visit: { from: ["work_parts"], to: "same", counts: { part_page: "none" }, takes: ["visit"] } },
-  parts_done: { ended: { from: ["work_parts"], ...NO_MORE_PARTS } },
+  /** The call that is at it settled one: that gets on, so none before it was cut off in a row with what comes. */
+  part_settled: { gets_on: { from: ["work_parts"], to: "same", counts: { died: "none" } } },
+  page_failed: { counted: { from: ["work_parts"], to: "same", counts: { page: "up" } } },
+  page_reopened: { visit: { from: ["work_parts"], to: "same", counts: { page: "none" }, takes: ["visit"] } },
+  page_came: { visit: { from: ["work_parts"], to: "same", counts: { page: "none" }, takes: ["visit"] } },
+  /** Nothing of the page is left to come, whichever request brought in the last; or this one can bring in no more. */
+  parts_done: { ended: { from: PARTS, ...NO_MORE_PARTS } },
 
   // ---- what is done to it from outside, whoever is at work ----
   // canon:nnapet — The store is accretive
@@ -533,7 +544,7 @@ export const LIFE = {
       to: "withdrawn",
       counts: "all",
       lets: ["bytes", "loads"],
-      look: "earlier_failure",
+      look: "untold",
     },
     parts: { from: PARTS, ...NO_MORE_PARTS, to: "withdrawn" },
   },
@@ -543,6 +554,7 @@ export const LIFE = {
       from: ["work", "login"],
       when: ["stands_for_login"],
       to: "login",
+      attempt: "kept",
       sets: { ...FROM_THE_START, there: false },
       ...HANDED_ON,
       lets: ["bytes", "loads"],
@@ -551,6 +563,7 @@ export const LIFE = {
       from: ["due", "work"],
       to: "due",
       waits: "kept",
+      attempt: "kept",
       sets: { ...FROM_THE_START, there: false },
       ...HANDED_ON,
       lets: ["bytes", "loads"],
@@ -579,7 +592,7 @@ export const LIFE = {
       counts: "all",
       lets: ["bytes", "loads"],
       browser: "kept",
-      look: "earlier_failure",
+      look: "untold",
     },
     parts: { from: ["login_parts", "work_parts"], ...NO_MORE_PARTS },
   },
@@ -592,7 +605,7 @@ export const LIFE = {
       lets: ["bytes", "loads"],
       takes: ["address", "address_norm"],
       sets: { cut: true },
-      look: "earlier_failure",
+      look: "untold",
     },
     parts: {
       from: PARTS,
@@ -648,7 +661,7 @@ export type Moved = {
 };
 
 const later = (now: number, milliseconds: number): Instant => instantAt(now + milliseconds, "millisecond");
-const NO_CLAIM = { claim_mark: null, claim_until: null } as const;
+const NO_CLAIM = { claim_mark: null, claim_until: null, trying: null } as const;
 /** What a request that is over keeps nothing of. */
 const OVER = {
   ...NO_CLAIM,
@@ -657,7 +670,7 @@ const OVER = {
   served: null,
   tries: null,
   sign_place: null,
-  failed: null,
+  untold: null,
 } as const satisfies Partial<RequestRow>;
 /** What is left of a request whose document was expunged: that it ended, how, and who asked. */
 const ONLY_ITS_END = {
@@ -693,7 +706,7 @@ function countsAfter(row: RequestRow, counts: Line["counts"]): RequestRow["tries
     const count = named === "stopped" ? stopsAt(row) : (named as Count);
     if (count === null) continue;
     if (becomes === "none") delete tries[count];
-    else tries[count] = becomes === "spent" ? LIMITS[count] : (tries[count] ?? 0) + 1;
+    else tries[count] = (tries[count] ?? 0) + 1;
   }
   return Object.keys(tries).length === 0 ? null : tries;
 }
@@ -791,7 +804,11 @@ export function move<E extends Happening>(
   if (goes === "none") return { name, line, ends, to: null };
   const stands = standing(row, line, brought, now);
   const waitsForMember = stands.state === "needs_login" && row.asked_by === "member" && away;
+  const { trying, untold } = row;
   const to: Partial<RequestRow> = {
+    ...(line.attempt === undefined
+      ? {}
+      : { untold: line.attempt === "kept" ? (untold ?? trying) : (trying ?? untold) }),
     ...Object.fromEntries(takes.map((column) => [column, brought[column] ?? null])),
     ...sets,
     ...(lets.includes("bytes") ? { served: null } : {}),

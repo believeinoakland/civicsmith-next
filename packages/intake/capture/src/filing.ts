@@ -57,7 +57,7 @@ import {
 } from "./sight.ts";
 import { fetchedPublicly } from "./standing.ts";
 import { changed, type Named, nextNumber, type State, writeAct } from "./state.ts";
-import { ARRIVAL, type ArrivalRow, DOCUMENT, type NewArrival, PURPOSE } from "./tables.ts";
+import { ARRIVAL, ARRIVAL_UNTOLD, type ArrivalRow, DOCUMENT, type NewArrival, PURPOSE } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
 export { giveFile } from "./feed.ts";
@@ -686,6 +686,19 @@ function arrived(
     insert(tx, PURPOSE, { document, question: one.question, project: one.project, asker: one.asker, at: one.at });
   }
   return arrival;
+}
+
+/** Keeps, in the open transaction, that the bytes of an open document came of a limited one too. No arrival of it says so,
+ *  since its readers would be told of the other; one that came of that before it was opened says it already. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export function leaveUntold(
+  tx: Transaction,
+  state: State,
+  document: C.InformationId,
+  from_document: C.InformationId,
+): void {
+  if (arrivalRows(state, document).some((one) => one.from_document === from_document)) return;
+  insert(tx, ARRIVAL_UNTOLD, { document, from_document }, "replace");
 }
 
 /** Records that the source said that what is held is unchanged, having served no bytes: an observation and no receipt.

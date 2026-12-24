@@ -208,6 +208,7 @@ import { adjacentFrontier as adjacentFrontierImpl, linkFrontier as linkFrontierI
 import {
   arrivalNamed as arrivalNamedImpl,
   arrivalsOf as arrivalsOfImpl,
+  arrivalsUntold as arrivalsUntoldImpl,
   broughtByMember as broughtByMemberImpl,
   documentFacts as documentFactsImpl,
   documentsAt as documentsAtImpl,
@@ -593,8 +594,13 @@ export type PartNotHeld =
 
 /** How whole a captured page is, stated apart from its grade: how its rendering ended, `null` where it was not
  *  rendered; how many of its parts are held, and how many are not, with why (for a page that names more than it is read
- *  for, how many parts it names, or links it carries); how many are still to come; and whether it is only an application's shell, which is not the document. Only a file someone brought can be one: a shell the
- *  system fetched is never filed (`PageAs`). */
+ *  for, how many parts it names, or links it carries); how many are still to come; and whether it is only an application's
+ *  shell, which is not the document. Only a file someone brought can be one: a shell the system fetched is never filed
+ *  (`PageAs`).
+ *
+ *  A page's parts are brought in once for all the requests that met it while some were to come: one call at a time asks
+ *  for a part, and what is answered to it settles that part for them all. What is still to come is given up only as the
+ *  last request that brings it in ends, and is asked for no more, though the page is met again. */
 // canon:61jach — A rendered capture's completeness is stated apart from its grade
 // canon:mqs8ht — A failed supporting file is recorded as failed
 // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
@@ -716,6 +722,12 @@ export type BrowserStopped = "browser_stopped";
  *  page or the file may be what stops it. It says nothing of the source, which may have answered each time. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 export type CaptureStopped = "capture_stopped";
+/** The attempt came to no end before its request did: whoever asked withdrew it, its day was over, its address was cut
+ *  back or no right to ask was left, while the source, a browser or the team's files were still to answer, or once the
+ *  call that was at it was cut off. It says nothing of the source. Only the log of looks has it: the request itself says
+ *  how that ended, and no act answers it. */
+// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+export type CaptureUnfinished = "capture_unfinished";
 
 /** The file is of a format that the act which asked for it doesn't take (`StandingOrder.formats`), or of one that can't
  *  be told. */
@@ -756,6 +768,7 @@ export type NotCaptured = {
     | PrivateAddress
     | BrowserStopped
     | CaptureStopped
+    | CaptureUnfinished
     | ApplicationShell
     | OverLimit
     | FormatNotTaken
@@ -835,7 +848,8 @@ export type RunSignIn = Extract<SignIn, { readonly opening: unknown }>;
  *  tells of the other. A look is recorded in the same commit, for a document or for the address; one that brought
  *  nothing in names the project the member was working in and no other, and is shown to who sees that project. Where the
  *  member was working in none, it is shown to the whole team: the address, when it was tried and who tried, which the
- *  screen says before the member captures. The answer waits some seconds at most, and what
+ *  screen says before the member captures. So too where the attempt ends later with nothing in, withdrawn or with no
+ *  right left to ask (`CaptureUnfinished`). The answer waits some seconds at most, and what
  *  is not done by then goes on by itself.
  *
  *  A capture signed in asks the source nothing outside this call, so the answer waits for as long as the call may run,
@@ -934,7 +948,8 @@ export type RequestState =
   /** What is left must be fetched signed in: a member's own request by that member, in a call of theirs
    *  (`retryCaptureRequest`); a run's by the run, with a login its member directed it to use (`requestCapture`). Its
    *  document may be held already. So stands one whose source asked for the sign-in again, or whose place was forgotten
-   *  while it was used, once its document was in: the member signs in there anew first. */
+   *  while it was used, once its document was in: the member signs in there anew first. It reads `captured` once
+   *  nothing of its page is left to come, whichever request brought that in. */
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
   // canon:drdgpk — Supply your own source login so a refused capture can succeed
   | "needs_login"
@@ -1017,7 +1032,8 @@ export type RunMissing = "run_missing";
  *  live, the source is asked in this call and in no other, as in a member's own; the system records what came, in a
  *  call of its own, as fetched under the run. A request the run made of the address goes on so, its document asked for
  *  anew where it was coming publicly; but a page that is held already as it came publicly gets its parts publicly too.
- *  What is left when the call ends waits for the login again (`needs_login`). Admitted to the assistant alone. */
+ *  What is left when the call ends waits for the login again (`needs_login`). One that a signed-in call of the run's is
+ *  still at is answered as it stands. Admitted to the assistant alone. */
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 // canon:5h729s — Let the assistant request captures while it works
@@ -1060,6 +1076,7 @@ export type RequestStanding = "request_standing";
 /** Takes a request of the member's own that was refused or needs a login, with a login or `null`, and goes on with it:
  *  with a login at once, in this call alone, as `captureAddress` does; and else when its turn comes. One that needs a
  *  login goes on only with one, and one whose address was cut back not at all: what is left of it names another page.
+ *  Nor does one that a call is still at, which may be so for some minutes after that call was cut off.
  *  Another's request is tried again by naming its address oneself. Admitted to a session of a member who holds
  *  contribute. */
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
@@ -1072,7 +1089,10 @@ export const retryCaptureRequest: Op<
 > = retryCaptureRequestImpl;
 
 /** Takes a request of the member's own, or of a run that works for them, and stops what it has not done. What it
- *  captured stays as it is, and says what is missing. Admitted to a member's session. */
+ *  captured stays as it is, and says what is missing; parts that another request of the page brings in still come. Where
+ *  it had brought nothing in, the last attempt that was made is in the log of looks, as one that could not tell; one
+ *  whose turn never came leaves none. Admitted to a member's session. */
+// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 // canon:nnapet — The store is accretive
 export const withdrawCaptureRequest: Op<
   { readonly request: string },
@@ -3256,10 +3276,21 @@ export type Arrived = {
 /** Takes the handle and a document, and returns its arrivals, the first first; none for a document that is not held. It
  *  is for `intake/sources`, which keeps who gave each and which were paid for, and for `intake/acquisition`, which
  *  tells the member who brought a document in how its first reading ended: what it says of a member and of an origin is
- *  in no answer of this package's. Internal: it applies no sight. */
+ *  in no answer of this package's. One that would tell the document's readers of a document they may not see is not
+ *  among them (`arrivalsUntold`). Internal: it applies no sight. */
 // canon:d5fzkw — Source and disclosure
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export const arrivalsOf: (capturing: Capturing, document: Id<string>) => readonly Arrived[] = arrivalsOfImpl;
+/** Takes the handle and a document, and returns the documents from which its bytes came once more though no arrival of it
+ *  says so, each once and in no order: an archive that was limited to projects, a file of which the team held openly as
+ *  this document already, and a public register's file so limited, a part of which it did (`AlreadyHeld`). One that was
+ *  expunged since is named still. Where there is any, `arrivalsOf` is not every way the bytes came: whoever takes the
+ *  only arrival for the one that was meant asks this too, and tells of such a document to nobody who may not see it.
+ *  Internal: it applies no sight. */
+// canon:d5fzkw — Source and disclosure
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export const arrivalsUntold: (capturing: Capturing, document: Id<string>) => readonly InformationId[] =
+  arrivalsUntoldImpl;
 
 /** What an arrival's name stands for: the document it was an arrival of; and the arrival, as `arrivalsOf` answers it, or
  *  `null` once that document was expunged. When it came, how, by whom, its note and its address went with the document,

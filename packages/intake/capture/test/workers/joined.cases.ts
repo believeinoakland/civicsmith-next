@@ -12,6 +12,7 @@ import {
   admitPulled,
   approveRedaction,
   archiveEntries,
+  arrivalsUntold,
   beginUpload,
   CAPTURE_PACKAGE,
   captureAddress,
@@ -171,8 +172,12 @@ export const Cases = casesObject({
     const [gone] = await Promise.all([expunge(w, "ann", archive), run()]);
     await w.settle();
     assert(gone.cutFrom.length >= known);
-    for (const one of [gone.cutFrom[0], gone.cutFrom.at(-1)] as InformationId[])
+    // They come in no order; and the one that the team held before has its own letter.
+    const cut = gone.cutFrom.filter((one) => one !== open);
+    for (const one of [cut[0], cut.at(-1)] as InformationId[])
       assert.partialDeepStrictEqual((await held(w, "cy", one)).grade, { letter: "B", rests: "container" });
+    // That they were in it is known still, to who has to know every way they came.
+    assert.deepEqual(arrivalsUntold(capturingOf(w), open), [archive]);
     assert.equal(await isStored(w, env, sha256(bytes)), false);
     assert.equal(await isStored(w, env, digestOf("file 139")), false);
   },

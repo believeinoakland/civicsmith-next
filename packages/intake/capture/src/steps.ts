@@ -191,7 +191,9 @@ async function notRendered(job: Job, row: RequestRow, came: Came, refused: NotRe
       return unrendered(job, { reason: "render_empty" });
     // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
     case "host_held":
-      return waits(job, refused.until);
+      return waits(job, refused.until, {
+        held: notCaptured("host_held", { reason: refused.why, until: refused.until }),
+      });
     case "browser_down":
     case "browser_full":
       return browserHeld(job, refused, shellAlone({ reason: "browser_stopped" }));

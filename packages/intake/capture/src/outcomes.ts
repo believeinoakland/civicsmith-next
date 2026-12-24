@@ -20,7 +20,7 @@ import { arrivalsAt } from "./held.ts";
 import { insert, remove, rowOf } from "./rows.ts";
 import { cameBy, docRow, limitsOf } from "./sight.ts";
 import { nextNumber, type State } from "./state.ts";
-import { type ArrivalRow, type FailedLook, LOOK_OWED, REQUEST, type RequestRow, type ServedKept } from "./tables.ts";
+import { type ArrivalRow, LOOK_OWED, REQUEST, type RequestRow, type ServedKept, type UntoldLook } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 // ---- why nothing came ----
@@ -199,7 +199,7 @@ const lookerOf = (ctx: CallContext, row: RequestRow): LookedBy =>
     ? { by: row.member, class: "interface", run: null }
     : { by: ctx.caller, class: ctx.class, run: (ctx.run?.id ?? null) as never };
 /** Keeps a look for the log, which is given it afterwards (`workLooks`). */
-export const oweLook = (tx: Transaction, { look, who }: FailedLook): void =>
+export const oweLook = (tx: Transaction, { look, who }: UntoldLook): void =>
   insert(tx, LOOK_OWED, { n: nextNumber(tx, "look_owed"), look, by_actor: who.by, by_class: who.class, run: who.run });
 /** Records the look of a request in the commit that lands it: in the caller's name where it is theirs, and else as one
  *  owed to the member who tried. */
@@ -209,9 +209,15 @@ export function recordLook(state: State, tx: Transaction, ctx: CallContext, row:
   if (who.by !== ctx.caller) oweLook(tx, { look, who });
   else recorded(appendLook(state.given.looks, tx, ctx, look));
 }
-/** What the log is told of a time the source failed a request that will ask it again, if that ends before it does. */
+/** What the log is told of an attempt that nobody is told of now, if the request ends before there is another: why this
+ *  one brought nothing, which for a call that has just begun is that it came to no end. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
-export function failedLook(state: State, ctx: CallContext, row: RequestRow, refusal: C.NotCaptured): FailedLook {
+export function untoldLook(
+  state: State,
+  ctx: CallContext,
+  row: RequestRow,
+  refusal: C.NotCaptured = notCaptured("capture_unfinished"),
+): UntoldLook {
   const look = lookOf(state, row, { found: null, refusal, before: heldThere(state, row, false) });
   return { look: { ...look, at: state.instant() }, who: lookerOf(ctx, row) };
 }

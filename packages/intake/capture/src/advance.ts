@@ -8,8 +8,9 @@ import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
 import { told } from "./filing.ts";
 import { RUN_CLAIM } from "./keep.ts";
-import { brings, placeOf, signedIn } from "./life.ts";
-import { notCaptured } from "./outcomes.ts";
+import { brings, type Given, placeOf, signedIn } from "./life.ts";
+import { notCaptured, untoldLook } from "./outcomes.ts";
+import { leavePart, partOfCall } from "./plan.ts";
 import { rowOf } from "./rows.ts";
 import { happened, happens, type Job, still } from "./settle.ts";
 import { isActive, requestRow, seenDoc } from "./sight.ts";
@@ -55,6 +56,7 @@ function take(state: State, ctx: CallContext, request: string, signIn: SignInGiv
       claim_mark: mark,
       claim_until: state.later(CLAIMS_FOR),
       sign_place: signs ? signIn.place : row.sign_place,
+      trying: row.document === null ? untoldLook(state, ctx, row) : null,
       signs,
     };
     const within = { tx, state, ctx };
@@ -62,7 +64,7 @@ function take(state: State, ctx: CallContext, request: string, signIn: SignInGiv
     const { line } =
       row.claim_mark === null
         ? happened(within, row, "taken", claim)
-        : happened(within, row, "cut_off", { ...claim, answer: notCaptured("capture_stopped") });
+        : happened(within, row, "cut_off", { ...claim, ...cutOffAt(state, row) });
     taken = line.to === "work";
     if (taken && row.document === null && unfit(row, signs ? signIn : null)) {
       const now = requestRow(state, request);
@@ -72,6 +74,11 @@ function take(state: State, ctx: CallContext, request: string, signIn: SignInGiv
   });
   return taken ? mark : null;
 }
+/** What goes with the end of a call that left no word: what is told if it was the last, and whether it was at a part. */
+export const cutOffAt = (state: State, { claim_mark }: RequestRow): Pick<Given["cut_off"], "answer" | "at_part"> => ({
+  answer: notCaptured("capture_stopped"),
+  at_part: partOfCall(state, claim_mark) !== null,
+});
 export const isClaimed = (state: State, { claim_mark, claim_until }: RequestRow): boolean =>
   claim_mark !== null && claim_until !== null && Date.parse(claim_until) > state.now();
 /** Whether anything of the request is left that such a call may go on with. One whose call was cut off is taken from
@@ -115,8 +122,12 @@ export async function workOn(
       if ((await STEPS[row.step](job, row)) === "rest") break;
     }
   } catch (error) {
-    // It is put off as one whose call was cut off, so that it holds no other back.
-    happens(job, "threw", { answer: notCaptured("capture_stopped") });
+    // It is put off as one whose call was cut off, so that it holds no other back; and a part it was at is free.
+    state.transact(ctx, (tx) => {
+      const row = still(job);
+      if (row !== null) happened({ tx, state, ctx }, row, "threw", cutOffAt(state, row));
+      return accept(leavePart(tx, state, mark, "broke_off"));
+    });
     throw error;
   }
   return { told: toldNow(job), refused: job.refused, nobodyAsked: job.refused !== null && !job.answered };

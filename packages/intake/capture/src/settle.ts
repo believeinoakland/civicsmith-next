@@ -47,7 +47,8 @@ export function happened<E extends Happening>(
       throw new TypeError(`capture: nothing is told of what ended a request by ${event}`);
     recordLook(state, tx, ctx, row, { found: null, refusal, before: heldThere(state, row, signedIn(row)) });
   }
-  if (line.look === "earlier_failure" && row.failed !== null) oweLook(tx, row.failed);
+  const untold = line.look === "untold" ? (row.untold ?? row.trying) : line.look === "earlier" ? row.untold : null;
+  if (untold !== null) oweLook(tx, untold);
   if (line.lets?.includes("bytes")) letServedGo(tx, state, row);
   if (line.givesUp !== undefined && row.document !== null)
     if (closeUnbrought(tx, state, row.document, line.givesUp, row.request))

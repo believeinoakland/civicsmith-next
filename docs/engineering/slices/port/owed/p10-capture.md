@@ -16,8 +16,9 @@
 
 ## Owes
 
-- `intake/capture`: a request that is withdrawn, expires or loses its right to ask after its source had answered, as a page that waits for the browser does, leaves no look that the address was tried, unless the source had failed it before. `c486z7` would show the attempt; `NotCaptured` has no word for such an end.
-- `intake/capture`: while the team's files can't be reached, a page whose parts are coming is tried every ten minutes without an end, and a part whose bytes can't be kept is asked of its source again each time.
+- `intake/capture`: while the team's files can't be reached, a page whose parts are coming is tried every ten minutes without an end. It asks the source nothing meanwhile.
+- `intake/capture`: a stylesheet that a rendering had loaded, and that is settled only as the page's last request ends, is held without being read, so what it names is told of only where the rendering loaded that too.
+- `intake/capture`: after a call that was signed in is cut off, its member or run waits up to 20 minutes, until its claim ends, before a login goes on with the request.
 - `intake/capture`: the third route of `c3bj1m`, a web archive that held the target at the date, is given of no link: nothing here keeps which copy an archive had standing at an instant, and the canon doesn't say how near the date one must be.
 - `intake/capture`: an archive whose unpacking ends `stuck` lists the files still waiting without a reason.
 - `intake/capture`: in a team's copy put back the secret that marks are sealed under is drawn anew, so the same bytes brought again with the same statement have one receipt more than they need. Nothing is lost by it.
@@ -29,7 +30,11 @@
 - `intake/capture` `Arrived`, `arrivalNamed`, `ArrivalId` -> `intake/sources`: build `arrivalsGiven` and `withdrawnOf` on the arrival's name; keep it, and its document's id, with each giver.
 - `intake/capture` `Captured`, `AlreadyHeld` -> `intake/sources`: `pullItem.filed` now carries `arrival`; keep it with the item.
 - `intake/capture` `documentsGone` -> `slice/docket`: raise "still published" for each edition or entry that carries a document of `stillHeld`, and nothing on `null`.
-- `intake/capture` `NotCaptured` -> `slice/operations`, `slice/following`: a new `why`, `capture_stopped`: our own copy stopped three times. Count it as `browser_stopped`, never as a failure of the source, and word it.
+- `intake/capture` `arrivalsUntold`, `arrivalsOf`, `AlreadyHeld` -> `intake/sources`: in `arrivalsGiven`, ask `arrivalsUntold` of the document too. Give the arrivals of each document it names that the call may see, as of one the document was made from, and answer `whole: false` where it names one the call may not see, or one since expunged. A file of a limited archive, or a part of a limited register's file, that the team holds openly already leaves no arrival at the open document, so `whole` was said where it wasn't so.
+- `intake/capture` `NotCaptured`, `CaptureUnfinished` -> none: a new `why`, `capture_unfinished`, which the log of looks alone has, and no act or request answers. `edge/words` has the words. `slice/operations` and `slice/following` are in step with `capture_stopped`.
+- `slice/operations` `CannotTell`, `FoundIndeterminate`, `Found` -> none: a new `why`, `capture_stopped`, taken as `browser_stopped` is; `slice/following` and `edge/words` are in step.
+- `intake/capture` `withdrawCaptureRequest`, `captureAddress`, `Completeness` -> none: an attempt that ended with its request is in the log of looks now; and the comments say how the requests of one page share its parts.
+- `intake/capture` `retryCaptureRequest`, `requestCapture`, `RequestState` -> none: a request that a call is still at is `request_standing` to a retry, though it reads `needs_login`, and a run's is answered as it stands. One whose page another's request finished reads `captured`.
 - `intake/capture` `PageUnreadable`, `PartNotHeld`, `companionOf`, `linksOf` -> none: a page that can't be read says so by a word of its own, `page_unreadable`, and no longer that it is over a bound; `edge/words` has the words.
 - `intake/capture` `BrowserStopped`, `RequestState`, `limitToProjects`, `admitImported`, `RawFiles`, `Companion`, `ArrivalMalformed` -> none: the comments now say what their users relied on already. A shell the browser stopped at is `application_shell`; an act's failing source is asked again as a member's is; a register's part taken from a document rests on it; an import has no archive save asked for; a range that begins past a file's end is `range_malformed`; a companion made again has the same digest; a copy stated in unknown words is `observation_malformed`.
 - `intake/capture` `fileOnItsOwn` -> none: a new refusal, `address_not_public`, for a page's part whose address carries a login within it; `edge/words` has the words, and no package calls it but by its op.

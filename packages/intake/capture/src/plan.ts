@@ -19,6 +19,15 @@ import { nameFrom, normOf } from "./address.ts";
 import { giveFile } from "./feed.ts";
 import { isHeld } from "./keep.ts";
 import type { Begun } from "./pages.ts";
+import {
+  movePart,
+  NOBODY_AT,
+  type PartGiven,
+  type PartHappening,
+  type PartLine,
+  type PartPlace,
+  type PartSettled,
+} from "./part-life.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
 import { arrivalOf, arrivalRows, cameBy, docRow } from "./sight.ts";
 import type { State } from "./state.ts";
@@ -29,6 +38,9 @@ import {
   type NewPart,
   PAGE_OVER,
   PART,
+  PART_AT,
+  type PartAtRow,
+  type PartAtTable,
   type PartRow,
   PLAN,
   REQUEST,
@@ -235,11 +247,13 @@ export function writePart(
   state: State,
   document: C.InformationId,
   address: string,
-  part: Omit<NewPart, "document" | "seq" | "address" | "address_norm">,
+  part: PartSettled,
 ): void {
   const kept = addressKept(address);
-  const [row] = state.rows(sql`SELECT seq FROM ${PART} WHERE document = ${document} AND address = ${kept}`);
-  if (row !== undefined) update(tx, PART, { document, seq: Number(row.seq) }, part);
+  const row = rowAt(state, document, kept);
+  // A page that names itself as a part of it holds what the source sent there already.
+  if (row?.kind === "served_page" && row.capture !== null) return;
+  if (row !== null) update(tx, PART, { document, seq: row.seq }, part);
   else
     insert(tx, PART, {
       ...part,
@@ -261,6 +275,72 @@ export function writePart(
     at: partSince(part) ?? state.instant(),
   });
   if (!given) throw new TypeError("capture: a part's file is not held");
+}
+function rowAt(state: State, document: C.InformationId, kept: string): PartRow | null {
+  const [row] = state.rows(sql`SELECT * FROM ${PART} WHERE document = ${document} AND address = ${kept}`);
+  return row === undefined ? null : rowOf(PART, row);
+}
+
+// ---- the next part ----
+
+const AT: PartAtTable = PART_AT;
+const atRows = (rows: ReturnType<State["rows"]>): PartAtRow | null =>
+  rows[0] === undefined ? null : rowOf(PART_AT, rows[0]);
+/** What is known of the next part of a page, `null` where there is nothing. */
+export const partAt = (state: State, document: string): PartAtRow | null =>
+  atRows(state.rows(sql`SELECT * FROM ${PART_AT} WHERE document = ${document}`));
+/** The part that a call is at, told by its request's claim. */
+export const partOfCall = (state: State, mark: string | null): PartAtRow | null =>
+  mark === null ? null : atRows(state.rows(sql`SELECT * FROM ${PART_AT} WHERE claim_mark = ${mark}`));
+/** Whether the call is at this very part, by the address the plan has for it. */
+export function isAtPart(state: State, document: C.InformationId, address: string, mark: string): boolean {
+  const at = partOfCall(state, mark);
+  return at?.document === document && at.seq === seqOf(state, document, address);
+}
+/** A part's number: that of its row, or the one its row will have. */
+const seqOf = (state: State, document: C.InformationId, address: string): number =>
+  rowAt(state, document, addressKept(address))?.seq ?? nextSeq(state, document);
+
+/** Does to a part what the table says of an event: what is known of it, and its row where it is settled. The part is one
+ *  that the page's plan still asks for, so it is not settled. An event that the table has no line for where the part
+ *  stands is a defect of whoever raised it, and undoes the transaction. */
+export function partHappened<E extends PartHappening>(
+  tx: Transaction,
+  state: State,
+  { document, seq }: Pick<PartAtRow, "document" | "seq">,
+  event: E,
+  given: PartGiven[E],
+): PartLine {
+  const known = partAt(state, document);
+  // What is said there is said of that part alone.
+  const at = known?.seq === seq ? known : null;
+  const place: PartPlace = at === null || at.claim_mark === null ? "to_come" : "asked";
+  const moved = movePart(at ?? NOBODY_AT, place, event, given, state.now());
+  if (moved === null) throw new TypeError(`capture: a part that is ${place} has no line for ${event}`);
+  const { line, to } = moved;
+  if ((line.to === "held" || line.to === "not_held") && "settles" in given)
+    writePart(tx, state, document, given.settles.address, given.settles.part);
+  if (to !== null) insert(tx, AT, { document, seq, ...to }, "replace");
+  else if (at !== null) remove(tx, AT, { document });
+  return line;
+}
+/** A call would take up the part that the plan asks for: whether it is at it now (`asked`), or it was given up; or until
+ *  when another call may be at it. */
+export function takePart(
+  tx: Transaction,
+  state: State,
+  document: C.InformationId,
+  address: string,
+  given: PartGiven["taken"],
+): { readonly line: PartLine; readonly until: Instant | null } {
+  const until = partAt(state, document)?.claim_until ?? null;
+  const line = partHappened(tx, state, { document, seq: seqOf(state, document, address) }, "taken", given);
+  return { line, until: line.to === "same" ? until : null };
+}
+/** Has a call leave the part it is at, whatever became of its request meanwhile; nothing where it is at none. */
+export function leavePart(tx: Transaction, state: State, mark: string, event: "let_go" | "broke_off"): void {
+  const at = partOfCall(state, mark);
+  if (at !== null) partHappened(tx, state, at, event, {});
 }
 
 // ---- what a rendering loaded ----
@@ -428,6 +508,8 @@ export function endPlan(
   if (named !== null) writeParts(tx, state, document, named);
   giveUpRest(tx, document, UNASKED);
   if (loads !== null) writeOthers(tx, state, document, loads);
+  // Of a plan that is closed nothing is next.
+  remove(tx, AT, { document });
   writePlan(tx, document, plan, false);
 }
 
@@ -439,6 +521,7 @@ export function closePlan(tx: Transaction, state: State, document: C.Information
   const held = planHeld(state, document);
   if (held === null) {
     giveUpRest(tx, document, why);
+    remove(tx, AT, { document });
     return update(tx, PLAN, { document }, { open: false });
   }
   const { plan } = held;
@@ -447,16 +530,18 @@ export function closePlan(tx: Transaction, state: State, document: C.Information
   for (;;) {
     const step = nextFetch(plan, { fence: isPublic, at });
     if (step === null) break;
-    const load = loads.of(step.url);
-    if (load?.capture != null && isHeld(state, load.capture)) {
-      settleFetch(plan, { outcome: "reused", known: knownAs(load) });
-      const { kind } = step.reference;
-      writePart(tx, state, document, step.url, { ...loaded(state, document, load), kind, why: null });
-    } else {
-      settleFetch(plan, { outcome: "failed", reason: why, fetchedAt: at });
-      // The row says it in this word, where the plan has a coarser one.
-      writePart(tx, state, document, step.url, { ...NEW_PART, kind: step.reference.kind, why });
-    }
+    const { url: address, reference } = step;
+    const { kind } = reference;
+    const load = loads.of(address);
+    const file = load?.capture != null && isHeld(state, load.capture) ? load : null;
+    // The row says why in this word, where the plan has a coarser one.
+    const part = file === null ? { ...NEW_PART, kind, why } : { ...loaded(state, document, file), kind, why: null };
+    settleFetch(
+      plan,
+      file === null ? { outcome: "failed", reason: why, fetchedAt: at } : { outcome: "reused", known: knownAs(file) },
+    );
+    const seq = seqOf(state, document, address);
+    partHappened(tx, state, { document, seq }, "closed", { settles: { address, part } });
   }
   endPlan(tx, state, document, plan, null, loads);
 }

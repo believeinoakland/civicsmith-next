@@ -27,6 +27,7 @@ import { looksOf } from "@civicsmith/world/slice-looks";
 import {
   archiveEntries,
   arrivalsOf,
+  askForCapture,
   CAPTURE_PACKAGE,
   type CaptureOutcome,
   captureAddress,
@@ -423,7 +424,8 @@ export const Cases = casesObject({
       const withdrawn = (await requests(w)).find((one) => one.address === late);
       assert.partialDeepStrictEqual(withdrawn, { state: "withdrawn", document: null });
 
-      // A cut leaves the shorter address in the request, and the look that is still to be carried.
+      // A cut leaves the shorter address in the request. That it was tried is told, by a look that is still to be carried,
+      // whose address goes with those of the log (`cutPaidAddress`).
       const paid = "https://paid.example.com/search/ann-lee";
       outsideOf(w).sources.set(paid, () => ({ ok: false, code: "browser-unreachable", status: null }));
       await capture(w, paid);
@@ -435,7 +437,7 @@ export const Cases = casesObject({
       });
       const cut = (await requests(w)).find((one) => one.address === "https://paid.example.com/");
       assert.equal(cut?.state, "withdrawn");
-      assert.deepEqual(w.keeps(CAPTURE_PACKAGE, "ann-lee"), []);
+      assert.deepEqual(w.keeps(CAPTURE_PACKAGE, "ann-lee"), ["corpus__intake_capture__look_owed"]);
     },
 
   "what is asked signed in is asked in that call alone: a member's is filed there, and a run's by the system": async (
@@ -823,6 +825,53 @@ export const Cases = casesObject({
     assert.partialDeepStrictEqual(arrivalsOf(capturingOf(w), cut)[0], { came: "unpacked", by: ann, signedIn: false });
   },
 
+  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+  "an attempt that came to no end before its request did is shown, and one that was never made is not": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const { sources } = outsideOf(w);
+    const page = (n: number) => `https://records.example.gov/unfinished/${n}`;
+    const withdraws = async (address: string) => {
+      const { request } = (await requests(w)).find((one) => one.address === address) ?? assert.fail(address);
+      await w.done("ann", withdrawCaptureRequest, { request });
+    };
+    const shown = async (authority: LookAuthority) => {
+      await w.settle();
+      return (await looks(w, "dee", authority)).map((one) => [one.by, one.at, one.state, one.condition, one.governed]);
+    };
+    const tried = at(w.clock.now());
+    const unfinished = [ann, tried, "looked_indeterminate", "capture_unfinished", false];
+
+    // The browser was full as it was tried; and one is withdrawn while its source has yet to answer.
+    sources.set(page(1), () => ({ ok: false, code: "browser-full", until: at(w.clock.now() + HOUR) }));
+    came(await capture(w, page(1)), "going_on");
+    w.clock.advance(MINUTE);
+    await withdraws(page(1));
+    assert.deepEqual(await shown(triedUnder(null)), [unfinished]);
+    const second = at(w.clock.now());
+    sources.set(page(2), async () => {
+      w.clock.advance(MINUTE);
+      await withdraws(page(2));
+      return answerOf(w, { body: "too late" });
+    });
+    assert.equal(await w.refused("ann", captureAddress, args(page(2)) as never), "act_not_in_force");
+    assert.deepEqual((await shown(triedUnder(null))).at(-1), [ann, second, ...unfinished.slice(2)]);
+
+    // One whose turn never came was no attempt.
+    const asked = {
+      address: page(3),
+      page: "as_served",
+      weighing: args("").weighing,
+      purpose: args("").purpose,
+    } as const;
+    const { request } = await w.done("ann", askForCapture, { ...asked, archiveSave: "declined" });
+    await w.done("ann", withdrawCaptureRequest, { request });
+    assert.deepEqual(await shown({ kind: "request", act: request }), []);
+    assert.equal((await shown(triedUnder(null))).length, 2);
+  },
+
   "what a request came to is told once: withdrawn, expired, or its document removed as it worked": async (
     storage,
     env,
@@ -908,7 +957,7 @@ export const Cases = casesObject({
     const under_run = await looks(w, "ann", { kind: "run", act: (await w.as(run)).run?.id as never });
     assert.deepEqual(
       under_run.map((one) => one.condition),
-      ["source_unreachable"],
+      ["capture_unfinished", "source_unreachable"],
     );
 
     // An act whose member has left is paused, and not ended; it goes on as the act does.

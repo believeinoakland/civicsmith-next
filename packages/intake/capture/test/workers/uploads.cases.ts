@@ -25,6 +25,7 @@ import {
   admitImported,
   admitPulled,
   admitRegisterPart,
+  arrivalsUntold,
   beginUpload,
   CAPTURE_PACKAGE,
   digestsOf,
@@ -666,6 +667,7 @@ export const Cases = casesObject({
     const same = value((await admit(SCHEDULER, "name\nA. Lobbyist\n", taken)).answer);
     assert.partialDeepStrictEqual(same, { outcome: "already_held", document: open.document, arrival: null });
     assert.equal(arrivalRows(state, open.document).length, 1);
+    assert.deepEqual(arrivalsUntold(capturingOf(w), open.document), [source.document]);
 
     // One taken from an open document is a published thing that rests on it, and not a file that is limited with it.
     const shared = await bring(w, "name,street\nC. Person,2 Main\n");
