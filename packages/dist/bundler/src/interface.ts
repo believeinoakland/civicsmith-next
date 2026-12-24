@@ -44,6 +44,12 @@ export async function interfaceFiles(
     outdir: out,
   });
   if (!result.ok) return { ...result, program: "interface" };
+  // The bundler leaves an address on the web as it stands, and the page's policy would then keep it from loading.
+  const outside = Object.values(result.made.metafile.outputs).flatMap(({ imports }) =>
+    imports.filter(({ external }) => external).map(({ path }) => path),
+  );
+  if (outside.length > 0)
+    return { ok: false, code: "import_unmet", imports: [...new Set(outside)], program: "interface" };
   const files = new Map<string, Uint8Array>();
   for (const { path, contents } of result.made.outputFiles) files.set(path.slice(out.length + 1), contents);
   for (const { name, address } of ASSETS) files.set(address.slice(1), new Uint8Array(await readFile(assetFile(name))));

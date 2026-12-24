@@ -8,10 +8,13 @@ import { interfaceParts as interfacePartsImpl } from "./src/parts.ts";
 import { startCivicsmith as startCivicsmithImpl } from "./src/start.ts";
 
 /** All that the interface is put together from: the screens of every package that has any, and what the frame asks on
- *  each of them: the team's public name and logo, and the time zone it stated. A part that no package offers is `null`,
- *  which the shell draws as not there. */
+ *  each of them: the team's display name, its short name and its logo, and the time zone it stated. A part that no
+ *  package offers is `null`, which the shell draws as not there. */
+// canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
+// canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
 export const interfaceParts: InterfaceParts = interfacePartsImpl;
 
-/** Takes the browser, and starts the whole interface in the page that `ui/shell`'s `pageHtml` wrote. It is to be called
- *  once, by the page's one script, and works in a browser alone. What it promises is `startInterface`'s. */
+/** Takes the browser, starts the whole interface in the page that `ui/shell`'s `pageHtml` wrote, and returns it as
+ *  running: what goes to an address, and what ends it. It is to be called once, by the page's one script, and works in a
+ *  browser alone. What it promises is `startInterface`'s. */
 export const startCivicsmith: (browser: Browser) => Promise<Interface> = startCivicsmithImpl;

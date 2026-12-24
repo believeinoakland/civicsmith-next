@@ -493,7 +493,7 @@ export type BuiltWorker = {
 
 /** The source did not bundle; `said` is what the bundler said. */
 export type BuildFailed = "build_failed";
-/** The script imports what the platform would not have as it starts. */
+/** The script imports what the platform would not have as it starts; or the interface's, anything outside the release. */
 export type ImportUnmet = "import_unmet";
 /** The script holds a character outside ASCII that cannot be written another way without a change of meaning. */
 export type ScriptNotAscii = "script_not_ascii";

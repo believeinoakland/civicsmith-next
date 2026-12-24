@@ -18,7 +18,7 @@ test("no two of the screens joined stand in each other's way", () => {
 
 // canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
 // canon:nasjdn — A team may add its own logo; it is optional, and the team's name is always in words too
-test("the frame names the team by its display name alone, with its logo at the address the public door has for it", () => {
+test("the frame is told the team's display name and its short name apart, and its logo at the public door's address for it", () => {
   const none = { domain: null, logo: null, stake: null };
   const slug = "harbor-watch" as never;
   assert.deepEqual(teamShown({ identity: { ...none, team: { slug, displayName: null } } }), {

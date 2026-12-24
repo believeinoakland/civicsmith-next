@@ -14,6 +14,7 @@ import {
 } from "../contract.ts";
 import { asciiProgram, nodeProgram, settingsOf } from "../src/assemble.ts";
 import { digestOf } from "../src/images.ts";
+import { interfaceFiles } from "../src/interface.ts";
 import { builtKeyholder } from "../src/keyholder.ts";
 import { statedFor } from "../src/programs.ts";
 import { folderOf } from "./support.ts";
@@ -184,6 +185,21 @@ test("a program that does not bundle is named", async () => {
   const made = await nodeProgram("absent");
   assert.ok(!made.ok);
   assert.deepEqual([made.code, made.program], ["build_failed", "absent"]);
+});
+
+// canon:0c8e49 — Everything the interface needs ships inside the team's own installation: no outside fonts, analytics or trackers
+test("an interface that brings in a script from outside the release is refused, at its start or later", async () => {
+  const [first, later] = ["https://cdn.example.org/first.js", "https://cdn.example.org/later.js"];
+  const folder = await folderOf({
+    "packages/dist/bundler/node_modules/@civicsmith/ui-interface/index.js": `
+      import first from "${first}";
+      export const startCivicsmith = async () => [first, await import("./inside.js")];`,
+    "packages/dist/bundler/node_modules/@civicsmith/ui-interface/inside.js": `
+      export const later = () => import("${later}");`,
+  });
+  const made = await interfaceFiles(join(folder, "packages"));
+  assert.ok(!made.ok && made.code === "import_unmet");
+  assert.deepEqual([made.program, [...made.imports].sort()], ["interface", [first, later]]);
 });
 
 test("a binding whose other end is not there stops the release, but for one that is awaited", async () => {
