@@ -84,7 +84,10 @@ export const Cases = casesObject({
     const held = await entity(w, "proceeding", "Harbour Trust v. Port Ellery");
     const body = await entity(w, "body", "Port Ellery Selectboard");
     const hidden = page(captured(w, true), 0);
-    refusedWith(await act(w, registerProceeding, { ...facetArgs(held, forum), extra: 1 }), "arguments_malformed");
+    refusedWith(
+      await act(w, registerProceeding, { ...facetArgs(held, forum), extra: 1, reason: "It is so." }),
+      "arguments_malformed",
+    );
     refusedWith(await act(w, registerProceeding, facetArgs(held, forum, { number: 7 })), "arguments_malformed");
     refusedWith(await act(w, registerProceeding, facetArgs(held, forum), w.ctx.sessionless), "not_a_member");
     refusedWith(await act(w, registerProceeding, facetArgs(held, forum), w.ctx.assistant), "assistant_fenced");
@@ -151,7 +154,7 @@ export const Cases = casesObject({
     assert.deepEqual(
       versions.map((row) => [row.version, row.number, row.reason, row.author]),
       [
-        [1, "MC-2026-114", null, "ann"],
+        [1, "MC-2026-114", "It is so.", "ann"],
         [2, "MC-2026-0114", "The clerk's register writes the number with four digits.", "ann"],
       ],
     );
@@ -161,7 +164,7 @@ export const Cases = casesObject({
     refusedWith(await act(w, correctProceeding, { ...facetArgs(unregistered, forum), reason }), "proceeding_absent");
     refusedWith(await act(w, correctProceeding, { ...facetArgs(body, forum), reason }), "proceeding_absent");
     refusedWith(await act(w, correctProceeding, { ...facetArgs(held, forum), reason: " " }), "text_malformed");
-    refusedWith(await act(w, correctProceeding, facetArgs(held, forum)), "arguments_malformed");
+    refusedWith(await act(w, correctProceeding, facetArgs(held, forum, { reason: undefined })), "arguments_malformed");
     refusedWith(
       await act(w, correctProceeding, { ...facetArgs(held, forum), reason }, w.ctx.sessionless),
       "not_a_member",

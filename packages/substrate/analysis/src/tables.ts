@@ -78,7 +78,7 @@ export const MONEY_BINDING = table(
   ["key", "declaration"],
   created((t) => [
     sql`CREATE TABLE ${t} (key TEXT NOT NULL, declaration INTEGER NOT NULL, data_table TEXT NOT NULL, roles TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-  ]),
+  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`] }),
 );
 
 /** Every member's request to write money facts from a table: its key, binding, the table's declarations the binding was
@@ -120,7 +120,7 @@ export const CALCULATION = table(
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, engine TEXT NOT NULL, kind TEXT, question TEXT NOT NULL, terms TEXT NOT NULL, period TEXT NOT NULL, inputs TEXT NOT NULL, recipe TEXT, workbook TEXT, threshold TEXT, method TEXT NOT NULL, method_note TEXT, result_key TEXT NOT NULL, results TEXT NOT NULL, target TEXT, grade TEXT NOT NULL, passages_undetermined TEXT NOT NULL, settings TEXT NOT NULL, computed_at TEXT NOT NULL, status TEXT NOT NULL, accepted_by TEXT, accepted_at TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_focus ON ${t} (focus, seq)`,
-  ]),
+  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN accepted_reason TEXT`] }),
 );
 
 /** What each calculation's inputs refer to, one row per reference (a table, a money fact, a passage's document, a
@@ -329,7 +329,7 @@ export const PROPOSAL = table(
   [],
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, proposer TEXT NOT NULL, machine INTEGER NOT NULL, member TEXT, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
-  ]),
+  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_reason TEXT`] }),
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([

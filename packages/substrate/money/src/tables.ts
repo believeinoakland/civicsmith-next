@@ -82,17 +82,21 @@ export const ATTESTATION = table(
   created((t) => [sql`CREATE TABLE ${t} (fact TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`]),
 );
 
-/** Every money set: its id, purpose, label, what it concerns, its focus, who made it and when. */
+/** Every money set: its id, purpose, label, what it concerns, its focus, who made it and when, and why, `null` for one
+ *  made before the reason was asked. */
 export const MONEY_SET = table(
   "money_set",
   "exported",
   "mutable",
   [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, purpose TEXT NOT NULL, label TEXT NOT NULL, concerns TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-    sql`CREATE INDEX ${t}_by_concerns ON ${t} (concerns, id)`,
-    sql`CREATE INDEX ${t}_by_focus ON ${t} (focus, id)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, purpose TEXT NOT NULL, label TEXT NOT NULL, concerns TEXT, focus TEXT, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+      sql`CREATE INDEX ${t}_by_concerns ON ${t} (concerns, id)`,
+      sql`CREATE INDEX ${t}_by_focus ON ${t} (focus, id)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`],
+  ),
 );
 
 /** Every act on a fact in a set, numbered in the order made; the latest on a fact governs. */
@@ -207,10 +211,13 @@ export const PROPOSAL = table(
   "exported",
   "mutable",
   [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, money_set TEXT, fact TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
-    sql`CREATE INDEX ${t}_by_set ON ${t} (money_set, fact)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, money_set TEXT, fact TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
+      sql`CREATE INDEX ${t}_by_set ON ${t} (money_set, fact)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_reason TEXT`],
+  ),
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([

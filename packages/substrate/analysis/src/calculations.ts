@@ -43,6 +43,7 @@ import { type Asked, askedOf, type ComputeRefusal, compute, lastDay, passagesOf 
 import { type Supersession, supersessionSeen, supersessionsOf, tableRow } from "./datasets.ts";
 import {
   CALCULATION_ID,
+  parseAcceptCalculation,
   parseCalculation,
   parseCalculationsOf,
   parseCreate,
@@ -52,7 +53,7 @@ import {
 import { bindInput, calculationRow, gradeSeen, THRESHOLD_NAME } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
-import { idText, isObject, json, keysAre, text, textOrNull, wholeIn } from "./shapes.ts";
+import { idText, isObject, json, keysAre, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
 import { CALC_EVIDENCE, CALC_INPUT, CALCULATION, STALED, STALENESS_CURSOR, WORKBOOK_BINDING } from "./tables.ts";
 
@@ -227,11 +228,18 @@ export async function acceptRun(
   given: unknown,
 ): Answer<
   { readonly calculation: CalculationId; readonly by: Calculation["by"]; readonly at: Instant },
-  "arguments_malformed" | "not_a_member" | "calculation_unknown" | "recompute_differs" | "already_accepted"
+  | "arguments_malformed"
+  | "text_malformed"
+  | "not_a_member"
+  | "calculation_unknown"
+  | "recompute_differs"
+  | "already_accepted"
 > {
-  const args = parseCalculation(given);
+  const args = parseAcceptCalculation(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
   const row = calculationRow(state, ctx, args.value.calculation);
   if (row === null) return refuse("calculation_unknown");
   if (row.accepted_by !== null) return refuse("already_accepted");
@@ -250,7 +258,7 @@ export async function acceptRun(
   state.write(ctx, (tx) =>
     runIn(
       tx,
-      sql`UPDATE ${CALCULATION} SET accepted_by = ${ctx.caller}, accepted_at = ${at}, status = CASE WHEN engine = 'recipe' THEN 'agrees' ELSE status END WHERE id = ${id}`,
+      sql`UPDATE ${CALCULATION} SET accepted_by = ${ctx.caller}, accepted_at = ${at}, accepted_reason = ${reason}, status = CASE WHEN engine = 'recipe' THEN 'agrees' ELSE status END WHERE id = ${id}`,
     ),
   );
   return accept({ calculation: id as CalculationId, by: ctx.caller, at });

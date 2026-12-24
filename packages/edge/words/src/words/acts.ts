@@ -695,12 +695,17 @@ export const ACTS = {
     "Withdraw the acceptance",
     "What rests on these findings becomes undetermined. The acceptance stays in the history.",
   ],
-  accept_analysis_proposal: ["Accept", "What was proposed is done as your own act."],
+  add_workbook: ["Add a workbook", "It is held as a calculation of yours, which others can check."],
+  accept_analysis_proposal: [
+    "Accept",
+    "What was proposed is done as your own act. The proposal is decided for good, and a calculation made this way stays.",
+  ],
   accept_calculation: [
     "Accept this calculation",
-    "It is worked out again first, and accepted only if it comes to the same result.",
+    "It is worked out again first, and accepted only if it comes to the same result. Your acceptance can't be taken back.",
   ],
-  add_workbook: ["Add a workbook", "It is held as a calculation of yours, which others can check."],
+  alias_act: ["Say that this act is the same event", "The event is found by it too. The two can't be parted again."],
+  place_in_stage: ["Place in this stage", "It is shown there, and can't be taken out again."],
   adopt_money_binding: ["Say which columns hold the money", "Figures are read from this table by it."],
   bind_workbook_input: ["Say where these cells come from", "The cells are tied to their source."],
   create_calculation: ["Make a calculation", "It is worked out now from what it names."],
@@ -795,7 +800,6 @@ export const ACTS = {
     "It is recorded as your own word. You choose how you are named when a project is told about it.",
   ],
   define_check: ["Write a check on ties", "Nothing is checked by it until it is switched on."],
-  disclose_tie: ["Tell this project about your tie", "Its members can read it from now on."],
   import_source_lines: ["Enter positions from this source", "They are entered as machine work, each with its row."],
   link_source_to_person: ["Say that this source is this person", "It is recorded, under your name."],
   propose_to_organisations: ["Propose", "It waits until a member decides."],
@@ -841,7 +845,6 @@ export const ACTS = {
   accept_time_proposal: ["Accept", "What was proposed is entered as your own act."],
   act_on_local_fact: ["Confirm, correct or dispute", "Your word is recorded with what it rests on."],
   add_participant: ["Add who took part", "They are shown with the event."],
-  alias_act: ["Say that this act is the same event", "The event is found by it too."],
   attest_event: ["Add what shows this event", "When it happened is worked out anew."],
   choose_governing: [
     "Choose which source sets the date",
@@ -859,7 +862,6 @@ export const ACTS = {
     "Dates a new reading no longer finds are marked as out of date.",
   ],
   merge_events: ["These are one event", "They become one. What each rested on is kept."],
-  place_in_stage: ["Place in this stage", "It is shown there."],
   propose_to_time: ["Propose", "It waits until a member decides."],
   record_dated_facts: ["Enter the dates of this document", "They are kept with where each stands."],
   relate_events: ["Say how these events are related", "It is shown with both."],
@@ -877,6 +879,10 @@ export const WARNED_ACTS = {
   declare_expertise: [
     "Declare this expertise",
     "Members see it beside your name from now on, and questions about it may come to you. You can't take it back.",
+  ],
+  disclose_tie: [
+    "Tell this project about your tie",
+    "Its members can read it from now on. What you told them can't be taken back.",
   ],
   open_observation: ["Open to the whole team", "Every member can read this account from now on. This can't be undone."],
   expunge_organisations_item: [

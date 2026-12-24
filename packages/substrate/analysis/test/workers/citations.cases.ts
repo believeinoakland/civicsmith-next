@@ -175,7 +175,11 @@ export const Cases = casesObject({
     });
     const content = { recipe: { ...recipe, inputs: asked(captured(unread)).inputs } };
     refusedWith(
-      await act(unread, acceptAnalysisProposal, { proposal, taken: { uptake: "edited", content } }),
+      await act(unread, acceptAnalysisProposal, {
+        proposal,
+        taken: { uptake: "edited", content },
+        reason: "It is so.",
+      }),
       "passages_unreadable",
     );
   },
@@ -235,7 +239,7 @@ export const Cases = casesObject({
       const { proposal } = await looked(w, proposeToAnalysis, { request: requestId(1), proposal: structure });
       for (const one of [document, documentOf(w, csv)]) w.fakes.notInUse.add(one);
       assert.equal((await looked(w, readCalculation, { calculation: made.id })).id, made.id);
-      await wrote(w, acceptCalculation, { calculation: made.id });
+      await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." });
       await looked(w, exportCalculation, { calculation: made.id });
       assert.equal((await looked(w, readTable, { table: t.key, after: null, limit: 1 })).rows.items.length, 1);
       assert.equal((await looked(w, spotCheck, { draw: draw.key, confidence: null })).estimate.yes, 1);
@@ -246,7 +250,7 @@ export const Cases = casesObject({
         [proposal],
       );
       refusedWith(
-        await act(w, acceptAnalysisProposal, { proposal, taken: { uptake: "as_proposed" } }),
+        await act(w, acceptAnalysisProposal, { proposal, taken: { uptake: "as_proposed" }, reason: "It is so." }),
         "document_not_in_use",
       );
     },

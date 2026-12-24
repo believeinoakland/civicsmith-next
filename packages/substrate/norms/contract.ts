@@ -860,7 +860,7 @@ export type PortionHeld = "portion_held";
 export type PortionUnknown = "portion_unknown";
 
 /** Takes a norm, a section path, the portion's passage and what it requires as quoted passages, and holds the portion,
- *  as the caller's act. */
+ *  as the caller's act. It carries no rung, on the ground of an observation. */
 // canon:fgppdq — A portion's passage must be part of the norm's held text
 // canon:7vq4xv — What a portion requires is held as quoted passages of its text, never as a paraphrase
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

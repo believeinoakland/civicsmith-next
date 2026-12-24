@@ -121,8 +121,8 @@ export const Cases = casesObject({
     const source = occurrenceEvidence(w.analysis);
     const ask = { obligation, version: 1, occurrence, trigger: {} as never, due: {} as never } as never;
     assert.deepEqual(value(source(w.ctx.ann, ask)), []);
-    await wrote(w, acceptCalculation, { calculation: open.id });
-    await wrote(w, acceptCalculation, { calculation: hidden.id });
+    await wrote(w, acceptCalculation, { calculation: open.id, reason: "It is so." });
+    await wrote(w, acceptCalculation, { calculation: hidden.id, reason: "It is so." });
     assert.deepEqual(
       value(source(w.ctx.ann, ask)).map((one) => one.calculation),
       [open.id, hidden.id],

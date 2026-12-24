@@ -53,7 +53,13 @@ export const Cases = casesObject({
       const dated = await wrote(old, holdEvent, {
         ...{ kind: "meeting", status: "scheduled", attestation: cited, where: null, concerns: [], within: null },
       });
-      await wrote(old, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: dated.id });
+      await wrote(old, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "meeting",
+        item: dated.id,
+        reason: "It is so.",
+      });
       const undated = await event(old, "meeting", null);
       const told = await event(old, "meeting", "2026-12-01");
       const second = await wrote(old, attest, { event: told.id, attestation: testimony("I heard.", "2026-12-08") });

@@ -148,7 +148,7 @@ export const Cases = casesObject({
     assert.deepEqual(resting(w, law), ["hearings"]);
     const at = { progression: "meetings", entity: council } as const;
     const [placed, waiver, doc] = [document(w), document(w), document(w)];
-    await wrote(w, placeInStage, { ...at, stage: "minutes", item: placed } as never);
+    await wrote(w, placeInStage, { ...at, stage: "minutes", item: placed, reason: "It is so." } as never);
     await wrote(w, dischargeStage, {
       ...at,
       stage: "minutes",
@@ -156,7 +156,7 @@ export const Cases = casesObject({
       reason: "None were due.",
     } as never);
     const held = await heldFrom(w, doc);
-    await wrote(w, placeInStage, { ...at, stage: "meeting", item: held.id } as never);
+    await wrote(w, placeInStage, { ...at, stage: "meeting", item: held.id, reason: "It is so." } as never);
     for (const one of [placed, waiver, doc]) assert.deepEqual(resting(w, one), [council]);
   },
 });

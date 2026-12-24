@@ -370,7 +370,7 @@ export async function entity(w: World, kind = "contract", label = "A contract"):
 /** Registers a contract entity with its record, of the kind given. */
 export async function contract(w: World, kind = "franchise", label = "A franchise"): Promise<EntityId> {
   const made = await entity(w, "contract", label);
-  value(await act(w, recordContract, { contract: made, kind }));
+  value(await act(w, recordContract, { contract: made, kind, reason: "It is so." }));
   return made;
 }
 
