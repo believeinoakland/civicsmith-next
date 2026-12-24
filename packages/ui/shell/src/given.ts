@@ -1,7 +1,18 @@
 // What a member has typed, chosen, ticked and picked on the screen before them, and the fields and tables drawn from it.
 // It lives in the page's memory alone, and goes when the member leaves the screen.
 
-import type { Choice, Column, FieldOptions, Given, TableOptions, ToKeep } from "../contract.ts";
+import type {
+  Choice,
+  Column,
+  FieldOptions,
+  Given,
+  HoldParts,
+  PressOptions,
+  RowsOptions,
+  TableOptions,
+  ToKeep,
+} from "../contract.ts";
+import { row } from "./kit/layout.ts";
 import { undetermined as undeterminedMark } from "./kit/marks.ts";
 import { empty } from "./kit/states.ts";
 import {
@@ -56,6 +67,8 @@ export class GivenHere {
   readonly #pauses = new Map<string, ReturnType<typeof setTimeout>>();
   /** The text that was copied last, whose button says so. */
   #copied: string | null = null;
+  /** The middle each wide picture was last brought to: from then on where it stands is the member's. */
+  readonly #middles = new WeakMap<Element, string>();
   /** What the member asked to be brought to, once it is drawn. */
   #sought: string | null = null;
 
@@ -66,7 +79,8 @@ export class GivenHere {
   }
 
   /** Puts right what a drawing cannot say, in the part of the page this screen is drawn in: a field drawn anew holds the
-   *  file chosen in it, and the member is brought to what they asked for. */
+   *  file chosen in it, a picture wider than its place stands at its middle, and the member is brought to what they asked
+   *  for. */
   settle(within: ParentNode, window: Window & typeof globalThis): void {
     for (const [name, file] of this.#files) {
       const input = within.querySelector<HTMLInputElement>(`#${window.CSS.escape(`field-${name}`)}`);
@@ -75,6 +89,7 @@ export class GivenHere {
       held.items.add(file);
       input.files = held.files;
     }
+    this.center(within);
     if (this.#sought === null) return;
     const sought = [...within.querySelectorAll<HTMLElement>("[data-item]")].find(
       (one) => one.dataset.item === this.#sought,
@@ -82,6 +97,17 @@ export class GivenHere {
     this.#sought = null;
     sought?.scrollIntoView({ block: "nearest" });
     sought?.focus({ preventScroll: true });
+  }
+
+  /** Brings each picture wider than its place, in a part of the page, to its middle, once. One in a closed fold has no
+   *  width yet, and is brought there as the fold opens. */
+  center(within: ParentNode): void {
+    for (const wide of within.querySelectorAll<HTMLElement>("[data-middle]")) {
+      const middle = wide.dataset.middle ?? "";
+      if (wide.clientWidth === 0 || this.#middles.get(wide) === middle) continue;
+      this.#middles.set(wide, middle);
+      wide.scrollLeft = Number.parseFloat(middle) - wide.clientWidth / 2;
+    }
   }
 
   /** Whether what stands in a field is somebody else's draft, which the member has neither kept nor changed. Words the
@@ -140,7 +166,7 @@ export class GivenHere {
     const typed = (_: Event, field: HTMLElement): void => {
       this.#typed.set(name, (field as HTMLInputElement).value);
       this.#theirs.add(name);
-      if (options.paused !== undefined) {
+      if (options.paused !== undefined && takes !== "password") {
         const { value } = field as HTMLInputElement;
         clearTimeout(this.#pauses.get(name));
         this.#pauses.set(
@@ -351,6 +377,43 @@ export class GivenHere {
     );
   }
 
+  // ---- what is no act ----
+
+  /** The buttons that are working, by where each stands. */
+  readonly #working = new Set<string>();
+
+  // canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
+  press(options: PressOptions, place: string): Content {
+    const { label, means, icon: drawn, tone, on, does } = options;
+    const key = JSON.stringify([place, typeof label === "string" ? label : label.key, options.key ?? ""]);
+    const busy = this.#working.has(key);
+    const pressed = (): void => {
+      if (this.#working.has(key)) return;
+      const given = this.given({ reason: "", password: "" });
+      const done = does({ ...given, typed: (name) => (this.#secrets.has(name) ? "" : given.typed(name)) });
+      if (done === undefined) return;
+      this.#working.add(key);
+      this.#redraw();
+      void done.finally(() => {
+        this.#working.delete(key);
+        this.#redraw();
+      });
+    };
+    return element(
+      "button",
+      {
+        type: "button",
+        class: "cs-btn",
+        "data-tone": tone ?? null,
+        "data-pressed": true,
+        "aria-pressed": on === undefined ? null : on ? "true" : "false",
+        "aria-busy": busy ? "true" : null,
+      },
+      [...(drawn === undefined ? [] : [icon(drawn)]), sayIt(label)],
+      { key, tip: guidance(sayIt(means)), on: { click: pressed } },
+    );
+  }
+
   // ---- what is taken away ----
 
   keep({ text, file, shown }: ToKeep): Content {
@@ -401,7 +464,8 @@ export class GivenHere {
 
   // ---- tables ----
 
-  #tableOf(name: string): TableState {
+  /** What the member has done with a table or a list, and nothing of what is no longer in it. */
+  #tableOf(name: string, here: readonly string[]): TableState {
     const state = this.#tables.get(name) ?? {
       open: new Set(),
       picked: new Set(),
@@ -409,6 +473,7 @@ export class GivenHere {
       onlyUndetermined: false,
     };
     this.#tables.set(name, state);
+    for (const one of [...state.picked]) if (!here.includes(one)) state.picked.delete(one);
     return state;
   }
 
@@ -418,9 +483,7 @@ export class GivenHere {
       return options.empty === undefined
         ? element("div", { class: "cs-state", "data-state": "empty" }, [sayIt("screen.shell.nothing-here")])
         : contentOf(options.empty);
-    const state = this.#tableOf(name);
-    const here = new Set(options.rows.map(key));
-    for (const one of [...state.picked]) if (!here.has(one)) state.picked.delete(one);
+    const state = this.#tableOf(name, options.rows.map(key));
     const act = (does: () => void) => ({
       click: (): void => {
         does();
@@ -472,29 +535,7 @@ export class GivenHere {
       const named = parts(first.cell(row));
       const place = `${name}:${id}`;
       const gaps = gapsOf(row);
-      const pick = element("td", { class: "mk-pickc" }, [
-        element(
-          "input",
-          {
-            type: "checkbox",
-            class: "mk-pick",
-            checked: state.picked.has(id),
-            "aria-label": { words: [sayIt("screen.shell.pick"), { is: "text", text: " " }, ...named] },
-          },
-          [],
-          {
-            key: "pick",
-            on: {
-              change: (_, field) => {
-                if ((field as HTMLInputElement).checked) state.picked.add(id);
-                else state.picked.delete(id);
-                this.#redraw();
-                this.#changed();
-              },
-            },
-          },
-        ),
-      ]);
+      const pick = element("td", { class: "mk-pickc" }, [this.#pick(state, id, named)]);
       // A name that leads somewhere can't lead there from inside the button: its card is the button's, its link the panel's.
       const { words, things } = unlinked(several(...named));
       const opens =
@@ -652,11 +693,60 @@ export class GivenHere {
           element("tbody", {}, rows.flatMap(rowOf)),
         ]),
         ...(rows.length === 0 ? [contentOf(empty())] : []),
-        ...(hold === undefined || state.picked.size === 0
-          ? []
-          : [placed(`${name}:held`, this.#hold(state, hold, act))]),
+        ...(hold === undefined || state.picked.size === 0 ? [] : [placed(`${name}:held`, this.#hold(state, hold))]),
       ],
       { key: `table-${name}` },
+    );
+  }
+
+  /** The box by which a row is picked, named by the row, in a label that makes a finger's target of what is around it. */
+  // canon:2a6xf2 — Every button is at least 40 pixels tall and every phone target 44, and a focused control shows a verdigris ring
+  #pick(state: TableState, id: string, named: readonly Content[]): Content {
+    const box = element(
+      "input",
+      {
+        type: "checkbox",
+        class: "mk-pick",
+        checked: state.picked.has(id),
+        "aria-label": { words: [sayIt("screen.shell.pick"), { is: "text", text: " " }, ...named] },
+      },
+      [],
+      {
+        key: "pick",
+        on: {
+          change: (_, field) => {
+            if ((field as HTMLInputElement).checked) state.picked.add(id);
+            else state.picked.delete(id);
+            this.#redraw();
+            this.#changed();
+          },
+        },
+      },
+    );
+    return element("label", { class: "mk-picked" }, [box]);
+  }
+
+  rows({ name, rows, hold, empty: none }: RowsOptions): Content {
+    if (rows.length === 0) return contentOf(none ?? empty());
+    const picked = rows.filter(({ pick }) => pick !== undefined);
+    const state = this.#tableOf(
+      name,
+      picked.map(({ key }) => key),
+    );
+    return element(
+      "div",
+      { class: "mk-picks" },
+      [
+        element(
+          "div",
+          { class: "cs-sheet" },
+          rows.map(({ pick, ...one }) =>
+            contentOf(row(pick === undefined ? one : { ...one, mark: made(this.#pick(state, one.key, parts(pick))) })),
+          ),
+        ),
+        ...(state.picked.size === 0 ? [] : [placed(`${name}:held`, this.#hold(state, hold))]),
+      ],
+      { key: `rows-${name}` },
     );
   }
 
@@ -673,23 +763,25 @@ export class GivenHere {
 
   // canon:q1egev — The hold strip: how many, until when, and what changed since they were picked
   // canon:1eemvj — An action lands on the set the member saw; a selection is never updated automatically
-  #hold(
-    state: TableState,
-    hold: NonNullable<TableOptions<unknown>["hold"]>,
-    act: (does: () => void) => { readonly click: () => void },
-  ): Content {
+  #hold(state: TableState, hold: HoldParts): Content {
     const count: Phrase = { key: "screen.shell.held", values: { count: state.picked.size } };
     return element(
       "div",
       { class: "cs-hold mk-rowhold", role: "region", "aria-label": { words: [sayIt(count)] } },
       [
+        icon("hold"),
         element("span", { class: "n" }, [sayIt(count)]),
         ...parts(hold.until),
         element("span", { class: "drift" }, parts(hold.changed)),
         element("span", { class: "acts" }, [
           ...parts(hold.acts([...state.picked])),
           element("button", { type: "button", class: "cs-btn", "data-tone": "quiet" }, [sayIt("screen.shell.let-go")], {
-            on: act(() => state.picked.clear()),
+            on: {
+              click: () => {
+                state.picked.clear();
+                this.#redraw();
+              },
+            },
           }),
         ]),
       ],

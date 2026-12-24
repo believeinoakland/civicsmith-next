@@ -615,7 +615,7 @@ test("after a month the home asks once whether to go on explaining as it does", 
   await tab.run("document.querySelectorAll('main > .cs-reason button')[1].click()");
   await tab.until(`!(${shows(word("screen.shell.pace-ask"))})`);
   await tab.go(`${here.address}/app`);
-  await tab.until(shows(word("screen.shell.pace-longer"), ".cs-mast"));
+  await tab.until(shows(word("screen.shell.pace-now-longer"), ".cs-mast"));
   assert.equal(await tab.run(shows(word("screen.shell.pace-ask"))), false);
   await done(tab);
 });
