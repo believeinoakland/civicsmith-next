@@ -4581,7 +4581,7 @@ export const SCREEN_WORDS = {
   "screen.bias.subject": { en: "Who or what it is about" },
   "screen.bias.subject-chosen": { en: "It is about" },
   "screen.bias.subject-help": {
-    en: "Someone or something your team's record already holds. Add it under People first if it isn't there.",
+    en: "Someone or something your team's record already holds.",
   },
   "screen.bias.subject-needed": { en: "Choose who or what it is about." },
   "screen.bias.subject-unchosen": { en: "somebody still to be chosen" },
