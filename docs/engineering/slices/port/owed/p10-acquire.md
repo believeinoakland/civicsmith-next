@@ -17,7 +17,9 @@
 
 - `found/readers-civic` `RegisterPage`, `RegisterNoMatchCode`, `RegisterFailureCode` -> `slice/following`: state `memberCapture` as `true` only for a page that came by a member's own act (their own browser, fetched for them signed in, or a file they gave), and as `false` in every unattended turn.
 - `found/readers-civic` * -> none: words alone.
-- `intake/acquisition` `contentOf`, `TextWaiting` -> `slice/find`: `contentRead` and `contentOf` refuse `text_waiting` until a document's first reading has ended, where an empty list was possible; treat it as not yet known, never as nothing found.
+- `intake/acquisition` `contentRead`, `TextWaiting` -> `slice/find`: `contentRead` refuses `text_waiting` until a document's first reading has ended, where an empty list was possible; treat it as not yet known, never as nothing found. `text_not_read` is answered for a register's kept file too.
 - `intake/acquisition` `Named` -> `slice/find`: telephone numbers, and streets of a line that may name a person, are left out of a thing's label, key and facts, so its fact `leftOut` may stand there and a key may be `null`.
 - `intake/acquisition` `UnitShown`, `UnitIndexed`, `PassagePart` -> `slice/find`, `slice/content`: where `hidden: false` is told to a member, don't say that the words show; the shape is the same.
-- `intake/acquisition` * -> none: the other items say more exactly what they did, or gain a code or field that `packages/edge/words` has words for in this change.
+- `intake/acquisition` `compareCaptures` -> `slice/following`, `slice/operations`: versions that read alike, but where text is missing or a picture's words differ, are no longer told as unchanged but as `undetermined`; take that as not settled, never as a confirmation, and see that it doesn't flag what cites the document at every look.
+- `intake/acquisition` `interpretCited`, `acquisitionRebuild` -> `slice/inquiry`: hand your citations over again after a copy is put back.
+- `intake/acquisition` * -> none: no other package need change for the rest.

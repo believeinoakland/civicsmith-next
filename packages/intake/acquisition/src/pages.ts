@@ -10,8 +10,8 @@ import type { State } from "./state.ts";
 import { ANSWER_BYTES, ASSISTANT_READS, accept, bytesIn, limitOf, PASSED_MAX } from "./values.ts";
 
 /** A row of a list as it is walked: its order, and its item, `null` where the call may not see it or it doesn't match,
- *  which is passed over and told by nothing. */
-export type Walked<T> = { readonly order: Order; readonly item: T | null };
+ *  which is passed over and told by nothing. `isSeen` says of a row passed over that the call may see what it is of. */
+export type Walked<T> = { readonly order: Order; readonly item: T | null; readonly isSeen?: boolean };
 /** Reads rows after a place in the list's order (`null` for the start), at most so many, in that order; fewer than asked
  *  only where the list ends. */
 export type RowsAfter<R> = (after: Order | null, most: number) => readonly R[];
@@ -45,7 +45,8 @@ export const roomOf = (ctx: CallContext): { readonly characters: number | null; 
 
 /** Answers a page. An answer holds one item at least where there is one, and ends early where the next would carry it
  *  past what one answer holds: to the assistant `ASSISTANT_READS`, and to a member `ANSWER_BYTES` of text. A walk that
- *  passes over `PASSED_MAX` rows stops there and gives the position to go on from, with fewer items than asked. */
+ *  passes over `PASSED_MAX` rows of what the call may see stops there and gives the position to go on from, with fewer
+ *  items than asked. What it may not see is never counted, since stopping for it would tell that it is there. */
 export function pageOf<R, T>(
   state: State,
   ctx: CallContext,
@@ -82,7 +83,7 @@ export function pageOf<R, T>(
   for (;;) {
     const rows = rowsAfter(last, atOnce);
     for (const row of rows) {
-      const { order, item } = walk(row);
+      const { order, item, isSeen = false } = walk(row);
       if (item !== null) {
         const size = sizeOf(item);
         const isOver = isPageOver(item) || items.length >= most || used + size > room;
@@ -90,9 +91,8 @@ export function pageOf<R, T>(
         items.push(item);
         used += size;
         given = order;
-      }
+      } else if (isSeen) passed += 1;
       last = order;
-      passed += 1;
       if (passed >= PASSED_MAX) return accept({ items, next: next(last) });
     }
     if (rows.length < atOnce) return accept({ items, next: null });

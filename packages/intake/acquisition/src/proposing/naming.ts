@@ -76,9 +76,10 @@ export function documentsThatName(
     },
     (from, most) => foundAfter(state, asked, from as FoundOrder | null, most),
     (found) => {
-      const held = found.matches ? textOf(found.document) : null;
+      const held = textOf(found.document);
       const make = found.source === "read" ? readHere : statedOf;
-      return { order: found.order, item: held === null ? null : make(state, held, found) };
+      const item = held === null || !found.matches ? null : make(state, held, found);
+      return { order: found.order, item, isSeen: held !== null };
     },
   );
 }

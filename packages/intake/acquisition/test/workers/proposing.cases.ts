@@ -12,6 +12,7 @@ import {
   askForReading,
   declineReading,
   documentsNaming,
+  NAMES_MAX,
   openReadingProposals,
   proposeReading,
   recordCalibration,
@@ -22,6 +23,7 @@ import {
 import { statedNames } from "../../src/proposing/index.ts";
 import { isOwed } from "../../src/queue.ts";
 import { State } from "../../src/state.ts";
+import { PASSED_MAX } from "../../src/values.ts";
 import { came, landed, type Own, paragraph, place, world } from "./world.ts";
 
 const WORDS = "Resolution 24-113 was moved by Dana Ávila.";
@@ -326,5 +328,20 @@ export const Cases = casesObject({
     const [reason] = taken.parts[0]?.for ?? [];
     assert.ok(reason?.how === "asked");
     assert.deepEqual([reason.by, reason.from], ["bo", { proposal: id, uptake: "as_proposed" }]);
+  },
+
+  "however many rows name it in a document the caller may not see, the answer is as if there were none": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const document = await read(w);
+    await limit(w, document, [TIPS]);
+    const many = Array.from({ length: NAMES_MAX }, () => named());
+    for (let held = 0; held <= PASSED_MAX; held += NAMES_MAX)
+      await w.done("bo", stateReading, { document, names: many, justification: "Read by hand" });
+    const asked = { names: { key: "24-113" }, after: null, limit: 10 };
+    assert.equal((await w.done("bo", documentsNaming, asked)).items.length, 10);
+    assert.deepEqual(await w.done("cy", documentsNaming, asked), { items: [], next: null });
   },
 });
