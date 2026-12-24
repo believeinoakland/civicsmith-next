@@ -633,6 +633,14 @@ export class Acts {
         options.bytes?.(made.given) ?? null,
         asks.password && (op.asksPassword !== "never" || at.wantsPassword) ? at.password : undefined,
       );
+      if (came.is === "read" && options.next !== undefined)
+        await (options.next as (...given: unknown[]) => Promise<void>)(
+          came.value,
+          made.given,
+          this.#stepping(() => {}),
+        ).catch((error: unknown) => {
+          if (!(error instanceof Stopped)) throw error;
+        });
     } catch (error) {
       at.busy = false;
       this.#desk.redraw();

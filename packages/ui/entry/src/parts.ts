@@ -1,7 +1,21 @@
 // What several of these screens share: their addresses, the panel of a public page, and the fields of a sign-in.
 
 import type { TeamPage } from "@civicsmith/slice-public-read";
-import { field, HANDED, link, type Missing, said, screenAddress, type SignsIn, type View } from "@civicsmith/ui-shell";
+import {
+  field,
+  HANDED,
+  layout,
+  link,
+  type Missing,
+  type Phrase,
+  paragraph,
+  type SignsIn,
+  said,
+  screenAddress,
+  together,
+  toKeep,
+  type View,
+} from "@civicsmith/ui-shell";
 
 /** The address parts of each screen. */
 export const AT = {
@@ -12,6 +26,7 @@ export const AT = {
   forgot: ["forgot-password"],
   newPassword: HANDED.password_reset,
   doorbell: ["hand-over"],
+  give: ["give"],
   about: ["about"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
@@ -73,3 +88,28 @@ export const computerField = (stands: Computer | null, choose: (computer: Comput
 /** What the shell is told of the device a session begins on, by what the sign-in itself said. */
 export const signsOn = ({ computer }: { readonly computer?: unknown }): SignsIn =>
   computer === "own" ? "own_device" : "shared_device";
+
+/** What stands in place of an act that somebody signed in can't take, since it is for those without an account. */
+export const alreadyIn = ({ member }: { readonly member: string }, why: Phrase): View =>
+  layout(
+    "panel",
+    paragraph(said({ key: "screen.shell.signed-in-as", values: { member } })),
+    paragraph(said(why)),
+  );
+
+/** A set of recovery codes, shown the one time they are answered. */
+export const codesShown = (codes: readonly string[]): View =>
+  together(
+    paragraph(said("screen.entry.codes-once")),
+    toKeep({ text: codes.join("\n"), file: "civicsmith-recovery-codes.txt" }),
+  );
+
+/** What a new password loses where the old one was forgotten, said before it is set. */
+// canon:91cyry — Choose a new password
+// canon:4bdaaa — Forgot your password
+export const forgottenLoses: View = layout("note", said("screen.entry.forgotten-loses"));
+
+export const toSignIn: View = layout(
+  "acts",
+  link(screenAddress(AT.front), said("screen.entry.to-sign-in"), { as: "primary" }),
+);

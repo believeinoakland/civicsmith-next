@@ -601,6 +601,9 @@ export type SignsIn = "own_device" | "shared_device";
  *  - `phone`: `larger` for an act that signs, publishes or sends; one that can never be undone is held so by itself.
  *  - `label` and `icon`, where the act's own name does not fit here; `tone`, `primary` for the screen's one main act.
  *  - `names`, how to name an item in a refusal, for those the screen shows.
+ *  - `next`, what the same press also does once it is answered, by `send`, before the screen goes on. The act stands
+ *    whatever comes of it: where such a step is refused or not answered, nothing is said, so only what the member can
+ *    see and do again elsewhere belongs here.
  *  - `then`, what the screen does once it is answered. What the screen reads is read again in any case.
  *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in, at the address `opens`
  *    gives, or where they were going, or their home. Its arguments say whose computer it is too (`signIn`'s `computer`),
@@ -618,6 +621,7 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
   readonly icon?: IconName;
   readonly tone?: "primary" | "quiet";
   readonly names?: (item: string) => ViewPart;
+  readonly next?: (answer: Answer<T, N>, given: Given, send: SendStep) => Promise<void>;
   readonly then?: (answer: Answer<T, N>) => void;
   readonly signs?: SignsIn | ((args: Arguments<A>) => SignsIn);
   readonly opens?: string;
@@ -775,6 +779,16 @@ export type Landmark = "account" | "team" | "more" | "about";
 /** One step of the path to a screen: its words, and the address it leads back to. */
 export type PathStep = { readonly words: View; readonly to: string };
 
+/** What a screen is given to work with the browser beyond being drawn, for the one that hears another window: the
+ *  browser's window; the member, `null` where nobody is signed in; what changes its memory and draws it again; and what
+ *  asks the program something, once. */
+export type ScreenDesk<M> = {
+  readonly window: Window & typeof globalThis;
+  readonly me: MemberFacts | null;
+  readonly remember: (some: Partial<M>) => void;
+  readonly ask: <T>(ask: Ask<T>) => Promise<Reading<T>>;
+};
+
 /** What a screen is.
  *
  *  - `id`, its name in addresses and word keys. `at`, its address's parts, `:subject` and `:within` standing for what it
@@ -787,6 +801,8 @@ export type PathStep = { readonly words: View; readonly to: string };
  *  - `band`, what a working screen's band says; the team's own sentence where it is left out.
  *  - `asks`, what it reads, by name, a panel's told which screen it stands beside; `memory`, what it remembers to begin
  *    with.
+ *  - `begins`, called once as the screen comes before the member, where it needs more of the browser than being drawn; it
+ *    returns what ends it, called as the member leaves.
  *  - `draw`, the screen: `heading` once, and all it shows. It only draws: it is called as often as anything changes. */
 // canon:fgyexd — Every screen opens with its path in the same place
 export type Screen<R, M> = {
@@ -807,6 +823,7 @@ export type Screen<R, M> = {
     me: MemberFacts | null,
     beside: string | null,
   ) => { readonly [K in keyof R]: Ask<R[K]> };
+  readonly begins?: (desk: ScreenDesk<M>) => () => void;
   readonly draw: (view: ScreenView<R, M>) => View;
 };
 

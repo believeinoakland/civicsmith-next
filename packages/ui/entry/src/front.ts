@@ -1,5 +1,6 @@
 // The team's page: who it is, what it has published, handing it material, how it works, and its members' way in.
 
+import { codeWord } from "@civicsmith/edge-words";
 import type { CasesPage, TeamPage } from "@civicsmith/slice-public-read";
 import {
   act,
@@ -44,13 +45,6 @@ type Reads = { readonly team: TeamPage; readonly cases: CasesPage };
 type Memory = { readonly computer: Computer | null };
 type Front = ScreenView<Reads, Memory>;
 
-const KINDS = {
-  professional: "screen.front.kind-professional",
-  issue_specific: "screen.front.kind-issue",
-  neighborhood_or_community: "screen.front.kind-community",
-  catch_all: "screen.front.kind-any",
-} as const;
-
 /** Several of the team's own words, one beside another. */
 const each = (all: readonly View[]): ViewPart => (all.length === 1 ? (all[0] ?? null) : list(all));
 
@@ -73,7 +67,7 @@ function about({ identity, account }: TeamPage): View {
         : [
             [
               "screen.front.kind",
-              each(account.kinds.map((one) => (typeof one === "string" ? said(KINDS[one]) : written(one.inItsWords)))),
+              each(account.kinds.map((one) => (typeof one === "string" ? said(codeWord("public-read", one)) : written(one.inItsWords)))),
             ] as const,
           ]),
       // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake

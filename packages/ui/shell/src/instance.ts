@@ -27,6 +27,7 @@ type Asked = { ask: HeldAsk; same: string; turn: number; drawn: number; came: Ca
 
 /** What an instance needs of the interface it stands in. */
 export type Surroundings = {
+  readonly window: Window & typeof globalThis;
   readonly program: Program;
   readonly offers: () => Offers | null;
   readonly me: () => MemberFacts | null;
@@ -62,6 +63,7 @@ export class Instance {
   #memory: object;
   #drawing = 0;
   #ended = false;
+  readonly #ends: () => void;
 
   constructor(screen: HeldScreen, address: Address, at: Surroundings) {
     this.screen = screen;
@@ -87,10 +89,27 @@ export class Instance {
         at.acting.settled(op);
       },
     });
+    this.#ends =
+      screen.begins?.({
+        window: at.window,
+        me: at.me(),
+        remember: (some) => this.#remember(some),
+        ask: async (given) => {
+          const ask = held(given);
+          onlyReads(ask, at.offers());
+          return readingOf(ask, await at.program.ask(ask.request), at.offers() ?? new Map()) as Reading<never>;
+        },
+      }) ?? (() => {});
+  }
+
+  #remember(some: object): void {
+    this.#memory = { ...this.#memory, ...some };
+    if (!this.#ended) this.#at.redraw();
   }
 
   /** Ends it: whatever comes back for it later is dropped. */
   end(): void {
+    if (!this.#ended) this.#ends();
     this.#ended = true;
   }
 
@@ -103,10 +122,7 @@ export class Instance {
       me,
       readings: Object.fromEntries(asks.map(([name, ask]) => [name, this.#reading(name, ask)])),
       memory: this.#memory,
-      remember: (some) => {
-        this.#memory = { ...this.#memory, ...some };
-        if (!this.#ended) this.#at.redraw();
-      },
+      remember: (some) => this.#remember(some),
       offers: ({ name }) => this.#at.offers()?.has(name) === true,
       go: this.#at.go,
       print: this.#at.print,
