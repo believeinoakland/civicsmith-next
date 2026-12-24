@@ -78,7 +78,7 @@ export const Cases = casesObject({
         assert.deepEqual([docket.title, feed.title, seals.title, seals.openings], [deleted, deleted, deleted, deleted]);
         assert.equal(feed.firstEdition, before.edition.sha256);
         const cases = await page(w, { at: "cases", after: null });
-        assert.equal(cases.cases[0]?.title, null);
+        assert.deepEqual([cases.cases[0]?.title, cases.cases[0]?.firstReliedOn], [null, null]);
         const question = await page(w, { at: "finding", question: LEASE_Q, after: null });
         assert.deepEqual([question.published, question.someWithheld, question.next], [[], true, null]);
         const entry = await page(w, { at: "entry", case: of, entry: by.entry });
@@ -104,6 +104,11 @@ export const Cases = casesObject({
           [{ at: "case", case: of, edition: null }, newest],
         ] as const)
           assert.deepEqual(value(readPulledPage(asked as PulledTarget, JSON.stringify(sorted(given)))), given);
+        // One that gives what a deleted edition said is no page of ours.
+        for (const part of ["findings", "signatures", "caseFile"] as const) {
+          const said = JSON.stringify(sorted({ ...its, [part]: before[part] }));
+          refused(readPulledPage({ at: "case", case: of, edition: 1 }, said), "public_page_malformed", { at: part });
+        }
       };
       await pages();
       await settle(w);

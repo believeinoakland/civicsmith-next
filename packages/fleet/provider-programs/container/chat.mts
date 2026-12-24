@@ -25,7 +25,7 @@ export function freePort(): Promise<number> {
  *  never does. */
 export async function serving(
   run: Run,
-  command: (port: number) => Omit<Command, "home" | "key">,
+  command: (port: number) => Omit<Command, "home">,
   path = "",
 ): Promise<string | null> {
   const port = await freePort();
@@ -49,12 +49,12 @@ export async function serving(
 /** One request to a serving program, and its JSON; `status` 0 when it gave none. */
 export async function asking(
   url: string,
-  init: { readonly method: string; readonly body?: object },
+  init: { readonly method: string; readonly headers?: Readonly<Record<string, string>>; readonly body?: object },
 ): Promise<{ readonly status: number; readonly said: Fields }> {
   try {
     const response = await fetch(url, {
       method: init.method,
-      headers: { "content-type": "application/json" },
+      headers: { ...init.headers, "content-type": "application/json" },
       ...(init.body === undefined ? {} : { body: JSON.stringify(init.body) }),
     });
     return { status: response.status, said: fields(parsed(await response.text())) };

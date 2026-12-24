@@ -21,6 +21,8 @@ The decoders of deflate, bzip2, LZMA, LZMA2 and Zstandard in `src/packed/` are w
 
 ## Notes
 
+A directory is read by one walk (`walkContainer` in `src/zip.ts`), which asks for the ranges it needs, whether the bytes are held (`readContainer`), served to this package's own readers, or read by a caller's reader (`src/by-ranges.ts`). A rule about directories belongs there and nowhere else.
+
 The package names no format: `discriminate` takes its flavour table, and the image enumerators their image types, from the caller (the format registry in `found/formats`). The decoder of an archive other than ZIP takes the format from the caller too. Node 22's inflater ignores bytes after a deflate stream's end, so the test of that case is skipped on such a host.
 
 `src/packed/` reads a stream from front to back, so a listing of a compressed file unpacks it once and a cut unpacks it again up to the last file wanted; ask for every file still wanted in one `cutPacked`. Not read: PPMd, Deflate64, and the branch filters of IA-64, PowerPC, SPARC and 32-bit ARM in a 7z or XZ, a sparse file in a TAR, a Zstandard dictionary kept outside the file. Each is named by a verdict or a refusal.

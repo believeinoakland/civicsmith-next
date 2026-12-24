@@ -472,6 +472,12 @@ export const Cases = casesObject({
         { id: other, on: ["goes", "apart"] },
       ] as const;
       assert.deepEqual(restingOutside(hold, asked([document]), kept), [...outside, other].sort());
+      const many = Array.from({ length: 5_000 }, (_, i) => id(`FCT-2026-${10_000 + i}`));
+      const amid = [...many, fact, ...many.map((one) => id(`${one}9`))].map((one) => ({
+        id: one,
+        on: ["goes"] as const,
+      }));
+      assert.deepEqual(restingOutside(hold, asked([document]), amid), outside, "found amid however many are kept");
 
       const written = inTx(w.notesStore, (tx) => {
         const fresh = value(
