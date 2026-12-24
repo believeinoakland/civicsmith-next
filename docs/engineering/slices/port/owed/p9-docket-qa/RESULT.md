@@ -13,7 +13,7 @@
 
 **The contract lines that the compacted writer had changed** (pull request 315): 31 items changed in substance, 20 right; twelve findings, 4 of them serious, settled by the builder before the check (`REPORT.md`).
 
-**What a builder's session took of the porting session:** one prompt; nine messages to it, most of them about Bob's question and the contract; four from it before the last. Its cost is in the session's own record: 61 dollars at 04:30 UTC, before its last work. Nobody compared it with a workflow's.
+**What a builder's session took of the porting session:** one prompt; nine messages to it, most of them about Bob's question and the contract; four from it before the last. Its cost, by the session's own record: 70 dollars, in 78 minutes. Nobody compared it with a workflow's.
 
 **What would have helped, cheaply:** the lead writes a decision beside each warning in an answer (three of the faults had been warned of); a fault mended at the join is looked for in its like; contract changes made during the build are read against the whole contract before they are coded.
 
