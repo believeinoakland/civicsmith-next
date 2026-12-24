@@ -1398,6 +1398,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **531** [Every known flaw on `main` stands as a notice, and the notice says when it is mended](rulings/531.md). 24 December, Bob
 - **532** [Nine flaws whose mends hang on later waves are mended by the job that splits or changes their package](rulings/532.md). 24 December, Bob
 - **533** [A flaw that can be mended at once is mended at once; a notice is for what can't be](rulings/533.md). 24 December, Bob
+- **534** [When an administrator adds an AI that isn't listed and pastes a key for it, Civicsmith itself tells the team's gateway of its address](rulings/534.md). 24 December, Bob
 
 ### Leaning, not yet firm
 

@@ -75,6 +75,13 @@ Taking the use off the top: 5 files. Taking the catalog out from under: 24, but 
 
 **For Bob:** nothing.
 
+## What item 534 adds, for the contract job
+
+Civicsmith itself tells the team's gateway of an AI the team brings (`x25wvn`; [item 534](../../../harvest/rulings/534.md)). None of it is in the sizes here.
+
+- **`slice/ai-catalog`** (`OwnAi`, `saveOwnAi`, `removeOwnAi`): saving a new AI that takes a pasted key has the keyholder tell the gateway, and `gateway` is filled in from its answer, or typed by the administrator where the team declined the permission; removing the AI has it taken away again; and an address once saved is refused a change, where `saveOwnAi` takes one today.
+- **`fleet/keyholder`:** two new promises, to tell the account's gateway of an address (scheme and host alone, item 499 (a)) and to take away what it told, never to change one, and to touch nothing Civicsmith didn't make; with an answer of its own where the permission isn't there. Its comment on `keyStoreToken` changes: `AI Gateway Write` over every gateway of the account in place of `Individual AI Gateway Write` for the one, what whoever took it could then reach, and that a team may keep to the narrower one. `keyholderLimits` stays.
+
 ## Full assignment
 
 Bytes, comments and citations included. Checked by script: 262 items, none missing, none doubled. With the present head and headings (4167 bytes) they add up to the file, 168131 bytes.
