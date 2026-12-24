@@ -206,8 +206,6 @@ function readByFormulas(envelope: Envelope): readonly { readonly sheet: string; 
 
 // ---- lint ----
 
-const ERROR_VALUE = /^#(NULL!|DIV\/0!|VALUE!|REF!|NAME\?|NUM!|N\/A|GETTING_DATA|SPILL!|CALC!)$/;
-
 /** Whether a formula holds a constant: a number written in it, once its references, names and strings are taken out. */
 function holdsConstant(formula: string): boolean {
   const bare = formula
@@ -300,21 +298,20 @@ function stopsShort(envelope: Envelope): (range: { readonly sheet: string; reado
 // canon:8ghvb1 — Undetermined is a first-class answer
 const LINT_NOT_CHECKED: readonly LintKind[] = Object.freeze(["number_as_text"]);
 
-/** The lint of a workbook as captured: an error value, cached or constant; a constant inside a formula; an input in a
- *  hidden row, column or sheet, an input being a constant a formula reads; a formula reading a range that stops short
- *  of its data (`stopsShort`); totals that do not cross-foot; and a formula that could not be read, of which none of
- *  these can be said. What is not looked for is `LINT_NOT_CHECKED`. It changes nothing and blocks nothing. */
+/** The lint of a workbook as captured: an error value, cached or constant, in the cells `errors` names; a constant
+ *  inside a formula; an input in a hidden row, column or sheet, an input being a constant a formula reads; a formula
+ *  reading a range that stops short of its data (`stopsShort`); totals that do not cross-foot; and a formula that could
+ *  not be read, of which only an error value can be said. What is not looked for is `LINT_NOT_CHECKED`. It changes
+ *  nothing and blocks nothing. */
 // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
 function lintOf(
   envelope: Envelope,
+  errors: readonly { readonly sheet: string; readonly cell: string }[],
 ): readonly { readonly kind: LintKind; readonly sheet: string; readonly cell: string }[] {
   const out: { kind: LintKind; sheet: string; cell: string }[] = [];
   const short = stopsShort(envelope);
-  for (const one of envelope.constants)
-    if (ERROR_VALUE.test(one.value.trim())) out.push({ kind: "error_value", sheet: one.sheet, cell: one.cell });
+  for (const { sheet, cell } of errors) out.push({ kind: "error_value", sheet, cell });
   for (const one of envelope.formulas) {
-    if (one.cached !== null && ERROR_VALUE.test(one.cached.trim()))
-      out.push({ kind: "error_value", sheet: one.sheet, cell: one.cell });
     if (holdsConstant(one.formula)) out.push({ kind: "constant_in_formula", sheet: one.sheet, cell: one.cell });
     if (referencesIn(one.formula, one.sheet).some(short))
       out.push({ kind: "range_short", sheet: one.sheet, cell: one.cell });
@@ -535,6 +532,12 @@ const formulasOf = (read: WorkbookRead): Envelope["formulas"] =>
     volatile,
   }));
 
+/** The cells the file types as errors, constant or cached: a text that reads as one, such as `#N/A`, is none. */
+const errorsOf = (read: WorkbookRead): readonly { readonly sheet: string; readonly cell: string }[] => [
+  ...read.constants.filter((one) => one.kind === "error"),
+  ...read.formulas.filter((one) => one.cachedKind === "error"),
+];
+
 /** Holds a captured spreadsheet as a calculation whose engine is that file, as the member's act. */
 // canon:cc06b1 — A workbook is a calculation whose engine is a held capture of a member's spreadsheet, keyed by that file
 // canon:88xr2y — A live cloud spreadsheet is never an engine
@@ -592,7 +595,7 @@ export async function addWorkbookRun(
       .filter((one) => one.code === "formula-unreadable")
       .map(({ sheet, row, column }) => ({ sheet, cell: addressOf({ row, column }) })),
   };
-  const lint = lintOf(envelope);
+  const lint = lintOf(envelope, errorsOf(read));
   const grade = gradeOf(state, ctx, envelope, [], ctx.caller);
   const now = state.now();
   const results = {

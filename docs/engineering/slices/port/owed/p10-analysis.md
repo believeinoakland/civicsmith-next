@@ -13,7 +13,6 @@
 **Owes:**
 
 - `substrate/analysis`: the lint `number_as_text`, once pull request 398's `numberAsText` is on `main`; whichever of the two lands second does it.
-- `substrate/analysis`: the lint `error_value` goes by the writing, so a cell holding the text `#N/A` is reported as an error too. It should go by the kind the file gives the cell.
 
 ## Must act
 

@@ -1305,7 +1305,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: ["RunApart", "RunNotDoing", "StepChanged"],
   },
   "substrate/analysis": {
-    between_packages: ["CalculationStale", "CaptureOver"],
+    between_packages: ["CalculationStale", "CaptureOver", "EngineCell"],
     starting: ["RegistrationRefused", "SlotClosed"],
   },
   "substrate/contracts": {

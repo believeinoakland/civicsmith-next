@@ -20,6 +20,7 @@ import {
   capture,
   captured,
   column,
+  erring,
   failUptakes,
   looked,
   page,
@@ -227,7 +228,7 @@ export const Cases = casesObject({
     assert.equal(plain, t.key);
     const book = (
       await wrote(w, addWorkbook, {
-        capture: capture(w, spreadsheet([{ name: "M", rows: [[{ text: "#N/A" }]] }])),
+        capture: capture(w, erring(spreadsheet([{ name: "M", rows: [[{ text: "#N/A" }]] }]))),
         question: "q",
         period: YEAR,
         focus: null,
@@ -424,7 +425,7 @@ export const Cases = casesObject({
     const t = value(await table(w, CSV, COLUMNS)).written;
     const book = (
       await wrote(w, addWorkbook, {
-        capture: capture(w, spreadsheet([{ name: "M", rows: [[{ text: "#N/A" }]] }])),
+        capture: capture(w, erring(spreadsheet([{ name: "M", rows: [[{ text: "#N/A" }]] }]))),
         question: "q",
         period: YEAR,
         focus: null,

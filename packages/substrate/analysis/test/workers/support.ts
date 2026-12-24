@@ -5,6 +5,7 @@
 // over them, its capture reader and spreadsheet worker fakes the cases change, its slots filled; and the test
 // jurisdiction Port Ellery.
 import assert from "node:assert/strict";
+import { crc32 } from "node:zlib";
 import { type WriteTable, writeSpreadsheet } from "@civicsmith/found-formats";
 import { combine, get, type Profile, profileId } from "@civicsmith/found-jurisdictions";
 import type { Position } from "@civicsmith/kernel-authority";
@@ -1072,3 +1073,29 @@ export function forgetRead(state: DurableObjectState): void {
   if (table === undefined) assert.fail("no table of calculations is held");
   db.exec(`UPDATE "${table.name}" SET read = NULL`);
 }
+
+/** The spreadsheet with one of its parts changed, for what the writer cannot write: in place, at the same length, and
+ *  the part's checksum with it. */
+export function remade(bytes: Uint8Array, part: string, root: string, change: (text: string) => string): Uint8Array {
+  const before = new TextDecoder("latin1").decode(bytes);
+  const start = before.indexOf(`${part}<?xml`) + part.length;
+  const end = before.indexOf(`</${root}>`, start) + `</${root}>`.length;
+  const text = change(before.slice(start, end));
+  assert.equal(text.length, end - start);
+  const changed = new TextEncoder().encode(text);
+  const out = bytes.slice();
+  out.set(changed, start);
+  const view = new DataView(out.buffer);
+  view.setUint32(start - part.length - 16, crc32(changed), true);
+  view.setUint32(before.lastIndexOf(part) - 30, crc32(changed), true);
+  return out;
+}
+
+/** The spreadsheet with its first text that reads as an error made a true error cell, which the writer cannot write. */
+export const erring = (bytes: Uint8Array): Uint8Array =>
+  remade(bytes, "xl/worksheets/sheet1.xml", "worksheet", (sheet) =>
+    sheet.replace(/ t="inlineStr"><is><t xml:space="preserve">(#[^<]*)<\/t><\/is>/, (whole, error: string) => {
+      const [open, rest] = [' t="e"', `><v>${error}</v>`];
+      return open.padEnd(whole.length - rest.length) + rest;
+    }),
+  );

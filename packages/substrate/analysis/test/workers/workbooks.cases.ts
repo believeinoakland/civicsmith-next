@@ -1,7 +1,6 @@
 // Workbooks: held from a capture as a calculation, bound to their sources, recomputed by the worker's engine or
 // recorded not recomputed here, linted, noted and checked; none of it a gate.
 import assert from "node:assert/strict";
-import { crc32 } from "node:zlib";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -27,12 +26,14 @@ import {
   capture,
   captured,
   column,
+  erring,
   fireOnce,
   later,
   looked,
   PROJECT_A,
   page,
   refusedWith,
+  remade,
   spreadsheet,
   table,
   value,
@@ -45,17 +46,19 @@ import {
 /** A small model: two inputs, their total, a rate written into a formula, an error left in a cell, and a constant
  *  below a total's range. */
 const BOOK = () =>
-  spreadsheet([
-    {
-      name: "Model",
-      rows: [
-        [{ number: "100" }, { formula: "SUM(A1:A2)", cached: { number: "300" } }],
-        [{ number: "200" }, { formula: "A1*1.05", cached: { number: "105" } }],
-        [{ number: "7" }, { text: "#DIV/0!" }],
-        [null, { formula: "NOW()", cached: { number: "46000" } }],
-      ],
-    },
-  ]);
+  erring(
+    spreadsheet([
+      {
+        name: "Model",
+        rows: [
+          [{ number: "100" }, { formula: "SUM(A1:A2)", cached: { number: "300" } }],
+          [{ number: "200" }, { formula: "A1*1.05", cached: { number: "105" } }],
+          [{ number: "7" }, { text: "#DIV/0!" }],
+          [null, { formula: "NOW()", cached: { number: "46000" } }],
+        ],
+      },
+    ]),
+  );
 
 /** A fake worker answering each formula cell from the map given, by address, or that it cannot compute it. */
 function worker(
@@ -82,23 +85,6 @@ function worker(
       return { engine, cells: { ok: true, value: cells } };
     },
   };
-}
-
-/** The spreadsheet with one of its parts changed, for what the writer cannot write: in place, at the same length, and
- *  the part's checksum with it. */
-function remade(bytes: Uint8Array, part: string, root: string, change: (text: string) => string): Uint8Array {
-  const before = new TextDecoder("latin1").decode(bytes);
-  const start = before.indexOf(`${part}<?xml`) + part.length;
-  const end = before.indexOf(`</${root}>`, start) + `</${root}>`.length;
-  const text = change(before.slice(start, end));
-  assert.equal(text.length, end - start);
-  const changed = new TextEncoder().encode(text);
-  const out = bytes.slice();
-  out.set(changed, start);
-  const view = new DataView(out.buffer);
-  view.setUint32(start - part.length - 16, crc32(changed), true);
-  view.setUint32(before.lastIndexOf(part) - 30, crc32(changed), true);
-  return out;
 }
 
 /** The spreadsheet with its one cell format made a date's. */
@@ -200,6 +186,18 @@ export const Cases = casesObject({
     refusedWith(await act(w, exportCalculation, { calculation: id }), "export_refused");
     const accepted = await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
     assert.equal(accepted.calculation, id);
+  },
+
+  // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
+  "a text that reads as an error is no error value, and a cell the file types as an error is one": async (s) => {
+    const w = await world(s);
+    const book = spreadsheet([
+      { name: "Model", rows: [[{ text: "#N/A" }, { formula: "A1", cached: { text: "#N/A" } }]] },
+    ]);
+    const errors = async (bytes: Uint8Array) =>
+      (await looked(w, readWorkbook, { calculation: await added(w, bytes) })).lint.map((one) => [one.kind, one.cell]);
+    assert.deepEqual(await errors(book), []);
+    assert.deepEqual(await errors(typed(book, "e")), [["error_value", "B1"]]);
   },
 
   // canon:w44jb0 — Lint reports the usual spreadsheet defects, changes nothing and blocks nothing
