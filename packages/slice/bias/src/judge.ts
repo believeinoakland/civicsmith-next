@@ -3,7 +3,8 @@
 // judgment of a passage is waited for apart (`askPassages`), so the rest is judged in the one turn that writes.
 import { canonicalJson, type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, RefusedWhy } from "@civicsmith/kernel-ops";
-import { heldAndVisible, readBundle, readPassage } from "@civicsmith/kernel-record";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
 import { type CitedPassage, ENTITY_ID, type Unchecked } from "@civicsmith/substrate-entities";
 import type {
   MachineDraft,

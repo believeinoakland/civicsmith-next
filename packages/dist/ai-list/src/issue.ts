@@ -2,7 +2,7 @@
 import { normalizeKey } from "@civicsmith/found-signatures";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
-import { type AiId, type AiList, type ListedAi, readAiList, type SharedResult } from "@civicsmith/slice-ai-accounts";
+import { type AiId, type AiList, type ListedAi, readAiList, type SharedResult } from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { jobsAcross } from "./figures.ts";
 import { must } from "./outcome.ts";

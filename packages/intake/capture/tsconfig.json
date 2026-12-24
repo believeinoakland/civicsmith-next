@@ -49,6 +49,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
       "path": "../../kernel/provenance"
     },
     {
@@ -62,6 +65,12 @@
     },
     {
       "path": "../../slice/looks"
+    },
+    {
+      "path": "../attestations"
+    },
+    {
+      "path": "../member-sign-ins"
     }
   ]
 }

@@ -3,7 +3,7 @@ import { type AiPart, readMeasure } from "@civicsmith/found-ai-gate";
 import type { Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Instant, parseSha256, sha256 } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type AiId, type Day, type ListedAi, readAiList } from "@civicsmith/slice-ai-accounts";
+import { type AiId, type Day, type ListedAi, readAiList } from "@civicsmith/slice-ai-catalog";
 import type * as C from "../contract.ts";
 import { endsCounting } from "./figures.ts";
 import { accept, must, refuse } from "./outcome.ts";

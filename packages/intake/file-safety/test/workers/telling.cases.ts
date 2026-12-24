@@ -197,7 +197,7 @@ export const Cases = casesObject({
       [holds[1]],
     );
     // One whose document was expunged leaves no row at all.
-    const { expungeDocument } = await import("@civicsmith/intake-capture");
+    const { expungeDocument } = await import("@civicsmith/intake-withholding");
     const { standingHolds } = await import("../../contract.ts");
     const { items } = await w.done("ann", standingHolds, { after: null, limit: 9 });
     const document = items.find(({ hold }) => hold === holds[1])?.document ?? "";

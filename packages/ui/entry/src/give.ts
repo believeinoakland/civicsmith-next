@@ -1,8 +1,9 @@
 // The page that receives a copy from the browser tool: the member sees what came, says what any upload says, and files it.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { FileStated, ReceivedLetter, UPLOAD_PART_BYTES } from "@civicsmith/intake-capture";
-import type { OwnBrowserAddress, OwnBrowserCost } from "@civicsmith/intake-fetch";
+import type { ReceivedLetter } from "@civicsmith/intake-capture";
+import type { FileStated, UPLOAD_PART_BYTES } from "@civicsmith/intake-gathering";
+import type { OwnBrowserAddress, OwnBrowserCost } from "@civicsmith/intake-member-sign-ins";
 import {
   type CopyReceived,
   GIVE_PATH,

@@ -1,7 +1,7 @@
 // Deeper checks and the tools a file is sent to: which a member is shown, whom to ask of limited material, what is
 // sent and to whom, and how a check ends.
 import assert from "node:assert/strict";
-import { handOver, limitToProjects, openToTeam } from "@civicsmith/intake-capture";
+import { handOver, limitToProjects, openToTeam } from "@civicsmith/intake-withholding";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

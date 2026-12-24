@@ -21,7 +21,7 @@ import {
   type TableDeclaration,
   transact,
 } from "@civicsmith/kernel-store";
-import type { Day } from "@civicsmith/slice-ai-accounts";
+import type { Day } from "@civicsmith/slice-ai-catalog";
 import { accept, must, refuse } from "./outcome.ts";
 import type { ListKey } from "./sign.ts";
 import { TABLES } from "./tables.ts";

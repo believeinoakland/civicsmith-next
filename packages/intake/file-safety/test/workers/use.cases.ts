@@ -1,6 +1,7 @@
 // Whether a file may be used: from its arrival to its scan, what keeps it out, what withdraws it, and what is told then.
 import assert from "node:assert/strict";
-import { expungeDocument, partsOf } from "@civicsmith/intake-capture";
+import { partsOf } from "@civicsmith/intake-gathering";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { provideOp } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";

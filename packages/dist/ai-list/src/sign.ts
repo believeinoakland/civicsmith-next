@@ -1,6 +1,6 @@
 // Signing the list as `ssh-keygen -Y sign` does: an OpenSSH private key read, and an armored SSHSIG made with it.
 import { NS_AI_LIST } from "@civicsmith/found-signatures";
-import type { SignedList } from "@civicsmith/slice-ai-accounts";
+import type { SignedList } from "@civicsmith/slice-ai-catalog";
 
 const KEY_TYPE = "ssh-ed25519";
 const utf8 = (text: string): Uint8Array<ArrayBuffer> => new TextEncoder().encode(text);

@@ -1,6 +1,7 @@
 // What reaches the record by another package's hand: a file that waits in the inbox and is pulled from it, a file of a
 // case another team published, and a source cited that cannot be captured.
-import { armAttestations, type MemberGone, readPublicAddress } from "@civicsmith/intake-fetch";
+import { armAttestations } from "@civicsmith/intake-attestations";
+import { type MemberGone, readPublicAddress } from "@civicsmith/intake-fetch";
 import { type Id, type JsonValue, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { ImportedEdition, PartOfRegister } from "@civicsmith/kernel-provenance";

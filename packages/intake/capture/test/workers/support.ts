@@ -4,16 +4,18 @@
 import assert from "node:assert/strict";
 import { browserNotices, type MemberSecret } from "@civicsmith/fleet-browser";
 import {
-  beginSourceSignIn,
-  browserOwner,
   FETCH_PACKAGE,
-  type HandOverMeans,
   type Mandate,
-  openSourceSignIn,
   registerMandateReader,
   registerUnattendedGate,
   startFetch,
 } from "@civicsmith/intake-fetch";
+import {
+  beginSourceSignIn,
+  browserOwner,
+  type HandOverMeans,
+  openSourceSignIn,
+} from "@civicsmith/intake-member-sign-ins";
 import {
   AUTHORITY_PACKAGE,
   activeMemberReader,
@@ -75,6 +77,7 @@ import {
   serve,
   type TargetKind,
 } from "@civicsmith/kernel-ops";
+import { registerNewerDocumentsReader } from "@civicsmith/kernel-passages";
 import { PROVENANCE_PACKAGE, receiptsOf, registerActReader, startProvenance } from "@civicsmith/kernel-provenance";
 import {
   bindRecordPackage,
@@ -84,7 +87,6 @@ import {
   promote,
   RECORD_PACKAGE,
   registerEdgeKind,
-  registerNewerDocumentsReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,

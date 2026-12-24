@@ -11,6 +11,7 @@ import type * as sliceExport from "@civicsmith/slice-export";
 import type * as find from "@civicsmith/slice-find";
 import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as publicRead from "@civicsmith/slice-public-read";
+import type * as questionReading from "@civicsmith/slice-question-reading";
 import type * as understanding from "@civicsmith/slice-understanding";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as organisations from "@civicsmith/substrate-organisations";
@@ -114,7 +115,8 @@ type Owned = Pick<
   > &
   Pick<typeof find, "search"> &
   Pick<typeof content, "recordObservation"> &
-  Pick<typeof inquiry, "openQuestion" | "personsNamed" | "questions"> &
+  Pick<typeof inquiry, "openQuestion" | "personsNamed"> &
+  Pick<typeof questionReading, "questions"> &
   Pick<typeof sliceExport, "exportLog"> &
   Pick<
     typeof publicRead,
