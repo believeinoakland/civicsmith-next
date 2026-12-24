@@ -41,6 +41,7 @@ import {
 const MINUTES = `${SITE}/council/minutes.txt`;
 const TEXT = "The council met on 4 May.\n\nThe fee is 40 dollars.\n";
 const asked = { page: "as_served", archiveSave: "declined", until: null } as const;
+const ALL = [TIPS, DUES, HUSH];
 
 export const Cases = casesObject({
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
@@ -139,11 +140,11 @@ export const Cases = casesObject({
       const team = await watchOf(w, "bo", document);
       const own = await watchOf(w, "ann", document, TIPS);
       const resting = actsResting(w.operating);
-      assert.deepEqual(resting([document], [TIPS], []), [team.watch]);
-      assert.deepEqual(resting([document], [DUES], []), [team.watch, own.watch]);
-      assert.deepEqual(resting([id("INFO-2026-aaaaaaaaaaaaaaaa")], [TIPS], []), []);
+      assert.deepEqual(resting([document], [TIPS], ALL), [team.watch]);
+      assert.deepEqual(resting([document], [DUES], ALL), [team.watch, own.watch]);
+      assert.deepEqual(resting([id("INFO-2026-aaaaaaaaaaaaaaaa")], [TIPS], ALL), []);
       await w.done("bo", stopAct, { act: team.watch, reason: null });
-      assert.deepEqual(resting([document], [TIPS], []), []);
+      assert.deepEqual(resting([document], [TIPS], ALL), []);
       await w.limit("ann", document, [TIPS]);
       assert.deepEqual((await list(w, "cy")).items, []);
       assert.equal(await w.refused("cy", actHistory, { act: team.watch, after: null, limit: 1 }), "act_unknown");
