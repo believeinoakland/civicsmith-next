@@ -30,7 +30,7 @@ import { edgesHere, edgesInProjects, type HeldEdge } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowKindOf } from "./row-kinds.ts";
-import { type Reach, restrictionOf, restrictionTurn, shownTo, turnEntry, visible } from "./rows.ts";
+import { bundleRow, type Reach, restrictionOf, restrictionTurn, shownTo, turnEntry, visible } from "./rows.ts";
 import { RESTRICTIONS } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
 import { AUTHORED, add, feed, type Live, liveOf, projectsAsked, readReaches, writeReach } from "./write.ts";
@@ -188,12 +188,21 @@ function restrictOne(
   });
 }
 
+/** Whether the bundle is recorded in that project's scope, where only who sees the project sees it. */
+function heldInProject(kernel: Kernel, project: Id<string>, bundle: Id<string>): boolean {
+  const store = kernel.handleOn("project", project);
+  return store !== null && bundleRow({ store, scope: "project", project, tx: null }, bundle) !== null;
+}
+
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const documentOutside =
   (given: RecordHold, { documents, within }: LimitAsked) =>
   (bundle: Id<string>): StandsOutside => {
     if (documents.includes(bundle)) return "goes";
-    const hidden = readReaches(Hold.of(given)).some((reach) => onlyWithin(restrictionOf(reach, bundle), within));
+    const hold = Hold.of(given);
+    const hidden =
+      readReaches(hold).some((reach) => onlyWithin(restrictionOf(reach, bundle), within)) ||
+      within.some((project) => heldInProject(hold.kernel, project, bundle));
     return hidden ? "hidden" : "apart";
   };
 

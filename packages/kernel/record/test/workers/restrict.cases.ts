@@ -388,10 +388,15 @@ export const Cases = casesObject({
     const elsewhere = termOf(w, terms, open, [PROJECT_B], w.ctx.bo);
     value(restrict(w, [released]));
     value(release(w, released));
-    const stands = documentOutside(w.notes, { documents: [document], within: [PROJECT_A], projects: [PROJECT_A] });
-    assert.deepEqual([document, within, open, wider, elsewhere, released, id("NOTE-2026-0099")].map(stands), [
+    const [theirs, others] = [caseIn(w, PROJECT_A, open), caseIn(w, PROJECT_B, open)];
+    const asked: LimitAsked = { documents: [document], within: [PROJECT_A], projects: [PROJECT_A, PROJECT_B] };
+    const stands = documentOutside(w.notes, asked);
+    const each = [document, within, theirs, others, open, wider, elsewhere, released, id("NOTE-2026-0099")];
+    assert.deepEqual(each.map(stands), [
       "goes",
       "hidden",
+      "hidden",
+      "apart",
       "apart",
       "apart",
       "apart",
