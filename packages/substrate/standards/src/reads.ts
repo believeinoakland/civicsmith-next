@@ -4,18 +4,9 @@
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import { type Adoption, type AdoptionHeld, adoptionsOf, binds } from "@civicsmith/substrate-norm-binding";
 import type * as N from "@civicsmith/substrate-norms";
-import {
-  type Adoption,
-  type AdoptionHeld,
-  adoptionsOf,
-  binds,
-  type FactId,
-  type Norm,
-  type NormId,
-  normOf,
-  normsOfKinds,
-} from "@civicsmith/substrate-norms";
+import { type FactId, type Norm, type NormId, normOf, normsOfKinds } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import {
   DESIGNATION_MAX,

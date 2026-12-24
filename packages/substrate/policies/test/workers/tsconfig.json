@@ -14,7 +14,13 @@
       "path": "../../../../../tools/workers-test/test/workers"
     },
     {
+      "path": "../../../../kernel/passages"
+    },
+    {
       "path": "../../../../kernel/scheduler"
+    },
+    {
+      "path": "../../../norm-binding"
     },
     {
       "path": "../../../traverse"

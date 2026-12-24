@@ -1,7 +1,8 @@
 // Starting policies: its package, its kinds and its claim registered with the core, its start's refusal, and the slot
 // of the two origin checks, closed by a second filler and by the first call served.
 import assert from "node:assert/strict";
-import { binds, declareNorm, registerLayer, roleKinds } from "@civicsmith/substrate-norms";
+import { binds } from "@civicsmith/substrate-norm-binding";
+import { declareNorm, registerLayer, roleKinds } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   implementsKind,

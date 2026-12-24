@@ -1,7 +1,8 @@
 // A law's incorporation of a standard's edition: recorded through the core as a member's act, refused on each ground,
 // read back with its edition, and read by the core's binding answer.
 import assert from "node:assert/strict";
-import { binds, relationsOf } from "@civicsmith/substrate-norms";
+import { binds } from "@civicsmith/substrate-norm-binding";
+import { relationsOf } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { incorporate, incorporatesKind } from "../../contract.ts";
 import {

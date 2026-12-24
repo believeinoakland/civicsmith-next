@@ -5,8 +5,8 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, OffendingItems } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { append, type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { LiveDeadline } from "@civicsmith/substrate-calendar";
 import type { Page } from "@civicsmith/substrate-entities";
-import type { LiveDeadline } from "@civicsmith/substrate-time";
 import type {
   ObligationId,
   Occurrence,

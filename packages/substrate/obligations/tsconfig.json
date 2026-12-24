@@ -31,6 +31,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
       "path": "../../kernel/record"
     },
     {
@@ -43,6 +46,9 @@
       "path": "../../kernel/work"
     },
     {
+      "path": "../calendar"
+    },
+    {
       "path": "../contracts"
     },
     {
@@ -50,6 +56,9 @@
     },
     {
       "path": "../money"
+    },
+    {
+      "path": "../norm-binding"
     },
     {
       "path": "../norms"

@@ -12,8 +12,8 @@ import type { Branded, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type { MeaningScope, PackageDeclaration } from "@civicsmith/kernel-store";
 import type { CitedPassage, EntityId, Page, PositionMalformed } from "@civicsmith/substrate-entities";
+import type { Adoption } from "@civicsmith/substrate-norm-binding";
 import type {
-  Adoption,
   ArgumentsMalformed,
   CitationRefused,
   Claimed,
