@@ -3,15 +3,12 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { CasesPage, TeamPage } from "@civicsmith/slice-public-read";
 import {
-  act,
   called,
   changed,
   day,
   empty,
   facts,
-  field,
   fold,
-  form,
   forWidth,
   gap,
   heading,
@@ -36,7 +33,8 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, CASES, type Computer, caseAddress, computerField, handleTyped, KEYS_FILE, signsOn } from "./parts.ts";
+import { AT, CASES, type Computer, caseAddress, KEYS_FILE } from "./parts.ts";
+import { signInForm } from "./sign-in.ts";
 
 /** How many published cases stand here; the list of all has its own page. */
 const NEWEST = 5;
@@ -183,35 +181,13 @@ function members({ me, memory, remember, device }: Front): View {
         paragraph(said({ key: "screen.shell.signed-in-as", values: { member: me.member } })),
       ),
     );
-  const computer = memory.computer ?? (device.own ? "own" : null);
   return layout(
     "panel",
     section(
       "screen.front.members",
-      form(
+      together(
         device.left === null ? null : layout("note", said(LEFT[device.left])),
-        field({ name: "handle", label: "screen.entry.handle", takes: "line", autocomplete: "username" }),
-        field({
-          name: "password",
-          label: "screen.shell.password",
-          takes: "password",
-          autocomplete: "current-password",
-        }),
-        computerField(computer, (chosen) => remember({ computer: chosen })),
-        layout(
-          "acts",
-          act(OPS.signIn, {
-            args: ({ typed }) => {
-              const handle = handleTyped(typed("handle"));
-              if (handle === "" || typed("password") === "") return { missing: "screen.front.both-needed" };
-              if (computer === null) return { missing: "screen.entry.device-needed" };
-              return { handle, password: typed("password"), computer };
-            },
-            signs: signsOn,
-            tone: "primary",
-          }),
-          link(screenAddress(AT.forgot), said("screen.front.forgot")),
-        ),
+        signInForm({ computer: memory.computer, own: device.own, choose: (computer) => remember({ computer }) }),
       ),
       { means: "screen.front.members-means" },
     ),
