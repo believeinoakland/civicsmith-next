@@ -844,6 +844,23 @@ export const REFUSALS = {
     "The first day of the fiscal year can't be read, or it isn't said which year it is named after.",
     "Give its first month and day, and whether it is named after the year it begins or ends in.",
   ],
+  court_notice_off: [
+    "Your team no longer tells its members this, so there is nothing to record.",
+    "You can go on with what you were doing.",
+  ],
+  language_repeated: ["One of the languages is named twice.", "Name each once."],
+  languages_over: [
+    "More languages are named than your team can list.",
+    "Take some away. A member may still choose any.",
+  ],
+  occasion_malformed: [
+    "It can't be told what you were about to do when you were shown this.",
+    "Go on with what you were doing. You may be shown it again.",
+  ],
+  place_name_malformed: [
+    "The name of the place is empty, too long, or more than one line.",
+    "Write its name on one line, in 200 characters or fewer.",
+  ],
   profile_repeated: ["One of the places is named twice.", "Name each once."],
   profile_unknown: ["Civicsmith has no profile for one of those places.", "Choose from the places offered."],
   public_unwarned: [

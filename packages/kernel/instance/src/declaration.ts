@@ -24,7 +24,7 @@ export const INSTANCE_NAME: PackageName = settled(parsePackageName("@civicsmith/
 
 /** The version every write of this package names. Raised with every change to what the package writes. */
 // canon:m86wyg — A write names the version of the component that produced it
-export const INSTANCE_VERSION = "1.3.0";
+export const INSTANCE_VERSION = "1.4.0";
 
 // The one slot the producing team is written to. The op refuses a second team; the slot's key refuses, besides, any
 // row that differs from the one held.
@@ -154,11 +154,80 @@ export const BARS_TABLE: TableDeclaration = settled(
   "the default bars' table",
 );
 
+/** An append-only table whose rows are numbered from 1 by `step`, exported and never purged. */
+const stepped = (
+  name: string,
+  what: string,
+  exportClass: "exported" | "administrators_only",
+  statements: TableDeclaration["migrations"][number]["statements"],
+): TableDeclaration =>
+  settled(
+    declareTable({
+      name,
+      mode: "append-only",
+      key: ["step"],
+      purge: "exempt",
+      exportClass,
+      bundleColumn: null,
+      migrations: [{ step: 1, statements }],
+    }),
+    what,
+  );
+
+// Each statement of the languages the team's members read, as JSON text of the tags in order.
+export const LANGUAGES_TABLE = stepped("team_languages", "the team languages' table", "exported", (t) => [
+  sql`CREATE TABLE ${t} (step INTEGER NOT NULL, languages TEXT NOT NULL, by TEXT NOT NULL)`,
+]);
+
+// Each place the team named that it did not find held; a row with no name withdraws the one before. Only administrators
+// read it, in the record and in an export.
+// canon:8a58kc — Places and offices
+export const WANTED_PLACES_TABLE = stepped("wanted_places", "the wanted places' table", "administrators_only", (t) => [
+  sql`CREATE TABLE ${t} (step INTEGER NOT NULL, name TEXT, by TEXT NOT NULL, at TEXT NOT NULL)`,
+]);
+
+// Each choice of whether members are told what a court can reach.
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+export const COURT_NOTICES_TABLE = stepped("court_notices", "the court notices' table", "exported", (t) => [
+  sql`CREATE TABLE ${t} (step INTEGER NOT NULL, tell INTEGER NOT NULL, by TEXT NOT NULL)`,
+]);
+
+// Each occasion on which a member was told, once.
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+export const COURT_TOLD_TABLE: TableDeclaration = settled(
+  declareTable({
+    name: "court_told",
+    mode: "append-only",
+    key: ["member", "occasion"],
+    purge: "exempt",
+    exportClass: "administrators_only",
+    bundleColumn: null,
+    migrations: [
+      {
+        step: 1,
+        statements: (t) => [sql`CREATE TABLE ${t} (member TEXT NOT NULL, occasion TEXT NOT NULL, at TEXT NOT NULL)`],
+      },
+    ],
+  }),
+  "the court tellings' table",
+);
+
 /** What instance declares to the store and to ops. It mints no id and reads no other package's tables or ops. */
 export const INSTANCE_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze({
   name: INSTANCE_NAME,
   scope: "head",
-  tables: Object.freeze([TEAM_TABLE, PROFILES_TABLE, ZONES_TABLE, FISCAL_YEARS_TABLE, DESCRIPTIONS_TABLE, BARS_TABLE]),
+  tables: Object.freeze([
+    TEAM_TABLE,
+    PROFILES_TABLE,
+    ZONES_TABLE,
+    FISCAL_YEARS_TABLE,
+    DESCRIPTIONS_TABLE,
+    BARS_TABLE,
+    LANGUAGES_TABLE,
+    WANTED_PLACES_TABLE,
+    COURT_NOTICES_TABLE,
+    COURT_TOLD_TABLE,
+  ]),
   idKinds: Object.freeze([]),
   dependsOn: Object.freeze([]),
 });
@@ -174,6 +243,10 @@ export const INSTANCE_READINGS: OwnerReadings = Object.freeze({
     [FISCAL_YEARS_TABLE.name]: SAYS_NOTHING,
     [DESCRIPTIONS_TABLE.name]: SAYS_NOTHING,
     [BARS_TABLE.name]: SAYS_NOTHING,
+    [LANGUAGES_TABLE.name]: SAYS_NOTHING,
+    [WANTED_PLACES_TABLE.name]: SAYS_NOTHING,
+    [COURT_NOTICES_TABLE.name]: SAYS_NOTHING,
+    [COURT_TOLD_TABLE.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),
 });

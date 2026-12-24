@@ -121,6 +121,14 @@ export const ITEMS = {
       if_not_meant: "If this wasn't meant, ask who did it, and take the access back.",
     },
   },
+  place_held_now: {
+    name: "Civicsmith now holds your place",
+    says: {
+      place_held_now: "Your team named {named}, and Civicsmith now holds the rules of {place}.",
+      choose_place: "Choose it to use its laws, offices and calendars. The offices you added yourselves stay.",
+      came_with_release: "It came with an update of Civicsmith.",
+    },
+  },
   signing_key_approved: {
     name: "A signing key was approved",
     says: {

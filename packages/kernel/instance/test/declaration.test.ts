@@ -4,20 +4,29 @@ import test from "node:test";
 import { describeOp } from "@civicsmith/kernel-ops";
 import {
   chooseProfiles,
+  courtNotice,
+  heldPlaces,
   INSTANCE_PACKAGE,
   INSTANCE_READINGS,
   instanceReport,
+  nameWantedPlace,
+  placesToTurnTo,
   producingTeam,
   profiles,
   recordTeam,
+  setCourtNotice,
   setTeamDefaultBar,
   setTeamDescription,
   setTeamFiscalYear,
+  setTeamLanguages,
   setTeamZone,
   teamDefaultBar,
   teamDescription,
   teamFiscalYear,
+  teamLanguages,
   teamZone,
+  toldOfCourt,
+  wantedPlace,
 } from "../contract.ts";
 
 const EVERY_CLASS = ["assistant", "interface", "operator", "scheduler", "stranger"];
@@ -41,11 +50,12 @@ test("every table keeps each earlier value and is never cleared by purge", () =>
 });
 
 // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
-test("the producing team, the team's zone, its fiscal year and who it says it is are looks every class may ask", () => {
+test("the producing team, the team's zone, its fiscal year, its languages and who it says it is are looks every class may ask", () => {
   for (const description of [
     describeOp(producingTeam),
     describeOp(teamZone),
     describeOp(teamFiscalYear),
+    describeOp(teamLanguages),
     describeOp(teamDescription),
   ]) {
     assert.equal(description.nature, "look", description.name);
@@ -64,8 +74,20 @@ test("the profiles, the default bar and the report are looks every class but the
   }
 });
 
+test("the places held, the one wanted, whom to turn to and what a court can reach are looks of a member's session alone", () => {
+  for (const description of [
+    describeOp(heldPlaces),
+    describeOp(wantedPlace),
+    describeOp(placesToTurnTo),
+    describeOp(courtNotice),
+  ]) {
+    assert.equal(description.nature, "look", description.name);
+    assert.deepEqual(description.classes, ["interface"], description.name);
+  }
+});
+
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
-test("recording the team, choosing profiles, and setting the zone, the fiscal year, the default bar or who the team is are authored acts of a signed-in session alone", () => {
+test("recording the team, choosing profiles, and every setting, a place named and a telling recorded are authored acts of a signed-in session alone", () => {
   for (const description of [
     describeOp(recordTeam),
     describeOp(chooseProfiles),
@@ -73,6 +95,10 @@ test("recording the team, choosing profiles, and setting the zone, the fiscal ye
     describeOp(setTeamFiscalYear),
     describeOp(setTeamDescription),
     describeOp(setTeamDefaultBar),
+    describeOp(setTeamLanguages),
+    describeOp(setCourtNotice),
+    describeOp(nameWantedPlace),
+    describeOp(toldOfCourt),
   ]) {
     assert.equal(description.nature, "authored", description.name);
     assert.deepEqual(description.classes, ["interface"], description.name);

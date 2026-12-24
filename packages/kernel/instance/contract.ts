@@ -1,10 +1,19 @@
 // The contract of `kernel/instance`: which team this instance is, which jurisdiction profiles it uses, the team's own
-// time zone and fiscal year, the bar it offers a project, who the team says it is, and what the instance reports about
-// itself. Its tables live in the head. Installing the first administrator and arming the alarm are the owners' own
+// time zone and fiscal year, the languages its members read, whether they are told what a court can reach, the bar it
+// offers a project, who the team says it is, and what the instance reports about itself. Its tables live in the head. Installing the first administrator and arming the alarm are the owners' own
 // install acts; this package installs only its own choices.
 
 import type { ProfileId } from "@civicsmith/found-jurisdictions";
 import type { Branded, GradeLetter, Instant, Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-grammar";
+import type {
+  ItemHold,
+  ItemKind,
+  ItemKindRaised,
+  ItemKindUnbound,
+  ItemProducerMalformed,
+  ItemProducerName,
+  ItemProducerTaken,
+} from "@civicsmith/kernel-notice";
 import type { DryRunMismatch, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type {
   Actor,
@@ -12,9 +21,14 @@ import type {
   HeadScope,
   OwnerReadings,
   PackageDeclaration,
+  PackageName,
   PackageStore,
 } from "@civicsmith/kernel-store";
-import { BAR_REASON_MAX as BAR_REASON_MAXImpl } from "./src/checks.ts";
+import {
+  BAR_REASON_MAX as BAR_REASON_MAXImpl,
+  PLACE_NAME_MAX as PLACE_NAME_MAXImpl,
+  TEAM_LANGUAGES_MAX as TEAM_LANGUAGES_MAXImpl,
+} from "./src/checks.ts";
 import {
   INSTANCE_PACKAGE as INSTANCE_PACKAGEImpl,
   INSTANCE_READINGS as INSTANCE_READINGSImpl,
@@ -51,6 +65,18 @@ import {
   teamFiscalYear as teamFiscalYearImpl,
   teamZone as teamZoneImpl,
 } from "./src/ops.ts";
+import { PLACE_ITEMS as PLACE_ITEMSImpl, registerPlaceItems as registerPlaceItemsImpl } from "./src/places.ts";
+import {
+  courtNotice as courtNoticeImpl,
+  heldPlaces as heldPlacesImpl,
+  nameWantedPlace as nameWantedPlaceImpl,
+  placesToTurnTo as placesToTurnToImpl,
+  setCourtNotice as setCourtNoticeImpl,
+  setTeamLanguages as setTeamLanguagesImpl,
+  teamLanguages as teamLanguagesImpl,
+  toldOfCourt as toldOfCourtImpl,
+  wantedPlace as wantedPlaceImpl,
+} from "./src/setup-ops.ts";
 
 // ---- the parts the instance reports on ----
 
@@ -196,6 +222,223 @@ export type ProfilesReader = () => ProfileChoice;
  *  into the jurisdiction it gives the packages above. A choice made after startup is read from the next call on. */
 // canon:a1yezp — Name the team and choose its jurisdiction profiles
 export const profilesReader: (root: InstanceRoot) => ProfilesReader = profilesReaderImpl;
+
+// ---- the places held, and one that is not ----
+
+/** A place Civicsmith holds rules for, as a team chooses among them: the id `chooseProfiles` takes, its name, the places
+ *  it covers by name, the language its institutions write in, as a language tag, or `null` where the profile states
+ *  none, and whether it is made up, for a test. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export type HeldPlace = {
+  readonly profile: ProfileId;
+  readonly name: string;
+  readonly covers: readonly string[];
+  readonly language: string | null;
+  readonly test: boolean;
+};
+
+/** Takes nothing, and answers every place this release holds, in order of id, whatever the team chose. Admitted to a
+ *  member's session. */
+// canon:zn6py3 — The install offers the jurisdiction profiles held, none preselected, and an update never changes the choice
+export const heldPlaces: Op<Record<never, never>, readonly HeldPlace[], never, "look"> = heldPlacesImpl;
+
+/** The longest name of a place not held, in characters (Unicode code points). */
+export const PLACE_NAME_MAX: 200 = PLACE_NAME_MAXImpl;
+
+/** The place the team works in that it did not find among those held: its name as an administrator wrote it, who named
+ *  it and when, and the held places of that name that the team has not chosen, none while Civicsmith holds none. A place
+ *  is of that name when its own name, or one it covers, is the same but for case, accents and spacing; a made-up one
+ *  never is. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export type WantedPlace = {
+  readonly name: string;
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly held: readonly ProfileId[];
+};
+
+/** Takes nothing, and answers the place the team named, or `null` while it names none. Admitted to an administrator's
+ *  session alone: the name is told to nobody else and sent nowhere. */
+// canon:8a58kc — Places and offices
+export const wantedPlace: Op<
+  Record<never, never>,
+  { readonly wanted: WantedPlace | null },
+  NotAnAdministrator,
+  "look"
+> = wantedPlaceImpl;
+
+/** The name is blank, longer than `PLACE_NAME_MAX` characters, not on one line, or holds a control character or half of a
+ *  surrogate pair. */
+export type PlaceNameMalformed = "place_name_malformed";
+
+/** Takes the name of the place the team works in, or `null` to name none any longer, and records it, trimmed, as the
+ *  caller's act, every earlier one kept. It adds no rules and no offices, and changes no profile chosen: the team adds
+ *  its offices itself. Once a release holds the place, the administrators are told (`PLACE_ITEMS`). Admitted to an
+ *  administrator's session alone. The name is checked after the caller is found to administer. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+// canon:f02fb3 — Set up your team's Civicsmith
+export const nameWantedPlace: Op<
+  { readonly name: string | null },
+  { readonly wanted: WantedPlace | null },
+  ArgumentsMalformed | NotAnAdministrator | PlaceNameMalformed,
+  "authored"
+> = nameWantedPlaceImpl;
+
+/** What an item about places says: that Civicsmith holds the place the team named, what to do, and why when it came is
+ *  undetermined. */
+export type PlaceItemCode = "place_held_now" | "choose_place" | "came_with_release";
+/** The kinds of item instance puts before members. */
+export type PlaceItemKinds = readonly [ItemKind<PlaceItemCode>];
+
+/** The kinds of item instance puts before members, for the composition root to bind to the catalog: one, a Status item to
+ *  the administrators, seen by them alone, for each held place of the name the team gave that it has not chosen. Its
+ *  values are `place`, the held place's name, and `named`, the name the team gave. It is worked out when it is read, and
+ *  ends once the place is chosen, or the team names another or none. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const PLACE_ITEMS: PlaceItemKinds = PLACE_ITEMSImpl;
+
+/** Takes instance's hold and its hold on the catalog of items, bound with `PLACE_ITEMS`, and registers the producer that
+ *  raises them; or refuses as `registerItemProducer` does. Called by the composition root, at startup. */
+// canon:p8gvwb — A team whose place Civicsmith does not hold yet chooses Other and adds its own
+export const registerPlaceItems: (
+  root: InstanceRoot,
+  items: ItemHold,
+) => Outcome<
+  ItemProducerName,
+  ItemProducerMalformed | ItemProducerTaken | ItemKindUnbound | ItemKindRaised,
+  { readonly heldBy?: PackageName }
+> = registerPlaceItemsImpl;
+
+// ---- where else to turn ----
+
+/** What a place to turn to is: legal help free or at low cost, a court's own self-help, a service line, a public agency,
+ *  an elected representative, or a line that takes tips. */
+export type TurnToKind = "legalaid" | "selfhelp" | "service" | "agency" | "representative" | "tipline";
+
+/** A way to reach a place to turn to: `value` is the address or number, as its own page gives it. */
+export type TurnToContact = {
+  readonly how: "web" | "email" | "phone" | "mail" | "address";
+  readonly value: string;
+};
+
+/** A span of a week in which a place is open, from `open` to `close`, each `HH:MM` in the place's own time. */
+export type OpenSpan = {
+  readonly day: "mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun";
+  readonly open: string;
+  readonly close: string;
+};
+
+/** What a fact of a profile rests on: the profile that gave it, and its basis there, such as the day its source was read,
+ *  or `NOT_YET_REREAD`. */
+export type PlaceBasis = { readonly profile: ProfileId; readonly basis: string };
+
+/** Somebody a member can turn to for what Civicsmith does not do, as the team's profiles list them: what they are, their
+ *  name and what they do, in the profile's words; how to reach them; the hours they are open, `null` where the profile
+ *  gives none; the languages they work in, as language tags, none where it gives none; the page this was read from; and
+ *  what it rests on, the hours apart. */
+// canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+export type TurnTo = {
+  readonly kind: TurnToKind;
+  readonly name: string;
+  readonly does: string;
+  readonly contacts: readonly TurnToContact[];
+  readonly hours: { readonly weekly: readonly OpenSpan[]; readonly bases: readonly PlaceBasis[] } | null;
+  readonly languages: readonly string[];
+  readonly source: string;
+  readonly bases: readonly PlaceBasis[];
+};
+
+/** Takes nothing, and answers the names of the places chosen that this release holds, and whom they list to turn to, in
+ *  the order chosen: so a team that chose no place is told from one whose places list nobody. That somebody looked is
+ *  kept nowhere. Admitted to a member's session. */
+// canon:e9s7mm — Each entry of a shipped layer shows how current it is, and Civicsmith promises only the date it read
+export const placesToTurnTo: Op<
+  Record<never, never>,
+  { readonly places: readonly string[]; readonly turnTo: readonly TurnTo[] },
+  never,
+  "look"
+> = placesToTurnToImpl;
+
+// ---- the team's languages ----
+
+/** The languages the team says its members read, each a language tag in its canonical form (`es`, `zh-Hant`), in the
+ *  order given; none while it has stated none. A member may choose another all the same. */
+// canon:y1ahmd — Open “Where your team works”: choose your place, and the languages your members read
+// canon:xydv97 — Each member chooses their language; a missing translation falls back to English word by word, never blank
+export type TeamLanguages = { readonly languages: readonly string[] };
+
+/** The most languages a team states. */
+export const TEAM_LANGUAGES_MAX: 20 = TEAM_LANGUAGES_MAXImpl;
+
+/** Takes nothing, and answers the languages the team stated. Every class may ask: an invitee chooses among them before
+ *  they are a member. */
+// canon:m3fwrt — The invitee opens the invitation and first chooses their language
+export const teamLanguages: Op<Record<never, never>, TeamLanguages, never, "look"> = teamLanguagesImpl;
+
+/** A language given is not one well-formed language tag of at most 100 characters. */
+export type LanguageMalformed = "language_malformed";
+/** A language is given twice. */
+export type LanguageRepeated = "language_repeated";
+/** More languages are given than `TEAM_LANGUAGES_MAX`. */
+export type LanguagesOver = "languages_over";
+
+/** Takes the languages the team's members read, none to state none any longer, and records them whole as the caller's act,
+ *  every earlier statement kept. No member's own choice changes, and no translation is made. Admitted to an
+ *  administrator's session alone. What is given is checked after the caller is found to administer. */
+// canon:y1ahmd — Open “Where your team works”: choose your place, and the languages your members read
+export const setTeamLanguages: Op<
+  { readonly languages: readonly string[] },
+  TeamLanguages,
+  ArgumentsMalformed | NotAnAdministrator | LanguageMalformed | LanguageRepeated | LanguagesOver,
+  "authored"
+> = setTeamLanguagesImpl;
+
+// ---- what a court can reach ----
+
+/** When a member was told that a court order can still require what is not public to be shown: `occasion` is `joining`, or
+ *  the kind of non-public act they were about to do or had just done, by the act's name. */
+export type CourtTold = { readonly occasion: string; readonly at: Instant };
+
+/** Whether the team tells its members, `null` while no administrator has chosen, which tells nobody; and the occasions on
+ *  which the caller was told, the first first, kept though the team has since stopped telling. */
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+export type CourtNotice = { readonly tell: boolean | null; readonly told: readonly CourtTold[] };
+
+/** Takes nothing, and answers whether the team tells its members, and on which occasions the caller was told; never that
+ *  another was. A screen tells the member where `tell` is `true` and the occasion is not among those told. Admitted to a
+ *  member's session. The explanation that anything not public carries says the same always, whatever is chosen here. */
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+// canon:gyreax — What is not public is explained one hover away, and Civicsmith holds as little as it can
+export const courtNotice: Op<Record<never, never>, CourtNotice, never, "look"> = courtNoticeImpl;
+
+/** Takes whether members are told, and records the choice as the caller's act, every earlier one kept. It undoes no
+ *  telling: a member told before is not told again on that occasion. Admitted to an administrator's session alone. */
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+// canon:y830vm — An administrator's powers beyond membership, and nothing else
+export const setCourtNotice: Op<
+  { readonly tell: boolean },
+  { readonly tell: boolean },
+  ArgumentsMalformed | NotAnAdministrator,
+  "authored"
+> = setCourtNoticeImpl;
+
+/** The occasion is neither `joining` nor an act's name: lower-case words of `[a-z0-9]` joined by underscores, at most 100
+ *  characters. Whether an act has that name is not asked. */
+export type OccasionMalformed = "occasion_malformed";
+/** The team does not tell its members now, so nobody was told on its behalf; nothing was written. */
+export type CourtNoticeOff = "court_notice_off";
+
+/** Takes the occasion on which the caller has just been shown the notice, and records that they were told, so that they
+ *  are told once on each. Called once the words stood before them, never ahead of it: nothing here can tell that they
+ *  did. An occasion recorded already keeps its first instant. Nobody records it for another. Admitted to a member's
+ *  session. */
+// canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
+export const toldOfCourt: Op<
+  { readonly occasion: string },
+  CourtTold,
+  ArgumentsMalformed | OccasionMalformed | CourtNoticeOff,
+  "authored"
+> = toldOfCourtImpl;
 
 // ---- the team's time zone ----
 
