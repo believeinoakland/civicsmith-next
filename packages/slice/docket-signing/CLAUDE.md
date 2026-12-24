@@ -47,8 +47,9 @@ Rules a change must keep.
 - `STILL` seals each removal under its row's own id, not under the secret in `KEPT`, which no copy put back has: there every feed is read from its start, and nothing may be told twice.
 - `docket-cited` hears of what came, was served again, was expunged or went out of use. A pair that can't be compared yet is told of at once as undetermined; its item is worked out at each reading and leaves where the passage proves unaffected.
 - Where a document stands in public is asked of `slice/publication` (`whereStands`), never found by a fingerprint here.
-- `PLACED` keeps what an entry names, since an order may withhold the entry itself from the public docket afterwards. With an edition's deletion it keeps which questions were its findings, by which `publishedLane` knows what the case is about: `slice/publication` tells them only by the question. Whatever the public docket still says is read there (`record.ts`).
-- `copiesApart` is worked out in `order.ts`, for telling an owner alone: `slice/publication` doesn't say which documents an order it foresees names.
+- An edition or an entry that states one side of a conflict alone is taken to be of one only where that stood as it was signed (`Heard` in `owed.ts`, over every change that `CONFLICT` keeps). Contradiction's feed gives a change with how the conflict stands as it is read, so in a copy put back one that changed since is owed anew.
+- `PLACED` keeps what an entry names, since an order may withhold the entry itself from the public docket afterwards. With a deletion for unlawful material it keeps the document each such file is of, by which it is judged who may expunge why that was let in again. Its `asked_sha256` leaves out why an address was left visible: a plain digest over words that may be expunged is kept nowhere. With an edition's deletion it keeps which questions were its findings, by which `publishedLane` knows what the case is about: `slice/publication` tells them only by the question. Whatever the public docket still says is read there (`record.ts`).
+- `copiesApart` is worked out in `order.ts`, for telling an owner alone: `slice/publication` doesn't say which documents an order it foresees names. `intake/capture` finds the copies of a document by that alone, so `copiesUntold` says where it is gone or not the owner's to see.
 
 ## Dependencies
 

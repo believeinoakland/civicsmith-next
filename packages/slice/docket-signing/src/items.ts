@@ -326,7 +326,25 @@ const stopped = numbered("stopped", async function* (state, ctx, from) {
 
 // ---- what changed since ----
 
-const NOT_COMPARED: readonly C.CitedUntold[] = ["history_unread", "not_held", "not_in_use", "words_not_kept"];
+/** Whether the two texts were compared where it can't be told how a passage stands, by why. */
+const WAS_COMPARED: Readonly<Record<Extract<C.CitationMoved["survives"], { grade: "undetermined" }>["why"], boolean>> =
+  {
+    history_unread: false,
+    not_held: false,
+    not_in_use: false,
+    words_not_kept: false,
+    no_words: false,
+    there_held: false,
+    there_unread: false,
+    there_being_read: false,
+    there_refused: false,
+    there_without_text: false,
+    // The place lies outside the newer text, and the words were not looked for elsewhere in it.
+    outside_there: false,
+    there_read_in_part: true,
+    typed: true,
+    words_wider: true,
+  };
 
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
 // canon:mb132s — An item carries its basis, and one about a public body shows how it was derived or says it cannot
@@ -358,7 +376,7 @@ const citations = numbered("cited", async function* (state, ctx, from) {
             ),
           ],
           derivation:
-            why !== null && (NOT_COMPARED as readonly string[]).includes(why)
+            why !== null && !WAS_COMPARED[why]
               ? { shown: false, why: "undetermined" }
               : { shown: true, how: { code: "by_comparison", values: {} } },
         },

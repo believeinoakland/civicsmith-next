@@ -28,6 +28,7 @@ import {
 } from "../../contract.ts";
 import { runIn, type State } from "../../src/state.ts";
 import { KEPT } from "../../src/tables.ts";
+import { digestOf } from "../../src/values.ts";
 import { PHOTO, takes } from "./photo.ts";
 import { aCase, files, inPublic, itemsOf, places, response, sent, signs, stateOf } from "./signing.ts";
 import { signingOf, world } from "./world.ts";
@@ -414,7 +415,9 @@ export const Cases = casesObject({
       assert.deepEqual((await shown()).printed, printed);
       await w.done("bo", expungeReasons, await expunges());
       assert.deepEqual((await shown()).printed, { is: "left_visible", reason: null });
-      assert.deepEqual(w.keeps(DOCKET_SIGNING_PACKAGE, "SECRET"), []);
+      // A plain digest over the reason would let it be found by trying.
+      for (const text of ["SECRET", digestOf(asked)]) assert.deepEqual(w.keeps(DOCKET_SIGNING_PACKAGE, text), []);
+      assert.equal((await w.done("ann", placeEntry, sent(signed))).state, "placed");
       assert.equal(await w.refused("bo", expungeReasons, await expunges()), "nothing_there");
     },
 });

@@ -57,13 +57,13 @@ function withoutCopy(state: State, ctx: CallContext, asked: C.OrderAsked, its: W
   return accept({ published: null, brings: held.document, captured, printed: null });
 }
 
-/** Whether the filing that a member brought the order by is one of it, and waits for its entry. */
+/** Whether the filing that a member brought the order by is one of it, by this very document, and waits for its entry. */
 function filingFits(state: State, ctx: CallContext, of: CaseHeld, asked: C.OrderAsked) {
   if (asked.filing === null) return accept(null);
   const filing = filingFor(state.given.docket, ctx, asked.filing);
   if (!filing.ok) return filing;
   const { kind, case: at, document, stands } = filing.value;
-  if (kind !== "court_order" || at !== of.case || document !== asked.document) return refuse("filing_unknown");
+  if (kind !== "court_order" || at !== of.case || document !== asked.document) return refuse("filing_not_fitting");
   return isSettled(stands) ? refuse("filing_settled") : accept(filing.value);
 }
 
@@ -139,22 +139,28 @@ export function* namedBy(state: State, of: Id<"CASE">, part: OrderedPart): Gener
 }
 
 /** Each redacted copy that the caller may see of a document that an order names, and of such a copy in turn, but for those
- *  it names too. */
+ *  it names too; and whether some could not be looked for: capture tells the copies of a document only while that is held
+ *  and to who may see it. */
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+// canon:8ghvb1 — Undetermined is a first-class answer
 export async function copiesApart(
   state: State,
   ctx: CallContext,
   asked: C.OrderAsked,
-): Promise<readonly C.CopyApart[]> {
+): Promise<Pick<C.EntryTold, "copiesApart" | "copiesUntold">> {
   const order = asked.order as CourtOrder;
-  if (order.effect === "unseal") return [];
+  if (order.effect === "unseal") return { copiesApart: [], copiesUntold: false };
   const named = new Set(order.parts.flatMap((part) => [...namedBy(state, asked.case as Id<"CASE">, part)]));
   const apart = new Map<string, C.CopyApart>();
+  let copiesUntold = false;
   // A set gives what is added to it while it is walked.
   const originals = new Set(named);
   for (const document of originals) {
     const read = await call(state.given.ops, ctx, redactionsOf, { document });
-    if (!read.ok) continue;
+    if (!read.ok) {
+      copiesUntold = true;
+      continue;
+    }
     for (const { document: of, approved } of read.value.redactions) {
       const copy = approved?.document;
       if (copy === undefined || named.has(copy) || apart.has(copy)) continue;
@@ -164,5 +170,5 @@ export async function copiesApart(
       originals.add(copy);
     }
   }
-  return [...apart.values()];
+  return { copiesApart: [...apart.values()], copiesUntold };
 }

@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Instant } from "@civicsmith/kernel-grammar";
 import { concludeCandidate, takeUpCandidate } from "@civicsmith/slice-contradiction";
 import { readQuestion } from "@civicsmith/slice-inquiry";
 import { casesObject } from "@civicsmith/workers-test/cases";
@@ -15,7 +16,7 @@ import {
   prepareEntry,
   registerLateDisclosures,
 } from "../../contract.ts";
-import { undisclosed } from "../../src/owed.ts";
+import { heardBy, undisclosed } from "../../src/owed.ts";
 import { aCase, files, places, prepares, response } from "./signing.ts";
 import { signingOf, world } from "./world.ts";
 
@@ -189,12 +190,23 @@ export const Cases = casesObject({
 
   // No fixture publishes an edition that discloses a conflict, so what it says is given by hand.
   "what an edition disclosed is not owed, and what can't be told to be that is": async () => {
-    const [before, signed, since] = ["2026-01-01T00:00:00Z", "2026-02-01T00:00:00Z", "2026-03-01T00:00:00Z"];
-    const heard = new Map([
-      ["seen", before],
-      ["hidden", before],
-      ["hidden too", since],
-      ["on another passage", before],
+    const [before, signed, since, later] = [1, 2, 3, 4].map((month) => `2026-0${month}-01T00:00:00Z` as Instant) as [
+      Instant,
+      Instant,
+      Instant,
+      Instant,
+    ];
+    const change = (at: Instant, stands: boolean, readAt = at) => ({ at, readAt, obliges: true, stands });
+    const reopened = [change(before, true), change(before, false), change(since, true)];
+    const changes = new Map([
+      ["seen", [change(before, true)]],
+      ["hidden", [change(before, true), change(since, true)]],
+      ["hidden too", [change(since, true)]],
+      ["on another passage", [change(before, true)]],
+      ["reopened", reopened],
+      ["reopened, hidden", reopened],
+      // Read from the start in a copy put back, the feed says only how it stands since.
+      ["read late", [change(before, true, later), change(since, true, later)]],
     ]);
     const conflicting = (candidate: string, held: string, other: string | null) => ({
       candidate,
@@ -217,16 +229,40 @@ export const Cases = casesObject({
       conflicting("hidden too", no, null),
       conflicting("on another passage", may, null),
     ];
-    const left = undisclosed(
-      { edition: { publishedAt: signed }, document } as never,
-      { key: "lease", inquiry: "INQ-1" } as never,
-      found as never,
-      [],
-      (candidate) => (heard.get(candidate) ?? null) as never,
-    );
+    const closings: Parameters<typeof undisclosed>[3][number][] = [];
+    const left = (some: readonly object[]) =>
+      undisclosed(
+        { edition: { publishedAt: signed }, document } as never,
+        { key: "lease", inquiry: "INQ-1" } as never,
+        some as never,
+        closings,
+        heardBy((candidate) => changes.get(candidate) ?? []),
+      ).map(({ candidate }) => String(candidate));
+    assert.deepEqual(left(found), ["hidden too", "on another passage"]);
+
+    // Everybody sees the other side of the one, and the edition says of none that it doesn't carry it.
+    const seenByAll = { ...conflicting("reopened", no, "Nobody knows"), standing: "in_tension" };
+    const hidden = conflicting("hidden", no, null);
+    for (const all of [
+      [seenByAll, hidden],
+      [hidden, seenByAll],
+    ])
+      assert.deepEqual(left(all), ["reopened"]);
+    const more = ["reopened, hidden", "read late"].map((name) => conflicting(name, no, null));
+    assert.deepEqual(left([...more, hidden]), ["reopened, hidden", "read late"]);
+    // Two that stood, of which the edition discloses one: which can't be told, whichever comes first.
+    changes.set("another", [change(before, true)]);
+    const another = conflicting("another", no, null);
     assert.deepEqual(
-      left.map(({ candidate }) => candidate),
-      ["hidden too", "on another passage"],
+      [left([another, hidden]), left([hidden, another])],
+      [
+        ["another", "hidden"],
+        ["hidden", "another"],
+      ],
     );
+    // An entry that names none answers those alone that stood as it was signed.
+    const answers = { edition: 1, finding: "INQ-1", candidate: null };
+    closings.push({ answers, signedAt: signed });
+    assert.deepEqual(left([another, hidden, ...more, ...found]), ["reopened, hidden", "read late", "hidden too"]);
   },
 });

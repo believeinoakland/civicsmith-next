@@ -204,7 +204,8 @@ export type RegistrationRefused = "registration_refused";
  *    unless something published has that file.
  *  - `docket-cited` works out, for each document newer than one that a case's newest standing edition cites, whether
  *    each passage quoted from it still stands there, and keeps only that the owners were told (`DOCKET_SIGNING_ITEMS`).
- *  - `docket-late` keeps when each conflict was first heard of, by which `docketOwes` says since when one is owed, and
+ *  - `docket-late` keeps what changed of each conflict, by which `docketOwes` says since when one is owed and whether it
+ *    stood as something was signed, and
  *    which published editions and entries, and which documents of the record, still hold what was removed on a ground
  *    other than confidence: a document the record gave up, or a file deleted here (`DOCKET_SIGNING_ITEMS`). */
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
@@ -256,7 +257,9 @@ export const registerLateDisclosures: (
  *  - `contradiction`: a conflict a signing today would have to disclose of a finding of the newest standing edition,
  *    unresolved or held irreconcilable (rule: newest standing edition), that neither the edition nor an entry discloses; and how it stands, which the
  *    disclosure says. `candidate` is `null` where the owner may not see its other side, and one entry then answers
- *    every such conflict of that finding. `otherLimited`: the owner sees the other side and not every member may, so
+ *    every such conflict of that finding that stood as it was signed. What states no other side, that entry or a
+ *    disclosure of the edition, is taken to be of a conflict only where it can be told that this stood as it was signed
+ *    and, for an edition, that it is that one: where it can't, the conflict is owed. `otherLimited`: the owner sees the other side and not every member may, so
  *    that the entry says that the finding rests on a side in conflict with a record not shown, and nothing of what that
  *    is or whose;
  *  - `late`: what `LateDisclosures` gave, that no entry discloses.
@@ -372,7 +375,8 @@ export type WithdrawalAsked = {
 /** A court order addressed to the team: the editions it concerns; the order as captured, with where it came from; what
  *  it requires, a removal, a redaction, a sealing, a deletion, or the end of an earlier order's hold; what is said of it, which
  *  never repeats what it withholds, with its mark where it began as a machine's draft; and the filing by which a member
- *  brought it, or `null`.
+ *  brought it, or `null`: a court order's, of the same case, whose document in force is the one named here
+ *  (`FilingNotFitting`).
  *
  *  `carries` is the owner's choice whether the order's own copy is public with the entry, whole. Without it the entry
  *  gives the copy's fingerprint, sealed, where it came from and its grade, never that a public archive holds one, and
@@ -455,6 +459,9 @@ export type DocumentBarred = "document_barred";
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
 // canon:yq4kcs — Only the submitter redacts its own material
 export type ReceiptNotFitting = "receipt_not_fitting";
+/** The filing by which a court order is said to have been brought is another kind's or another case's, or rests on
+ *  another document than the one named, as where a redacted copy took that one's place. */
+export type FilingNotFitting = "filing_not_fitting";
 /** What the entry is to answer is not owed, or no longer. */
 export type NothingOwed = "nothing_owed";
 /** The entry named as the ground of a deletion is no court order that stands and requires deletion of the edition named
@@ -486,6 +493,7 @@ export type PrepareRefused =
   | TeamDiffers
   | EntryRefusal
   | FilingUnknown
+  | FilingNotFitting
   | FilingSettled
   | FilingBarred
   | DocumentUnknown
@@ -542,6 +550,9 @@ export type CopyApart = { readonly of: InformationId; readonly copy: Information
  *    entry that it withholds something from, and each other fingerprint under which a document it names stands, which it
  *    withholds there too, as `slice/publication`'s `foreseeEntry` answers them; empty for any other entry;
  *  - `copiesApart`: for the same, each redacted copy that the caller may see of a document it names; empty for any other;
+ *  - `copiesUntold`: for the same, whether there may be more of these that could not be looked for, since a document it
+ *    names, or such a copy, is no longer held or is not one the caller may see, which are not told apart: its copies may
+ *    be held all the same;
  *  - `final`: whether it can never be taken back, as a listing can and a withdrawal, an order, a deletion and standing
  *    given cannot;
  *  - `otherLimited`: whether it answers a conflict whose other side not every member may see, so that nothing of that side
@@ -566,6 +577,7 @@ export type CopyApart = { readonly of: InformationId; readonly copy: Information
 // canon:yq38zd — A withdrawal is never lifted; standing behind the case again needs a new edition
 // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type EntryTold = {
   readonly stamps: readonly EditionRef[];
   readonly reaches: readonly EditionRef[];
@@ -580,6 +592,7 @@ export type EntryTold = {
   readonly pointsToOriginal: boolean;
   readonly otherForms: readonly OtherForm[];
   readonly copiesApart: readonly CopyApart[];
+  readonly copiesUntold: boolean;
 };
 /** An entry ready to sign: its text, exactly as it would be public; the digest of that; the statement the owner signs
  *  in the docket's namespace with their registered key; and what they are told. */

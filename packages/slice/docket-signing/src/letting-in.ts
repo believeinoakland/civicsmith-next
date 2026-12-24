@@ -1,14 +1,15 @@
 // What was deleted as unlawful to hold, let in again.
-import { holdersOf } from "@civicsmith/intake-capture";
+import { heldDocuments } from "@civicsmith/intake-capture";
 import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
+import { carry } from "@civicsmith/slice-content";
 import { type EntryRef, letInAgain, unlawfulOver } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { caseOf, entryAt } from "./record.ts";
+import { caseOf, entryAt, referred } from "./record.ts";
 import { addTo, isSession, maybe, ownerRefused, type Run, type State, sees } from "./state.ts";
 import { LET_IN, LET_IN_REASON, PLACED, SESSION } from "./tables.ts";
-import { accept, must, refuse } from "./values.ts";
+import { accept, isObject, must, refuse } from "./values.ts";
 
 /** That a file was let in again: who, when and why, `null` once the reason was expunged; or `null`. */
 export function letInOf(
@@ -40,8 +41,43 @@ type Refusals =
   | "cause_unknown"
   | "document_unknown"
   | "not_refused";
+
+/** The files a document would go out as: the one captured, and the copy that goes in its place. */
+async function filesOf(state: State, ctx: CallContext, document: Id<string>): Promise<readonly Sha256Hex[]> {
+  // What a member decided to cover for a case is another copy, and none that goes on a docket.
+  const [goes] = await carry(state.given.contents, ctx, [document], () => []);
+  const [held] = heldDocuments(state.given.capturing, ctx, [document]);
+  return [
+    ...(typeof held?.capture === "string" ? [held.capture] : []),
+    ...(goes?.as === "photo_copy" ? [goes.copy.digest] : []),
+    ...(goes?.as === "cleaned_copy" ? [goes.copy] : []),
+  ];
+}
+/** The earliest deletion that a document is refused for, which stands by the document or by one of its files. The first
+ *  `slice/publication` tells; the second, as where another document of the same bytes was deleted for, only by
+ *  refusing an entry, so that it is looked for in the deletions signed here. */
+function refusedFor(state: State, ctx: CallContext, document: Id<string>, files: readonly Sha256Hex[]) {
+  const { publication } = state.given;
+  const over = unlawfulOver(publication, document);
+  if (over !== null) return over;
+  const rows = state.rows(
+    sql`SELECT case_id, entry, cause FROM ${PLACED} WHERE cause IS NOT NULL ORDER BY at, case_id, entry`,
+  );
+  for (const row of rows) {
+    const by: EntryRef = { case: String(row.case_id) as Id<"CASE">, entry: Number(row.entry) };
+    const causes: readonly Sha256Hex[] = JSON.parse(String(row.cause));
+    for (const cause of causes.filter((one) => files.includes(one))) {
+      if (letInOf(state, by, cause) === null) return { by, cause };
+      // One whose reason alone was kept before a stop is let in now.
+      const project = caseOf(state, by.case)?.project;
+      if (project !== undefined && ownerRefused(state, ctx, project) === null)
+        must(letInAgain(publication, by, cause, ctx.caller), "letting in what was let in already");
+    }
+  }
+  return null;
+}
 /** Which deletion, by which file, is lifted. Whoever owns no project of its case isn't told what its cause was. */
-function lifted(state: State, ctx: CallContext, material: Material): Outcome<Lifted, Refusals> {
+async function lifted(state: State, ctx: CallContext, material: Material): Promise<Outcome<Lifted, Refusals>> {
   if (!isSession(ctx)) return refuse("not_a_session");
   const mayLift = (of: string) => {
     const held = caseOf(state, of);
@@ -50,7 +86,7 @@ function lifted(state: State, ctx: CallContext, material: Material): Outcome<Lif
   if ("document" in material) {
     const document = material.document as Id<string>;
     if (!sees(state, ctx, document)) return refuse("document_unknown");
-    const over = unlawfulOver(state.given.publication, document);
+    const over = refusedFor(state, ctx, document, await filesOf(state, ctx, document));
     if (over === null) return refuse("not_refused");
     const refused = mayLift(over.by.case);
     return refused === null ? accept({ ...over, document }) : refuse(refused);
@@ -65,24 +101,15 @@ function lifted(state: State, ctx: CallContext, material: Material): Outcome<Lif
   const [row] = state.rows(sql`SELECT cause FROM ${PLACED} WHERE case_id = ${by.case} AND entry = ${entry}`);
   const causes: readonly string[] | null = JSON.parse(maybe(row?.cause) ?? "null");
   if (causes?.includes(cause) !== true) return refuse("cause_unknown");
-  return accept({ by, cause, document: documentOf(state, by, cause) });
-}
-/** The document that a deletion's cause is a file of, where the record still tells. */
-function documentOf(state: State, by: EntryRef, cause: Sha256Hex): Id<string> | null {
-  const isIts = (document: Id<string>) => {
-    const over = unlawfulOver(state.given.publication, document);
-    return over?.cause === cause && over.by.case === by.case && over.by.entry === by.entry;
-  };
-  const carried = state
-    .rows(sql`SELECT DISTINCT document FROM ${PLACED} WHERE carried = ${cause} AND document IS NOT NULL`)
-    .map(({ document }) => String(document) as Id<string>);
-  return [...holdersOf(state.given.capturing, cause).map(({ document }) => document), ...carried].find(isIts) ?? null;
+  const { documents } = referred(state, by.case, entry);
+  const document = isObject(documents) && Object.hasOwn(documents, cause) ? documents[cause] : null;
+  return accept({ by, cause, document: maybe(document) as Id<string> | null });
 }
 
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 // canon:xx89t3 — Every authored act is attributed
 export const letMaterialInRun: Run<typeof C.letMaterialIn> = async (state, ctx, { material, reason: written }) => {
-  const its = lifted(state, ctx, material);
+  const its = await lifted(state, ctx, material);
   if (!its.ok) return its;
   const { by, cause, document } = its.value;
   const { case: case_id, entry } = by;

@@ -2,7 +2,9 @@ import assert from "node:assert/strict";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, project, TIPS, type World } from "@civicsmith/world";
-import { bring } from "@civicsmith/world/intake-capture";
+import { published } from "@civicsmith/world/editions";
+import { bring, limit } from "@civicsmith/world/intake-capture";
+import { concluded } from "@civicsmith/world/slice-inquiry";
 import {
   beforeDeletion,
   type DeletionAsked,
@@ -90,5 +92,45 @@ export const Cases = casesObject({
       assert.equal(await w.refused("cy", expungeReasons, expunges("unlawful_to_hold")), "nothing_there");
       await prepares(w, asked);
       assert.equal(w.keeps(DOCKET_SIGNING_PACKAGE, reason).length, 1);
+    },
+
+  // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  "what is refused by its bytes is let in by its document, and a reason is expunged by who may see the document it is about":
+    async (s, env) => {
+      const w = world(s, env, OWNED);
+      const text = "The Board approved the lease.\n";
+      const paper = await bring(w, text);
+      await limit(w, paper.document, [DUES]);
+      const other = await bring(w, "Nobody voted.\n");
+      const { question } = await concluded(w, "Was it put to a vote?", "It was not", other.document);
+      const about = { project: TIPS, question, papers: [paper] };
+      const [one, two] = [await published(w, about), await published(w, about)];
+      const cause = sha256(paper.bytes);
+      await deletes(w, one.case, cause);
+      await deletes(w, two.case, cause);
+
+      const same = await bring(w, text, {}, "bo");
+      assert.notEqual(same.document, paper.document);
+      const three = await published(w, { ...about, papers: [other] });
+      const filing = await files(w, response(three.case), same.document);
+      const asked = { place: "filing", filing } as const;
+      assert.equal(await w.refused("ann", prepareEntry, asked), "material_unlawful");
+      const lets = async (material: object, who = "ann") =>
+        (await w.done(who, letMaterialIn, { material: material as never, reason: "It may be held." })).by.case;
+      // The later first, while the document leads to the earlier.
+      assert.equal(await lets({ case: two.case, entry: 1, cause }), two.case);
+      assert.equal(await lets({ document: same.document }, "bo"), one.case);
+      await prepares(w, asked);
+      const again = { material: { document: same.document }, reason: "Why not." };
+      assert.equal(await w.refused("bo", letMaterialIn, again), "not_refused");
+
+      const expunges = {
+        places: [{ at: "let_in", case: two.case, entry: 1, cause }],
+        ground: { ground: "confidential" },
+        reason: "It says too much.",
+      } as const;
+      assert.equal(await w.refused("cy", expungeReasons, expunges), "nothing_there");
+      await w.done("dee", expungeReasons, expunges);
     },
 });

@@ -2,14 +2,14 @@
 import type { InformationId } from "@civicsmith/intake-capture";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import { entryMoved, type ToPublish } from "@civicsmith/slice-docket";
+import { entryMoved, type PrintedDetails, type ToPublish } from "@civicsmith/slice-docket";
 import type { EntryBody } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import type { Prepared } from "./prepare.ts";
 import { entryAt } from "./record.ts";
 import { addTo, maybe, runIn, type State } from "./state.ts";
 import { PLACED, UNDER_WAY, VISIBLE_REASON } from "./tables.ts";
-import { must } from "./values.ts";
+import { digestOf, must } from "./values.ts";
 
 export type Why = C.PlaceRefused | "not_an_owner";
 export type Place = C.EntryAsked["place"];
@@ -102,6 +102,16 @@ export function addressLeft(state: State, placing: string) {
   return document === null || reason === null
     ? null
     : { document: document as InformationId, reason, isUnderWay: true };
+}
+/** The digest of what was asked, by which the same sent again is known. Of why an address was left visible it says
+ *  nothing, since it stays once that is expunged, and would let it be found by trying. */
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export function askedDigest(asked: C.EntryAsked): Sha256Hex {
+  const unsaid = (printed: PrintedDetails | null) =>
+    printed?.is === "left_visible" ? { ...printed, reason: null } : printed;
+  if (asked.place === "court_order") return digestOf({ ...asked, printed: unsaid(asked.printed) });
+  if (asked.place !== "disclosure" || asked.document === null) return digestOf(asked);
+  return digestOf({ ...asked, document: { ...asked.document, printed: unsaid(asked.document.printed) } });
 }
 /** Stops a placing whose reason is to be expunged, and puts that where an expunging takes it from. One that is in public
  *  already, and only not written so here, keeps the rest. */

@@ -69,9 +69,22 @@ const changesAfter = (state: State, after: string | null, limit: number) =>
     after === null ? null : (Number(after) as ContradictionPosition),
     limit,
   );
-type Heard = (candidate: string) => Instant | null;
-const heldAt: (state: State) => Heard = (state) => (candidate) =>
-  (state.rows(sql`SELECT at FROM ${CONFLICT} WHERE candidate = ${candidate}`)[0]?.at as Instant | undefined) ?? null;
+/** A change of a conflict, as `CONFLICT` keeps it. */
+type Change = {
+  readonly at: Instant;
+  readonly readAt: Instant;
+  readonly obliges: boolean;
+  readonly stands: boolean;
+};
+const changesHeld = (state: State, candidate: string): readonly Change[] =>
+  state
+    .rows(sql`SELECT at, read_at, obliges, stands FROM ${CONFLICT} WHERE candidate = ${candidate} ORDER BY position`)
+    .map((row) => ({
+      at: row.at as Instant,
+      readAt: row.read_at as Instant,
+      obliges: row.obliges === 1,
+      stands: row.stands === 1,
+    }));
 
 /** Whether contradiction's feed has something not read yet. */
 export function conflictsWait(state: State): boolean {
@@ -79,43 +92,72 @@ export function conflictsWait(state: State): boolean {
   const { next } = changesAfter(state, after, 1);
   return next !== null && String(next) !== after;
 }
-/** Whether a change may be of a conflict that has to be disclosed. A lead obliges nobody until a member holds it
- *  irreconcilable, of which the feed says only that it is resolved; `conflictsToDisclose` says of each whether it is owed. */
+/** What a change says of whether the conflict has to be disclosed: whether it may, and whether it surely does. A lead
+ *  obliges nobody until a member holds it irreconcilable, of which the feed says only that it is resolved;
+ *  `conflictsToDisclose` says of each whether it is owed now. */
 // canon:jg1cyx — An irreconcilable conclusion is disclosed, stated as held irreconcilable
-const mayOblige = ({ weight, state }: ContradictionChanged): boolean => weight === "duty" || state === "resolved";
-/** Reads on in contradiction's feed, of which `CONFLICT` keeps when each conflict was first heard of, and answers whether
- *  there was anything. */
+const changed = ({ weight, state, at }: ContradictionChanged, readAt: Instant): Change => ({
+  at,
+  readAt,
+  obliges: weight === "duty" || state === "resolved",
+  stands: weight === "duty" && state !== "resolved",
+});
+/** Reads on in contradiction's feed, of which `CONFLICT` keeps what it says of each conflict, a lead's changes only from
+ *  the first that may oblige, and answers whether there was anything. */
 // canon:ar00xf — A tension found after publication leaves the signed edition as it is
 export function hearConflicts(state: State): boolean {
   const { changes, next } = changesAfter(state, state.kept(FEED), BATCH);
+  const readAt = state.instant();
   state.transact(null, (tx) => {
-    const heard = heldAt(state);
-    for (const { candidate, at } of changes.filter(mayOblige))
-      if (heard(candidate) === null) addTo(tx, CONFLICT, { candidate, at });
+    for (const one of changes) {
+      const { candidate, position } = one;
+      const { at, obliges, stands } = changed(one, readAt);
+      if (!obliges && changesHeld(state, candidate).length === 0) continue;
+      const how = { obliges: obliges ? 1 : 0, stands: stands ? 1 : 0 };
+      addTo(tx, CONFLICT, { candidate, position, at, read_at: readAt, ...how });
+    }
     if (next !== null) keep(tx, FEED, next);
     return accept(true);
   });
   return changes.length > 0;
 }
-/** When conflicts were first heard of, with what the consumer has yet to read, which is read once, if it is needed. */
+/** What was heard of conflicts: since when one may have had to be disclosed; and whether it surely had to at an instant,
+ *  of one that has to now. */
+export type Heard = {
+  readonly since: (candidate: CandidateId) => Instant | null;
+  readonly stoodAt: (candidate: CandidateId, instant: Instant) => boolean;
+};
+/** That, by the changes of each. The feed gives a change with how the conflict stands as it is read, not as it stood
+ *  then; so a change says how it stood until the next only where it was read before that one came. */
+export const heardBy = (changesOf: (candidate: CandidateId) => readonly Change[]): Heard => ({
+  since: (candidate) => changesOf(candidate).find(({ obliges }) => obliges)?.at ?? null,
+  stoodAt: (candidate, instant) => {
+    const changes = changesOf(candidate);
+    const after = changes.findIndex(({ at }) => Date.parse(at) > Date.parse(instant));
+    if (after === -1) return changes.length > 0;
+    const [before, next] = [changes[after - 1], changes[after]];
+    if (before === undefined || next === undefined) return false;
+    return before.stands && Date.parse(before.readAt) < Date.parse(next.at);
+  },
+});
+/** What was heard until now, with what the consumer has yet to read, which is read once, if it is needed. It holds for
+ *  the turn it is made in. */
 function hearing(state: State): Heard {
-  const heard = heldAt(state);
-  let waiting: Map<string, Instant> | null = null;
+  let waiting: Map<string, Change[]> | null = null;
   const unread = () => {
-    const found = new Map<string, Instant>();
+    const found = new Map<string, Change[]>();
+    const readAt = state.instant();
     for (let after = state.kept(FEED); ; ) {
       const { changes, next } = changesAfter(state, after, BATCH);
-      for (const { candidate, at } of changes.filter(mayOblige)) if (!found.has(candidate)) found.set(candidate, at);
+      for (const one of changes) found.set(one.candidate, [...(found.get(one.candidate) ?? []), changed(one, readAt)]);
       if (next === null || String(next) === after) return found;
       after = String(next);
     }
   };
-  return (candidate) => {
-    const at = heard(candidate);
-    if (at !== null) return at;
+  return heardBy((candidate) => {
     waiting ??= unread();
-    return waiting.get(candidate) ?? null;
-  };
+    return [...changesHeld(state, candidate), ...(waiting.get(candidate) ?? [])];
+  });
 }
 
 // ---- what is disclosed ----
@@ -133,13 +175,15 @@ const closingsOf = (state: State, of: Id<"CASE">): readonly Closing[] =>
     .filter(({ entry }) => entryAt(state, of, Number(entry))?.takenBack === null)
     .map(({ answers, signed_at }) => ({ answers: JSON.parse(String(answers)), signedAt: signed_at as Instant }));
 
-const same = (a: string | null, b: string | null): boolean => a !== null && b !== null && plain(a) === plain(b);
+const pairOf = (a: string, b: string): string => JSON.stringify([plain(a), plain(b)].sort());
+const sideOf = (says: string, isNotShown: boolean): string => JSON.stringify([plain(says), isNotShown]);
 const notShownToAll = (one: ToDisclose): boolean => one.standing === "unseen" || one.otherLimited;
 
 /** Of a finding's conflicts, those that neither the edition nor an entry discloses. An edition names no conflict by its
- *  id, so each disclosure of it is matched by the sides' words, and by the side the case carries where it states no
- *  other; that one can be only of a conflict heard of before it was signed. Where the two can't be told to be one, it is
- *  owed. */
+ *  id, so what it discloses is matched by the words of both sides, or, where it states only the side the case carries, by
+ *  that one's, by what it says of the other, a record not shown or one it doesn't carry, and only with a conflict that
+ *  stood as it was signed. Each disclosure is of one conflict: where more fit than it states, none can be told to be the
+ *  one, and all are owed. An entry that names none answers those with a record not shown that stood as it was signed. */
 // canon:1a89rd — A finding with an unresolved record contradiction may be published; publication discloses and never blocks
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 export function undisclosed(
@@ -149,35 +193,49 @@ export function undisclosed(
   closings: readonly Closing[],
   heard: Heard,
 ): readonly ToDisclose[] {
-  const wasHeard = (one: ToDisclose, by: Instant): boolean => {
-    const at = heard(one.candidate);
-    return at !== null && Date.parse(at) <= Date.parse(by);
+  const isKnown = new Set<CandidateId>();
+  const stood = (candidate: CandidateId) => heard.stoodAt(candidate, edition.publishedAt);
+  const stated = document.contradictions.filter(({ findings }) => findings.includes(finding.key));
+  /** Takes the conflicts that so many disclosures of the same are of: those that stood then, before any other. */
+  const know = (fits: readonly ToDisclose[], most: number) => {
+    const all = [...new Set(fits.map(({ candidate }) => candidate))].filter((candidate) => !isKnown.has(candidate));
+    const then = all.filter(stood);
+    const some = all.length <= most ? all : then.length <= most ? then : [];
+    for (const candidate of some) isKnown.add(candidate);
   };
-  const disclosed = document.contradictions.filter(({ findings }) => findings.includes(finding.key));
-  /** Takes out the first disclosure that fits, since each is of one conflict. */
-  const take = (fits: (sides: readonly (string | null)[]) => boolean): boolean => {
-    const at = disclosed.findIndex(({ sides }) => fits(sides.map((side) => ("says" in side ? side.says : null))));
-    return at >= 0 && disclosed.splice(at, 1).length > 0;
-  };
-  const unmatched = found.filter((one) => {
-    if (one.standing === "unseen") return true;
-    const [held, other] = [one.held.side.words, one.other.words];
-    return !take(([a = null, b = null]) => (same(a, held) && same(b, other)) || (same(a, other) && same(b, held)));
-  });
-  return unmatched
-    .filter(
-      (one) =>
-        !wasHeard(one, edition.publishedAt) ||
-        !take(([a = null, b = null]) => b === null && same(a, one.held.side.words)),
-    )
-    .filter(
-      (one) =>
-        !closings.some(({ answers, signedAt }) => {
-          if (!("finding" in answers) || answers.finding !== finding.inquiry) return false;
-          if (answers.candidate !== null) return answers.candidate === one.candidate;
-          return notShownToAll(one) && wasHeard(one, signedAt);
-        }),
+  const [whole, oneSided] = [new Map<string, number>(), new Map<string, number>()];
+  const count = (of: Map<string, number>, key: string) => of.set(key, (of.get(key) ?? 0) + 1);
+  for (const { sides, standing } of stated) {
+    const [a, b] = sides;
+    if (b !== undefined && "says" in b) count(whole, pairOf(a.says, b.says));
+    else count(oneSided, sideOf(a.says, standing === "not_shown"));
+  }
+  const words = ({ held }: ToDisclose) => held.side.words;
+  for (const [key, most] of whole)
+    know(
+      found.filter((one) => {
+        const [held, other] = [words(one), one.standing === "unseen" ? null : one.other.words];
+        return held !== null && other !== null && pairOf(held, other) === key;
+      }),
+      most,
     );
+  for (const [key, most] of oneSided)
+    know(
+      found.filter((one) => {
+        const held = words(one);
+        return held !== null && sideOf(held, notShownToAll(one)) === key && stood(one.candidate);
+      }),
+      most,
+    );
+  return found.filter(
+    (one) =>
+      !isKnown.has(one.candidate) &&
+      !closings.some(({ answers, signedAt }) => {
+        if (!("finding" in answers) || answers.finding !== finding.inquiry) return false;
+        if (answers.candidate !== null) return answers.candidate === one.candidate;
+        return notShownToAll(one) && heard.stoodAt(one.candidate, signedAt);
+      }),
+  );
 }
 
 // ---- what an edition owes ----
@@ -280,7 +338,6 @@ async function* dueOf(
   if (now === null) return;
   const { edition, publishedAt } = now.edition;
   const closings = closingsOf(state, of.case);
-  const heard = hearing(state);
   const untoldHere = new Set<Untold>();
   const passed: ChainFinding[] = [];
   for (const [i, finding] of findingsOf(now.document).entries()) {
@@ -294,7 +351,8 @@ async function* dueOf(
       untold.add("contradictions");
       untoldHere.add("contradictions");
     }
-    const since = (one: ToDisclose) => later(publishedAt, heard(one.candidate) ?? publishedAt);
+    const heard = hearing(state);
+    const since = (one: ToDisclose) => later(publishedAt, heard.since(one.candidate) ?? publishedAt);
     const told = new Map<CandidateId | null, Due>();
     for (const one of undisclosed(now, finding, found, closings, heard)) {
       const isSeen = one.standing !== "unseen";

@@ -166,8 +166,9 @@ export const Cases = casesObject({
       const one = await published(w, { project: TIPS, question, papers });
       await w.settle();
       const told = async () =>
-        (await itemsOf(w, "bo", "docket-4")).map(({ summary, basis: { rests } }) => [
+        (await itemsOf(w, "bo", "docket-4")).map(({ summary, basis: { rests, derivation } }) => [
           summary.values.why,
+          derivation?.shown,
           rests.flatMap(({ kind, id }) => (kind === "document" ? [id] : [])),
         ]);
       assert.deepEqual(await told(), []);
@@ -175,20 +176,20 @@ export const Cases = casesObject({
       const held = "This page was removed by its publisher on Friday.\n";
       threatsOf(w).set(sha256(held), ["Eicar-Signature"]);
       const newer = await capture(w, `${PAGE}/may`, held);
-      const ofMay = ["there_held", [may.document, newer.document]];
+      const ofMay = ["there_held", false, [may.document, newer.document]];
       assert.deepEqual(await told(), [ofMay]);
 
       const ground = { ground: "unlawful_to_hold" } as const;
       await w.done("ann", expungeDocument, { document: july.document, ground, reason: "It may not be held." });
       await w.settle();
-      const ofJuly = ["not_held", []];
+      const ofJuly = ["not_held", false, []];
       assert.deepEqual(await told(), [ofMay, ofJuly]);
       assert.equal((await w.done("bo", citationsMoved, all(one.case))).items.length, 2);
 
       // The scanner, at its weekly look, finds something in a cited file whose newer copy was compared long since.
       threatsOf(w).set(sha256(june.bytes as Uint8Array), ["Eicar-Signature"]);
       await w.pass(8 * DAY);
-      assert.deepEqual(await told(), [ofMay, ofJuly, ["not_in_use", [june.document, moved.document]]]);
+      assert.deepEqual(await told(), [ofMay, ofJuly, ["not_in_use", false, [june.document, moved.document]]]);
     },
 
   // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with

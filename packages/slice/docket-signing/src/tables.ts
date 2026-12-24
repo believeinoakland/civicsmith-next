@@ -45,8 +45,9 @@ export const UNDER_WAY = table(
  *  states of that and `carried` the digest of the file it carries; `printed` is what the owner says that the document of
  *  their own disclosure or order prints of a home. `answers`, `refers` and `cause` are JSON: what of `docketOwes` it
  *  answers; the numbers it names, and of an order what that requires, which is still known here once an order withholds
- *  the entry, and of an edition's deletion the questions that were its findings; the digests a deletion gives as
- *  unlawful, which only members are told. It holds no member's words. */
+ *  the entry, of an edition's deletion the questions that were its findings, and of one for unlawful material the document
+ *  that each such file is of; the digests a deletion gives as
+ *  unlawful, which only members are told. It holds no member's words, nor a digest of any that may be expunged (`askedDigest`). */
 export const PLACED = table("placed", ["placing"], (t) => [
   sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, document TEXT, named TEXT, carried TEXT, printed TEXT, asked_sha256 TEXT NOT NULL, sha256 TEXT NOT NULL, signer TEXT NOT NULL, signed_at TEXT NOT NULL, at TEXT NOT NULL, drafted TEXT, answers TEXT, refers TEXT, cause TEXT)`,
   sql`CREATE UNIQUE INDEX ${t}_by_entry ON ${t} (case_id, entry)`,
@@ -91,11 +92,15 @@ export const LET_IN_REASON = table(
 
 // ---- what members are told ----
 
-/** When each conflict was first heard of; never its sides, nor which finding it touches, which is asked at each reading. */
+/** Each change of a conflict heard of, by its position in contradiction's feed: when it was; whether the conflict may
+ *  have to be disclosed (`obliges`) and surely did (`stands`), as it stood at `read_at`, when the change was read; never
+ *  its sides, nor which finding it touches, which is asked at each reading. */
 export const CONFLICT = table(
   "conflict",
-  ["candidate"],
-  (t) => [sql`CREATE TABLE ${t} (candidate TEXT PRIMARY KEY, at TEXT NOT NULL)`],
+  ["candidate", "position"],
+  (t) => [
+    sql`CREATE TABLE ${t} (candidate TEXT NOT NULL, position INTEGER NOT NULL, at TEXT NOT NULL, read_at TEXT NOT NULL, obliges INTEGER NOT NULL, stands INTEGER NOT NULL, PRIMARY KEY (candidate, position))`,
+  ],
   { exportClass: "never" },
 );
 /** That the owners were told of a cited passage (`passage` is its address in the edition) and a newer copy, empty

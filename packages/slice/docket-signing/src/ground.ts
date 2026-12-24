@@ -2,7 +2,7 @@
 import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { type CaseFileEntry, readCaseFilePath } from "@civicsmith/slice-case-document";
-import { caseFileOf } from "@civicsmith/slice-publication";
+import { caseFileOf, editionAsSigned } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import type { Said } from "./prepare.ts";
 import { type CaseHeld, editionOfEntry, entryAt, fileCarried, questionsOf } from "./record.ts";
@@ -59,6 +59,28 @@ export function targetOf(
   return accept({ edition, files: [{ entry: null, path: "", sha256 }], madeOfThem: [], document });
 }
 
+/** The document that each file given as unlawful is of, where it is of one: nothing tells it of a deletion afterwards but
+ *  by the document. */
+function documentsOf(
+  state: State,
+  of: CaseHeld,
+  { edition, files, document }: Target,
+  cause: readonly Sha256Hex[],
+): Readonly<Record<string, Id<string>>> {
+  const isEdition = files.some(({ entry }) => entry !== null);
+  const signed = isEdition ? editionAsSigned(state.given.publication, { case: of.case, edition }) : null;
+  const materials = signed === null ? [] : must(signed, "an edition that is held").document.materials;
+  const found = cause.flatMap((file) => {
+    if (document !== null) return [[file, document] as const];
+    const stated = files.flatMap(({ sha256, entry }) =>
+      sha256 === file && entry !== null && "material" in entry ? [entry.material] : [],
+    );
+    const its = materials.find(({ sha256 }) => stated.includes(sha256));
+    return its === undefined ? [] : [[file, its.document] as const];
+  });
+  return Object.fromEntries(found);
+}
+
 /** The questions that an edition to be deleted published as its findings, which nothing tells by the case afterwards. */
 const questionsNow = (state: State, of: CaseHeld, edition: number): readonly string[] =>
   of.editions.filter((one) => one.edition === edition).flatMap((one) => questionsOf(state, of.case, one));
@@ -88,6 +110,7 @@ export function deletionSays(state: State, of: CaseHeld, { what, ground, reason:
     wrote: [reason],
     refers: {
       ground: order,
+      ...(cause === null ? {} : { documents: documentsOf(state, of, target.value, cause) }),
       ...("copyOf" in what ? { copyOf: what.copyOf } : { findings: questionsNow(state, of, edition) }),
     },
     cause,

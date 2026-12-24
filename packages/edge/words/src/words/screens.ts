@@ -81,6 +81,10 @@ export const SCREEN_WORDS = {
     en: "Your team keeps a copy of a document this order names, with parts left out. The order does not reach that copy. If it has to be withheld too, name it in the order before you sign.",
     protected: true,
   },
+  "screen.docket.order-copies-untold": {
+    en: "A document this order names is gone, or is not yours to see, so copies of it with parts left out could not all be looked for. Your team may still keep one, and the order does not reach it unless you name it.",
+    protected: true,
+  },
   "screen.docket.sender-untold": {
     en: "Nobody has said who gave this to your team, so it can't be told whether its sender took it back. Say who it was, or ask them, before you sign.",
     protected: true,

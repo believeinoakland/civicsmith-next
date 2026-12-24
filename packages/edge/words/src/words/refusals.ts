@@ -2966,6 +2966,10 @@ export const REFUSALS = {
     "The docket has nothing left of this to list. It may have been listed since.",
     "Reload the page to see what is still to be done.",
   ],
+  filing_not_fitting: [
+    "What was filed isn't this order: it is something else, or of another case, or it rests on another document than the one you named.",
+    "Open what was filed, and name the document it rests on now, or enter the order without naming what was filed.",
+  ],
   order_not_fitting: [
     "That entry is no court order that stands and requires this to be deleted. An order that only seals, covers or removes something from view is no ground to delete it.",
     "Choose the order that requires it, or enter that order first.",

@@ -107,6 +107,23 @@ export const Cases = casesObject({
     );
   },
 
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "the same signed entry sent twice at once is placed once, and answered so both times": async (s, env) => {
+    const w = world(s, env);
+    const one = await aCase(w);
+    const letter = await bring(w, "We disagree.\n");
+    const filing = await files(w, response(one.case), letter.document);
+    const twice = async <T>(send: () => Promise<T>) => {
+      const [first, second] = await Promise.all([send(), send()]);
+      assert.deepEqual(first, second);
+    };
+    const listing = sent(await signs(w, { place: "filing", filing }));
+    await twice(() => w.done("ann", placeEntry, listing));
+    const withdraws = sent(await signs(w, withdrawal(one.case)));
+    await twice(() => w.done("ann", withdrawEditions, withdraws));
+    assert.deepEqual(kindsOf(w, one.case), ["response", "withdrawal"]);
+  },
+
   // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
   "a response its sender withdrew after it was signed for isn't placed, and its item offers to close it alone": async (
     s,

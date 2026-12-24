@@ -8,8 +8,13 @@
 2. **Owed by others:**
    - `slice/publication`: `foreseeEntry` doesn't say which documents the parts of an order name, so `slice/docket-signing` finds them again to tell an owner of redacted copies that the order doesn't reach (`copiesApart`), and before a deletion which files the order requires deleted. It only tells by it, and never withholds or refuses. It blocks nothing.
    - `slice/publication`: nothing there tells, by the case, which questions a deleted edition published as its findings, so `slice/docket-signing` keeps them with the deletion it signs, for the timeline's lane. An edition deleted by no act of its own tells none. It blocks nothing.
+   - `intake/capture`: nothing leads from a document that is gone, or that the caller may not see, to the redacted copies made of it that are still held and that they may see (`redactionsOf` refuses the original; `arrivalsOf` leads only from a copy to its original). So before an order is signed its owner is told that such copies could not all be looked for (`EntryTold`'s `copiesUntold`), and not which there are. A read of the copies by the original's id, under the call's sight, would let `copiesApart` name them. It blocks nothing.
+   - `slice/publication`: `unlawfulOver` tells a refusal by the document alone, though `clearEntry` refuses by the file too. So `letMaterialIn` looks for a deletion by the file among those signed here. It blocks nothing.
    - The screens: `screen.docket.*` in `edge/words` are said before an owner signs, each by a field of `EntryTold`, `CopyTold` or `DeletionTold`; no screen says them yet.
 
 ## Must act
 
+- `slice/docket-signing` `PrepareRefused`, `FilingNotFitting`, `OrderAsked` -> none: an order's filing that the owner sees and that isn't of that order is refused with a code of its own, where `filing_unknown` said that it doesn't exist. `edge/words` has its words here.
+- `slice/docket-signing` `EntryTold` -> none: `copiesUntold` is new. `edge/words` has its sentence here (`screen.docket.order-copies-untold`), for the screen that will say it.
+- `slice/docket-signing` `Owed`, `startDocketSigning` -> none: comments. What states one side of a conflict alone discloses only one that stood as it was signed, and an entry that names none answers no later one.
 - `slice/docket-signing` `expungeReasons` -> none: it now says that why is kept for good and travels with an export, as it always did. The words of `edge/words` say so.

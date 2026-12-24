@@ -45,6 +45,8 @@ import { caseOf, isMade } from "./record.ts";
 import { addTo, isSession, keep, maybe, ownerRefused, owns, PHASE, type Run, runIn, type State } from "./state.ts";
 import { PLACED, SESSION, UNDER_WAY, VISIBLE_REASON } from "./tables.ts";
 import {
+  addressLeft,
+  askedDigest,
   bodyOf,
   type Going,
   goingOf,
@@ -379,26 +381,26 @@ const factsOf = ({ document, keeps }: Pick<Going, "document"> & { readonly keeps
 
 // ---- the call that signed it ----
 
-/** A placing of this very text, asked with the same: under way, or in public. */
-function sentBefore(state: State, digest: Sha256Hex, asked: string): Row | null {
-  const [placed] = state.rows(sql`SELECT * FROM ${PLACED} WHERE sha256 = ${digest} AND asked_sha256 = ${asked}`);
-  const [going] = state.rows(
-    sql`SELECT * FROM ${UNDER_WAY} WHERE sha256 = ${digest} AND asked_sha256 = ${asked} AND stopped IS NULL`,
-  );
-  return placed ?? going ?? null;
+/** A placing of this very text, asked with the same: under way, or in public. Why an address was left visible is
+ *  compared with what is held of it, and once that is expunged no more. */
+function sentBefore(state: State, asked: C.EntryAsked, digest: Sha256Hex): Row | null {
+  const printed =
+    asked.place === "court_order" ? asked.printed : asked.place === "disclosure" ? asked.document?.printed : null;
+  const why = printed?.is === "left_visible" ? state.words(printed.reason, "reason") : null;
+  const its = askedDigest(asked);
+  const rows = [
+    sql`SELECT * FROM ${PLACED} WHERE sha256 = ${digest} AND asked_sha256 = ${its}`,
+    sql`SELECT * FROM ${UNDER_WAY} WHERE sha256 = ${digest} AND asked_sha256 = ${its} AND stopped IS NULL`,
+  ].flatMap((one) => state.rows(one));
+  return rows.find(({ placing }) => (addressLeft(state, String(placing))?.reason ?? why) === why) ?? null;
 }
 type Placing = Promise<
   Outcome<C.Placed, "not_a_session" | "not_an_owner" | C.PlaceRefused | C.DeletionMoved, OffendingItems>
 >;
-async function place(
-  state: State,
-  ctx: CallContext,
-  { asked, text, signature }: C.Signed<C.EntryAsked>,
-  seen = "",
-): Placing {
+async function place(state: State, ctx: CallContext, signed: C.Signed<C.EntryAsked>, seen = ""): Placing {
+  const { asked } = signed;
   if (!isSession(ctx)) return refuse("not_a_session");
-  const digest = sha256(text);
-  const askedDigest = digestOf(asked);
+  const digest = sha256(signed.text);
   const mustEnd = isAtOnce(asked.place);
   const answered = async (row: Row, cleared: ClearedEntry | null): Placing => {
     const placing = String(row.placing) as C.PlacingId;
@@ -414,12 +416,29 @@ async function place(
     return accept({ ...its, state: "going_on" });
   };
 
-  const sent = sentBefore(state, digest, askedDigest);
-  if (sent !== null) {
+  const asItStands = (sent: Row): Placing | Refused<"case_unknown" | "not_a_session" | "not_an_owner"> => {
     const of = caseOf(state, String(sent.case_id));
     const refused = of === null ? "case_unknown" : ownerRefused(state, ctx, of.project);
     return refused === null ? answered(sent, null) : refuse(refused);
-  }
+  };
+  const sent = sentBefore(state, asked, digest);
+  if (sent !== null) return asItStands(sent);
+  const begun = await begin(state, ctx, signed, digest, seen);
+  if (begun.ok) return answered(begun.value.row, begun.value.cleared);
+  // The same may have been sent twice at once, and the other been taken up while this one was judged, which refuses it.
+  const since = sentBefore(state, asked, digest);
+  return since === null ? begun : asItStands(since);
+}
+/** Judges what an owner signed, and takes it up as a placing under way, or answers the one that is of it already. */
+async function begin(
+  state: State,
+  ctx: CallContext,
+  { asked, text, signature }: C.Signed<C.EntryAsked>,
+  digest: Sha256Hex,
+  seen: string,
+): Promise<
+  Outcome<{ row: Row; cleared: ClearedEntry }, "not_a_session" | "not_an_owner" | C.PlaceRefused, OffendingItems>
+> {
   const prepared = await prepare(state, ctx, asked, (of) => dayIn(state, of, text));
   if (!prepared.ok) return prepared;
   const { document, cause } = prepared.value;
@@ -438,7 +457,7 @@ async function place(
   if (now.value.text !== text || now.value.document !== document) return refuse("entry_differs");
   const { entry, filing, drafted, answers, refers, cause: unlawful, named, carried: copy, printed } = now.value;
   const begun = state.transact(ctx, (tx) => {
-    const twice = sentBefore(state, digest, askedDigest);
+    const twice = sentBefore(state, asked, digest);
     if (twice !== null) return accept(twice);
     const placing: C.PlacingId = must(allocateId(tx, PLACING_ID, state.year(), null), "a placing's id");
     const at = laterThanAll(state, entry.case);
@@ -456,7 +475,7 @@ async function place(
     const mark = drafted === null ? null : JSON.stringify(drafted);
     runIn(
       tx,
-      sql`INSERT INTO ${UNDER_WAY} (placing, case_id, entry, place, filing, document, keeps, asked_sha256, entry_text, sha256, signature, signer, drafted, at) VALUES (${placing}, ${entry.case}, ${entry.entry}, ${asked.place}, ${filing?.filing ?? null}, ${document}, ${JSON.stringify(keeps)}, ${askedDigest}, ${text}, ${digest}, ${signature}, ${ctx.caller}, ${mark}, ${at})`,
+      sql`INSERT INTO ${UNDER_WAY} (placing, case_id, entry, place, filing, document, keeps, asked_sha256, entry_text, sha256, signature, signer, drafted, at) VALUES (${placing}, ${entry.case}, ${entry.entry}, ${asked.place}, ${filing?.filing ?? null}, ${document}, ${JSON.stringify(keeps)}, ${askedDigest(asked)}, ${text}, ${digest}, ${signature}, ${ctx.caller}, ${mark}, ${at})`,
     );
     if (filing !== null) {
       const goesOn = entryMoved(docket, tx, filing.filing, { placing, did: "going_on", seen: filing.seen });
@@ -466,7 +485,7 @@ async function place(
     keep(tx, NEXT_TURN, at);
     return accept(rowOf(state, placing) as Row);
   });
-  return begun.ok ? answered(begun.value, cleared.value) : begun;
+  return begun.ok ? accept({ row: begun.value, cleared: cleared.value }) : begun;
 }
 /** The instant of a signing: later than every other on that docket, by which they are ordered. */
 function laterThanAll(state: State, of: Id<"CASE">): Instant {

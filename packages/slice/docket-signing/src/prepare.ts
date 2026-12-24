@@ -63,7 +63,7 @@ export type Prepared = {
   readonly text: string;
   readonly sha256: Sha256Hex;
   readonly statement: string;
-  readonly told: Omit<C.EntryTold, "persons" | "truncated" | "copiesApart">;
+  readonly told: Omit<C.EntryTold, "persons" | "truncated" | "copiesApart" | "copiesUntold">;
   /** The words the owner wrote themselves, where they say a document came from too. */
   readonly wrote: readonly string[];
   readonly project: Id<string>;
@@ -489,6 +489,7 @@ export function dayIn(state: State, of: Id<"CASE">, text: string): EntryDay {
   return last;
 }
 
+const NONE_APART = { copiesApart: [], copiesUntold: false } as const;
 export const prepareEntryRun: Run<typeof C.prepareEntry> = async (state, ctx, asked) => {
   const prepared = await prepare(state, ctx, asked, newestDay(state));
   if (!prepared.ok) return prepared;
@@ -502,11 +503,11 @@ export const prepareEntryRun: Run<typeof C.prepareEntry> = async (state, ctx, as
     for (const person of found.persons) persons.set(person.person, person);
     truncated ||= found.truncated;
   }
-  const apart = asked.place === "court_order" ? await copiesApart(state, ctx, asked) : [];
+  const apart = asked.place === "court_order" ? await copiesApart(state, ctx, asked) : NONE_APART;
   return accept({
     text,
     sha256: digest,
     statement,
-    told: { ...told, persons: [...persons.values()], truncated, copiesApart: apart },
+    told: { ...told, persons: [...persons.values()], truncated, ...apart },
   });
 };

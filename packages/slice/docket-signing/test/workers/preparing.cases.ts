@@ -1,5 +1,11 @@
 import assert from "node:assert/strict";
-import { approveRedaction, beginUpload, putUploadPart, redactDocument } from "@civicsmith/intake-capture";
+import {
+  approveRedaction,
+  beginUpload,
+  expungeDocument,
+  putUploadPart,
+  redactDocument,
+} from "@civicsmith/intake-capture";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { markPhoto } from "@civicsmith/slice-content";
 import { type EntryCapture, readDocketEntry } from "@civicsmith/slice-publication";
@@ -168,6 +174,8 @@ export const Cases = casesObject({
       assert.equal(await code({ origin: null }), "text_malformed");
       assert.equal(await code({ says: "The harbor lease" }), "words_under_order");
       assert.equal(await code({ order: { effect: "seal", parts: [{ part: "entry", entry: 9 }] } }), "order_unmatched");
+      const filing = await files(w, response(one.case), one.paper.document);
+      assert.equal(await code({ filing }), "filing_not_fitting");
       const { text, told } = await prepares(w, order);
       const { sealed, carried, archived: at } = capturedIn(text);
       assert.deepEqual([sealed, carried, at], [true, false, null]);
@@ -220,7 +228,7 @@ export const Cases = casesObject({
       const paper = await bring(w, "It is ordered.\n");
       const order = orderOn(one.case, paper.document, { order: naming(sha256(bytes)) });
       const { told } = await prepares(w, order);
-      assert.deepEqual(told.copiesApart, [{ of: document, copy: approved?.document }]);
+      assert.deepEqual([told.copiesApart, told.copiesUntold], [[{ of: document, copy: approved?.document }], false]);
       // Both cases rest on the one paper.
       assert.deepEqual(new Set(told.reaches.map((at) => at.case)), new Set([one.case, two.case]));
       assert.deepEqual((await prepares(w, orderOn(one.case, paper.document))).told.copiesApart, []);
@@ -230,6 +238,12 @@ export const Cases = casesObject({
       assert.equal(await refused(w, { place: "filing", filing }), "material_under_order");
       // A later order that is itself what the first one named is complied with all the same, without its copy.
       await prepares(w, orderOn(two.case, document));
+
+      // The copy is held still once its original is gone, by which alone it could be found.
+      const ground = { ground: "unlawful_to_hold" } as const;
+      await w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." });
+      const { told: since } = await prepares(w, { ...order, case: two.case });
+      assert.deepEqual([since.copiesApart, since.copiesUntold], [[], true]);
     },
 
   // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
