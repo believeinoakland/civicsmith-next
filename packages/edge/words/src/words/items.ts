@@ -109,6 +109,33 @@ export const ITEMS = {
       since_before_counts: "This has gone on for longer than attempts are counted back.",
     },
   },
+  access_given: {
+    name: "Somebody was given access",
+    says: {
+      member_invited: "{by} invited somebody to join your team, as {who}.",
+      member_invited_by_operator: "Whoever installed your team's Civicsmith invited somebody to join, as {who}.",
+      member_brought_back: "{by} brought {who} back as a member.",
+      capabilities_set: "{by} set what {who} may do.",
+      join_link_opened: "{by} switched on the link for joining. Anybody who has it can join.",
+      website_key_created: "{by} made a key with which your team's website lets people join.",
+      if_not_meant: "If this wasn't meant, ask who did it, and take the access back.",
+    },
+  },
+  signing_key_approved: {
+    name: "A signing key was approved",
+    says: {
+      key_approved: "{by} approved a signing key for {member}, so that it can sign for {member}.",
+      if_not_meant: "If this wasn't meant, ask who did it, and see that the key is revoked.",
+    },
+  },
+  browser_not_seen_before: {
+    name: "Your account was used from a new browser",
+    says: {
+      new_browser: "Somebody signed in to your account from a browser it had not been used from before.",
+      if_not_you:
+        "If it wasn't you, end that sign-in and change your password. A browser that was cleared counts as new.",
+    },
+  },
   review_reading_waits: {
     name: "A reader answered on a draft",
     says: {

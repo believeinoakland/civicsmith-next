@@ -147,6 +147,19 @@ export const ASIDE_REASON = table(
   { bundleColumn: "project" },
 );
 
+/** Each expunging that went on while a litigation hold stood, or could not be asked: the project it was asked of, if
+ *  any, the ground, by whom and when, and never what was removed. `position` follows the clock. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const UNDER_HOLD = table(
+  "under_hold",
+  "append-only",
+  ["position"],
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, project TEXT, ground TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  ]),
+  { bundleColumn: "project" },
+);
+
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   GUIDE,
   GUIDE_TEXT,
@@ -158,4 +171,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PROPOSAL,
   PROPOSAL_TEXT,
   ASIDE_REASON,
+  UNDER_HOLD,
 ]);

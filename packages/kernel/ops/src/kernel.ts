@@ -19,6 +19,9 @@ import type {
   Ops,
   PackageBound,
   PackageOps,
+  PasswordCheck,
+  PasswordCheckRegistered,
+  PasswordRequired,
   ProducerRegistered,
   ResolvedCaller,
   ResolverRegistered,
@@ -58,6 +61,7 @@ export class Kernel {
   resolver: ClassResolver<string> | null = null;
   producer: SightProducer<string> | null = null;
   gate: AssistantGate<string> | null = null;
+  passwords: PasswordCheck<string> | null = null;
   /** The secret the door digests a request's address under; never answered. */
   sourceKey: string | null = null;
   readonly packages = new Map<string, Hold>();
@@ -68,6 +72,9 @@ export class Kernel {
   // The assistant's contexts handed to a handler once its gate has passed the call, so what the handler calls is not
   // judged as calls of their own.
   readonly #judged = new WeakSet<object>();
+  // The contexts of members' own requests for which no password was given and accepted, so that an act that asks for one
+  // is refused whichever op's handler calls it.
+  readonly #unconfirmed = new WeakSet<object>();
   // Set at the first admission: from then on the packages and their ops are fixed for the kernel's life.
   #closed = false;
 
@@ -106,6 +113,26 @@ export class Kernel {
     this.#contexts.add(inner);
     this.#judged.add(inner);
     return inner;
+  }
+
+  /** Notes a context made at the door, for which no password is confirmed yet. */
+  atDoor(ctx: CallContext): void {
+    if (ctx.session !== null) this.#unconfirmed.add(ctx);
+  }
+
+  /** Whether the context is a member's own request whose password was not confirmed. */
+  unconfirmed(ctx: CallContext): boolean {
+    return this.#unconfirmed.has(ctx);
+  }
+
+  /** Has the password given with a request judged, and notes it as confirmed for this request alone. */
+  // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+  async confirm(ctx: CallContext, password: unknown): Promise<Outcome<true, string>> {
+    if (this.passwords === null) return refuse<AdmissionUnready>("admission_unready");
+    if (password === undefined) return refuse<PasswordRequired>("password_required");
+    const judged = await this.passwords(ctx, password);
+    if (judged.ok) this.#unconfirmed.delete(ctx);
+    return judged;
   }
 
   // canon:m167ak — Every call starts at the head, and carries the head's answer on to the scope that owns the data
@@ -223,6 +250,16 @@ export function registerAssistantGate<R extends string, P extends string, G exte
   const kernel = Kernel.of(ops);
   if (kernel.gate !== null) return refuse("gate_registered");
   kernel.gate = gate;
+  return accept(true);
+}
+
+export function registerPasswordCheck<R extends string, P extends string, K extends string>(
+  ops: Ops<R, P>,
+  check: PasswordCheck<K>,
+): Outcome<true, PasswordCheckRegistered> {
+  const kernel = Kernel.of(ops);
+  if (kernel.passwords !== null) return refuse("password_check_registered");
+  kernel.passwords = check;
   return accept(true);
 }
 

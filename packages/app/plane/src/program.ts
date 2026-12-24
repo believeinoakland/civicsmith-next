@@ -192,12 +192,45 @@ function isObjects({ pathname, search }: URL): boolean {
   return asked.ok && (asked.value.form === "data" || !drawn.includes(asked.value.target.at));
 }
 
+/** What every one of the interface's files carries: a page runs and is styled by this address's own files alone, which it
+ *  names and never holds in itself; it stands in no other site's page and sends no form away; and it is reached only
+ *  over HTTPS from then on. What a page shows of a file it was given is drawn in place from this address, or from what the
+ *  page holds itself (`blob:`). */
+// canon:0c8e49 — Everything the interface needs ships inside the team's own installation: no outside fonts, analytics or trackers
+const PAGE_GUARDS = {
+  "content-security-policy": [
+    "default-src 'none'",
+    "script-src 'self'",
+    "style-src 'self'",
+    "font-src 'self'",
+    "img-src 'self' blob:",
+    "media-src 'self' blob:",
+    "connect-src 'self'",
+    "frame-src 'self'",
+    "form-action 'none'",
+    "base-uri 'none'",
+    "frame-ancestors 'none'",
+  ].join("; "),
+  "x-frame-options": "DENY",
+  "strict-transport-security": "max-age=31536000",
+  "x-content-type-options": "nosniff",
+  "referrer-policy": "no-referrer",
+  "cross-origin-opener-policy": "same-origin",
+} as const;
+
+/** One of the interface's files, as the platform holds it, with what a browser is to hold it to. */
+function guarded(file: Response): Response {
+  const said = new Response(file.body, file);
+  for (const [name, value] of Object.entries(PAGE_GUARDS)) said.headers.set(name, value);
+  return said;
+}
+
 export const mainProgram = (release: Release): MainProgram => ({
   Store: storeOf(release),
   worker: {
     async fetch(request, env) {
       // Pages are the interface's files, which ask this program for what they show.
-      if (env.ASSETS !== undefined && !isObjects(new URL(request.url))) return env.ASSETS.fetch(request);
+      if (env.ASSETS !== undefined && !isObjects(new URL(request.url))) return guarded(await env.ASSETS.fetch(request));
       const object = objectOf(env);
       if (object === null) return refused("not_started");
       const headers = new Headers(request.headers);

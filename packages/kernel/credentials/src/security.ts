@@ -2,7 +2,13 @@
 // administrators; the figures of whole hours, for the team's log tools; and the item that tells administrators once
 // that the level became high.
 import { type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
-import { declareItemKind, type Item, type ItemHold, registerItemProducer } from "@civicsmith/kernel-notice";
+import {
+  declareItemKind,
+  type Item,
+  type ItemHold,
+  type ItemKind,
+  registerItemProducer,
+} from "@civicsmith/kernel-notice";
 import type { ForeignCode, PackageOps } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
@@ -13,6 +19,7 @@ import { securityPeriod } from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ATTEMPT_COUNTS, ATTEMPT_PLACES, PACKAGE_NAME } from "./tables.ts";
 import { HOUR, hourOf, KEPT_DAYS, PERIOD_DAYS, USUAL_DAYS } from "./tally.ts";
+import { registerApprovals, registerBrowsers } from "./told.ts";
 
 const KINDS: readonly C.AttemptKind[] = ["signin", "credential", "rate", "handover", "through"];
 
@@ -203,23 +210,35 @@ export function attemptFigures(root: C.CredentialsRoot): C.AttemptFiguresReader 
 /** How many days after a high level ended it is still told, so that one that rose and fell overnight is not missed. */
 const TOLD_DAYS = 7;
 
-function declared(): C.SecurityItemKinds {
-  const kind = declareItemKind<C.SecurityItemCode>({
+/** Declares one of credentials' kinds of item, a Noticed one about the installation, which no project sets aside. */
+function declared<Code extends string>(name: string, id: string, says: readonly Code[]): ItemKind<Code> {
+  const kind = declareItemKind<Code>({
     owner: PACKAGE_NAME,
-    name: "security_level_high",
-    id: "security-1",
+    name,
+    id,
     class: "noticed",
     setAside: false,
     aboutBody: false,
     machineWork: false,
-    says: ["level_high", "above_usual", "got_through", "since_before_counts"],
+    says,
   });
   if (!kind.ok) throw new TypeError(`credentials: its kind of item is refused (${kind.code})`);
-  return Object.freeze([kind.value] as const);
+  return kind.value;
 }
 
 // canon:a2kr29 — When the team's security level becomes high, administrators are told once, as Noticed
-export const SECURITY_ITEMS: C.SecurityItemKinds = declared();
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+export const SECURITY_ITEMS: C.SecurityItemKinds = Object.freeze([
+  declared<C.SecurityItemCode>("security_level_high", "security-1", [
+    "level_high",
+    "above_usual",
+    "got_through",
+    "since_before_counts",
+  ]),
+  declared<C.KeyItemCode>("signing_key_approved", "security-2", ["key_approved", "if_not_meant"]),
+  declared<C.BrowserItemCode>("browser_not_seen_before", "security-3", ["new_browser", "if_not_you"]),
+] as const);
 
 /** A run of hours in each of which the level was high, its last not over for longer than it is told. `known` is false
  *  where it began before any count a read may take, so its first hour cannot be said. */
@@ -270,9 +289,10 @@ export function registerSecurityItems(
   items: ItemHold,
 ): ReturnType<typeof C.registerSecurityItems> {
   const cr = Credentials.of(root);
-  return registerItemProducer(items, {
+  const [level, approved, browser] = SECURITY_ITEMS;
+  const registered = registerItemProducer(items, {
     name: "security_level",
-    raises: SECURITY_ITEMS,
+    raises: [level],
     read: async (ctx, after, limit) => {
       if (!cr.administrator(ctx).ok) return accept({ items: [], next: null });
       const present = hourOf(cr.clock.now());
@@ -284,4 +304,9 @@ export function registerSecurityItems(
       return accept({ items: page, next: from + limit < all.length ? (page.at(-1)?.key ?? null) : null });
     },
   });
+  if (!registered.ok) return registered;
+  const approvals = registerApprovals(cr, items, approved);
+  if (!approvals.ok) return approvals;
+  const browsers = registerBrowsers(cr, items, browser);
+  return browsers.ok ? accept([registered.value, approvals.value, browsers.value]) : browsers;
 }

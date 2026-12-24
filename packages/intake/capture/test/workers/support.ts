@@ -67,6 +67,7 @@ import {
   type RunId,
   registerAssistantGate,
   registerClassResolver,
+  registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
   type SessionId,
@@ -256,14 +257,16 @@ export type CallerName = "ann" | "bo" | "cy" | "adm" | "eve" | "away" | "run" | 
 
 /** An op through which a case takes the context the door makes, with the browser the request carried. */
 const TAKE_CONTEXT = value(
-  declareOp<null, "one", boolean, never, "look">({
+  declareOp<null, "one", boolean, never, "authored">({
     owner: ABOVE.name,
     name: "take_context",
     classes: ["interface"],
     applies: "one",
     target: null,
     dryRun: false,
-    nature: "look",
+    nature: "authored",
+    weight: { rung: null, ground: "machinery", neverUndone: false, effectOutside: false },
+    asksPassword: true,
     parse: () => ({ ok: true, value: null }),
   }),
 );
@@ -388,6 +391,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
   for (const kind of ["watch", "sweep"] as const) value(registerPauseReader(authority.root, kind, async () => []));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
+  value(registerPasswordCheck(ops, async () => ({ ok: true, value: true })));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
 
   const useOf = (files: readonly Sha256Hex[]) => {
@@ -559,7 +563,14 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     const credential = typeof who === "string" ? who : who.session;
     if (typeof who === "string" && (who === "away" || CALLERS[who]?.class !== "interface"))
       return value(await admitCaller(ops, who));
-    const asked = { op: "take_context", args: null, credential, dryRun: undefined, target: undefined };
+    const asked = {
+      op: "take_context",
+      args: null,
+      credential,
+      dryRun: undefined,
+      target: undefined,
+      password: "given",
+    };
     value(await serve(ops, { ...asked, browser: BROWSERS[credential] ?? "Mozilla/5.0 (signed in)" }));
     if (taken === undefined) throw new Error("the door made no context");
     return taken;
@@ -590,7 +601,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     value(installClaim(authority.root, "the one-time password of the install"));
     const password = "a long enough password";
     await done(stranger, claim, { oneTime: "the one-time password of the install", handle: "fay", password });
-    return as((await done(stranger, signIn, { handle: "fay", password })) as { readonly session: string });
+    return as(
+      (await done(stranger, signIn, { handle: "fay", password, computer: "own" })) as { readonly session: string },
+    );
   }
 
   /** Opens a run of the assistant's for the member signed in, answering its id and its own call. */

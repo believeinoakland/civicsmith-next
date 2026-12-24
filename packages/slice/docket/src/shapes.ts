@@ -64,10 +64,11 @@ const outside = (whom: Check) => ({
   namesPrivatePerson: flag,
   where,
 });
+const homeDetails = word("none", "own_agreed", "own_unasked", "not_to_show");
 const said = { says: text, drafted, origin: orNull(text) };
 export const states = either(
-  record({ kind: word("response"), inPlaceOf: orNull(text), ...outside(from) }),
-  record({ kind: word("statement"), ...outside(either(subject, holder)) }),
+  record({ kind: word("response"), inPlaceOf: orNull(text), homeDetails, ...outside(from) }),
+  record({ kind: word("statement"), homeDetails, ...outside(either(subject, holder)) }),
   record({ kind: word("reaction"), summary: orNull(record({ words: text, drafted })), ...outside(other) }),
   record({ ...base, kind: word("outcome"), outcome: word("success", "harm_addressed", "cure"), on: text, ...said }),
   record({ ...base, kind: word("disclosure"), ...said }),

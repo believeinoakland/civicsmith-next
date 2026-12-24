@@ -1,7 +1,7 @@
 // A sound case over questions and documents the cases hold, signed by an owner's throwaway key and taken through the
 // published record's own steps.
 import assert from "node:assert/strict";
-import { type Extent, readExtent } from "@civicsmith/found-passages";
+import { contentAddress, type Extent, readExtent } from "@civicsmith/found-passages";
 import { caseRatifyStatement, NS_RATIFY, ratifyStatement } from "@civicsmith/found-signatures";
 import { type Id, instantAt, type Sha256Hex, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-basis";
@@ -125,6 +125,27 @@ const material = ({ document, body }: Paper, at: string): Material =>
     sealed: false,
     leftVisible: [],
   }) as unknown as Material;
+
+/** The case with its one document carried as a covered copy, so that it names it, and each passage of it, by a sealed
+ *  fingerprint. */
+export function asCoveredCopy({ chain, materials }: CaseDocument): Partial<CaseDocument> {
+  const sealed = sha256("the fingerprint sealed with the team's secret");
+  const copy = file("The page, its address covered.\n");
+  const travels = { as: "covered_copy", copy, covered: ["home_address"], leftOut: [] };
+  const named = (leg: CaseLeg): CaseLeg => {
+    if (!("passages" in leg)) return leg;
+    const passages = leg.passages.map((one) => {
+      const address = contentAddress(sealed, one.extent, one.chain, sha256);
+      return { ...one, capture: sealed, address };
+    });
+    const target = { ...leg.target, address: passages[0]?.address };
+    return { ...leg, target, version: { capture: sealed }, passages } as unknown as CaseLeg;
+  };
+  return {
+    chain: chain.map((one) => ({ ...one, legs: one.legs.map(named) })),
+    materials: materials.map((one) => ({ ...one, sha256: sealed, travels, sealed: true }) as unknown as Material),
+  };
+}
 
 const instantOf = (w: World) => instantAt(w.clock.now(), "second");
 const officeOf = (office: string) => ({

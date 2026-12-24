@@ -35,6 +35,7 @@ export const described = (
   target: null,
   dryRun: false,
   model: null,
+  asksPassword: "never",
   ...more,
 });
 
@@ -42,6 +43,7 @@ export type Asked = {
   readonly op?: string;
   readonly args?: Readonly<Record<string, unknown>>;
   readonly dryRun?: boolean;
+  readonly password?: string;
   readonly target?: { readonly kind: string; readonly id: string };
   readonly bytesAt?: readonly string[];
   readonly bytes?: string;

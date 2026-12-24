@@ -15,6 +15,12 @@ export const SCREEN_WORDS = {
     en: "When the assistant searches the web, its words may come from material your team holds in confidence, and the search engine is sent them.",
     protected: true,
   },
+  // Shown as somebody joins, and again before anything is published.
+  // canon:mbss81 — Membership is not a security boundary
+  "screen.add-ons.warning": {
+    en: "An add-on in your browser can see and do whatever you can here, and no website can stop it. Use a browser profile without add-ons for this.",
+    protected: true,
+  },
   "screen.ai-accounts.doubtful-words": {
     en: "Before you connect, read these words of the provider. It isn't clear that they allow this.",
     protected: true,

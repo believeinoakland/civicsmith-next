@@ -243,7 +243,7 @@ function cleaned(...given: readonly (readonly [cell: string, role: ColumnRole])[
   ).clean(given.map(([cell]) => cell));
 }
 
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 test("a contact is left out of a column of postal codes too, and no code tells a house wherever it stands", () => {
   const code: ColumnRole = { holds: "place", is: "postal_code" };
   const words: ColumnRole = { holds: "words" };

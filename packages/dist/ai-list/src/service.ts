@@ -6,7 +6,7 @@ import { fits, isServing, publish, serviceState } from "./issue.ts";
 import { accept, refuse } from "./outcome.ts";
 import * as results from "./results.ts";
 import { AI_LIST_ROUTES, SEALED_MAX } from "./routes.ts";
-import { day, digest, nothing, orNull, type Reader, readAs, record, said } from "./shapes.ts";
+import { day, digest, nothing, orNull, type Reader, readAs, record, said, whole } from "./shapes.ts";
 import * as standings from "./standings.ts";
 import type { Maker, ServiceStart } from "./state.ts";
 import { ServiceState } from "./state.ts";
@@ -64,6 +64,15 @@ const ACTS: { readonly [N in keyof ListActs]: Act } = {
     true,
   ),
   mark: changes(standings.marked, ({ state, maker }, given) => standings.mark(state, maker, given)),
+  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
+  marksSeen: looks(
+    record<{ upTo: number }>({ upTo: whole }),
+    ({ state, maker }, given) => {
+      standings.marksSeen(state, maker, given);
+      return accept(null);
+    },
+    true,
+  ),
   waitingResults: looks(orNull(receipt), ({ state }, after) => results.waitingResults(state, after)),
   takeSealed: looks(receipt, ({ state }, given) => results.takeSealed(state, given)),
   recordResult: changes(results.resultGiven, ({ state, maker }, given) =>
@@ -179,20 +188,18 @@ export class AiListService {
     return held === keeper ? "keeper" : null;
   }
 
-  /** Applies the standing rule, publishes what is held now, and tells Bob of what is new to him. */
+  /** Applies the standing rule, and publishes what is held now. */
   async #publish(again = false): Promise<Published> {
     standings.applyRule(this.#state);
-    const published = await publish(this.#state, again);
-    await standings.tellBob(this.#state);
-    return published;
+    return publish(this.#state, again);
   }
 
   async #renew(): Promise<Published> {
     return this.#publish(!(await isServing(this.#state)));
   }
 
-  /** What time alone brings: an end day reached, a result that counts no more, a list or a word to Bob that did not get
-   *  through, and sealed results to remove. Safe to run at any time and to cut short. */
+  /** What time alone brings: an end day reached, a result that counts no more, a list that did not get through,
+   *  and sealed results to remove. Safe to run at any time and to cut short. */
   async upkeep(): Promise<void> {
     await this.#renew();
     await results.sweepSealed(this.#state);

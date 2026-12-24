@@ -8,7 +8,6 @@ import { refuse } from "./outcome.ts";
 import { AI_LIST_ROUTES } from "./routes.ts";
 import { AiListService, answered } from "./service.ts";
 import { listKeyOf } from "./sign.ts";
-import { toldWords } from "./words.ts";
 
 /** What the service is deployed with. */
 export interface Env {
@@ -20,10 +19,6 @@ export interface Env {
   /** The SHA-256 digests, in lowercase hexadecimal, of Bob's credential and the keeper's, each drawn at random. */
   readonly BOB_CREDENTIAL_SHA256?: string;
   readonly KEEPER_CREDENTIAL_SHA256?: string;
-  /** Where Bob is written to, from which address, and the platform's own mail. */
-  readonly BOB_ADDRESS?: string;
-  readonly FROM_ADDRESS?: string;
-  readonly MAIL?: SendEmail;
 }
 
 /** How long a list may be kept on its way: a mark reaches every copy that asks after that. */
@@ -45,12 +40,6 @@ export class AiListObject extends DurableObject<Env> {
       key: LIST_KEY === undefined ? "list_key_absent" : ((await listKeyOf(LIST_KEY)) ?? "list_key_malformed"),
       shippedKeys: AI_LIST_KEYS,
       marks: PASS_MARKS,
-      tellBob: async (told) => {
-        const { MAIL, BOB_ADDRESS, FROM_ADDRESS } = this.env;
-        if (MAIL === undefined || BOB_ADDRESS === undefined || FROM_ADDRESS === undefined) return false;
-        await MAIL.send({ to: BOB_ADDRESS, from: FROM_ADDRESS, ...toldWords(told) });
-        return true;
-      },
       credentials: { bob: BOB_CREDENTIAL_SHA256 ?? null, keeper: KEEPER_CREDENTIAL_SHA256 ?? null },
       clock: { now: () => Date.now() },
       randomness: { fill: (bytes) => void crypto.getRandomValues(bytes) },

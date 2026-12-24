@@ -131,7 +131,11 @@ function authored<A, T extends JsonValue, Codes extends string>(
   name: string,
   weight: Weighed,
   parse: (input: unknown) => Outcome<A, Codes>,
-  more: { readonly on?: typeof TARGET | typeof LINK_TARGET; readonly reaches?: true } = {},
+  more: {
+    readonly on?: typeof TARGET | typeof LINK_TARGET;
+    readonly reaches?: true;
+    readonly asksPassword?: boolean;
+  } = {},
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -143,6 +147,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       dryRun: false,
       nature: "authored",
       weight: { ...weight, neverUndone: weight.rung === "irreversible", effectOutside: more.reaches === true },
+      asksPassword: more.asksPassword,
       parse,
     }),
     `the op ${name}`,
@@ -235,6 +240,7 @@ export const expungeFollowWords: typeof C.expungeFollowWords = authored(
   "expunge_follow_words",
   rung("irreversible"),
   parser<Args<typeof C.expungeFollowWords>>({ item: read(shape.followWords), ground: read(shape.expungeGround) }),
+  { asksPassword: true },
 );
 
 // ---- readings ----

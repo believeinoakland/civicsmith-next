@@ -32,8 +32,7 @@ export const docket = vocabulary<Met>()({
   subject: "Somebody the case is about",
   holder: "Somebody the team gave the right to have their responses listed",
   other: "Somebody else",
-  listed_whole:
-    "Your response is published whole, as you send it and under the name you give, or not at all. If your address or phone number is in it, everyone can read it.",
+  listed_whole: "Your response is published whole, as you send it and under the name you give, or not at all.",
   subject_is_listed:
     "A response from somebody the case is about, or from somebody given the same right, is always listed.",
   team_decides: "Any other response is listed only if the team chooses to.",
@@ -41,6 +40,8 @@ export const docket = vocabulary<Met>()({
     "Only you can leave something out of your response. The team may decline one that comes with parts blacked out.",
   private_person:
     "If your response names a private person, it is listed as received, with its date, your name and the reason, and without its text. You can send it again without that name.",
+  home_details:
+    "If your own home address is in your response, everyone can read it. If somebody else's home address is in it, or anybody's phone number, yours too, it is listed as received, without its text. You can send it again without that.",
   contact_stays: "How to reach you is seen by the team's members and never published.",
   not_evidence: "A response changes no finding by itself.",
   not_from_them: "It is not from the person it says it is from.",
@@ -60,6 +61,10 @@ export const docket = vocabulary<Met>()({
   document_gone: "Its document is no longer in the record.",
   source_protected: "Its document came from somebody who has not agreed to be shown.",
   names_private_person: "It names a private person, so it can only be listed as received, without its text.",
+  tells_home_details:
+    "It gives a home address or a phone number that is not to be public, so it can only be listed as received, without its text.",
+  sender_not_asked:
+    "It gives its sender's own home address, and they were not told that it would be public. Ask them first, then change what is said of it.",
   archive_copy_missing: "No public archive holds a copy of it yet.",
   summary_missing: "Nobody has written its summary yet.",
   origin_missing: "Nothing says where it came from.",
@@ -100,6 +105,12 @@ export const docket = vocabulary<Met>()({
   claim: "Why something sent was not taken as a response",
 });
 
+export const docketHomeDetails = vocabulary<Codes<Docket.HomeDetails>>()({
+  none: "Nobody's home address or phone number",
+  own_agreed: "The sender's own home address, and they know that it will be public",
+  own_unasked: "The sender's own home address, and nobody has asked them yet",
+  not_to_show: "Somebody else's home address, anybody's phone number, or an address its sender does not want public",
+});
 export const docketPressureKind = vocabulary<Codes<Docket.PressureKind>>()({
   legal: "A legal threat",
   retaliation: "Retaliation",

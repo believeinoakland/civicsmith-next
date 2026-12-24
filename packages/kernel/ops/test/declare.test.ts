@@ -1,7 +1,7 @@
 // Declaring an op: the fences a declaration is held to, and the description every client reads.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { declareOp, describeOp, type ModelUse, type OpSpec, shapes } from "../contract.ts";
+import { declareOp, describeOp, type ModelUse, type OpSpec, shapes, type Weight } from "../contract.ts";
 import {
   ATTESTED,
   EVERY_CLASS,
@@ -33,6 +33,7 @@ test("a declared op publishes what its declaration states, short of its parser",
     name: "note_edit",
     classes: ["interface", "interface", "scheduler"],
     weight: { rung: null, ground: "machinery", neverUndone: true, effectOutside: false },
+    asksPassword: true,
     applies: "proceed_and_report",
     target: "note",
     dryRun: true,
@@ -43,12 +44,30 @@ test("a declared op publishes what its declaration states, short of its parser",
     classes: ["interface", "scheduler"],
     nature: "authored",
     weight: { rung: null, ground: "machinery", neverUndone: true, effectOutside: false },
+    asksPassword: "always",
     applies: "proceed_and_report",
     target: "note",
     dryRun: true,
     model: NOTE_USE,
   });
   assert.ok(Object.isFrozen(describeOp(op)) && Object.isFrozen(describeOp(op).classes));
+});
+
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+test("an act asks for the password where it says so, and one that can never be undone says whether it does", () => {
+  const asks = (weight: Weight, asksPassword?: boolean) =>
+    describeOp(opOf("authored", { classes: ["interface"], weight, asksPassword })).asksPassword;
+  assert.equal(asks(REASONED), "never");
+  assert.equal(asks(REASONED, true), "always");
+  for (const forGood of [
+    { ...REASONED, neverUndone: true },
+    { rung: "irreversible", neverUndone: false, effectOutside: false },
+  ] as const) {
+    assert.equal(asks(forGood, true), "always");
+    assert.equal(asks(forGood, false), "never");
+    assert.throws(() => asks(forGood), TypeError);
+  }
+  assert.equal(describeOp(opOf("look")).asksPassword, "never");
 });
 
 test("an op that looks or proposes publishes no weight", () => {

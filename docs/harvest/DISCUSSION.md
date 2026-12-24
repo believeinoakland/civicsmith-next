@@ -4,7 +4,7 @@ For the session named "Arch #N", where Bob talks through questions and issues. I
 
 ## Keep the context free
 
-Arch #6 and Arch #7 each filled half their context in about an hour and a half. What filled it was command output, notices and documents, not talk with Bob.
+What fills a session is command output, notices and documents, not talk with Bob.
 
 - **A worker does each whole job** and returns at most 10 lines: reading a text against rulings, recording a ruling (map item, fold, summary line, pull request), running maps, research, anything with screenshots.
 - **To record a ruling**, give one worker Bob's exact words, the question and the options he had. Check the item's text, the fold's id and that main holds it. Read nothing else.
@@ -12,7 +12,8 @@ Arch #6 and Arch #7 each filled half their context in about an hour and a half. 
 - **Batch.** One pull request holds everything recorded in an hour or so. Each one brings several long notices.
 - **Allow network hosts in one request**, at most 20: each answer prints the whole list.
 - **Limit every command's output.** Never print an entry list, a session list or a long file whole; the older map items are long too (`wc -c` first).
-- **Say a thing to Bob once.** Don't repeat what waits for him after each notice.
+- **Say a thing to Bob once.** Don't repeat what waits for him after each notice. When a status hasn't changed, say what did.
+- **The port state page:** a fresh worker each time, told what moved since the last version.
 - **Offer Bob a refresh at 40%**, with nothing unpushed. Write a prompt of a page at most, pointing here.
 
 ## Working with Bob
@@ -22,7 +23,7 @@ Arch #6 and Arch #7 each filled half their context in about an hour and a half. 
 - Judge every provider and engine by one test: which of its words forbid what Civicsmith does? Where they are silent, say so and don't count it. Offer no reading the words don't carry. Test before recommending.
 - Quote him only from where his words are recorded. Date both sides of a contradiction: the later governs.
 - He decides what is built first (item 313). Technical questions, and what his words already settle, are the session's (items 208, 243).
-- Whoever finds a question that is his raises it in the viewer (item 379), and the session that raised it records the answer. One question to an entry, with the options, their costs and a recommendation. Before mentioning a question to him, check that he hasn't answered it.
+- Whoever finds a question that is his raises it in the viewer (item 379), and the session that raised it records the answer. One question to an entry, with the options, their costs and a recommendation; chat gives its id and a line. When he revises a question's text with you, put the new text up after each round (`ask --also`, then close the old one, saying that he didn't answer it). Before mentioning a question to him, check that he hasn't answered it.
 
 ## Recording
 
@@ -37,13 +38,19 @@ Arch #6 and Arch #7 each filled half their context in about an hour and a half. 
 - Research is the member's own, and so are the tools (`17yxhn`; items 287-291). No warnings to members about platform terms.
 - Public documents stay shared; a project is only a focus. What can't be determined is "undetermined".
 - Only its maker withdraws a connection, source or placement (304). Any contributing member may take out a team's reading guide (348).
+- Tests, checks, measurements and walks: each must be worth its cost, and none is added that he hasn't asked for (440, 447). A passed test runs again only when its package's code, or a contract item it uses, changes; a pass never expires by age (449). The times in ordinary runs' logs may be read.
+- The order of work: notices, new packages with the first screens, the trial installation and its walks, the full installation, the walk with AI (421, 457 to 459).
+- Only the law limits what a case uses; donor documents travel whole (399). No phone numbers are kept, and of a home address only town, ZIP code and neighborhood (400). A home address or phone number printed in a published document is covered; an address may be left visible with a reason (417).
+- A person is looked into like any other party; the caution is in the reporting. The 23 rules every AI is told are approved (461). Not decided: a watch on a person (`008bcy`).
+- A personal key with a passphrase is the ordinary way to sign; a device is advised once, never required (450, 460).
+- A contract has no set length (456).
 - AI programs outside Civicsmith are not its business (330).
 - All ways of connecting an AI, and the browser tool, are in the first build (313, 359). Publishing at a set time is after the beta (82).
 - Sign-ins are passed by reference, and only the keyholder runs providers' programs (361, 365, 370).
 - Unattended work is refused only where a plan's terms unambiguously rule it out; none is refused now (376, 378).
 - A team alone decides which privacy checks it requires (357). Published editions are deleted whole, for cause (351, 366).
 - "By name" is the handle, never a legal name (DEC-102, 371).
-- The assistant's conversations stay on the member's device, a day at most in the team's account (DEC-61, DEC-113). Its log keeps no search words, and a judged answer leaves only the verdict and the cause (380, 383).
+- The assistant's conversations stay on the member's device, a day at most in the team's account (DEC-61, DEC-113). Its log keeps no search words, and a judged answer leaves only the verdict and the cause (380, 383). It searches freely, with words from confidential material too (394).
 - An AI with no search of its own uses Exa through Cloudflare (382). Search results aren't kept.
 - Civicsmith tells Bob things by its own means, never by e-mail (361).
 

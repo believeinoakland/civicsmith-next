@@ -277,7 +277,7 @@ export type DraftAside = "draft_aside";
  *  that can be kept as it stands: it holds a control character, or it names a person, or whom the case is addressed to,
  *  who may be one, and holds a telephone number or a street address, by `found/jurisdictions`' `contactFinder`. It is
  *  never cut. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type TextMalformed = "text_malformed";
 /** A list holds more than its bound in `DRAFT_LIMITS`, or the same thing twice; or the draft would be longer than a
  *  case document may be. That a hidden thing is given twice is not told: two cites kept from two places (`CiteKept`) are

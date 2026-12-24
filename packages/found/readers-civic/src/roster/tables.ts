@@ -81,7 +81,7 @@ const ROW_FIELDS: readonly [RosterRole, keyof RosterTableRow][] = [
 ];
 
 // canon:q12cj6 — Staffing as of a date is read from rosters as tables, and an overlap read says so
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export function readRosterTable(
   table: RosterTable,
   j: Jurisdiction,

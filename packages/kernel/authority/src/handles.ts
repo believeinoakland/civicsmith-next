@@ -15,6 +15,7 @@ export const inviteMember: typeof C.inviteMember = authoredOp({
   name: "invite_member",
   classes: ["interface", "operator"],
   weight: WHO_MAY_ACT,
+  asksPassword: true,
   parse: args.coverAndCapabilities,
 });
 
@@ -56,6 +57,7 @@ export const setCapabilities: typeof C.setCapabilities = authoredOp({
   name: "set_capabilities",
   classes: SESSION,
   weight: WHO_MAY_ACT,
+  asksPassword: true,
   parse: args.memberAndCapabilities,
 });
 
@@ -77,6 +79,7 @@ export const reactivateMember: typeof C.reactivateMember = authoredOp({
   name: "reactivate_member",
   classes: SESSION,
   weight: WHO_MAY_ACT,
+  asksPassword: true,
   parse: args.memberArg,
 });
 
@@ -128,7 +131,8 @@ export const endorseAdministrator: typeof C.endorseAdministrator = authoredOp({
   name: "endorse_administrator",
   classes: SESSION,
   weight: WHO_MAY_ACT,
-  parse: args.endorseArgs,
+  asksPassword: true,
+  parse: args.candidateArg,
 });
 
 // canon:hsk2aa — The operator's bearer token may still do some custodial acts, recorded as the operator's
@@ -144,6 +148,7 @@ export const voteAdministratorRemoval: typeof C.voteAdministratorRemoval = autho
   name: "vote_administrator_removal",
   classes: SESSION,
   weight: WHO_MAY_ACT,
+  asksPassword: true,
   parse: args.removalArgs,
 });
 
@@ -151,7 +156,8 @@ export const stepDown: typeof C.stepDown = authoredOp({
   name: "step_down",
   classes: SESSION,
   weight: WHO_MAY_ACT,
-  parse: args.passwordArg,
+  asksPassword: true,
+  parse: args.noArgs,
 });
 
 // ---- the website key and the join link ----
@@ -160,6 +166,7 @@ export const createWebsiteKey: typeof C.createWebsiteKey = authoredOp({
   name: "create_website_key",
   classes: SESSION,
   weight: WHO_MAY_ACT,
+  asksPassword: true,
   parse: args.websiteKeyArgs,
 });
 
@@ -174,6 +181,7 @@ export const setJoinLink: typeof C.setJoinLink = authoredOp({
   name: "set_join_link",
   classes: SESSION,
   weight: WHO_MAY_ACT,
+  asksPassword: ({ on }) => on,
   parse: args.joinLinkArgs,
 });
 

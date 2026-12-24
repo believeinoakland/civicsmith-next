@@ -20,7 +20,7 @@ Written 22 December 2026 (harvest map §6 items 36, 49, 201, 208, 243, 309-371; 
 9. A packet can be made at any stage without a determination, for a claim or a defense. Counsel is named at the highest tier. It is never published or fileable, and never says that there is a claim (`g65vv8`, `84v8v9`, `svd9p8`, `7616x2`).
 10. A partner's signature is its own act, with the same fingerprint (`7etyts`).
 11. An invited member who hasn't joined prepares nothing for a project (Bob, K4557).
-12. A profile's templates are Civicsmith's own (`7j4qch`). A first draft is offered before anyone has reviewed it, labeled as needing competent review before filing, and the label comes off a version once a lawyer has reviewed the whole of it and found no concerns, and goes back on if a lawyer then raises one (`mnvwe4`; Bob, item 393). The label blocks nothing and isn't part of what is sent. A team's member may record a lawyer's review of a starter version, and in that team it takes the label off (`reviewTemplate`, `asLawyer`, `whole`).
+12. A profile's templates are Civicsmith's own (`7j4qch`). A first draft is offered before anyone has reviewed it, labeled as needing competent review before filing, and the label comes off a version once a lawyer has reviewed the whole of it and found no concerns, and goes back on if a lawyer then raises one (`mnvwe4`; Bob, item 393). The label blocks nothing and isn't part of what is sent. A team's member may record a lawyer's review of a starter version, and in that team it takes the label off (`reviewTemplate`, `asLawyer`, `whole`). A team's template made from a starter one carries it too, until a lawyer has reviewed that template; one written from nothing never does (Bob, item 443).
 
 ### Decided by the session, with the tradeoff
 13. **A filing that claims a breach waits for a member to state its risk.** "Undetermined is never tier 1" (`bdt86h`). One that claims none asks, seeks evidence or enforces the team's own request, and never waits (`v54d2e`). *Against:* a filing that claims nothing can go out with nobody having judged its risk; the page says so.
@@ -48,6 +48,8 @@ Written 22 December 2026 (harvest map §6 items 36, 49, 201, 208, 243, 309-371; 
 35. **A packet is seen by nobody who may not see a matter it is about,** in whatever project it was made. *Against:* a colleague may make a second one, not knowing of the first.
 36. **A member's own words are checked only in a hidden project of theirs that nobody else takes part in.** *Against:* two people can't share such a check.
 
+37. **The label goes by a template's origin, at whatever remove, and by the version.** A template made from a starter version a lawyer has reviewed, from a team's template made from one, or from a text that began as either, begins with it, and so does each later version. *Against:* each change needs a lawyer again before the label goes, and a member who doesn't say what a template was made from has none.
+
 ### Truly Bob's
 None found.
 
@@ -65,7 +67,7 @@ None found.
 - **Who registers `cites`**: settled, as in `escalation.md`.
 - **A list of phrasings, English at least, for assertions, positions and own benefit.** `found/jurisdictions` holds only what a profile adds. *Recommend* that the lists stand in this package's `src/`, from the old `action-grammar`. Not a contract change.
 
-- **`slice/projects`** (`rdj7v6`): an op that keeps a member's own advocacy text, with the check as `checkOwnWords` answered it, in their own hidden project, never opened with it. This package lives in the team's scope and can't. Until then the check is given and not kept, and half of the entry is missing.
+- **`slice/projects`** (`rdj7v6`): made in its contract, `keepOwnWords` and `ownWords`. `ownWordsChecker` here fills its slot, so no check comes from outside.
 - **`slice/action`**: `registerBundleAction`, added when this landed, takes `actionOfFiling`, so that `holdCheck` counts a hold on a text's action. Until its code stands a hold on the action alone stops an expunging here but not a purge of the draft by itself.
 
 **Smaller**

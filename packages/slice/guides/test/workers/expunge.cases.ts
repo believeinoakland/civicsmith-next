@@ -11,6 +11,7 @@ import {
   guideHistory,
   guideReviews,
   guidesInForce,
+  guideWordsExpungedUnderHold,
   listGuides,
   openGuideProposals,
   procedureGuides,
@@ -330,18 +331,34 @@ export const Cases = casesObject({
         await refuses(w, "ann", expungeGuideWords, { item, ground: CONFIDENTIAL }, code);
     }
     assert.deepEqual(expungings(w), []);
+    const told = () => guideWordsExpungedUnderHold(w.guides, null, 10);
+    assert.deepEqual(told(), { expunged: [], next: null }, "nothing went");
     stands = true;
     await wipe(w, "ann", { guide: id }, { ground: "court_order", order: "RG26-1" });
     asked.length = 0;
     await wipe(w, "ann", { proposal: hidden }, { ground: "lawful_demand", demandKind: LISTED, demand: "letter 4" });
     const project = { form: "bundle", bundle: TIPS } as const;
     assert.deepEqual([...new Set(asked.map((one) => JSON.stringify(one)))], [JSON.stringify(project)]);
+    await act(w, "bo", reviewGuide, { guide: other, words: "I used it." });
+    stands = null;
+    await wipe(w, "bo", { guide: other, review: 1 });
     stands = false;
     await wipe(w, "ann", { guide: other }, CONFIDENTIAL);
     assert.deepEqual(expungings(w), [
       ["guide_text", { guide: id }, WHOLE, true],
       ["proposal_text", { proposal: hidden }, project, true],
+      ["review_words", { guide: other, n: 1 }, WHOLE, null],
       ["guide_text", { guide: other }, WHOLE, false],
     ]);
+    const { expunged, next } = told();
+    assert.deepEqual(
+      expunged.map(({ project, ground, by, hold }) => [project, ground, by, hold]),
+      [
+        [null, "court_order", "ann", "in_place"],
+        [TIPS, "lawful_demand", "ann", "in_place"],
+        [null, "unlawful_to_hold", "bo", "unknown"],
+      ],
+    );
+    assert.deepEqual(guideWordsExpungedUnderHold(w.guides, next, 10), { expunged: [], next });
   },
 });

@@ -1,44 +1,23 @@
 // Administrators: the addition every existing administrator endorses, the operator's proposal, the removal a majority
 // of all administrators votes, and stepping down.
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
+import type { PackageOps } from "@civicsmith/kernel-ops";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
   AdditionStanding,
   InvitationMade,
   InviteeCandidate,
   MemberCandidate,
-  NotAnAdministrator,
-  NotASession,
-  PasswordUnconfirmed,
   RemovalStanding,
-  SecretsUnready,
-  SignInPaused,
 } from "../contract.ts";
 import * as args from "./args.ts";
-import { type Authority, exec, type Session } from "./authority.ts";
+import { type Authority, exec } from "./authority.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { INVITATION_DAYS, issueInvitation, recordEvent } from "./members.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ADDITIONS, ENDORSEMENTS, MEMBERS, REMOVAL_VOTES } from "./tables.ts";
 import { WORKING } from "./values.ts";
-
-/** The caller as an administrator's own session whose password the seam of member secrets confirms. That they
- *  administer is judged before the password, so nobody else's is asked, and again after, since they may have been
- *  removed while it was confirmed. */
-// canon:0ww3af — Changing administrators always asks for the member's password again
-async function confirmedAdministrator(
-  auth: Authority,
-  ctx: CallContext,
-  password: unknown,
-): Promise<Outcome<Session, NotASession | NotAnAdministrator | SecretsUnready | PasswordUnconfirmed | SignInPaused>> {
-  const admin = auth.administrator(ctx);
-  if (!admin.ok) return admin;
-  if (auth.secrets === null) return refuse("secrets_unready");
-  const confirmed = await auth.secrets.confirm(ctx, password);
-  return confirmed.ok ? auth.administrator(ctx) : confirmed;
-}
 
 type Candidate = MemberCandidate | InviteeCandidate;
 
@@ -141,8 +120,8 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
   return (
     // canon:t7ttpj — An administrator's proposal is their endorsement
     // canon:2jsg1h — The system names the voter from the session
-    provide(pkg, H.endorseAdministrator, args.endorseArgs, async (ctx, { candidate, password }) => {
-      const admin = await confirmedAdministrator(auth, ctx, password);
+    provide(pkg, H.endorseAdministrator, args.candidateArg, (ctx, { candidate }) => {
+      const admin = auth.administrator(ctx);
       if (!admin.ok) return admin;
       const refused = judgeCandidate(auth, candidate);
       if (refused !== null) return refused;
@@ -172,8 +151,8 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
     // canon:6gpj97 — Removing an administrator takes a majority of all administrators
     // canon:x2qz0s — With two administrators, removal is impossible
     // canon:xnd1m9 — A removal is recorded with the deciders and a reason
-    provide(pkg, H.voteAdministratorRemoval, args.removalArgs, async (ctx, { member, reason, password }) => {
-      const admin = await confirmedAdministrator(auth, ctx, password);
+    provide(pkg, H.voteAdministratorRemoval, args.removalArgs, (ctx, { member, reason }) => {
+      const admin = auth.administrator(ctx);
       if (!admin.ok) return admin;
       const target = auth.member(member);
       if (target === null) return refuse("member_absent");
@@ -199,8 +178,8 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
       });
     }) ??
     // canon:2yqzb2 — Only the last administrator may not step down
-    provide(pkg, H.stepDown, args.passwordArg, async (ctx, { password }) => {
-      const admin = await confirmedAdministrator(auth, ctx, password);
+    provide(pkg, H.stepDown, args.noArgs, (ctx) => {
+      const admin = auth.administrator(ctx);
       if (!admin.ok) return admin;
       if (auth.administrators().length <= 1) return refuse("last_administrator");
       const member = admin.value.member.member;

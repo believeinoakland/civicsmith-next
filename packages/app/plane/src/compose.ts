@@ -48,6 +48,7 @@ import {
 } from "@civicsmith/intake-file-safety";
 import { SOURCES_ITEMS, SOURCES_PACKAGE, sourceReader, startSources, waitingFile } from "@civicsmith/intake-sources";
 import {
+  ACCESS_ITEMS,
   AUTHORITY_PACKAGE,
   activeMemberReader,
   activeProjectReader,
@@ -64,6 +65,7 @@ import {
   positionReader,
   projectFence,
   projectReader,
+  registerAccessItems,
   registerConfidentialReader,
   registerKeepAway,
   registerMemberSecrets,
@@ -102,6 +104,7 @@ import {
   admitCaller,
   type CallContext,
   registerClassResolver,
+  registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
 } from "@civicsmith/kernel-ops";
@@ -382,6 +385,7 @@ import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
 import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
 import { isHypothesis, PACKAGES, PLANE_PACKAGE, READINGS, RESTING, rebuildsOf } from "./own.ts";
 import { jurisdictionOf } from "./profiles.ts";
+import { Strangers } from "./strangers.ts";
 
 export type Instance = Awaited<ReturnType<typeof compose>>;
 
@@ -431,6 +435,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
   kept(registerClassResolver(ops, credentials.resolver));
   kept(registerSightProducer(ops, authority.sight));
   kept(registerSourceKey(ops, env.SOURCE_KEY));
+  kept(registerPasswordCheck(ops, credentials.confirmPassword));
   kept(registerMemberSecrets(members, credentials.secrets));
   // Nothing works by itself until every package has started.
   let works = (): boolean => false;
@@ -451,6 +456,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       holdsItself: false,
     }),
   );
+  kept(registerAccessItems(members, itemsOf(AUTHORITY_PACKAGE, ACCESS_ITEMS)));
   kept(registerSecurityItems(credentials.root, itemsOf(CREDENTIALS_PACKAGE, SECURITY_ITEMS)));
 
   // ---- what is given to many ----
@@ -1218,6 +1224,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     safety,
     contents,
     counted: attemptCounter(credentials.root),
+    strangers: new Strangers(clock),
     /** Called as each request and each firing begins. */
     begins: profiles.forget,
     /** Whether the copy is somebody's, so that its clock may run: it was claimed, or put back, and is not being put back

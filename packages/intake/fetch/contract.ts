@@ -1662,7 +1662,8 @@ export type ArchiveSaveChoice = "ask" | "declined" | "team_setting";
  *  none: it only ever was received, was fetched signed in, had the address it was fetched from cut back since, so that
  *  what is left is another page's (`address_cut`), came from an archive, was cut from a container, whose own
  *  save stands for it, came with a page, whose own save stands for it (`with_page`), is a redacted copy, which no
- *  outside source served (`redacted`), or was made or obtained in person. */
+ *  outside source served (`redacted`), is the part kept of a public register's file, which no address serves as it was
+ *  kept (`register_part`), or was made or obtained in person. */
 // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
 export type NoArchiveSave =
@@ -1676,6 +1677,7 @@ export type NoArchiveSave =
   | "unpacked"
   | "with_page"
   | "redacted"
+  | "register_part"
   | "in_person";
 
 /** The team's signature over a statement: the exact text signed, the signature as an armored SSH signature that
@@ -1731,9 +1733,9 @@ export type Attestations = {
 };
 
 /** What whoever captured something says of its coming in that no receipt does: whether a person gave it, by an upload
- *  they handed over or a knock a member pulled, a second sighting and a redacted copy made of such a document among
- *  them, whether or not who gave it is withheld; and the place it was fetched signed in at, as the `Order` named it,
- *  `null` where it was not. */
+ *  they handed over or a knock a member pulled, a second sighting, a redacted copy made of such a document and the part
+ *  kept of a register's file that is one among them, whether or not who gave it is withheld; and the place it was
+ *  fetched signed in at, as the `Order` named it, `null` where it was not. */
 // canon:fj0ceq — Material a person gave gets a second timestamp, at a fixed hour after the day it came in has ended
 export type ArrivalStated = { readonly givenByPerson: boolean; readonly place: SourcePlace | null };
 

@@ -139,8 +139,8 @@ export const Cases = casesObject({
       const fay = await w.founded();
       await w.member("ann", fay);
       const bo = await w.member("bo", fay);
-      const { codes } = await w.done(fay, issueRecoveryCodes, { password: PASSWORD });
-      const { link } = await w.done(fay, issueResetLink, { member: actor("bo"), password: PASSWORD });
+      const { codes } = await w.done(fay, issueRecoveryCodes, {});
+      const { link } = await w.done(fay, issueResetLink, { member: actor("bo") });
       for (const handle of ["ann", "fay", "bo"]) await signingIn(w, handle, WRONG, 1, "FR");
       assert.equal(await w.code(bo, changePassword, { current: WRONG, password: OTHER_PASSWORD }), "password_wrong");
       w.clock.advance(30 * MINUTE);
@@ -415,7 +415,11 @@ export const Cases = casesObject({
     const ann = await w.member("ann", fay);
     const catalog = createItemCatalog();
     const items = value(bindItemPackage(catalog, CREDENTIALS_PACKAGE.name, SECURITY_ITEMS));
-    assert.equal(value(registerSecurityItems(w.started.root, items)), "security_level");
+    assert.deepEqual(value(registerSecurityItems(w.started.root, items)), [
+      "security_level",
+      "signing_keys_approved",
+      "browsers_not_seen_before",
+    ]);
     refusedWith(registerSecurityItems(w.started.root, items), "item_producer_taken");
     const reader = itemReader(catalog);
     const told = async (session: string): Promise<readonly ReadItem[]> => {

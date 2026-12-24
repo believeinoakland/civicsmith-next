@@ -71,6 +71,7 @@ import {
   withdrawGuide as withdrawGuideImpl,
   writeGuide as writeGuideImpl,
 } from "./src/declare.ts";
+import { guideWordsExpungedUnderHold as guideWordsExpungedUnderHoldImpl } from "./src/expunge.ts";
 import { DOCUMENT_KINDS as DOCUMENT_KINDSImpl } from "./src/judge.ts";
 import { CIVICSMITH_GUIDES as CIVICSMITH_GUIDESImpl } from "./src/library.ts";
 import { GUIDE_LIMITS as GUIDE_LIMITSImpl } from "./src/limits.ts";
@@ -738,6 +739,33 @@ export const expungeGuideWords: Op<
   | HoldUnknown,
   "authored"
 > = expungeGuideWordsImpl;
+
+/** A position in the feed of expungings that went on under a litigation hold. Positions only increase, and follow the
+ *  clock, so that none tells how many there were. */
+// canon:m3nb22 — A count is a disclosure
+export type GuideWordsExpungedPosition = Branded<number, "GuideWordsExpungedPosition">;
+/** Takes the handle, a position to read after (`null` for the start) and a limit, of which at most 200 count, and
+ *  returns the acts that expunged words here while a litigation hold covered them, or could not be asked, in order, each
+ *  once however many texts it took, for the package that keeps the holds, which alone can tell the hold's placer and the
+ *  administrators: the project of a proposal from a run over one, `null` for what belongs to none; the ground, by whom
+ *  and when; and never of which guide or proposal. `next` is the position to read the next page after (the one given,
+ *  when none is returned). Internal: it applies no sight. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const guideWordsExpungedUnderHold: (
+  guides: Guides,
+  after: GuideWordsExpungedPosition | null,
+  limit: number,
+) => {
+  readonly expunged: readonly {
+    readonly position: GuideWordsExpungedPosition;
+    readonly project: Id<string> | null;
+    readonly ground: ExpungeGround["ground"];
+    readonly by: Actor;
+    readonly at: Instant;
+    readonly hold: "in_place" | "unknown";
+  }[];
+  readonly next: GuideWordsExpungedPosition | null;
+} = guideWordsExpungedUnderHoldImpl;
 
 // ---- reading ----
 

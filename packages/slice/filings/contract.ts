@@ -112,7 +112,7 @@ import type { TeamText } from "@civicsmith/slice-find";
 import type { JurisdictionReader } from "@civicsmith/slice-guides";
 import type { Importing } from "@civicsmith/slice-import";
 import type { Inquiries, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
-import type { DemandKindReader, OpenedReader, StakeUnread } from "@civicsmith/slice-projects";
+import type { DemandKindReader, OpenedReader, OwnWordsChecker, StakeUnread } from "@civicsmith/slice-projects";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
 import type { Publication } from "@civicsmith/slice-publication";
 import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
@@ -271,12 +271,15 @@ export type TemplateSource = { readonly citation: string; readonly basis: string
  *  who approved it, `null` where nobody has; and `needsReview`, whether it carries the label that it needs competent
  *  review before filing.
  *
- *  A starter version carries the label until a review of the whole of that same version, one its profile holds or one a
- *  member of the team recorded, was made as a lawyer and found `no_concerns`. One made as a lawyer that then found
- *  anything else, or came the same day, puts it back, until a later one of the whole finds none. No other review and no
- *  approval takes it off, and a review of one version says nothing of another. The label tells and stops nothing: the version is offered, prepared from and
- *  sent all the same, and no page that is sent carries it. A team's own template never has it. One that no person wrote is
- *  `by` a `named` Civicsmith, as its profile says. */
+ *  Every version of a starter template begins with the label, and so does every version of a team's template that was
+ *  made from one: where this version or an earlier one of the template names as `from` a starter version, reviewed or
+ *  not, a version of another such template, or an approved text that began as either. A version keeps it until a review
+ *  of the whole of that same version, one its profile holds or one a member of the team recorded, was made as a lawyer
+ *  and found `no_concerns`. One made as a lawyer that then found anything else, or came the same day, puts it back,
+ *  until a later one of the whole finds none. No other review and no approval takes it off, and a review of one version
+ *  says nothing of another. A template the team wrote from nothing never has it. The label tells and stops nothing: the
+ *  version is offered, prepared from and sent all the same, and no page that is sent carries it. One that no person
+ *  wrote is `by` a `named` Civicsmith, as its profile says. */
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 export type TemplateVersion = {
@@ -296,8 +299,8 @@ export type TemplateVersion = {
 };
 /** A review of one version: by a member, or by a professional outside the team, by name, organization and the
  *  credential they state, which nobody here checked, as a member recorded it; whether they made it as a lawyer; what
- *  they found; what they looked at, and whether that is the whole version; and their words. It is shown, and is a condition of nothing; a lawyer's takes the
- *  label off a starter version (`TemplateVersion`). */
+ *  they found; what they looked at, and whether that is the whole version; and their words. It is shown, and is a
+ *  condition of nothing; a lawyer's takes the label off a version that carries it (`TemplateVersion`). */
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
 export type TemplateReview = {
@@ -353,7 +356,8 @@ export type TemplateStarter = "template_starter";
 /** Takes a template a new version is for, or for a new one its title, its kind, what it is for and the profiles it is
  *  written for or `null`; its words and notes; the version or the approved text it was made from, or `null`; and
  *  whether it is in use at once; and keeps the version, for good as it is. A change to a starter one is a new template
- *  of the team's. No other member's approval is needed. Rung: reversible. */
+ *  of the team's, which carries the label of what needs a lawyer's review (`TemplateVersion`). No other member's
+ *  approval is needed. Rung: reversible. */
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
 // canon:7j4qch — The starter set of templates is Civicsmith's own, not a member's work
 // canon:ryzrxm — A machine proposes template wording and nothing else
@@ -406,8 +410,8 @@ export declare const retireTemplate: Op<
 >;
 /** Takes a version of a template, a starter one too, and a review of it, the member's own or one a professional gave
  *  them, with whether it was made as a lawyer, and keeps it beside the version. Whether they are one is the member's
- *  word. Of a starter version, a lawyer's of the whole that found no concerns takes the label off that version, in this
- *  team alone.
+ *  word. Of a version that carries the label, a starter one or a team's made from one, a lawyer's of the whole that
+ *  found no concerns takes it off that version, in this team alone.
  *  Rung: reversible. */
 // canon:mnvwe4 — Each profile carries a starter set of templates, labeled as needing competent review before filing until a lawyer has reviewed them
 // canon:xcm3zz — A template version is never edited, carries its notes, attribution and reviews, and needs no other person's approval
@@ -983,8 +987,9 @@ export declare const holdNotice: Op<
 export type NotOwnHidden = "not_own_hidden";
 /** Takes the caller's own hidden project, words of their own and what they say of each sentence, and answers how each
  *  claim and position in them stands to the record: borne out, not borne out, or contradicted. It keeps nothing, since
- *  what is kept here is the team's, and gives the check for the package that keeps the words in that project; it
- *  prepares nothing, points nothing out for its wording, and is told to nobody else. */
+ *  what is kept here is the team's: `slice/projects`' `keepOwnWords` keeps the words with their check, made anew by the
+ *  same rules (`ownWordsChecker`). It prepares nothing, points nothing out for its wording, and is told to nobody
+ *  else. */
 // canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
 // canon:tanrdb — Civicsmith must not be weaponized by those with a policy agenda; it only assesses whether positions are supported
 export declare const checkOwnWords: Op<
@@ -1012,6 +1017,10 @@ export declare const checkOwnWords: Op<
   | TooMany,
   "look"
 >;
+/** Takes the handle, and returns what checks a member's own words before `slice/projects` keeps them
+ *  (`registerOwnWordsChecker`): `checkOwnWords`, with its refusals. */
+// canon:rdj7v6 — The advocacy check is on a member's own text, kept in their hidden project and never the team's act
+export declare const ownWordsChecker: (filings: Filings) => OwnWordsChecker;
 
 // ---- briefing counsel ----
 

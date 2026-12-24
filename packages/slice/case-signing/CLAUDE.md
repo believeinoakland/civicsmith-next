@@ -27,7 +27,7 @@ An owner signs the case they prepared, once, and the edition is published now or
 
 Ten rules a change must keep.
 
-1. The order is: `preparedFor`, the password, `verifyEdition`, `recheck`, `clearEdition`; then the signing is recorded; then each file by `readOwedFile` and `carryFile`; then `recheck` again where anything was waited for, `readyEdition`, and in one turn with no wait `lastLook`, the hold for a set time, `publishEdition`, `showStake`.
+1. The door has asked for the password (`signCase` declares `asksPassword: true`). The order is: `preparedFor`, `verifyEdition`, `recheck`, `clearEdition`; then the signing is recorded; then each file by `readOwedFile` and `carryFile`; then `recheck` again where anything was waited for, `readyEdition`, and in one turn with no wait `lastLook`, the hold for a set time, `publishEdition`, `showStake`.
 2. No file is carried for a case that waits for its time, nor before the signing is recorded.
 3. `publishEdition` is reached from one place, for the act and the consumer alike.
 4. The published record alone says that an edition is out. What follows is done after it and found again there; nothing here marks an edition published before it is.

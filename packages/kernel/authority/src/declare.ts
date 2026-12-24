@@ -47,11 +47,16 @@ const common = <A, C extends string>(spec: Spec<A, C>) => ({
   model: spec.model,
 });
 
-/** Declares one of authority's authored ops, with its weight. */
+/** Declares one of authority's authored ops, with its weight and whether it asks for the member's password. */
 export const authoredOp = <A, T extends JsonValue, C extends string>(
-  spec: Spec<A, C> & { readonly weight: Weight },
+  spec: Spec<A, C> & Pick<OpSpec<A, C, AuthoredNature, "one">, "weight" | "asksPassword">,
 ): Op<A, T, C, AuthoredNature> =>
-  declared<A, T, C, AuthoredNature>({ ...common(spec), nature: "authored", weight: spec.weight });
+  declared<A, T, C, AuthoredNature>({
+    ...common(spec),
+    nature: "authored",
+    weight: spec.weight,
+    ...(spec.asksPassword !== undefined && { asksPassword: spec.asksPassword }),
+  });
 
 /** Declares one of authority's looks. */
 export const lookOp = <A, T extends JsonValue, C extends string>(spec: Spec<A, C>): Op<A, T, C, LookNature> =>

@@ -3,6 +3,7 @@ import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type {
   AnswerFor,
   Applies,
+  AsksPassword,
   AssistantCannotAuthor,
   AttestedNeedsSession,
   CallerClass,
@@ -33,6 +34,7 @@ type AnySpec = {
   readonly classes: readonly CallerClass[];
   readonly nature: Nature;
   readonly weight?: Weight;
+  readonly asksPassword?: boolean | ((args: unknown) => boolean) | undefined;
   readonly applies: Applies;
   readonly target: string | null;
   readonly dryRun: boolean;
@@ -40,20 +42,38 @@ type AnySpec = {
   readonly model?: ModelUse | undefined;
 };
 
-/** An op's handle at run time: its description, published as is, and its parser, which only the door reads. */
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+function askingOf(weight: Weight | null, stated: AnySpec["asksPassword"]): AsksPassword {
+  if (weight === null) return "never";
+  if (typeof stated === "function") return "by_arguments";
+  return stated === true ? "always" : "never";
+}
+
+/** An op's handle at run time: its description, published as is, and its parser and which of its arguments ask for the
+ *  password, which only the door reads. */
 export class DeclaredOp {
   readonly description: OpDescription;
   readonly #parse: Parser;
+  readonly #asks: AnySpec["asksPassword"];
 
-  constructor(description: OpDescription, parse: Parser) {
+  constructor(description: OpDescription, parse: Parser, asks: AnySpec["asksPassword"]) {
     this.description = description;
     this.#parse = parse;
+    this.#asks = asks;
     Object.freeze(this);
   }
 
   /** Returns the parser the op's arguments enter by from outside. */
   static parserOf(op: DeclaredOp): Parser {
     return op.#parse;
+  }
+
+  /** Whether the op, called with these arguments as parsed, asks for the member's password. */
+  static asksPassword(op: DeclaredOp, args: unknown): boolean {
+    const { asksPassword } = op.description;
+    return asksPassword === "by_arguments" && typeof op.#asks === "function"
+      ? op.#asks(args)
+      : asksPassword === "always";
   }
 
   /** Returns the value as a declared op, or throws: a handle not made by `declareOp` is a defect. */
@@ -89,6 +109,10 @@ export function declareOp<A, M extends Applies, T extends AnswerFor<M>, C extend
   if (read.nature === "authored" && classes.includes("assistant")) return refuse("assistant_cannot_author");
   // canon:9exrp4 — An attested act is delivered only by a person's own signed-in session
   if (weight?.rung === "attested" && classes.some((c) => c !== "interface")) return refuse("attested_needs_session");
+  if (weight !== null && read.asksPassword === undefined && (weight.neverUndone || weight.rung === "irreversible"))
+    throw new TypeError(
+      `ops: the op ${read.name} can never be undone and doesn't say whether it asks for the password`,
+    );
   const model = modelUseOf(read.name, read.model);
   if (model === null && classes.includes("assistant"))
     throw new TypeError(`ops: the op ${read.name} admits the assistant and tells it neither purpose nor arguments`);
@@ -98,12 +122,13 @@ export function declareOp<A, M extends Applies, T extends AnswerFor<M>, C extend
     classes,
     nature: read.nature,
     weight,
+    asksPassword: askingOf(weight, read.asksPassword),
     applies: read.applies,
     target: read.target as TargetKind | null,
     dryRun: read.dryRun,
     model,
   });
-  return accept(new DeclaredOp(description, read.parse) as unknown as Op<A, T, C, N>);
+  return accept(new DeclaredOp(description, read.parse, read.asksPassword) as unknown as Op<A, T, C, N>);
 }
 
 export function describeOp<A, T extends JsonValue, C extends string, N extends Nature>(

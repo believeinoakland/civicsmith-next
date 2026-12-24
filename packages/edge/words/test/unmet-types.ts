@@ -759,6 +759,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: [
       "AllProjects",
       "ApplicationMode",
+      "AsksPassword",
       "ArgumentShape",
       "AuthoredNature",
       "BrowserHint",
@@ -785,6 +786,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "OpNameTaken",
       "OpNotOwned",
       "PackageBound",
+      "PasswordCheckRegistered",
       "ProducerRegistered",
       "ResolverRegistered",
       "SourceKeyMalformed",

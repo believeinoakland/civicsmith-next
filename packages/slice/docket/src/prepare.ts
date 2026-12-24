@@ -162,14 +162,17 @@ function ofFiling(state: DocketState, ctx: CallContext, one: Filing): Judged<Dra
 }
 
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+// canon:yq4kcs — Only the submitter redacts its own material
 function ofReceipt(
   state: DocketState,
   one: Filing,
   given: string,
-): Judged<Draft, C.FilingBarred | C.NoPrivatePerson | C.TextMalformed> {
+): Judged<Draft, C.FilingBarred | C.ReceiptNotFitting | C.TextMalformed> {
   const { states, edition, id: filing } = one;
   if (states === null) return refuse("filing_barred");
-  if (!("namesPrivatePerson" in states) || !states.namesPrivatePerson) return refuse("no_private_person");
+  if (!("namesPrivatePerson" in states)) return refuse("receipt_not_fitting");
+  const isUnshown = "homeDetails" in states && states.homeDetails === "not_to_show";
+  if (!states.namesPrivatePerson && !isUnshown) return refuse("receipt_not_fitting");
   const reason = state.words(given, "reason");
   if (reason === null) return refuse("text_malformed");
   const { from, received } = states;

@@ -109,7 +109,7 @@ function addresses(raw: string): {
 
 /** A stretch of the text as an entry carries it, its spaces made one: with no telephone number and no street address,
  *  and which of them it held. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 function lineOf(raw: string, from: number, to: number, finder: ContactFinder) {
   const start = Math.max(0, from - LINE_BESIDE);
   const seen = raw.slice(start, to + LINE_BESIDE);

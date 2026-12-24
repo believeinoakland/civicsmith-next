@@ -176,7 +176,7 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     not_published: "not published",
     document: "Document",
     photo: "Photo",
-    member_document: "Document written by a member",
+    member_document: "Document that a member supplied",
     observation: "A member's own account",
     whole: "The whole document",
     photo_copy: "A copy of the photo with parts covered",
@@ -303,9 +303,10 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     passage_misstated: "A passage is not what the document says at that place.",
     material_not_presentable: "A document can't be shown as the case says.",
     original_carried: "The case carries an original where it should carry a copy.",
-    original_fingerprint_told: "The case gives an original's own fingerprint where it carries a copy.",
+    original_fingerprint_told:
+      "The case gives an original's own fingerprint where it carries a copy, or leaves it out where it carries the original.",
     cover_unexplained: "It isn't said what a copy covers, or why something is left visible.",
-    extract_differs: "Rows from a register are not those the register has.",
+    extract_differs: "Rows from a register, or the file they come from, are not stated as they must be.",
     standard_text_carried: "The case carries the text of a standard that must be paid for.",
     standard_passage_unrelied: "The case quotes a standard where nothing rests on it.",
     benchmark_called_violation: "The case says that a rule was broken when the rule does not bind.",
@@ -344,7 +345,8 @@ export const caseDocument = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     person_without_basis: "A person is named with no reason that allows it.",
     acceptance_lapsed: "Another team's work is no longer accepted.",
     statement_repeated: "A statement is the same as in the edition before, word for word.",
-    copy_outdated: "A copy with parts covered is not the newest.",
+    copy_outdated:
+      "A copy with something covered or cleaned is not the newest, or the case gives away the fingerprint of its original.",
     home_details_unchecked:
       "No member has looked through a document for where a person lives or their telephone number.",
     home_detail_told: "The case tells elsewhere what is covered in one of its documents.",

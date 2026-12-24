@@ -3,7 +3,7 @@ import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { askChallenge, listActs, listSource, type ServiceReach, sendToService } from "../../contract.ts";
 import worker, { AiListObject, type Env } from "../../src/worker.ts";
-import { BOB, facts, from, KEEPER, keyFile, NORTH, VERSION, value } from "./support.ts";
+import { BOB, facts, KEEPER, keyFile, NORTH, VERSION, value } from "./support.ts";
 
 /** What reached the storage object, by its address and headers. */
 type Reached = { readonly url: string; readonly headers: readonly string[] };
@@ -79,32 +79,5 @@ export const Cases = casesObject({
     value(await listActs(reach, BOB).admitAi({ ai: NORTH, model: VERSION }));
     const held = value(await listActs(reach, KEEPER).state());
     assert.deepEqual([held.waits, held.listKey, held.waiting], ["list_key_malformed", null, 1]);
-  },
-
-  // canon:8m2wfk — A listed AI is marked watch, lapsed or retired when a stated trigger fires
-  "Bob is written to of a mark once his address is configured, and it waits until then": async (state, { FILES }) => {
-    const sent: { to: unknown; subject: string }[] = [];
-    const mail = {
-      send: async (message: { to: unknown; subject: string }) => {
-        sent.push(message);
-        return { messageId: "1" };
-      },
-    };
-    const first = await deployed(state, FILES);
-    value(await listActs(first.reach, KEEPER).setFacts(facts()));
-    value(await listActs(first.reach, BOB).admitAi({ ai: NORTH, model: VERSION }));
-    const entry = { of: "ai", id: NORTH } as const;
-    value(await listActs(first.reach, KEEPER).mark({ entry, standing: "watch", because: "answers_changed" }));
-    assert.equal(value(await listActs(first.reach, KEEPER).state()).untold, 1);
-    const { env } = await deployed(state, FILES, {
-      MAIL: mail as unknown as SendEmail,
-      BOB_ADDRESS: "bob@example.org",
-      FROM_ADDRESS: "list@example.org",
-    });
-    await worker.scheduled({} as ScheduledController, env);
-    assert.deepEqual(
-      sent.map(({ to, subject }) => [to, subject.includes(from(NORTH))]),
-      [["bob@example.org", true]],
-    );
   },
 });

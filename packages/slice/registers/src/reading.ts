@@ -245,8 +245,17 @@ type Arrived = {
   readonly undetermined: number;
   readonly bytesKept: number;
   readonly emptied: { readonly [heading: string]: number };
+  /** Whether something was left out of a cell of a kept column. */
+  readonly isLessened: boolean;
 };
-const NOTHING_CAME: Arrived = { bytes: 0, rows: 0, undetermined: 0, bytesKept: 0, emptied: {} };
+const NOTHING_CAME: Arrived = {
+  bytes: 0,
+  rows: 0,
+  undetermined: 0,
+  bytesKept: 0,
+  emptied: {},
+  isLessened: false,
+};
 /** Two counts of cells by their columns as one. */
 function summed(one: Arrived["emptied"], other: Arrived["emptied"]): Arrived["emptied"] {
   const all = { ...one };
@@ -264,6 +273,7 @@ export function sumArrived(tx: Transaction, reading: number): void {
       undetermined: all.undetermined + one.undetermined,
       bytesKept: all.bytesKept + one.bytesKept,
       emptied: summed(all.emptied, one.emptied),
+      isLessened: all.isLessened || one.isLessened,
     };
   }
   const table = readingsOf(reading);
@@ -783,6 +793,7 @@ async function arrive(on: OnFile): Promise<Next> {
     undetermined: came.undetermined + done.tally.undetermined,
     bytesKept: came.bytesKept + done.tally.bytes,
     emptied: summed(came.emptied, done.tally.emptied),
+    isLessened: came.isLessened || done.tally.isLessened,
   };
   const files = filesOf(reading.reading);
   const wrote = settled(on, null, "asked", (tx) => {
@@ -1316,6 +1327,7 @@ async function keepNext(on: OnFile): Promise<Next> {
   }
   const rows = chosen.flatMap((one) => one.rows);
   const source = json<SourceFile>(file.source);
+  const isLessened = (cursor.columns?.leftOut.length ?? 0) > 0 || jsonOrNull<Arrived>(file.tally)?.isLessened !== false;
   const said = `${described.name}, ${String(file.part)}`;
   const day = state.instant().slice(0, 10);
   const name = `${said.replace(/[\\/:*?"<>|]+/g, " ").slice(0, 160)}, rows kept ${day}, ${cursor.files + 1}.csv`;
@@ -1377,7 +1389,7 @@ async function keepNext(on: OnFile): Promise<Next> {
       const seg = RegistersState.next(tx, SEGMENT, "seg");
       runIn(
         tx,
-        sql`INSERT INTO ${SEGMENT} (seg, token, document, capture, register, part, reading, state, rows, columns, keyed, left_out, described, source, lines, areas, at, from_document, bytes, blank) VALUES (${seg}, ${drawn}, ${filed}, ${capture}, ${reading.register}, ${String(file.part)}, ${reading.reading}, 'filed', ${rows.length}, ${written(columns)}, ${written(cursor.columns?.keyed ?? [])}, ${written((cursor.columns?.leftOut ?? []).map((one) => one.heading))}, ${written(thenOf(described))}, ${written(source)}, ${base64(linesWritten(rows.map(({ line }) => line)))}, ${written(cursor.areas)}, ${state.instant()}, ${document}, ${size}, ${blank})`,
+        sql`INSERT INTO ${SEGMENT} (seg, token, document, capture, register, part, reading, state, rows, columns, keyed, left_out, described, source, lines, areas, at, from_document, bytes, blank) VALUES (${seg}, ${drawn}, ${filed}, ${capture}, ${reading.register}, ${String(file.part)}, ${reading.reading}, 'filed', ${rows.length}, ${written(columns)}, ${written(cursor.columns?.keyed ?? [])}, ${written((cursor.columns?.leftOut ?? []).map((one) => one.heading))}, ${written(thenOf(described))}, ${written({ ...source, isLessened })}, ${base64(linesWritten(rows.map(({ line }) => line)))}, ${written(cursor.areas)}, ${state.instant()}, ${document}, ${size}, ${blank})`,
       );
       for (const [i, { turn, was }] of rows.entries()) {
         if (isLooseKept(on, turn)) runIn(tx, sql`INSERT INTO ${LOOSE} (seg, n, turn) VALUES (${seg}, ${i}, ${turn})`);

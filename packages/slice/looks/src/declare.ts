@@ -173,6 +173,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   target: string | null,
   rung: "reasoned" | "irreversible",
   parse: (input: unknown) => Outcome<A, Codes>,
+  asksPassword?: boolean,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -184,6 +185,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
       dryRun: false,
       nature: "authored",
       weight: weight(rung),
+      asksPassword,
       parse,
     }),
     `the op ${name}`,
@@ -249,7 +251,13 @@ export const listLeads: typeof C.listLeads = lookOp(
   parser<Args<typeof C.listLeads>>({ after: "text?", limit: "number" }),
 );
 
-export const expungeWords: typeof C.expungeWords = authoredOp("expunge_look_words", null, "irreversible", parseExpunge);
+export const expungeWords: typeof C.expungeWords = authoredOp(
+  "expunge_look_words",
+  null,
+  "irreversible",
+  parseExpunge,
+  true,
+);
 
 export const readFrontier: typeof C.readFrontier = lookOp(
   "read_frontier",

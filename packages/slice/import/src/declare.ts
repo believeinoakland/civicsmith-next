@@ -53,6 +53,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: Parser<A>,
   rung: Rung,
+  asksPassword?: boolean,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -60,6 +61,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       classes: SESSION,
       nature: "authored",
       weight: { rung, neverUndone: rung === "terminal", effectOutside: false },
+      asksPassword,
       parse: parse as (input: unknown) => Outcome<A, Codes>,
     }),
     `the op ${name}`,
@@ -227,4 +229,5 @@ export const expungeImported: typeof C.expungeImported = authored(
   "expunge_imported",
   PARSE.expungeImported,
   "terminal",
+  true,
 );

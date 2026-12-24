@@ -49,6 +49,8 @@ type Standing = {
   itemsRefused: readonly { readonly item: string; readonly refusal: RefusalCame }[];
   reason: string;
   password: string;
+  /** Whether the act was refused for want of the password, which its op asks by its arguments. */
+  wantsPassword: boolean;
 };
 const begun = (): Standing => ({
   open: false,
@@ -63,6 +65,7 @@ const begun = (): Standing => ({
   itemsRefused: [],
   reason: "",
   password: "",
+  wantsPassword: false,
 });
 
 /** How long an answered button says so before it is ready again, in milliseconds. */
@@ -127,6 +130,14 @@ const MODES: Readonly<Record<Exclude<OpDescription["applies"], "one">, Phrase>> 
   proceed_and_report: "screen.shell.applies-proceed",
   item_by_item: "screen.shell.applies-item-by-item",
 };
+
+/** What the shell asks of the member for an act: a reason, and their password, which its op asks for or takes among its
+ *  arguments. One that asks by its arguments is asked for only once the program said so. */
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+const asksOf = (op: OpDescription, options: AnyActOptions, at: Standing) => ({
+  reason: asksReason(op, options.reason),
+  password: options.password === true || op.asksPassword === "always" || at.wantsPassword,
+});
 
 const missingIn = (args: unknown): Phrase | null =>
   isObject(args) && "missing" in args ? ((args as Missing).missing as Phrase) : null;
@@ -375,7 +386,7 @@ export class Acts {
   /** What stands beside the button: the reason asked, the dialog, what it would refuse, or what came of it. */
   #beside(key: string, op: OpDescription, options: AnyActOptions, label: Phrase, does: Content): readonly Content[] {
     const at = this.#at(key);
-    const asks = { reason: asksReason(op, options.reason), password: options.password === true };
+    const asks = asksOf(op, options, at);
     const came = this.#cameOf(at, op, options);
     if (!at.open) return came;
 
@@ -513,7 +524,7 @@ export class Acts {
     const at = this.#at(key);
     if (at.busy || at.answered === "for_good") return;
     this.#desk.sound("press");
-    const asks = { reason: asksReason(op, options.reason), password: options.password === true };
+    const asks = asksOf(op, options, at);
     if (frictionOf(op, asks) === "at_once") return void this.#send(key, op, options);
     if (at.open) return this.#close(key);
     this.#standing.set(key, { ...begun(), open: true, reason: at.reason });
@@ -576,22 +587,22 @@ export class Acts {
   async #send(key: string, op: OpDescription, options: AnyActOptions): Promise<void> {
     const at = this.#at(key);
     if (at.busy) return;
-    const reasonAsked = asksReason(op, options.reason);
+    const asks = asksOf(op, options, at);
     at.refused = null;
     at.unreached = false;
     at.receipt = null;
     at.itemsRefused = [];
     at.missing =
-      reasonAsked && at.reason.trim() === ""
+      asks.reason && at.reason.trim() === ""
         ? "screen.shell.reason-needed"
-        : options.password === true && at.password === ""
+        : asks.password && at.password === ""
           ? "screen.shell.password-needed"
           : null;
     const made = at.missing === null ? this.#argsOf(at, options) : null;
     if (made !== null && "missing" in made) at.missing = made.missing;
     if (made === null || "missing" in made) return this.#desk.redraw();
     const dropped = (): void => {
-      if (reasonAsked && !made.tookReason()) throw new Error("an act asked for a reason and dropped it");
+      if (asks.reason && !made.tookReason()) throw new Error("an act asked for a reason and dropped it");
     };
     if (options.first === undefined) dropped();
     at.busy = true;
@@ -616,7 +627,12 @@ export class Acts {
         at.busy = false;
         return this.#desk.redraw();
       }
-      came = await this.#desk.program.send(op.name, args, options.bytes?.(made.given) ?? null);
+      came = await this.#desk.program.send(
+        op.name,
+        args,
+        options.bytes?.(made.given) ?? null,
+        asks.password && (op.asksPassword !== "never" || at.wantsPassword) ? at.password : undefined,
+      );
     } catch (error) {
       at.busy = false;
       this.#desk.redraw();
@@ -646,6 +662,12 @@ export class Acts {
     options: AnyActOptions,
     came: Came,
   ): void {
+    // Nothing was judged or done: the act opens, and asks for the password it turned out to need.
+    if (came.is === "refused" && came.refusal.code === "password_required" && by === op && !at.wantsPassword) {
+      at.wantsPassword = true;
+      at.open = true;
+      return this.#desk.redraw();
+    }
     if (came.is !== "read") {
       if (came.is === "refused") at.refused = { came: came.refusal, op: by, whole };
       else at.unreached = true;

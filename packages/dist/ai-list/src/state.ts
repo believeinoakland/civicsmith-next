@@ -21,8 +21,7 @@ import {
   type TableDeclaration,
   transact,
 } from "@civicsmith/kernel-store";
-import type { Day, ListedStanding } from "@civicsmith/slice-ai-accounts";
-import type { Entry, Trigger } from "../contract.ts";
+import type { Day } from "@civicsmith/slice-ai-accounts";
 import { accept, must, refuse } from "./outcome.ts";
 import type { ListKey } from "./sign.ts";
 import { TABLES } from "./tables.ts";
@@ -40,26 +39,15 @@ export type Files = {
 /** Who keeps the list: Bob; whoever holds the keeper's credential; or the standing rule. */
 export type Maker = "bob" | "keeper" | "rule";
 
-/** A mark as Bob is told of it. */
-export type Told = {
-  readonly of: Entry["of"];
-  readonly id: string;
-  readonly standing: Exclude<ListedStanding["standing"], "listed">;
-  readonly because: Trigger;
-  readonly at: Instant;
-};
-
 /** What the service starts with: its storage; the files; the list key, or why there is none; the keys
- *  this release's copies accept a list by; the pass marks
- *  in force; what tells Bob, answering whether he was told; the digests of the two credentials, `null`
- *  for one that is not configured; the clock and randomness. */
+ *  this release's copies accept a list by; the pass marks in force; the digests of the two credentials, `null` for one
+ *  that is not configured; the clock and randomness. */
 export type ServiceStart = {
   readonly storage: unknown;
   readonly files: Files;
   readonly key: ListKey | "list_key_absent" | "list_key_malformed";
   readonly shippedKeys: readonly string[];
   readonly marks: PassMarks;
-  readonly tellBob: (told: Told) => Promise<boolean>;
   readonly credentials: { readonly bob: string | null; readonly keeper: string | null };
   readonly clock: Clock;
   readonly randomness: Randomness;
