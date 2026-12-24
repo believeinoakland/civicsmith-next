@@ -9,6 +9,7 @@ import {
   dischargeStage,
   instancesFor,
   placeInStage,
+  progressionsHolding,
   readInstance,
   readProgression,
   registerInForceResolver,
@@ -164,6 +165,8 @@ export const Cases = casesObject({
           ["minutes", "not_yet_due", "2027-01-22"],
         ],
       );
+      // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+      assert.deepEqual(progressionsHolding(w.time, coming.id), ["meetings"]);
     },
 
   // canon:k9t99w — An upcoming meeting with no agenda is a different absence, due on the meeting date

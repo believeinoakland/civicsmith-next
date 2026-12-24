@@ -1,0 +1,25 @@
+{
+  "$schema": "https://turbo.build/schema.json",
+  "extends": ["//"],
+  "tasks": {
+    "test": {
+      "inputs": ["$TURBO_EXTENDS$", "!test/**/{leaving,moved}.{test,cases}.ts"]
+    },
+    "test:leaving": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{declared,hypotheses,intent,moved,noticed,shapes}.{test,cases}.ts"
+      ]
+    },
+    "test:moved": {
+      "dependsOn": ["beneath"],
+      "inputs": [
+        "$TURBO_DEFAULT$",
+        "!{CLAUDE.md,README.md,biome.json}",
+        "!test/**/{declared,hypotheses,intent,leaving,noticed,shapes}.{test,cases}.ts"
+      ]
+    }
+  }
+}

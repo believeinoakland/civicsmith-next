@@ -30,7 +30,7 @@ import { openOn } from "./proposals.ts";
 import { idsOf } from "./reevaluating.ts";
 import { Eyes } from "./sight.ts";
 import { isSession, type UnderstandingState } from "./state.ts";
-import { HEARD } from "./tables.ts";
+import { CLOSED, HEARD } from "./tables.ts";
 
 // canon:csg1xb — Noticed item, To-do and Status item
 // canon:dn2z24 — Which Noticed items cannot be set aside, and what they offer instead
@@ -281,7 +281,9 @@ async function* itemsFrom(eyes: Eyes, [phase, name, index]: Place): AsyncGenerat
   const isAfter = (at: number, one: string, i: number) =>
     at > phase || (at === phase && (one > name || (one === name && i > index)));
   if (phase === 0) {
-    const rows = state.rows(sql`SELECT DISTINCT question FROM ${HEARD} WHERE question >= ${name} ORDER BY question`);
+    const rows = state.rows(
+      sql`SELECT DISTINCT question FROM ${HEARD} h WHERE question >= ${name} AND NOT EXISTS (SELECT 1 FROM ${CLOSED} c WHERE c.question = h.question AND c.cause = h.cause) ORDER BY question`,
+    );
     for (const { question } of rows)
       for (const [i, item] of (await movedItems(eyes, String(question))).entries())
         if (isAfter(0, String(question), i)) yield { place: [0, String(question), i], item };
