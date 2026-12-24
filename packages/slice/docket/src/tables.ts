@@ -124,14 +124,23 @@ export const UNDER_WAY = table(
   ],
   { mode: "mutable", exportClass: "never" },
 );
-/** Who signed each public entry. `sha256` is its text's digest and `carried` its copy's; `answers`, `refers` and `cause`
+/** Who signed each public entry. `sha256` is its text's digest, `named` the fingerprint it states of its document and
+ *  `carried` its copy's digest; `printed` is what the owner's own disclosure or order says that its document prints of a
+ *  home; `answers`, `refers` and `cause`
  *  are JSON: what of `docketOwes` it answers; the ids and numbers it names; the digests a deletion gives as unlawful,
  *  which only members are told. It holds no words. */
 export const PLACED = table("placed", ["placing"], (t) => [
-  sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, document TEXT, carried TEXT, asked_sha256 TEXT NOT NULL, sha256 TEXT NOT NULL, signer TEXT NOT NULL, signed_at TEXT NOT NULL, at TEXT NOT NULL, drafted TEXT, answers TEXT, refers TEXT, cause TEXT)`,
+  sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, case_id TEXT NOT NULL, entry INTEGER NOT NULL, place TEXT NOT NULL, filing TEXT, document TEXT, named TEXT, carried TEXT, printed TEXT, asked_sha256 TEXT NOT NULL, sha256 TEXT NOT NULL, signer TEXT NOT NULL, signed_at TEXT NOT NULL, at TEXT NOT NULL, drafted TEXT, answers TEXT, refers TEXT, cause TEXT)`,
   sql`CREATE UNIQUE INDEX ${t}_by_entry ON ${t} (case_id, entry)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
 ]);
+/** Why a home address was left visible in the document of an owner's own disclosure or order. */
+export const VISIBLE_REASON = table(
+  "visible_reason",
+  ["placing"],
+  (t) => [sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, document TEXT NOT NULL, words TEXT NOT NULL)`],
+  ofDocument,
+);
 /** When the last of what a deletion removes was gone. */
 export const DELETED_DONE = table("deleted_done", ["placing"], (t) => [
   sql`CREATE TABLE ${t} (placing TEXT PRIMARY KEY, at TEXT NOT NULL)`,
@@ -196,6 +205,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DECIDED_WORDS,
   UNDER_WAY,
   PLACED,
+  VISIBLE_REASON,
   DELETED_DONE,
   CONFLICT,
   CITED_TOLD,

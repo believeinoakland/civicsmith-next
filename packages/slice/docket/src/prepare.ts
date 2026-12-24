@@ -29,6 +29,7 @@ import {
 import type * as C from "../contract.ts";
 import { deletionBody } from "./deleting.ts";
 import { archivedAt, barsOf, documentBars, filingSeen, isSettled, ownDocument, type Seen, standsOf } from "./filing.ts";
+import { isUnderOrder, otherForms } from "./forms.ts";
 import { answerable } from "./owed.ts";
 import {
   type CaseHeld,
@@ -41,6 +42,7 @@ import {
   entryAt,
   fileCarried,
   isWithholding,
+  leavesUncovered,
   referred,
   shownFacts,
 } from "./record.ts";
@@ -59,14 +61,17 @@ export type Prepared = {
   readonly text: string;
   readonly sha256: Sha256Hex;
   readonly statement: string;
-  readonly told: Omit<C.EntryTold, "persons" | "truncated">;
+  readonly told: Omit<C.EntryTold, "persons" | "truncated" | "otherForms">;
   /** The words the owner wrote themselves. */
   readonly wrote: readonly string[];
   readonly project: Id<string>;
   readonly filing: C.FilingId | null;
-  /** The document whose copy the entry states, and the digest of the one it carries. */
+  /** The document whose copy the entry states, by which fingerprint, and the digest of the one it carries. */
   readonly document: Id<string> | null;
+  readonly named: Sha256Hex | null;
   readonly carried: Sha256Hex | null;
+  /** What the owner says of a document of their own; what a filing says of its is kept with it. */
+  readonly printed: C.PlacingShown["printed"];
   /** Since when that file must still be the one to carry. */
   readonly asOf: Instant;
   readonly drafted: DraftMark | null;
@@ -251,9 +256,12 @@ function ownSays(
   const isBarred = documentBars(state, ctx, id, false).length > 0;
   let { printed } = asked;
   if (carried) {
+    const its = own?.copies.get(id);
     const isOpen =
-      printed === null || printed.is === "to_cover" || (printed.is === "covered" && held.redacted === null);
-    if (isBarred || isOpen || own?.copies.get(id)?.is === "none") return refuse("document_barred");
+      printed === null ||
+      printed.is === "to_cover" ||
+      (printed.is === "covered" && held.redacted === null && leavesUncovered(its));
+    if (isBarred || isOpen || its?.is === "none") return refuse("document_barred");
     if (printed?.is === "left_visible") {
       const reason = state.words(printed.reason, "reason");
       if (reason === null) return refuse("text_malformed");
@@ -264,7 +272,9 @@ function ownSays(
   // The address of one that is not for the public isn't either: whoever enters it says where it came from.
   const from = asked.origin === null ? (isBarred ? null : held.address) : state.words(asked.origin, "origin");
   const captured = capturedOf(state, ctx, held, from, { own, carried });
-  return captured === null ? refuse("text_malformed") : accept({ document: held, captured, printed });
+  if (captured === null) return refuse("text_malformed");
+  // An archive's copy would show the file that is not carried.
+  return accept({ document: held, captured: carried ? captured : { ...captured, archived: null }, printed });
 }
 
 /** A newer edition's statement of what changed, sentence for sentence, the format's own words standing for each that an
@@ -479,7 +489,7 @@ function made(
   state: State,
   ctx: CallContext,
   asked: C.EntryAsked,
-  day: EntryDay,
+  dayFor: (of: Id<"CASE">) => EntryDay,
   answered: Answered,
 ): Outcome<Prepared, Refused> {
   const on = judged(state, ctx, asked);
@@ -500,7 +510,7 @@ function made(
 
   const { edition, body, document, printed = null } = says.value;
   const { entry: number, previous } = must(nextDocketEntry(publication, of.case), "the next entry of a published case");
-  const numbered = { format: DOCKET_FORMAT, team, case: of.case, entry: number, previous, date: day };
+  const numbered = { format: DOCKET_FORMAT, team, case: of.case, entry: number, previous, date: dayFor(of.case) };
   const entry = { ...numbered, edition, body } as DocketEntry;
   const text = writeDocketEntry(entry);
   if (new TextEncoder().encode(text).length > DOCKET_ENTRY_MAX) return refuse("entry_too_long");
@@ -509,10 +519,14 @@ function made(
     const { code } = foreseen;
     return refuse(code === "team_differs" || code === "case_unknown" ? code : refusedAs(place, { ...foreseen, code }));
   }
+  const captured = "captured" in body ? body.captured : null;
+  // The published record knows a document by the fingerprint stated alone.
+  const isShown = captured !== null && (captured.carried || !isAtOnce(place));
+  if (isShown && document !== undefined && isUnderOrder(state, document.document))
+    return refuse("material_under_order");
   const digest = sha256(text);
   const statement = docketStatement(of.case, number, must(asSigned(digest), "a digest"));
   if (!statement.ok) throw new TypeError(`docket: no statement of an entry's ${statement.field}`);
-  const captured = "captured" in body ? body.captured : null;
   return accept({
     entry,
     text,
@@ -530,7 +544,9 @@ function made(
     project: of.project,
     filing: says.value.filing ?? null,
     document: document?.document ?? null,
+    named: captured?.sha256 ?? null,
     carried: fileCarried(captured),
+    printed: asked.place === "filing" || printed?.is === "to_cover" ? null : printed,
     asOf: answered.asOf,
     drafted: says.value.drafted ?? null,
     answers: says.value.answers ?? null,
@@ -543,34 +559,46 @@ const asSigned = (digest: Sha256Hex) => {
   return its === null ? refuse("malformed") : accept(its);
 };
 
-/** The entry asked for, on a day; the same bytes for the same state; with the same again, at once, for the transaction
- *  that takes it up. It judges the session and the ownership first. */
+/** The entry asked for, on the day `dayFor` gives for its docket; the same bytes for the same state; with the same again,
+ *  at once, for the transaction that takes it up. It judges the session and the ownership first. */
 export async function prepare(
   state: State,
   ctx: CallContext,
   asked: C.EntryAsked,
-  day: EntryDay,
+  dayFor: (of: Id<"CASE">) => EntryDay,
 ): Promise<Outcome<Prepared & { readonly again: () => Outcome<Prepared, Refused> }, Refused, OffendingItems>> {
   const answered = await answeredBy(state, ctx, asked);
   if (!answered.ok) return answered;
-  const again = () => made(state, ctx, asked, day, answered.value);
+  const again = () => made(state, ctx, asked, dayFor, answered.value);
   const first = again();
   return first.ok ? accept({ ...first.value, again }) : first;
 }
-/** The day a signed text bears, or today where it bears none that has come. */
-export function dayIn(state: State, text: string): EntryDay {
+/** The days an entry may bear: from the day of the docket's last entry to today, or to that one where the team's day has
+ *  gone back since. */
+function daysOf(state: State, of: Id<"CASE">): { readonly first: EntryDay | null; readonly last: EntryDay } {
   const today = state.given.today();
+  const next = must(nextDocketEntry(state.given.publication, of), "the next entry of a published case");
+  const first = entryAt(state, of, next.entry - 1)?.date ?? null;
+  return { first, last: first !== null && first > today ? first : today };
+}
+/** The day an entry is prepared on. */
+export const newestDay = (state: State) => (of: Id<"CASE">) => daysOf(state, of).last;
+/** The day a signed text bears, or the one it would be prepared on where it bears none that an entry may. */
+// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
+export function dayIn(state: State, of: Id<"CASE">, text: string): EntryDay {
+  const { first, last } = daysOf(state, of);
   try {
     const { date } = JSON.parse(text);
-    if (typeof date === "string" && isCalendarDate(date) && date < today) return date;
+    if (typeof date === "string" && isCalendarDate(date) && date <= last && (first === null || date >= first))
+      return date;
   } catch {
-    // It is no entry, and is refused as differing from what is prepared today.
+    // It is no entry, and is refused as differing from what is prepared.
   }
-  return today;
+  return last;
 }
 
 export const prepareEntryRun: Run<typeof C.prepareEntry> = async (state, ctx, asked) => {
-  const prepared = await prepare(state, ctx, asked, state.given.today());
+  const prepared = await prepare(state, ctx, asked, newestDay(state));
   if (!prepared.ok) return prepared;
   const { text, sha256: digest, statement, told, wrote } = prepared.value;
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides
@@ -582,5 +610,7 @@ export const prepareEntryRun: Run<typeof C.prepareEntry> = async (state, ctx, as
     for (const person of found.persons) persons.set(person.person, person);
     truncated ||= found.truncated;
   }
-  return accept({ text, sha256: digest, statement, told: { ...told, persons: [...persons.values()], truncated } });
+  const forms = asked.place === "court_order" ? otherForms(state, asked.case as Id<"CASE">, asked) : [];
+  const named = { persons: [...persons.values()], truncated };
+  return accept({ text, sha256: digest, statement, told: { ...told, ...named, otherForms: forms } });
 };

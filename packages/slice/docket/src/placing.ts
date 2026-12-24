@@ -1,4 +1,5 @@
 // A signed entry placed, by the call that signed it and by the consumer that goes on with it.
+import type { InformationId } from "@civicsmith/intake-capture";
 import { readForUse } from "@civicsmith/intake-file-safety";
 import {
   type Id,
@@ -39,7 +40,8 @@ import {
 } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { aroundDeletion, destroyed } from "./deleting.ts";
-import { actOn, barsWhilePlacing, callerOf, documentBars, filingHeld, filingSeen } from "./filing.ts";
+import { actOn, barsWhilePlacing, callerOf, documentBars, filingHeld, filingSeen, sawOf } from "./filing.ts";
+import { isUnderOrder } from "./forms.ts";
 import { PLACING_ID } from "./ids.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
 import { barsPlace, dayIn, isAtOnce, isOfCounsel, type Prepared, prepare, refusedAs, WHOLE_MAX } from "./prepare.ts";
@@ -58,7 +60,7 @@ import {
   runIn,
   type State,
 } from "./state.ts";
-import { PLACED, SESSION, UNDER_WAY } from "./tables.ts";
+import { PLACED, SESSION, UNDER_WAY, VISIBLE_REASON } from "./tables.ts";
 import { accept, digestOf, limitOf, must, refuse } from "./values.ts";
 
 type Why = C.PlaceRefused | "not_an_owner";
@@ -67,7 +69,8 @@ type Place = C.EntryAsked["place"];
 // ---- as its rows hold it ----
 
 /** What a placing's row in `PLACED` will keep, as `UNDER_WAY.asked` holds it meanwhile. */
-type Keeps = Pick<Prepared, "answers" | "refers" | "cause" | "carried" | "asOf"> & {
+type Keeps = Pick<Prepared, "answers" | "refers" | "cause" | "named" | "carried" | "asOf"> & {
+  readonly printed: C.PlacingShown["printed"];
   /** What `aroundDeletion` is given again, for a deletion alone. */
   readonly deletion: { readonly asked: C.DeletionAsked; readonly seen: string } | null;
 };
@@ -125,6 +128,32 @@ export function stopIn(state: State, tx: Transaction, placing: C.PlacingId, why:
   );
 }
 
+/** Why a home address was left visible, as a placing keeps it: with its document, and whether it is still under way. */
+export function addressLeft(state: State, placing: string) {
+  const [held] = state.rows(sql`SELECT document, words FROM ${VISIBLE_REASON} WHERE placing = ${placing}`);
+  if (held !== undefined)
+    return { document: String(held.document) as InformationId, reason: String(held.words), isUnderWay: false };
+  const row = rowOf(state, placing);
+  if (row === undefined || row.stopped !== null) return null;
+  const { document, keeps } = goingOf(row);
+  const reason = keeps.printed?.is === "left_visible" ? keeps.printed.reason : null;
+  return document === null || reason === null
+    ? null
+    : { document: document as InformationId, reason, isUnderWay: true };
+}
+/** Stops a placing whose reason is to be expunged, and puts that where an expunging takes it from. One that is in public
+ *  already, and only not written so here, keeps the rest. */
+export function takeAddressLeft(state: State, tx: Transaction, placing: C.PlacingId): void {
+  const row = rowOf(state, placing);
+  const left = addressLeft(state, placing);
+  if (row === undefined || left === null || !left.isUnderWay) return;
+  const { printed: _, ...others } = goingOf(row).keeps;
+  const keeps: Keeps = { ...others, printed: { is: "left_visible", reason: null } };
+  runIn(tx, sql`UPDATE ${UNDER_WAY} SET asked = ${JSON.stringify(keeps)} WHERE placing = ${placing}`);
+  stopIn(state, tx, placing, "document_barred");
+  addTo(tx, VISIBLE_REASON, { placing, document: left.document, words: left.reason });
+}
+
 // ---- finishing one ----
 
 /** Runs the commit of an entry, once all that is waited for is done; what `beside` writes lands with the entry's row. */
@@ -167,6 +196,7 @@ function standsAgainst(state: State, ctx: CallContext, one: Going): Why | null {
   if (of === null) return "case_unknown";
   if (!owns(state, one.signer, of.project)) return "not_an_owner";
   if (isOfCounsel(state, one.place, of.project)) return "counsel_matter";
+  if (!isAtOnce(one.place) && one.document !== null && isUnderOrder(state, one.document)) return "material_under_order";
   if (one.filing !== null && !isAtOnce(one.place)) {
     const filing = filingHeld(state, one.filing);
     const isBarred = filing === null || barsPlace(one.place, barsWhilePlacing(state, ctx, filing));
@@ -304,7 +334,7 @@ function isPlaced(
   if (placedRow(state, placing) !== undefined) return { is: "placed", at };
   const isSigners = isSession(ctx) && ctx.caller === one.signer;
   state.transact(isSigners ? ctx : null, (tx) => {
-    const { answers, refers, cause, carried: copy } = one.keeps;
+    const { answers, refers, cause, named, carried: copy, printed } = one.keeps;
     const json = (value: unknown) => (value === null ? null : JSON.stringify(value));
     addTo(tx, PLACED, {
       placing,
@@ -313,7 +343,9 @@ function isPlaced(
       place: one.place,
       filing: one.filing,
       document: one.document,
+      named,
       carried: copy,
+      printed: printed?.is ?? null,
       asked_sha256: row.asked_sha256 as string,
       sha256: one.sha256,
       signer: one.signer,
@@ -324,6 +356,8 @@ function isPlaced(
       refers: json(refers),
       cause: json(cause),
     });
+    if (one.document !== null && printed?.is === "left_visible" && printed.reason !== null)
+      addTo(tx, VISIBLE_REASON, { placing, document: one.document, words: printed.reason });
     runIn(tx, sql`DELETE FROM ${UNDER_WAY} WHERE placing = ${placing}`);
     const filing = one.filing === null ? null : filingHeld(state, one.filing);
     if (filing !== null)
@@ -454,7 +488,7 @@ async function place(
     const refused = of === null ? "case_unknown" : ownerRefused(state, ctx, of.project);
     return refused === null ? answered(sent, null) : refuse(refused);
   }
-  const prepared = await prepare(state, ctx, asked, dayIn(state, text));
+  const prepared = await prepare(state, ctx, asked, (of) => dayIn(state, of, text));
   if (!prepared.ok) return prepared;
   if (prepared.value.text !== text) return refuse("entry_differs");
   const { publication } = state.given;
@@ -469,11 +503,11 @@ async function place(
     if (now.value.text !== text) return refuse("entry_differs");
     const twice = sentBefore(state, digest, askedDigest);
     if (twice !== null) return accept(twice);
-    const { entry, filing, document, drafted, answers, refers, cause, carried: copy, asOf } = now.value;
+    const { entry, filing, document, drafted, answers, refers, cause, named, carried: copy, printed, asOf } = now.value;
     const placing: C.PlacingId = must(allocateId(tx, PLACING_ID, state.year(), null), "a placing's id");
     const at = laterThanAll(state, entry.case);
     const deletion = asked.place === "deletion" ? { asked, seen } : null;
-    const keeps: Keeps = { answers, refers, cause, carried: copy, asOf, deletion };
+    const keeps: Keeps = { answers, refers, cause, named, carried: copy, printed, asOf, deletion };
     const mark = drafted === null ? null : JSON.stringify(drafted);
     runIn(
       tx,
@@ -592,10 +626,17 @@ export const placingsRun: Run<typeof C.placings> = async (state, ctx, { case: as
     .filter(({ n }) => n < from.value)
     .sort((a, b) => b.n - a.n);
   const page = rows.slice(0, limitOf(limit, DOCKET_PAGE_MAX));
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  const printedOf = (row: Row, is: string | null): C.PlacingShown["printed"] => {
+    if (is !== "left_visible") return is === null ? null : { is: is as "none" | "covered" };
+    const left = addressLeft(state, String(row.placing));
+    return { is, reason: left !== null && sawOf(state, ctx, left.document) ? left.reason : null };
+  };
   const items = page.map(({ row, stands }): C.PlacingShown => {
     const drafted = maybe(row.drafted);
     // Until it is public a placing keeps them in `asked`, and one that stopped keeps nothing.
-    const { cause } = "asked" in row ? (JSON.parse(maybe(row.asked) ?? "{}") as Partial<Keeps>) : { cause: row.cause };
+    const keeps = "asked" in row ? (JSON.parse(maybe(row.asked) ?? "{}") as Partial<Keeps>) : null;
+    const cause = keeps === null ? row.cause : keeps.cause;
     return {
       placing: String(row.placing) as C.PlacingId,
       case: of.case,
@@ -603,6 +644,7 @@ export const placingsRun: Run<typeof C.placings> = async (state, ctx, { case: as
       place: row.place as Place,
       filing: maybe(row.filing) as C.FilingId | null,
       drafted: drafted === null ? null : (JSON.parse(drafted) as DraftMark),
+      printed: printedOf(row, keeps === null ? maybe(row.printed) : (keeps.printed?.is ?? null)),
       unlawful: typeof cause === "string" ? JSON.parse(cause) : (cause ?? null),
       by: String(row.signer) as Actor,
       signedAt: row.signed_at as Instant,

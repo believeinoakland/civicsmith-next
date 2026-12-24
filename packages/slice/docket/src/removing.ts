@@ -20,10 +20,20 @@ import {
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { type Submission, submissionOf } from "./door.ts";
-import { actOn, callerOf, filingSeen, type Held, sawGone } from "./filing.ts";
-import { stopIn } from "./placing.ts";
+import { actOn, callerOf, filingSeen, type Held, sawGone, sawOf } from "./filing.ts";
+import { addressLeft, stopIn, takeAddressLeft } from "./placing.ts";
 import { actRefused, addTo, maybe, type Run, type State } from "./state.ts";
-import { ACT, CLAIM_REASON, DECIDED_WORDS, NOTE, REASON, STATED, SUGGESTED, UNDER_HOLD } from "./tables.ts";
+import {
+  ACT,
+  CLAIM_REASON,
+  DECIDED_WORDS,
+  NOTE,
+  REASON,
+  STATED,
+  SUGGESTED,
+  UNDER_HOLD,
+  VISIBLE_REASON,
+} from "./tables.ts";
 import { accept, refuse } from "./values.ts";
 
 type What =
@@ -79,6 +89,13 @@ function goingAt(
     const document = rows[0]?.document as Id<string> | undefined;
     if (document === undefined || !seesSuggested(state, ctx, place.suggestion, document)) return null;
     return { what: { suggestion: place.suggestion as WorkProposalId }, rows, of: null, item: null };
+  }
+  if (place.at === "address_left_visible") {
+    const placing = place.placing as C.PlacingId;
+    const left = addressLeft(state, placing);
+    if (left === null || !sawOf(state, ctx, left.document)) return null;
+    const rows = [{ table: VISIBLE_REASON, key: { placing }, document: left.document }];
+    return { what: { placing }, rows, of: null, item: null };
   }
   const one = filingSeen(state, ctx, place.filing);
   if (one === null) return null;
@@ -137,6 +154,7 @@ export const expungeFromDocketRun: Run<typeof C.expungeFromDocket> = async (stat
       for (const { what, rows, of } of going) {
         const placing = of?.part === "filing" && of.one.going?.stopped === false ? of.one.going.placing : null;
         if (placing !== null) stopIn(state, tx, placing, "filing_barred");
+        if ("placing" in what) takeAddressLeft(state, tx, what.placing);
         for (const { table, key } of rows) {
           const left = expunge(tx, table, key, ground, ctx.caller, hold);
           // A suggestion may be named beside the filing it was taken up in.

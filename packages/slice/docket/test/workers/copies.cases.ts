@@ -11,17 +11,20 @@ import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import {
   beforeDeletion,
+  DOCKET_PACKAGE,
   deleteForCause,
   enterCourtOrder,
+  expungeFromDocket,
   type FilingStated,
   type OrderAsked,
   placeEntry,
+  placings,
   prepareEntry,
   readFiling,
 } from "../../contract.ts";
 import type { State } from "../../src/state.ts";
 import { stillOpen } from "../../src/still.ts";
-import { aCase, files, inPublic, sent, signs, stands } from "./signing.ts";
+import { aCase, files, inPublic, places, response, sent, signs, stands } from "./signing.ts";
 import { world } from "./world.ts";
 
 /** A small picture, whose file names who took it. */
@@ -200,5 +203,99 @@ export const Cases = casesObject({
       );
       assert.equal((await w.done("ann", placeEntry, sent(listed))).state, "placed");
       assert.deepEqual(await read(w, digest), letter.bytes);
+    },
+
+  // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+  "an order that names a document by one fingerprint tells of the other, and the document isn't listed again under either":
+    async (s, env) => {
+      const w = world(s, env);
+      const [one, two] = [await aCase(w), await aCase(w)];
+      const { document } = await takes(w, PHOTO, "photo.png");
+      await w.done("bo", markPhoto, { document, areas: [{ box: [0, 0, 8, 8], shows: "person", reason: null }] });
+      await w.pass(MINUTE);
+      const its = { document, origin: "The counter", printed: { is: "covered" } } as const;
+      const said = {
+        place: "disclosure",
+        case: one.case,
+        edition: 1,
+        says: "It was left out.",
+        drafted: null,
+      } as const;
+      const listed = await signs(w, { ...said, document: its, answers: null });
+      await w.done("ann", placeEntry, sent(listed));
+      const filing = await files(w, response(one.case), document);
+      assert.equal((await places(w, { place: "filing", filing })).entry, 2);
+      const waiting = await files(w, response(two.case), document);
+
+      const { copy, sha256: stated } = capturedIn(listed.text);
+      const original = sha256(PHOTO);
+      const paper = await bring(w, "It is ordered.\n");
+      const order = (...named: Sha256Hex[]): OrderAsked => ({
+        place: "court_order",
+        case: one.case,
+        editions: 1,
+        document: paper.document,
+        origin: "The county court",
+        carries: false,
+        printed: null,
+        order: { effect: "seal", parts: named.map((material) => ({ part: "material", material })) as never },
+        says: "A court ordered a photo sealed.",
+        drafted: null,
+        filing: null,
+      });
+      const forms = async (...named: Sha256Hex[]) => (await signs(w, order(...named))).prepared.told.otherForms;
+      const plain = { material: original, here: true, editions: [], entries: [{ case: one.case, entry: 2 }] };
+      assert.deepEqual(await forms(stated), [plain]);
+      assert.deepEqual(await forms(copy?.copy ?? assert.fail("a copy goes")), [plain]);
+      const sealed = { ...plain, material: stated, entries: [{ case: one.case, entry: 1 }] };
+      assert.deepEqual(await forms(original), [sealed]);
+      assert.deepEqual(await forms(stated, original), []);
+      // The edition's own document, in editions alone.
+      assert.deepEqual(await forms(sha256(one.paper.bytes)), []);
+      assert.equal((await signs(w, { place: "filing", filing: waiting })).prepared.told.otherForms.length, 0);
+      await w.done("ann", enterCourtOrder, sent(await signs(w, order(stated))));
+      assert.equal(await w.refused("ann", prepareEntry, { place: "filing", filing: waiting }), "material_under_order");
+    },
+
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  "why an owner left an address visible is kept with the placing, and can be expunged before and after it is public":
+    async (s, env) => {
+      const w = world(s, env);
+      const one = await aCase(w);
+      const { document } = await takes(w, "She lives at 4 Elm Street.\n", "letter.txt");
+      const printed = { is: "left_visible", reason: "SECRET, it is the site." } as const;
+      const asked = {
+        place: "disclosure",
+        case: one.case,
+        edition: 1,
+        says: "It was left out.",
+        drafted: null,
+        document: { document, origin: "The counter", printed },
+        answers: null,
+      } as const;
+      const shown = async () => {
+        const { items } = await w.done("bo", placings, { case: one.case, after: null, limit: 1 });
+        return items[0] ?? assert.fail("something was signed");
+      };
+      const expunges = async () => ({
+        places: [{ at: "address_left_visible", placing: (await shown()).placing }] as const,
+        ground: { ground: "unlawful_to_hold" } as const,
+        reason: "It may not be held.",
+      });
+      const signed = await signs(w, asked);
+      cutsOff(one.state);
+      await assert.rejects(w.done("ann", placeEntry, sent(signed)));
+      assert.deepEqual((await shown()).printed, printed);
+      await w.done("bo", expungeFromDocket, await expunges());
+      const { stands: how } = await shown();
+      assert.deepEqual([how.is, how.is === "stopped" && how.why], ["stopped", "document_barred"]);
+      assert.deepEqual(w.keeps(DOCKET_PACKAGE, "SECRET"), []);
+
+      await w.done("ann", placeEntry, sent(signed));
+      assert.deepEqual((await shown()).printed, printed);
+      await w.done("bo", expungeFromDocket, await expunges());
+      assert.deepEqual((await shown()).printed, { is: "left_visible", reason: null });
+      assert.deepEqual(w.keeps(DOCKET_PACKAGE, "SECRET"), []);
+      assert.equal(await w.refused("bo", expungeFromDocket, await expunges()), "nothing_there");
     },
 });

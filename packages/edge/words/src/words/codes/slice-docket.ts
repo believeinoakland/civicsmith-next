@@ -76,7 +76,7 @@ export const docket = vocabulary<Met>()({
     "It gives its sender's own home address, and they were not told that it would be public. Ask them first, then change what is said of it.",
   home_not_looked_for: "Nobody has looked through its document yet for where a person lives or their phone number.",
   home_to_cover:
-    "A home address or a person's phone number in its document still has to be covered. A copy with them covered can take its place.",
+    "A home address or a person's phone number in its document still has to be covered. A copy with them covered can take its place, or, in a photo, the area can be marked.",
   photo_unchecked:
     "Nobody has checked its photo yet for what to cover. Mark the areas, or that there is nothing to cover, and a copy without the camera's details can go.",
   copy_being_made: "A copy of its document without hidden details is still being made.",
@@ -120,6 +120,7 @@ export const docket = vocabulary<Met>()({
   pressure: "The note on a mark of pressure",
   suggestion: "A suggestion",
   claim: "Why something sent was not taken as a response",
+  address_left_visible: "Why a home address was left visible in a document",
 });
 
 export const docketHomeDetails = vocabulary<Codes<Docket.HomeDetails>>()({
@@ -131,7 +132,8 @@ export const docketHomeDetails = vocabulary<Codes<Docket.HomeDetails>>()({
 });
 export const docketPrintedDetails = vocabulary<Codes<At<Docket.PrintedDetails, "is">>>()({
   none: "Nobody's home address or personal phone number (an office's number is fine)",
-  covered: "This is a copy with parts covered, and every home address and personal phone number in it is covered",
+  covered:
+    "Every home address and personal phone number is covered: this is a copy with parts covered, or a photo whose areas are marked",
   left_visible: "A home address that a member leaves visible, for the reason given, and nobody's personal phone number",
   to_cover: "A home address or a personal phone number that still has to be covered",
 });

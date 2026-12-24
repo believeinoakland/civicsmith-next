@@ -338,6 +338,7 @@ export const PARSE = {
         exactly({ at: word("filing", "pressure"), filing: text }),
         exactly({ at: word("suggestion"), suggestion: text }),
         exactly({ at: word("claim"), item: text }),
+        exactly({ at: word("address_left_visible"), placing: text }),
       ),
     ),
     ground: expungeGround,

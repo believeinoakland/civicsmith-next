@@ -69,6 +69,18 @@ export const SCREEN_WORDS = {
     en: "A copy of this photo is published, without the camera's details and with the areas your team marked covered. The entry says so, and your team keeps the original.",
     protected: true,
   },
+  "screen.docket.order-other-forms": {
+    en: "A document this order names is published here in another form too, which stays readable. Add that form to this order before you sign.",
+    protected: true,
+  },
+  "screen.docket.order-other-forms-elsewhere": {
+    en: "A document this order names is published in another form in another case, and stays readable there. An owner of that case has to enter the order on its docket too.",
+    protected: true,
+  },
+  "screen.docket.order-end-other-forms": {
+    en: "A document whose hold this order ends stays withheld in another form. If the hold ends for that form too, add it before you sign.",
+    protected: true,
+  },
   "screen.docket.contacts": {
     en: "These words of the entry read as a phone number or a street address. An office's may stand. Nobody's home address or personal phone number may be published: take it out before you sign.",
     protected: true,

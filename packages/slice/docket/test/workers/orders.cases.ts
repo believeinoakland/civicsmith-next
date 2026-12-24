@@ -4,6 +4,7 @@ import { publishedEdition, readPublishedFile } from "@civicsmith/slice-publicati
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { TIPS } from "@civicsmith/world";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { archived } from "@civicsmith/world/intake-fetch";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { enterCourtOrder, fileToDocket, type OrderAsked, prepareEntry, withdrawEditions } from "../../contract.ts";
 import { aCase, inPublic, sent, signs, stands, withdrawal } from "./signing.ts";
@@ -89,6 +90,10 @@ export const Cases = casesObject({
       says: "The seal was lifted.",
       filing: null,
     };
+    // That an archive has it is not said where its copy doesn't go.
+    const held = await archived(w, "https://example.org/order", later.bytes);
+    const without = await signs(w, { ...ends, carries: false, printed: null });
+    assert.ok(!without.text.includes(held));
     await w.done("ann", enterCourtOrder, sent(await signs(w, ends)));
     const { says } = inPublic(w, one.case)[1] ?? assert.fail("it is public");
     const body = "entry" in says ? says.entry.body : assert.fail("nothing withholds it");

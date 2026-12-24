@@ -22,8 +22,9 @@ import {
   type Withholding,
 } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
+import { fingerprintsNamed } from "./forms.ts";
 import { type Around, placeDeletion } from "./placing.ts";
-import { editionOfEntry, prepare } from "./prepare.ts";
+import { editionOfEntry, newestDay, prepare } from "./prepare.ts";
 import {
   type CaseHeld,
   caseOf,
@@ -160,8 +161,10 @@ function causesOf(
   if ("copyOf" in what) return new Set(files.map(({ sha256 }) => sha256));
   const { case: at } = ground.courtOrder;
   const named = parts.flatMap(({ part }) => {
-    if (part.part === "material")
-      return files.filter(({ entry }) => entry !== null && "material" in entry && entry.material === part.material);
+    if (part.part === "material") {
+      const names = fingerprintsNamed(state, part.material);
+      return files.filter(({ entry }) => entry !== null && "material" in entry && names.includes(entry.material));
+    }
     if (part.part !== "file") return [];
     const { edition, path } = part;
     const its = caseFileOf(state.given.publication, { case: at as Id<"CASE">, edition });
@@ -183,6 +186,7 @@ const tells = (value: unknown, ids: ReadonlySet<string>): boolean =>
  *  of. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 function restorable(
+  state: State,
   signed: CaseDocument,
   { edition, files }: Target,
   causes: ReadonlySet<Sha256Hex>,
@@ -192,9 +196,9 @@ function restorable(
   /** Whether the order names a field in one item of a list, or the list. */
   const isOrdered = (list: string, i: number) =>
     parts.some(({ at }) => at !== null && (at === list || at.startsWith(`${list}[${i}]`)));
+  const named = parts.flatMap(({ part }) => (part.part === "material" ? fingerprintsNamed(state, part.material) : []));
   const isFileGone = (material: Sha256Hex) =>
-    gone.some((entry) => "material" in entry && entry.material === material) ||
-    parts.some(({ part }) => part.part === "material" && part.material === material);
+    gone.some((entry) => "material" in entry && entry.material === material) || named.includes(material);
   const documents = signed.materials.filter(({ sha256 }) => isFileGone(sha256)).map(({ document }) => document);
 
   const isWhole = parts.some(
@@ -294,7 +298,7 @@ function foretold(state: State, of: CaseHeld, target: Target, asked: C.DeletionA
   const signed = isEdition
     ? must(editionAsSigned(publication, { case: of.case, edition: what.edition }), "an edition that is held").document
     : null;
-  const back = signed === null ? null : restorable(signed, target, causes, parts);
+  const back = signed === null ? null : restorable(state, signed, target, causes, parts);
   const files = [...new Set([...target.files.map(({ sha256 }) => sha256), ...target.madeOfThem])];
   const carried = placesCarrying(publication, files).map(({ file, at }) => ({
     file,
@@ -339,7 +343,7 @@ const toldOf = (state: State, ctx: CallContext, asked: C.DeletionAsked) =>
   });
 
 export const beforeDeletionRun: Run<typeof C.beforeDeletion> = async (state, ctx, asked) => {
-  const prepared = await prepare(state, ctx, asked, state.given.today());
+  const prepared = await prepare(state, ctx, asked, newestDay(state));
   return prepared.ok ? toldOf(state, ctx, asked) : prepared;
 };
 
@@ -347,7 +351,7 @@ export const beforeDeletionRun: Run<typeof C.beforeDeletion> = async (state, ctx
 
 export const deleteForCauseRun: Run<typeof C.deleteForCause> = async (state, ctx, { asked, text, signature, seen }) => {
   // What is refused here is refused by the placing too, or was done already and is answered by it.
-  const prepared = await prepare(state, ctx, asked, state.given.today());
+  const prepared = await prepare(state, ctx, asked, newestDay(state));
   const now = prepared.ok ? await toldOf(state, ctx, asked) : prepared;
   if (now.ok && now.value.seen !== seen) return refuse("deletion_moved");
   return placeDeletion(state, ctx, { asked, text, signature }, seen);

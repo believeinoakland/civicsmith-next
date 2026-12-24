@@ -221,6 +221,10 @@ function toCarry(one: Carried): ToCarry {
       return { is: "none", bar: "copy_impossible" };
   }
 }
+/** Whether a home address stands uncovered in a document that is no redacted copy, going by the copy that goes of it: in
+ *  all but a photo in which areas are covered. While no copy can go nothing is said of it. */
+export const leavesUncovered = (its: ToCarry | undefined): boolean =>
+  its?.is !== "none" && !(its?.is === "copy" && its.copy.as === "photo_copy" && its.copy.covered);
 /** The digest of the file an entry carries, `null` where it carries none. */
 export const fileCarried = (captured: EntryCapture | null): Sha256Hex | null =>
   captured?.carried === true ? (captured.copy?.copy ?? captured.sha256) : null;

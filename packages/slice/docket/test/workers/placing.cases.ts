@@ -87,6 +87,11 @@ export const Cases = casesObject({
       [filing],
     );
     assert.deepEqual(await due(), ["response_owed"]);
+    // No entry is dated before the last one.
+    const again = await signs(w, asked);
+    const early = again.text.replace(/"date":"[^"]+"/, '"date":"2026-12-21"');
+    assert.notEqual(early, again.text);
+    assert.equal(await w.refused("ann", placeEntry, { ...sent(again), text: early }), "entry_differs");
     await places(w, asked);
     assert.deepEqual(kindsOf(w, one.case), ["response", "take_back", "response"]);
     const newest = await w.done("cy", placings, page);

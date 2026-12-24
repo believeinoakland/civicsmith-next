@@ -22,7 +22,17 @@ import type { EntryFrom } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { FILING_ID } from "./ids.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
-import { type Copies, cameBy, caseOf, copyToCarry, dayOf, entryAt, namedIn, standingGiven } from "./record.ts";
+import {
+  type Copies,
+  cameBy,
+  caseOf,
+  copyToCarry,
+  dayOf,
+  entryAt,
+  leavesUncovered,
+  namedIn,
+  standingGiven,
+} from "./record.ts";
 import { addTo, maybe, orderAfter, positionAt, type State } from "./state.ts";
 import { ACT, FILING, MOVED, NOTE, REASON, SESSION, STATED, UNDER_WAY } from "./tables.ts";
 import { accept, digestOf, limitOf, must, plain, refuse } from "./values.ts";
@@ -342,8 +352,14 @@ export function barsOf(state: State, ctx: CallContext, one: Seen, copies: Copies
     const bar = its === undefined ? "copy_impossible" : its.is === "none" ? its.bar : null;
     if (bar !== null && !bars.includes(bar)) bars.push(bar);
   }
-  // `covered` is true of a redacted copy alone.
-  if (states !== null && "printed" in states && states.printed?.is === "covered" && held?.redacted === null)
+  // `covered` is true of a redacted copy, and of a photo that goes as a copy in which areas are covered.
+  if (
+    states !== null &&
+    "printed" in states &&
+    states.printed?.is === "covered" &&
+    held?.redacted === null &&
+    leavesUncovered(own === null ? undefined : copies.get(own))
+  )
     bars.push("home_to_cover");
   if (one.kind === "reaction" && archivedAt(state, ctx, held?.capture ?? null) === null)
     bars.push("archive_copy_missing");

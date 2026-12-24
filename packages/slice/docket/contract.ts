@@ -105,6 +105,7 @@ import type {
   EntryCopy,
   EntryDay,
   EntryFrom,
+  EntryRef,
   EntryRefusal,
   FileNotCarried,
   FilePlace,
@@ -266,7 +267,8 @@ export type RegistrationRefused = "registration_refused";
  *    which published editions and entries, and which documents of the record, still hold what was removed on a ground
  *    other than confidence: a document the record gave up, or a file deleted here (`DOCKET_ITEMS`). What was suggested of a document that
  *    `intake/capture` expunged it expunges here, taken up or not, on the same ground and by the same member; one that a
- *    litigation hold stops it tries again. What a filing states stays the members' to expunge (`expungeFromDocket`). */
+ *    litigation hold stops it tries again. What a filing states, and why an address was left visible,
+ *    stay the members' to expunge (`expungeFromDocket`). */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
 // canon:kmjrr7 — For a published case, only its owners are told, once, and the case is never altered
@@ -480,13 +482,14 @@ export type HomeDetails = "none" | "own_agreed" | "own_unasked" | "not_to_show";
 /** What a document that the team itself adds to a docket prints of where a person lives and how to reach them, by the
  *  reading of whoever looked in it. An office's or an organization's address and number are none:
  *  - `none`: no home address, and no person's telephone number;
- *  - `covered`: the document is a redacted copy, in which each of these is covered;
+ *  - `covered`: the document is a redacted copy, or a photo that goes as a copy in which areas members marked are
+ *    covered (`CopyTold`), and each of these is covered in it;
  *  - `left_visible`: a home address stands in it, which a member leaves there, for the reason given, and no person's
  *    telephone number does;
  *  - `to_cover`: a home address that nobody leaves visible, or a person's telephone number, stands in it. A redacted copy
- *    is to stand in its place (`restateFiling`).
+ *    is to stand in its place (`restateFiling`), or, of a photo, its area is to be marked.
  *
- *  Said of a document that is no redacted copy, `covered` is read as `to_cover`. Nothing here looks for these: a member does. */
+ *  Said of any other document, or of a photo in whose copy nothing is covered, `covered` is read as `to_cover`. Nothing here looks for these: a member does. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type PrintedDetails =
   | { readonly is: "none" }
@@ -1245,8 +1248,8 @@ export type WithdrawalAsked = {
  *  brought it, or `null`.
  *
  *  `carries` is the owner's choice whether the order's own copy is public with the entry, whole. Without it the entry
- *  gives the copy's fingerprint, sealed, where it came from and its grade, and what is said of the order says why it is not
- *  shown: so an order that is itself sealed, limited to projects, not yet through its safety check or too large to go
+ *  gives the copy's fingerprint, sealed, where it came from and its grade, never that a public archive holds one, and
+ *  what is said of the order says why it is not shown: so an order that is itself sealed, limited to projects, not yet through its safety check or too large to go
  *  at once is complied with all the same, and at once. Where it came from is then stated here whenever the captured
  *  address is not for the public. `printed` is what the copy prints of anyone's home: one that is carried goes only as
  *  `none`, `covered` or `left_visible`, and it is `null` for one that isn't. */
@@ -1401,6 +1404,17 @@ export type ContactTold = {
   readonly in: "says" | "reason" | "summary" | "holder" | "name" | "origin";
   readonly words: string;
 };
+/** Where a document that an order names stands in the published record under another fingerprint than any it names, which
+ *  the order as worded doesn't reach: that fingerprint, to be named as a `material`; the editions and the docket entries
+ *  that state it, of whatever case; and whether this order can name it, as it can where the order's own case or docket
+ *  has it (`here`). What only another case has, an owner of that case enters an order for on its docket. */
+// canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
+export type OtherForm = {
+  readonly material: Sha256Hex;
+  readonly here: boolean;
+  readonly editions: readonly EditionRef[];
+  readonly entries: readonly EntryRef[];
+};
 /** What an owner is told of an entry before they sign it: the editions it stamps; for an order, every edition of
  *  whatever case it withholds something from, `null` where that could not be worked out; whether it can never be taken
  *  back, as a listing can and a withdrawal, an order, a deletion and standing given cannot; whether it answers a
@@ -1409,7 +1423,12 @@ export type ContactTold = {
  *  whether more were possible than were looked for; where its words, but those quoted from an edition, read as a
  *  telephone number or a street address, by `found/jurisdictions`' `contactFinder`, and whether streets could be looked
  *  for: words don't say whose they are, and the owner judges, since an office's may stand and no person's number or home
- *  address may; and what is told of the copy it carries, or `null` for none. None of it refuses anything. */
+ *  address may; what is told of the copy it carries, or `null` for none; and, for an order, the other fingerprints
+ *  under which a document it names stands (`otherForms`): one it names by its `material`, by a file of it or of its
+ *  copy, or by the entry that brought it. Where the order ends a hold for some parts, these are the ones that the
+ *  earlier order names and that stay withheld. The same bytes held as another document are not looked
+ *  for, nor a redacted copy, which is a document of its own. None of it
+ *  refuses anything. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -1425,6 +1444,7 @@ export type EntryTold = {
   readonly truncated: boolean;
   readonly contacts: { readonly found: readonly ContactTold[]; readonly readsStreets: ContactFinder["readsStreets"] };
   readonly copy: CopyTold | null;
+  readonly otherForms: readonly OtherForm[];
 };
 /** An entry ready to sign: its text, exactly as it would be public; the digest of that; the statement the owner signs
  *  in the docket's namespace with their registered key; and what they are told. */
@@ -1436,7 +1456,9 @@ export type EntryPrepared = {
   readonly statement: string;
   readonly told: EntryTold;
 };
-/** Takes what an owner asks, and answers the entry as it would be published today, or refuses. It writes nothing, save that a document whose
+/** Takes what an owner asks, and answers the entry as it would be published today, or on the day of the docket's last
+ *  entry where that is later, as it can be once the team's zone has changed; or refuses. What brings a document that an
+ *  order withholds under any fingerprint is refused as `MaterialUnderOrder`, but for an order that goes without its copy. It writes nothing, save that a document whose
  *  fingerprint is to be sealed is given its secret the first time (`slice/content`'s `originalSeal`). The
  *  same asked again on the same day gives the same text while nothing is placed between. Admitted to an owner of the
  *  case's project, in their own session. */
@@ -1460,7 +1482,8 @@ export type Signed<Asked extends EntryAsked> = {
   readonly text: string;
   readonly signature: string;
 };
-/** The text is not what is prepared for what was asked, on its own day: what it rests on has changed, or it was
+/** The text is not what is prepared for what was asked, on its own day, which is none before the day of the docket's last
+ *  entry and none to come: what it rests on has changed, or it was
  *  altered, or another copy of the document it carries would go now than was signed. It is prepared and signed again. */
 export type EntryDiffers = "entry_differs";
 
@@ -1522,7 +1545,8 @@ export const withdrawEditions: Op<
 > = withdrawEditionsImpl;
 
 /** Takes a court order's entry an owner signed, and places it: what it names is withheld from readers from that moment,
- *  wherever the published record has it, and each edition reached says which order did it; or an earlier order's hold
+ *  wherever the published record has it under the fingerprint, the path or the number that a part names, and each edition
+ *  reached says which order did it (`EntryTold` says where else a document so named stands); or an earlier order's hold
  *  ends, for the parts it names. The order's own copy is public with it where the owner has it carried. Nothing is
  *  destroyed: where the order requires that, `deleteForCause` follows, naming this entry. As `placeEntry` in all else.
  *  Rung: attested, and never undone but by a later order. */
@@ -1540,7 +1564,10 @@ export const enterCourtOrder: Op<
  *  it was delivered by being the signer's own always; and how it stands: carrying a file; placed; or stopped, with why,
  *  when it is prepared and signed again. For a deletion, `destroyed` is when the last of what it removes was gone from
  *  the team's store, `null` until it is. `drafted` is the mark of what the owner said of a disclosure or an order,
- *  where it began as a machine's draft, and `null` for anything else; a filing keeps its own. `unlawful` is, for a
+ *  where it began as a machine's draft, and `null` for anything else; a filing keeps its own. `printed` is what the
+ *  owner said that the document of their own disclosure or order prints of anyone's home, with why an address was left
+ *  visible, `null` to who may not see the document and once it was expunged; it is `null` as a whole for anything else,
+ *  and for one that stopped. `unlawful` is, for a
  *  deletion on that ground, the digests of the files given as unlawful, which only members are told; it is `null` for
  *  anything else, and for one that stopped. */
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -1554,6 +1581,10 @@ export type PlacingShown = {
   readonly place: EntryAsked["place"];
   readonly filing: FilingId | null;
   readonly drafted: DraftMark | null;
+  readonly printed:
+    | { readonly is: "none" | "covered" }
+    | { readonly is: "left_visible"; readonly reason: string | null }
+    | null;
   readonly unlawful: readonly Sha256Hex[] | null;
   readonly by: Actor;
   readonly signedAt: Instant;
@@ -1803,14 +1834,16 @@ export const DOCKET_ITEMS: readonly [
 // ---- removing what may not be held ----
 
 /** Something held here that may be expunged: all that a filing states and stated, every reason given on it, and the
- *  suggestion it was taken up from; the note of a mark of pressure; a suggestion; or why a claim was set aside
- *  (`setClaimAside`), by its inbox item. */
+ *  suggestion it was taken up from; the note of a mark of pressure; a suggestion; why a claim was set aside
+ *  (`setClaimAside`), by its inbox item; or why a home address was left visible in the document of an owner's own
+ *  disclosure or order (`PlacingShown`'s `printed`), by its placing. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type ExpungedPlace =
   | { readonly at: "filing"; readonly filing: string }
   | { readonly at: "pressure"; readonly filing: string }
   | { readonly at: "suggestion"; readonly suggestion: string }
-  | { readonly at: "claim"; readonly item: string };
+  | { readonly at: "claim"; readonly item: string }
+  | { readonly at: "address_left_visible"; readonly placing: string };
 /** Nothing is held at a place named, or the call may not see it. */
 export type NothingThere = "nothing_there";
 /** No active profile lists a lawful demand of the kind named. */
@@ -1820,7 +1853,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  and when. Of a filing it takes every word, those the caller isn't told too. A filing keeps its id, its case, its
  *  edition, its kind and how it stood; one not yet settled can then only be stated anew, taken back or, where it was not
  *  kept to the record alone, declined as `expunged`, and one the docket owes is owed until then, so that no response of
- *  the subject's ends without an owner's act. One being placed stops (`FilingBarred`). It reaches the team's
+ *  the subject's ends without an owner's act. One being placed stops (`FilingBarred`), and so does
+ *  an entry of an owner's own whose reason goes before it is public (`DocumentBarred`). It reaches the team's
  *  record alone, never the public docket, and not the document, which `intake/capture` expunges: where one is
  *  removed there that a public entry still carries, the owners are told (`DOCKET_ITEMS`). It answers the inbox items
  *  that still hold the same words, which `intake/sources` expunges. Under a litigation hold the confidential ground
@@ -1885,7 +1919,8 @@ export const docketMovedAfter: (
 
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns what was expunged here,
  *  and what was deleted from the published record, while a litigation hold covered it or could not be asked, in order,
- *  for the package that keeps the holds. Internal: it applies no sight. */
+ *  for the package that keeps the holds. A placing is named for a deletion it placed, and for why an address was left
+ *  visible. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const docketExpungedUnderHold: (
   docket: Docket,
