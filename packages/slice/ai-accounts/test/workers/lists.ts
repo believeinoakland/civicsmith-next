@@ -12,7 +12,6 @@ import type {
   AiProviderId,
   AskedBy,
   CheckAnswer,
-  Day,
   Fact,
   ListedAi,
   ListedForm,
@@ -95,32 +94,18 @@ export const PRICES: readonly PriceLine[] = [
   { metered: "output", units: 1_000_000, price: dollars("10"), aboveInput: null },
 ];
 
-/** What a plan of this list says of unattended work, for all its ways alike. */
-export const ALLOWED = [
-  {
-    text: "Subscribers may run scheduled jobs.",
-    page: "https://north.example.com/terms",
-    read: from<Day>("2026-12-01"),
-  },
-];
-export const allowedBy = (ways: ListedPlan["ways"]): ListedPlan["unattended"] => [
-  { ways, answer: "allowed", condition: null, words: ALLOWED },
-];
-
 export function plan(given: Partial<ListedPlan> & Pick<ListedPlan, "plan">): ListedPlan {
-  const ways: ListedPlan["ways"] = given.ways ?? ["key", "key_at_gateway", "federated", "reference"];
   return {
     provider: NORTH.provider,
     name: { en: `The plan ${given.plan}` },
     kind: "pay_per_use",
-    ways,
+    ways: ["key", "key_at_gateway", "federated", "reference"],
     signIn: null,
     guide: [{ words: { en: "Open the page." }, page: "https://north.example.com/start" }],
     money: "priced",
     freeEachDay: null,
     trainsOnContent: null,
     terms: [],
-    unattended: allowedBy(ways),
     standing: listed,
     ...given,
   };
@@ -269,10 +254,5 @@ export const withAi = (id: AiId, change: AiChange, list = listOf()): Made =>
   fitted({ ...list, ais: list.ais.map((held) => (held.ai === id ? changed(held, change) : held)) });
 /** The list with one plan changed. */
 export const withPlan = (id: AiPlanId, change: Partial<ListedPlan>, list = listOf()): Made =>
-  fitted({
-    ...list,
-    plans: list.plans.map((held) =>
-      held.plan === id ? { ...held, ...(change.ways && { unattended: allowedBy(change.ways) }), ...change } : held,
-    ),
-  });
+  fitted({ ...list, plans: list.plans.map((held) => (held.plan === id ? { ...held, ...change } : held)) });
 export { byProgram, each, PARTS, stated };

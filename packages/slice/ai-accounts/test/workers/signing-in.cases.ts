@@ -2,7 +2,6 @@
 // kept here of it, that no token ever is, and what ends it.
 import assert from "node:assert/strict";
 import type { ConnectionName, ProgramReturned, Receipt } from "@civicsmith/fleet-keyholder";
-import { programCatalog } from "@civicsmith/fleet-provider-programs";
 import { signOut } from "@civicsmith/kernel-credentials";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -11,7 +10,6 @@ import {
   aiAttention,
   beginSignIn,
   finishSignIn,
-  type ListedPlan,
   myAi,
   type OwnerGiven,
   reconnectAccount,
@@ -21,7 +19,7 @@ import {
   setAccountUses,
   switchAccount,
 } from "../../contract.ts";
-import { allowedBy, byProgram, from, HELD, KEYS, NORTH, PASS, programEnding, SEAT, withPlan } from "./lists.ts";
+import { byProgram, from, HELD, KEYS, NORTH, PASS, programEnding, SEAT, withPlan } from "./lists.ts";
 import { at, DAY, HOUR, LIMITS, MINUTE, PASSWORD, PLANTED, refusedWith, value, type World, world } from "./support.ts";
 
 const TEAM: OwnerGiven = { kind: "team" };
@@ -120,50 +118,6 @@ export const Cases = casesObject({
     refusedWith(await w.act(w.fay, finishSignIn, { signIn }), "sign_in_waiting");
     w.programs.does.finishes = null;
     assert.equal((await w.done(w.fay, finishSignIn, { signIn })).account.connection, "held");
-  },
-
-  // canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
-  // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
-  "a key is given to the provider's own program by a form, which then serves as one that was signed in to": async (
-    state,
-  ) => {
-    const taking = programCatalog.find((one) => one.takesKey)?.program;
-    const ways: ListedPlan["ways"] = ["program_key"];
-    const signIn: ListedPlan["signIn"] = { by: "program", program: from(taking ?? "") };
-    const w = await world(state, { list: withPlan(SEAT, { ways, signIn, unattended: allowedBy(ways) }) });
-    const ann = await w.member("ann");
-    const asked = { for: seat(), way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS };
-    refusedWith(await w.act(ann, beginSignIn, asked as never), "way_not_offered");
-    refusedWith(
-      await w.act(ann, beginSignIn, { ...asked, way: "program_key", limitsTold: [] } as never),
-      "limits_not_told",
-    );
-    const shown = await begun(w, ann, seat(), "program_key");
-    assert.deepEqual(
-      [shown.ends, shown.page, shown.codeToType, shown.give?.action],
-      ["token_entered", null, null, "https://keyholder.example.org/give"],
-    );
-    assert.equal([...w.programs.signIns.values()][0]?.keyed, true);
-    refusedWith(await w.act(ann, finishSignIn, { signIn: shown.signIn }), "sign_in_waiting");
-    w.programs.gave();
-    const { account } = await w.done(ann, finishSignIn, { signIn: shown.signIn });
-    assert.deepEqual([account.way, account.connection, account.place], ["program_key", "held", null]);
-    assert.ok(!w.everything().includes(PLANTED));
-    await turnOn(w, ann, account);
-    const given = await presents(w, ann, "ann");
-    assert.deepEqual([given.by, given.by === "program" && given.program], ["program", taking]);
-    // Ended here, it may be good with its provider until its owner withdraws it there.
-    w.programs.does.saysOut = false;
-    const { gone, atProvider } = await w.done(ann, removeAccount, { account: account.account });
-    assert.deepEqual([gone, atProvider, w.programs.signIns.size], [true, "may_stay", 0]);
-  },
-
-  "a program whose page sends the browser to an address that shows nothing takes that address by the form": async (
-    state,
-  ) => {
-    const w = await world(state, { list: withPlan(SEAT, { signIn: byProgram("address-pasted") }) });
-    const shown = await begun(w, w.fay);
-    assert.deepEqual([shown.ends, shown.give?.action], ["address_pasted", "https://keyholder.example.org/give"]);
   },
 
   // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder

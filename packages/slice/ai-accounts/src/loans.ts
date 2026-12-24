@@ -5,16 +5,15 @@ import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { accountToSet, answered, wake } from "./access.ts";
+import { accountToSet, answered } from "./access.ts";
 import { type Account, liveAccount, ownersList, putLast } from "./account.ts";
 import { catalogNow } from "./catalog.ts";
 import { isMeasurable, isOneCurrency, isWellFormed, unitOf } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
-import { sealForLoans } from "./outside.ts";
 import { memberOf, placeIn } from "./owners.ts";
 import { putChange } from "./settings.ts";
 import { type AiState, json, type Put } from "./state.ts";
-import { ACCOUNT, LOAN } from "./tables.ts";
+import { LOAN } from "./tables.ts";
 
 type Answer<T, Code extends string> = Promise<Outcome<T, Code>>;
 export type Lent = { readonly project: ProjectId; readonly since: Instant; readonly limit: C.LoanLimit };
@@ -25,16 +24,10 @@ const lentOf = (row: Row): Lent => ({
   limit: json(row.spends),
 });
 
-/** Whether an account on a plan of a kind, connected in a way, may be lent at all: one paid by use, but by a person's own
- *  sign-in in a provider's program. */
-// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+/** Whether an account on a plan of a kind, connected in a way, may be lent at all. */
 // canon:g9d4dd — A member's own subscription serves only that member
-export const isApi = (kind: C.ListedPlan["kind"] | undefined, way: C.ConnectWay): boolean =>
+const isApi = (kind: C.ListedPlan["kind"] | undefined, way: C.ConnectWay): boolean =>
   kind === "pay_per_use" && way !== "program";
-
-/** Whether any loan of an account is recorded, standing now or not. */
-export const isLent = (state: AiState, account: C.AiAccountId): boolean =>
-  state.row(sql`SELECT 1 AS held FROM ${LOAN} WHERE account = ${account} LIMIT 1`) !== null;
 
 /** Whether a member may lend here at all now: they are active and have joined the project. */
 const isThere = (state: AiState, member: Actor, project: ProjectId): boolean =>
@@ -81,18 +74,9 @@ export async function lendAccount(
     readonly limit: C.LoanLimit;
     readonly toldTheyPay: boolean;
   },
-  /** What was sealed for the loans of the account, and the member's own secret it was made of. */
-  sealed: { readonly of: string; readonly lentSecret: string | null } | null = null,
 ): Answer<
   C.AiAccount,
-  | C.AccountCode
-  | PositionCode
-  | C.NotLendable
-  | C.PaymentNotTold
-  | C.LimitMalformed
-  | C.MoneyNotMeasurable
-  | "seal_key_missing"
-  | "secret_unreadable"
+  C.AccountCode | PositionCode | C.NotLendable | C.PaymentNotTold | C.LimitMalformed | C.MoneyNotMeasurable
 > {
   const { account, project, limit, toldTheyPay } = args;
   const catalog = await catalogNow(state);
@@ -109,16 +93,6 @@ export async function lendAccount(
   const beside = [...held.limits.map((one) => one.amount), ...loanAmounts(state, account, project)];
   if (!isMeasurable(catalog, held, unitOf(limit.amount)) || !isOneCurrency([limit.amount, ...beside]))
     return refuse("money_not_measurable");
-  // Lent already, it has one that its loans share. Once none stood, that one may be on its way out.
-  const isShared = held.lentSecret !== null && isLent(state, account);
-  if (held.secret !== null && !isShared && sealed?.of !== held.secret) {
-    const kept = await sealForLoans(state, ctx, { plan: held.plan, secret: held.secret });
-    if (!kept.ok) return kept;
-    await wake(state);
-    // All was judged before the wait, so it is judged again.
-    return lendAccount(state, ctx, args, { of: held.secret, lentSecret: kept.value });
-  }
-  const lentSecret = isShared ? held.lentSecret : (sealed?.lentSecret ?? null);
   const owner: C.AccountOwner = { kind: "project", project };
   const isListed = ownersList(state, owner).accounts.some((one) => one.account === account);
   const since = isListed ? (loanTo(state, held, project)?.since ?? state.now()) : state.now();
@@ -127,7 +101,6 @@ export async function lendAccount(
       sql`INSERT INTO ${LOAN} (account, project, lent_at, spends) VALUES (${account}, ${project}, ${since}, ${JSON.stringify(limit)})
         ON CONFLICT (account, project) DO UPDATE SET lent_at = excluded.lent_at, spends = excluded.spends`,
     );
-    put(sql`UPDATE ${ACCOUNT} SET lent_secret = ${lentSecret} WHERE account = ${account}`);
     // The member's own history outlives the project, so it does not name it.
     putChange(state, put, held.owner, ctx.caller, "lent", account, { limit });
     if (isListed) return;

@@ -5,7 +5,7 @@ for (const cases of [
   "connecting",
   "signing-in",
   "choosing",
-  "unattended",
+  "doors",
   "forms",
   "ranking",
   "lending",
