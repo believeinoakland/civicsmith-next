@@ -7,7 +7,7 @@ import { roomOf, StringTable, Taken } from "../rows/held.ts";
 import { BUILTIN_DATE_FORMATS, formatKind } from "../xlsx.ts";
 import { type Cipher, cipherOf } from "./cipher.ts";
 import { spell } from "./formula.ts";
-import { Links, type OwnName } from "./links.ts";
+import { builtinName, Links, type OwnName } from "./links.ts";
 import { ID, KEPT, KIND, Records, type Stream, u16, u32, walkSubstream } from "./records.ts";
 import { roughly, SharedStrings, Texts } from "./strings.ts";
 
@@ -59,25 +59,6 @@ export const malformed = (part: string): PartRefused => ({ ok: false, code: "par
 
 const STATES = ["visible", "hidden", "very-hidden"] as const;
 const KINDS: Readonly<Record<number, XlsSheet["kind"]>> = { 0: "cells", 1: "macro", 2: "chart", 6: "module" };
-
-// The names a program gives a meaning of its own, each written as one character (MS-XLS 2.5.114), under the prefix
-// SpreadsheetML gives them.
-const BUILTIN_NAMES = [
-  "Consolidate_Area",
-  "Auto_Open",
-  "Auto_Close",
-  "Extract",
-  "Database",
-  "Criteria",
-  "Print_Area",
-  "Print_Titles",
-  "Recorder",
-  "Data_Form",
-  "Auto_Activate",
-  "Auto_Deactivate",
-  "Sheet_Title",
-  "_FilterDatabase",
-];
 
 // The most styles a cell can name one of.
 const STYLES = 0x10000;
@@ -264,17 +245,23 @@ async function peek(stream: Stream): Promise<Uint8Array | null> {
   return head instanceof Uint8Array ? head : null;
 }
 
+// Tokens no formula has, which are not spelled.
+const NO_FORMULA = Uint8Array.of(0);
+
 function lblOf(b: Uint8Array, texts: Texts): Lbl | null {
   const told = texts.body(b, 14, b[3] ?? 0);
   if (told === null) return null;
   const text = roughly(told);
-  const builtin = (u16(b, 0) & 0x20) !== 0 ? BUILTIN_NAMES[text.charCodeAt(0)] : undefined;
+  const flags = u16(b, 0);
+  // BIFF5 writes one of the names of a program's own in full.
+  const whole = !texts.biff8 && text === "_FilterDatabase";
   const end = told.end + u16(b, 4);
   if (end > b.length) return null;
   return {
-    name: builtin === undefined ? text : `_xlnm.${builtin}`,
+    name: whole ? `_xlnm.${text}` : (flags & 0x20) !== 0 ? builtinName(text) : text,
     sheet: u16(b, 8),
-    tokens: b.slice(told.end, end),
+    // What the record says is data stands where a formula would, and is none.
+    tokens: (flags & 0x1000) !== 0 ? NO_FORMULA : b.slice(told.end, end),
     extra: b.slice(end),
     rough: told.text === null,
   };

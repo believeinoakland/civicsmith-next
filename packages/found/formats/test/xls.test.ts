@@ -648,6 +648,84 @@ test("a workbook of Excel 5 or 95 is read in the code page it states, its refere
   assert.deepEqual(await C.readWorkbook(X.xls({ sheets: [{ name: "S" }], after: [named], ...rough })), undecodable);
 });
 
+/** The records of BIFF5's links: one of a sheet or a file; a name it gives; and the tokens that use either. */
+const link5 = (count: number, name: string): Uint8Array => rec(0x0017, [count], X.latin(name));
+const linkName5 = (flags: number, sheet: number, name: string): Uint8Array =>
+  rec(0x0023, u16(flags, sheet, 0), X.short5(name));
+const cell3d5 = (link: number, first: number, last: number): Uint8Array =>
+  cat([0x5a], u16(link), new Uint8Array(8), u16(first, last), u16(0), [0]);
+const nameOf5 = (link: number, index: number): Uint8Array =>
+  cat([0x59], u16(link), new Uint8Array(8), u16(index), new Uint8Array(12));
+
+test("the links of a sheet of Excel 5 are told by the mark each begins with, and a file's or a program's is its own", async () => {
+  const program = "excel\x03D:\\[e.xls]Sheet1";
+  const links = [
+    // The count holds the mark of all but a sheet of the workbook's own.
+    link5(1, "\x02"),
+    link5(1, "\x04"),
+    link5(1, "\x03T"),
+    link5(12, "\x01[e.xls]Ext1"),
+    link5(6, "\x01e.xls"),
+    linkName5(0, 4, "Mine"),
+    linkName5(0, 0, "All"),
+    linkName5(1, 4, "\x06"),
+    link5(program.length, program),
+    linkName5(0, 0, "A1:B2"),
+    link5(5, "f.xls"),
+    link5(1, ":"),
+    linkName5(0, 0, "ISODD"),
+  ];
+  const used = [
+    cell3d5(0xffff, 0, 0),
+    cell3d5(0xfffe, 0xffff, 0xffff),
+    cell3d5(0xfffd, 1, 1),
+    cell3d5(4, 0, 0),
+    nameOf5(5, 1),
+    nameOf5(5, 2),
+    nameOf5(5, 3),
+    nameOf5(6, 1),
+    cell3d5(7, 0, 0),
+    cat(nameOf5(8, 1), [0x1e], u16(1), [0x42, 2], u16(255)),
+  ];
+  const records = [...links, ...used.map((tokens, row) => formula(row, 0, tokens, { value: 1 }))];
+  const { formulas, externalLinks } = await book(
+    X.xls({ sheets: [{ name: "S", records }, { name: "T" }], biff5: true }),
+  );
+  assert.deepEqual(
+    formulas.map((f) => f.formula),
+    [
+      "S!$A$1",
+      "#REF!$A$1",
+      "T!$A$1",
+      "'[e.xls]Ext1'!$A$1",
+      "'[e.xls]Ext1'!Mine",
+      "e.xls!All",
+      "'[e.xls]Ext1'!_xlnm.Print_Area",
+      "'excel|D:\\[e.xls]Sheet1'!A1:B2",
+      "f.xls!$A$1",
+      "ISODD(1)",
+    ],
+  );
+  assert.deepEqual(
+    externalLinks.map((l) => l.target),
+    ["e.xls", "excel|D:\\[e.xls]Sheet1", "f.xls"],
+  );
+});
+
+test("a name of Excel 5 written in full is under the prefix too, and one that holds data refers to nothing told", async () => {
+  const lbl = (flags: number, name: string) =>
+    rec(0x0018, u16(flags), [0, name.length], u16(3, 0, 0), u32(0), X.latin(name), INT(5));
+  const after = [lbl(1, "_FilterDatabase"), lbl(0x1000, "data")];
+  const { names } = await book(X.xls({ sheets: [{ name: "S" }], after, biff5: true }));
+  assert.deepEqual(
+    names.map((n) => [n.name, n.refersTo]),
+    [
+      ["_xlnm._FilterDatabase", "5"],
+      ["data", ""],
+    ],
+  );
+});
+
 test("of a file that holds a workbook in both forms the later is read", async () => {
   const older = X.stream({ sheets: [{ name: "Old" }], biff5: true });
   const r = await book(X.xls({ sheets: [{ name: "New" }] }, { Book: older }));

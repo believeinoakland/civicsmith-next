@@ -13,8 +13,9 @@ type Supplier = {
   /** The file as the link names it, or the program and its document. */
   readonly target: string;
   readonly sheets: readonly string[];
-  /** The names it gives, in the order the links count them. */
-  readonly names: string[];
+  /** The names it gives, in the order the links count them, each with BIFF5's number of the link to the sheet it is of,
+   * or 0. */
+  readonly names: { readonly name: string; readonly of: number }[];
   /** Whether the file keeps a copy of the other's cells. */
   copied: boolean;
 };
@@ -22,6 +23,29 @@ type Joint = { readonly supplier: number; readonly first: number; readonly last:
 
 /** The room a link of one sheet takes, which is three numbers. */
 const JOINT = 48;
+
+// The names a program gives a meaning of its own, each written as one character (MS-XLS 2.5.114).
+const BUILTIN_NAMES = [
+  "Consolidate_Area",
+  "Auto_Open",
+  "Auto_Close",
+  "Extract",
+  "Database",
+  "Criteria",
+  "Print_Area",
+  "Print_Titles",
+  "Recorder",
+  "Data_Form",
+  "Auto_Activate",
+  "Auto_Deactivate",
+  "Sheet_Title",
+  "_FilterDatabase",
+];
+/** Such a name by its character, under the prefix SpreadsheetML gives them; a character that is none's as it stands. */
+export function builtinName(written: string): string {
+  const name = BUILTIN_NAMES[written.charCodeAt(0)];
+  return name === undefined ? written : `_xlnm.${name}`;
+}
 
 const signed = (n: number): number => (n >= 0x8000 ? n - 0x10000 : n);
 
@@ -147,9 +171,10 @@ export class Links implements Scope {
         this.joints.push({ supplier: u16(b, at), first: signed(u16(b, at + 2)), last: signed(u16(b, at + 4)) });
       return;
     }
-    // The count leaves out the mark that begins an encoded name.
-    const mark = b[1] ?? 0;
-    const length = (b[0] ?? 0) + (mark > 0 && mark < 5 ? 1 : 0);
+    // The count leaves out the mark that begins the name of one of the workbook's own sheets. Of another mark some
+    // programs leave it out too, which the record's length tells.
+    const [count = 0, mark = 0] = b;
+    const length = count + (mark === 3 || (mark > 0 && mark < 5 && b.length > count + 1) ? 1 : 0);
     const told = this.texts.body(b, 1, length);
     if (told === null || (mark === 1 && length < 2)) {
       this.lost++;
@@ -157,17 +182,24 @@ export class Links implements Scope {
     }
     if (told.text === null) this.rough++;
     const text = roughly(told);
-    const kind = mark === 0x3a ? "add-in" : mark === 1 ? "file" : "own";
-    const target = kind === "file" ? pathShown(text) : text.replace(/^[\u0002-\u0004]/, "");
-    this.add(kind, target.replace(/\[([^\]]*)\].*$/, "$1"), [target]);
+    // A mark says that the name is in code, or that it is of this workbook: every other is a file's as it stands, or a
+    // program's with its document.
+    if (text === "" || (mark !== 1 && mark < 5)) return this.add("own", "", [text.slice(1)]);
+    if (text === ":") return this.add("add-in");
+    if (mark !== 1 && text.includes("\u0003")) return this.add("program", text.replace("\u0003", "|"));
+    const target = pathShown(text);
+    this.add("file", target.replace(/\[([^\]]*)\].*$/, "$1"), [target]);
   }
   /** A name the last file or program gives. */
   externName(b: Uint8Array): void {
+    const last = this.suppliers.at(-1);
     const told = this.texts.short(b, 6);
-    const name = told === null ? "" : roughly(told);
+    const text = told === null ? "" : roughly(told);
     if (told?.text === null) this.rough++;
+    const ofFile = last?.kind === "file";
+    const name = ofFile && (u16(b, 0) & 1) !== 0 ? builtinName(text) : text;
     this.taken.hold(roomOf(name) + 32);
-    this.suppliers.at(-1)?.names.push(name);
+    last?.names.push({ name, of: ofFile && !this.texts.biff8 ? u16(b, 2) : 0 });
   }
   /** Cells of the last file, copied. */
   copy(): void {
@@ -212,7 +244,7 @@ export class Links implements Scope {
     const supplier = joint === undefined ? undefined : this.suppliers[joint.supplier];
     if (supplier === undefined || supplier.kind === "none") return null;
     if (supplier.kind === "own") return this.ownName(index);
-    const name = supplier.names[index - 1];
+    const name = supplier.names[index - 1]?.name;
     if (name === undefined || supplier.kind === "add-in") return name ?? null;
     return `${supplier.kind === "program" ? `${quoted(supplier.target)}!` : (this.sheets(link) ?? "")}${name}`;
   }
@@ -220,7 +252,7 @@ export class Links implements Scope {
   sheets5(link: number, first: number, last: number): string | null {
     if (link <= 0) return this.ownSheets(signed(first), signed(last));
     const supplier = this.suppliers[link - 1];
-    if (supplier === undefined || supplier.kind === "add-in" || supplier.kind === "none") return null;
+    if (supplier === undefined || (supplier.kind !== "own" && supplier.kind !== "file")) return null;
     // One of the workbook's own is named by the record itself; one with no name is the sheet the formula is on.
     const [sheet = ""] = supplier.sheets;
     return sheet === "" ? "" : `${quoted(sheet)}!`;
@@ -228,8 +260,13 @@ export class Links implements Scope {
   linkedName5(link: number, index: number): string | null {
     const supplier = link <= 0 ? undefined : this.suppliers[link - 1];
     if (link <= 0 || (supplier?.kind === "own" && supplier.names.length === 0)) return this.ownName(index);
-    const name = supplier?.names[index - 1];
-    if (supplier === undefined || name === undefined) return null;
-    return supplier.kind === "file" ? `${quoted(supplier.sheets[0] ?? "")}!${name}` : name;
+    const named = supplier?.names[index - 1];
+    if (supplier === undefined || named === undefined) return null;
+    const { name, of } = named;
+    if (supplier.kind === "program") return `${quoted(supplier.target)}!${name}`;
+    if (supplier.kind !== "file") return name;
+    // A name that one sheet of the file has for itself is of the sheet another link leads to.
+    const [sheet] = (of === 0 ? supplier : this.suppliers[of - 1])?.sheets ?? [];
+    return sheet === undefined ? null : `${quoted(sheet)}!${name}`;
   }
 }
