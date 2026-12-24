@@ -70,7 +70,11 @@ const originals: Step = step(
 );
 const products: Step = step(
   (batch) => sqlOf`SELECT d.document AS document FROM ${DOCUMENT} AS d JOIN ${ARRIVAL} AS a
-    ON a.document = d.document WHERE a.from_document IN ${batch}`,
+    ON a.document = d.document WHERE a.came <> 'register_part' AND a.from_document IN ${batch}`,
+);
+const registerParts: Step = step(
+  (batch) => sqlOf`SELECT d.document AS document FROM ${DOCUMENT} AS d JOIN ${ARRIVAL} AS a
+    ON a.document = d.document WHERE a.came = 'register_part' AND a.from_document IN ${batch}`,
 );
 const approved: Step = step(
   (batch) => sqlOf`SELECT d.document AS document FROM ${DOCUMENT} AS d JOIN ${REDACTION} AS r
@@ -96,7 +100,8 @@ function reached(state: State, from: readonly Doc[], ...steps: readonly Step[]):
   }
   return [...seen].slice(new Set(from).size);
 }
-/** The held documents cut or made from one, by every arrival and approval, at every remove, with no sight applied. */
+/** The held documents cut or made from one, by every arrival and approval, at every remove, with no sight applied. The
+ *  part kept of a public register's file is not among them: it is a document that rests on this one. */
 const madeInto = (state: State, document: Doc): readonly Doc[] => reached(state, [document], products, approved);
 
 // ---- who holds it, and who may open it ----
@@ -450,7 +455,8 @@ function broughtByOthers(state: State, document: Doc, family: readonly Doc[]): r
   return family.filter((one) => [...bringers([one])].some((member) => !own.has(member)));
 }
 
-/** What rests on any of the documents outside the projects, as the packages above answer: those the caller sees, and
+/** What rests on any of the documents outside the projects, as the packages above answer, and each part kept of one as of a
+ *  public register's file that is not limited to those projects itself: those the caller sees, and
  *  whether there may be any. One that can't tell is as one that found something. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -468,7 +474,10 @@ function restingElsewhere(
       return null;
     }
   });
-  const ids = answers.flatMap((answer) => answer ?? []);
+  const parts = reached(state, documents, registerParts).filter(
+    (part) => limitsOf(state, part)?.every((project) => within.includes(project)) !== true,
+  );
+  const ids = [...parts, ...answers.flatMap((answer) => answer ?? [])];
   return { may: ids.length > 0 || answers.includes(null), ids };
 }
 

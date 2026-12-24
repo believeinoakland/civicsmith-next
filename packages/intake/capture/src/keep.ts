@@ -420,8 +420,13 @@ export const rawFiles: typeof C.rawFiles = (capturing) => {
       const bytes = row(capture)?.bytes ?? null;
       return bytes === null ? refuse("file_absent") : accept(bytes);
     },
-    read: async (capture, offset, length) =>
-      row(capture) === null ? refuse("file_absent") : readBytes(state, capture, offset, length),
+    async read(capture, offset, length) {
+      const bytes = row(capture)?.bytes ?? null;
+      if (bytes === null) return refuse("file_absent");
+      // As the store reads a file that is whole: a range begins at a byte the file holds, and takes one or more.
+      if (offset >= bytes || length < 1) return refuse("range_malformed");
+      return readBytes(state, capture, offset, length);
+    },
   };
 };
 

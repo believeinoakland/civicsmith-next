@@ -568,7 +568,7 @@ export const Cases = casesObject({
     );
     const give = (sound: 0 | 1) =>
       state.storage.sql.exec(
-        `INSERT INTO "${feed}" (document, holds, capture, sound) SELECT document, holds, capture, ? FROM "${feed}" LIMIT 1`,
+        `UPDATE "${feed}" SET sound = ?, position = (SELECT MAX(position) + 1 FROM "${feed}")`,
         sound,
       );
     give(0);

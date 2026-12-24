@@ -361,8 +361,10 @@ export const Cases = casesObject({
     const under = async (address: string) => value(await captureUnder(capturing, ctx, order(address)));
     serves(w, FILE, { body: "no pdf" });
     assert.partialDeepStrictEqual(await under(FILE), { why: "format_not_taken", format: "text" });
-    // It counts its own failures, so it is told of each at once.
-    assert.partialDeepStrictEqual(await under("https://down.example.gov/a"), { why: "source_failed" });
+    // A source that fails is asked again an hour and a day later, for an act as for a member.
+    const down = "https://down.example.gov/a";
+    const failing = came(await under(down), "going_on");
+    assert.deepEqual([failing.doing, failing.until], ["waiting", at(w.clock.now() + HOUR)]);
     serves(w, "https://busy.example.gov/a", { status: 429, headers: { "retry-after": "3600" } });
     assert.partialDeepStrictEqual(await under("https://busy.example.gov/a"), { why: "source_refused" });
     // The team's own hold is no failure: the sweep's run waits for its end, and a member who asks there is told at once.
@@ -375,14 +377,13 @@ export const Cases = casesObject({
       seen.map((one) => [one.condition, one.governed]),
       [
         ["format_not_taken", false],
-        ["source_unreachable", false],
         ["too_many", false],
         ["host_held", true],
       ],
     );
     const ended = requestsEnded(capturing, null, 10);
     assert.deepEqual(new Set(ended.ended.map((one) => one.state)), new Set(["refused"]));
-    assert.equal(ended.ended.length, 4);
+    assert.equal(ended.ended.length, 3);
 
     // One that waits is asked for no more once its act is over; no request of this package's is another's act.
     outsideOf(w).sources.set(FILE, () => ({ ok: false, code: "browser-full", until: at(w.clock.now() + MINUTE) }));
@@ -393,7 +394,7 @@ export const Cases = casesObject({
     const last = requestsEnded(capturing, ended.next, 10).ended;
     assert.deepEqual(
       new Set(last.map((one) => [one.request, one.state].join())),
-      new Set([held, waits].map((one) => `${one.request},refused`)),
+      new Set([failing, held, waits].map((one) => `${one.request},refused`)),
     );
     assert.equal(requestRow(stateOf(w), waits.request)?.refusal, "act_not_in_force");
     const own = { ...order(FILE), directedBy: { directed: "act", kind: "request", act: waits.request } } as const;
@@ -1007,7 +1008,7 @@ export const Cases = casesObject({
     const { request: five } = came(await capture(w, plain, { page: "as_seen" }), "going_on");
     await w.pass(3 * HOUR);
     assert.equal(visited, 6);
-    assert.partialDeepStrictEqual(await refusalOf(four), { why: "browser_stopped" });
+    assert.partialDeepStrictEqual(await refusalOf(four), { why: "application_shell", reason: "browser_stopped" });
     const served = (await requests(w)).find((one) => one.request === five);
     assert(served?.document != null);
     assert.partialDeepStrictEqual(docRow(state, served.document), { page: true, rendered: null });

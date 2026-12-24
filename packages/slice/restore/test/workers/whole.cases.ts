@@ -29,6 +29,7 @@ const REBUILDING = [
 
 /** What is entered again in the new copy, drawn anew there, or lost: its rows never leave. */
 const NEVER_LEFT = [
+  "corpus__intake_capture__kept",
   "corpus__kernel_provenance__givers",
   "head__kernel_authority__claim",
   "head__kernel_authority__invitations",
@@ -43,7 +44,6 @@ const NEVER_LEFT = [
 const BEGUN_AGAIN = [
   "corpus__intake_capture__companion",
   "corpus__intake_capture__digest",
-  "corpus__intake_capture__kept",
   "corpus__intake_capture__link",
   "corpus__intake_capture__plan",
   "corpus__intake_capture__sweep",

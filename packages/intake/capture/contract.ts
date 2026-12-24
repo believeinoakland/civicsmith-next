@@ -698,7 +698,7 @@ export type NotCapturedReason =
 
 /** The team's browser stopped each time this was fetched or rendered, three times over, and was asked for it no more: the
  *  file or the page may be what stops it. It says nothing of the source. A page that is no shell is captured as it was
- *  served; a part is one the page lacks. */
+ *  served; one that is a shell is nothing (`application_shell`), with this as the reason; a part is one the page lacks. */
 // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 export type BrowserStopped = "browser_stopped";
 /** The team's own copy stopped, or failed, each time it worked at this, three times in a row, and tries it no more: the
@@ -912,7 +912,8 @@ export type AskedBy =
 /** Where a request stands. */
 export type RequestState =
   /** It waits its turn, for a host or for a browser, until the instant beside it where one is known. One whose source
-   *  failed, and did not refuse, waits an hour, then a day, and then reads `refused`. */
+   *  failed, and did not refuse, waits an hour, then a day, and then reads `refused`, whoever asked: but at once
+   *  where it was asked signed in. */
   | "waiting"
   /** It is being worked. */
   | "working"
@@ -1247,8 +1248,9 @@ export type PublicNotLimited = "public_not_limited";
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export type LimitRefused =
   PublicNotLimited | RestrictionMalformed | RestrictionUnseen | RestrictionNotProject | ProjectsUnreadable;
-/** An observation is stated that cannot be what happened, as `kernel/provenance` judges it, or an instant that is
- *  later than now or no instant. When a copy was taken, by its device's clock, may be later than now. */
+/** An observation is stated that cannot be what happened, as `kernel/provenance` judges it, a copy (`CopyStated`) in
+ *  words it doesn't know among them, or an instant that is later than now or no instant. When a copy was taken, by its
+ *  device's clock, may be later than now. */
 export type ArrivalMalformed = ObservationMalformed;
 
 /** Takes what a member states of a file, and begins its upload, answering it. Nothing is said of whether the bytes
@@ -1434,7 +1436,8 @@ export const admitPulled: (
  *  analysis, whatever it says of itself, as brought in by that member; or refuses, the detail saying how many bytes had
  *  come when a file over its limit was stopped. In the scheduler's call the member is to be active still
  *  (`member_gone`), and that they held contribute as they asked is the calling package's to have seen. Naming none
- *  there, or another than the caller in a member's own call, is a defect and throws. For the package that imports a
+ *  there, or another than the caller in a member's own call, is a defect and throws. No archive is asked to save its
+ *  address, whatever the team's setting: a save tells the public, and nobody chose that for a case. For the package that imports a
  *  published case. */
 // canon:rwrmga — Every submission carries its classification and its criticality
 // canon:t036mr — An imported case is read-only, and its findings are confirmed on import
@@ -1659,9 +1662,11 @@ export type RestsElsewhere = "rests_elsewhere";
  *  another member too (`BroughtByAnother`); where one, a file or a copy included, is another member's to hold since it
  *  was handed on (`NotTheReceiver`); where the team holds its bytes openly in a document that is none of them, whose
  *  readers would lose nothing (`HeldOpenly`); and while something outside those projects rests on one: a bundle of the
- *  record that cites it by an edge, a hidden project's included, or what `registerRestingReader`'s readers name. The
+ *  record that cites it by an edge, a hidden project's included, a part kept of it as of a public register's
+ *  file (`admitRegisterPart`) that others see, or what `registerRestingReader`'s readers name. The
  *  answer says that others may already have read what was limited, for the screen to say so. Admitted to the member who
- *  brought it in, or the one it was handed to since, in their session. */
+ *  brought it in, or the one it was handed to since, in their session. Whoever a fetch presented as counts here as the
+ *  one who brought it in, and is told that it is public. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const limitToProjects: Op<
   { readonly documents: readonly string[]; readonly projects: readonly string[]; readonly reason: string },
@@ -2034,7 +2039,9 @@ export type PageOverBound = "page_over_bound";
 // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
 export type PageUnreadable = "page_unreadable";
 /** The page as it looked: a copy made from it, labeled as one, under its own digest, with no script and no live
- *  link. Each part it shows is named by the digest of a held file. It is never evidence, and nothing cites it. */
+ *  link. Each part it shows is named by the digest of a held file. Made again of the same page and the same held parts,
+ *  as in a team's copy put back, it is the same bytes under the same digest, whatever `made` says. It is never evidence,
+ *  and nothing cites it. */
 // canon:vvhtje — Render companion
 // canon:ydwpgt — The render companion is derived, labeled and separately hashed, with its scripts removed
 // canon:08b9zg — No live link survives in a render companion, and no address is lost
@@ -3371,8 +3378,9 @@ export const cutPaidAddress: (
   cutPaidAddressImpl;
 
 /** The captured files as they are, whether or not they may be used. It is the one way their bytes leave this
- *  package. `size` answers a file's size, and `read` a range of its bytes, one past the end cut there, of any file the
- *  record took in and of one that waits. */
+ *  package. `size` answers a file's size, and `read` a range of its bytes, of any file the record took in and of one that
+ *  waits. A range that goes past the end is cut there, and one that doesn't begin at a byte of the file is `range_malformed`,
+ *  however the file is held. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
 export type RawFiles = {

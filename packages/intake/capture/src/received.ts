@@ -259,7 +259,9 @@ export const admitImported: typeof C.admitImported = async (
     weighing: { weighing: { classification: "analysis", criticality: "supporting" }, by: null },
     askedFor: [],
     ownAct: ctx.class === "interface",
-    archiveSave: "team_setting",
+    // Bringing a case in asks its publisher's host and no other, and no screen says there that the public is told.
+    // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
+    archiveSave: "declined",
     place: null,
   });
   if (answer.ok) return answer;

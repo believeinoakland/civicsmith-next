@@ -161,6 +161,7 @@ export const fileOnItsOwnRun: Run<typeof C.fileOnItsOwn> = async (state, ctx, gi
         mediaType,
         by: arrival.by_actor,
         receivedBy: page.received_by,
+        holder: page.holder,
         limitedTo: null,
         observed: servedWith(now.value, arrival),
         evidence: null,

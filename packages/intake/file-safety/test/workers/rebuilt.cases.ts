@@ -1,7 +1,7 @@
 // A team's copy put back into an empty store with files of its own, over the real capture: every file is scanned there,
 // each document comes into use or stays out of it as its files are found, and what is in use reads as it did.
 import assert from "node:assert/strict";
-import { captureRebuild, companionOf, digestsOf, linksOf, partsOf } from "@civicsmith/intake-capture";
+import { captureRebuild, companionOf, digestsOf, filesArrived, linksOf, partsOf } from "@civicsmith/intake-capture";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
 import * as kernelStore from "@civicsmith/kernel-store";
@@ -57,9 +57,7 @@ export const Cases = casesObject({
     assert.notEqual(badly, null);
 
     const copy = takeCopy(kernelStore, state, old.store, BY);
-    const digests = [
-      ...new Set((copy.rows["corpus/intake-capture/held_file"] ?? []).map((row) => String(row.capture))),
-    ];
+    const digests = [...new Set<string>(filesArrived(old.capturing, null, 200).files.map(({ capture }) => capture))];
     const files = await Promise.all(
       digests.map(async (digest) => {
         const whole = value(await readFile(old.captured, digest as Sha256Hex, { offset: 0, length: 10_000 }));

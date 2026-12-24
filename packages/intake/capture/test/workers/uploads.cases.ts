@@ -32,6 +32,7 @@ import {
   type GivingWay,
   giveWayToCopy,
   gradeOf,
+  limitToProjects,
   openUploads,
   type Pulled,
   putUploadPart,
@@ -243,6 +244,15 @@ export const Cases = casesObject({
       w.refused(who, beginUpload, stated(bytes, { arrival: own, ...over }));
     assert.equal(await begin("bo"), "hand_over_absent");
     assert.equal(await begin("ann", { limitedTo: [TIPS] }), "public_not_limited");
+    // What the browser stated is refused where it is in no word there is, or could not be so.
+    const shown = { ...copy, copy: "as_shown" } as const;
+    for (const untrue of [
+      { ...copy, copy: "as_printed" },
+      { ...shown, left: [{ what: "adverts", count: 1 }] },
+      { ...shown, left: [{ what: "scripts", count: 0.5 }] },
+      { ...shown, takenAt: "yesterday" },
+    ])
+      assert.equal(await begin("ann", { arrival: { ...own, copy: untrue } as never }), "observation_malformed");
     // None of those spent it, nor began anything.
     assert.deepEqual([rows(w, UPLOAD), rows(w, SPOOL)], [0, 0]);
     const upload = await put(w, "ann", bytes, { arrival: own });
@@ -637,6 +647,15 @@ export const Cases = casesObject({
     const same = value((await admit(SCHEDULER, "name\nA. Lobbyist\n", taken)).answer);
     assert.partialDeepStrictEqual(same, { outcome: "already_held", document: open.document, arrival: null });
     assert.equal(arrivalRows(state, open.document).length, 1);
+
+    // One taken from an open document is a published thing that rests on it, and not a file that is limited with it.
+    const shared = await bring(w, "name,street\nC. Person,2 Main\n");
+    const part = value(
+      (await admit(SCHEDULER, "name\nC. Person\n", { ...taken, fromDocument: shared.document })).answer,
+    );
+    const limiting = { documents: [shared.document], projects: [TIPS], reason: "It was given in confidence." };
+    const rests = { ok: false, code: "rests_elsewhere", items: [part.document] };
+    assert.partialDeepStrictEqual(await w.ask("ann", limitToProjects, limiting), rests);
 
     const unseen = await admit("cy", "name\nB. Person\n", taken, "cy");
     assert.partialDeepStrictEqual(unseen, { answer: unknown, was: { closed: true } });

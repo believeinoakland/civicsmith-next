@@ -15,6 +15,7 @@
 
 - `intake/capture`: the third route of `c3bj1m`, a web archive that held the target at the date, is given of no link: nothing here keeps which copy an archive had standing at an instant, and the canon doesn't say how near the date one must be.
 - `intake/capture`: an archive whose unpacking ends `stuck` lists the files still waiting without a reason.
+- `intake/capture`: in a team's copy put back the secret that marks are sealed under is drawn anew, so the same bytes brought again with the same statement have one receipt more than they need. Nothing is lost by it.
 
 ## Must act
 
@@ -23,6 +24,7 @@
 - `intake/capture` `documentsGone` -> `slice/docket`: raise "still published" for each edition or entry that carries a document of `stillHeld`, and nothing on `null`.
 - `intake/capture` `NotCaptured` -> `slice/operations`, `slice/following`: a new `why`, `capture_stopped`: our own copy stopped three times. Count it as `browser_stopped`, never as a failure of the source, and word it.
 - `intake/capture` `PageUnreadable`, `PartNotHeld`, `companionOf`, `linksOf` -> none: a page that can't be read says so by a word of its own, `page_unreadable`, and no longer that it is over a bound; `edge/words` has the words.
+- `intake/capture` `BrowserStopped`, `RequestState`, `limitToProjects`, `admitImported`, `RawFiles`, `Companion`, `ArrivalMalformed` -> none: the comments now say what their users relied on already. A shell the browser stopped at is `application_shell`; an act's failing source is asked again as a member's is; a register's part taken from a document rests on it; an import has no archive save asked for; a range that begins past a file's end is `range_malformed`; a companion made again has the same digest; a copy stated in unknown words is `observation_malformed`.
 - `intake/capture` `transportOf` -> none: it answers for a page's part that was made a document too, and its comment says when it has nothing to answer.
 - `intake/capture` * -> none: a field more, which readers may pass over; the other comments promise the same, or say more of what is kept. `CaptureStart.largeArchives` is given by everybody who starts capture, and an archive whose `waits` is not `null` still reads as one that is not whole.
 - `app/plane` `Installed` -> none: a binding more, which may be left out.

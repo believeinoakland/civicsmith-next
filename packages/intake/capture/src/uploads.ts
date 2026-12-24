@@ -5,7 +5,13 @@ import { detectFormat } from "@civicsmith/found-formats";
 import { type HandOver, type HandOverAbsent, takeHandOver } from "@civicsmith/intake-fetch";
 import { type Instant, type Outcome, parseInstant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { type CapturerAsSource, isCopyStated, type Observation } from "@civicsmith/kernel-provenance";
+import {
+  type CapturerAsSource,
+  type CopyLeftOut,
+  type CopyStated,
+  isCopyStated,
+  type Observation,
+} from "@civicsmith/kernel-provenance";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { addressOf } from "./address.ts";
@@ -46,6 +52,21 @@ function holdsLogin(address: string): boolean {
   return login.test(text);
 }
 
+const COPIES: Readonly<Record<CopyStated["copy"], true>> = { as_sent: true, as_shown: true };
+const LEFT_OUT: Readonly<Record<CopyLeftOut, true>> = {
+  scripts: true,
+  field_entries: true,
+  hidden: true,
+  other_origins_frames: true,
+  media: true,
+  parts_unread: true,
+};
+/** Whether what a browser stated of a copy is in provenance's own words, and could be so. */
+const isCopyKnown = (stated: CopyStated): boolean =>
+  Object.hasOwn(COPIES, stated.copy) &&
+  stated.left.every(({ what }) => Object.hasOwn(LEFT_OUT, what)) &&
+  isCopyStated(stated);
+
 type ArrivalRefused = C.WordsMalformed | C.ArrivalMalformed | CapturerAsSource;
 /** What a member states of where a file came from, its words without the space around them; or why it can't be so. The
  *  hand-over is judged where its ticket is spent. */
@@ -72,7 +93,7 @@ function arrivalOf(state: State, caller: Actor, given: C.Arrival): Outcome<C.Arr
       return isHandle(from, caller) ? refuse("capturer_as_source") : accept({ ...given, from });
     }
     case "own_browser":
-      return given.copy == null || isCopyStated(given.copy) ? accept(given) : refuse("observation_malformed");
+      return given.copy == null || isCopyKnown(given.copy) ? accept(given) : refuse("observation_malformed");
     case "in_person": {
       const [deviceOrSetting, custody, attestation] = [given.deviceOrSetting, given.custody, given.attestation].map(
         (words) => wordsOf(words),
