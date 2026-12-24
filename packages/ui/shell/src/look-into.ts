@@ -38,6 +38,8 @@ function see(content: Content, seen: Seen): void {
       return all([content.beside, content.body, ...(content.foot === null ? [] : [content.foot])]);
     case "letters":
       return see(content.of, seen);
+    case "sized":
+      return see(content.draw({ letters: () => 0, kept: (_, work) => work() }), seen);
     case "press":
       seen.keys.push(...keysOf(content.options.label), ...keysOf(content.options.means));
       return;

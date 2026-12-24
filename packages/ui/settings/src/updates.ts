@@ -30,8 +30,9 @@ import { AT, space } from "./parts.ts";
 
 type Checked = { readonly report: Reading<Answer<"instanceReport">>; readonly at: string };
 type Memory = {
-  /** The last check, and what makes another; `null` until the screen has begun. */
+  /** The last check, whether one was ever begun, and what makes another; `null` until the screen has begun. */
   readonly checked: Checked | null;
+  readonly checking: boolean;
   readonly check: (() => Promise<void>) | null;
 };
 type Updates = ScreenView<Record<never, never>, Memory>;
@@ -111,26 +112,26 @@ export const updates: Screen<Record<never, never>, Memory> = {
   frame: "working",
   title: "screen.updates.title",
   place: "settings",
-  memory: { checked: null, check: null },
+  memory: { checked: null, checking: false, check: null },
   asks: () => ({}),
   begins: ({ me, ask, remember, now }) => {
-    if (me?.administrator === true) {
-      const check = async (): Promise<void> => {
-        const report = await ask(look(OPS.instanceReport, {}));
-        remember({ checked: { report, at: new Date(now()).toISOString() } });
-      };
-      remember({ check });
-      void check();
-    }
+    const check = async (): Promise<void> => {
+      remember({ checking: true });
+      const report = await ask(look(OPS.instanceReport, {}));
+      remember({ checked: { report, at: new Date(now()).toISOString() } });
+    };
+    remember({ check });
+    if (me?.administrator === true) void check();
     return () => {};
   },
-  draw: ({ me, memory: { checked, check } }: Updates) => {
+  draw: ({ me, memory: { checked, checking, check } }: Updates) => {
     const head = heading("screen.updates.purpose", "screen.updates.title", said("screen.updates.says"));
     if (me?.administrator !== true) return together(head, layout("note", said("screen.updates.administrators-only")));
-    const report = checked?.report ?? { is: "waiting" as const };
+    // One who came to administer while on this screen has had nothing checked yet, and begins it.
+    const report = checked?.report ?? (checking ? { is: "waiting" as const } : null);
     return together(
       head,
-      section("screen.updates.running", state(report, running)),
+      report === null ? null : section("screen.updates.running", state(report, running)),
       section(
         "screen.updates.doing",
         together(
@@ -141,7 +142,7 @@ export const updates: Screen<Record<never, never>, Memory> = {
                 press({ label: "screen.updates.check", means: "screen.updates.check-means", does: check }),
               ),
           checked === null ? null : layout("small", said("screen.updates.checked"), space, moment(checked.at)),
-          state(report, parts),
+          report === null ? null : state(report, parts),
         ),
         { means: "screen.updates.doing-means" },
       ),

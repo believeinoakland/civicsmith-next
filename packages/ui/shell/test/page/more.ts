@@ -113,7 +113,23 @@ const pressing = defineScreen<{ readonly numbers: readonly number[] }, { readonl
         },
       }),
       part(1, "screen.shell.path", "screen.shell.met", "needed", called("Inside the part")),
-      fold("closed", "screen.shell.path", called("Inside the fold")),
+      fold("closed", "screen.shell.path", [
+        called("Inside the fold"),
+        graph({
+          trail: ["middle"],
+          choose: () => {},
+          things: ["middle", "a", "b", "c", "d", "e"].map((key) => ({ key, name: key, is: "person", card: [] })),
+          steps: ["a", "b", "c", "d", "e"].map((to) => ({
+            key: to,
+            from: "middle",
+            to,
+            kind: "part",
+            word: called("voted for"),
+            grade: "B",
+            card: [],
+          })),
+        }),
+      ]),
       ...Array.from({ length: 60 }, (_, at) => paragraph(called(`Line ${at}`))),
       act(plain, { key: "last", label: "screen.shell.pick", args: () => ({ id: "last" }) }),
     ),
@@ -390,13 +406,14 @@ const reading = defineScreen<
       }),
     ),
 });
-/** Signing out from a screen of its own, and boxes the record has as ticked already. */
+/** Signing out from a screen of its own, boxes the record has as ticked already, and a line for an administrator. */
 const leaving = defineScreen<Nothing, Nothing>({
   ...usual,
   id: "leaving",
   at: ["app", "leaving"],
-  draw: () =>
+  draw: ({ me }) =>
     together(
+      me?.administrator === true ? paragraph(called("The team's")) : null,
       heading("screen.shell.path", "screen.shell.path"),
       field({
         name: "kinds",

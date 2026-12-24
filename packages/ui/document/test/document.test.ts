@@ -255,6 +255,51 @@ test("a name chosen stays that name once another has left the list", () => {
   assert.equal(valueIn(name("First"), name("Second")), valueIn(name("Second")));
 });
 
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+test("a redacted copy can be looked at before it is approved, and one out of use can't be approved", () => {
+  const made = (heldFrom: string | null, limitedTo: readonly string[] | null = null) =>
+    drawn(document, {
+      readings: {
+        document: holding({ limitedTo }),
+        redactions: yes({
+          candidates: [],
+          redactions: [
+            {
+              redaction: "R1",
+              document: "INFO-1",
+              removals: [],
+              made: "here",
+              told: null,
+              copy: "c0b7",
+              bytes: 1,
+              heldFrom,
+              by: "ana",
+              at: AT,
+              approved: null,
+            },
+          ],
+          refused: null,
+        }),
+      },
+    });
+  const [usable, held] = [made(null), made("scan_hold")];
+  assert.ok(usable.text.includes("/app/file/INFO-1/c0b7") && usable.acts.includes("approve_redaction"));
+  assert.ok(held.text.includes("/app/file/INFO-1/c0b7") && !held.acts.includes("approve_redaction"));
+  assert.ok(held.keys.includes(codeWord("file-safety", "scan_hold")));
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  const limited = made(null, []);
+  const [byTeam, asLimited] = ["screen.document.copy-seen-by-team", "screen.document.copy-seen-limited"];
+  assert.ok(usable.keys.includes(byTeam) && !usable.keys.includes(asLimited));
+  assert.ok(limited.keys.includes(asLimited) && !limited.keys.includes(byTeam));
+});
+
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+test("the page of a redacted copy says what else it leaves out", () => {
+  const redacted = { withheld: [{ class: "health", reason: "r" }], made: "here", leftOut: ["attached_files"] };
+  const { keys } = drawn(document, { readings: { document: holding({ redacted }) } });
+  assert.ok(keys.includes(codeWord("redaction", "attached_files")));
+});
+
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 test("an area marked on a photo is never dropped for a tick that there is nothing to cover", () => {
   const given = (edge: string) => ({
@@ -332,6 +377,20 @@ test("two copies stand beside each other, the earlier first, with the words that
   assert.match(text, /"tag":"ins".{0,120}" and a supervisor confirms it"/);
   assert.ok(!text.includes('"tag":"del"'));
   assert.ok(text.indexOf("screen.document.the-other-copy") < text.lastIndexOf('screen.document.this-copy"'));
+});
+
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+test("an address is watched by the team's setting on public archives, said in words, unless the member chooses either way", () => {
+  const watching = (saving: Reading<never>) =>
+    drawn(document, {
+      readings: { document: holding({}, yes(page())), text: yes(TEXT), watches: yes(page()), saving },
+    });
+  const { keys, text } = watching(yes({ on: true, setBy: null, at: null }));
+  for (const choice of ["team_setting", "ask", "declined"] as const)
+    assert.ok(keys.includes(codeWord("fetch", choice)), choice);
+  assert.ok(keys.includes("screen.add.save-on") && text.includes('"stands":"team_setting"'));
+  assert.ok(watching(yes({ on: false, setBy: null, at: null })).keys.includes("screen.add.save-off"));
+  assert.ok(watching(refused("failed")).keys.includes("screen.add.save-unread"));
 });
 
 // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"

@@ -1,303 +1,331 @@
-// The words members write on watches, requests, sweeps, pauses and proposals, expunged on the four grounds.
+// Expunging the words members wrote here: what goes, what stays in its place, who may, and what a litigation hold does.
 import assert from "node:assert/strict";
-import { bundleHistory } from "@civicsmith/kernel-record";
+import { type BundleView, bundleHistory, readBundle } from "@civicsmith/kernel-record";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
+import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type ActEntry,
   acceptStanding,
   actHistory,
   changeRequest,
   changeSweep,
   declineStanding,
   declineWatch,
-  draftSweep,
   expungeStandingWords,
   fetchingPauses,
   namedRequests,
+  OPERATIONS_TEAM_TEXTS,
   openStandingProposals,
   pauseFetching,
-  plantRequest,
+  proposedWatches,
   proposeStanding,
   ratifySweep,
+  resumeFetching,
   resumeRequest,
   type StandingProposal,
   type StandingWordsItem,
   setFrequency,
   standingWordsExpungedUnderHold,
   stopAct,
+  sweepRuns,
   sweeps,
-  watchDocument,
   watches,
 } from "../../contract.ts";
-import { at, type CallerName, id, page, request, SITE, sweep, TIPS, type World, world } from "./support.ts";
+import { draft, looks, plant, wanted, watchOf } from "./acts.ts";
+import {
+  type CallerName,
+  DAY,
+  DUES,
+  HUSH,
+  id,
+  linksPage,
+  MINUTE,
+  page,
+  request,
+  SITE,
+  sweep,
+  TIPS,
+  type World,
+  world,
+} from "./support.ts";
 
-const SECRET = "Dana Ruiz of Harbor Lane";
-const CONFIDENTIAL: ExpungeGround = { ground: "confidential" };
 const UNLAWFUL: ExpungeGround = { ground: "unlawful_to_hold" };
+const CONFIDENTIAL: ExpungeGround = { ground: "confidential" };
+const MINUTES = `${SITE}/council/minutes.txt`;
+const TEXT = "The council met on 4 May.\n";
 
-const expunged = (w: World, item: StandingWordsItem, ground: ExpungeGround = CONFIDENTIAL, who: CallerName = "bo") =>
+const expunge = (w: World, item: StandingWordsItem, ground: ExpungeGround = UNLAWFUL, who: CallerName = "bo") =>
   w.done(who, expungeStandingWords, { item, ground });
-const refused = (w: World, item: unknown, ground: unknown = CONFIDENTIAL, who: CallerName = "bo") =>
-  w.refused(who, expungeStandingWords, { item, ground } as never);
-const history = async (w: World, act: string) =>
-  (await w.done("ann", actHistory, { act, after: null, limit: 50 })).items;
+const refused = (w: World, item: StandingWordsItem, ground: ExpungeGround = UNLAWFUL, who: CallerName = "bo") =>
+  w.refused(who, expungeStandingWords, { item, ground });
+const GONE = { expunged: true, remains: null };
 
-/** Whether any row of the whole store holds the words. */
-const isHeld = (w: World, words = SECRET): boolean =>
+const history = async (w: World, act: string, after: string | null = null, limit = 50) =>
+  await w.done("ann", actHistory, { act, after, limit });
+const did = (items: readonly ActEntry[]) => items.map((one) => one.did);
+
+/** The tables, of any package, that hold a word anywhere in a row. */
+const holding = (w: World, word: string): readonly string[] =>
   w.state.storage.sql
-    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '_cf%'")
+    .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE '\\_cf\\_%' ESCAPE '\\'")
     .toArray()
-    .some(({ name }) =>
-      JSON.stringify(w.state.storage.sql.exec(`SELECT * FROM "${String(name)}"`).toArray()).includes(words),
-    );
+    .map(({ name }) => String(name))
+    .filter((name) => JSON.stringify(w.state.storage.sql.exec(`SELECT * FROM "${name}"`).toArray()).includes(word));
+
+const versionsOf = async (w: World, act: string): Promise<number> => {
+  const read = bundleHistory(w.aboveRecord, await w.as("ann"), id(act), 0, 50);
+  return read.ok ? read.value.revisions.length : assert.fail(read.code);
+};
+
+const propose = async (w: World, proposal: StandingProposal): Promise<WorkProposalId> =>
+  (await w.done("run", proposeStanding, { request: null, proposal })).proposal ?? assert.fail("it was not held");
+const asking = (project: string | null = TIPS): StandingProposal => ({
+  of: "request",
+  project,
+  why: "Whistlejack said so.",
+  fields: request({ title: "Whistlejack's budget", description: "As Whistlejack gave it." }),
+});
+const takeUp = (w: World, proposal: WorkProposalId) =>
+  w.done("ann", acceptStanding, { proposal, taken: { uptake: "as_proposed" } });
 
 export const Cases = casesObject({
-  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "what a request said before and every reason written on it go, and it runs on as it says now": async (state, env) => {
-    const w = await world(state, env);
-    w.pages.set(`${SITE}/budget.txt`, { type: "text/plain", body: "The budget.\n" });
-    const fields = request({ description: `Asked for ${SECRET}.` });
-    const planted = await w.done("ann", plantRequest, { fields, project: null });
-    const act = planted.request;
-    await w.done("ann", stopAct, { act, reason: `${SECRET} asked us to.` });
-    const { version } = (await w.done("ann", namedRequests, page())).items[0] ?? assert.fail("it is not listed");
-    await w.done("ann", changeRequest, { request: act, version, fields: request() });
-    assert.ok(isHeld(w));
-    assert.deepEqual(await expunged(w, { act, instead: null }), { expunged: true, remains: null });
-    assert.equal(isHeld(w), false, "in no version, reason or row");
-    const [now] = (await w.done("ann", namedRequests, page())).items;
-    assert.deepEqual([now?.fields, now?.behind.member], [request(), "ann"]);
-    const told = await history(w, act);
-    assert.deepEqual(
-      told.map(({ did, by }) => [did, by]),
-      [
-        ["words_expunged", "bo"],
-        ["changed", "ann"],
-        ["stopped", "ann"],
-        ["made", "ann"],
-      ],
-    );
-    assert.deepEqual(
-      [told[0], told[2]],
-      [
-        { ...told[0], ground: "confidential" },
-        { ...told[2], reason: null },
-      ],
-    );
-    const kept = bundleHistory(w.aboveRecord, await w.as("ann"), id(act), 0, 50);
-    assert.ok(kept.ok);
-    assert.equal(kept.value.revisions.length, 1);
-    assert.ok(kept.value.expunged.every(({ ground }) => ground.ground === "confidential"));
-    assert.equal(await refused(w, { act, instead: null }), "nothing_to_expunge");
-  },
-
-  "a title and a description that may not be held give way to others, and those now said may be named again": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const { request: act } = await w.done("ann", plantRequest, {
-      fields: request({ title: `About ${SECRET}`, description: `She is ${SECRET}.` }),
-      project: null,
-    });
-    await expunged(w, { act, instead: { title: "The budget", description: null } });
-    assert.equal(isHeld(w), false);
-    const [now] = (await w.done("ann", namedRequests, page())).items;
-    assert.deepEqual([now?.fields.title, now?.fields.description, now?.behind.member], ["The budget", null, "ann"]);
-    for (const instead of [
-      { title: " ", description: null },
-      { title: "One\ntwo", description: null },
-    ])
-      assert.equal(await refused(w, { act, instead }), "fields_refused");
-    const swept = await w.done("bo", draftSweep, { fields: sweep({ title: SECRET }), project: TIPS });
-    assert.equal(
-      await refused(w, { act: swept.sweep, instead: { title: "Agendas", description: "x" } }),
-      "fields_refused",
-      "a sweep has no description",
-    );
-    await expunged(w, { act: swept.sweep, instead: { title: "Agendas", description: null } });
-    assert.equal(isHeld(w), false);
-  },
-
-  // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
-  "a sweep in force stays in force under another title, and a term is first changed by the sweep's own act": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const drafted = await w.done("ann", draftSweep, { fields: sweep({ terms: [SECRET] }), project: TIPS });
-    const changed = await w.done("ann", changeSweep, {
-      sweep: drafted.sweep,
-      version: drafted.version,
-      fields: sweep({ title: SECRET }),
-    });
-    await w.done("ann", ratifySweep, { sweep: drafted.sweep, version: changed.version });
-    await expunged(w, { act: drafted.sweep, instead: { title: "Agendas", description: null } });
-    assert.equal(isHeld(w), false);
-    const [now] = (await w.done("ann", sweeps, page())).items;
-    assert.deepEqual([now?.state, now?.fields, now?.ratified?.by], ["in_force", sweep({ title: "Agendas" }), "ann"]);
-  },
-
-  "an owner's own words for a watch's frequency go, and the frequency stays": async (state, env) => {
-    const w = await world(state, env);
-    const document = await w.fetched("ann", `${SITE}/minutes.txt`, "The council met.\n");
-    const { watch } = await w.done("ann", watchDocument, {
-      document,
-      project: TIPS,
-      page: "as_served",
-      archiveSave: "team_setting",
-      until: null,
-    });
-    const why = { reason: "own_words", words: `${SECRET} edits it.` } as const;
-    await w.done("ann", setFrequency, { watch: watch.watch, frequency: "daily", why });
-    assert.equal(
-      await refused(w, { act: watch.watch, instead: { title: "x", description: null } }),
-      "fields_refused",
-      "a watch has no title",
-    );
-    await expunged(w, { act: watch.watch, instead: null });
-    assert.equal(isHeld(w), false);
-    const [now] = (await w.done("ann", watches, { ...page(), address: null, document: null })).items;
-    assert.ok(JSON.stringify(now).includes('"frequency":"daily"'));
-    const set = (await history(w, watch.watch)).find(({ did }) => did === "frequency_set");
-    assert.ok(set?.did === "frequency_set");
-    assert.deepEqual([set.set.frequency, set.set.why], ["daily", { reason: "own_words", words: "" }]);
-  },
-
-  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-  "a proposal goes whole and names the act it became, and goes with that act": async (state, env) => {
-    const w = await world(state, env);
-    const asking = (why: string): StandingProposal => ({
-      of: "request",
-      fields: request({ description: SECRET }),
-      project: TIPS,
-      why,
-    });
-    const propose = async (why = "It changes.") =>
-      String((await w.done("run", proposeStanding, { request: null, proposal: asking(why) })).proposal);
-    const taken = { uptake: "as_proposed" } as const;
-    const [open, aside, first, second] = [await propose(SECRET), await propose(), await propose(), await propose()];
-    assert.deepEqual(await expunged(w, { proposal: open }), { expunged: true, remains: null });
-    assert.equal(await w.refused("bo", acceptStanding, { proposal: open as never, taken }), "proposal_unknown");
-    await w.done("bo", declineStanding, { proposal: aside as never, reason: SECRET });
-    await expunged(w, { proposal: aside });
-    const { act } = await w.done("bo", acceptStanding, { proposal: first as never, taken });
-    assert.deepEqual(await expunged(w, { proposal: first }), { expunged: true, remains: act });
-    await expunged(w, { act, instead: { title: "The budget", description: null } });
-    const other = await w.done("bo", acceptStanding, { proposal: second as never, taken });
-    assert.ok(isHeld(w));
-    await expunged(w, { act: other.act, instead: { title: "The budget", description: null } });
-    assert.equal(isHeld(w), false);
-    assert.deepEqual((await w.done("bo", openStandingProposals, { request: null, after: null, limit: 9 })).items, []);
-  },
-
-  "why fetching was paused, and why a document isn't to be watched, go alone": async (state, env) => {
-    const w = await world(state, env);
-    const paused = await w.done("ada", pauseFetching, { reason: SECRET });
-    await expunged(w, { pausedAt: paused.at });
-    const [pause] = (await w.done("bo", fetchingPauses, { after: null, limit: 5 })).items;
-    assert.deepEqual(pause, { paused: { by: "ada", at: paused.at, reason: null }, resumed: null });
-    const document = await w.fetched("ann", `${SITE}/minutes.txt`, "The council met.\n");
-    await w.done("ann", declineWatch, { document, project: TIPS, reason: SECRET });
-    assert.equal(await refused(w, { declined: document, project: TIPS }, CONFIDENTIAL, "cy"), "nothing_to_expunge");
-    await expunged(w, { declined: document, project: TIPS });
-    assert.equal(isHeld(w), false);
-    for (const item of [{ pausedAt: paused.at }, { pausedAt: at(0) }, { declined: document, project: TIPS }])
-      assert.equal(await refused(w, item), "nothing_to_expunge");
-  },
-
-  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-  // canon:yw3b6b — A hidden project answers as an id that names nothing
-  "every refusal is told, a hold stops the confidential ground alone, and nothing is written": async (state, env) => {
-    const w = await world(state, env);
-    const { request: act } = await w.done("ann", plantRequest, { fields: request({ title: SECRET }), project: TIPS });
-    const item = { act, instead: { title: "The budget", description: null } };
-    assert.equal(await refused(w, item, CONFIDENTIAL, "cy"), "act_unknown");
-    assert.equal(await refused(w, { ...item, act: "NREQ-none" }), "act_unknown");
-    assert.equal(await refused(w, { proposal: "proposal-none" }), "nothing_to_expunge");
-    assert.equal(await refused(w, { act, instead: null }), "nothing_to_expunge", "it has said nothing else");
-    for (const ground of [
-      { ground: "court_order", order: " " },
-      { ground: "lawful_demand", demandKind: "official_contact", demand: "" },
-    ])
-      assert.equal(await refused(w, item, ground), "ground_incomplete");
-    const demand = { ground: "lawful_demand", demandKind: "no_such_kind", demand: "A letter." };
-    assert.equal(await refused(w, item, demand), "demand_kind_unlisted");
-    for (const [stands, code] of [
-      [true, "hold_in_place"],
-      [null, "hold_unknown"],
-    ] as const) {
-      w.here.hold = stands;
-      assert.equal(await refused(w, item), code);
-    }
-    assert.equal(await refused(w, item, CONFIDENTIAL, "run"), "assistant_fenced");
-    for (const wrong of [{ act }, { act, instead: "x" }, { pausedAt: 7 }, { ...item, more: 1 }, "act"])
-      assert.equal(
-        await w.atDoor("bo", "expunge_standing_words", { item: wrong, ground: UNLAWFUL }),
-        "arguments_malformed",
-      );
-    assert.equal(
-      await w.atDoor("bo", "expunge_standing_words", { item, ground: { ground: "embarrassing" } }),
-      "arguments_malformed",
-    );
-    w.here.idle.add("bo");
-    assert.equal(await refused(w, item, UNLAWFUL), "capability_missing");
-    w.here.idle.delete("bo");
-    assert.ok(isHeld(w));
-    w.here.hold = true;
-    await expunged(w, item, UNLAWFUL);
-    assert.equal(isHeld(w), false);
-    const { expunged: underHold, next } = standingWordsExpungedUnderHold(w.operating, null, 10);
-    assert.deepEqual(
-      underHold.map(({ project, ground, by, hold }) => [project, ground, by, hold]),
-      [[TIPS, "unlawful_to_hold", "bo", "in_place"]],
-    );
-    assert.deepEqual(standingWordsExpungedUnderHold(w.operating, next, 10), { expunged: [], next });
-    const [last] = await history(w, act);
-    assert.ok(last?.did === "words_expunged" && last.ground === "unlawful_to_hold");
-  },
-
-  // canon:8ghvb1 — Undetermined is a first-class answer
-  "a place in a history given before a reason went out of it names the same entry, or none, and never its end": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const planted = await w.done("ann", plantRequest, { fields: request(), project: null });
-    const act = planted.request;
-    const stopTwice = async (reason: string): Promise<void> => {
-      await w.done("ann", stopAct, { act, reason });
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "what a request said, why it was stopped and what it was taken up from go; that it all was done stays, and it runs on":
+    async (state, env) => {
+      const w = await world(state, env);
+      w.pages.set(`${SITE}/budget.txt`, { type: "text/plain", body: TEXT });
+      const proposal = await propose(w, asking());
+      const { act } = await takeUp(w, proposal);
+      await w.settle();
+      await w.done("ann", stopAct, { act, reason: "Whistlejack asked us to." });
       await w.done("ann", resumeRequest, { request: act });
+      const { next } = await history(w, act, null, 2);
+      const was = (await w.done("ann", namedRequests, page())).items[0];
+      const made = await looks(w, "ann", act);
+
+      const instead = { title: "The budget", description: null };
+      assert.deepEqual(await expunge(w, { act, instead }), GONE);
+      assert.deepEqual(holding(w, "Whistlejack"), []);
+      assert.equal(await versionsOf(w, act), 1);
+      const now = (await w.done("ann", namedRequests, page())).items[0];
+      assert.ok(was !== undefined && now !== undefined);
+      assert.notEqual(now.version, was.version);
+      assert.deepEqual(now, { ...was, version: now.version, fields: { ...was.fields, ...instead } });
+      assert.deepEqual(await looks(w, "ann", act), made);
+
+      const { items } = await history(w, act);
+      assert.deepEqual(did(items), ["words_expunged", "set_going", "stopped", "made"]);
+      const [gone, , stopped] = items;
+      assert.ok(gone?.did === "words_expunged" && stopped?.did === "stopped");
+      assert.deepEqual([gone.ground, gone.by], ["unlawful_to_hold", "bo"]);
+      assert.deepEqual([stopped.reason, stopped.by], [null, "ann"]);
+      // A position given before the expunging goes on from where it was.
+      assert.deepEqual(did((await history(w, act, next)).items), ["made"]);
+
+      // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+      const held = readBundle(w.aboveRecord, await w.as("ann"), id(act));
+      assert.ok(held.ok);
+      const told = OPERATIONS_TEAM_TEXTS.find(({ type }) => type === held.value.type)?.read(held.value);
+      assert.deepEqual(told?.parts, [{ part: "title", text: "The budget", machineWritten: false }]);
+      assert.equal(await refused(w, { act, instead: null }), "nothing_to_expunge");
+    },
+  "an address that may not be held is first changed, and what the act was goes": async (state, env) => {
+    const w = await world(state, env);
+    const { request: act, version } = await plant(w, "ann", { addresses: [`${SITE}/whistlejack.txt`] });
+    assert.equal(await refused(w, { act, instead: null }), "nothing_to_expunge");
+    await w.done("ann", changeRequest, { request: act, version, fields: request() });
+    await expunge(w, { act, instead: null }, { ground: "court_order", order: "No. 24-117" });
+    assert.deepEqual(holding(w, "whistlejack"), []);
+    assert.deepEqual(did((await history(w, act)).items), ["words_expunged", "changed", "made"]);
+  },
+  "a watch's own words for its frequency go, and the frequency stays": async (state, env) => {
+    const w = await world(state, env);
+    const { watch } = await watchOf(w, "ann", await w.fetched("ann", MINUTES, TEXT), TIPS);
+    const why = { reason: "own_words", words: "Whistlejack posts daily." } as const;
+    await w.done("ann", setFrequency, { watch, frequency: "daily", why });
+    const title = { title: "The minutes", description: null };
+    assert.equal(await refused(w, { act: watch, instead: title }), "fields_refused");
+    assert.deepEqual(await expunge(w, { act: watch, instead: null }), GONE);
+    assert.deepEqual(holding(w, "Whistlejack"), []);
+    const [now] = (await w.done("ann", watches, wanted({}))).items;
+    assert.ok(now?.schedule.governs === "own");
+    assert.deepEqual([now.schedule.set.frequency, now.schedule.set.why], ["daily", { ...why, words: "" }]);
+    const entry = (await history(w, watch)).items.find((one) => one.did === "frequency_set");
+    assert.deepEqual(entry?.did === "frequency_set" && entry.set, now.schedule.set);
+    // A watch has no words a search finds, and says so of its type.
+    const type = OPERATIONS_TEAM_TEXTS.find((one) => String(one.type) === "watch");
+    assert.equal(type?.read({} as BundleView), null);
+  },
+  "a sweep given another title is still in force behind whoever it was, and its run under way is cut": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    w.here.scanning = false;
+    w.pages.set(`${SITE}/council/list`, { type: "text/html", body: linksPage([MINUTES, "Minutes"]) });
+    const { sweep: act, version } = await draft(w, "ann", { title: "Whistlejack's agendas" });
+    const force = await w.done("ann", ratifySweep, { sweep: act, version });
+    await w.settle();
+    const lines = { title: "Two\nlines", description: null };
+    assert.equal(await refused(w, { act, instead: lines }), "fields_refused");
+    assert.equal(await refused(w, { act, instead: { title: "Agendas", description: "All." } }), "fields_refused");
+    await expunge(w, { act, instead: { title: "Agendas", description: null } });
+    assert.deepEqual(holding(w, "Whistlejack"), []);
+    const [now] = (await w.done("ann", sweeps, page())).items;
+    assert.deepEqual([now?.state, now?.ratified, now?.behind], ["in_force", force.ratified, force.behind]);
+    await w.pass(DAY / 2);
+    const [run] = (await w.done("ann", sweepRuns, { sweep: act, after: null, limit: 5 })).items;
+    assert.equal(run?.ended?.cut, "sweep_changed");
+    // What an owner alone may change of one in force stays theirs.
+    const changed = { sweep: act, version: String(now?.version), fields: sweep() };
+    assert.equal(await w.refused("bo", changeSweep, changed), "not_an_owner");
+  },
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
+  "a proposal goes whole, open, set aside or taken up, and the act that may still say it is named": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const [first, second, third] = [await propose(w, asking()), await propose(w, asking()), await propose(w, asking())];
+    assert.equal(await refused(w, { proposal: first }, UNLAWFUL, "cy"), "nothing_to_expunge");
+    assert.equal(await refused(w, { proposal: "proposal-1" }), "nothing_to_expunge");
+    assert.deepEqual(await expunge(w, { proposal: first }), GONE);
+    const taking = { proposal: first, taken: { uptake: "as_proposed" } } as const;
+    assert.equal(await w.refused("ann", acceptStanding, taking), "proposal_unknown");
+    const open = await w.done("ann", openStandingProposals, { request: null, after: null, limit: 9 });
+    assert.deepEqual(
+      open.items.map((one) => one.id),
+      [third, second],
+    );
+    await w.done("ann", declineStanding, { proposal: second, reason: "Whistlejack is a source." });
+    assert.deepEqual(await expunge(w, { proposal: second }), GONE);
+    const { act } = await takeUp(w, third);
+    assert.deepEqual(await expunge(w, { proposal: third }), { expunged: true, remains: act });
+    assert.deepEqual(holding(w, "Whistlejack said so"), []);
+    assert.equal(await refused(w, { proposal: third }), "nothing_to_expunge");
+    // One taken up while the hold is asked names the act it became.
+    const fourth = await propose(w, asking());
+    w.here.asked = async () => {
+      w.here.asked = null;
+      await takeUp(w, fourth);
     };
-    await stopTwice(SECRET);
-    // Another act's entry stands between, so the numbers of the first reason and of the last are apart.
-    await w.done("ann", plantRequest, { fields: request({ addresses: [`${SITE}/b.txt`] }), project: null });
-    await w.done("ann", stopAct, { act, reason: SECRET });
-    const before = await history(w, act);
-    const places: string[] = [];
-    for (let after: string | null = null; ; ) {
-      const { next }: { readonly next: string | null } = await w.done("ann", actHistory, { act, after, limit: 1 });
-      if (next === null) break;
-      places.push(next);
-      after = next;
-    }
-    assert.equal(places.length, before.length - 1);
-    await expunged(w, { act, instead: null });
-    const refusals: number[] = [];
-    for (const [i, after] of places.entries()) {
-      const rest = await w.ask("ann", actHistory, { act, after, limit: 9 });
-      if (rest.ok)
-        assert.deepEqual(
-          (rest.value as { readonly items: readonly { readonly at: string }[] }).items.map(({ at: when }) => when),
-          before.slice(i + 1).map(({ at: when }) => when),
-        );
-      else {
-        assert.equal(rest.code, "position_malformed");
-        refusals.push(i);
-      }
-    }
-    assert.deepEqual(refusals, [2], "the first reason's own place");
-    assert.equal((await history(w, act)).length, before.length + 1);
+    const { remains } = await expunge(w, { proposal: fourth });
+    const acts = (await w.done("ann", namedRequests, page())).items.map((one) => String(one.request));
+    assert.deepEqual(
+      [String(remains)],
+      acts.filter((one) => one !== act),
+    );
+  },
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "why fetching was paused, and why a watch was declined, go; the pause says on what ground, and the declining stands":
+    async (state, env) => {
+      const w = await world(state, env);
+      const paused = await w.done("ada", pauseFetching, { reason: "Whistlejack was traced." });
+      assert.deepEqual(await expunge(w, { pausedAt: paused.at }), GONE);
+      const pauses = async () => (await w.done("ann", fetchingPauses, { after: null, limit: 5 })).items;
+      const told = { by: "ada", at: paused.at, reason: null, expunged: "unlawful_to_hold" };
+      assert.deepEqual(await pauses(), [{ paused: told, resumed: null }]);
+      assert.equal(await refused(w, { pausedAt: paused.at }), "nothing_to_expunge");
+      w.clock.advance(MINUTE);
+      await w.done("ada", resumeFetching, {});
+      const bare = await w.done("ada", pauseFetching, { reason: null });
+      assert.equal(bare.expunged, null);
+      assert.equal(await refused(w, { pausedAt: bare.at }), "nothing_to_expunge");
+      await w.done("ada", resumeFetching, {});
+
+      const document = await w.fetched("ann", MINUTES, TEXT);
+      w.here.objectives = [{ document, project: TIPS }];
+      const proposed = async () =>
+        (await w.done("ann", proposedWatches, { project: TIPS, after: null, limit: 9 })).items.length;
+      assert.equal(await proposed(), 1);
+      await w.done("ann", declineWatch, { document, project: TIPS, reason: "Whistlejack watches it." });
+      const item = { declined: document, project: TIPS };
+      assert.equal(await refused(w, item, UNLAWFUL, "cy"), "nothing_to_expunge");
+      assert.deepEqual(await expunge(w, item), GONE);
+      assert.equal(await proposed(), 0);
+      assert.equal(await refused(w, item), "nothing_to_expunge");
+      assert.deepEqual(holding(w, "Whistlejack"), []);
+    },
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  "a hold keeps what is confidential, each asked of what it stands on; the other grounds go on, told of once each":
+    async (state, env) => {
+      const w = await world(state, env);
+      const feed = (after: Parameters<typeof standingWordsExpungedUnderHold>[1] = null, limit = 9) =>
+        standingWordsExpungedUnderHold(w.operating, after, limit);
+      const { act } = await takeUp(w, await propose(w, asking()));
+      const item = { act, instead: { title: "The budget", description: null } };
+      const bars = async (over: string, what: StandingWordsItem) => {
+        const answers: string[] = [];
+        for (const stands of [true, null]) {
+          w.here.holds.set(over, stands);
+          answers.push(await refused(w, what, CONFIDENTIAL));
+        }
+        w.here.holds.clear();
+        assert.deepEqual(answers, ["hold_in_place", "hold_unknown"], over);
+      };
+      await bars(act, item);
+      // The proposal it was taken up from goes with its project, and nothing goes where that can't.
+      await bars(TIPS, item);
+      assert.deepEqual(did((await history(w, act)).items), ["made"]);
+      const loose = await propose(w, asking(null));
+      await bars("whole", { proposal: loose });
+      const { at } = await w.done("ada", pauseFetching, { reason: "Whistlejack was traced." });
+      await bars("whole", { pausedAt: at });
+      assert.deepEqual(feed(), { expunged: [], next: null });
+
+      w.here.hold = true;
+      await expunge(w, item);
+      w.here.hold = null;
+      await expunge(w, { pausedAt: at }, { ground: "court_order", order: "No. 24-117" });
+      w.here.hold = false;
+      await expunge(w, { proposal: loose }, CONFIDENTIAL);
+      const { expunged, next } = feed();
+      assert.deepEqual(
+        expunged.map(({ project, ground, by, hold }) => [project, ground, by, hold]),
+        [
+          [TIPS, "unlawful_to_hold", "bo", "in_place"],
+          [null, "court_order", "bo", "unknown"],
+        ],
+      );
+      assert.deepEqual(feed(feed(null, 1).next).expunged, expunged.slice(1));
+      assert.deepEqual(feed(next), { expunged: [], next });
+
+      // An act taken up under another project than its proposal's is told under each that a hold stood on.
+      const elsewhere = async () => {
+        const taken = { uptake: "edited", content: asking(null) as never } as const;
+        return (await w.done("ann", acceptStanding, { proposal: await propose(w, asking()), taken })).act;
+      };
+      const told = async (from: typeof next) => {
+        await expunge(w, { act: await elsewhere(), instead: item.instead });
+        return feed(from).expunged.map(({ project }) => project);
+      };
+      w.here.holds.set(TIPS, true);
+      assert.deepEqual(await told(next), [TIPS]);
+      w.here.hold = true;
+      assert.deepEqual(await told(feed().next), [null, TIPS]);
+    },
+  // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "only a member who contributes and sees the words expunges them, on a ground that is whole": async (state, env) => {
+    const w = await world(state, env);
+    const { request: act } = await plant(w, "ann", {}, DUES);
+    await w.done("ann", stopAct, { act, reason: "Whistlejack asked us to." });
+    const item = { act, instead: null };
+    assert.equal(await refused(w, item, UNLAWFUL, "bo"), "act_unknown");
+    assert.equal(await refused(w, item, UNLAWFUL, "run"), "assistant_fenced");
+    assert.equal(await refused(w, item, UNLAWFUL, "away"), "session_required");
+    w.here.idle.add("cy");
+    assert.equal(await refused(w, item, UNLAWFUL, "cy"), "capability_missing");
+    w.here.idle.clear();
+    assert.equal(await refused(w, item, { ground: "court_order", order: " " }, "cy"), "ground_incomplete");
+    const demand = (demandKind: string) => ({ ground: "lawful_demand", demandKind, demand: "Of 3 May" }) as const;
+    assert.equal(await refused(w, item, demand("a letter"), "cy"), "demand_kind_unlisted");
+    assert.equal(await refused(w, { declined: MINUTES, project: HUSH }, UNLAWFUL, "cy"), "nothing_to_expunge");
+    assert.notDeepEqual(holding(w, "Whistlejack"), []);
+    await expunge(w, item, demand("subpoena"), "cy");
+    assert.deepEqual(holding(w, "Whistlejack"), []);
   },
 });

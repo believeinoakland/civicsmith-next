@@ -1,19 +1,19 @@
 // Settings: every setting in one list, as the ways to the screens that hold them.
 
-import { heading, type Screen, said, section, together, type View } from "@civicsmith/ui-shell";
-import { AT, waysTo } from "./parts.ts";
+import { heading, type Screen, type ScreenView, said, section, together, type View } from "@civicsmith/ui-shell";
+import { AT, toNotes, waysTo } from "./parts.ts";
 
 type Nothing = Record<never, never>;
 
-const yours: View = section(
-  "screen.settings.yours",
-  waysTo(
-    ["account", "screen.account.title", "subject"],
-    ["ties", "screen.ties.title", "group"],
-    ["notes", "screen.notes.title", "case"],
-    ["recoveryCodes", "screen.recovery.title", "signed"],
-  ),
-);
+const yours = ({ offers }: ScreenView<Nothing, Nothing>): View =>
+  section(
+    "screen.settings.yours",
+    waysTo(["account", "screen.account.title", "subject"], ["ties", "screen.ties.title", "group"], ...toNotes(offers), [
+      "recoveryCodes",
+      "screen.recovery.title",
+      "signed",
+    ]),
+  );
 const theTeams: View = section(
   "screen.settings.team",
   waysTo(
@@ -37,16 +37,18 @@ export const settings: Screen<Nothing, Nothing> = {
   opensPlace: true,
   memory: {},
   asks: () => ({}),
-  draw: ({ me }) =>
-    together(
+  draw: (view) => {
+    const { me } = view;
+    return together(
       heading(
         "screen.settings.purpose",
         "screen.settings.title",
         said(me?.administrator === true ? "screen.settings.says-both" : "screen.settings.says"),
       ),
-      yours,
+      yours(view),
       // canon:ey2qg5 — An act the member may not perform is absent, never grayed, and no act is drawn before the member is known
       me?.administrator === true ? theTeams : null,
       section("screen.settings.everyone", waysTo(["bias", "screen.bias.title", "flagged"])),
-    ),
+    );
+  },
 };

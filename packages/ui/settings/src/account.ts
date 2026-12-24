@@ -32,7 +32,7 @@ import {
 import { keptHere, NO_KEYS, type SigningKeys, signingKeys } from "./keys.ts";
 import { languageChoices } from "./languages.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, done, line, space, waysTo } from "./parts.ts";
+import { AT, done, line, space, toNotes, waysTo } from "./parts.ts";
 
 type Reads = {
   readonly own: Answer<"ownFacts">;
@@ -336,11 +336,11 @@ export const account: Screen<Reads, Memory> = {
       signingKeys(view),
       section(
         "screen.account.elsewhere",
-        waysTo(
-          ["ties", "screen.ties.title", "group"],
-          ["notes", "screen.notes.title", "case"],
-          ["recoveryCodes", "screen.recovery.title", "signed"],
-        ),
+        waysTo(["ties", "screen.ties.title", "group"], ...toNotes(view.offers), [
+          "recoveryCodes",
+          "screen.recovery.title",
+          "signed",
+        ]),
       ),
     ),
 };

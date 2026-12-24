@@ -29,7 +29,14 @@ import { NAMED_REQUEST_ID, SWEEP_ID, WATCH_ID } from "./ids.ts";
 import { MODEL_USES } from "./model-uses.ts";
 import { named, PACKAGE_NAME } from "./names.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { expungeGround, frequencyReason, keysAre, standingProposal, standingWords, standingWork } from "./shapes.ts";
+import {
+  expungeGround,
+  frequencyReason,
+  keysAre,
+  standingProposal,
+  standingWordsItem,
+  standingWork,
+} from "./shapes.ts";
 import { TABLES } from "./tables.ts";
 import { FREQUENCIES } from "./values.ts";
 
@@ -122,7 +129,8 @@ export const TARGET = "standing_act";
 type Weighed = { readonly rung: Rung } | { readonly rung: null; readonly ground: Ground };
 const rung = (of: Rung): Weighed => ({ rung: of });
 
-/** Declares an act of a member's in their own session. `reaches` says that its effect cannot be taken back outside. */
+/** Declares an act of a member's in their own session. `reaches` says that its effect cannot be taken back outside; one
+ *  of the last rung can never be undone. */
 function authored<A, T extends JsonValue, Codes extends string>(
   name: string,
   weight: Weighed,
@@ -339,13 +347,13 @@ export const actHistory: typeof C.actHistory = look(
   parser<Args<typeof C.actHistory>>({ act: text, ...paged }),
 );
 
-// ---- words that may not be held ----
-
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const expungeStandingWords: typeof C.expungeStandingWords = authored(
   "expunge_standing_words",
   rung("irreversible"),
   parser<Args<typeof C.expungeStandingWords>>({
-    item: (value) => standingWords(value) ?? undefined,
+    item: (value) => standingWordsItem(value) ?? undefined,
     ground: (value) => expungeGround(value) ?? undefined,
   }),
   { asksPassword: true },

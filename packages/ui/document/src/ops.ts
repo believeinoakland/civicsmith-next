@@ -59,7 +59,7 @@ type Owned = Pick<
     | "retireDocument"
     | "reviewForRelease"
   > &
-  Pick<typeof fetching, "requestArchiveSave" | "requestTimestamp"> &
+  Pick<typeof fetching, "archiveSaving" | "requestArchiveSave" | "requestTimestamp"> &
   Pick<typeof sources, "markPaidResult" | "recordGiver" | "sourcesOf"> &
   Pick<typeof provenance, "determineAuthority"> &
   Pick<typeof aiAccounts, "myAi"> &
@@ -134,6 +134,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   addCaptureAccount: opRef("add_capture_account"),
   adoptNewerCopy: opRef("adopt_newer_copy"),
   approveRedaction: opRef("approve_redaction"),
+  archiveSaving: opRef("archive_saving"),
   askForRespects: opRef("ask_for_respects"),
   askToResolve: opRef("ask_to_resolve"),
   assertConnection: opRef("assert_connection"),

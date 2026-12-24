@@ -116,6 +116,8 @@ class Running {
 
   #offers: Offers | null = null;
   #me: MemberFacts | null = null;
+  /** How often it was asked again what the member may do: the answer to the last time alone counts. */
+  #askedMe = 0;
   #here: Instance | null = null;
   #path = "";
   /** Whether this page was loaded as the one the browser tool hands a copy to, which alone keeps its link to the window
@@ -289,6 +291,22 @@ class Running {
       void this.#readLiking(this.#me.member);
     }
     this.#frameAsks();
+  }
+
+  /** Asks again what the member may do, since an act of theirs or of somebody else's can change it while the page is open.
+   *  Whoever steps down has the frame and the screens of a member from then on, and the other way round. */
+  // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
+  async #readMe(): Promise<void> {
+    if (this.#me === null) return;
+    this.#askedMe += 1;
+    const asked = this.#askedMe;
+    const came = await this.#program.ask({ to: "op", op: SHELL_OPS.ownFacts.name, args: {} });
+    if (this.#ended || asked !== this.#askedMe || came.is !== "read") return;
+    const facts = came.value as MemberFacts;
+    // Somebody else signed in from another tab is met as that tab says so.
+    if (this.#me?.member !== facts.member) return;
+    this.#me = facts;
+    this.#redraw();
   }
 
   /** The page was opened again after its member had been away too long: their session is ended before anything of theirs
@@ -704,6 +722,7 @@ class Running {
   // ---- asking again ----
 
   #refresh(which: "all" | "live"): void {
+    void this.#readMe();
     for (const one of [this.#here, this.#panels.assistant, this.#panels.guide]) one?.refresh(which);
     if (which === "live") this.#frameAsks();
     this.#redraw();
@@ -868,6 +887,7 @@ class Running {
       hour: this.#hour,
       age: this.#age,
       place: "",
+      kept: instance.kept,
       folded: (element, place) => this.#folded(instance, element, place),
       made: (content, place) => {
         switch (content.is) {
@@ -1093,7 +1113,10 @@ class Running {
       }
       instance.folds.set(kept, open);
     }
-    const toggle = (_: Event, at: HTMLElement): void => void instance.folds.set(kept, (at as HTMLDetailsElement).open);
+    const toggle = (_: Event, at: HTMLElement): void => {
+      instance.folds.set(kept, (at as HTMLDetailsElement).open);
+      instance.given.center(at);
+    };
     return { ...content, attributes: { ...attributes, "data-opens": open }, on: { ...content.on, toggle } };
   }
 

@@ -5,6 +5,7 @@
 - `ui/intake`: "Each screen's own sentences" for its eight; "Every unit that gives a package its code"; the package's entry in the canon.
 - The screens: that a file is read whole up to a stated size (`63h1kb`), and that a file goes to an outside tool only as the member was shown (`ToolsAsked`), are on Add and Opening a file.
 - The screens: `sayKnowsSource`, whose answer no other member is shown, and `recordShownGenuine`, with the word that a case publishes it as written, are on A source.
+- `ui/entry`: shows `firstReliedOn` of each case that `list_cases` answers, `Withheld` in its place among them, and asks for no other page; its citations of `0yperj` have the new title, and rule 6 of its `CLAUDE.md` names pull request 361.
 
 ## Owed by others
 
@@ -21,7 +22,6 @@
 - `ui/document`: lead to `/app/file/<document>` and `/app/archive/<document>` (kinds `file` and `archive`); offer `fileOnItsOwn`, which files a page's part and so belongs with `partsOf`, not on Archive.
 - `ui/document`: lead to `/app/source/<source>` from who gave a document (`sources_of`), with `mark_paid_result` and `record_giver`, which are of a document's arrival and not of a source; and to `/app/watched/<act>` from a watched one.
 - `ui/question`: lead to `/app/held/<question>` and `/app/add/<question>`; the quiet line of `heldSuggestions` stands on the question too.
-- `ui/entry`: `give.ts` offers the letter D for a copy from the browser tool, which `ReceivedLetter` has not (B or C alone), so `beginUpload` refuses it as `letter_malformed`; a cast hides it from the compiler.
 - `ui/shell`: a view of a file of pages within the page. The safe view of a document opens as a file of its own.
 
 ## Where the screens differ from their drawings
@@ -44,4 +44,5 @@
 ## Must act
 
 - `ui/shell` * -> none: `age` and `turnedAway` are new (`age` counts days of the team's zone), there to be used.
-- `edge/words` * -> none: words were only added.
+- `edge/words` * -> none: words were added, and `screen.give.letter-d`, which `ui/entry` alone used, is gone.
+- `ui/entry` * -> none: one citation has its entry's new title.

@@ -498,10 +498,12 @@ function consentOf(view: Told, { history }: Source, { chosen }: FieldsGiven): Ar
 }
 /** When a source said it: the time where the member has it, else the first instant of the day for an agreement, and for
  *  one taken back its last, or now where it is today, so that neither outlives what came after it. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 function whenGiven(view: Told, { typed }: FieldsGiven, gives: ConsentEntry["gives"]): string | Missing {
   const on = typed(of(view, "given-day")).trim();
   const time = typed(of(view, "given-clock")).trim();
-  if (on !== "" && time === "") return gives === "consent" ? instantOf(on, "00:00") : lastInstantOf(on, new Date());
+  if (on !== "" && time === "")
+    return gives === "consent" ? instantOf(on, "00:00") : lastInstantOf(on, new Date(view.now()));
   const clock = clockTyped(time);
   return on === "" || clock === null ? { missing: "screen.source.day-needed" } : instantOf(on, clock);
 }

@@ -59,35 +59,35 @@ export function standingProposal(value: unknown): StandingProposal | null {
   }
 }
 
-/** What an expunging names: an object of one of the four forms, with its own fields alone. */
-export function standingWords(value: unknown): StandingWordsItem | null {
+/** One of the four grounds of an expunging, with the order or the demand it names. */
+// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+export function expungeGround(value: unknown): ExpungeGround | null {
   if (!isObject(value)) return null;
-  const { instead } = value;
-  const isInstead =
+  const names = (...keys: readonly string[]) =>
+    keysAre(value, ["ground", ...keys]) && keys.every((key) => isText(value[key]));
+  const fits =
+    value.ground === "court_order"
+      ? names("order")
+      : value.ground === "lawful_demand"
+        ? names("demandKind", "demand")
+        : isOneOf(value.ground, ["unlawful_to_hold", "confidential"]) && names();
+  return fits ? (value as ExpungeGround) : null;
+}
+
+export function standingWordsItem(value: unknown): StandingWordsItem | null {
+  if (!isObject(value)) return null;
+  const names = (...keys: readonly string[]) => keysAre(value, keys) && keys.every((key) => isText(value[key]));
+  const { act, instead } = value;
+  const replaces =
     instead === null ||
     (isObject(instead) &&
       keysAre(instead, ["title", "description"]) &&
       isText(instead.title) &&
       isTextOrNull(instead.description));
-  const isOne =
-    (keysAre(value, ["act", "instead"]) && isText(value.act) && isInstead) ||
-    (keysAre(value, ["pausedAt"]) && isText(value.pausedAt)) ||
-    (keysAre(value, ["proposal"]) && isText(value.proposal)) ||
-    (keysAre(value, ["declined", "project"]) && isText(value.declined) && isText(value.project));
-  return isOne ? (value as StandingWordsItem) : null;
-}
-
-/** A ground of one of the four forms, each with its own fields alone; whether an order or a demand is named in them is
- *  judged by the act. */
-// canon:9vk4q9 — Expunging is a named member's act on one of four grounds
-export function expungeGround(value: unknown): ExpungeGround | null {
-  if (!isObject(value)) return null;
-  const isOne =
-    (keysAre(value, ["ground"]) && isOneOf(value.ground, ["unlawful_to_hold", "confidential"])) ||
-    (keysAre(value, ["ground", "order"]) && value.ground === "court_order" && isText(value.order)) ||
-    (keysAre(value, ["ground", "demandKind", "demand"]) &&
-      value.ground === "lawful_demand" &&
-      isText(value.demandKind) &&
-      isText(value.demand));
-  return isOne ? (value as ExpungeGround) : null;
+  return names("pausedAt") ||
+    names("proposal") ||
+    names("declined", "project") ||
+    (keysAre(value, ["act", "instead"]) && isText(act) && replaces)
+    ? (value as StandingWordsItem)
+    : null;
 }
