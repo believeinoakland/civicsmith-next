@@ -137,15 +137,7 @@ import type {
 } from "@civicsmith/kernel-work";
 import type { CaptureSubject, Looks, SubjectAsked } from "@civicsmith/slice-looks";
 import type { TextReader } from "@civicsmith/substrate-ties";
-import { liveCalibration as liveCalibrationImpl } from "./src/calibrating.ts";
-import { WHAT_IS_READ as WHAT_IS_READImpl } from "./src/choice.ts";
-import {
-  citedFacts as citedFactsImpl,
-  passageParts as passagePartsImpl,
-  passageText as passageTextImpl,
-  textReader as textReaderImpl,
-  unitsHeld as unitsHeldImpl,
-} from "./src/cited.ts";
+import { liveCalibration as liveCalibrationImpl } from "./src/calibrating/index.ts";
 import {
   ACQUISITION_PACKAGE as ACQUISITION_PACKAGEImpl,
   acceptReading as acceptReadingImpl,
@@ -186,21 +178,25 @@ import {
   unreadOf as unreadOfImpl,
   withdrawStated as withdrawStatedImpl,
 } from "./src/declare.ts";
-import { readingsAfter as readingsAfterImpl } from "./src/feed.ts";
-import { forgetText as forgetTextImpl } from "./src/forget.ts";
 import { ACQUISITION_ITEMS as ACQUISITION_ITEMSImpl } from "./src/items.ts";
-import { captureAsked as captureAskedImpl } from "./src/log.ts";
-import { interpretCited as interpretCitedImpl } from "./src/parts.ts";
+import { contentRead as contentReadImpl, kindsTold as kindsToldImpl } from "./src/kinds/index.ts";
+import { interpretCited as interpretCitedImpl } from "./src/parts/index.ts";
+import {
+  citedFacts as citedFactsImpl,
+  passageParts as passagePartsImpl,
+  passageText as passageTextImpl,
+  textReader as textReaderImpl,
+  unitsNamed as unitsNamedImpl,
+} from "./src/showing/index.ts";
 import {
   ACQUISITION_READINGS as ACQUISITION_READINGSImpl,
   acquisitionRebuild as acquisitionRebuildImpl,
-} from "./src/readings.ts";
-import {
-  contentRead as contentReadImpl,
-  kindsTold as kindsToldImpl,
+  captureAsked as captureAskedImpl,
+  forgetText as forgetTextImpl,
+  readingsAfter as readingsAfterImpl,
   textStatesOf as textStatesOfImpl,
-  unitsNamed as unitsNamedImpl,
-} from "./src/reads.ts";
+  unitsHeld as unitsHeldImpl,
+} from "./src/standing/index.ts";
 import {
   registerPurposeWords as registerPurposeWordsImpl,
   registerReadingListener as registerReadingListenerImpl,
@@ -220,6 +216,7 @@ import {
   REREAD_DOCUMENTS_MAX as REREAD_DOCUMENTS_MAXImpl,
   STEP_TRIES as STEP_TRIESImpl,
   TABLE_CELLS_MAX as TABLE_CELLS_MAXImpl,
+  WHAT_IS_READ as WHAT_IS_READImpl,
 } from "./src/values.ts";
 
 // ---- binding ----
@@ -227,8 +224,9 @@ import {
 /** What acquisition declares to the store and to ops: its name, the corpus, its tables, its two id kinds and its
  *  dependencies. Every row about a document names it, so a purge of the document takes them all; calibrations, their
  *  subjects and their signals name none and are exempt from purge. Readings, their text, what they name, what members
- *  stated and the calibrations are exported; what is waiting, the machine's proposals and what a part was interpreted
- *  for never are. */
+ *  stated and the calibrations are exported; what is waiting, the machine's proposals, and which parts were interpreted
+ *  and for what, never are: the names, dates and memberships drawn from a part are kept by the packages that hold them,
+ *  and its cells are read from the file each time. */
 // canon:kgdkx4 — The corpus: captures, their text and the text index, team-wide and append-only
 // canon:fycvfs — A project's interest in material is a property of the project
 export const ACQUISITION_PACKAGE: PackageDeclaration<CorpusScope> = ACQUISITION_PACKAGEImpl;
@@ -238,9 +236,11 @@ export const ACQUISITION_PACKAGE: PackageDeclaration<CorpusScope> = ACQUISITION_
 export const ACQUISITION_READINGS: OwnerReadings = ACQUISITION_READINGSImpl;
 
 /** Takes the handle, and returns what acquisition does over its own tables once a team's copy is put back: it makes
- *  again the words that names are found by, and has each document whose reading had not ended read from its start. What
- *  waited, what was proposed and what was interpreted never leave a copy, so none of that comes back. The text index
- *  makes itself again from `unitsHeld`. */
+ *  again the words that names are found by, and has every document whose first reading has not ended, begun or not,
+ *  read from its start, at once or when it comes into use. Where a reading again was under way, the reading held
+ *  stands. A member's request, a proposal, and which parts were interpreted never leave a copy, so none of those comes
+ *  back; a part is interpreted anew once somebody opens it, which draws no dates, or cites it or asks for it. The text
+ *  index makes itself again from `unitsHeld`. */
 export const acquisitionRebuild: (acquiring: Acquiring) => OwnerRebuild = acquisitionRebuildImpl;
 
 /** Acquisition's handle, given by the composition root to the packages that depend on it. */
@@ -285,24 +285,25 @@ export type RegistrationRefused = "registration_refused";
 /** Takes what acquisition is given; registers its consumers, the row kind of `PART_ASK_ID` and the producers of
  *  `ACQUISITION_ITEMS`; gives the log of looks its frontier's channels `held` at the content and meaning levels and
  *  `mention` at the meaning level, and its reader of what could be read better at the content level; gives capture
- *  `forgetText`, for what it must forget of a document that is removed (`registerDocumentForgetter`); provides every
- *  op below; and returns the handle, or refuses. Called once by the composition root, at startup, which then fills
- *  the slots below. While no text index or no reading listener is registered, no document is read, and each that
- *  waits says so (`Stalled`).
+ *  `forgetText`, for what it must forget of a document that is removed (`registerDocumentForgetter`); provides every op
+ *  below; and returns the handle, or refuses. Called once by the composition root, at startup, which then fills the
+ *  slots below. While no text index or no reading listener is registered, no document is read, and each that waits says
+ *  so (`Stalled`).
  *
  *  `text-reading` follows `useChangesAfter`. A document's own capture that came into use is read, once, and one that
  *  returned to use has its text searched again without being read again; one that went out of use leaves the index in
  *  that run. It drives each reading a step at a time, keeping the ladder's state between steps, so one cut short goes
- *  on where it stood. `text-asked` does what a member asked for: a reading again, a picture's reading, a page's
- *  transcription, a part's interpretation. It is a consumer of its own, so that what somebody waits for is not held up
- *  by a long backlog of first readings; and of what one member asked for, one picture or page is read at a time, so
- *  that a report full of pictures holds up no other request. `text-calibration` finds the engines whose probe is owed;
- *  it runs none and records none.
+ *  on where it stood, or, where that state no longer reads, from its start. `text-asked` does what a member asked for:
+ *  a reading again, a picture's reading, a page's transcription, a part's interpretation. It is a consumer of its own,
+ *  so that what somebody waits for is not held up by a long backlog of first readings; and of what one member asked
+ *  for, one picture or page is read at a time, so that a report full of pictures holds up no other request.
+ *  `text-calibration` finds the engines whose probe is owed; it runs none and records none.
  *
- *  A worker is given a file only by `objectForUse`, asked again for every call. A step whose failure may pass is
- *  tried at most `STEP_TRIES` times within an hour, each wait longer than the last, and is then stated; a program the
- *  platform ended counts as a try. A worker that does not answer is waited for once, not page by page. What a
- *  finished reading still owes is read only when a member asks.
+ *  A worker is given a file only by `objectForUse`, asked again for every call. A step whose failure may pass is tried
+ *  at most `STEP_TRIES` times within an hour, each wait longer than the last, and is then stated; a program the
+ *  platform ended counts as a try. A model asked for a transcription is not asked again after such an end
+ *  (`transcribePages`). A worker that does not answer is waited for once, not page by page. What a finished reading
+ *  still owes is read only when a member asks.
  *
  *  Each consumer takes a claim, which expires by itself, before it begins; lands each piece in a transaction of its
  *  own, a piece landed twice being one; and writes what completes a reading last. Where more is due than a batch, each
@@ -311,16 +312,15 @@ export type RegistrationRefused = "registration_refused";
  *  no wake.
  *
  *  Every attempt at a document's text is given to the log of looks in the transaction that ends it, under an
- *  `extraction`, at the content level, and its indexing under a `derivation`, each saying how the capture stands
- *  after it; a run of a content type's reader, at the meaning level, under an `extraction`, with the condition
- *  `no_reader` where the kind of document has none; and each attempt to resolve a name, once `substrate/entities`
- *  answered it, under a `derivation`, one that matched nothing too. The codes these carry are `TextLookDetail` and
- *  `TextLookBound`. All of this is done in the consumers' calls and none of it in a member's, so all are the system's
- *  own looks. A look at a name tells whoever sees the document that the part naming it was interpreted, and when. It
- *  names no act, member, run or project, and is the same whether a member opened the part, cited it or asked. A text
- *  could be read better for the reasons of `TextRepair`; being on that list has nothing read. The digest of a
- *  document's text, or of the table a delimited file or a workbook holds, is stated on it (`stateContentHash`) as its
- *  reading ends. */
+ *  `extraction`, at the content level, and its indexing under a `derivation`, each saying how the capture stands after
+ *  it; a run of a content type's reader, at the meaning level, under an `extraction`, with the condition `no_reader`
+ *  where the kind of document has none; and each attempt to resolve a name, once `substrate/entities` answered it,
+ *  under a `derivation`, one that matched nothing too. The codes these carry are `TextLookDetail` and `TextLookBound`.
+ *  All of this is done in the consumers' calls and none of it in a member's, so all are the system's own looks. A look
+ *  at a name tells whoever sees the document that the part naming it was interpreted, and when. It names no act,
+ *  member, run or project, and is the same whether a member opened the part, cited it or asked. A text could be read
+ *  better for the reasons of `TextRepair`; being on that list has nothing read. The digest of a document's text, or of
+ *  the table a delimited file or a workbook holds, is stated on it (`stateContentHash`) as its reading ends. */
 // canon:3mddxr — Only a clear verdict releases a captured document to acquisition
 // canon:taa7n6 — A document held for a file safety verdict is neither extracted nor indexed until a clear verdict releases it
 // canon:2kmeh7 — Digests beyond the identity hash wait for a clear file safety verdict, as profiling and reading do
@@ -375,12 +375,13 @@ export type TextRepair = "pages_now_readable" | "pictures_now_readable" | "reade
 // canon:arfq6z — What each level's looks record
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type TextLookDetail = "text_tried" | "text_indexed" | "content_read" | "name_looked_up";
-/** How the capture stands after the look: text over the whole, over part, a document that holds no text, or no text
- *  possible. */
+/** How the capture stands after the look: text over the whole, over part, or a document that holds no text, as
+ *  `TextComplete` says of one read to its end; or no text possible. */
 // canon:arfq6z — What each level's looks record
 export type TextLookStands = "whole" | "part" | "holds_no_text" | "no_text_possible";
-/** The code of the bound that stopped a look short: the document is over its kind's limit; a step was tried as often
- *  as `STEP_TRIES`; or the kind's reader was given only so much of the text. */
+/** The code of the bound that stopped a look short: the document is over its kind's limit; a step was tried as often as
+ *  `STEP_TRIES`, or was cut off and may not be tried again (`transcribePages`); or the kind's reader was given only so
+ *  much of the text. */
 // canon:6x5p7p — A unit or capture indexed only up to a bound says it was cut, and by which bound
 // canon:19f91f — Packages return codes; words are bound only at the edge, and a refusal is a code, never an exception
 export type TextLookBound = "document_over_limit" | "step_tries" | "text_given_in_part";
@@ -441,10 +442,15 @@ export const WHAT_IS_READ: {
 //   waiting       a run takes it up; first piece lands     reading, or read where it is the only piece
 //   reading       a piece lands                            reading, further
 //   reading       a step fails and is to be tried again    reading, with `stalled`
+//   reading       its saved state no longer reads, as      reading, begun again: what landed stands until the first
+//                 after a change of this program           new piece lands, and goes in that same step, but for
+//                                                          what an engine read of its pages
 //   reading       the last piece lands, or its reader      read
 //                 fails for good after a piece landed
 //   reading       its reader refuses it whole              not_read, and pieces landed are removed
 //   read          a member asks for it again               read, with `again` beside it
+//   read          the saved state of a reading again no    read, `again` begun from its start; the reading held stands
+//                 longer reads
 //   read          the reading again ends, or fails         read, `again` gone; one that failed changes nothing else
 //   not_read      a member asks for it again               waiting, with `again` beside it
 //   not_read      (then as `waiting`; refused once more)   not_read, `again` gone
@@ -475,10 +481,11 @@ export type Stalled =
   { readonly code: ForeignCode; readonly next: Instant } | { readonly code: NothingReads; readonly next: null };
 
 /** How much of a document read to its end was read, judged from what `unreadOf` lists and from nothing else. `whole`:
- *  all its text, nothing being listed. `partial`: pages or parts were skipped, are owed or were lost; a page was read
- *  only in part, too little of it legible or some of its characters not decoded; or it shows a picture whose words
- *  were not read, one beside a page's own text included. `none`: nothing is unread and it holds no text. The words are
- *  those of `found/reading`'s `Completeness`, whose `stated` is a state of its own here (`not_read`). */
+ *  all its text, nothing being listed that says text is missing (`textLost`). `partial`: pages or parts were skipped,
+ *  are owed or were lost; a page was read only in part, too little of it legible or some of its characters not decoded;
+ *  or it shows a picture whose words were not read, one beside a page's own text included. `none`: no text is missing
+ *  and it holds none. The words are those of `found/reading`'s `Completeness`, whose `stated` is a state of its own
+ *  here (`not_read`). */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -632,15 +639,16 @@ export type ChainShown = readonly (AsData<Omit<Step, "extent">> & { readonly ext
 // canon:33jd38 — A document that never reached a text surface carries no chain
 export type NoChain = "never_read" | "no_text";
 
-/** A document's reading as a whole: its id; when it ended and by which build of this program; what the document is;
- *  its title and pages where it has them; its chain, or why there is none; the cap the chain computes, `null` where
- *  the question does not apply; the highest tier that gave text, a floor that says nothing of any one page; whether a
- *  machine read or rewrote any of it, so that it is never shown as the publisher's; the counts of units given,
- *  skipped, owed and lost, and its words; how its text was decoded, with the parts whose own bytes say another
- *  encoding, and, for a delimited file, split; how it compares with the reading before it, `null` for a first; and who
- *  asked for it, when and why, `null` for one the system made. Its chain, cap and tier are those of the document's own
- *  text: what was read of a picture beside that text has a chain of its own (`PictureShown`), and `machineRead` counts
- *  it. */
+/** A document's reading as a whole: its id; when it ended and by which build of this program; what the document is; its
+ *  title and pages where it has them; its chain, or why there is none; the cap the chain computes, `null` where the
+ *  question does not apply; the highest tier that gave text, a floor that says nothing of any one page; whether a
+ *  machine read or rewrote any of it, so that it is never shown as the publisher's; the counts of units given, skipped,
+ *  owed and lost, and its words; `skipped` counts what the ladder was told was not read, text or not, so it may be
+ *  above none where the text is `whole`: how whole it is, `TextComplete` alone says, and never these; how its text was
+ *  decoded, with the parts whose own bytes say another encoding, and, for a delimited file, split; how it compares with
+ *  the reading before it, `null` for a first; and who asked for it, when and why, `null` for one the system made. Its
+ *  chain, cap and tier are those of the document's own text: what was read of a picture beside that text has a chain of
+ *  its own (`PictureShown`), and `machineRead` counts it. */
 // canon:wwq7da — Reading
 // canon:7kjcr1 — Reading provenance
 // canon:h12s7h — The cap is computed; a caller never declares it
@@ -716,11 +724,14 @@ export const textStatesOf: (
 // ---- what was not read ----
 
 /** Why something of a document that was read is not in its text, or is there in part: a page, with the ladder's code,
- *  its worker's own code for a refusal, and whether a later reading may read it (`owed`); a page read in part, with
- *  how many of its pictures stand unread, whether its pictures could not be listed, so that nobody can tell whether it
+ *  its worker's own code for a refusal, and whether a later reading may read it (`owed`); a page read in part, with how
+ *  many of its pictures stand unread, whether its pictures could not be listed, so that nobody can tell whether it
  *  shows one (`picturesUndetermined`), and whether under four-fifths of its words were legible or some characters could
  *  not be decoded; a part, by its reader's code, a picture in a document without pages among them; or the rest of a
- *  document whose reader failed part way. */
+ *  document whose reader failed part way. Not every part listed means text missing: where `textLost` is `false` all its
+ *  text was read, and what is told is something else: that a list's numbers, its properties, a symbol's sign or its
+ *  slides' order could not be read; that a web page's menus stand among its text; or that words the file hides stand
+ *  among those that show, or may. Every other item means text missing. */
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
 // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
 // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
@@ -751,6 +762,7 @@ export type UnreadItem =
       readonly at: AsData<Extent> | null;
       readonly detail: Unread["detail"];
       readonly count: number | null;
+      readonly textLost: boolean;
     }
   | { readonly of: "rest"; readonly code: "reader-ended" | ForeignCode };
 
@@ -761,10 +773,10 @@ export type TextWaiting = "text_waiting";
 /** Why a document in use has no text to answer from: refused whole, still waiting, or a source never captured. */
 export type NoText = TextNotRead | TextWaiting | NothingCaptured;
 
-/** Takes a document, a position (or `null`) and a limit, and answers everything of it that was not read, in the
- *  document's order: every picture unread is here, with the page or the place that shows it, and `picturesOf` names
- *  each that can be asked for. Of a document that is `whole`, or that holds no text, it lists nothing. Admitted to a
- *  member's session and to the assistant. */
+/** Takes a document, a position (or `null`) and a limit, and answers everything of it that was not read, and what else
+ *  its reader states of it (`textLost`), in the document's order: every picture unread is here, with the page or the
+ *  place that shows it, and `picturesOf` names each that can be asked for. Of a document that is `whole`, or that holds
+ *  no text, it lists only what is no text missing (`textLost`). Admitted to a member's session and to the assistant. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
 export const unreadOf: Op<
@@ -950,9 +962,11 @@ export type ReadKind = UnitKind | "picture-words";
  *  text, never cut; what stands before a seam and is not in it; the numbers its lists show its paragraphs with, which
  *  are not in it either, absent where it has none; whether the file hides it, by a hidden slide, one the deck's order
  *  leaves out, a hidden shape or sheet, or words formatted as hidden (a sheet's hidden rows and columns, which stand
- *  among others that show, are told by `BesideItem`); a heading's level; the table cell it stands in; where in the body
- *  a unit outside it hangs; the row numbers of a sheet's lines; who produced it, this program where it read text as
- *  text; and whether a machine read it from a picture.
+ *  among others that show, are told by `BesideItem`), where `false` says only that the file was not seen to hide it,
+ *  never that all its words show: `unreadOf` tells of hidden words among others and of a deck whose order was not read,
+ *  and of a web page nobody looks; a heading's level; the table cell it stands in; where in the body a unit outside it
+ *  hangs; the row numbers of a sheet's lines; who produced it, this program where it read text as text; and whether a
+ *  machine read it from a picture.
  *
  *  A picture beside a page's text is a unit of its own and never part of the page's: its place is the picture's, cited
  *  as text, and stands after the page or the paragraph that shows it (`anchor`). */
@@ -982,9 +996,9 @@ export type UnitShown = {
 };
 
 /** The most of a document one answer to the assistant holds, whatever it asks: of `readText`, the units of `pages`
- *  pages of a document with pages, and `units` of any other; of `cellsIn`, `cells`; of every other read here that is
- *  of one document and paged, `items`; and of any of them no more than `characters` of what the document says, one
- *  item at least. An answer that ends early says where to read on. */
+ *  pages of a document with pages, and `units` of any other; of `cellsIn`, `cells`; of every other read here that is of
+ *  one document and paged, `items`; and of any of them no more than `characters` of what the document says, one item at
+ *  least. An answer that ends early says where to read on, but for the facts of a document whole (`contentOf`). */
 // canon:g4r999 — The assistant reads inside a held document only as extracted text, a few pages at a time
 export const ASSISTANT_READS: {
   readonly pages: 5;
@@ -994,15 +1008,16 @@ export const ASSISTANT_READS: {
   readonly characters: 30_000;
 } = ASSISTANT_READSImpl;
 
-/** The place given is none that `found/passages` can read; the detail carries its finding. */
+/** The place given is none that `found/passages` can read. */
 export type PlaceMalformed = "place_malformed";
-/** The place lies outside the document, or is of a kind this document does not have; the detail carries
- *  `found/passages`' finding, with the figure it lies outside. */
+/** The place lies outside the document, or is of a kind this document does not have; the refusal says what it lies
+ *  outside of, with the figure where there is one. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PlaceOutside = "place_outside";
 /** Why a place in a document is refused. */
 export type PlaceRefused = PlaceMalformed | PlaceOutside;
-/** What the detail of a `PlaceRefused` carries. */
+/** What the detail of a `PlaceRefused` carries where a function here refuses. An op gives the bound of a
+ *  `place_outside` as `kernel/ops` carries one, as `outside`, and with `place_malformed` nothing. */
 // canon:5fyehr — An extent outside its document is refused by name, with the figure in the refusal
 export type PlaceFinding = {
   readonly bounds: AsData<ExtentUnreadable | Exclude<ExtentBounds, { readonly ok: true }>>;
@@ -1139,7 +1154,14 @@ export const besideText: Op<
 /** One thing a document's reader found in it: its kind; the key its source gives it, which stays the same from one
  *  fetch to the next; the document's own words for it; its named facts; every place it was read at, none where the
  *  container gives none; and whether a machine read any of that text from a picture, so that it is never shown as the
- *  publisher's writing. It is carried as it appears, and says nothing of who or what it is. */
+ *  publisher's writing. It is carried as it appears, and says nothing of who or what it is, all but what
+ *  `found/jurisdictions`' `contactFinder` reads in it as a telephone number or a street address, which goes by shape
+ *  and cannot tell whose. A telephone number is left out of every thing; a street, of a thing that is a person or a
+ *  line that may name one, as of a directory, a roster, a chart or a register; whoever's it is. Its label and facts
+ *  then lack those words, a key that holds one is `null` and never cut, and its fact `leftOut` says which of the two
+ *  was left out. The document's text keeps them, and a street is told only by the words of the active profiles'
+ *  language. */
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 // canon:mjz0md — An entity in a reading carries a key stable across fetches, a kind, a label and named facts
 // canon:jcjkvd — References in a reading are carried as they appear, not resolved to entities here
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -1162,8 +1184,11 @@ export type ContentUnread = "no_reader" | "reader_failed" | "words_lacking" | "t
 /** Takes a document, a position (or `null`) and a limit, and answers what the reader of its kind found: the kind of
  *  document, the facts of the document whole and whether a machine read any of the text they rest on; why nothing was
  *  read, `null` where it was; whether the reader was given part of the text alone (`ofPart`), the rest being over what
- *  it takes, or on pages or in parts that were not read; and what it names, in the order read. None of it is a finding:
- *  a register is a reading.
+ *  it takes, or on pages or in parts whose text is missing (`textLost`); and what it names, in the order read. None of
+ *  it is a finding: a register is a reading. What `Named` leaves out of a line that may name a person is left out of
+ *  the facts too, and the fact `leftOut` says which. Where the facts are more than one answer to the assistant holds,
+ *  the longest are not given, on this page or any other, and the fact `notShown` names them: what they were read from
+ *  is read by `readText`. A member is given all.
  *
  *  The reader is given the document's own text, and never the words an engine read in a picture beside it: so reading
  *  such a picture changes nothing here, `ofPart` says nothing of one, and what its words name is found by a search and
@@ -1231,13 +1256,15 @@ export type DocumentNaming = {
   } | null;
 };
 
-/** Takes a key as a source gives it, or a name, a position (or `null`) and a limit, and answers the documents that
- *  name it, newest first: a key exactly; a name by all its words, in one name, whatever their case. It searches what
- *  the documents' readings name, and what members stated of them or took up from a proposal, until they withdraw it,
- *  each a row of its own. A proposal nobody has decided, and one set aside, is never among them. It counts nothing,
- *  and never says that no other document names it: one not listed may be unread, or read in part, or name it only in
- *  the words of a picture beside its text, which a search finds and this does not (`contentOf`). Admitted to a member's
- *  session and to the assistant. */
+/** Takes a key as a source gives it, or a name, a position (or `null`) and a limit, and answers the documents that name
+ *  it, newest first: a key exactly; a name by all its words, in one name, whatever their case. It searches what the
+ *  documents' readings name, and what members stated of them or took up from a proposal, until they withdraw it, each a
+ *  row of its own. A proposal nobody has decided, and one set aside, is never among them. It counts nothing, and never
+ *  says that no other document names it: one not listed may be unread, or read in part, or name it by what `Named`
+ *  leaves out, or only in the words of a picture beside its text, which a search finds and this does not (`contentOf`).
+ *  An answer
+ *  may hold few or none and still give a place to read on after, where the search stopped short; nothing more may
+ *  follow it. Admitted to a member's session and to the assistant. */
 // canon:9h9mg8 — From readings to entities
 // canon:hptb16 — A machine-proposed reading is labeled as machine work and never counted as extraction coverage
 // canon:m3nb22 — A count is a disclosure
@@ -1256,19 +1283,23 @@ export const documentsNaming: Op<
 
 /** The id of a member's request to interpret a part: prefix `PART`, opaque. It is registered with the record as a row
  *  kind, so that what is drawn for the request can name it, and resolves for a call that sees the document and all the
- *  request was for. */
+ *  request was for. A copy put back holds no request, so an id made before resolves for nobody there. */
 // canon:dcw5xt — An id carries no count and is never issued again
 export const PART_ASK_ID: IdKind<"PART"> = PART_ASK_IDImpl;
 
-/** How one kind of interpretation of a part stands: it waits its turn; it is done, with how many cells, names, dates
- *  or files it found and of how many names it resolved (`null` for the other kinds), which may be none; or it could
- *  not be done, with why: the document has no text (`no_text`), or no longer has that place since it was read again
- *  (`place_gone`), or the code of the package that said so. One not done is tried again whenever somebody opens,
- *  cites or asks for the part again. */
+/** How one kind of interpretation of a part stands: it waits its turn; it is done, with how many cells, names, dates or
+ *  files it found and of how many names it resolved (`null` for the other kinds), which may be none; or it could not be
+ *  done, with why: no text was read at that place (`no_text`), which is never told as none found; for names and an
+ *  agenda's files, the reader of the document's kind gave nothing to go by, with the code `contentOf` gives (`why`);
+ *  the document no longer has that place since it was read again (`place_gone`); the program ended at every try
+ *  (`reader-ended`); or the code of the package that said so. One not done is tried again whenever somebody opens,
+ *  cites or asks for the part again. While the document is out of use, or its text was not read, it waits, and until
+ *  its first reading has ended all but its cells does. */
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 export type InterpretStands =
   | { readonly stands: "waiting" }
   | { readonly stands: "done"; readonly found: number; readonly resolved: number | null }
-  | { readonly stands: "not_done"; readonly why: "no_text" | "place_gone" | ForeignCode };
+  | { readonly stands: "not_done"; readonly why: ContentUnread | "place_gone" | "reader-ended" | ForeignCode };
 
 /** One reason a part was interpreted: a member's request, with who, when, the question and project it was for, and,
  *  where the part was proposed to them, the proposal and how they took it up; or a finding that cites the part. A
@@ -1370,10 +1401,10 @@ export const interpretPart: Op<
  *  document, keeps that the part is to be interpreted, its dates included, and has the alarm set for it; or refuses.
  *
  *  Whoever records a citation keeps it as owed in the commit that records it, calls this after that commit, and calls
- *  again until it is answered, so none is lost with a call that was. Once answered, the interpreting is owed here: it
- *  waits while the document is held or not read, and goes on when that ends. Called again for the same finding and part
- *  it adds nothing, and has tried again what is `not_done`. A call made for a member who is away cites nothing, so one
- *  is a defect and throws. */
+ *  again until it is answered, so none is lost with a call that was. Once answered, the interpreting is owed here, in
+ *  this copy (`acquisitionRebuild`): it waits while the document is held or not read, and goes on when that ends.
+ *  Called again for the same finding and part it adds nothing, and has tried again what is `not_done`. A call made for
+ *  a member who is away cites nothing, so one is a defect and throws. */
 // canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
@@ -1428,14 +1459,15 @@ export const proposedParts: Op<
   "look"
 > = proposedPartsImpl;
 
-/** The part is not interpreted: nobody has opened it, cited it or asked for it. */
+/** The part is not interpreted in this copy: nobody has opened it, cited it or asked for it since the copy was made or
+ *  put back. */
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
 export type PartNotInterpreted = "part_not_interpreted";
 /** The part is no range of a sheet and no table of a word-processing document. A table on a PDF's page is not one: its
  *  text is the page's. */
 // canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
 export type NotCells = "not_cells";
-/** The file could not be read for its cells; the detail carries its reader's code. */
+/** The file could not be read for its cells. */
 export type CellsUnreadable = "cells_unreadable";
 
 /** One cell: its row and column as the sheet numbers them; its text, a formula's being the value the file last kept,
@@ -1723,10 +1755,14 @@ export const transcriptionCost: Op<
 
 /** Takes the same with the value that says its cost was shown, and has a model transcribe the pages, answering where
  *  the text then stands. The pictures of those pages leave the team for the account's provider, which cannot be taken
- *  back. The text is searched and cited as any page's, labeled as a model's, with a cap that is undetermined until
- *  that model's accuracy is measured. A page the model gave nothing for stays unread. No answer here names the
- *  project; the reason is told to whoever
- *  sees the document. Admitted to a session of a member who holds contribute, at the reasoned rung. */
+ *  back. The text is searched and cited as any page's, labeled as a model's, with a cap that is undetermined until that
+ *  model's accuracy is measured. A page the model gave nothing for stays unread. A transcription cut off when its
+ *  pictures may already have gone to the model, and before the answer was kept, is not asked again by itself, since it
+ *  may have been paid for. The request then ends: pages whose text was kept stand, and each other stays unread for the
+ *  reason it had (`unreadOf`). `again` is `null`, `readingsOf` tells the attempt with who asked and `reader-ended`, and
+ *  the member who asked is told that it stopped short. A member may ask again, for a cost shown anew. No answer here
+ *  names the project; the reason is told to whoever sees the document. Admitted to a session of a member who holds
+ *  contribute, at the reasoned rung. */
 // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
 // canon:bfr9fv — A conversion step or an AI transcription step carries a letter only with a calibration behind it
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
@@ -1877,14 +1913,21 @@ export type NamesRefused =
   | "quote_not_there"
   /** A key is not in the words given, so it is no identifier the document states. */
   // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
-  | "key_not_in_quote";
+  | "key_not_in_quote"
+  /** A thing of the kind `person` holds, in its key, its label or a fact, what `found/jurisdictions`' `contactFinder`
+   *  reads as a telephone number or a street address, whoever's it is. Neither is taken into the record; the document
+   *  keeps it. A thing of any other kind is not judged, since an office's number and address are nobody's own. The
+   *  quote is the document's and is not judged. */
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  | "phone_in_text"
+  | "street_address_in_text";
 
 /** Why what a proposal holds is refused: as names are, a table's cells and a part's words being held to the document's
  *  as a name's are; or for one of these. */
 export type ContentRefused =
   | NamesRefused
-  /** The table has no cell or more than `TABLE_CELLS_MAX`, or two of its cells overlap or one stands outside it; the
-   *  detail names the cell. */
+  /** Its place is no rectangle of a page; or it has no cell or more than `TABLE_CELLS_MAX`, or two of its cells
+   *  overlap or one stands outside the table. */
   | "table_malformed"
   /** The program that proposes a table has no live calibration of its version, so it may claim no structure. */
   // canon:ka4v3v — Until an engine is measured, a table on a PDF page is a rectangle whose text is the page's
@@ -2067,13 +2110,13 @@ export const stateReading: Op<
 
 /** The caller has no stated reading of that id. */
 export type StatedUnknown = "stated_unknown";
-/** A stated reading as it was withdrawn. What it holds, quoted from the document, is `null` while the document is out of
- *  use. */
+/** A stated reading as it was withdrawn. What it holds, quoted from the document, is `null` while the document is out
+ *  of use. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 export type StatedWithdrawn = Omit<StatedReading, "holds"> & { readonly holds: StatedReading["holds"] | null };
-/** Takes a stated reading of the caller's and a reason, and withdraws it, whether or not its document is in use; it stays
- *  readable, marked. Names already resolved from it stay with `substrate/entities`, where each can be disputed. Admitted to a member's session, at the
- *  reasoned rung. */
+/** Takes a stated reading of the caller's and a reason, and withdraws it, whether or not its document is in use; it
+ *  stays readable, marked. Names already resolved from it stay with `substrate/entities`, where each can be disputed.
+ *  Admitted to a member's session, at the reasoned rung. */
 export const withdrawStated: Op<
   { readonly stated: string; readonly reason: string },
   StatedWithdrawn,
@@ -2093,12 +2136,14 @@ export const statedReadings: Op<
 
 // ---- two captures of one address ----
 
-/** What changed between two documents of one address, by layers, each settling the question where it can: the
- *  verdict; whether it is meaningful, `null` where nothing may be claimed; how significant; the changes, each of the
- *  one catalog with its details; what connects; what was confirmed unchanged, a change elsewhere notwithstanding; the
- *  kind of document; the pages whose text differs, `null` where the documents have none or that cannot be said; why;
- *  where the reasoning stopped, and its trail. Two readings made by different readers are said to be so
- *  (`readersDiffer`), since a difference may then be the readers'. */
+/** What changed between two documents of one address, by layers, each settling the question where it can: the verdict;
+ *  whether it is meaningful, `null` where nothing may be claimed; how significant; the changes, each of the one catalog
+ *  with its details; what connects; what was confirmed unchanged, a change elsewhere notwithstanding; the kind of
+ *  document; the pages whose text differs, `null` where the documents have none or that cannot be said; why; where the
+ *  reasoning stopped, and its trail. Two readings made by different readers are said to be so (`readersDiffer`), since
+ *  a difference may then be the readers'. A change that rests, or may rest, on words a machine read from a picture of a
+ *  page says so in its detail (`machineRead: true`), and so does what was confirmed. What `Named` leaves out is in none
+ *  of this; a change in that alone is told without its words. */
 // canon:h3c4k6 — Change between two captures of one address is assessed by one entry point, in layers
 // canon:f39rqx — How change is assessed, layer by layer
 // canon:r63ywg — Every result of a change check carries a trail saying where the reasoning stopped
@@ -2136,14 +2181,15 @@ export type ChangeShown = {
 export type AddressesDiffer = "addresses_differ";
 
 /** Takes two documents of one address, the earlier first, and answers what changed between them, worked out now and
- *  kept nowhere. Where nothing is certain it reports the difference rather than say there is none. Both must be in
- *  use. The same bytes need no reading. Of different bytes, one whose reading was refused whole, as a kind with no
- *  reader, is compared by its bytes alone, and the difference is told as one nobody could read; one being read again
- *  is compared by the reading held; and one never read to its end is refused until it is. Where either is a list read
- *  in part (`KindTold`'s `in_part`), the two are compared by their substance alone, so that no entry is told as gone
- *  that was only not read. The words an engine read in a picture beside the text are left out of both, so that a
- *  picture read in one of them alone is no change. Whoever watches the address records what was observed. Admitted to
- *  a member's session, to the assistant and to the scheduler. */
+ *  kept nowhere. Where nothing is certain it reports the difference rather than say there is none. Both must be in use.
+ *  The same bytes need no reading. Of different bytes, one whose reading was refused whole, as a kind with no reader,
+ *  is compared by its bytes alone, and the difference is told as one nobody could read; one being read again is
+ *  compared by the reading held; and one never read to its end is refused until it is. Where either is a list read in
+ *  part (`KindTold`'s `in_part`), the two are compared by their substance alone, so that no entry is told as gone that
+ *  was only not read. Two texts that read alike are told as unchanged only where neither has text missing (`textLost`);
+ *  else what is missing may differ, and that is said. The words an engine read in a picture beside the text are left
+ *  out of both, so that a picture read in one of them alone is no change. Whoever watches the address records what was
+ *  observed. Admitted to a member's session, to the assistant and to the scheduler. */
 // canon:h3c4k6 — Change between two captures of one address is assessed by one entry point, in layers
 // canon:5etp4n — The failure asymmetry governs every default: when uncertain, be noisy
 // canon:yf46t8 — Two captures are compared by evidentiary digest only when both normalize under the same handler, key and version, with certainty
@@ -2232,7 +2278,7 @@ export const passageText: (
   { readonly characters?: number } & Partial<PlaceFinding>
 > = passageTextImpl;
 
-/** One piece of the text at a place, as `PassageText` gives it, and whether the file hides it. */
+/** One piece of the text at a place, as `PassageText` gives it, and whether the file hides it, as `UnitShown` says. */
 export type PassagePart = PassageText["parts"][number] & { readonly hidden: boolean };
 /** Takes what `passageText` takes, and returns the pieces of the text there, however long it is, read one after another
  *  as they are walked; or refuses. A picture whose words were not read has none, and is not refused. They are walked at
@@ -2253,16 +2299,16 @@ export const passageParts: (
 
 /** Takes the handle, and returns the reader `substrate/ties` is given (`registerTextReader`) of whether a document's
  *  text holds a value exactly as written, the words an engine read in a picture beside it included: `null` where what
- *  is read does not hold it and the text is not read to its end, or some of it is unread, a picture included. So
- *  reading a picture may settle what was `null`, and unsettles nothing by itself. */
+ *  is read does not hold it and the text is not read to its end, or some of it is missing (`textLost`), a picture
+ *  included. So reading a picture may settle what was `null`, and unsettles nothing by itself. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 export const textReader: (acquiring: Acquiring) => TextReader = textReaderImpl;
 
 // ---- the slots that follow a reading ----
 
 /** One unit as the text index is given it, with what a search may know it by that is not in its text: its `lead`, and
- *  the `numbers` its lists show its paragraphs with, each at its paragraph's place in the text; and whether a machine
- *  read it from a picture. */
+ *  the `numbers` its lists show its paragraphs with, each at its paragraph's place in the text; whether the file hides
+ *  it, as `UnitShown` says; and whether a machine read it from a picture. */
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type UnitIndexed = {
@@ -2415,10 +2461,10 @@ export const readingsAfter: (
 } = readingsAfterImpl;
 
 /** Takes the handle, the open transaction of the package that expunges a document, which it joins, the document, the
- *  ground, the member and what the litigation hold's check answered of the document, and removes all that is held here of it, leaving a tombstone for each table: its text and
- *  that text's place in the index, its readings past and present, what they name, proposals and stated readings with
- *  their quotes, and what was interpreted. It is given to capture's `registerDocumentForgetter`, where a refusal is
- *  thrown, so that nothing is removed. */
+ *  ground, the member and what the litigation hold's check answered of the document, and removes all that is held here
+ *  of it, leaving a tombstone for each table: its text and that text's place in the index, its readings past and
+ *  present, what they name, proposals and stated readings with their quotes, and what was interpreted. It is given to
+ *  capture's `registerDocumentForgetter`, where a refusal is thrown, so that nothing is removed. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 export const forgetText: (
@@ -2519,7 +2565,7 @@ export const liveCalibration: (acquiring: Acquiring, engine: string, version: st
   liveCalibrationImpl;
 
 /** The engine, version, probe, decision or source is blank or longer than 200 characters, or the inputs or scores are
- *  empty; the detail names the field. */
+ *  empty. */
 // canon:hgaf6r — A calibration names the engine and version, is dated, records who measured it, and carries its probe inputs and scores
 export type MeasurementMalformed = "measurement_malformed";
 /** The letter is none of the capture scale's, nor `null`. */

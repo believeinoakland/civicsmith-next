@@ -1,210 +1,165 @@
-// Reading the pictures a member asked for that stand beside a document's text: one call of the OCR worker each, landed
-// by itself, so that a report full of pictures holds up no other request.
-import type { PageRequest, PictureNamed } from "@civicsmith/fleet-ocr-worker";
-import type { ImageExtent } from "@civicsmith/found-passages";
-import {
-  type PictureGiven,
-  type PictureRead,
-  readPicture,
-  type StepFailed,
-  unreadStands,
-} from "@civicsmith/found-reading";
+// The pictures that stand beside a document's text: where each is, how its words were read, and every request for one
+// that ended. A picture that is a page's whole content is a page, and none of them.
+import { canonicalExtent, type Extent } from "@civicsmith/found-passages";
+import type { PageProducer } from "@civicsmith/found-reading";
 import { type Chain, canonicalChain } from "@civicsmith/found-text-chain";
-import { objectForUse } from "@civicsmith/intake-file-safety";
-import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
+import type { AsData } from "@civicsmith/intake-file-safety";
+import type { Instant, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { ForeignCode } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { PictureTry, ReadingAsked, UnitNumber } from "../contract.ts";
-import { CONFIDENCE_FLOOR, keepPace, ocrRefused } from "./drive.ts";
-import { noteChange, readingIn, tellListener } from "./finish.ts";
-import { tellEnd } from "./items.ts";
-import { keepWords, leftUnread } from "./landing.ts";
-import { lookAtText } from "./log.ts";
-import { placeFrom } from "./places.ts";
-import { utf8 } from "./platform.ts";
-import type { PictureReadRow, PictureTried } from "./reads.ts";
-import { chainOf, currentReading, type DocumentRow, documentRow } from "./rows.ts";
-import { inUse } from "./sight.ts";
-import { type AcquisitionState, runIn } from "./state.ts";
-import { PICTURE, READING, TRY, WORK } from "./tables.ts";
-import { foreign, json, STEP_TRIES, written } from "./values.ts";
-import {
-  type AskedFor,
-  type Claimed,
-  cameThrough,
-  finishWork,
-  hadItsTurn,
-  letGo,
-  putOff,
-  stillClaimed,
-} from "./work.ts";
+import type * as C from "../contract.ts";
+import { chainRead } from "./documents.ts";
+import { asFlag, asJson, flagIn, jsonIn, numberIn, runIn, type State } from "./state.ts";
+import { PICTURE, PICTURE_TRY } from "./tables.ts";
+import type { BodyOf } from "./units.ts";
 
-type Pictures = Extract<AskedFor, { what: "pictures" }>;
+/** How the words that stand of a picture were read. */
+export type PictureWords = {
+  readonly producer: AsData<PageProducer>;
+  readonly chain: Chain;
+  readonly partlyLegible: boolean;
+  readonly digestChecked: boolean;
+  readonly asked: C.ReadingAsked;
+};
+/** Why a picture has no words, or why the last try gave none, and who asked, `null` where nobody did. */
+export type PictureNoWords = {
+  readonly why: C.PictureUnread;
+  readonly refusal: ForeignCode | null;
+  readonly owed: boolean;
+  readonly asked: C.ReadingAsked | null;
+};
+/** A picture beside the text, by its place, cited as text. `anchor` is where the document shows it; `readable` whether an
+ *  engine could be given it, whatever this copy has installed. It has `words` and the `unit` that holds them, and
+ *  `triedSince` where a later try gave none; or it is `unread`. */
+export type PictureRow = {
+  readonly picture: string;
+  readonly order: readonly [seq: number, at: number];
+  readonly place: Extent;
+  readonly anchor: Extent | null;
+  readonly readable: boolean;
+  readonly unit: C.UnitNumber | null;
+  readonly words: PictureWords | null;
+  /** The try (`PictureTryRow.n`) that gave the words that stand. */
+  readonly wordsTry: number | null;
+  readonly unread: PictureNoWords | null;
+  readonly triedSince: (PictureNoWords & { readonly asked: C.ReadingAsked }) | null;
+};
+/** The name a picture is held by: its canonical place, cited as text, however the place given cites it. */
+export const pictureName = (place: Extent): string =>
+  canonicalExtent(place.kind === "image" ? { ...place, citedAs: "text" } : place);
 
-/** The picture as the OCR worker is told of it. */
-function namedFor(place: ImageExtent): Pick<PageRequest, "page"> & { readonly picture: PictureNamed } {
-  if (place.part !== undefined)
-    return { page: 0, picture: { part: place.part as Extract<PictureNamed, { part: unknown }>["part"] } };
-  if (place.rect === undefined) throw new Error("a picture beside a text on no rectangle");
-  return { page: place.page, picture: { rect: place.rect } };
+const pictureIn = (row: Row): PictureRow => {
+  const words = jsonIn<Omit<PictureWords, "chain"> & { readonly chain: string }>(row.words);
+  return {
+    picture: String(row.picture),
+    order: [Number(row.seq), Number(row.at)],
+    place: JSON.parse(String(row.place)) as Extent,
+    anchor: jsonIn<Extent>(row.anchor),
+    readable: flagIn(row.readable),
+    unit: numberIn(row.unit) as C.UnitNumber | null,
+    words: words === null ? null : { ...words, chain: chainRead(words.chain) },
+    wordsTry: numberIn(row.words_try),
+    unread: jsonIn(row.unread),
+    triedSince: jsonIn(row.tried_since),
+  };
+};
+export function pictureNamed(state: State, { document, body }: BodyOf, picture: string): PictureRow | null {
+  const row = state.row(
+    sql`SELECT * FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND picture = ${picture}`,
+  );
+  return row === null ? null : pictureIn(row);
 }
-
-/** Asks the worker for one picture: what it gave, whether the file was held to its digest, or a failure that may
- *  pass; `null` where the document went out of use. */
-async function ask(
-  state: AcquisitionState,
-  ctx: CallContext,
-  row: DocumentRow,
-  place: ImageExtent,
-): Promise<{ readonly answer: PictureGiven["answer"]; readonly digestChecked: boolean } | null> {
-  const { ocr } = state.given;
-  const failed = (code: string, again: boolean): StepFailed => ({ ok: false, code, again, ended: false });
-  if (ocr === null) return { answer: failed("worker-unreachable", false), digestChecked: false };
-  // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
-  const file = await objectForUse(state.given.safety, ctx, row.document, null);
-  if (!file.ok)
-    return file.code === "file_not_in_use" || file.code === "document_unknown"
-      ? null
-      : { answer: failed(file.code, true), digestChecked: false };
-  const began = state.now();
-  const read = await ocr.readPage({
-    key: file.value.key,
-    digest: row.capture as string as PageRequest["digest"],
-    ...namedFor(place),
-  });
-  if (read.ok) keepPace(state, "pace:page", state.now() - began);
-  return { answer: read.ok ? read : ocrRefused(read), digestChecked: "digestChecked" in read && read.digestChecked };
+export const pictureAt = (state: State, of: BodyOf, place: Extent): PictureRow | null =>
+  pictureNamed(state, of, pictureName(place));
+export const picturesAfter = (
+  state: State,
+  { document, body }: BodyOf,
+  after: PictureRow["order"] | null,
+  most: number,
+): readonly PictureRow[] => {
+  const [seq, at] = after ?? [-1, 0];
+  return state
+    .rows(
+      sql`SELECT * FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND (seq, at) > (${seq}, ${at}) ORDER BY seq, at LIMIT ${most}`,
+    )
+    .map(pictureIn);
+};
+/** The pictures whose words were read, for what cites a document. */
+export const picturesRead = (state: State, { document, body }: BodyOf): readonly PictureRow[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND words IS NOT NULL ORDER BY seq, at`,
+    )
+    .map(pictureIn);
+/** Writes a picture's row, in place of the one before. */
+export function putPicture(tx: Transaction, { document, body }: BodyOf, one: PictureRow): void {
+  const [seq, at] = one.order;
+  const anchor = one.anchor === null ? null : asJson(one.anchor);
+  const words = one.words === null ? null : asJson({ ...one.words, chain: canonicalChain(one.words.chain) });
+  const unread = one.unread === null ? null : asJson(one.unread);
+  const since = one.triedSince === null ? null : asJson(one.triedSince);
+  const owed = one.readable && one.words === null && one.unread?.owed === true;
+  const page = one.place.kind === "image" ? (one.place.page ?? null) : null;
+  runIn(
+    tx,
+    sql`INSERT OR REPLACE INTO ${PICTURE} (document, body, picture, seq, at, place, anchor, page, readable, unit, words, words_try, unread, owed, tried_since) VALUES (${document}, ${body}, ${one.picture}, ${seq}, ${at}, ${asJson(one.place)}, ${anchor}, ${page}, ${asFlag(one.readable)}, ${one.unit}, ${words}, ${one.wordsTry}, ${unread}, ${asFlag(owed)}, ${since})`,
+  );
 }
+/** Whether asking may read some picture beside the text that none has read, as this copy is now. */
+export const picturesOwed = (state: State, { document, body }: BodyOf): boolean =>
+  state.given.ocr !== null &&
+  state.row(sql`SELECT 1 FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND owed = 1 LIMIT 1`) !==
+    null;
+export const askable = (state: State, one: PictureRow): C.PictureShown["askable"] => {
+  if (!one.readable) return "picture_not_readable";
+  return state.given.ocr === null ? "no_ocr_worker" : true;
+};
 
-/** Reads the next picture of a request, and says nothing of it until it has landed. */
-export async function readNextPicture(state: AcquisitionState, ctx: CallContext, work: Claimed): Promise<void> {
-  const what = work.what as Pictures;
-  const row = documentRow(state, work.document);
-  if (row === null || !inUse(state, ctx, work.document)) return letGo(state, work, null);
-  const reading = currentReading(state, work.document);
-  const key = what.pictures[what.done];
-  const held =
-    reading === null || key === undefined
-      ? null
-      : state.row(sql`SELECT * FROM ${PICTURE} WHERE reading = ${reading.reading} AND picture = ${key}`);
-  if (held === null || work.asked === null) return passOver(state, ctx, work, what);
-  const isGivenUp = work.cut && work.tries >= STEP_TRIES;
-  const got = isGivenUp
-    ? { answer: { ok: false, code: "reader-ended", again: false, ended: true } as const, digestChecked: false }
-    : await ask(state, ctx, row, placeFrom(held.place) as ImageExtent);
-  if (got === null) return letGo(state, work, null);
-  const { answer, digestChecked } = got;
-  if (!answer.ok && "again" in answer && answer.again && work.tries + 1 < STEP_TRIES)
-    return putOff(state, work, work.tries + 1, answer.code);
-  const read = readPicture(answer, { engine: what.engine, confidenceFloor: CONFIDENCE_FLOOR, conversion: null });
-  const digest = read.ok ? await sha256(utf8(read.text)) : null;
-  // A worker that does not answer is waited for once, not picture by picture: the rest are told the same.
-  const isGone = !answer.ok && answer.code === "worker-unreachable";
-  state.write(null, (tx) => {
-    if (!stillClaimed(state, work) || currentReading(state, work.document)?.reading !== reading?.reading) return;
-    const asked = work.asked as ReadingAsked;
-    land(state, tx, row, held, read, digestChecked, digest, asked);
-    const engine =
-      what.engine ?? (read.ok ? { name: read.producer.engine ?? "", version: read.producer.version ?? "" } : null);
-    let done = what.done + 1;
-    if (isGone)
-      for (; done < what.pictures.length; done++) {
-        const [next] = runIn(
-          tx,
-          sql`SELECT * FROM ${PICTURE} WHERE reading = ${String(reading?.reading)} AND picture = ${what.pictures[done] ?? ""}`,
-        );
-        if (next !== undefined) land(state, tx, row, next, read, false, null, asked);
-      }
-    cameThrough(tx, work);
-    goOn(state, tx, ctx, work, { ...what, done, engine });
-  });
-}
+// ---- tries ----
 
-/** Passes over a picture the document no longer shows. */
-function passOver(state: AcquisitionState, ctx: CallContext, work: Claimed, what: Pictures): void {
-  state.write(null, (tx) => {
-    if (stillClaimed(state, work)) goOn(state, tx, ctx, work, { ...what, done: what.done + 1 });
-  });
-}
-
-/** Lets the next picture take its turn, behind the pictures and pages of others; or ends the request. */
-function goOn(state: AcquisitionState, tx: Transaction, ctx: CallContext, work: Claimed, what: Pictures): void {
-  const progress = { of: "pictures", read: what.done, total: what.pictures.length };
-  if (what.done < what.pictures.length) {
-    runIn(
-      tx,
-      sql`UPDATE ${WORK} SET what = ${written(what)}, progress = ${written(progress)}, due = ${state.now()}, claim = NULL WHERE document = ${work.document} AND kind = ${work.kind}`,
-    );
-    runIn(tx, hadItsTurn(state, work.document));
-    return;
-  }
-  const reading = currentReading(state, work.document);
-  if (reading !== null) {
-    noteChange(state, tx, work.document, reading.reading, reading.reading);
-    lookAtText(state, tx, ctx, readingIn(tx, reading.reading), what.pictures.length);
-    tellEnd(state, tx, work, readingIn(tx, reading.reading));
-  }
-  finishWork(tx, work);
-}
-
-const plainChain = (chain: Chain): PictureReadRow["chain"] => json(canonicalChain(chain));
-
-/** Lands what a picture gave: its words as a unit of their own with a chain of their own, or that it gave none. Words
- *  read before stand until words are read there again. */
-// canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
-// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-function land(
-  state: AcquisitionState,
-  tx: Transaction,
-  row: DocumentRow,
-  held: Row,
-  read: PictureRead,
-  digestChecked: boolean,
-  digest: Sha256Hex | null,
-  asked: ReadingAsked,
-): void {
-  const reading = String(held.reading);
-  const picture = String(held.picture);
-  const before = held.unit === null ? null : (Number(held.unit) as UnitNumber);
-  let gave: PictureTry["gave"];
-  if (read.ok) {
-    const chain = plainChain(read.chain);
-    const earlier = held.read === null ? null : chainOf(written(json<PictureReadRow>(held.read).chain));
-    const unit = keepWords(state, tx, held, read.text, read.producer, before);
-    const kept: PictureReadRow = {
-      producer: read.producer,
-      chain,
-      partlyLegible: read.partlyLegible,
-      digestChecked,
-      asked,
-    };
-    runIn(
-      tx,
-      sql`UPDATE ${PICTURE} SET unit = ${unit}, read = ${written(kept)}, lines = ${written(read.lines)}, tried = NULL WHERE reading = ${reading} AND picture = ${picture}`,
-    );
-    const now = readingIn(tx, reading);
-    tellListener(state, tx, {
-      document: row.document,
-      capture: row.capture,
-      before: { reading: now.reading, chain: now.chain },
-      now: { reading: now.reading, chain: now.chain },
-      pages: [],
-      pictures: [{ place: placeFrom(held.place), before: earlier, now: read.chain }],
+/** One request for a picture that ended, as it is held. */
+export type PictureTryRow = {
+  readonly n: number;
+  readonly asked: C.ReadingAsked;
+  readonly ended: Instant;
+  readonly producer: AsData<PageProducer> | null;
+  readonly gave:
+    | { readonly gave: "words"; readonly chain: Chain; readonly digest: Sha256Hex }
+    | { readonly gave: "nothing"; readonly why: C.PictureUnread; readonly refusal: ForeignCode | null };
+};
+/** The tries of a picture, newest first, from before the number given. */
+export const pictureTriesBefore = (
+  state: State,
+  document: string,
+  picture: string,
+  before: number,
+  most: number,
+): readonly PictureTryRow[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${PICTURE_TRY} WHERE document = ${document} AND picture = ${picture} AND n < ${before} ORDER BY n DESC LIMIT ${most}`,
+    )
+    .map((row) => {
+      const gave = JSON.parse(String(row.gave));
+      return {
+        n: Number(row.n),
+        asked: JSON.parse(String(row.asked)),
+        ended: String(row.ended) as Instant,
+        producer: jsonIn(row.producer),
+        gave: gave.gave === "words" ? { ...gave, chain: chainRead(gave.chain) } : gave,
+      };
     });
-    gave = { gave: "words", chain: chain as never, digest: digest as Sha256Hex, current: true };
-  } else {
-    const refusal = read.refusal === null ? null : foreign(read.refusal);
-    const tried: PictureTried = { why: read.unread, refusal, owed: unreadStands[read.unread] === "owed", asked };
-    runIn(tx, sql`UPDATE ${PICTURE} SET tried = ${written(tried)} WHERE reading = ${reading} AND picture = ${picture}`);
-    gave = { gave: "nothing", why: read.unread, refusal };
-  }
-  runIn(
+/** Writes that a request for a picture ended, and answers its number, for `wordsTry`. */
+export function addPictureTry(
+  tx: Transaction,
+  document: string,
+  picture: string,
+  one: Omit<PictureTryRow, "n">,
+): number {
+  const gave = one.gave.gave === "words" ? { ...one.gave, chain: canonicalChain(one.gave.chain) } : one.gave;
+  const [row] = runIn(
     tx,
-    sql`INSERT INTO ${TRY} (document, picture, asked, ended, producer, gave) VALUES (${row.document}, ${picture}, ${written(asked)}, ${state.instant()}, ${read.producer === null ? null : written(read.producer)}, ${written(gave)})`,
+    sql`INSERT INTO ${PICTURE_TRY} (document, picture, ended, asked, producer, gave) VALUES (${document}, ${picture}, ${one.ended}, ${asJson(one.asked)}, ${one.producer === null ? null : asJson(one.producer)}, ${asJson(gave)}) RETURNING n`,
   );
-  const now = readingIn(tx, reading);
-  runIn(
-    tx,
-    sql`UPDATE ${READING} SET left_unread = ${written(leftUnread(tx, reading, now.left?.rest ?? false))} WHERE reading = ${reading}`,
-  );
+  return Number(row?.n);
 }

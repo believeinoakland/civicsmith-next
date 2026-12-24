@@ -1,14 +1,231 @@
-// Acquisition's own name and version, as every write and declaration names them.
-import { type Actor, type PackageName, parseActor, parsePackageName } from "@civicsmith/kernel-store";
-import { must } from "./outcome.ts";
+// What a body is held to be and what it names, and the words that names are found by.
+import type { Id, Instant, JsonValue } from "@civicsmith/kernel-grammar";
+import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import type * as C from "../contract.ts";
+import { documentRow } from "./documents.ts";
+import {
+  asFlag,
+  asJson,
+  flagIn,
+  heldJson,
+  jsonHeld,
+  jsonIn,
+  longJson,
+  putLongJson,
+  runIn,
+  type State,
+  textIn,
+} from "./state.ts";
+import { CONTENT, FOUND_BY, FOUND_WORD, LONG, NAME } from "./tables.ts";
+import type { BodyOf } from "./units.ts";
+import { foldedWords } from "./values.ts";
 
-export const named = (name: string): PackageName => must(parsePackageName(name), `the package name ${name}`);
+// ---- what it is, and what its kind's reader found ----
 
-export const PACKAGE_NAME = named("@civicsmith/intake-acquisition");
+/** What a body is held to be, and what the reader of its kind found, `null` until that ran or was found not to run.
+ *  `run` names the names that stand. `madeBy` is what the judgments and the reading were made with, by our own names and
+ *  versions, by which it is told that this copy's readers are newer (`TextRepair`). */
+export type ContentRow = {
+  readonly profile: C.DocumentProfile;
+  readonly content: {
+    readonly type: string | null;
+    readonly why: C.ContentUnread | null;
+    readonly ofPart: boolean;
+    readonly factsMachineRead: boolean;
+  } | null;
+  readonly run: number;
+  readonly madeBy: Readonly<Record<string, string>> | null;
+};
+export function contentRow(state: State, { document, body }: BodyOf): ContentRow | null {
+  const row = state.row(sql`SELECT * FROM ${CONTENT} WHERE document = ${document} AND body = ${body}`);
+  if (row === null) return null;
+  return {
+    profile: JSON.parse(String(row.profile)) as C.DocumentProfile,
+    content: jsonIn(row.content),
+    run: Number(row.run),
+    madeBy: jsonIn(row.made_by),
+  };
+}
+/** Writes the row, in place of the one before. With `content` and `run` it is written in the commit that ends the
+ *  reading, once every name of that run has landed. */
+export function putContent(tx: Transaction, { document, body }: BodyOf, one: ContentRow): void {
+  const content = one.content === null ? null : asJson(one.content);
+  const madeBy = one.madeBy === null ? null : asJson(one.madeBy);
+  runIn(
+    tx,
+    sql`INSERT OR REPLACE INTO ${CONTENT} (document, body, profile, content, run, made_by) VALUES (${document}, ${body}, ${asJson(one.profile)}, ${content}, ${one.run}, ${madeBy})`,
+  );
+}
+type Facts = Readonly<Record<string, JsonValue>>;
+/** The facts the reader found of the document whole, by the run that found them. */
+export const factsFound = (state: State, { document, body }: BodyOf, run: number): Facts =>
+  longJson<Facts>(state, LONG, document, `names:${body}:${run}`, "facts") ?? {};
+export const putFactsFound = (state: State, tx: Transaction, of: BodyOf, run: number, facts: Facts): void =>
+  putLongJson(state, tx, LONG, { ...of, owner: `names:${of.body}:${run}` }, "facts", facts);
 
-/** The version every write names as its producer. */
-// canon:m86wyg — A write names the version of the component that produced it
-export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as const;
+// ---- names ----
 
-/** What acquisition writes on no one's behalf is written as its own. */
-export const ITSELF: Actor = must(parseActor(PACKAGE_NAME), "acquisition's own name");
+export type NameRow = C.Named & { readonly at: number };
+const ownerOf = (body: number, run: number, at: number): string => `name:${body}:${run}:${at}`;
+function nameIn(state: State, row: Row): NameRow {
+  const document = String(row.document);
+  const owner = ownerOf(Number(row.body), Number(row.run), Number(row.at));
+  return {
+    at: Number(row.at),
+    kind: String(row.kind),
+    key: textIn(row.key),
+    label: textIn(row.label),
+    facts: jsonHeld<Facts>(state, LONG, row.facts, document, owner, "facts"),
+    places: jsonHeld<C.Named["places"]>(state, LONG, row.places, document, owner, "places"),
+    machineRead: flagIn(row.machine_read),
+  };
+}
+/** Lands a batch of names under a run, the first of them being the `from`th, with the words they are found by. They are
+ *  found once the document's content says that the run stands. `newest` is when the document came into the record. */
+export function landNames(
+  state: State,
+  tx: Transaction,
+  of: BodyOf & { readonly run: number; readonly newest: Instant },
+  from: number,
+  names: readonly C.Named[],
+): void {
+  const { document, body, run, newest } = of;
+  for (const [i, one] of names.entries()) {
+    const at = from + i;
+    const owned = { document, body, owner: ownerOf(body, run, at) };
+    const facts = heldJson(state, tx, LONG, owned, "facts", one.facts as JsonValue);
+    const places = heldJson(state, tx, LONG, owned, "places", one.places as unknown as JsonValue);
+    runIn(
+      tx,
+      sql`INSERT OR REPLACE INTO ${NAME} (document, body, run, at, kind, key, label, facts, places, machine_read) VALUES (${document}, ${body}, ${run}, ${at}, ${one.kind}, ${one.key}, ${one.label}, ${facts}, ${places}, ${asFlag(one.machineRead)})`,
+    );
+    findable(tx, { document, source: "read", rowOf: `${body}:${run}`, at, newest, key: one.key, label: one.label });
+  }
+}
+export const namesAfter = (
+  state: State,
+  { document, body }: BodyOf,
+  run: number,
+  after: number,
+  most: number,
+): readonly NameRow[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${NAME} WHERE document = ${document} AND body = ${body} AND run = ${run} AND at > ${after} ORDER BY at LIMIT ${most}`,
+    )
+    .map((row) => nameIn(state, row));
+/** Removes a batch of the names of a run that doesn't stand, and answers whether more are left. */
+export function clearNames(state: State, tx: Transaction, of: BodyOf, run: number, most: number): boolean {
+  const { document, body } = of;
+  const rows = state.rows(
+    sql`SELECT at FROM ${NAME} WHERE document = ${document} AND body = ${body} AND run = ${run} LIMIT ${most}`,
+  );
+  for (const { at } of rows) {
+    const own = Number(at);
+    unfindable(tx, document, "read", `${body}:${run}`, own);
+    runIn(
+      tx,
+      sql`DELETE FROM ${NAME} WHERE document = ${document} AND body = ${body} AND run = ${run} AND at = ${own}`,
+    );
+    runIn(tx, sql`DELETE FROM ${LONG} WHERE document = ${document} AND owner = ${ownerOf(body, run, own)}`);
+  }
+  if (rows.length === most) return true;
+  runIn(tx, sql`DELETE FROM ${LONG} WHERE document = ${document} AND owner = ${`names:${body}:${run}`}`);
+  return false;
+}
+/** The runs of a body that names are held of, for clearing. */
+export const runsHeld = (state: State, { document, body }: BodyOf): readonly number[] =>
+  state
+    .rows(sql`SELECT DISTINCT run FROM ${NAME} WHERE document = ${document} AND body = ${body} ORDER BY run`)
+    .map((row) => Number(row.run));
+
+// ---- finding documents by what they name ----
+
+/** Where a name that can be found stands: in a run of a body (`<body>:<run>`), or in a stated reading (its id); and which
+ *  of that it is. */
+export type FoundRow = {
+  readonly document: Id<string>;
+  readonly source: "read" | "stated";
+  readonly rowOf: string;
+  readonly at: number;
+  readonly newest: Instant;
+};
+/** Has a name found, by its key exactly and by the words of its label. One with neither is not. */
+export function findable(
+  tx: Transaction,
+  one: FoundRow & { readonly key: string | null; readonly label: string | null },
+): void {
+  const { document, source, rowOf, at, newest, key, label } = one;
+  unfindable(tx, document, source, rowOf, at);
+  const words = foldedWords(label ?? "");
+  if (key === null && words.length === 0) return;
+  const [row] = runIn(
+    tx,
+    sql`INSERT INTO ${FOUND_BY} (document, source, row_of, newest, at, key, words) VALUES (${document}, ${source}, ${rowOf}, ${newest}, ${at}, ${key}, ${asJson(words)}) RETURNING n`,
+  );
+  for (const word of words)
+    runIn(
+      tx,
+      sql`INSERT INTO ${FOUND_WORD} (word, newest, n, document) VALUES (${word}, ${newest}, ${Number(row?.n)}, ${document}) ON CONFLICT DO NOTHING`,
+    );
+}
+/** Has a name found no longer, or, for no `at`, all that stand in one place, as of a stated reading withdrawn. */
+export function unfindable(
+  tx: Transaction,
+  document: string,
+  source: FoundRow["source"],
+  rowOf: string,
+  at: number | null = null,
+): void {
+  runIn(
+    tx,
+    sql`DELETE FROM ${FOUND_WORD} WHERE document = ${document} AND n IN (SELECT n FROM ${FOUND_BY} WHERE document = ${document} AND source = ${source} AND row_of = ${rowOf} AND at = coalesce(${at}, at))`,
+  );
+  runIn(
+    tx,
+    sql`DELETE FROM ${FOUND_BY} WHERE document = ${document} AND source = ${source} AND row_of = ${rowOf} AND at = coalesce(${at}, at)`,
+  );
+}
+
+/** Where a search stopped: the newest first, and within one instant in the order named. */
+export type FoundOrder = readonly [newest: string, n: number];
+export type Found = FoundRow & { readonly order: FoundOrder; readonly matches: boolean };
+/** The rows a search passes over after a place in its order, each with whether it matches: a key exactly; a label by all
+ *  the words, in one name. It applies no sight. A row of a run that no longer stands doesn't match. */
+export function foundAfter(
+  state: State,
+  asked: { readonly key: string } | { readonly words: readonly string[] },
+  after: FoundOrder | null,
+  most: number,
+): readonly Found[] {
+  const [newest, n] = after ?? ["~", 0];
+  // The longest word is likeliest the rarest, so the fewest rows are passed over for the others.
+  const words = "words" in asked ? asked.words : [];
+  const [word] = [...words].sort((a, b) => b.length - a.length);
+  if (!("key" in asked) && word === undefined) return [];
+  const rows = state.rows(
+    "key" in asked
+      ? sql`SELECT * FROM ${FOUND_BY} WHERE key = ${asked.key} AND (newest < ${newest} OR (newest = ${newest} AND n > ${n})) ORDER BY newest DESC, n LIMIT ${most}`
+      : sql`SELECT f.* FROM ${FOUND_WORD} w JOIN ${FOUND_BY} f ON f.n = w.n WHERE w.word = ${word ?? ""} AND (w.newest < ${newest} OR (w.newest = ${newest} AND w.n > ${n})) ORDER BY w.newest DESC, w.n LIMIT ${most}`,
+  );
+  return rows.map((row) => {
+    const held: FoundRow = {
+      document: String(row.document) as Id<string>,
+      source: String(row.source) as FoundRow["source"],
+      rowOf: String(row.row_of),
+      at: Number(row.at),
+      newest: String(row.newest) as Instant,
+    };
+    const has = new Set(JSON.parse(String(row.words)) as readonly string[]);
+    const matches = words.every((one) => has.has(one)) && doesStand(state, held);
+    return { ...held, order: [held.newest, Number(row.n)], matches };
+  });
+}
+/** Whether a name found is of the body and the run that stand. A stated one's rows go as it is withdrawn. */
+function doesStand(state: State, found: FoundRow): boolean {
+  if (found.source === "stated") return true;
+  const body = documentRow(state, found.document)?.body ?? null;
+  if (body === null) return false;
+  const run = contentRow(state, { document: found.document as BodyOf["document"], body })?.run;
+  return found.rowOf === `${body}:${run}`;
+}
