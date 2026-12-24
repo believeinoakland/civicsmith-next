@@ -12,6 +12,7 @@ import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
 import { bindPackage, openStore, parseStoreName } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  addIdentifier,
   declareRelation,
   ENTITIES_PACKAGE,
   entitiesNamed,
@@ -26,9 +27,23 @@ import {
   startEntities,
   strongestByDocument,
   testify,
-  addIdentifier,
 } from "../../contract.ts";
-import { act, entity, HARBOR, id, jurisdiction, pkg, ref, refusedWith, testClock, value, whole, world, onPage, type World } from "./support.ts";
+import {
+  act,
+  entity,
+  HARBOR,
+  id,
+  jurisdiction,
+  onPage,
+  pkg,
+  ref,
+  refusedWith,
+  testClock,
+  value,
+  type World,
+  whole,
+  world,
+} from "./support.ts";
 
 const D1 = "DOC-2026-0001";
 const D2 = "DOC-2026-0002";
@@ -296,22 +311,23 @@ export const Cases = casesObject({
   },
 
   // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
-  "an entity is seen where every document behind it is, and one on a member's word alone by all": async (s) => {
+  "an entity is seen where a document it could have come from is, and one on a member's word alone by all": async (
+    s,
+  ) => {
     const w = await world(s);
     const [named, numbered, told] = [
       await entity(w, "person", "Pat Lee"),
       await entity(w, "body", "Council"),
       await entity(w, "body", "Harbor Board"),
     ];
-    for (const document of [D1, D2])
-      value(await act(w, resolve, { document, references: [ref(document, "Pat Lee")] }));
+    for (const document of [D1, D2]) value(await act(w, resolve, { document, references: [ref(document, "Pat Lee")] }));
     const identifier = { entity: numbered, space: "vendor", value: "V-000012", valid: null, basis: onPage(D2, 1) };
     value(await act(w, addIdentifier, identifier));
     const seen = (ctx: World["ctx"]["ann"]) =>
       [named, numbered, told, "ENT-2026-0404"].map((one) => entitySeen(w.entities, ctx, one));
     assert.deepEqual(seen(w.ctx.bo), [true, true, true, false]);
     w.hidden.add(D2);
-    assert.deepEqual(seen(w.ctx.bo), [false, false, true, false]);
+    assert.deepEqual(seen(w.ctx.bo), [true, false, true, false]);
     assert.deepEqual(seen(w.ctx.ann), [true, true, true, false]);
   },
 

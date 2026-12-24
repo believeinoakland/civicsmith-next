@@ -49,14 +49,11 @@ export function entityOf(
 export function entitySeen(entities: Entities, ctx: CallContext, id: unknown): boolean {
   const state = EntitiesState.of(entities);
   const entity = heldEntity(state, id);
-  return (
-    entity !== null &&
-    state
-      .rows(
-        sql`SELECT document FROM ${RESOLUTION} WHERE entity = ${entity} UNION SELECT json_extract(basis, '$.document') FROM ${IDENTIFIER} WHERE entity = ${entity} AND withdrawn_at IS NULL AND basis IS NOT NULL`,
-      )
-      .every(({ document }) => state.sees(ctx, text(document) as DocumentId))
+  if (entity === null) return false;
+  const behind = state.rows(
+    sql`SELECT document FROM ${RESOLUTION} WHERE entity = ${entity} UNION SELECT json_extract(basis, '$.document') FROM ${IDENTIFIER} WHERE entity = ${entity} AND withdrawn_at IS NULL AND basis IS NOT NULL`,
   );
+  return behind.length === 0 || behind.some(({ document }) => state.sees(ctx, text(document) as DocumentId));
 }
 
 /** The most texts one read of names takes. */

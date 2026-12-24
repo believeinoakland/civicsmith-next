@@ -34,7 +34,7 @@ export class Eyes {
     return remembered(this.#things, id, () => heldAndVisible(this.state.given.record, this.ctx, id as Id<string>).ok);
   }
 
-  /** Whether an id names an entity the call may see every document behind, as the log judges it too. Asked only of what a look names as one, or found by its id alone:
+  /** Whether an id names an entity the call may be told a look was for, as the log judges it too. Asked only of what a look names as one, or found by its id alone:
    *  never of a document or a question. */
   entity(id: string): boolean {
     return remembered(this.#entities, id, () => entitySeen(this.state.given.entities, this.ctx, id));
