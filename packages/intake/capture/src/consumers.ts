@@ -6,7 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, DUE_GRACE_MILLISECONDS, parsePhase } from "@civicsmith/kernel-scheduler";
 import type * as C from "../contract.ts";
 import { nextRequest, workRequests } from "./advance.ts";
-import { nextArchive, workArchives } from "./archives.ts";
+import { nextArchive } from "./archives.ts";
 import { clearFiles, nextClear } from "./clear.ts";
 import { markDue, nextDue, workDue } from "./derive.ts";
 import { clearGone, nextGone } from "./expunge.ts";
@@ -18,6 +18,7 @@ import { nextLook, workLooks } from "./outcomes.ts";
 import { remove } from "./rows.ts";
 import { keep, State } from "./state.ts";
 import { KEPT } from "./tables.ts";
+import { workArchives } from "./unpack.ts";
 import { dropUploads, nextUpload } from "./uploads.ts";
 import { accept, must } from "./values.ts";
 
