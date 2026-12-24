@@ -42,7 +42,7 @@ Eight rules a change must keep.
 
 1. Nothing is refused for its wording or its grade. What refuses an approval is a contradicted statement of fact, something pointed out that nobody resolved, a claim of a breach with no ground, a blank still open, no day to answer by, or a risk at which counsel drafts.
 2. Whatever is pointed out, by a list, the record or a proposal, waits for the member who sends to resolve it. The member's own words that it stands are enough.
-3. The sentences are checked by `slice/case-document`'s `checkSentences`, and by no second check.
+3. The sentences are checked by `slice/case-judging`'s `checkSentences`, and by no second check.
 4. A version is never edited, and an approval is of one version. The check is made again at approval, on the words as they stand.
 5. The stamp, the team's identity and its stakes are read when a text is approved, and stay as they were.
 6. What the record can't fill stays a blank, with why. No value is invented or defaulted.
@@ -53,4 +53,4 @@ Export classes: texts, approvals, templates, reviews, signatories and packets ar
 
 ## Dependencies
 
-`slice/action`, `slice/case-document`, `slice/case-drafts`, `slice/content`, `slice/determinations`, `slice/find`, `slice/guides`, `slice/import`, `slice/inquiry`, `slice/projects`, `slice/public-read`, `slice/publication`; `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`; `found/jurisdictions`; `intake/file-safety`; `kernel/authority`, `kernel/dimension`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.
+`slice/action`, `slice/case-facts` (types), `slice/case-judging`, `slice/content`, `slice/determinations`, `slice/find`, `slice/guides`, `slice/import`, `slice/inquiry`, `slice/projects`, `slice/public-read`, `slice/publication`, `slice/review-copies` (types); `substrate/entities`, `substrate/norms`, `substrate/organisations`, `substrate/time`, `substrate/calendar` (a type); `found/jurisdictions`; `intake/file-safety`; `kernel/authority`, `kernel/dimension`, `kernel/grammar`, `kernel/notice`, `kernel/ops`, `kernel/record`, `kernel/store`, `kernel/work`. No third-party dependency.
