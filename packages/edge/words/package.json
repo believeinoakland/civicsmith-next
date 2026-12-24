@@ -112,6 +112,8 @@
     "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/slice-assistant": "workspace:*",
+    "@civicsmith/slice-case-facts": "workspace:*",
+    "@civicsmith/slice-case-judging": "workspace:*",
     "@civicsmith/slice-case-preparation": "workspace:*",
     "@civicsmith/slice-case-signing": "workspace:*",
     "@civicsmith/slice-contradiction-acts": "workspace:*",
@@ -120,8 +122,11 @@
     "@civicsmith/slice-plans": "workspace:*",
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-registers": "workspace:*",
+    "@civicsmith/slice-renditions": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
     "@civicsmith/substrate-calendar": "workspace:*",
+    "@civicsmith/substrate-datasets": "workspace:*",
+    "@civicsmith/substrate-norm-binding": "workspace:*",
     "@types/node": "^22",
     "typescript": "7.1.2"
   }

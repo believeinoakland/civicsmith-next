@@ -772,6 +772,12 @@ importers:
       '@civicsmith/slice-assistant':
         specifier: workspace:*
         version: link:../../slice/assistant
+      '@civicsmith/slice-case-facts':
+        specifier: workspace:*
+        version: link:../../slice/case-facts
+      '@civicsmith/slice-case-judging':
+        specifier: workspace:*
+        version: link:../../slice/case-judging
       '@civicsmith/slice-case-preparation':
         specifier: workspace:*
         version: link:../../slice/case-preparation
@@ -796,12 +802,21 @@ importers:
       '@civicsmith/slice-registers':
         specifier: workspace:*
         version: link:../../slice/registers
+      '@civicsmith/slice-renditions':
+        specifier: workspace:*
+        version: link:../../slice/renditions
       '@civicsmith/slice-understanding':
         specifier: workspace:*
         version: link:../../slice/understanding
       '@civicsmith/substrate-calendar':
         specifier: workspace:*
         version: link:../../substrate/calendar
+      '@civicsmith/substrate-datasets':
+        specifier: workspace:*
+        version: link:../../substrate/datasets
+      '@civicsmith/substrate-norm-binding':
+        specifier: workspace:*
+        version: link:../../substrate/norm-binding
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -2624,6 +2639,26 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/case-facts:
+    dependencies:
+      '@civicsmith/slice-case-document':
+        specifier: workspace:*
+        version: link:../case-document
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/case-judging:
+    dependencies:
+      '@civicsmith/slice-case-document':
+        specifier: workspace:*
+        version: link:../case-document
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -4670,6 +4705,16 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/slice/renditions:
+    dependencies:
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../content
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/slice/restore:
     dependencies:
       '@civicsmith/kernel-credentials':
@@ -5318,6 +5363,16 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/substrate/datasets:
+    dependencies:
+      '@civicsmith/substrate-analysis':
+        specifier: workspace:*
+        version: link:../analysis
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/substrate/entities:
     dependencies:
       '@civicsmith/found-civil-time':
@@ -5549,6 +5604,16 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/substrate/norm-binding:
+    dependencies:
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../norms
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2

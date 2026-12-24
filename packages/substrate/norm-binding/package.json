@@ -1,0 +1,18 @@
+{
+  "name": "@civicsmith/substrate-norm-binding",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./contract.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc -b",
+    "test": "node ../../../tools/build-cache/src/suite.ts"
+  },
+  "dependencies": {
+    "@civicsmith/substrate-norms": "workspace:*"
+  },
+  "devDependencies": {
+    "typescript": "7.1.2"
+  }
+}
