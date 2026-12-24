@@ -8,4 +8,6 @@ export const workerConfiguration = Object.freeze({
   version: "VERSION",
   enabled: Object.freeze({ setting: "SHEET_RECOMPUTE", on: "on" }),
   cpuMs: platformFigures.cpuMs,
+  compatibilityDate: "2026-12-01",
+  compatibilityFlags: Object.freeze(["nodejs_compat"]),
 }) satisfies WorkerConfiguration;

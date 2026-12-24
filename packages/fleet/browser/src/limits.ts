@@ -39,4 +39,6 @@ export const browserConfigurationImpl: BrowserConfiguration = {
   version: "VERSION",
   invocationLogs: false,
   containerLogs: false,
+  compatibilityDate: "2026-12-01",
+  compatibilityFlags: Object.freeze(["nodejs_compat"]),
 };

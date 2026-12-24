@@ -5,7 +5,7 @@
     "rootDir": ".",
     "types": ["node"]
   },
-  "files": ["contract.ts", "src/client.ts", "src/limits.ts", "src/verdicts.ts", "src/wire.ts"],
+  "files": ["contract.ts", "src/client.ts", "src/configuration.ts", "src/limits.ts", "src/verdicts.ts", "src/wire.ts"],
   "references": [
     {
       "path": "../../found/runtime-limits"

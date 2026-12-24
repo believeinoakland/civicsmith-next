@@ -9,7 +9,7 @@ export type Page = {
   readonly status?: number;
   readonly headers?: Readonly<Record<string, string>>;
   readonly body?: string | Uint8Array | readonly (string | Uint8Array)[] | null;
-  /** The body ends early after the last piece: the source broke it off, or the browser stopped. */
+  /** The body ends early after the last piece: the source broke it off, it passed its bound, or the browser stopped. */
   readonly breaks?: BodyEnd;
   /** The page asks for a password in a field of its own, as the browser sees it. */
   readonly asksPassword?: true;

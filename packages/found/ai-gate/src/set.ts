@@ -1,10 +1,19 @@
 // Draws a set of items and its answers from a secret.
 
-import type { Expect, Item, ItemSet, SecretTooShort, SetAnswers, SizeInvalid, VersionOther } from "../contract.ts";
+import type {
+  Expect,
+  Item,
+  ItemSet,
+  SecretTooShort,
+  SetAnswers,
+  SizeInvalid,
+  VersionOther,
+  WordsTold,
+} from "../contract.ts";
 import { Draws } from "./draws.ts";
 import { FORMS, makeItem } from "./forms.ts";
 
-export const GATE_VERSION = "3";
+export const GATE_VERSION = "4";
 export const FULL_SET = 10;
 
 /** The earlier versions whose sets this one still draws item for item, from the same secret, and scores: a version
@@ -24,7 +33,8 @@ export const drawSet = (
   secret: string,
   each: number,
   sha256: (text: string) => string,
-): Drawn<SecretTooShort | SizeInvalid> => drawnAt(GATE_VERSION, secret, each, sha256);
+  words: WordsTold,
+): Drawn<SecretTooShort | SizeInvalid> => drawnAt(GATE_VERSION, secret, each, sha256, words);
 
 /** `sets` stands in for the versions scored, so that a test can name an older one while this version names none. */
 // canon:eesct0 — A team's own test result is shown at once, and active results combine into each AI's figures
@@ -33,20 +43,20 @@ export const redrawSet = (
   secret: string,
   each: number,
   sha256: (text: string) => string,
+  words: WordsTold,
   sets: readonly string[] = SETS_SCORED,
 ): Drawn<SecretTooShort | SizeInvalid | VersionOther> =>
-  sets.includes(version) ? drawnAt(version, secret, each, sha256) : { ok: false, code: "version_other" };
+  sets.includes(version) ? drawnAt(version, secret, each, sha256, words) : { ok: false, code: "version_other" };
 
 function drawnAt(
   version: string,
   secret: string,
   each: number,
   sha256: (text: string) => string,
+  words: WordsTold,
 ): Drawn<SecretTooShort | SizeInvalid> {
   if (secret.length < SECRET_LEAST) return { ok: false, code: "secret_too_short" };
   if (!Number.isInteger(each) || each < 1 || each > EACH_MOST) return { ok: false, code: "size_invalid" };
-  // The name is hashed apart from every draw, so it tells nothing of them.
-  const name = sha256(`civicsmith-ai-gate/${version}\nname\n${each}\n${secret}`);
   const items: Item[] = [];
   const expects: { [item: string]: readonly Expect[] } = {};
   for (const form of FORMS)
@@ -55,10 +65,15 @@ function drawnAt(
         form,
         at,
         new Draws(sha256, `civicsmith-ai-gate/${version}\nitem\n${form.name}\n${at}\n${secret}`),
+        words,
       );
       items.push(made.item);
       expects[made.item.id] = made.expects;
     }
+  // The name is hashed apart from every draw, so it tells nothing of them. What the AI is told is in it, as an AI is
+  // tested again when that changes.
+  const told = sha256(JSON.stringify(items.map((item) => item.told)));
+  const name = sha256(`civicsmith-ai-gate/${version}\nname\n${each}\n${told}\n${secret}`);
   return {
     ok: true,
     set: { name, version, source: "invented", each, items },

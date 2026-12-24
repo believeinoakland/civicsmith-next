@@ -2,6 +2,7 @@
 // and the results sealed.
 
 import { createHash } from "node:crypto";
+import { instructionsFor } from "@civicsmith/fleet-agent";
 import {
   AI_PARTS,
   type AiPart,
@@ -139,7 +140,7 @@ class Test {
     const { send, pause, limit, random } = this.#deps;
     const isOwnSet = own !== undefined && own.secret !== null;
     const secret = own?.secret ?? Buffer.from(random(32)).toString("hex");
-    const drawn = drawSet(secret, own?.each ?? FULL_SET, sha256);
+    const drawn = drawSet(secret, own?.each ?? FULL_SET, sha256, instructionsFor);
     if (!drawn.ok) throw new TypeError(`ai-tester: no set was drawn: ${drawn.code}`);
     const { set, answers } = drawn;
     const challenge =

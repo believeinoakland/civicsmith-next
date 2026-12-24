@@ -2,6 +2,7 @@
 // service that keeps the list and for the tester, a clock a case moves, and results sealed here as a tester seals them.
 import assert from "node:assert/strict";
 import { AI_LIST_ROUTES, type AiFacts, type ListFacts, listActs, type ResultGiven } from "@civicsmith/dist-ai-list";
+import { instructionsFor } from "@civicsmith/fleet-agent";
 import type { AiTester, TestAsked, TestFound, TestResults, TestState } from "@civicsmith/fleet-ai-tester";
 import {
   AI_PARTS,
@@ -122,7 +123,7 @@ export function results({
   used = {},
 }: Made = {}) {
   const own = secret ?? `a secret of the tests' own, number ${made++}`;
-  const drawn = drawSet(own, FULL_SET, sha256);
+  const drawn = drawSet(own, FULL_SET, sha256, instructionsFor);
   assert.ok(drawn.ok);
   const { set, answers } = drawn;
   const runs = asked(set, parts, as, used);

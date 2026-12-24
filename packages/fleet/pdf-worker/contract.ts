@@ -11,6 +11,7 @@
 // where a code says the store or the worker could not be reached.
 
 import { pdfWorker as pdfWorkerImpl } from "./src/client.ts";
+import { workerConfiguration as workerConfigurationImpl } from "./src/configuration.ts";
 
 // ---- what is asked ----
 
@@ -205,3 +206,23 @@ export interface PdfWorker {
  *  this contract and against what was asked before it is returned, since the two programs are deployed apart. */
 // canon:e5y0g4 — A fleet member does one heavy, dependency-laden thing, reached only through the main program's binding to it
 export const pdfWorker: (binding: PdfWorkerBinding) => PdfWorker = pdfWorkerImpl;
+
+// ---- what an installation gives the worker ----
+
+/** What an installation of the worker sets: the names of its one binding, to the file store, which it only reads, and of
+ *  the setting that holds its version; and its limits. `cpuMs` is the CPU limit of one invocation, `null` for the
+ *  platform's own; `schedules` are cron lines, of which it has none; and `compatibilityDate` and `compatibilityFlags`,
+ *  the platform's behavior it runs under. */
+// canon:q4ey8r — A release names its version, the main program's hash and size, and one entry per fleet member copied from the member's own manifest
+export type WorkerConfiguration = {
+  readonly captures: "CAPTURES";
+  readonly version: "VERSION";
+  readonly cpuMs: number | null;
+  readonly schedules: readonly string[];
+  readonly compatibilityDate: string;
+  readonly compatibilityFlags: readonly string[];
+};
+
+/** The worker's configuration, for the programs that bundle and install it. It names no copy's resource. */
+// canon:t2p8sy — A binding names the instance being installed, never a name fixed in a file
+export const workerConfiguration: WorkerConfiguration = workerConfigurationImpl;
