@@ -1,7 +1,7 @@
 // Each way an account presents itself, and one question asked once.
 
 import assert from "node:assert/strict";
-import type { ConnectionName, ProviderCall, ProviderId } from "@civicsmith/fleet-keyholder";
+import type { ConnectionName, GatewayProvider, ProviderCall, ProviderId } from "@civicsmith/fleet-keyholder";
 import type { AnswerEvent, ProgramId, SignInRef } from "@civicsmith/fleet-provider-programs";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -134,6 +134,25 @@ export const Cases = casesObject({
     assert.equal(textOf(await sent(given, toSend(by, chat("anthropic-messages", "openai")))) !== DONE, true);
     assert.equal(heard.length, 3);
   },
+
+  // canon:jg6v82 — Test an AI that isn't listed
+  "a team's own AI with a key at the gateway is asked for the path of its own address, by the gateway's name for its host":
+    async () => {
+      const { ai, heard } = gateway(() => says(DONE));
+      const own = { ...chat("openai-responses", null), door: { gateway: "custom-ours" as GatewayProvider } };
+      const ask = (address: string | null) =>
+        sent({ ai, gateway: "team" }, toSend({ by: "gateway", place: "key-1" }, { ...own, address }));
+      for (const address of ["https://ai.example.org/v1", "https://ai.example.org/v1/responses?team=1"])
+        assert.equal(textOf(await ask(address)), DONE);
+      assert.deepEqual(
+        heard.map(({ provider, endpoint }) => [provider, endpoint]),
+        [
+          ["custom-ours", "v1/responses"],
+          ["custom-ours", "v1/responses?team=1"],
+        ],
+      );
+      assert.deepEqual((await ask(null)).got, { what: "form_refused" });
+    },
 
   // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
   "by the keyholder a call names the connection and a route of its provider, one at a time to a sign-in": async () => {

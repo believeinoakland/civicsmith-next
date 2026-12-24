@@ -50,7 +50,6 @@ export async function chooseToExplore(
   const waited = await ready(state, ctx, { project: member === null ? null : project, member });
   const held = liveAccount(state, account);
   if (held === null) return refuse("account_absent", {});
-  const isUnattended = true;
   const work: Work = {
     member: null,
     answers: member,
@@ -58,7 +57,7 @@ export async function chooseToExplore(
     part: "explore",
     use: "explore",
     project,
-    isUnattended,
+    isUnattended: true,
     room,
   };
   const refused = barred(state, ctx, { ...work, member }, waited);

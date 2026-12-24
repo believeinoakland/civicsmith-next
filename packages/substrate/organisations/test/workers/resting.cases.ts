@@ -1,8 +1,9 @@
-// What of organisations rests on a document that is about to be limited to some projects, as seen from outside them.
+// Limiting a document afterward: what of organisations' rests on it outside the projects it is to be limited to, and how
+// a line, an identity claim or a person fact would then stand.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { recordFact } from "@civicsmith/substrate-money";
-import { holdEvent } from "@civicsmith/substrate-time";
+import { registerBindingResolver } from "@civicsmith/substrate-money";
+import { type EventId, holdEvent } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   claimIdentity,
@@ -10,197 +11,162 @@ import {
   linesOutside,
   linesResting,
   recordPersonFact,
+  withdrawIdentityClaim,
   withdrawLine,
+  withdrawPersonFact,
 } from "../../contract.ts";
 import {
   dated,
   days,
   document,
   entity,
-  event,
   line,
   onPage,
   PROJECT_A,
   PROJECT_B,
+  payment,
   type World,
   world,
   wrote,
   ZONE,
 } from "./support.ts";
 
-/** What rests on a document about to be limited to project A. */
-const resting = (w: World, on: string) =>
-  linesResting(w.organisations, () => w.ctx.scheduler)(
-    [on as Id<string>],
-    [PROJECT_A],
-    [PROJECT_A, PROJECT_B],
-  )?.toSorted();
-
-const cast = async (w: World) => ({
-  pat: await entity(w, "person", "Pat Lee"),
-  kim: await entity(w, "person", "Kim Ray"),
-  office: await entity(w, "office", "Town Clerk"),
+const limited = (doc: string) => ({
+  documents: [doc as Id<string>],
+  within: [PROJECT_A],
+  projects: [PROJECT_A, PROJECT_B],
 });
 
-/** An appointment that a document alone states. */
-const appointment = async (w: World, on: string) =>
-  wrote(w, holdEvent, {
+/** What organisations says rests on the document from outside project A, in the order of the ids. */
+function resting(w: World, doc: string): readonly string[] | null {
+  const { documents, within, projects } = limited(doc);
+  const told = linesResting(w.organisations, () => w.ctx.scheduler)(documents, within, projects);
+  return told === null ? null : [...new Set<string>(told)].sort();
+}
+
+/** An appointment held from a date the document states. */
+async function appointmentIn(w: World, doc: string): Promise<EventId> {
+  const held = await wrote(w, holdEvent, {
     kind: "appointment",
     status: "scheduled",
-    attestation: { datedFact: (await dated(w, on, "2020-01-01")).id, passage: null },
+    attestation: { datedFact: (await dated(w, doc, "2020-01-01")).id, passage: null },
     where: null,
     concerns: [],
     within: null,
-  } as never);
+  });
+  return held.id;
+}
 
-const payment = async (w: World, on: string, concerns: readonly string[]) =>
-  (
-    await wrote(w, recordFact, {
-      figure: "$1,000.00",
-      kind: "payment",
-      phase: "actual",
-      stage: "paid",
-      adjusts: null,
-      basis: "cash",
-      period: { period: { value: "2026-03-01", precision: "day", zone: ZONE }, fiscal: null },
-      debtPart: null,
-      payer: { stated: false },
-      payee: { stated: false },
-      balanceClass: null,
-      buys: null,
-      concerns,
-      source: { passage: onPage(on) },
-      method: "typed",
-      inquiry: null,
-    } as never)
-  ).fact;
+const from = (doc: string) => ({ basis: { passage: onPage(doc) } });
+const since = (event: string) => ({
+  valid: { valid: { from: { event, edge: "start" }, to: null, precision: "day", zone: ZONE } },
+});
+
+/** Two people and an office, the records the cases speak of. */
+const records = async (w: World) => ({
+  pat: await entity(w, "person", "Pat Lee"),
+  patricia: await entity(w, "person", "Patricia Lee"),
+  office: await entity(w, "office", "Town Clerk"),
+});
+
+const claim = (w: World, a: string, b: string, basis: unknown) =>
+  wrote(w, claimIdentity, { a, b, kind: "same_as", basis, grade: "D", note: "One clerk." });
+
+const personFact = (w: World, person: string, doc: string) =>
+  wrote(w, recordPersonFact, { person, kind: "birth", value: "1970", valid: days(null, null), cites: onPage(doc) });
+
+const reason = "Read wrongly.";
 
 export const Cases = casesObject({
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "a line and a person fact go with their document, and rest on it where something outside cites them": async (s) => {
-    const w = await world(s);
-    const { pat, office } = await cast(w);
-    const doc = document(w);
-    const basis = { passage: onPage(doc) };
-    const [held, withdrawn] = [
-      await line(w, pat, office, { basis }),
-      await line(w, pat, office, { basis, title: "Clerk" }),
-    ];
-    const { fact: born } = await wrote(w, recordPersonFact, {
-      person: pat,
-      kind: "locality",
-      value: "Harbor",
-      valid: days(null, null),
-      cites: onPage(doc),
-    } as never);
-    await wrote(w, withdrawLine, { line: withdrawn, reason: "Read twice." } as never);
-    assert.deepEqual(resting(w, doc), []);
-    document(w, true, [held]);
-    assert.deepEqual(resting(w, doc), [], "cited in the project itself");
-    const citing = [held, withdrawn, born].map((one) => document(w, false, [one]));
-    assert.deepEqual(resting(w, doc), citing.toSorted());
-    assert.deepEqual(resting(w, document(w)), []);
-  },
+  "a line, a claim or a person fact naming nothing else goes with the document, and rests on it only by what cites it":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const { pat, patricia, office } = await records(w);
+      const holds = await line(w, pat, office, from(doc));
+      const same = await claim(w, pat, patricia, { name: { a: onPage(doc), b: onPage(doc, 2), directory: false } });
+      const { fact } = await personFact(w, pat, doc);
+      assert.deepEqual(resting(w, doc), []);
+      document(w, true, [holds, same.id, fact]);
+      assert.deepEqual(resting(w, doc), []);
+      const citing = [document(w, false, [holds]), document(w, false, [same.id]), document(w, false, [fact])].sort();
+      assert.deepEqual(resting(w, doc), citing);
+      // Withdrawn, each is still what these cite.
+      await wrote(w, withdrawLine, { line: holds, reason });
+      await wrote(w, withdrawIdentityClaim, { claim: same.id, reason });
+      await wrote(w, withdrawPersonFact, { fact, reason });
+      assert.deepEqual(resting(w, doc), citing);
+    },
 
-  "a line another document states rests on the one that dates it, and one that both limit is told of by nobody": async (
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a standing line or claim naming the document, or what goes with it, beside something else is left behind": async (
     s,
   ) => {
     const w = await world(s);
-    const { pat, kim, office } = await cast(w);
-    const [doc, other] = [document(w), document(w)];
-    const [gone, open] = [await appointment(w, doc), await event(w, "appointment", "2020-01-01")];
-    const from = (one: { readonly id: string }) => ({
-      valid: { from: { event: one.id, edge: "start" }, to: null, precision: "day" },
+    const [doc, elsewhere] = [document(w), document(w)];
+    const { pat, patricia, office } = await records(w);
+    const goes = await line(w, pat, office, from(doc));
+    const stays = await line(w, patricia, office, from(elsewhere));
+    const bounded = await line(w, pat, office, { ...from(elsewhere), ...since(await appointmentIn(w, doc)) });
+    const named = await claim(w, pat, patricia, { name: { a: onPage(doc), b: onPage(elsewhere), directory: false } });
+    const corroborated = await claim(w, pat, patricia, {
+      corroborated: { a: onPage(elsewhere), b: onPage(elsewhere, 2), fact: { a: goes, b: stays } },
     });
-    const both = await line(w, pat, office, { basis: { passage: onPage(other) }, valid: from(gone) });
-    const said = await line(w, pat, office, { valid: from(gone) });
-    await line(w, kim, office, { basis: { passage: onPage(doc) }, valid: from(gone) });
-    await line(w, kim, office, { basis: { passage: onPage(doc) }, valid: from(open) });
-    await line(w, kim, office, { basis: { passage: onPage(document(w, true)) }, valid: from(gone) });
-    assert.deepEqual(resting(w, doc), [both, said].toSorted());
-    await wrote(w, withdrawLine, { line: both, reason: "Not so." } as never);
-    assert.deepEqual(resting(w, doc), [said]);
-  },
-
-  "a claim made of two documents rests on either, and one of two lines on the document of a line": async (s) => {
-    const w = await world(s);
-    const { pat, kim, office } = await cast(w);
-    const [early, late, doc] = [document(w), document(w), document(w)];
-    await dated(w, early, "2015-03-01");
-    await dated(w, late, "2016-03-01");
-    const claim = async (basis: object) =>
-      (
-        await wrote(w, claimIdentity, {
-          a: pat,
-          b: kim,
-          kind: "same_as",
-          basis,
-          grade: "C",
-          note: "One name.",
-        } as never)
-      ).id;
-    const named = await claim({ name: { a: onPage(early), b: onPage(late), directory: false } });
-    assert.deepEqual([resting(w, early), resting(w, late)], [[named], [named]]);
-    const a = await line(w, pat, office, { basis: { passage: onPage(doc) }, valid: days("2014-01-01", "2015-12-31") });
-    const b = await line(w, kim, office, { valid: days("2016-01-01", "2017-12-31") });
-    const corroborated = await claim({ corroborated: { a: onPage(early), b: onPage(late), fact: { a, b } } });
-    assert.deepEqual(resting(w, doc), [corroborated]);
-  },
-
-  "a payment another document states rests on the document of the line it concerns": async (s) => {
-    const w = await world(s);
-    const { pat, office } = await cast(w);
-    const [doc, other] = [document(w), document(w)];
-    const held = await line(w, pat, office, { basis: { passage: onPage(doc) } });
-    await payment(w, doc, [held]);
-    const paid = await payment(w, other, [held]);
-    assert.deepEqual([resting(w, doc), resting(w, other)], [[paid], []]);
+    assert.deepEqual(resting(w, doc), [bounded, named.id, corroborated.id].sort());
+    await wrote(w, withdrawLine, { line: bounded, reason });
+    await wrote(w, withdrawIdentityClaim, { claim: named.id, reason });
+    assert.deepEqual(resting(w, doc), [corroborated.id]);
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "how a line, a claim and a person fact stand is by all that each names": async (s) => {
-    const w = await world(s);
-    const { pat, kim, office } = await cast(w);
-    const [doc, other] = [document(w), document(w)];
-    const on = (one: string) => line(w, pat, office, { basis: { passage: onPage(one) } });
-    const [going, open, hidden] = [await on(doc), await on(other), await on(document(w, true))];
-    const bounded = await line(w, pat, office, {
-      valid: {
-        valid: { from: { event: (await appointment(w, doc)).id, edge: "start" }, to: null, precision: "day" },
-      },
-    } as never);
-    await dated(w, other, "2021-03-01");
-    const claim = await wrote(w, claimIdentity, {
-      a: pat,
-      b: kim,
-      kind: "same_as",
-      basis: { name: { a: onPage(doc), b: onPage(other), directory: false } },
-      grade: "C",
-      note: "One name.",
-    } as never);
-    const { fact } = await wrote(w, recordPersonFact, {
-      person: pat,
-      kind: "locality",
-      value: "Harbor",
-      valid: days(null, null),
-      cites: onPage(doc),
-    } as never);
-    const asked = { documents: [doc as Id<string>], within: [PROJECT_A], projects: [PROJECT_A] };
-    const stands = linesOutside(w.organisations)(asked);
-    assert.deepEqual(
-      [going, open, hidden, bounded, claim.id, fact, "LIN-2026-none"].map((one) => stands(one as string as Id<string>)),
-      ["goes", "apart", "hidden", "goes", "goes", "goes", "apart"],
-    );
-    const tie = { entity: office, kind: "holds", capacity: "employee", note: "I was one.", attribution: "team" };
-    const { line: tied } = await wrote(w, declareTie, tie as never);
-    assert.equal(stands(tied as string as Id<string>), "apart", "her own word, which names no document");
-    const lines = [going, open, hidden, bounded, tied];
-    for (const one of lines) await wrote(w, withdrawLine, { line: one, reason: "Read twice." } as never);
-    assert.deepEqual(
-      lines.map((one) => stands(one as string as Id<string>)),
-      ["goes", "apart", "hidden", "goes", "apart"],
-      "withdrawn, each as it stood",
-    );
-  },
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a money fact from elsewhere concerning a line that goes is left behind, and one whose table names no document leaves it untold":
+    async (s) => {
+      const w = await world(s, {
+        before: (_, { money }) =>
+          registerBindingResolver(money, (_ctx, table, binding) => ({
+            ok: true,
+            value: { table, binding, adoptedBy: "ann" as never, at: "2026-12-01T00:00:00.000Z" as never },
+          })),
+      });
+      const doc = document(w);
+      const { pat, office } = await records(w);
+      const goes = await line(w, pat, office, from(doc));
+      const concerns = { concerns: [goes] };
+      await payment(w, doc, office, pat, w.ctx.ann, concerns);
+      assert.deepEqual(resting(w, doc), []);
+      const paid = await payment(w, document(w), office, pat, w.ctx.ann, concerns);
+      assert.deepEqual(resting(w, doc), [paid]);
+      const row = { table: "a".repeat(64), row: "1", binding: "b".repeat(64) };
+      await payment(w, "", office, pat, w.ctx.ann, { ...concerns, source: { tableRow: row }, method: "table_binding" });
+      assert.equal(resting(w, doc), null);
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  // canon:ttfbje — A member's ties are seen by that member and by administrators
+  "how a line, a claim or a person fact stands is told by all it names, withdrawn or not, and a declared tie stands apart":
+    async (s) => {
+      const w = await world(s);
+      const [doc, elsewhere, hidden] = [document(w), document(w), document(w, true)];
+      const { pat, patricia, office } = await records(w);
+      const goes = await line(w, pat, office, from(doc));
+      const bounded = await line(w, pat, office, { ...from(elsewhere), ...since(await appointmentIn(w, doc)) });
+      const same = await claim(w, pat, patricia, { name: { a: onPage(doc), b: onPage(elsewhere), directory: false } });
+      const { fact } = await personFact(w, pat, doc);
+      const testified = await line(w, pat, office);
+      const unseen = await line(w, pat, office, from(hidden));
+      const { line: tie } = await wrote(w, declareTie, {
+        entity: office,
+        kind: "holds",
+        capacity: "employee",
+        note: "I worked there.",
+        attribution: "project",
+      });
+      await wrote(w, withdrawLine, { line: goes, reason });
+      const stands = linesOutside(w.organisations)(limited(doc));
+      const of = (...ids: string[]) => ids.map((id) => stands(id as Id<string>));
+      assert.deepEqual(of(goes, bounded, same.id, fact), ["goes", "goes", "goes", "goes"]);
+      assert.deepEqual(of(testified, unseen, tie, "LIN-none"), ["apart", "hidden", "apart", "apart"]);
+    },
 });

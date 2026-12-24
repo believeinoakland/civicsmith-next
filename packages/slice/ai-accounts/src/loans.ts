@@ -1,16 +1,22 @@
 // A member's own API account lent to a project: lending and ending it, whether it stands now, and what is left of its
 // limit to teammates.
 import type { PositionCode, ProjectId } from "@civicsmith/kernel-authority";
+import {
+  destroySecret,
+  type SealedSecretId,
+  type SealKeyMissing,
+  type SecretUnreadable,
+} from "@civicsmith/kernel-credentials";
 import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { accountToSet, answered, wake } from "./access.ts";
+import { accountToSet, answered } from "./access.ts";
 import { type Account, liveAccount, ownersList, putLast } from "./account.ts";
 import { catalogNow } from "./catalog.ts";
 import { isMeasurable, isOneCurrency, isWellFormed, unitOf } from "./limits.ts";
 import { accept, refuse } from "./outcome.ts";
-import { sealForLoans } from "./outside.ts";
+import { destroyForLoans, openSignIn, sealForLoans, secretId } from "./outside.ts";
 import { memberOf, placeIn } from "./owners.ts";
 import { putChange } from "./settings.ts";
 import { type AiState, json, type Put } from "./state.ts";
@@ -25,16 +31,10 @@ const lentOf = (row: Row): Lent => ({
   limit: json(row.spends),
 });
 
-/** Whether an account on a plan of a kind, connected in a way, may be lent at all: one paid by use, but by a person's own
- *  sign-in in a provider's program. */
-// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+/** Whether an account on a plan of a kind, connected in a way, may be lent at all. */
 // canon:g9d4dd — A member's own subscription serves only that member
-export const isApi = (kind: C.ListedPlan["kind"] | undefined, way: C.ConnectWay): boolean =>
+const isApi = (kind: C.ListedPlan["kind"] | undefined, way: C.ConnectWay): boolean =>
   kind === "pay_per_use" && way !== "program";
-
-/** Whether any loan of an account is recorded, standing now or not. */
-export const isLent = (state: AiState, account: C.AiAccountId): boolean =>
-  state.row(sql`SELECT 1 AS held FROM ${LOAN} WHERE account = ${account} LIMIT 1`) !== null;
 
 /** Whether a member may lend here at all now: they are active and have joined the project. */
 const isThere = (state: AiState, member: Actor, project: ProjectId): boolean =>
@@ -65,36 +65,73 @@ export const loanAmounts = (state: AiState, account: C.AiAccountId, besides: str
     .filter(({ project }) => project !== besides)
     .map(({ limit }) => limit.amount);
 
-/** Whether a member's own account would serve this work as one lent, and so by the loan's limit. */
-export const isLentFor = (
-  { owner }: Account,
-  { member, project }: { readonly member: Actor | null; readonly project: ProjectId | null },
-): boolean => owner.kind === "member" && member !== null && project !== null && owner.member !== member;
+/** Whether an account has any loan, one whose lender is away and may come back among them. */
+export const isLent = (state: AiState, account: C.AiAccountId): boolean =>
+  state.row(sql`SELECT 1 AS held FROM ${LOAN} WHERE account = ${account} LIMIT 1`) !== null;
+
+/** Whether a member's own account could serve this member's work only as one lent, and so by a loan's limit. */
+export const isLentFor = ({ owner }: Account, { member }: { readonly member: Actor | null }): boolean =>
+  owner.kind === "member" && member !== null && owner.member !== member;
 
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
 export async function lendAccount(
   state: AiState,
   ctx: CallContext,
-  args: {
-    readonly account: C.AiAccountId;
-    readonly project: ProjectId;
-    readonly limit: C.LoanLimit;
-    readonly toldTheyPay: boolean;
-  },
-  /** What was sealed for the loans of the account, and the member's own secret it was made of. */
-  sealed: { readonly of: string; readonly lentSecret: string | null } | null = null,
-): Answer<
-  C.AiAccount,
-  | C.AccountCode
-  | PositionCode
-  | C.NotLendable
-  | C.PaymentNotTold
-  | C.LimitMalformed
-  | C.MoneyNotMeasurable
-  | "seal_key_missing"
-  | "secret_unreadable"
-> {
-  const { account, project, limit, toldTheyPay } = args;
+  args: Lending,
+): Answer<C.AiAccount, LendCode | SealKeyMissing | SecretUnreadable> {
+  const may = await lendable(state, ctx, args);
+  if (!may.ok) return may;
+  let held = may.value;
+  let sealed: SealedSecretId | null = null;
+  if (held.secret !== null) {
+    const { secret } = held;
+    const readied = await readyForLoans(state, ctx, held, secretId(secret));
+    if (!readied.ok) return readied;
+    sealed = readied.value;
+    // Much may have changed while it was sealed, and is judged again; what was sealed then for nothing is let go.
+    const now = await lendable(state, ctx, args);
+    if (!now.ok || now.value.secret !== secret || (sealed === null && now.value.loanSecret === null)) {
+      if (sealed !== null) destroySecret(state.given.secrets, ctx, sealed);
+      return now.ok ? lendAccount(state, ctx, args) : now;
+    }
+    held = now.value;
+  }
+  putLent(state, ctx, held, args, sealed);
+  if (sealed !== null && held.loanSecret !== null) destroySecret(state.given.secrets, ctx, secretId(held.loanSecret));
+  return accept(await answered(state, ctx, args.account));
+}
+
+type Lending = {
+  readonly account: C.AiAccountId;
+  readonly project: ProjectId;
+  readonly limit: C.LoanLimit;
+  readonly toldTheyPay: boolean;
+};
+type LendCode =
+  C.AccountCode | PositionCode | C.NotLendable | C.PaymentNotTold | C.LimitMalformed | C.MoneyNotMeasurable;
+
+/** What opens an account's sign-in, sealed anew for its loans, or `null` where what is sealed for them still opens. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+async function readyForLoans(
+  state: AiState,
+  ctx: CallContext,
+  { plan, loanSecret }: Account,
+  secret: SealedSecretId,
+): Promise<Outcome<SealedSecretId | null, SealKeyMissing | SecretUnreadable | "not_a_session" | C.AccountAbsent>> {
+  if (loanSecret !== null && (await openSignIn(state, ctx, secretId(loanSecret))).ok) return accept(null);
+  const opened = await openSignIn(state, ctx, secret);
+  if (opened.ok) return sealForLoans(state, ctx, { plan, ref: opened.value });
+  if (opened.code === "seal_key_missing" || opened.code === "secret_unreadable") return refuse(opened.code);
+  return refuse(opened.code === "not_the_calls" ? "not_a_session" : "account_absent");
+}
+
+/** The account, if it may be lent as is asked. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+async function lendable(
+  state: AiState,
+  ctx: CallContext,
+  { account, project, limit, toldTheyPay }: Lending,
+): Answer<Account, LendCode> {
   const catalog = await catalogNow(state);
   const seen = await accountToSet(state, ctx, account);
   if (!seen.ok) return seen;
@@ -109,16 +146,18 @@ export async function lendAccount(
   const beside = [...held.limits.map((one) => one.amount), ...loanAmounts(state, account, project)];
   if (!isMeasurable(catalog, held, unitOf(limit.amount)) || !isOneCurrency([limit.amount, ...beside]))
     return refuse("money_not_measurable");
-  // Lent already, it has one that its loans share. Once none stood, that one may be on its way out.
-  const isShared = held.lentSecret !== null && isLent(state, account);
-  if (held.secret !== null && !isShared && sealed?.of !== held.secret) {
-    const kept = await sealForLoans(state, ctx, { plan: held.plan, secret: held.secret });
-    if (!kept.ok) return kept;
-    await wake(state);
-    // All was judged before the wait, so it is judged again.
-    return lendAccount(state, ctx, args, { of: held.secret, lentSecret: kept.value });
-  }
-  const lentSecret = isShared ? held.lentSecret : (sealed?.lentSecret ?? null);
+  return accept(held);
+}
+
+/** Records a loan, with what was sealed for the account's loans, where anything was. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
+function putLent(
+  state: AiState,
+  ctx: CallContext,
+  held: Account,
+  { account, project, limit }: Lending,
+  sealed: SealedSecretId | null,
+): void {
   const owner: C.AccountOwner = { kind: "project", project };
   const isListed = ownersList(state, owner).accounts.some((one) => one.account === account);
   const since = isListed ? (loanTo(state, held, project)?.since ?? state.now()) : state.now();
@@ -127,14 +166,13 @@ export async function lendAccount(
       sql`INSERT INTO ${LOAN} (account, project, lent_at, spends) VALUES (${account}, ${project}, ${since}, ${JSON.stringify(limit)})
         ON CONFLICT (account, project) DO UPDATE SET lent_at = excluded.lent_at, spends = excluded.spends`,
     );
-    put(sql`UPDATE ${ACCOUNT} SET lent_secret = ${lentSecret} WHERE account = ${account}`);
+    if (sealed !== null) put(sql`UPDATE ${ACCOUNT} SET loan_secret = ${sealed} WHERE account = ${account}`);
     // The member's own history outlives the project, so it does not name it.
     putChange(state, put, held.owner, ctx.caller, "lent", account, { limit });
     if (isListed) return;
     putLast(state, put, owner, account);
     putChange(state, put, owner, ctx.caller, "ordered", account, { added: account });
   });
-  return accept(await answered(state, ctx, account));
 }
 
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
@@ -151,6 +189,8 @@ export async function endLoan(
     dropLoan(put, account, project);
     putChange(state, put, held.value.owner, ctx.caller, "loan_ended", account, null);
   });
+  const { loanSecret } = held.value;
+  if (loanSecret !== null && !isLent(state, account)) destroyForLoans(state, ctx, secretId(loanSecret));
   return accept(await answered(state, ctx, account));
 }
 
@@ -169,7 +209,7 @@ export function endLeftLoans(state: AiState, by: Actor): void {
 }
 
 /** Ends every loan of an account that may be lent no more, as it is connected another way or its plan changes, and says
- *  so in its owner's history. */
+ *  so in its owner's history. A plan whose kind the list held does not say (`undefined`) ends none by itself. */
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
 // canon:g9d4dd — A member's own subscription serves only that member
 export function endUnlendable(
@@ -180,7 +220,7 @@ export function endUnlendable(
   way: C.ConnectWay,
   by: Actor,
 ): void {
-  if (isApi(kind, way)) return;
+  if (isApi(kind ?? "pay_per_use", way)) return;
   for (const { project } of state.rows(sql`SELECT project FROM ${LOAN} WHERE account = ${account} ORDER BY project`)) {
     dropLoan(put, account, String(project));
     putChange(state, put, owner, by, "loan_ended", account, null);

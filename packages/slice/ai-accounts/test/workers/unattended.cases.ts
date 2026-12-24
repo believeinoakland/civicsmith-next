@@ -1,350 +1,232 @@
-// What a plan says of work nobody is there for: ruled out, what it still serves, what it refuses and with whose words,
-// and where the work goes on; and not clear, which refuses nothing.
+// Work nobody is there for: what each plan's provider says of it, where it is refused for that provider's words, and
+// where the work goes instead.
 import assert from "node:assert/strict";
-import { type KeyDoorId, keyDoors } from "@civicsmith/fleet-keyholder";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type AccountOwner,
   type AiAccount,
-  type AiList,
-  aiCatalog,
-  beginSignIn,
-  type Chosen,
-  type Day,
-  finishSignIn,
+  type AiAccountId,
+  type AiPlanId,
+  type ConnectWay,
   type ListedPlan,
+  myAi,
   type OwnerGiven,
   orderAccounts,
   setAccountUses,
   setExploring,
-  switchAccount,
+  setLimits,
   type Unattended,
   type UseAsked,
 } from "../../contract.ts";
-import {
-  adapter,
-  ai,
-  from,
-  KEYS,
-  LARGE,
-  listOf,
-  NORTH,
-  PRICES,
-  plan,
-  reached,
-  SEAT,
-  SMALL,
-  stated,
-  withPlan,
-} from "./lists.ts";
-import { Away, actor, LIMITS, PASSWORD, QUESTION, refusedWith, value, type World, world } from "./support.ts";
+import { ai, allowedBy, BARS, barredBy, from, KEYS, LARGE, listOf, plan, reached, withPlan } from "./lists.ts";
+import { actor, DAY, QUESTION, refusedWith, value, type World, world } from "./support.ts";
 
-const OWN: OwnerGiven = { kind: "own" };
 const TEAM: OwnerGiven = { kind: "team" };
-const SEATS = from<ListedPlan["plan"]>("teams-seats");
+const OWN: OwnerGiven = { kind: "own" };
+/** A second plan of the same AI's, which nothing keeps from unattended work. */
+const OPEN = from<AiPlanId>("north-open");
+const members = (who: string): AccountOwner => ({ kind: "member", member: actor(who) });
 
-/** Words that rule it out, made up. */
-const PAGE = "https://north.example.com/terms";
-const READ = from<Day>("2026-12-22");
-const WORDS = [
-  { text: "No request may be sent while the subscriber is not present.", page: PAGE, read: READ },
-  { text: "Scheduled and background use is not permitted on this plan.", page: PAGE, read: READ },
-];
-const RULED_OUT: Unattended = { answer: "ruled_out", words: WORDS };
-/** Words of OpenCode's terms that may be read in two ways. */
-const TWO_MEANINGS: Unattended = {
-  answer: "not_clear",
-  because: "two_meanings",
-  words: [
-    {
-      text: "any processes that run or are activated while you are not logged into the Services",
-      page: "https://opencode.ai/legal/terms-of-service",
-      read: READ,
-    },
-  ],
-};
-const SILENT: Unattended = {
-  answer: "not_clear",
-  because: "silent",
-  words: [{ text: null, page: PAGE, read: READ }],
-};
-const DOOR = "kimi-code" as KeyDoorId;
+const ONE_AI = { ais: [ai({ ai: LARGE, plans: [reached(KEYS), reached(OPEN)] })] };
+/** A list whose plan of keys says so of unattended work, beside one that allows it. */
+const saying = (unattended: ListedPlan["unattended"], number = 1) =>
+  listOf({ ...ONE_AI, number, plans: [plan({ plan: KEYS, unattended }), plan({ plan: OPEN })] });
+const WAYS = plan({ plan: KEYS }).ways;
+const BARRED = saying(barredBy(WAYS));
 
-/** A form that door takes, in which the AI is asked. */
-const CHAT = adapter("openai-chat");
-const kept = (account: AiAccount) => ({ account: account.account, words: WORDS });
-
-/** A list with that plan beside one of keys, both of which reach one AI; by a key kept elsewhere it says nothing. */
-const list = (given: Partial<AiList> = {}, byKey: Unattended = RULED_OUT) =>
-  listOf({
-    plans: [
-      plan({ plan: KEYS }),
-      plan({
-        plan: SEATS,
-        kind: "subscription",
-        ways: ["key", "reference"],
-        money: "none",
-        keyDoor: DOOR,
-        unattended: [
-          { ways: ["key"], ...byKey },
-          { ways: ["reference"], ...SILENT },
-        ],
-      }),
-    ],
-    ais: [ai({ ai: LARGE, adapter: CHAT, plans: [reached(KEYS, stated(PRICES)), reached(SEATS)] })],
-    ...given,
-  });
 const NO_CHANGE = {
   ...{ ask: null, draft: null, transcribe: null, check: null, interview: null, case_account: null },
   ...{ explain_rule: null, investigate: null, extract: null, standing: null, suggestion: null, reply: null },
 };
+const switchOn = (w: World, session: string, { account }: AiAccount) =>
+  w.done(session, setAccountUses, { account, uses: { ...NO_CHANGE, standing: true } });
 
-/** A member with an account on that plan that pays for standing questions too. */
-async function seated(state: DurableObjectState, given = list()) {
-  const w = await world(state, { list: given });
-  const ann = await w.member("ann");
-  const seat = await w.account(ann, OWN, { plan: SEATS, name: "My seat" });
-  await w.done(ann, setAccountUses, { account: seat.account, uses: { ...NO_CHANGE, standing: true } });
-  const standing = (change: Partial<UseAsked> = {}) =>
-    w.choose(w.scheduler, w.asked("ann", { use: "standing", ...change }));
-  return { w, ann, seat, standing };
-}
-/** Another account of an owner's, by a key paid by use, that pays for standing questions. */
-async function another(w: World, session: string, owner: OwnerGiven) {
-  const made = await w.account(session, owner, { name: "By use" });
-  await w.done(session, setAccountUses, { account: made.account, uses: { ...NO_CHANGE, standing: true } });
-  return made;
-}
+const said = (account: AiAccountId) => [{ account, words: BARS }];
+const AWAY: Partial<UseAsked> = { present: false };
+const STANDING: Partial<UseAsked> = { use: "standing" };
 
-/** Publishes a list that leaves a plan or an AI unread, and finds each step that presented before presenting no more. */
-async function stopsAll(w: World, session: string, steps: readonly Pick<Chosen, "hold">[], next: object, id: string) {
-  const present = async ({ hold }: Pick<Chosen, "hold">) => w.seam.credential(await w.admit(session), hold, true);
-  for (const step of steps) value(await present(step));
-  w.published.list = await w.key.sign(next as never);
-  await w.fire();
-  const taken = (await w.look(session, aiCatalog, { project: null })).list;
-  assert.deepEqual([taken?.number, taken?.unread.map((entry) => entry.id)], [2, [id]]);
-  for (const step of steps) refusedWith(await present(step), "no_ai_offered");
+/** Takes a newer list. */
+async function takes(w: World, list: object) {
+  w.published.list = await w.key.sign(list);
+  await w.fire(DAY);
 }
 
 export const Cases = casesObject({
-  // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
-  "it serves whatever its member asks, and refuses what runs without them, in the provider's own words": async (
-    state,
-  ) => {
-    const { w, ann, seat, standing } = await seated(state);
-    const chosen = value(await w.choose(ann, w.asked("ann")));
-    assert.deepEqual([chosen.account, chosen.door], [seat.account, DOOR]);
-    assert.ok(keyDoors.some(({ id }) => id === chosen.door));
-    const refusal = refusedWith(await standing(), "unattended_ruled_out");
-    assert.deepEqual([refusal.account, refusal.payer], [seat.account, { kind: "member", member: "ann" }]);
-    assert.deepEqual(refusal.ruledOut, [kept(seat)]);
-    // The scheduler's calls have nobody behind them, whatever they are for.
-    refusedWith(await w.choose(w.scheduler, w.asked("ann")), "unattended_ruled_out");
-    // So has a run's own call once its member has gone, and nobody but the run can say so.
-    const run = await w.assistant(ann);
-    assert.equal(value(await w.choose(run, w.asked("ann"))).account, seat.account);
-    refusedWith(await w.choose(run, w.asked("ann", { present: false })), "unattended_ruled_out");
-    refusedWith(await w.choose(run, w.asked("ann", { present: undefined as never })), "arguments_malformed");
-    // The context of a member who is away chooses nothing at all.
-    await assert.rejects(w.choose(new Away("ann"), w.asked("ann")), TypeError);
-    // The same is said of a standing question before it is set to run.
-    const steps = [{ asked: w.asked("ann", { use: "standing" }), times: 1 }];
-    const { notServed } = await w.seam.estimate(await w.admit(ann), steps);
-    assert.deepEqual(notServed, [{ step: 0, code: "unattended_ruled_out", ruledOut: [kept(seat)] }]);
-    // Whoever chooses a plan may read them first.
-    const { plans } = await w.look(ann, aiCatalog, { project: null });
-    assert.deepEqual(
-      plans.find((one) => one.plan === SEATS)?.unattended.map(({ answer }) => answer),
-      ["ruled_out", "not_clear"],
-    );
-  },
+  // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+  // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
+  "a plan whose provider rules unattended work out serves its member while they are there, and refuses the rest in its words":
+    async (state) => {
+      const w = await world(state, { list: BARRED });
+      const account = await w.account(w.fay, OWN);
+      const own = account.account;
+      assert.deepEqual(account.unattended, { answer: "ruled_out", words: BARS });
+      value(await w.choose(w.fay, w.asked("fay")));
+      const { uses: held } = await switchOn(w, w.fay, account);
+      assert.equal(held.standing, true);
+      for (const [by, change] of [
+        [w.fay, AWAY],
+        [w.fay, STANDING],
+        // The scheduler's call has nobody behind it, whatever it says.
+        [w.scheduler, { present: true }],
+      ] as const) {
+        const refusal = refusedWith(await w.choose(by, w.asked("fay", change)), "unattended_ruled_out");
+        assert.deepEqual([refusal.account, refusal.ruledOut], [own, said(own)]);
+      }
+      await w.done(w.fay, setExploring, { account: own, exploring: "yes" });
+      const explored = await w.seam.chooseToExplore(await w.admit(w.scheduler), {
+        ...{ account: own, act: "explore", question: QUESTION, asker: actor("fay"), project: null },
+        room: { tokens: 100, calls: 1 },
+      });
+      assert.deepEqual(refusedWith(explored, "unattended_ruled_out").ruledOut, said(own));
+      const steps = [w.asked("fay"), w.asked("fay", AWAY)].map((asked) => ({ asked, times: 1 }));
+      assert.deepEqual((await w.seam.estimate(await w.admit(w.fay), steps)).notServed, [
+        { step: 1, code: "unattended_ruled_out", ruledOut: said(own) },
+      ]);
+    },
 
   // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
   // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
-  "what is not clear refuses nothing, is off until its member switches it on, and tells them then why it is not clear":
+  "terms that are not clear, or allow it on a condition, refuse nothing, and are told by the way an account is connected":
     async (state) => {
-      const w = await world(state, { list: list({}, TWO_MEANINGS) });
-      const ann = await w.member("ann");
-      const seat = await w.account(ann, OWN, { plan: SEATS, name: "My seat" });
-      const asked = w.asked("ann", { use: "standing" });
-      assert.deepEqual([seat.uses.standing, seat.exploring], [false, "no"]);
-      refusedWith(await w.choose(w.scheduler, asked), "use_switched_off");
-      const uses = { ...NO_CHANGE, standing: true };
-      const set = await w.done(ann, setAccountUses, { account: seat.account, uses });
-      assert.deepEqual(set.unattended, TWO_MEANINGS);
-      const explores = await w.done(ann, setExploring, { account: seat.account, exploring: "yes" });
-      assert.deepEqual(explores.unattended, TWO_MEANINGS);
-      const { hold, account } = value(await w.choose(w.scheduler, asked));
-      assert.equal(account, seat.account);
-      const run = await w.assistant(ann);
-      assert.equal(value(await w.seam.credential(await w.admit(run), hold, false)).presents.by, "gateway");
+      const condition = { en: "Within the plan's limits." };
+      const by = (ways: readonly ConnectWay[], unattended: Unattended) => ({ ...unattended, ways });
+      const allowed: Unattended = { answer: "allowed", condition, words: BARS };
+      const silent: Unattended = {
+        answer: "not_clear",
+        because: "silent",
+        words: [{ text: null, page: "https://north.example.com/terms", read: from("2026-12-01") }],
+      };
+      const list = saying([by(["key", "key_at_gateway"], allowed), by(["federated", "reference"], silent)]);
+      const w = await world(state, { list });
+      const reference = { way: "reference", reference: { store: "vault", name: "the key" } } as const;
+      for (const [who, session, given, unattended] of [
+        ["fay", w.fay, { way: "key" }, allowed],
+        ["ann", await w.member("ann"), reference, silent],
+      ] as const) {
+        const account = await w.account(session, OWN, { given });
+        assert.deepEqual(account.unattended, unattended);
+        // Nobody switched standing questions on, which is what refuses it.
+        refusedWith(await w.choose(session, w.asked(who, STANDING)), "use_switched_off");
+        await switchOn(w, session, account);
+        assert.equal(value(await w.choose(session, w.asked(who, { ...STANDING, ...AWAY }))).account, account.account);
+      }
     },
 
-  "its test is its owner's own asking, and it explores nothing": async (state) => {
-    const { w, ann, seat } = await seated(state);
-    value(await w.seam.chooseToTest(await w.admit(ann), seat.account));
-    // Whoever switches on what can't run on it is told so, and in whose words.
-    const set = await w.done(ann, setExploring, { account: seat.account, exploring: "yes" });
-    assert.deepEqual([set.exploring, set.uses.standing, set.unattended], ["yes", true, RULED_OUT]);
-    const explored = await w.seam.chooseToExplore(await w.admit(w.scheduler), {
-      account: seat.account,
-      act: "explore-1",
-      question: QUESTION,
-      asker: actor("ann"),
-      project: null,
-      room: { tokens: 100, calls: 1 },
-    });
-    assert.deepEqual(refusedWith(explored, "unattended_ruled_out").ruledOut, [kept(seat)]);
-  },
-
-  "a step chosen while its member was there presents nothing once they have gone": async (state) => {
-    const { w, ann, seat } = await seated(state);
-    const { hold } = value(await w.choose(ann, w.asked("ann")));
-    const presented = async (by: unknown, present: boolean) => w.seam.credential(await w.admit(by), hold, present);
-    const run = await w.assistant(ann);
-    assert.equal(value(await presented(run, true)).presents.by, "gateway");
-    for (const gone of [await presented(run, false), await presented(w.scheduler, true)])
-      assert.deepEqual(refusedWith(gone, "unattended_ruled_out").ruledOut, [kept(seat)]);
-    assert.equal(value(await presented(ann, true)).presents.by, "gateway");
-  },
-
-  "words a newer list brings stop the next call of a step under way with nobody there, and of no other": async (
-    state,
-  ) => {
-    const { w, ann, standing } = await seated(state, list({}, TWO_MEANINGS));
-    const unattended = value(await standing());
-    const attended = value(await w.choose(ann, w.asked("ann")));
-    const present = async ({ hold }: typeof attended) => w.seam.credential(await w.admit(ann), hold, true);
-    value(await present(unattended));
-    w.published.list = await w.key.sign(list({ number: 2 }));
-    await w.fire();
-    refusedWith(await present(unattended), "unattended_ruled_out");
-    value(await present(attended));
-  },
-
-  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
-  "a plan of which a newer list says what this release can't read serves no further call of a step under way": async (
-    state,
-  ) => {
-    const { w, ann, standing } = await seated(state, list({}, TWO_MEANINGS));
-    const steps = [value(await standing()), value(await w.choose(ann, w.asked("ann")))];
-    const next = list({ number: 2 }, { answer: "ruled_out_as_never_before", words: WORDS } as never);
-    await stopsAll(w, ann, steps, next, SEATS);
-  },
-  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
-  "nor does an AI of which it does": async (state) => {
-    const { w, ann } = await seated(state);
-    const steps = [value(await w.choose(ann, w.asked("ann")))];
-    const next = list({ number: 2 });
-    const ais = next.ais.map((one) => ({ ...one, standing: { ...one.standing, standing: "paused" } }));
-    await stopsAll(w, ann, steps, { ...next, ais }, LARGE);
+  // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+  "of a way or a plan that no list names any more nothing is known": async (state) => {
+    const w = await world(state, { list: BARRED });
+    await w.account(w.fay, OWN);
+    const unattended = async () =>
+      (await w.look(await w.signedIn("fay"), myAi, { project: null })).accounts[0]?.unattended;
+    const unknown = { answer: "not_clear", because: "not_read", words: [] };
+    const ways = ["reference"] as const;
+    await takes(w, withPlan(KEYS, { ways, unattended: barredBy(ways) }, { ...BARRED, number: 2 }));
+    assert.deepEqual(await unattended(), unknown);
+    await takes(w, withPlan(KEYS, { kind: "a_later_kind" as never }, { ...BARRED, number: 3 }));
+    assert.deepEqual(await unattended(), unknown);
   },
 
   // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-  "unattended work goes on with the member's next account, and past a use switched off to none": async (state) => {
-    const { w, ann, seat, standing } = await seated(state);
-    const next = await another(w, ann, OWN);
-    await w.done(ann, orderAccounts, { owner: OWN, accounts: [seat.account, next.account] });
-    const chosen = value(await standing());
-    assert.deepEqual(chosen.account, next.account);
-    assert.deepEqual(chosen.movedFrom, { account: seat.account, why: "unattended_ruled_out" });
-    assert.equal(chosen.door, null);
-    assert.equal(value(await w.choose(ann, w.asked("ann"))).account, seat.account);
-    await w.done(ann, setAccountUses, { account: seat.account, uses: { ...NO_CHANGE, standing: false } });
-    refusedWith(await standing(), "use_switched_off");
-  },
-
-  // canon:avjdqm — When an account's limit or a member's budget on it is used up, the member's work goes on with the next account available to them
-  "a refusal that is another account's still says which the work passed and why": async (state) => {
-    const { w, ann, seat, standing } = await seated(state);
-    // As every new account is, it is set to pay for no standing question.
-    const team = await w.account(w.fay, TEAM, { name: "The team's" });
-    const off = refusedWith(await standing(), "use_switched_off");
-    assert.deepEqual([off.account, off.ruledOut], [team.account, [kept(seat)]]);
-    await w.done(w.fay, setAccountUses, { account: team.account, uses: { ...NO_CHANGE, standing: true } });
-    const { hold } = value(await standing({ agreed: [{ kind: "team" }] }));
-    value(w.trouble(hold, { what: "down" }));
-    const down = refusedWith(await standing(), "provider_down");
-    assert.deepEqual([down.account, down.ruledOut], [team.account, [kept(seat)]]);
-    // It is not offered in place of the one that is down, and a pick of it is refused in the same words.
-    const ask = w.asked("ann", { use: "standing" });
-    assert.deepEqual(await w.seam.others(await w.admit(ann), ask), []);
-    const picked = refusedWith(await w.choose(ann, { ...ask, instead: seat.account }), "unattended_ruled_out");
-    assert.deepEqual([picked.account, picked.ruledOut], [seat.account, [kept(seat)]]);
+  "it goes on with the next account, says why, and past one that has the use switched off to none": async (state) => {
+    const w = await world(state, { list: BARRED });
+    const barred = await w.account(w.fay, OWN);
+    const next = await w.account(w.fay, OWN, { plan: OPEN });
+    const last = await w.account(w.fay, OWN, { plan: OPEN });
+    const accounts = [barred, next, last].map(({ account }) => account);
+    await w.done(w.fay, orderAccounts, { owner: OWN, accounts });
+    const away = value(await w.choose(w.fay, w.asked("fay", AWAY)));
+    assert.deepEqual(
+      [away.account, away.movedFrom],
+      [next.account, { account: barred.account, why: "unattended_ruled_out" }],
+    );
+    for (const one of [barred, last]) await switchOn(w, w.fay, one);
+    const refusal = refusedWith(await w.choose(w.fay, w.asked("fay", STANDING)), "use_switched_off");
+    assert.deepEqual([refusal.account, refusal.ruledOut], [next.account, said(barred.account)]);
+    await switchOn(w, w.fay, next);
+    assert.equal(value(await w.choose(w.fay, w.asked("fay", STANDING))).account, next.account);
   },
 
   // canon:vm0wjs — When work moves along an ordered list, the member is asked only when the payer changes
-  "it goes to another payer only once the member agreed, and says why it would": async (state) => {
-    const { w, seat, standing } = await seated(state);
-    const team = await another(w, w.fay, TEAM);
-    const waits = refusedWith(await standing(), "payer_not_agreed");
-    assert.equal(waits.account, seat.account);
-    assert.deepEqual(waits.ruledOut, [kept(seat)]);
-    assert.equal((waits.next as { readonly account: string }).account, team.account);
-    assert.equal(value(await standing({ agreed: [{ kind: "team" }] })).account, team.account);
-    // With the team's off, nothing else serves, and the first says why.
-    await w.done(w.fay, switchAccount, { account: team.account, on: false });
-    refusedWith(await standing(), "unattended_ruled_out");
+  "another payer serves it only once the member agreed, who is told what ruled the first out": async (state) => {
+    const w = await world(state, { list: BARRED });
+    const ann = await w.member("ann");
+    const own = await w.account(ann, OWN);
+    const team = await w.account(w.fay, TEAM, { plan: OPEN });
+    const ask = (change: Partial<UseAsked> = {}) => w.choose(ann, w.asked("ann", { ...AWAY, ...change }));
+    const refusal = refusedWith(await ask(), "payer_not_agreed");
+    assert.deepEqual(
+      [refusal.payer, (refusal.next as { readonly account: string }).account, refusal.ruledOut],
+      [members("ann"), team.account, said(own.account)],
+    );
+    assert.equal(value(await ask({ agreed: [{ kind: "team" }] })).account, team.account);
   },
 
-  "what is ruled out is so of the ways it is stated for, and of no other of the same plan": async (state) => {
-    const { w, ann, seat, standing } = await seated(state);
-    const elsewhere = await w.account(ann, OWN, {
-      plan: SEATS,
-      name: "Kept elsewhere",
-      given: { way: "reference", reference: { store: "vault", name: "the seat" } },
-    });
-    assert.deepEqual(elsewhere.unattended, SILENT);
-    await w.done(ann, setAccountUses, { account: elsewhere.account, uses: { ...NO_CHANGE, standing: true } });
-    await w.done(ann, orderAccounts, { owner: OWN, accounts: [seat.account, elsewhere.account] });
-    // Its key is not the gateway's to add, so its calls pass no door.
-    const { account, door } = value(await standing());
-    assert.deepEqual([account, door], [elsewhere.account, null]);
-  },
-
-  // canon:jhjpfs — A member's own subscription may serve that member's unattended work, off until that member switches it on
-  "a sign-in in its provider's own program does no unattended work where that is ruled out for that way": async (
+  // canon:236385 — A member waiting on a provider that is down is told at once and offered the choices
+  "an account ruled out is not among those offered while the first is down, and is refused where it is picked": async (
     state,
   ) => {
-    const w = await world(state, {
-      list: withPlan(SEAT, { ways: ["program"], unattended: [{ ways: ["program"], ...RULED_OUT }] }),
-    });
-    const ann = await w.member("ann");
-    const which = { owner: OWN, plan: SEAT, name: "My seat" };
-    const asked = { for: which, way: "program", password: PASSWORD, told: [NORTH], limitsTold: LIMITS };
-    const { signIn } = await w.done(ann, beginSignIn, asked as never);
-    w.programs.gave();
-    const { account: seat } = await w.done(ann, finishSignIn, { signIn });
-    assert.deepEqual([seat.way, seat.unattended], ["program", RULED_OUT]);
-    await w.done(ann, switchAccount, { account: seat.account, on: true });
-    await w.done(ann, setAccountUses, { account: seat.account, uses: { ...NO_CHANGE, standing: true } });
-    const { hold, account } = value(await w.choose(ann, w.asked("ann")));
-    assert.equal(account, seat.account);
-    assert.equal(value(await w.seam.credential(await w.admit(ann), hold, true)).presents.by, "program");
-    const gone = refusedWith(await w.seam.credential(await w.admit(ann), hold, false), "unattended_ruled_out");
-    const standing = refusedWith(
-      await w.choose(w.scheduler, w.asked("ann", { use: "standing" })),
+    const w = await world(state, { list: BARRED });
+    const first = await w.account(w.fay, OWN, { plan: OPEN });
+    const barred = await w.account(w.fay, OWN);
+    const other = await w.account(w.fay, OWN, { plan: OPEN });
+    const { hold } = value(await w.choose(w.fay, w.asked("fay")));
+    value(w.trouble(hold, { what: "down" }));
+    const others = await w.seam.others(await w.admit(w.fay), w.asked("fay", AWAY));
+    assert.deepEqual(
+      others.map(({ account }) => account.account),
+      [other.account],
+    );
+    const picked = refusedWith(
+      await w.choose(w.fay, w.asked("fay", { ...AWAY, instead: barred.account })),
       "unattended_ruled_out",
     );
-    for (const { ruledOut } of [gone, standing]) assert.deepEqual(ruledOut, [kept(seat)]);
+    assert.deepEqual([picked.account, picked.ruledOut], [barred.account, said(barred.account)]);
+    assert.equal(first.unattended.answer, "allowed");
   },
 
-  // canon:251ejq — One adapter per provider, with plans, prices and models held as data
-  "a plan serves by its door no AI whose adapter writes none of the door's forms, and by another way it does": async (
-    state,
-  ) => {
-    const other = ai({ ai: SMALL, plans: [reached(SEATS)] });
-    const w = await world(state, { list: list({ ais: [other] }) });
-    const ann = await w.member("ann");
-    const seat = await w.account(ann, OWN, { plan: SEATS });
-    const refusal = refusedWith(await w.choose(ann, w.asked("ann")), "no_ai_offered");
-    assert.deepEqual(refusal.notOffered, [{ ai: SMALL, why: [{ why: "needs_newer_release" }] }]);
-    refusedWith(await w.seam.chooseToTest(await w.admit(ann), seat.account), "no_ai_offered");
-    const elsewhere = await w.account(ann, OWN, {
-      plan: SEATS,
-      given: { way: "reference", reference: { store: "vault", name: "the seat" } },
+  // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+  "a step chosen while its member was there presents nothing once they have gone, a connection's test among them":
+    async (state) => {
+      const w = await world(state, { list: BARRED });
+      const { account } = await w.account(w.fay, OWN);
+      const { hold } = value(await w.choose(w.fay, w.asked("fay")));
+      const test = value(await w.seam.chooseToTest(await w.admit(w.fay), account)).hold;
+      for (const one of [hold, test]) {
+        value(await w.seam.credential(await w.admit(w.fay), one, true));
+        for (const [by, present] of [
+          [w.fay, false],
+          [w.scheduler, true],
+        ] as const) {
+          const refusal = refusedWith(await w.seam.credential(await w.admit(by), one, present), "unattended_ruled_out");
+          assert.deepEqual(refusal.ruledOut, said(account));
+        }
+      }
+    },
+
+  // canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+  "a step held with nobody there stays so, and presents nothing once a newer list rules it out": async (state) => {
+    const w = await world(state, { list: saying(allowedBy(WAYS)) });
+    const { account } = await w.account(w.fay, OWN);
+    const { hold } = value(await w.choose(w.fay, w.asked("fay", AWAY)));
+    const present = async () => w.seam.credential(await w.admit(w.fay), hold, true);
+    value(await present());
+    w.published.list = await w.key.sign(saying(barredBy(WAYS), 2));
+    await w.fire();
+    assert.deepEqual(refusedWith(await present(), "unattended_ruled_out").ruledOut, said(account));
+  },
+
+  // canon:59mdhw — Every account's owner can set usage limits on it, and they bind that account only
+  "a limit reached on the way names it, and the account ruled out beside it": async (state) => {
+    const w = await world(state, { list: BARRED });
+    const limited = await w.account(w.fay, OWN, { plan: OPEN });
+    const barred = await w.account(w.fay, OWN);
+    const amount = { in: "calls", most: 1 } as const;
+    await w.done(w.fay, setLimits, {
+      account: limited.account,
+      limits: [{ covers: "all", counts: "everyone", per: "day", amount, does: "stop" }],
     });
-    await w.done(ann, orderAccounts, { owner: OWN, accounts: [elsewhere.account, seat.account] });
-    assert.equal(value(await w.choose(ann, w.asked("ann"))).ai, SMALL);
+    await w.used(w.fay, "fay", {}, AWAY);
+    const refusal = refusedWith(await w.choose(w.fay, w.asked("fay", AWAY)), "limit_reached");
+    assert.deepEqual([refusal.account, refusal.ruledOut], [limited.account, said(barred.account)]);
   },
 });

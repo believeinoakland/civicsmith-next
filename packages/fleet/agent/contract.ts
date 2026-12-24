@@ -9,7 +9,7 @@
 // reads. A refusal is a returned code. Nothing here carries a sentence that a member reads; what an AI is told is
 // written here, in plain language, to the AI.
 
-import type { ConnectionName, KeyDoorId, ProviderId } from "@civicsmith/fleet-keyholder";
+import type { ConnectionName, GatewayProvider, KeyDoorId, ProviderId } from "@civicsmith/fleet-keyholder";
 import type { Ask, ProgramId, SignInRef } from "@civicsmith/fleet-provider-programs";
 import type { AiPart, JsonValue, Message } from "@civicsmith/found-ai-gate";
 import { ADAPTERS as ADAPTERSImpl } from "./src/adapters/index.ts";
@@ -294,17 +294,24 @@ export type Leave = {
   readonly mostSearches: number;
 };
 
+/** The door of a team's own AI, by which the gateway adds its key: the custom provider that the team's gateway was told
+ *  of for the host of the AI's address, by the gateway's name for it. The worker asks it for the rest of that address,
+ *  with the path of the adapter's form after it where it doesn't end so already. */
+// canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+// canon:jg6v82 — Test an AI that isn't listed
+export type OwnDoor = { readonly gateway: GatewayProvider };
+
 /** The AI a call goes to: the model, the adapter and its settings, its address where the adapter does not know it, the
  *  door by which a key in the gateway's store is used (a row of `fleet/keyholder`'s `keyDoors`), and the opaque name of
  *  the member. The door gives the call's path under the gateway, and the field that bounds its answer, by the form of
  *  the adapter's name; where it names a header for the conversation, the worker sends one steady name for each run,
- *  drawn at random. It is `null` wherever the gateway adds no key, and for a team's own AI, which has an address. */
+ *  drawn at random. A team's own AI has an `OwnDoor` in its place. It is `null` wherever the gateway adds no key. */
 // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
 export type AiAsked = {
   readonly model: string;
   readonly adapter: { readonly name: string; readonly settings: JsonValue };
   readonly address: string | null;
-  readonly door: KeyDoorId | null;
+  readonly door: KeyDoorId | OwnDoor | null;
   readonly endUser: string | null;
 };
 
