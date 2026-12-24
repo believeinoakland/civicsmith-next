@@ -23,10 +23,12 @@
 // Rule: how a response came. Of each response is kept the one arrival by which its document came to the team, chosen as
 // it is filed and never after: an item's own, for what was sent to the docket; else the only one of its document's
 // arrivals that may have reached the team on the day the response came or since and that no other filing of the same
-// document on that edition, but one taken back, came by. When one did isn't always known (`ArrivalShown.reached`): such
-// a one may have on any day up to the one it came into the record on, and is never taken for the only one.
+// document on that edition, but one taken back, came by. Where the team made a redacted copy with the same bytes, what
+// the copy's original came by is none of them (`CopyNotFitting`): it is neither counted nor told of.
+// When one did isn't always known (`ArrivalShown.reached`): such a one may have on any day up to the one it came into the
+// record on, and is never taken for the only one.
 // Every arrival counts, one that a member says no person gave too, since who gave one may be stated otherwise later. And
-// of a filing it may not be known by which it came: the member couldn't tell; no person can have given it, and there are
+// of a filing it may not be known by which it came: the member couldn't tell; no person can have given it, and there were
 // several such; or it is no response and was filed from the record, so that none is kept. It may then have come by any that
 // was there as it was filed.
 // Where that leaves none, though there be but one arrival, or leaves several, or where there may be others behind those

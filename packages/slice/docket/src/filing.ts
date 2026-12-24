@@ -376,7 +376,7 @@ export function isUnfitCopy(
   const [held = null] = document === null ? [] : heldDocuments(capturing, ctx, [document]);
   if (held === null || held.redacted === null) return false;
   if (mayStandFor(state, ctx, kind, held, { own, keyless })) return false;
-  return !isAsSent(state, held.document, came);
+  return !isAsSent(state, ctx, held.document, came);
 }
 
 /** Judges what a filing would state, its form alone, and answers it as it is kept, with the case's project. It asks at

@@ -29,7 +29,8 @@ export type Came = { readonly arrival: ArrivalId; readonly broughtAt: Instant | 
  *  the record before that day did, whenever that was; or `unknown`. */
 type Reached = "since" | "before" | "unknown";
 /** Whether another filing of the document on that edition, but one taken back, came by an arrival; `perhaps` where it
- *  isn't known by which that one came and the arrival was there as it was filed. */
+ *  isn't known by which that one came and the arrival was there as it was filed. A response kept as come by one that no
+ *  person can have given came by the only such one that was there then, and perhaps by each of several. */
 type Taken = "no" | "yes" | "perhaps";
 /** What an arrival is to a response: it `fits`; it `may`, which nobody can tell; or it is `out`. */
 type Fit = "fits" | "may" | "out";
@@ -55,7 +56,8 @@ type Choice =
 type Chosen = "it" | "none" | "not_told" | C.ArrivalUnclear | "arrival_unknown";
 
 /** Of a document with the same bytes as a redacted copy that the team made, the arrival it came by: its `own`; that of
- *  the page or the archive it was cut from; that of the `original` the copy was made of; none kept; or not told. */
+ *  the page or the archive it was cut from; that of the `original` the copy was made of, or one of which it can't be told
+ *  that it isn't; none kept; or not told. */
 type Rests = "own" | "cut_from" | "original" | "none" | "not_told";
 
 /** When a response came to be in the record: through the inbox; or brought in by a member on the day it came, on a later
@@ -85,7 +87,8 @@ type Sender = {
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:yq4kcs — Only the submitter redacts its own material
 export const ARRIVAL_TABLE = {
-  /** One arrival: when it reached the team, and whether another filing took it. */
+  /** One arrival, of those by which the document is what somebody sent (`rests`), no other being counted or told of: when
+   *  it reached the team, and whether another filing took it. */
   fits: {
     since: { no: "fits", perhaps: "may", yes: "out" },
     unknown: { no: "may", perhaps: "may", yes: "out" },
@@ -136,14 +139,36 @@ type Arrival = Omit<ArrivalGiven, "gave"> & {
   readonly gave: C.ArrivalShown["gave"];
   readonly isNobodys: boolean;
 };
+/** What a document was made from, itself first, and what that was made from in its turn, those since expunged among
+ *  them; `isCut`, but for what lies behind a redacted copy, which the team made. */
+function madeFrom(state: State, document: string, isCut: boolean): ReadonlySet<string> {
+  const all = new Set([document]);
+  // What is added to it on the way is gone through too.
+  for (const one of all)
+    for (const { came, from } of arrivalsOf(state.given.capturing, one as InformationId))
+      if (from !== null && !(isCut && came === "redacted")) all.add(from);
+  return all;
+}
+/** The originals of which a document, or what it was cut from, is a redacted copy. */
+const originalsBehind = (state: State, cut: ReadonlySet<string>): readonly InformationId[] =>
+  [...cut].flatMap((one) =>
+    arrivalsOf(state.given.capturing, one as InformationId).flatMap(({ came, from }) =>
+      came === "redacted" && from !== null ? [from] : [],
+    ),
+  );
+
 /** Every arrival of a document that the call may be told of, and of what it was made from, the first first: those that
- *  `intake/sources` says a person gave, or may have; and beside them each other. `whole` is false where there may be
- *  more. */
+ *  `intake/sources` says a person gave, or may have; and beside them each other. A response can have come by those in
+ *  `arrivals` alone; `originals` are those of the original of a redacted copy (`ARRIVAL_TABLE.rests`). `whole` is false
+ *  where there may be more of the first. */
 export function arrivalsHere(
   state: State,
   ctx: CallContext,
   document: Id<string>,
-): Outcome<{ readonly arrivals: readonly Arrival[]; readonly whole: boolean }, C.DocumentUnknown> {
+): Outcome<
+  { readonly arrivals: readonly Arrival[]; readonly originals: readonly Arrival[]; readonly whole: boolean },
+  C.DocumentUnknown
+> {
   const { capturing, sources } = state.given;
   const given = arrivalsGiven(sources, ctx, document);
   if (!given.ok) return refuse("document_unknown");
@@ -168,8 +193,18 @@ export function arrivalsHere(
     }
   };
   look(document as InformationId);
-  const arrivals = [...found.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  return accept({ arrivals, whole: given.value.whole });
+  const all = [...found.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const isSent = ({ arrival }: Arrival): boolean => ARRIVAL_TABLE.rests[restsOn(state, ctx, document, arrival)];
+  // What `intake/sources` can't tell of may lie behind an original alone, and then none is missing here.
+  const cut = madeFrom(state, document, true);
+  const isCutKnown = (): boolean =>
+    originalsBehind(state, cut).length > 0 &&
+    [...cut].every((one) => heldDocuments(capturing, ctx, [one as InformationId])[0] !== null);
+  return accept({
+    arrivals: all.filter(isSent),
+    originals: all.filter((one) => !isSent(one)),
+    whole: given.value.whole || isCutKnown(),
+  });
 }
 
 function reachedOf(state: State, { at, reached }: Arrival, received: EntryDay): Reached {
@@ -179,11 +214,17 @@ function reachedOf(state: State, { at, reached }: Arrival, received: EntryDay): 
 /** Another filing of the same document on that edition: by which arrival it came, and when it was filed. `null` is, as in
  *  `FILING.came` of a response, that no person can have given it. */
 export type Other = { readonly came: Came | null; readonly at: Instant };
-function takenOf({ arrival, at, isNobodys }: Arrival, others: readonly Other[]): Taken {
-  if (others.some(({ came }) => came !== null && came !== "not_told" && came.arrival === arrival)) return "yes";
-  const mayHave = ({ came, at: filed }: Other): boolean =>
-    (came === "not_told" || (came === null && isNobodys)) && Date.parse(at) <= Date.parse(filed);
-  return others.some(mayHave) ? "perhaps" : "no";
+/** `among` are all by which a response from the document can have come. */
+function takenOf({ arrival, at, isNobodys }: Arrival, among: readonly Arrival[], others: readonly Other[]): Taken {
+  const takes = ({ came, at: filed }: Other): Taken => {
+    if (came !== null && came !== "not_told") return came.arrival === arrival ? "yes" : "no";
+    const wasThere = (its: Instant): boolean => Date.parse(its) <= Date.parse(filed);
+    if (!wasThere(at) || (came === null && !isNobodys)) return "no";
+    const isOnly = came === null && among.filter((one) => one.isNobodys && wasThere(one.at)).length === 1;
+    return isOnly ? "yes" : "perhaps";
+  };
+  const all = others.map(takes);
+  return all.includes("yes") ? "yes" : all.includes("perhaps") ? "perhaps" : "no";
 }
 
 // ---- which it was ----
@@ -209,15 +250,16 @@ export function arrivalChosen(
 ): Outcome<Came | null, C.DocumentUnknown | C.ArrivalUnclear | "arrival_unknown"> {
   const here = arrivalsHere(state, ctx, document);
   if (!here.ok) return here;
-  const { arrivals, whole } = here.value;
+  const { arrivals, originals, whole } = here.value;
   const left = arrivals.flatMap((one) => {
-    const fit = ARRIVAL_TABLE.fits[reachedOf(state, one, received)][takenOf(one, others)];
+    const fit = ARRIVAL_TABLE.fits[reachedOf(state, one, received)][takenOf(one, arrivals, others)];
     return fit === "out" ? [] : [{ one, fit }];
   });
   const choose = (): { readonly is: Choice; readonly one?: Arrival } => {
     if (named === "not_told") return { is: "cannot_tell" };
     if (named !== null) {
-      const one = arrivals.find(({ of, at }) => of === named.of && at === named.at);
+      // One of an original's is told from one that isn't there: the filing is then refused for the copy (`isAsSent`).
+      const one = [...arrivals, ...originals].find(({ of, at }) => of === named.of && at === named.at);
       return one === undefined ? { is: "named_unknown" } : { is: one.isNobodys ? "named_nobodys" : "named", one };
     }
     if (!whole) return { is: arrivals.length === 0 ? "none_told" : "some_untold" };
@@ -242,23 +284,41 @@ export function arrivalChosen(
   }
 }
 
-/** Of which document an arrival is, beside one that rests on it. Its name still tells that once that one is expunged; and
- *  where what lay between them was, so that it can't be followed, it counts as the original's. */
-function restsOn(state: State, document: Id<string>, arrival: ArrivalId): Rests {
-  const { capturing } = state.given;
+/** Of which document an arrival is, beside one that rests on it. Its name still tells that once that one is expunged. Where
+ *  one that lay between them was, so that they can't be followed to each other, the document came by it all the same if
+ *  it is told of as the document's, and not as any original's; where that can't be told, it counts as the original's. */
+function restsOn(state: State, ctx: CallContext, document: Id<string>, arrival: ArrivalId): Rests {
+  const { capturing, sources } = state.given;
   const its = arrivalNamed(capturing, arrival)?.document;
   if (its === document) return "own";
-  const isCutFrom = (of: Id<string>): boolean =>
-    arrivalsOf(capturing, of).some(
-      ({ came, from }) => came !== "redacted" && from !== null && (from === its || isCutFrom(from)),
-    );
-  return isCutFrom(document) ? "cut_from" : "original";
+  const cut = madeFrom(state, document, true);
+  const originals = originalsBehind(state, cut);
+  if (originals.length === 0 || (its !== undefined && cut.has(its))) return "cut_from";
+  const isBroken = (all: ReadonlySet<string>): boolean =>
+    [...all].some((one) => arrivalsOf(capturing, one as InformationId).length === 0);
+  if (its === undefined || !isBroken(cut)) return "original";
+  /** `null` where the call isn't told. */
+  const isToldOf = (of: Id<string>): boolean | null => {
+    const given = arrivalsGiven(sources, ctx, of);
+    return given.ok ? given.value.arrivals.some((one) => one.arrival === arrival) : null;
+  };
+  const isApart = (original: InformationId): boolean => {
+    const behind = madeFrom(state, original, false);
+    if (behind.has(its)) return false;
+    return !isBroken(behind) || (isToldOf(original) === false && isToldOf(document) === true);
+  };
+  return originals.every(isApart) ? "cut_from" : "original";
 }
 /** Whether a document that has the bytes of a redacted copy the team made is what somebody sent, by the arrival a filing
  *  came by; and while that isn't chosen yet, whether any may be named by which it is. */
-export function isAsSent(state: State, document: Id<string>, came: Came | null | "not_chosen"): boolean {
+export function isAsSent(
+  state: State,
+  ctx: CallContext,
+  document: Id<string>,
+  came: Came | null | "not_chosen",
+): boolean {
   if (came === "not_chosen") return arrivalsOf(state.given.capturing, document).some((one) => one.came !== "redacted");
-  const rests = came === null ? "none" : came === "not_told" ? came : restsOn(state, document, came.arrival);
+  const rests = came === null ? "none" : came === "not_told" ? came : restsOn(state, ctx, document, came.arrival);
   return ARRIVAL_TABLE.rests[rests];
 }
 

@@ -91,16 +91,24 @@ const takesBack = async (w: World, source: unknown, given = iso(w.clock.now())) 
   await w.done("dee", recordWithdrawal, { source, of: "everything", given, evidence } as never);
   w.clock.advance(MINUTE);
 };
-/** Brings in an archive of one file, a text, and answers both documents. */
-const archived = async (w: World, text: string) => {
-  const zipped = new Response(new Blob([bytesOf(text)]).stream().pipeThrough(new CompressionStream("gzip")));
-  const { document: archive } = await bring(w, new Uint8Array(await zipped.arrayBuffer()), { name: "letter.txt.gz" });
-  await w.settle();
+const zipped = async (bytes: Uint8Array) => {
+  const all = new Response(new Blob([new Uint8Array(bytes)]).stream().pipeThrough(new CompressionStream("gzip")));
+  return new Uint8Array(await all.arrayBuffer());
+};
+/** The document that the one file of an archive became. */
+const fileOf = async (w: World, archive: string) => {
   const asked = { document: archive, state: null, after: null, limit: 1 };
   const [entry] = (await w.done("ann", archiveEntries, asked)).entries.items;
   assert.ok(entry !== undefined && "document" in entry.state && entry.state.document !== null);
+  return entry.state.document as string;
+};
+/** Brings in an archive of one file, a text, and answers both documents. */
+const archived = async (w: World, text: string) => {
+  const { document: archive } = await bring(w, await zipped(bytesOf(text)), { name: "letter.txt.gz" });
+  await w.settle();
+  const document = await fileOf(w, archive);
   w.clock.advance(MINUTE);
-  return { archive, document: entry.state.document as string };
+  return { archive, document };
 };
 const expunges = async (w: World, document: string) => {
   const removal = { document, ground: { ground: "confidential" }, reason: "They asked." };
@@ -186,9 +194,12 @@ type Arrived = {
 const arrive = async (w: World, of: string, way: Way, reached: keyof Fits, more = "") => {
   const waiting: (() => Promise<Arrived>)[] = [];
   for (const taken of ["no", "perhaps", "yes"] as const) {
-    // Which of the arrivals that nobody gave a filing came by is never kept.
-    if (way === "fetched" && taken === "yes") continue;
     const text = `Our letter, ${way}, ${reached}, ${taken}${more}`;
+    // By which of several that nobody gave a filing came is never kept; by the only one, it is known.
+    if (way === "fetched" && taken === "perhaps") {
+      await capture(w, "https://port.example.org/before", text);
+      w.clock.advance(MINUTE);
+    }
     const enters = await WAYS[way](w, text, of);
     waiting.push(async () => ({ text, reached, taken, letter: await enters() }));
   }
@@ -492,6 +503,59 @@ export const Cases = casesObject({
       await walkFits(w, of, received, early);
     },
 
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:yq4kcs — Only the submitter redacts its own material
+  "what the original of a redacted copy came by is never taken for how the same bytes came from outside, nor asked about":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const text = "We live at [covered].";
+      const letter = await brings(w, text);
+      const own = newestOf(w, letter);
+      const original = await brings(w, "We live at 4 Shore Road.");
+      assert.equal(await redacted(w, original as never, text), letter);
+      w.clock.advance(MINUTE);
+      const told = await w.done("ann", arrivalsToName, { document: letter });
+      assert.deepEqual([told.whole, told.arrivals.map(({ of: its, at }) => ({ of: its, at }))], [true, [own.name]]);
+      assert.deepEqual((await filedBy(w, of, letter, null, from("The sender"))).kept, own.came);
+      assert.equal((await filedBy(w, of, letter, null, from("A second signer"))).kept, "arrival_unclear");
+      assert.deepEqual((await filedBy(w, of, letter, own.name, from("A second signer"))).kept, own.came);
+      // Nor is it once the original is gone, and nothing more is known of how that came.
+      await brings(w, text);
+      const again = newestOf(w, letter);
+      await expunges(w, original);
+      assert.deepEqual((await filedBy(w, of, letter, null, from("A third signer"))).kept, again.came);
+    },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:yq4kcs — Only the submitter redacts its own material
+  "a letter from an archive within another is what somebody sent, though the team covered the same and the inner one is expunged":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const nests = async (text: string) => {
+        const twice = await zipped(await zipped(bytesOf(text)));
+        const { document: outer } = await bring(w, twice, { name: "letter.txt.gz.gz" });
+        await w.settle();
+        const inner = await fileOf(w, outer);
+        const document = await fileOf(w, inner);
+        await gives(w, outer, "someone_new");
+        w.clock.advance(MINUTE);
+        return { inner, document, ...newestOf(w, outer) };
+      };
+      const text = "We live at [covered].";
+      const { inner, document, name, came } = await nests(text);
+      // The original came in archives of its own, whose inner one is gone too.
+      const covered = await nests("We live at 4 Shore Road.");
+      assert.equal(await redacted(w, covered.document as never, text), document);
+      await expunges(w, inner);
+      assert.deepEqual((await filedBy(w, of, document, name, from("The sender"))).kept, came);
+      await expunges(w, covered.inner);
+      assert.deepEqual((await filedBy(w, of, document, name, from("A second signer"))).kept, came);
+      const theirs = await filedBy(w, of, document, covered.name, from("A third signer"));
+      assert.equal(theirs.kept, "copy_not_fitting");
+    },
+
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
   "a member is asked which arrival a response came by only where more than one fits, and may say that they can't tell":
     async (s, env) => {
@@ -544,10 +608,11 @@ export const Cases = casesObject({
       assert.equal(await w.refused("bo", fileToDocket, asked(of, page, null, since)), "arrival_unclear");
       const unsaid = await w.done("bo", fileToDocket, asked(of, page, "not_told", since));
       assert.equal((await w.done("bo", readFiling, { filing: unsaid.filing })).senderUntold, true);
-      // Once somebody brings the same, it may have come so too, whoever says that no one gave it.
+      // The one fetch is the first's: once somebody brings the same, that is the only one no other filing came by.
       await brings(w, "Our public answer.");
       const other = { from: { who: "other", name: "Another neighbor" } };
-      assert.equal(await w.refused("bo", fileToDocket, asked(of, page, null, other)), "arrival_unclear");
+      const brought = await w.done("bo", fileToDocket, asked(of, page, null, other));
+      assert.deepEqual(cameOf(w, brought.filing), nthOf(w, page, 1));
       const { arrivals: ways } = await w.done("bo", arrivalsToName, { document: page });
       assert.deepEqual(
         ways.map(({ gave }) => gave),
