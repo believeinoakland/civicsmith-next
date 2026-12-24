@@ -36,9 +36,9 @@ Three acts by which the system fetches on its own, each a bundle of the corpus, 
 
 **An address is closed** (`AddressClosed`) once a document there, open to the team, was expunged: no act fetches it until a member's own act, asked for since, brings a document in at it.
 
-**Words that may not be held** go by `expungeStandingWords`, on the four grounds: an act's earlier versions and every reason written on it, a pause's reason, a proposal, why a document is not to be watched. An act that takes a member's words adds them there. `standingWordsExpungedUnderHold` tells `slice/action` of one done under a hold.
-
 **The pause**: `pauseFetching`, `resumeFetching`, `fetchingPauses`, `fetchingPause`; fetch's gate stops every unattended fetch, whoever keeps the act. `dueSlate` lists what is due. **Proposals**: `STANDING_WORK`, `askForStanding`, `proposeStanding`, `openStandingProposals`, `acceptStanding`, `declineStanding`. **Unwatched sources**: `proposedWatches`, `declineWatch`.
+
+**Words that may not be held**: `expungeStandingWords` takes a member's words out of an act's earlier versions and its history, a pause, a proposal or a declining, for good, and asks for the password; that it was done, by whom and on what ground stays (`words_expunged`, `FetchingPaused.expunged`). `standingWordsExpungedUnderHold` tells the package that keeps the holds what went under one.
 
 Slots, filled by the composition root: `registerRestingSources`, `registerAlsoWatched`, `registerProjectStanding` (unfilled, no sweep runs), `registerMeetingClock`, `registerWorkOrder`. For the packages above and below: `newsAfter`, `addressClosed` and the `standing` of `watchReader` (internal, no sight), `standingBehind`, `actsResting` (what holds back limiting a document), `OPERATIONS_READINGS` and `operationsRebuild` (the export, and a copy put back), `OPERATIONS_TEAM_TEXTS` (words for a search), `takeOutOfForce`, `watchInvestigation` (in the member's own act), and `watchedReader`, which reads the team's own watches alone and which the root joins with that of `slice/following`. Items: `OPERATIONS_ITEMS`.
 
@@ -48,13 +48,14 @@ A term of a sweep is matched by a matcher whose time is linear in the text, neve
 
 ## How it is built
 
-An act is a bundle, which holds what a member asked in every version (`bundles.ts`), and a row of `act`, which holds where it stands now: what is due, and whom it stands behind, are read from the row. An act's history is read by `n`, which an expunging keeps, though a place in it is given by the order the store wrote the entry in (`expunge.ts`). The one thing the row knows first is a stop the system makes in a call that may not see the act, as an expunging's (`forget.ts`): `recorded` is then 0 until `standing-findings` writes the stop to the bundle.
+An act is a bundle, which holds what a member asked in every version (`bundles.ts`), and a row of `act`, which holds where it stands now: what is due, and whom it stands behind, are read from the row. The one thing the row knows first is a stop the system makes in a call that may not see the act, as an expunging's (`forget.ts`): `recorded` is then 0 until `standing-findings` writes the stop to the bundle.
 
 - **When it runs:** `schedule.ts`. `plan` works out an act's next turn whenever something moves it; `whyNot` says at each read why it does not run. No consumer wants a wake for an act that does not run.
 - **A look:** `fetching.ts` asks one address through capture; `looking.ts` takes a turn over an act's addresses and takes up what capture finished by itself; `judging.ts` says what was found, and `settle` writes all it sets off, the look's own mark last.
 - **A sweep's run:** `running.ts`, a step at a time, each written as it is done; `term.ts` matches a term in linear time, and says how much work it did. A Worker's clock stands still while it computes, so a long list is matched in goes bounded by that work, each written before the next.
 - **Told again:** `act.against_from` is the last look before a version was taken to judge against. What was flagged before it is settled, and what is flagged after a source went back is another item.
 - **Turns not taken:** `standing-findings` wakes as a turn comes, and notes once why the act did not run, since nothing tells of a member who leaves and comes back.
+- **Words taken out:** `expunge.ts`. A row that holds a reason is removed with its tombstone and put back in its place without it, so an act's history is read by its entries' numbers, never by the order of writing. A hold is asked of the bundle a row goes with: an act's rows by the act, a proposal by its project, a pause by the whole store. So the proposals an act was taken up from go in transactions after the act's own, and one left by a call cut short goes when the act is asked again. A new place for a member's words is added there.
 - **What waits:** a look on its safety check or reading is asked about again as `intake/file-safety` and `intake/acquisition` tell of a change, and otherwise ever less often, since a file found unfit that never was in use is told of by no feed. A capture that goes on by itself stands in `open`, which never leaves.
 
 Whoever gives `watchInvestigation` a transaction, calls `intake/fetch`'s `keepBrowser` before it: it cannot be called within one.

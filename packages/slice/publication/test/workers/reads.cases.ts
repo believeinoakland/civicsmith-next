@@ -1,6 +1,6 @@
 // The reads over many cases: lists and their positions, findings, what is named and rested on, links and the feed.
 import assert from "node:assert/strict";
-import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { openFiles, parseStoreName } from "@civicsmith/kernel-store";
 import type { CaseDocument } from "@civicsmith/slice-case-document";
@@ -55,6 +55,7 @@ import {
   publish,
   QUOTED,
   questionLeg,
+  REPLY,
   refused,
   response,
   revised,
@@ -326,29 +327,31 @@ export const Cases = casesObject({
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "a published case rests on a document its text names or an entry of its docket carries, until its edition is deleted":
+  "a case rests on a document its text names by id or by bytes, or whose bytes its docket carries, until what did is deleted":
     async (state, env) => {
       const w = await world(state, env);
-      const [one, two] = [newCase(w), newCase(w)];
+      const [one, two] = [newCase(w), newCase(w)].sort() as [Id<"CASE">, Id<"CASE">];
       await publish(w, caseOf(one));
       await publish(w, caseOf(two));
-      const letter = "INFO-2026-letter" as Id<string>;
-      const bytes = new Map<string, Sha256Hex>();
-      const resting = (...documents: readonly string[]) =>
-        casesResting(w.publication, (asked) => asked.map((its) => bytes.get(its) ?? null))(
-          documents as readonly Id<string>[],
-          [PROJECT],
-          [PROJECT],
-        );
-      assert.deepEqual(resting(MINUTES_ID), [one, two].toSorted());
-      assert.deepEqual(resting(letter), []);
-      await place(w, one, response("We disagree."));
-      bytes.set(letter, file("We disagree."));
-      assert.deepEqual(resting(letter), [one], "whose captured copy it is");
-      bytes.set(letter, MINUTES);
-      assert.deepEqual(resting(letter), [one, two].toSorted(), "another document of the same bytes");
-      await place(w, two, deletion());
-      assert.deepEqual(resting(MINUTES_ID, letter), [one]);
+      const [other, reply] = ["INFO-2026-0011-again", "INFO-2026-0012-reply"] as Id<string>[];
+      assert.ok(other !== undefined && reply !== undefined);
+      const bytes = new Map([
+        [other, LEASE],
+        [reply, file(REPLY)],
+      ]);
+      const reader = casesResting(w.publication, (documents) => documents.map((its) => bytes.get(its) ?? null));
+      const resting = (...documents: readonly Id<string>[]) => reader(documents, [PROJECT], [PROJECT, OTHER_PROJECT]);
+      assert.deepEqual(resting(id(MINUTES_ID)), [one, two]);
+      assert.deepEqual(resting(other), [one, two]);
+      assert.deepEqual(resting(reply, id("INFO-2026-0013-unused")), []);
+      const entry = await place(w, two, response());
+      assert.deepEqual(resting(reply), [two]);
+      const reason = "It showed something nobody may hold.";
+      const ground = { is: "unlawful_to_hold" } as const;
+      await place(w, two, { kind: "copy_deletion", shelf: "listed", entry, ground, reason });
+      assert.deepEqual(resting(reply), []);
+      await place(w, one, deletion());
+      assert.deepEqual(resting(id(MINUTES_ID), other), [two]);
     },
 
   // canon:n7m2m0 — An unmonitored source that a live objective or published finding rests on is proposed for monitoring to its owners
