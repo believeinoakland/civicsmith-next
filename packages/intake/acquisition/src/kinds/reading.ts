@@ -25,6 +25,7 @@ import type { State } from "../state.ts";
 import type { BodyOf, UnitOrder } from "../units.ts";
 import { accept, BATCH_BYTES, BATCH_UNITS, bytesIn, KIND_CHARACTERS, must, refuse, STEP_TRIES } from "../values.ts";
 import {
+  givenUp,
   isOlder,
   type JudgedKind,
   judge,
@@ -105,7 +106,7 @@ export async function readKind(
   }
   if (end) {
     const content = { type: profile.kind.type, why: "reader_failed", ofPart: others, factsMachineRead: false } as const;
-    const row = { profile, content, run, madeBy: before?.madeBy ?? null };
+    const row = { profile, content, run, madeBy: givenUp() };
     return { row, digest, names: 0, found: false, bound: { bound: "step_tries", limit: STEP_TRIES } };
   }
 

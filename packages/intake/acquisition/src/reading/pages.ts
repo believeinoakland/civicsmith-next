@@ -14,6 +14,7 @@ import type * as C from "../../contract.ts";
 import { lostAnywhere, partItem, type UnreadRow } from "../body.ts";
 import { type PictureRow, pictureName } from "../pictures.ts";
 import { asJson } from "../state.ts";
+import { LAST_SEQ } from "../units.ts";
 
 const pagePlace = (page: number): Extent => ({ kind: "pdf-page", ref: `page ${page + 1}`, page });
 const paintedPlace = (page: number, rect: Rect, at: number): Extent => ({
@@ -40,8 +41,6 @@ const OVER_A_LIMIT: ReadonlySet<string> = new Set([
   ...["capture-too-large", "frame-too-large", "frame-too-long", "over-bound", "stream-over-bound"],
 ]);
 type NewUnread = Omit<UnreadRow, "n">;
-/** Items that stand at the document's end, being of no place in it. */
-const LAST = Number.MAX_SAFE_INTEGER;
 
 /** What a page's account says was not read of it. `read` is how many of its pictures have words by now. */
 export function itemsOf(record: PageRecord, read: number): readonly NewUnread[] {
@@ -66,12 +65,12 @@ export function itemsOf(record: PageRecord, read: number): readonly NewUnread[] 
   return items.map((item) => ({ seq: page, item, overLimit }));
 }
 /** A part its reader couldn't read, whose place in the document whoever lands it works out. */
-export const partUnread = (one: Unread): Omit<NewUnread, "seq"> => ({
-  item: partItem(one),
+export const partUnread = (one: Unread, isWeb: boolean): Omit<NewUnread, "seq"> => ({
+  item: partItem(one, isWeb),
   overLimit: OVER_A_LIMIT.has(one.code) || OVER_A_LIMIT.has(one.detail ?? ""),
 });
 export const restUnread = (code: string): NewUnread => ({
-  seq: LAST,
+  seq: LAST_SEQ,
   item: { of: "rest", code: code as ForeignCode },
   overLimit: OVER_A_LIMIT.has(code),
 });
@@ -106,6 +105,7 @@ export function picturesBeside(record: PageRecord, inline: readonly string[], ha
       order: [page, i],
       place,
       anchor: pagePlace(page),
+      hidden: false,
       readable,
       unit: null,
       words: null,

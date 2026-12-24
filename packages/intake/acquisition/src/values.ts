@@ -47,8 +47,8 @@ export const WAITED_LONG = DAY;
 
 /** The most pieces of work one run takes up. */
 export const TURNS_MAX = 20;
-/** The most rows a run weighs the order of; what waits behind them has waited less long. */
-export const WEIGHED_MAX = 1_000;
+/** How many of the rows that are due a run holds at once as it weighs their order. */
+export const WEIGHED_AT_ONCE = 1_000;
 /** The most units one transaction lands, and one call of the index is given. */
 export const BATCH_UNITS = readBounds.reading.batch_units.standard;
 /** The most bytes one transaction lands, the saved state of a reading among them. */

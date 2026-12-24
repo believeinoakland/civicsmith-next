@@ -303,14 +303,28 @@ export const hasMachineRead = (state: State, { document, body }: BodyOf): boolea
 /** Whether a machine read or rewrote any of a document's text as it stands: a unit of it, or a step of its chain. */
 export const readingByMachine = (state: State, held: HeldText): boolean =>
   hasMachineRead(state, held) || machineStepAt(chainOf(state, held.document, held.reading), null);
-/** Where the element that holds a place stands in the document, for what hangs on it; the end, where none does. */
+/** The place of what stands before all the text there is, and of what is of no place in it, which stands at the end. */
+export const FIRST_SEQ = -1;
+export const LAST_SEQ = Number.MAX_SAFE_INTEGER;
+/** Where the element that holds a place stands in the document, for what hangs on it. A paragraph or a slide with no text
+ *  of its own is no element here, so what hangs on it stands after the last text before it. The end, where nothing tells. */
 export function seqOf(state: State, of: BodyOf, place: Extent | null): number {
-  if (place === null) return Number.MAX_SAFE_INTEGER;
+  if (place === null) return LAST_SEQ;
   const page = pageOf(place);
   if (page !== null) return page;
   const region = regionOf(place);
   const found = state.row(
     sql`SELECT max(seq) AS seq FROM ${UNIT} WHERE document = ${of.document} AND body = ${of.body} AND beside = 0 AND (region = ${region} OR cell_region = ${region})`,
   );
-  return numberIn(found?.seq) ?? Number.MAX_SAFE_INTEGER;
+  return numberIn(found?.seq) ?? seqBefore(state, of, place);
+}
+function seqBefore(state: State, { document, body }: BodyOf, place: Extent): number {
+  if (place.kind !== "doc-para" && place.kind !== "slide-shape") return LAST_SEQ;
+  // From the end, since what lands stands near it. What hangs on a slide, as its notes, follows it at once; what hangs on
+  // a paragraph follows them all.
+  const before =
+    place.kind === "doc-para"
+      ? sql`SELECT seq FROM ${UNIT} WHERE document = ${document} AND body = ${body} AND beside = 0 AND json_extract(place, '$.para') < ${place.para} ORDER BY seq DESC LIMIT 1`
+      : sql`SELECT seq FROM ${UNIT} WHERE document = ${document} AND body = ${body} AND beside = 0 AND coalesce(json_extract(place, '$.slide'), json_extract(anchor, '$.slide')) < ${place.slide} ORDER BY seq DESC LIMIT 1`;
+  return numberIn(state.row(before)?.seq) ?? FIRST_SEQ;
 }

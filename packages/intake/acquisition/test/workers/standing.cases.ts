@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { expungeDocument } from "@civicsmith/intake-capture";
 import { type Id, instantAt, sha256 } from "@civicsmith/kernel-grammar";
+import { sql } from "@civicsmith/kernel-store";
 import { readFrontier, textStates } from "@civicsmith/slice-looks";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, SCHEDULER, TIPS, value } from "@civicsmith/world";
@@ -14,16 +15,18 @@ import {
   captureAsked,
   readingsAfter,
   registerRegisterFiles,
+  registerWorkOrder,
   textOf,
   textStatesOf,
   unitsHeld,
 } from "../../contract.ts";
 import { documentRow, putReadingLong } from "../../src/documents.ts";
 import { foundAfter, landNames, putContent } from "../../src/names.ts";
-import { isOwed, owe } from "../../src/queue.ts";
+import { isOwed, owe, turnsDue } from "../../src/queue.ts";
 import { putRequest } from "../../src/requests.ts";
 import { type Ending, textEnded } from "../../src/standing/index.ts";
-import { State } from "../../src/state.ts";
+import { runIn, State } from "../../src/state.ts";
+import { WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { came, landed, type Own, paragraph, searchedIn, world } from "./world.ts";
 
@@ -92,6 +95,29 @@ const states = async (w: Own, who: string, document: Id<string>) =>
   textStatesOf(w.acquiring, await w.as(who), [document])[0];
 
 export const Cases = casesObject({
+  // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  "of however much that is due, what serves an objective's open gap goes first": async (it, env) => {
+    const w = world(it, env);
+    const state = State.of(w.acquiring);
+    const serves = "INFO-2026-01200" as Id<string>;
+    value(registerWorkOrder(w.acquiring, (document) => (document === serves ? "objective_gap" : null)));
+    state.transact(null, (tx) => {
+      for (let i = 1; i <= 1_200; i += 1) {
+        const at = instantAt(w.clock.now() - 10_000 + i, "millisecond");
+        const document = `INFO-2026-${String(i).padStart(5, "0")}`;
+        runIn(
+          tx,
+          sql`INSERT INTO ${WORK} (work, document, lane, kind, about, since, next) VALUES (${`w${(i * 7) % 1_201}`}, ${document}, 'reading', 'first', '', ${at}, ${at})`,
+        );
+      }
+      return accept(true);
+    });
+    const due = turnsDue(state, "reading").map((work) =>
+      Number(String(state.row(sql`SELECT document FROM ${WORK} WHERE work = ${work}`)?.document).slice(-5)),
+    );
+    assert.deepEqual(due, [1_200, ...Array.from({ length: 19 }, (_, i) => i + 1)]);
+  },
+
   "a document that was read says so, and tells neither to one who may not see it": async (state, env) => {
     const w = world(state, env);
     const document = await came(w, WORDS, "text/plain");

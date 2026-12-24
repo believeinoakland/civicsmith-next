@@ -15,12 +15,14 @@ import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import {
   aboutOf,
+  hiddenPlaces,
   judgeComplete,
   linesAfter,
   pagesAfter,
   putAbout,
   putLines,
   putUnread,
+  seatOnSheets,
   settlePicture,
   unreadAfter,
 } from "../body.ts";
@@ -109,6 +111,8 @@ function close(run: Ends, done: Finish): boolean {
       work(tx);
       return true;
     }) !== null;
+  const sheets = done.facts?.sheets ?? null;
+  if (!put((tx) => sheets !== null && seatOnSheets(state, tx, of, [...sheets.keys()]))) return false;
   if (!put((tx) => officePictures(run, tx, of))) return false;
   if (lands === "beside" && held !== null) {
     const from: BodyOf = { ...of, body: held.body };
@@ -136,22 +140,28 @@ const DECODED: readonly string[] = ["image/png", "image/jpeg"];
 /** Lands an office file's pictures, once it is known whether its text shows any: a list's mark or a likeness kept beside
  *  is none that stands beside the text. The file says where pictures are shown and which it holds, and not which is
  *  where: so only of a file with one picture is it known what is unread at each place, and of any other only once all are
- *  read (`settlePicture`); and never where it shows one that it doesn't hold. */
+ *  read (`settlePicture`); and never where it shows one that it doesn't hold. Of several, each is hidden only where every
+ *  place that shows one is. */
 function officePictures({ state, ladder }: Ends, tx: Transaction, of: BodyOf): void {
   const { images, isLinked } = ladder.carried;
   if (images.length === 0) return;
-  const places = new Map<string, Extent | null>();
+  const places = new Map<string, { readonly at: Extent | null; readonly seq: number }>();
   for (let after: readonly [number, number] | null = null; ; ) {
     const some = unreadAfter(state, of, after, UNREAD_AT_ONCE);
-    for (const { item } of some)
-      if (item.of === "part" && item.code === "picture-unread") places.set(asJson(item.at), item.at as Extent | null);
+    for (const { item, seq } of some)
+      if (item.of === "part" && item.code === "picture-unread")
+        places.set(asJson(item.at), { at: item.at as Extent | null, seq });
     const last = some.at(-1);
     if (last === undefined || some.length < UNREAD_AT_ONCE) break;
     after = [last.seq, last.n];
   }
   if (places.size === 0) return;
   const [only] = places.values();
-  const anchor = images.length === 1 && places.size === 1 && !isLinked ? (only ?? null) : null;
+  const shown = images.length === 1 && places.size === 1 && !isLinked ? (only ?? null) : null;
+  const anchor = shown?.at ?? null;
+  const seq = anchor === null ? seqOf(state, of, null) : (shown?.seq ?? seqOf(state, of, null));
+  const isHidden = hiddenPlaces(state, of);
+  const hidden = [...places.values()].every(({ at }) => at !== null && isHidden(at));
   if (!isLinked) putAbout(state, tx, of, { holdsPictures: true });
   for (const [i, { part, ref, mime }] of images.entries()) {
     const place = { kind: "image", ref, part, citedAs: "text" } as const;
@@ -160,9 +170,10 @@ function officePictures({ state, ladder }: Ends, tx: Transaction, of: BodyOf): v
     const readable = DECODED.includes(mime);
     putPicture(tx, of, {
       picture,
-      order: [seqOf(state, of, anchor), i],
+      order: [seq, i],
       place,
       anchor,
+      hidden,
       readable,
       unit: null,
       words: null,
@@ -186,7 +197,7 @@ function carry({ state, ladder }: Ends, tx: Transaction, from: BodyOf, to: BodyO
   const read = unitHeld(state, from, unit);
   if (read === null) throw new TypeError("acquisition: a picture read has no words");
   const { unit: _, says: __, ...own } = read;
-  const carried: NewUnit = { ...own, order: [now.order[0], 1, now.order[1]], anchor: now.anchor };
+  const carried: NewUnit = { ...own, order: [now.order[0], 1, now.order[1]], anchor: now.anchor, hidden: now.hidden };
   const [landed] = landUnits(state, tx, { ...to, reading: ladder.reading }, [carried]);
   if (landed === undefined) throw new TypeError("acquisition: a picture's words landed as no unit");
   const lines = linesAfter(state, from, { picture: one.picture }, -1, Number.MAX_SAFE_INTEGER);

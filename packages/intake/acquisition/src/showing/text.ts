@@ -9,14 +9,14 @@ import { pageOf } from "../pages.ts";
 import { pictureAt } from "../pictures.ts";
 import { factsHeld, placeIn, unitsAt } from "../places.ts";
 import { type List, positionAt } from "../positions.ts";
-import { blockOf } from "../regions.ts";
+import { blockOf, regionOf } from "../regions.ts";
 import { firstEnded, type HeldText, textInUse } from "../standing.ts";
 import { State } from "../state.ts";
 import { pageOf as pageOn, type UnitOrder, unitHeld, unitShown, unitsAfter, unitsWalked } from "../units.ts";
 import { ACQUISITION_PAGE_MAX, accept } from "../values.ts";
 
 /** Where to read on from so that a place comes first: before the first unit there; and where no text stands there, before
- *  the first that follows it in the document. `null`, the document's start, where nothing tells what follows it, as of a
+ *  the words of a picture shown there, or the first text that follows it in the document. `null`, the document's start, where nothing tells what follows it, as of a
  *  comment, so that no text is passed over unsaid. */
 function before(state: State, held: HeldText, place: Extent): UnitOrder | null {
   const [first] = unitsAt(state, held, place);
@@ -29,7 +29,8 @@ function before(state: State, held: HeldText, place: Extent): UnitOrder | null {
   if (follows === null) return null;
   let last: UnitOrder | null = null;
   for (const one of unitsWalked(state, held)) {
-    if (follows(one.place)) return justBefore(one.order);
+    const isThere = one.order[1] === 1 && one.anchor !== null && regionOf(one.anchor) === regionOf(place);
+    if (isThere || follows(one.place)) return justBefore(one.order);
     last = one.order;
   }
   return last;

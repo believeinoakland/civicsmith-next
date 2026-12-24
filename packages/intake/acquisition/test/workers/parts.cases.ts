@@ -600,6 +600,20 @@ export const Cases = casesObject({
       ["Harbor Trust", true],
       ["Lease", false],
     ]);
+
+    // Of an agenda read in part, a file that comes later is given too.
+    const partly = await came(w, docxOf(["Subject: Lease", "26-0001", link("later"), "Harbor Trust spoke."]), DOCX);
+    const had = ["Subject: Lease", "26-0001", "View Report", "Harbor Trust spoke."];
+    read(w, partly, had, { type: "meeting_agenda", names: [lease], through: 2 }, "docx");
+    await w.done("ann", openPart, { document: partly, part: WHOLE });
+    await w.settle();
+    assert.deepEqual(standsOf((await partsIn(w, partly))[0], "agenda_files"), why);
+    const arrival = { came: "given", from: "a clerk", where: { address: address("later") } } as const;
+    const later = await came(w, "The later.\n", "text/plain", { arrival });
+    assert.deepEqual(
+      givenOf(w, partly, "agenda_files").map(({ value: one }) => one.file),
+      [later],
+    );
   },
 
   "on a page of several items a link is given to the one whose words it stands among, or to none": async (
@@ -638,6 +652,58 @@ export const Cases = casesObject({
       ["lease"],
     );
   },
+
+  "an item whose number stands twice on its page is given no link, nor is one that may be its own given to another":
+    async (state, env) => {
+      const w = world(state, env);
+      const address = (name: string) => `https://port.example/${name}.pdf`;
+      const link = (name: string) => ({ text: `The ${name} report`, to: address(name) });
+      const lines = [
+        ...[link("running"), { text: "Subject: Contract amending file 26-0001" }, { text: "26-0001" }, link("staff")],
+        ...[{ text: "Subject: Paving" }, { text: "26-0002" }, link("paving")],
+      ];
+      const agenda = await came(w, pdfOf(lines), "application/pdf");
+      const page = { places: [{ kind: "pdf-page", ref: "p. 1", page: 0 }] };
+      const names = ["Contract amending file 26-0001", "Paving"].map(
+        (subject, i) => ({ ...named("legislation", `26-000${i + 1}`, subject, 0, { subject }), ...page }) as C.Named,
+      );
+      const files = new Map<string, string>();
+      for (const name of ["running", "staff", "paving"]) {
+        const arrival = { came: "given", from: "a clerk", where: { address: address(name) } } as const;
+        files.set(await came(w, `The ${name}.\n`, "text/plain", { arrival }), name);
+      }
+      read(w, agenda, [lines.map(({ text }) => text).join("\n")], { type: "meeting_agenda", names }, "pdf");
+      await w.done("ann", openPart, { document: agenda, part: WHOLE });
+      await w.settle();
+      assert.deepEqual(
+        givenOf(w, agenda, "agenda_files").map(({ value: one }) => files.get(one.file)),
+        ["paving"],
+      );
+      // One that is listed twice may have either of the files after its second line, and the item before that none.
+      const twice = [
+        "Subject: Lease",
+        "26-0001",
+        link("running"),
+        "Subject: Paving",
+        "26-0002",
+        "26-0001",
+        link("staff"),
+      ];
+      const order = await came(w, docxOf(twice), DOCX);
+      const lease = named("legislation", "26-0001", "Lease", 1, { subject: "Lease" });
+      const texts = twice.map((line) => (typeof line === "string" ? line : line.text));
+      const both = [
+        { ...lease, places: [para(1), para(5)] } as C.Named,
+        named("legislation", "26-0002", "Paving", 4, { subject: "Paving" }),
+      ];
+      read(w, order, texts, { type: "meeting_agenda", names: both }, "docx");
+      await w.done("ann", openPart, { document: order, part: WHOLE });
+      await w.settle();
+      assert.deepEqual(
+        givenOf(w, order, "agenda_files").map(({ value: one }) => [files.get(one.file), one.basis.extent.para]),
+        [["running", 1]],
+      );
+    },
 
   // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
   // canon:07z5wt — Site furniture is a classification on a link, never a deletion

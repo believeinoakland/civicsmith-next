@@ -4,6 +4,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type { Handlers } from "../ops.ts";
 import type { PARTS_OPS } from "../ops-parts.ts";
+import { pictureName } from "../pictures.ts";
 import type { State } from "../state.ts";
 import { pageOf } from "../units.ts";
 import { interpretedParts, interpretPart, openPart } from "./asked.ts";
@@ -35,7 +36,7 @@ export { fileCame, partsWorkers } from "./work.ts";
 
 /** Has the parts on the pages read again (`null`: on any) interpreted once more, in the transaction that ends the reading:
  *  each of their kinds waits again, though what was given from the reading before stands until it is given anew. A
- *  reading refused, failed, or of pictures alone changes no part, and calls this with no page. */
+ *  reading refused, failed, or of pictures alone changes no part of the text, and calls this with no page. */
 export function partsAfterReading(
   state: State,
   tx: Transaction,
@@ -47,6 +48,13 @@ export function partsAfterReading(
     const page = pageOf(one.place);
     if (pages === null || page === null || pages.includes(page)) wantAnew(state, tx, one);
   }
+}
+
+/** Has the parts at a picture beside the text interpreted once more, in the transaction that lands words an engine read
+ *  in it: what they were told by, that no text was read there or what the words before said, stands no longer. */
+export function partsAfterPicture(state: State, tx: Transaction, document: Id<string>, picture: string): void {
+  for (const one of partsOf(state, document))
+    if (one.place.kind === "image" && pictureName(one.place) === picture) wantAnew(state, tx, one);
 }
 
 // ---- the contract's own ----

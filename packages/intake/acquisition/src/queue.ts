@@ -9,7 +9,7 @@
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import type { ConsumerRun } from "@civicsmith/kernel-scheduler";
-import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { nothingReads, numberIn, runIn, type State, textIn } from "./state.ts";
 import { TRY, WORK } from "./tables.ts";
@@ -22,7 +22,7 @@ import {
   STEP_WAITS,
   TURNS_MAX,
   WAITED_LONG,
-  WEIGHED_MAX,
+  WEIGHED_AT_ONCE,
 } from "./values.ts";
 
 /** What a consumer does. `reading` is `text-reading`'s, `asked` `text-asked`'s. */
@@ -147,27 +147,40 @@ export function wakeOf(state: State, lane: Lane, now: Instant): Instant | null {
 // canon:n8zqgv — Work that has waited longer than one whole cadence of its own goes first
 export function turnsDue(state: State, lane: Lane): readonly string[] {
   const now = state.instant();
-  const due = state
-    .rows(
-      sql`SELECT work, document, asker, since, coalesce(turned, since) AS waits FROM ${WORK} WHERE lane = ${lane} AND next <= ${now} AND (claimed_until IS NULL OR claimed_until <= ${now}) ORDER BY waits LIMIT ${WEIGHED_MAX}`,
-    )
-    .map((row) => ({ work: String(row.work), document: String(row.document), asker: textIn(row.asker), row }));
   const long = at(state.now() - WAITED_LONG);
-  const isLong = (row: Row): boolean => String(row.since) < long;
-  const isWeighed = due.length > TURNS_MAX && due.filter(({ row }) => isLong(row)).length < TURNS_MAX;
-  const turns = new Map<string, number>();
-  return due
-    .map(({ work, document, asker, row }) => {
-      const rank = isLong(row) ? LONG_WAITED : isWeighed ? rankOf(state, document) : SERVES_NOTHING;
-      const mine = `${rank} ${asker}`;
-      const turn = asker === null ? 0 : (turns.get(mine) ?? 0);
-      turns.set(mine, turn + 1);
-      return { work, rank, turn };
-    })
-    .sort((a, b) => a.rank - b.rank || a.turn - b.turn)
+  const all = state.row(
+    sql`SELECT count(*) AS due, coalesce(sum(since < ${long}), 0) AS long FROM ${WORK} WHERE lane = ${lane} AND next <= ${now} AND (claimed_until IS NULL OR claimed_until <= ${now})`,
+  );
+  const isWeighed = Number(all?.due) > TURNS_MAX && Number(all?.long) < TURNS_MAX;
+  // Of each member's rows of one rank, and of those nobody asked for, no more can have a turn than a batch holds.
+  const first = new Map<string, Due[]>();
+  for (let after = ""; ; ) {
+    // By the key alone (`+` keeps the index of the lane out), so that all are passed once.
+    const some = state.rows(
+      sql`SELECT work, document, asker, since, coalesce(turned, since) AS waits FROM ${WORK} WHERE work > ${after} AND +lane = ${lane} AND next <= ${now} AND (claimed_until IS NULL OR claimed_until <= ${now}) ORDER BY work LIMIT ${WEIGHED_AT_ONCE}`,
+    );
+    for (const row of some) {
+      const isLong = String(row.since) < long;
+      const rank = isLong ? LONG_WAITED : isWeighed ? rankOf(state, String(row.document)) : SERVES_NOTHING;
+      const asker = textIn(row.asker);
+      const mine = `${rank} ${asker ?? ""}`;
+      const those = first.get(mine) ?? [];
+      those.push({ work: String(row.work), rank, waits: String(row.waits), isAsked: asker !== null });
+      first.set(mine, those.length < 2 * TURNS_MAX ? those : longestOf(those));
+    }
+    const last = some.at(-1);
+    if (last === undefined || some.length < WEIGHED_AT_ONCE) break;
+    after = String(last.work);
+  }
+  return [...first.values()]
+    .flatMap((those) => longestOf(those).map((one, i) => ({ ...one, turn: one.isAsked ? i : 0 })))
+    .sort((a, b) => a.rank - b.rank || a.turn - b.turn || byWait(a, b))
     .slice(0, TURNS_MAX)
     .map(({ work }) => work);
 }
+type Due = { readonly work: string; readonly rank: number; readonly waits: string; readonly isAsked: boolean };
+const byWait = (a: Due, b: Due): number => (a.waits < b.waits ? -1 : a.waits > b.waits ? 1 : a.work < b.work ? -1 : 1);
+const longestOf = (those: readonly Due[]): Due[] => [...those].sort(byWait).slice(0, TURNS_MAX);
 const LONG_WAITED = 0;
 const SERVES_NOTHING = 3;
 /** A reader that throws says nothing of what a document serves, and holds nothing up. */

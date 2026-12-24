@@ -107,7 +107,8 @@ export type JudgedKind = {
   readonly madeBy: MadeBy;
 };
 /** By our own names: `stack` and `type` as `<key>:<version>`; `types`, of a document nobody recognized, the keys that
- *  were asked; `units`, the readers of files. */
+ *  were asked; `units`, the readers of files; `gave_up`, of one whose reading never ended, so that nothing says which
+ *  reader it was, every type this copy had, as `<key>:<version>`. */
 export type MadeBy = Readonly<Record<string, string>>;
 /** The version of the readers that turn files into units, those of the packages beneath: it goes up when any of them
  *  may read a file otherwise. */
@@ -238,6 +239,11 @@ export function profileRefused(state: State, why: StatedWhy, first: FirstFacts |
   };
 }
 
+/** What a document's reading was given up with: another version of any reader may be the one that ends it. */
+export const givenUp = (): MadeBy => ({
+  units: String(UNITS_VERSION),
+  gave_up: VERSIONS.map(({ key, version }) => `${key}:${version}`).join(" "),
+});
 /** What a document refused whole in a copy with no PDF worker was judged with. */
 export const WITHOUT_PDF_WORKER: MadeBy = { pdf_worker: "none" };
 /** Whether a text was made into units by earlier readers of files than this copy has, so that a paragraph those have now
@@ -249,6 +255,10 @@ export const areUnitsOlder = ({ madeBy }: Pick<ContentRow, "madeBy">): boolean =
 export function isOlder({ madeBy }: ContentRow): boolean {
   if (madeBy === null) return false;
   if (areUnitsOlder({ madeBy })) return true;
+  if (madeBy.gave_up !== undefined) {
+    const had = new Set(madeBy.gave_up.split(" "));
+    return VERSIONS.some(({ key, version }) => !had.has(`${key}:${version}`));
+  }
   const older = (name: string, now: readonly { readonly key: string; readonly version: number }[]): boolean => {
     const [key, version] = (madeBy[name] ?? "").split(":");
     const one = now.find((now_) => now_.key === key);

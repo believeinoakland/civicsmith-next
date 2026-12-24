@@ -28,14 +28,16 @@ export type PictureNoWords = {
   readonly owed: boolean;
   readonly asked: C.ReadingAsked | null;
 };
-/** A picture beside the text, by its place, cited as text. `anchor` is where the document shows it; `readable` whether an
- *  engine could be given it, whatever this copy has installed. It has `words` and the `unit` that holds them, and
+/** A picture beside the text, by its place, cited as text. `anchor` is where the document shows it; `hidden`
+ *  whether the file was seen to hide it there; `readable` whether an engine could be given it, whatever this copy has
+ *  installed. It has `words` and the `unit` that holds them, and
  *  `triedSince` where a later try gave none; or it is `unread`. */
 export type PictureRow = {
   readonly picture: string;
   readonly order: readonly [seq: number, at: number];
   readonly place: Extent;
   readonly anchor: Extent | null;
+  readonly hidden: boolean;
   readonly readable: boolean;
   readonly unit: C.UnitNumber | null;
   readonly words: PictureWords | null;
@@ -55,6 +57,7 @@ const pictureIn = (row: Row): PictureRow => {
     order: [Number(row.seq), Number(row.at)],
     place: JSON.parse(String(row.place)) as Extent,
     anchor: jsonIn<Extent>(row.anchor),
+    hidden: flagIn(row.hidden),
     readable: flagIn(row.readable),
     unit: numberIn(row.unit) as C.UnitNumber | null,
     words: words === null ? null : { ...words, chain: chainRead(words.chain) },
@@ -77,7 +80,8 @@ export const picturesAfter = (
   after: PictureRow["order"] | null,
   most: number,
 ): readonly PictureRow[] => {
-  const [seq, at] = after ?? [-1, 0];
+  // One that stands before all the text there is has -1 for its place.
+  const [seq, at] = after ?? [-2, 0];
   return state
     .rows(
       sql`SELECT * FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND (seq, at) > (${seq}, ${at}) ORDER BY seq, at LIMIT ${most}`,
@@ -103,7 +107,7 @@ export function putPicture(tx: Transaction, { document, body }: BodyOf, one: Pic
   const page = one.place.kind === "image" ? (one.place.page ?? null) : null;
   runIn(
     tx,
-    sql`INSERT OR REPLACE INTO ${PICTURE} (document, body, picture, seq, at, place, anchor, page, readable, unit, words, words_try, unread, owed, tried_since) VALUES (${document}, ${body}, ${one.picture}, ${seq}, ${at}, ${asJson(one.place)}, ${anchor}, ${page}, ${asFlag(one.readable)}, ${one.unit}, ${words}, ${one.wordsTry}, ${unread}, ${asFlag(owed)}, ${since})`,
+    sql`INSERT OR REPLACE INTO ${PICTURE} (document, body, picture, seq, at, place, anchor, hidden, page, readable, unit, words, words_try, unread, owed, tried_since) VALUES (${document}, ${body}, ${one.picture}, ${seq}, ${at}, ${asJson(one.place)}, ${anchor}, ${asFlag(one.hidden)}, ${page}, ${asFlag(one.readable)}, ${one.unit}, ${words}, ${one.wordsTry}, ${unread}, ${asFlag(owed)}, ${since})`,
   );
 }
 /** The pictures beside the text that none has read and a later try may, in order, whatever this copy has installed. One an

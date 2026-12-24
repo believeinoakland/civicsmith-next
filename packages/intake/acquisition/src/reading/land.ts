@@ -188,13 +188,14 @@ function laidOut(run: Run, piece: ReadingPiece): readonly Lands[] {
   lands.push(...rest.map((unit) => ({ unit, rows: 1, bytes: bytesIn(unit.text) })));
   const stated = structure !== null && structure.ok ? structure.lists.unread : [];
   const told = new Set(piece.unread.map(asJson));
+  const isWeb = ladder.carried.detection?.format === "html";
   const unread = [...piece.unread, ...stated.filter((one) => !told.has(asJson(one)))];
   lands.push(
     ...some(unread, (tx, these) =>
       putUnread(
         tx,
         of,
-        these.map((one) => ({ seq: seqOf(state, of, one.at), ...partUnread(one) })),
+        these.map((one) => ({ seq: seqOf(state, of, one.at), ...partUnread(one, isWeb) })),
       ),
     ),
   );
@@ -203,7 +204,6 @@ function laidOut(run: Run, piece: ReadingPiece): readonly Lands[] {
   if (codes.length > 0)
     lands.push(...some([...new Set(codes)], (tx, these) => putUnread(tx, of, these.map(restUnread))));
   // A web page's links are capture's to tell of, and are said to be not looked for here.
-  const isWeb = ladder.carried.detection?.format === "html";
   const beside = [
     ...ladder.carried.painted,
     ...ladder.carried.links,

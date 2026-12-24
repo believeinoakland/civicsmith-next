@@ -12,6 +12,7 @@ import { pageHas, pageRow, putLines, settlePicture } from "../body.ts";
 import { bytesOf, failAsked, HOLDS_FOR_ALL } from "../bytes.ts";
 import { chainOf } from "../documents.ts";
 import { mayLand, standDown } from "../landing.ts";
+import { partsAfterPicture } from "../parts/index.ts";
 import {
   addPictureTry,
   askable,
@@ -294,7 +295,7 @@ function settle(
       text: read.text,
       lead: "",
       words: countWords(read.text),
-      hidden: false,
+      hidden: one.hidden,
       level: null,
       cell: null,
       anchor: one.anchor,
@@ -313,6 +314,7 @@ function settle(
   });
   const words = { producer, chain: read.chain, partlyLegible: read.partlyLegible, digestChecked, asked };
   settlePicture(state, tx, text, { ...one, unit, words, wordsTry, unread: null, triedSince: null });
+  partsAfterPicture(state, tx, document, one.picture);
   const reading = { reading: text.reading, chain };
   state.listener?.(tx, {
     document,

@@ -71,7 +71,7 @@ async function readWhole(
   const profile = await judgeProfile(state, ctx, of.document, first(more.format ?? "text"), { text, scope: null });
   state.transact(null, (tx) => {
     putContent(tx, of, { profile, content: null, run: 0, madeBy: null });
-    const item = partItem({ code: "part-unreadable", part: null, at: null, detail: null, count: null } as never);
+    const item = partItem({ code: "part-unreadable", part: null, at: null, detail: null, count: null } as never, false);
     if (more.lost === true) putUnread(tx, of, [{ seq: 99, item, overLimit: false }]);
     judgeComplete(state, tx, document);
     return accept(true);
@@ -338,6 +338,16 @@ export const Cases = casesObject({
     assert.deepEqual([spent.type, spent.why, spent.items], ["meeting_agenda", "reader_failed", []]);
     const kind = await told(w, document);
     assert.equal(typeof kind === "object" && kind?.entries, "reader_failed");
+    // Another version of a reader may be the one that ends it.
+    const own = State.of(w.acquiring);
+    assert.equal(readersNewer(own, document), false);
+    const row_ = contentRow(own, bodyOf(w, document)) ?? assert.fail("it was judged");
+    const gave_up = row_.madeBy?.gave_up?.replace(/:\d+/, ":0") ?? assert.fail("what it was given up with is kept");
+    own.transact(null, (tx) => {
+      putContent(tx, bodyOf(w, document), { ...row_, madeBy: { ...row_.madeBy, gave_up } });
+      return accept(true);
+    });
+    assert.equal(readersNewer(own, document), true);
   },
 
   "a system's list, a calendar, a budget's lines and a financial report are each read by their own reader": async (

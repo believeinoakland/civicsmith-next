@@ -90,7 +90,14 @@ function pdf(
       if (words === undefined) continue;
       const at = pictureOn(page);
       const picture = pictureName(at);
-      const base = { picture, order: [page, 0], place: at, anchor: pageAt(page), readable: true } as const;
+      const base = {
+        picture,
+        order: [page, 0],
+        place: at,
+        anchor: pageAt(page),
+        hidden: false,
+        readable: true,
+      } as const;
       if (words === null) {
         const unread = { why: "not-reached", refusal: null, owed: true, asked: null } as const;
         putPicture(tx, of, { ...base, unit: null, words: null, wordsTry: null, unread, triedSince: null });

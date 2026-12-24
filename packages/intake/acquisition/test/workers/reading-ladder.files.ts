@@ -111,6 +111,39 @@ export function docx(paragraphs: readonly string[], pictures: readonly ("held" |
   ]);
 }
 
+export const PPTX = "application/vnd.openxmlformats-officedocument.presentationml.presentation";
+/** A slide of a deck: the words of its one text box, `null` for none; whether it shows the deck's picture; and whether the
+ *  file hides it. */
+export type Slide = { readonly text: string | null; readonly shows?: boolean; readonly hidden?: boolean };
+/** A deck of these slides, and of one picture. */
+export function pptx(slides: readonly Slide[]): Uint8Array {
+  const names = `xmlns:p="http://schemas.openxmlformats.org/presentationml/2006/main" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:r="${OFFICE}"`;
+  const box = (text: string) =>
+    `<p:sp><p:nvSpPr><p:cNvPr id="2" name="Words"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr><p:spPr/><p:txBody><a:bodyPr/><a:p><a:r><a:t>${text}</a:t></a:r></a:p></p:txBody></p:sp>`;
+  const drawn = `<p:pic><p:nvPicPr><p:cNvPr id="3" name="Seal"/><p:cNvPicPr/><p:nvPr/></p:nvPicPr><p:blipFill><a:blip r:embed="rId1"/></p:blipFill><p:spPr/></p:pic>`;
+  const link = (i: number) => [`rId${i + 1}`, "slide", `slides/slide${i + 1}.xml`] as const;
+  return zip([
+    ["[Content_Types].xml", types("ppt/presentation.xml", "presentationml.presentation.main")],
+    ["_rels/.rels", relations(["rId1", "officeDocument", "ppt/presentation.xml"])],
+    [
+      "ppt/presentation.xml",
+      `${XML}<p:presentation ${names}><p:sldIdLst>${slides.map((_, i) => `<p:sldId id="${256 + i}" r:id="rId${i + 1}"/>`).join("")}</p:sldIdLst></p:presentation>`,
+    ],
+    ["ppt/_rels/presentation.xml.rels", relations(...slides.map((_, i) => link(i)))],
+    ...slides.flatMap(({ text, shows = false, hidden = false }, i) => [
+      [
+        `ppt/slides/slide${i + 1}.xml`,
+        `${XML}<p:sld ${names}${hidden ? ' show="0"' : ""}><p:cSld><p:spTree><p:nvGrpSpPr><p:cNvPr id="1" name=""/><p:cNvGrpSpPr/><p:nvPr/></p:nvGrpSpPr><p:grpSpPr/>${text === null ? "" : box(text)}${shows ? drawn : ""}</p:spTree></p:cSld></p:sld>`,
+      ] as const,
+      [
+        `ppt/slides/_rels/slide${i + 1}.xml.rels`,
+        relations(...(shows ? [["rId1", "image", "../media/image1.png"] as const] : [])),
+      ] as const,
+    ]),
+    ["ppt/media/image1.png", PNG],
+  ]);
+}
+
 export const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 /** A workbook of a sheet `Budget`, whose second row and whose columns from the second to the third are hidden, and of a
  *  hidden sheet `Notes`, whose one cell holds the figure given. */

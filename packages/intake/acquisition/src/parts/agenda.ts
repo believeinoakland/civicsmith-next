@@ -24,7 +24,7 @@ import { passTry } from "../queue.ts";
 import { declaredOf } from "../reading/file.ts";
 import { covers } from "../regions.ts";
 import { standing } from "../standing.ts";
-import type { UnitRow } from "../units.ts";
+import { LAST_SEQ, type UnitRow } from "../units.ts";
 import { ACQUISITION_PAGE_MAX, accept, refuse } from "../values.ts";
 import { formatOf, ownFile, PASSES, pdfHeld, whyRefused } from "./file.ts";
 import { digestOfFile, givenRow, givesOnly, neverGiven, setGiven, type Thing } from "./given.ts";
@@ -215,6 +215,15 @@ function onceIn(text: Text, unit: number, said: string): Stretch | null {
   if (words === "" || at < 0 || close.indexOf(words, at + 1) >= 0) return null;
   return { from: unit * UNIT + placeOf(held, at), to: unit * UNIT + placeOf(held, at + words.length - 1) + 1 };
 }
+/** The stretch of a unit in which words stand that do not stand there once: from the first of them to the last, or, where
+ *  none are found, all of it. */
+function somewhereIn(text: Text, unit: number, said: string): Stretch {
+  const { text: held, close } = text[unit] ?? { text: "", close: "" };
+  const words = closed(said);
+  const [first, last] = [close.indexOf(words), close.lastIndexOf(words)];
+  if (words === "" || first < 0) return { from: unit * UNIT, to: unit * UNIT + held.length };
+  return { from: unit * UNIT + placeOf(held, first), to: unit * UNIT + placeOf(held, last + words.length - 1) + 1 };
+}
 /** The units a place covers, or lies in. */
 const unitsOf = (text: Text, place: Extent): readonly number[] =>
   text.flatMap((one, i) => (covers(place, one.place) || covers(one.place, place) ? [i] : []));
@@ -236,10 +245,13 @@ function unreadIn(job: Job, text: Text): readonly Stretch[] {
       if (!tellsOf(item).others) continue;
       const isEnd = item.of === "rest";
       if (isEnd && lostAnywhere(item.code)) return [anywhere];
-      if (!isEnd && seq === Number.MAX_SAFE_INTEGER) continue;
+      if (!isEnd && seq === LAST_SEQ) continue;
       const first = text.findIndex((unit) => unit.order[0] >= seq);
       const next = text.findIndex((unit) => unit.order[0] > seq);
-      const from = (first < 0 ? text.length : first) * UNIT;
+      // One whose place holds no text stands after the text its order names, and leaves that whole.
+      const isBetween = item.of === "part" && item.at !== null && unitsOf(text, item.at as Extent).length === 0;
+      const at = isBetween ? next : first;
+      const from = (at < 0 ? text.length : at) * UNIT;
       gaps.push({ from, to: isEnd ? Number.POSITIVE_INFINITY : (next < 0 ? text.length : next) * UNIT });
     }
     const last = rows.at(-1);
@@ -250,45 +262,59 @@ function unreadIn(job: Job, text: Text): readonly Stretch[] {
 /** The agenda's items, each with the stretch of the text that is its own and no other's. An item is read at the line that
  *  carries its number, and its subject stands before that; so it begins at its subject, and goes on to the next one's.
  *  Where the subject of the next isn't found, what stands between the two may be of either, and is neither's; nor does a
- *  stretch go on over text that nobody read, which may hold another item. Of a web page nothing says where the last item
- *  ends and what the site puts under every page begins, so it ends with the line of its number. */
+ *  stretch go on over text that nobody read, which may hold another item, or over where another item
+ *  may stand: one whose own line can't be told, which has no stretch at all, or one read there once more. Of a web page
+ *  nothing says where the last item ends and what the site puts under every page begins, so it ends with the line of its
+ *  number. */
 function itemsOf(job: Job, text: Text): Items {
   const { state, text: of } = job;
   const run = contentRow(state, of)?.run ?? 0;
   const read: { place: Extent; key: Stretch; subject: number | null; label: number | null }[] = [];
+  // Where an item may stand besides its own line, with that line, `null` for one that has none.
+  const elsewhere: (Stretch & { readonly by: Stretch | null })[] = [];
   for (let after = -1; ; ) {
     const rows = namesAfter(state, of, run, after, ACQUISITION_PAGE_MAX);
     for (const { key, label, facts, places } of rows) {
-      const [place] = places as readonly Extent[];
+      const [place, ...others] = places as readonly Extent[];
+      if (place === undefined) elsewhere.push({ from: 0, to: Number.POSITIVE_INFINITY, by: null });
       const [unit] = place === undefined ? [] : unitsOf(text, place);
       if (place === undefined || unit === undefined) continue;
-      const line = { from: unit * UNIT, to: unit * UNIT + (text[unit]?.text.length ?? 0) };
+      const lineOf = (of: number) => ({ from: of * UNIT, to: of * UNIT + (text[of]?.text.length ?? 0) });
       // A paragraph is a line. On a page only the item's own number says where it stands, and where that stands there twice
       // the item has no stretch of its own, nor does the one before it end where it begins.
-      const at = place.kind === "pdf-page" ? onceIn(text, unit, key ?? "") : line;
+      const at = place.kind === "pdf-page" ? onceIn(text, unit, key ?? "") : lineOf(unit);
+      for (const one of at === null ? [place, ...others] : others)
+        for (const again of unitsOf(text, one).slice(0, 1))
+          elsewhere.push({
+            ...(one.kind === "pdf-page" ? somewhereIn(text, again, key ?? "") : lineOf(again)),
+            by: at,
+          });
+      if (at === null) continue;
       const before = (words: unknown): number | null =>
-        at === null || typeof words !== "string" ? null : lastBefore(text, at, words, place.kind !== "pdf-page");
-      read.push({ place, key: at ?? line, subject: before(facts.subject), label: before(label) });
+        typeof words !== "string" ? null : lastBefore(text, at, words, place.kind !== "pdf-page");
+      read.push({ place, key: at, subject: before(facts.subject), label: before(label) });
     }
     const last = rows.at(-1);
     if (last === undefined || rows.length < ACQUISITION_PAGE_MAX) break;
     after = last.at;
   }
   read.sort((a, b) => a.key.from - b.key.from);
-  const gaps = unreadIn(job, text);
+  const unread = unreadIn(job, text);
   const [first] = read;
-  const from = Math.min(first?.subject ?? 0, ...gaps.map((gap) => gap.from));
+  const from = Math.min(first?.subject ?? 0, ...unread.map((gap) => gap.from));
   const isWeb = formatOf(state, of) === "html";
   const each = read.map(({ place, key, subject, label }, i) => {
     const previous = read[i - 1]?.key.to ?? 0;
     const since = [subject, label].find((at) => at !== null && at >= previous) ?? key.from;
     const next = read[i + 1];
     // Only a subject opens an item: other words of it found before its number may stand after some that are its own too.
-    const isNextKnown = next !== undefined && next.subject !== null && next.subject >= key.to;
-    const isOpen = next === undefined && !isWeb;
+    const others = elsewhere.filter(({ by }) => by !== key);
+    const mayComeFirst = others.some((one) => one.to > key.to && one.from < (next?.key.from ?? one.to));
+    const isNextKnown = next !== undefined && next.subject !== null && next.subject >= key.to && !mayComeFirst;
+    const isOpen = next === undefined && !isWeb && !mayComeFirst;
     const to = isOpen ? Number.POSITIVE_INFINITY : isNextKnown ? (next.subject ?? key.to) : key.to;
     const holds = { from: since, to };
-    for (const gap of gaps) {
+    for (const gap of [...unread, ...others]) {
       if (gap.to >= key.to && gap.from < holds.to) holds.to = Math.max(key.to, gap.from);
       if (gap.from <= key.from && gap.to > holds.from) holds.from = Math.min(key.from, gap.to);
     }

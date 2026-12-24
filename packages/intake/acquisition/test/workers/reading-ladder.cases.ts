@@ -28,7 +28,7 @@ import { standing, textHeld } from "../../src/standing.ts";
 import { runIn, State } from "../../src/state.ts";
 import { DOCUMENT, LADDER_PART, TRY, UNIT, WORK } from "../../src/tables.ts";
 import { accept, must } from "../../src/values.ts";
-import { DOCX, docx, pdf, workbook, XLSX } from "./reading-ladder.files.ts";
+import { DOCX, docx, PPTX, pdf, pptx, workbook, XLSX } from "./reading-ladder.files.ts";
 import { came, cameLarge, type Fleet, type Own, searchedIn, UNREACHABLE, world } from "./world.ts";
 
 const PDF = "application/pdf";
@@ -134,6 +134,19 @@ export const Cases = casesObject({
     // Nobody looked for a page's links here: that is said, and never that it has none.
     const links = await w.done("ann", besideText, { document: page, what: "link", after: null, limit: 10 });
     assert.deepEqual([links.items, links.lookedFor], [[], false]);
+    // Of a tag too long to judge no text is missing.
+    const state_ = "x".repeat(90_000);
+    const stateful = await came(
+      w,
+      `<html><body><p>Hearing</p><div data-state="${state_}"></div></body></html>`,
+      "text/html",
+    );
+    const { state: is } = await shown(w, stateful);
+    assert.deepEqual(is.text === "read" && [is.complete, is.overLimit], ["whole", false]);
+    assert.deepEqual(
+      (await missing(w, stateful)).map((one) => one.of === "part" && [one.code, one.textLost]),
+      [["tag-over-limit", false]],
+    );
 
     const letter = await came(w, docx(["Dear Clerk", "Please find the seal"], ["held"]), DOCX);
     assert.deepEqual(await textsOf(w, letter), ["Dear Clerk", "Please find the seal"]);
@@ -226,6 +239,32 @@ export const Cases = casesObject({
     await ask(w, linked, "pictures", await asked(linked));
     assert.deepEqual([(await missing(w, linked)).length, await stands(linked)], [2, "partial"]);
   },
+
+  // canon:vkfdk1 — What the envelope adds
+  "a picture's words stand where the file shows it, though no text does, and are hidden where the file hides it":
+    async (it, env) => {
+      const w = world(it, env, { ocr: reads("Seal") });
+      const slides = [{ text: "First" }, { text: null, shows: true, hidden: true }, { text: "Last" }];
+      const deck = await came(w, pptx(slides), PPTX);
+      const asked = picturesUnread(stateOf(w), textIn(w, deck)).map(({ picture }) => ({ picture }));
+      await ask(w, deck, "pictures", asked);
+      // Read again whole, what was read of the picture is carried to the new text.
+      for (const again of [false, true]) {
+        if (again) await ask(w, deck, "whole");
+        const { items } = await w.done("ann", readText, { document: deck, from: null, limit: 10 });
+        assert.deepEqual(
+          items.map(({ text, hidden }) => [text, hidden]),
+          [
+            ["First", false],
+            ["Seal 0", true],
+            ["Last", false],
+          ],
+        );
+      }
+      assert.equal(w.told.taken.findLast(({ unit }) => unit.text === "Seal 0")?.unit.hidden, true);
+      const from = { place: { kind: "slide-shape", ref: "slide 2", slide: 2 } } as const;
+      assert.equal((await w.done("ann", readText, { document: deck, from, limit: 1 })).items[0]?.text, "Seal 0");
+    },
 
   // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read
   "a PDF too large to hold is read from a copy without its pictures, whose places and attached files are told": async (

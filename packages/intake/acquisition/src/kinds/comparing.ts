@@ -426,7 +426,7 @@ function shown(state: State, sides: Sides, type: string | null, said: Said): C.C
     confirmed: confirmed === null ? null : { ...confirmed, detail: told(confirmed.detail as object) },
     trail: rest.trail.map((one) => ({ ...one, detail: clean.value(one.detail) as Facts })),
     pages: pagesDiffering(state, sides),
-    readersDiffer: readersOf(state, before) !== readersOf(state, after),
+    readersDiffer: before.text !== null && after.text !== null && readersOf(state, before) !== readersOf(state, after),
   };
 }
 /** The pages whose text differs, by their numbers; `null` where the documents have none, or where a page of either was

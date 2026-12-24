@@ -755,8 +755,9 @@ export const textStatesOf: (
  *  not be decoded; a part, by its reader's code, a picture in a document without pages among them; or the rest of a
  *  document whose reader failed part way. Not every part listed means text missing: where `textLost` is `false` all its
  *  text was read, and what is told is something else: that a list's numbers, its properties, a symbol's sign or its
- *  slides' order could not be read; that a web page's menus stand among its text; or that words the file hides stand
- *  among those that show, or may; or that words struck out, which are in the text, may be deleted ones. Every other item means text missing. */
+ *  slides' order could not be read; that a web page's menus stand among its text, or may, a tag being too long to
+ *  tell; that links may be missing; or that words the file hides stand among those that show, or may; or that words
+ *  struck out, which are in the text, may be deleted ones. Every other item means text missing. */
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
 // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
 // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
@@ -803,8 +804,10 @@ export type NoText = TextNotRead | TextWaiting | NothingCaptured;
 
 /** Takes a document, a position (or `null`) and a limit, and answers everything of it that was not read, and what else
  *  its reader states of it (`textLost`), in the document's order: every picture unread is here, with the page or the
- *  place that shows it, and `picturesOf` names each that can be asked for. Of a document that is `whole`, or that holds
- *  no text, it lists only what is no text missing (`textLost`). Admitted to a member's session and to the assistant. */
+ *  place that shows it, and `picturesOf` names each that can be asked for. An office file with several pictures doesn't
+ *  say which of them stands where, so each place that shows one is listed until all of them are read. Of a document that
+ *  is `whole`, or that holds no text, it lists only what is no text missing (`textLost`). Admitted to a member's session
+ *  and to the assistant. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
 export const unreadOf: Op<
@@ -998,7 +1001,9 @@ export type ReadKind = UnitKind | "picture-words";
  *  machine read it from a picture, as it did too where the file says that an OCR program made its text layer.
  *
  *  A picture beside a page's text is a unit of its own and never part of the page's: its place is the picture's, cited
- *  as text, and stands after the page or the paragraph that shows it (`anchor`). */
+ *  as text, and stands after the page or the paragraph that shows it (`anchor`). It is hidden where the file hides that
+ *  place. Where `anchor` is `null`, as of an office file with several pictures, it is so only where each place that shows
+ *  one is hidden, and `false` leaves untold whether it is; `besideText` tells what the file hides. */
 // canon:3qg8af — Indexed unit
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
 // canon:bqenb8 — The text an office file carries beside its body is searchable, each result naming its kind
@@ -1218,8 +1223,9 @@ export type ContentUnread = "no_reader" | "reader_failed" | "words_lacking" | "t
  *  it takes, or on pages or in parts whose text is missing (`textLost`); and what it names, in the order read. None of
  *  it is a finding: a register is a reading. What `Named` leaves out of a line that may name a person is left out of
  *  the facts too, and the fact `leftOut` says which. Where the facts are more than one answer to the assistant holds,
- *  the longest are not given, on this page or any other, and the fact `notShown` names them: what they were read from
- *  is read by `readText`. A member is given all.
+ *  or, of a document that names anything, more than half of that, so that there is room for what it names, the longest
+ *  are not given, on this page or any other, and the fact `notShown` names them: what they were read from is read by
+ *  `readText`. A member is given all.
  *
  *  Until the document's first reading has ended it refuses `text_waiting`, since the reader runs over the whole text.
  *  The reader is given the document's own text, and never the words an engine read in a picture beside it: so reading
@@ -1805,13 +1811,14 @@ export const transcriptionCost: Op<
 /** Takes the same with the value that says its cost was shown, and has a model transcribe the pages, answering where
  *  the text then stands. The pictures of those pages leave the team for the account's provider, which cannot be taken
  *  back. The text is searched and cited as any page's, labeled as a model's, with a cap that is undetermined until that
- *  model's accuracy is measured. A page the model gave nothing for stays unread. A transcription cut off when its
- *  pictures may already have gone to the model, and before the answer was kept, is not asked again by itself, since it
- *  may have been paid for. The request then ends: pages whose text was kept stand, and each other stays unread for the
- *  reason it had (`unreadOf`). `again` is `null`, `readingsOf` tells the attempt with who asked and `reader-ended`, and
- *  the member who asked is told that it stopped short. A member may ask again, for a cost shown anew. No answer here
- *  names the project; the reason is told to whoever sees the document. Admitted to a session of a member who holds
- *  contribute, at the reasoned rung. */
+ *  model's accuracy is measured. A page the model gave nothing for stays unread, and so does one that another model,
+ *  or another version, answered for than the pages sent just before it, whose text is then not kept. A transcription
+ *  cut off when its pictures may already have gone to the model, and before the answer was kept, is not asked again
+ *  by itself, since it may have been paid for. The request then ends: pages whose text was kept stand, and each
+ *  other stays unread for the reason it had (`unreadOf`). `again` is `null`, `readingsOf` tells the attempt with who
+ *  asked and `reader-ended`, and the member who asked is told that it stopped short. A member may ask again, for a
+ *  cost shown anew. No answer here names the project; the reason is told to whoever sees the document. Admitted to a
+ *  session of a member who holds contribute, at the reasoned rung. */
 // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
 // canon:bfr9fv — A conversion step or an AI transcription step carries a letter only with a calibration behind it
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown

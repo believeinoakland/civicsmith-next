@@ -32,7 +32,7 @@ import {
   partsOf,
   reasonsOf,
 } from "./held.ts";
-import { type Job, land, leave, notDone, settle, type Turn, tryStep, type Went } from "./job.ts";
+import { GIVEN_IN_PART, type Job, land, leave, notDone, settle, type Turn, tryStep, type Went } from "./job.ts";
 import { giveNames, giveStated } from "./named.ts";
 import { AT_ONCE } from "./sending.ts";
 
@@ -130,11 +130,11 @@ export function fileCame(state: State, tx: Transaction, document: Id<string>): v
 }
 const AGENDAS_AT_ONCE = 20;
 /** The parts of agendas whose files were given and that link to more than they gave, or some of whose links could not be
- *  placed, by their place in one list. */
+ *  placed or whose items not all be read, by their place in one list. */
 const agendasAfter = (state: State, after: string, most: number): readonly PartRow[] =>
   state
     .rows(
-      sql`SELECT k.document, k.part FROM ${PART_KIND} k WHERE k.kind = 'agenda_files' AND k.document || ' ' || k.part > ${after} AND (k.why = 'links-unread' OR (k.stands = 'done' AND k.found > (SELECT count(*) FROM ${GIVEN_BY} b WHERE b.document = k.document AND b.kind = 'agenda_files' AND b.giver = 'part:' || k.part))) ORDER BY k.document || ' ' || k.part LIMIT ${most}`,
+      sql`SELECT k.document, k.part FROM ${PART_KIND} k WHERE k.kind = 'agenda_files' AND k.document || ' ' || k.part > ${after} AND (k.why IN ('links-unread', 'text_given_in_part') OR (k.stands = 'done' AND k.found > (SELECT count(*) FROM ${GIVEN_BY} b WHERE b.document = k.document AND b.kind = 'agenda_files' AND b.giver = 'part:' || k.part))) ORDER BY k.document || ' ' || k.part LIMIT ${most}`,
     )
     .flatMap((row) => partRow(state, String(row.document), String(row.part)) ?? []);
 function oweAgendas(state: State, ctx: CallContext, held: Held): void {
@@ -155,13 +155,15 @@ function oweAgendas(state: State, ctx: CallContext, held: Held): void {
     return accept(true);
   });
 }
+/** Why an agenda's files are not done though those found were given. */
+const GAVE_SOME: ReadonlySet<string> = new Set(["links-unread", GIVEN_IN_PART]);
 async function lookAgain(state: State, ctx: CallContext, held: Held, until: number): Promise<void> {
   const job = begin(state, ctx, held, until, (tx, turn): Job | null => {
     const part = partRow(state, held.document, held.about.slice(AGAIN.length));
     const files = part === null ? undefined : kindsHeld(state, part).find(({ kind }) => kind === "agenda_files");
     // One that waits is given all its files anew, this one among them.
     const stands = files?.state;
-    const isGiven = stands?.stands === "done" || (stands?.stands === "not_done" && stands.why === "links-unread");
+    const isGiven = stands?.stands === "done" || (stands?.stands === "not_done" && GAVE_SOME.has(stands.why));
     if (part !== null && isGiven && isAgenda(state, held.document)) return { ...turn, part };
     finish(state, tx, held);
     return null;

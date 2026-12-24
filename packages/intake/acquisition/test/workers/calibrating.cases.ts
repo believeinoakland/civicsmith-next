@@ -122,8 +122,16 @@ export const Cases = casesObject({
     await w.pass(DAY);
     const next = await w.done("ann", measureEngine, { engine: "eye", version: "2", probe: "ten agendas" });
     assert.deepEqual([next?.owedSince, next?.nextDue], [due(0), due(0)]);
-    assert.equal(await w.done("ann", measureEngine, { engine: "eye", version: "1", probe: null }), null);
+    const off = { engine: "eye", version: "1", probe: null };
+    assert.equal(await w.done("ann", measureEngine, off), null);
     assert.equal(nextOwed(own), null);
+    // Nothing was owed while its measuring was off, by a signal from before neither.
+    const again = { ...off, probe: "ten agendas" };
+    await w.done("ann", measureEngine, again);
+    await w.done("ann", signalEngine, { engine: "eye", source: "its maker", probeBy: null });
+    await w.done("ann", measureEngine, off);
+    await w.pass(DAY);
+    assert.equal((await w.done("ann", measureEngine, again))?.owedSince, due(0));
   },
 
   "what rests on a measurement since found worse is told to whoever may see it, until it is no longer so": async (

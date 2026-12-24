@@ -132,7 +132,7 @@ export const LINE = table(
 export const PICTURE = table(
   "picture",
   (t) => [
-    sql`CREATE TABLE ${t} (document TEXT NOT NULL, body INTEGER NOT NULL, picture TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER NOT NULL, place TEXT NOT NULL, anchor TEXT, page INTEGER, readable INTEGER NOT NULL, unit INTEGER, words TEXT, words_try INTEGER, unread TEXT, owed INTEGER NOT NULL, tried_since TEXT, PRIMARY KEY (document, body, picture))`,
+    sql`CREATE TABLE ${t} (document TEXT NOT NULL, body INTEGER NOT NULL, picture TEXT NOT NULL, seq INTEGER NOT NULL, at INTEGER NOT NULL, place TEXT NOT NULL, anchor TEXT, hidden INTEGER NOT NULL, page INTEGER, readable INTEGER NOT NULL, unit INTEGER, words TEXT, words_try INTEGER, unread TEXT, owed INTEGER NOT NULL, tried_since TEXT, PRIMARY KEY (document, body, picture))`,
     sql`CREATE UNIQUE INDEX ${t}_in_order ON ${t} (document, body, seq, at)`,
   ],
   { key: ["document", "body", "picture"] },

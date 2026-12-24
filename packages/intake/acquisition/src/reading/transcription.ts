@@ -74,7 +74,8 @@ const CALL_BYTES = 16 * 1024 * 1024;
 /** Does the ladder's step that asks a model: cuts the pictures of its pages out of the file, for which it asks use page by
  *  page, and gives them to the transcriber with what the request keeps, in as many calls as their size asks for. A page
  *  whose picture can't be made is left out, and so stays unread. Once a call has answered, what a later one fails of is
- *  left out too, so that nothing paid for is lost or asked for twice. `ladder.ts` has written the step's try before,
+ *  left out too, and so are the pages that another model or version answers for than answered first, since a step has one
+ *  that read it: what was answered first is kept, and nothing is asked for twice. `ladder.ts` has written the step's try before,
  *  answers the step with what this gives, and lands it. It writes nothing. */
 export const transcribed = async (
   state: State,

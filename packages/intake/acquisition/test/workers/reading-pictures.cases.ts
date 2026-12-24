@@ -8,6 +8,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import type * as C from "../../contract.ts";
 import {
   ACQUISITION_PACKAGE,
+  interpretedParts,
   openPart,
   readingsOf,
   readText,
@@ -123,6 +124,7 @@ async function report(
         order: [0, at],
         place: picture(rect),
         anchor: { kind: "pdf-page", ref: "page 1", page: 0 },
+        hidden: false,
         readable: true,
         unit: null,
         words: null,
@@ -157,7 +159,15 @@ export const Cases = casesObject({
   "a picture's words are searched under its own chain, and stand when a later try gives none": async (it, env) => {
     const w = world(it, env, { ocr: words("Parks 40%") });
     const { document, state, held } = await report(w);
+    const why = async () => {
+      const { items } = await w.done("ann", interpretedParts, { document, after: null, limit: 10 });
+      return items.flatMap(({ kinds }) => kinds.map((one) => one.state.stands === "not_done" && one.state.why));
+    };
+    await w.done("ann", openPart, { document, part: picture(FIGURE) as never });
+    await w.settle();
+    assert.deepEqual(await why(), ["no_text"]);
     await ask(w, state, document, [FIGURE]);
+    assert.deepEqual(await why(), ["no_reader"], "text was read there since");
     const read = pictureIn(state, held(), FIGURE);
     assert.deepEqual(searchedIn(w.told, document), ["Budget report", "Parks 40%"]);
     assert.equal(

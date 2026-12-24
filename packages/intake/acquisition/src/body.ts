@@ -2,6 +2,7 @@
 // its text, and what is known of the document as a whole.
 import type { Dialect, DocumentProperties, DocumentTotals, TextEncodingRead, Unread } from "@civicsmith/found-formats";
 import type { Note } from "@civicsmith/found-formats-pdf";
+import type { Extent } from "@civicsmith/found-passages";
 import type { OcrLine, PageRecord } from "@civicsmith/found-reading";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
@@ -9,6 +10,7 @@ import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { documentRow, writeComplete } from "./documents.ts";
 import { type PictureRow, pictureNamed, putPicture } from "./pictures.ts";
+import { covers, regionOf } from "./regions.ts";
 import {
   asFlag,
   asJson,
@@ -24,7 +26,7 @@ import {
   textIn,
 } from "./state.ts";
 import { BESIDE, CONTENT, LINE, LONG, NAME, PAGE, PICTURE, UNIT, UNREAD } from "./tables.ts";
-import { type BodyOf, dropUnits, readByMachine } from "./units.ts";
+import { type BodyOf, dropUnits, FIRST_SEQ, LAST_SEQ, readByMachine } from "./units.ts";
 
 // ---- the document as a whole ----
 
@@ -134,7 +136,8 @@ export function clearPages(state: State, tx: Transaction, of: BodyOf, pages: rea
 // ---- what was not read ----
 
 /** What a reader states of a document whose text it read whole: words among the others that no page shows or that may be
- *  deleted ones, or numbers, names, signs or an order that could not be read beside them. Every other code means text missing. */
+ *  deleted ones, or numbers, names, signs or an order that could not be read beside them. Every other code means text missing,
+ *  but for two that do so only of some documents. */
 const LOSES_NO_TEXT: ReadonlySet<Unread["code"]> = new Set([
   "deleted-words-untold",
   "furniture-kept",
@@ -145,9 +148,19 @@ const LOSES_NO_TEXT: ReadonlySet<Unread["code"]> = new Set([
   "slide-order-unread",
   "symbols-unread",
 ] as const);
-export const textLost = (code: Unread["code"]): boolean => !LOSES_NO_TEXT.has(code);
-/** A part its reader could not read, as an item. */
-export const partItem = (one: Unread): C.UnreadItem => ({ of: "part", ...one, textLost: textLost(one.code) });
+function textLost({ code, detail }: Unread, isWeb: boolean): boolean {
+  // A web page's tag is read as far as the limit; any other document's is read as no markup.
+  if (code === "tag-over-limit") return !isWeb;
+  // Links past what is held at once are links alone; a list of them that couldn't be read names parts with text too.
+  if (code === "links-unread") return detail !== null;
+  return !LOSES_NO_TEXT.has(code);
+}
+/** A part its reader could not read, as an item. `isWeb`: of a web page. */
+export const partItem = (one: Unread, isWeb: boolean): C.UnreadItem => ({
+  of: "part",
+  ...one,
+  textLost: textLost(one, isWeb),
+});
 
 /** The notes of a PDF's reader that say text may be lost, no page's account saying where. */
 const LOSES_TEXT: ReadonlySet<string> = new Set<Note["code"]>([
@@ -299,6 +312,33 @@ export function settlePicture(state: State, tx: Transaction, of: BodyOf, one: Pi
   judgeComplete(state, tx, document);
 }
 
+/** Puts what was not read on a sheet with no text of its own after the sheets before it, once the workbook's sheets are
+ *  known, by name in their order: as it landed, nothing told where that sheet stands (`seqOf`). */
+export function seatOnSheets(
+  state: State,
+  tx: Transaction,
+  { document, body }: BodyOf,
+  sheets: readonly string[],
+): void {
+  const rows = state.rows(
+    sql`SELECT n, json_extract(item, '$.at.sheet') AS sheet FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND seq = ${LAST_SEQ} AND json_extract(item, '$.at.sheet') IS NOT NULL`,
+  );
+  if (rows.length === 0) return;
+  const seats = new Map<string, number>();
+  let seat = FIRST_SEQ;
+  for (const sheet of sheets) {
+    seats.set(sheet, seat);
+    const last = state.row(
+      sql`SELECT max(seq) AS seq FROM ${UNIT} WHERE document = ${document} AND body = ${body} AND beside = 0 AND region = ${`sheet:${sheet}`}`,
+    );
+    seat = Math.max(seat, orNull(last?.seq, Number) ?? seat);
+  }
+  for (const row of rows) {
+    const to = seats.get(String(row.sheet));
+    if (to !== undefined) runIn(tx, sql`UPDATE ${UNREAD} SET seq = ${to} WHERE n = ${Number(row.n)}`);
+  }
+}
+
 // ---- lines ----
 
 /** The lines read on a page, or in a picture beside the text by its canonical place, after the one given. */
@@ -373,6 +413,39 @@ export const besideAfter = (
       at: Number(row.at),
       item: jsonHeld<C.BesideItem>(state, LONG, row.item, document, `beside:${body}:${what}:${row.at}`, "item"),
     }));
+
+/** What the file is seen to hide, as a question asked of a place in it: a slide, a shape or a sheet that it lists as
+ *  hidden; text hidden there; or the picture that stands there, by what the file says of it for those who can't see it. */
+export function hiddenPlaces(state: State, of: BodyOf): (place: Extent) => boolean {
+  const { document, body } = of;
+  const listed: Extent[] = [];
+  for (let after = -1; ; ) {
+    const some = besideAfter(state, of, "envelope", after, HIDDEN_AT_ONCE);
+    for (const { item } of some)
+      if (item.of === "envelope" && item.at !== null && HIDES.has(item.item)) listed.push(item.at as Extent);
+    const last = some.at(-1);
+    if (last === undefined || some.length < HIDDEN_AT_ONCE) break;
+    after = last.at;
+  }
+  const placed = (row: Row): Extent => JSON.parse(String(row.place)) as Extent;
+  return (place) => {
+    if (listed.some((one) => covers(one, place))) return true;
+    const isSheet = place.kind === "sheet-cell" || place.kind === "sheet-range";
+    const texts = state.rows(
+      sql`SELECT place FROM ${UNIT} WHERE document = ${document} AND body = ${body} AND beside = 0 AND region = ${regionOf(place)} AND hidden = 1`,
+    );
+    // A sheet is hidden whole.
+    if (texts.some((row) => isSheet || covers(placed(row), place))) return true;
+    const said = state
+      .rows(
+        sql`SELECT anchor AS place, hidden FROM ${UNIT} WHERE document = ${document} AND body = ${body} AND kind = 'picture-text' AND anchor IS NOT NULL`,
+      )
+      .filter((row) => covers(place, placed(row)));
+    return said.length > 0 && said.every((row) => flagIn(row.hidden));
+  };
+}
+const HIDDEN_AT_ONCE = 200;
+const HIDES: ReadonlySet<string> = new Set(["hidden-slide", "hidden-shape", "hidden-sheet"]);
 
 // ---- clearing a body ----
 
