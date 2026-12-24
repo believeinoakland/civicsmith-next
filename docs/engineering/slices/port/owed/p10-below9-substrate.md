@@ -14,6 +14,3 @@ What `substrate/money`, `norms`, `obligations`, `organisations` and `time` owed 
 ## Must act
 
 - `substrate/norms` `releaseNorm` -> `substrate/policies`: `releasePolicy` repeats the sentence that was wrong here, that a release stands unless what it was drawn from is limited afterward. Say that it is never undone, and that what it was drawn from can't be limited afterward while others see the policy (`jppjc8`).
-- `substrate/norms` * -> none: nothing else changed.
-- `substrate/money` * -> none: a citation's title is brought up to date.
-- `substrate/organisations` * -> none: a citation's title is brought up to date.
