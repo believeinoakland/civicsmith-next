@@ -130,7 +130,7 @@ export async function judge(state: State, source: Source, format: FormatHeld): P
   const kinds = kindsOf(source, jurisdiction);
   const madeBy: Record<string, string> = { units: String(UNITS_VERSION) };
   if (stack !== null) madeBy.stack = `${stack.handler.key}:${stack.handler.version}`;
-  const clean = cleaner(contactsIn(state), true, source.origin.address);
+  const clean = cleaner(contactsIn(state), source.origin.address);
   const base = {
     at,
     stack:

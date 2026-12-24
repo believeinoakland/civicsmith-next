@@ -13,9 +13,11 @@ export type EndedRow = {
   readonly at: Instant;
 };
 /** Adds to the feed, in the commit that ends a reading or a request for pictures: the document's reading now, `null` where
- *  it was refused whole, and the one before. */
+ *  it was refused whole, and the one before. The count doesn't leave a copy, so in one put back it goes on from what the
+ *  feed holds, whether or not that copy was rebuilt yet. */
 export function putEnded(state: State, tx: Transaction, one: Omit<EndedRow, "position">): void {
-  const position = numberOf(state, tx, "ended");
+  const last = state.row(sql`SELECT max(position) AS position FROM ${ENDED}`);
+  const position = numberOf(state, tx, "ended", Number(last?.position ?? 0));
   runIn(
     tx,
     sql`INSERT INTO ${ENDED} (position, document, reading, before, at) VALUES (${position}, ${one.document}, ${one.reading}, ${one.before}, ${one.at})`,

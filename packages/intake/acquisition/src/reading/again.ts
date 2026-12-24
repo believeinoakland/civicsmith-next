@@ -11,7 +11,7 @@ import { heldReading } from "./held.ts";
 import type { RereadJudged } from "./judged.ts";
 
 /** Of a document that is no register's and not under way. `unread` is of the pages `pagesReadable` gives: none owed at
- *  all (`pagesOwed`) is `nothing_unread`, and none of those readable here `no_ocr_worker`. Where some are the PDF
+ *  all (`pagesOwed`) is `nothing_unread`, and none of those readable here `no_ocr_worker`. Where some are not the OCR
  *  worker's it is a whole reading, and its cost says so. */
 export const judgePagesAgain = (
   state: State,
@@ -25,7 +25,7 @@ export const judgePagesAgain = (
   if (held === null || pagesOwed(state, held).length === 0) return refuse("nothing_unread");
   const readable = pagesReadable(state, held);
   if (readable.length === 0) return refuse("no_ocr_worker");
-  if (readable.some(({ by }) => by === "pdf")) return accept(whole(state, held));
+  if (readable.some(({ by }) => by !== "ocr")) return accept(whole(state, held));
   return pagesOf(
     state,
     held,

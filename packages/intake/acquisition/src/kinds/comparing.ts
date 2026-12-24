@@ -144,11 +144,8 @@ type Said = Omit<C.ChangeShown, "pages" | "readersDiffer" | "type" | "significan
   readonly changes: readonly Change[];
   /** Whether what they rest on may be a machine's reading of a picture of a page. */
   readonly machineRead: boolean;
-  /** Whether the lines compared may name a person (`Kind`). */
-  readonly mayName: boolean;
 };
 const NOTHING_SAID = {
-  mayName: true,
   changes: [],
   connections: [],
   confirmed: null,
@@ -260,7 +257,7 @@ async function pagesAssessed(
   const { kind, ...confirmed } = confirmation ?? { kind: null };
   const said: Said = {
     ...{ verdict, meaningful, why, stoppedAt, trail, typeWhy, changes: told.changes },
-    ...{ machineRead: false, mayName: true },
+    machineRead: false,
     connections: detailsOf(connections) as unknown as Said["connections"],
     confirmed: kind === null ? null : { kind, detail: detailOf(confirmed) },
   };
@@ -352,7 +349,7 @@ async function describedNow(
     const undecided = undetermined("reader_undecided", "meaning", [...identified, step("meaning", "reader_undecided")]);
     return { ...undecided, typeWhy: "rows_unread", machineRead };
   }
-  return judgedSaid(judged, identified, isLacking, { machineRead, mayName: kind.mayName });
+  return judgedSaid(judged, identified, isLacking, machineRead);
 }
 const differing = (trail: readonly Step[], why: Step, machineRead: boolean): Said => {
   const changes = [change("substance_changed")];
@@ -362,12 +359,7 @@ const differing = (trail: readonly Step[], why: Step, machineRead: boolean): Sai
     trail: [...trail, why],
   };
 };
-function judgedSaid(
-  judged: Judged,
-  trail: readonly Step[],
-  isLacking: boolean,
-  by: Pick<Said, "machineRead" | "mayName">,
-): Said {
+function judgedSaid(judged: Judged, trail: readonly Step[], isLacking: boolean, machineRead: boolean): Said {
   const meaningful = judged.meaningful === false && isLacking ? null : judged.meaningful;
   const undecided = judged.meaningful === null;
   const { changes, confirmed } = judged;
@@ -384,7 +376,7 @@ function judgedSaid(
     ends.push(step("connections", "connections_failed"));
   }
   return {
-    ...{ meaningful, changes, connections, typeWhy: judged.why, ...by },
+    ...{ meaningful, changes, connections, typeWhy: judged.why, machineRead },
     verdict: meaningful === null ? "undetermined" : meaningful ? "changed" : "routine",
     why: meaningful === null ? "reader_undecided" : "type_assessed",
     confirmed: confirmed === null ? null : { kind: "type_confirmed", detail: detailOf(confirmed) },
@@ -399,8 +391,8 @@ function judgedSaid(
  *  without its words; what rests on a machine's reading of a page marked so. */
 function shown(state: State, sides: Sides, type: string | null, said: Said): C.ChangeShown {
   const { before, after } = sides;
-  const { machineRead, mayName, changes, ...rest } = said;
-  const clean = cleaner(contactsIn(state), mayName, after.origin.address);
+  const { machineRead, changes, ...rest } = said;
+  const clean = cleaner(contactsIn(state), after.origin.address);
   const mark = machineRead ? { machineRead: true } : {};
   const told = (detail: object): Facts => {
     clean.leftOut();

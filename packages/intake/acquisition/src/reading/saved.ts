@@ -62,6 +62,8 @@ export type Carried = {
   readonly isSpent: boolean;
   /** A model's call was cut off, so nothing more is asked of it. */
   readonly isCutOff: boolean;
+  /** The build that laid out the piece of which some batches have landed: another may lay it out otherwise. */
+  readonly laidBy: string | null;
   /** What only the end gives the body is in it. */
   readonly isClosed: boolean;
   /** The code by which the reading was given up, where only its end is left. */
@@ -88,6 +90,7 @@ const NOTHING: Carried = {
   failed: null,
   isSpent: false,
   isCutOff: false,
+  laidBy: null,
   isClosed: false,
   stopped: null,
 };
@@ -114,7 +117,9 @@ export function savedOf(state: State, document: string, capture: Sha256Hex): Fou
   if (row === null || held === null) return null;
   const input = JSON.parse(String(held.input)) as Input;
   const carried = { ...NOTHING, ...longJson<Partial<Carried>>(state, LADDER_PART, document, OWNER, "carried") };
-  return { ...row, input, carried, machine: machineOf(state, document, capture), isSaved: true };
+  // Under another build the batches left of a piece might be others than those that have not landed.
+  const isLaidOut = row.batch === 0 || carried.laidBy === state.given.build;
+  return { ...row, input, carried, machine: isLaidOut ? machineOf(state, document, capture) : null, isSaved: true };
 }
 function machineOf(state: State, document: string, capture: Sha256Hex): ReadingState | null {
   const stored = storedOf(state, document);

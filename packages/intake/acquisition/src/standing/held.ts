@@ -10,6 +10,7 @@ import { isLanding } from "../landing.ts";
 import { contentRow, findable, namesAfter, newestOf, runsHeld } from "../names.ts";
 import { PACKAGE_NAME } from "../package.ts";
 import { owe } from "../queue.ts";
+import { furthest } from "../reading/held.ts";
 import { ladderRow } from "../requests.ts";
 import { isRegister, isReleased, textHeld } from "../standing.ts";
 import { dropLong, keep, runIn, State, textIn } from "../state.ts";
@@ -109,8 +110,10 @@ function documentAgain(state: State, tx: Transaction, row: DocumentRow): void {
     owe(state, tx, { document, kind: "first" });
   restOn(state, tx, document, reading === null ? null : chainOf(state, document, reading));
   const ladder = ladderRow(state, document);
+  // One that a first reading was begun again from is held until its pages are read anew.
+  const kept = furthest(state, row)?.body;
   for (const other of bodiesOf(state, document)) {
-    if (other !== body && other !== ladder?.body)
+    if (other !== body && other !== ladder?.body && other !== kept)
       owe(state, tx, { document, kind: "clearing", about: `body:${other}` });
     if (other !== body || ladder !== null) continue;
     const of = { document, body: other };

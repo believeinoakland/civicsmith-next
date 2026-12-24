@@ -95,14 +95,14 @@ export const PAGE = table(
   ],
   { key: ["document", "body", "page"] },
 );
-/** What was not read. `pictures` is said of an item that tells of pictures, `others` of one that tells of anything else,
- *  and `unopened` of one that tells of a page or a part nobody opened, or that was lost; an item may tell of pictures and
- *  of others, and one that tells of neither means no text missing. `anywhere` is said of a loss that no place
- *  is known of. */
+/** What was not read. `pictures` is said of an item that tells of pictures and `others` of one that tells of anything else;
+ *  an item may tell of both, and one that tells of neither means no text missing. `anywhere` is said of a loss that no
+ *  place is known of, `apart` of a part that all the text read stands without, and `misses` names the kinds of thing beside
+ *  the text of which some may be missing for the item. */
 export const UNREAD = table(
   "unread",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, body INTEGER NOT NULL, seq INTEGER NOT NULL, page INTEGER, item TEXT NOT NULL, owed INTEGER NOT NULL, pictures INTEGER NOT NULL, others INTEGER NOT NULL, unopened INTEGER NOT NULL, over_limit INTEGER NOT NULL, anywhere INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, body INTEGER NOT NULL, seq INTEGER NOT NULL, page INTEGER, item TEXT NOT NULL, owed INTEGER NOT NULL, pictures INTEGER NOT NULL, others INTEGER NOT NULL, over_limit INTEGER NOT NULL, anywhere INTEGER NOT NULL, apart INTEGER NOT NULL, misses TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_in_order ON ${t} (document, body, seq, n)`,
   ],
   { key: ["document", "n"] },

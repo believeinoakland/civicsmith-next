@@ -53,8 +53,7 @@ export type Kind = {
   /** A reader that may be given the first part of what is too long; any other then reads nothing, since half a page may
    *  still say that it is whole. */
   readonly readsPart: boolean;
-  /** Its lines may name a person, so that no street is lifted out of them. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  /** Its lines may name a person, so that its reader may have left a number or a street of one out by itself. */
   readonly mayName: boolean;
   readonly read: ((source: Source, jurisdiction: Jurisdiction) => Read | Promise<Read>) | null;
   readonly told: (reading: unknown, source: Source, jurisdiction: Jurisdiction) => Found;
@@ -91,15 +90,11 @@ export type Cleaner = {
   /** Which of the two were left out since this was made, or since it was last asked. */
   readonly leftOut: () => readonly ContactPlace["is"][];
 };
-export function cleaner(
-  judge: (text: string, streets: boolean) => Contacts,
-  mayName: boolean,
-  address: string | null,
-): Cleaner {
+export function cleaner(judge: (text: string) => Contacts, address: string | null): Cleaner {
   let phone = false;
   let street = false;
   const text = (value: string): string => {
-    const found = judge(value, mayName);
+    const found = judge(value);
     phone ||= found.phone;
     street ||= found.street;
     return address === null ? found.without : found.without.replaceAll(address, "");

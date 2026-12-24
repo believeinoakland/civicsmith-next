@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import type { Unread } from "@civicsmith/found-formats";
 import type { Extent } from "@civicsmith/found-passages";
 import { type Chain, readChain } from "@civicsmith/found-text-chain";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
@@ -29,6 +30,7 @@ import { putAbout, putPage, putUnread } from "../../src/body.ts";
 import { judgeComplete } from "../../src/coverage.ts";
 import { documentRow } from "../../src/documents.ts";
 import { addPictureTry, pictureName, putPicture } from "../../src/pictures.ts";
+import { partUnread } from "../../src/reading/pages.ts";
 import { requestOf } from "../../src/requests.ts";
 import { State } from "../../src/state.ts";
 import { landUnits, type NewUnit } from "../../src/units.ts";
@@ -87,7 +89,7 @@ function pdf(
       putPage(state, tx, of, { record, units: 1, words: 1, ownText: null, digestChecked: null });
       if (text === null) {
         const item = { of: "page", page, why: "not-reached", refusal: null, owed: true } as const;
-        putUnread(tx, of, [{ seq: page, item, overLimit: false, isAnywhere: false }]);
+        putUnread(tx, of, [{ seq: page, item, overLimit: false, isAnywhere: false, isApart: false, misses: [] }]);
       }
       const words = pictures[page];
       if (words === undefined) continue;
@@ -112,7 +114,7 @@ function pdf(
           partlyLegible: false,
           undecoded: false,
         } as const;
-        putUnread(tx, of, [{ seq: page, item, overLimit: false, isAnywhere: false }]);
+        putUnread(tx, of, [{ seq: page, item, overLimit: false, isAnywhere: false, isApart: false, misses: [] }]);
         continue;
       }
       const made = { order: [page, 1, 0], kind: "picture-words", place: at, anchor: pageAt(page) } as const;
@@ -230,51 +232,56 @@ export const Cases = casesObject({
   },
 
   // canon:2j973e — A container's extents have three states, and are never zero
-  "what a part that was not read may hold is not told as looked for, though no text is missing": async (state, env) => {
-    const w = world(state, env);
-    const document = await came(w, "one", "text/plain");
-    landed(w, document, [paragraph(0, "one")]);
-    const held = State.of(w.acquiring);
-    held.transact(null, (tx) => {
-      const of = {
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "what a part that was not read may hold beside the text, and which passages rest on it, are told as its reader says":
+    async (state, env) => {
+      const w = world(state, env);
+      const document = await came(w, "one", "text/plain");
+      landed(w, document, [paragraph(0, "one")]);
+      const held = State.of(w.acquiring);
+      const of = () => ({
         document: document as never,
         body: documentRow(held, document)?.body ?? assert.fail("nothing landed"),
-      };
-      putAbout(held, tx, of, { lookedFor: ["name", "link"] });
-      return accept(true);
-    });
-    const lacks = (code: string, part: string | null, at: Extent | null = null) =>
+      });
       held.transact(null, (tx) => {
-        const of = { document: document as never, body: documentRow(held, document)?.body ?? 0 };
-        const item = { of: "part", code, textLost: false, part, at, detail: null, count: null } as never;
-        putUnread(tx, of, [{ seq: 0, item, overLimit: false, isAnywhere: false }]);
-        judgeComplete(held, tx, document);
+        putAbout(held, tx, of(), { lookedFor: ["name", "link"] });
         return accept(true);
       });
-    const looked = async () => {
-      const each = (["name", "link"] as const).map((what) =>
-        w.done("ann", besideText, { document, what, after: null, limit: 1 }),
+      const table = String(
+        state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%\\_\\_unread' ESCAPE '\\'").one().name,
       );
-      return (await Promise.all(each)).map(({ lookedFor }) => lookedFor);
-    };
-    // A delimited file's quote that never closes is text, and opens nothing.
-    lacks("markup-unterminated", null, { kind: "sheet-range", ref: "csv!A3:B3", sheet: "csv", range: "A3:B3" });
-    assert.deepEqual(await looked(), [true, true]);
-    // More links than are held leaves only these untold; a part that holds a table's name, any of it.
-    lacks("links-unread", "slide1.xml");
-    assert.deepEqual(await looked(), [true, false]);
-    const tables = state.storage.sql
-      .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
-      .toArray()
-      .map(({ name }) => String(name));
-    for (const code of ["part-unreadable", "part-not-opened"]) {
-      state.storage.sql.exec(`DELETE FROM "${tables.find((name) => name.endsWith("__unread"))}"`);
-      lacks(code, "xl/tables/table1.xml");
-      assert.deepEqual(await looked(), [false, false]);
-    }
-    const { state: stands } = await w.done("ann", textOf, { document });
-    assert.equal(stands.text === "read" && stands.complete, "whole");
-  },
+      /** What is told where one part was not read, of which its reader says this. */
+      const told = async (says: Pick<Unread, "textLost" | "apart" | "misses">) => {
+        const stated = { code: "part-unreadable", part: "xl/a.xml", at: null, detail: null, count: null } as const;
+        state.storage.sql.exec(`DELETE FROM "${table}"`);
+        held.transact(null, (tx) => {
+          putUnread(tx, of(), [{ seq: 0, ...partUnread({ ...stated, ...says }) }]);
+          judgeComplete(held, tx, document);
+          return accept(true);
+        });
+        const looked: boolean[] = [];
+        for (const what of ["name", "link"] as const)
+          looked.push((await w.done("ann", besideText, { document, what, after: null, limit: 1 })).lookedFor);
+        const at = passageText(w.acquiring, await w.as("ann"), document, place({ kind: "doc-para", para: 0 } as never));
+        const { items } = await w.done("ann", unreadOf, { document, after: null, limit: 5 });
+        assert.deepEqual(items, [{ of: "part", ...stated, textLost: says.textLost }]);
+        const { state: stands } = await w.done("ann", textOf, { document });
+        return [...looked, at.ok && at.value.read, stands.text === "read" && stands.complete];
+      };
+      assert.deepEqual(await told({ textLost: false, apart: false, misses: [] }), [true, true, "whole", "whole"]);
+      assert.deepEqual(await told({ textLost: false, apart: false, misses: ["links"] }), [
+        ...[true, false],
+        ...["whole", "whole"],
+      ]);
+      assert.deepEqual(await told({ textLost: true, apart: true, misses: ["named"] }), [
+        ...[false, true],
+        ...["whole", "partial"],
+      ]);
+      assert.deepEqual(await told({ textLost: true, apart: false, misses: ["named", "links"] }), [
+        ...[false, false],
+        ...["in_part", "partial"],
+      ]);
+    },
 
   "a passage longer than one answer is counted and not given": async (state, env) => {
     const w = world(state, env);

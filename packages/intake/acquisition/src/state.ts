@@ -94,9 +94,9 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
     tx,
     sql`INSERT INTO ${KEPT} (name, value) VALUES (${name}, ${String(value)}) ON CONFLICT (name) DO UPDATE SET value = excluded.value`,
   );
-/** The next number of a count that never goes back, whatever rows were removed since. */
-export function numberOf(state: State, tx: Transaction, count: "ended"): number {
-  const next = Number(state.kept(`count ${count}`) ?? 0) + 1;
+/** The next number of a count that never goes back, whatever rows were removed since, and is after the last one held. */
+export function numberOf(state: State, tx: Transaction, count: "ended", last: number): number {
+  const next = Math.max(Number(state.kept(`count ${count}`) ?? 0), last) + 1;
   keep(tx, `count ${count}`, next);
   return next;
 }

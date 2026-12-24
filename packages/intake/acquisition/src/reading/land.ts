@@ -15,6 +15,7 @@ import { glyphs } from "@civicsmith/found-recognisers";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import {
+  BESIDE_KINDS,
   clearPages,
   linesOfPage,
   type PageRow,
@@ -40,7 +41,9 @@ import {
 } from "../documents.ts";
 import { judgeProfile } from "../kinds/index.ts";
 import { putContent, putReadSince } from "../names.ts";
+import { isLost, landedInPart } from "../page-states.ts";
 import { type PictureRow, pictureNamed, putPicture } from "../pictures.ts";
+import { owe } from "../queue.ts";
 import { itemDone, requestItems } from "../requests.ts";
 import { asJson, type State } from "../state.ts";
 import {
@@ -55,16 +58,17 @@ import {
 } from "../units.ts";
 import { BATCH_BYTES, BATCH_UNITS, bytesIn } from "../values.ts";
 import { isWorkbook } from "./hidden.ts";
-import { besideOf, itemsOf, losesText, lostUnread, partUnread, picturesBeside } from "./pages.ts";
+import { besideOf, itemsOf, LISTED, losesText, lostUnread, partUnread, picturesBeside } from "./pages.ts";
 import { landing, type Run } from "./run.ts";
 import { readied, saveLadder } from "./saved.ts";
 import { keepState, moveTo, returnable, settleStep } from "./steps.ts";
 
 /** One thing a piece lands. `rows` and `bytes` are about what it takes; `page` the page it replaces; `of` the page it is
- *  part of. */
+ *  part of; `leads`, that it lands with the next or not at all, as a page's row with the first of its text. */
 type Lands = {
   readonly rows: number;
   readonly bytes: number;
+  readonly leads?: boolean;
   readonly page?: LandsPage;
   readonly of?: PageWhole;
 } & ({ readonly unit: NewUnit } | { readonly put: (tx: Transaction) => void });
@@ -73,10 +77,13 @@ type LandsPage = { readonly page: number; readonly hasNewText: boolean; readonly
 /** A page as it stands once all of it has landed, with the pictures shown beside its text. */
 type PageWhole = { readonly row: PageRow; readonly pictures: readonly PictureRow[]; readonly hasNewText: boolean };
 
-/** Lands the piece the reading is at, and answers whether the turn may go on. What of it landed before a stop is not
- *  landed again: it is laid out the same way each time, and the row says how many batches have. */
-export async function land(run: Run, piece: ReadingPiece): Promise<boolean> {
+/** Lands the piece the reading is at, and answers whether the turn may go on; or, landing nothing of it, the code by
+ *  which the reading is to be given up. What of it landed before a stop is not landed again: the same build lays it out the
+ *  same way each time, and the row says how many batches have. */
+export async function land(run: Run, piece: ReadingPiece): Promise<boolean | { readonly givenUp: string }> {
   const { state, ctx, held, row } = run;
+  const lost = wordsLost(run, piece);
+  if (lost !== null) return { givenUp: lost };
   const after = await answerStep(run.ladder.machine, { to: "land", n: piece.n });
   if (!after.ok) throw new TypeError("acquisition: a piece was to land that the reading is not at");
   const isBegun = run.ladder.batch > 0;
@@ -106,7 +113,10 @@ export async function land(run: Run, piece: ReadingPiece): Promise<boolean> {
         });
         if (profile !== null) putContent(tx, of, { profile, content: null, run: 0, madeBy: null });
       }
-      if (!isLast) return saveLadder(state, tx, held.document, ladder, { batch: batch + 1 }, null);
+      if (!isLast) {
+        const carried = { ...ladder.carried, laidBy: state.given.build };
+        return saveLadder(state, tx, held.document, ladder, { batch: batch + 1, carried }, null);
+      }
       settleStep(run, tx);
       const { progress } = piece;
       const carried = {
@@ -128,6 +138,18 @@ export async function land(run: Run, piece: ReadingPiece): Promise<boolean> {
   return true;
 }
 
+/** Why a page of a piece may not land: the body whose place this reading's is to take has words of it that would be lost
+ *  for no fault of the page's; `null` where none would. Every page is read before any picture is asked for, so nothing
+ *  that an engine gave is given up with it. */
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+function wordsLost({ state, ladder, row }: Run, { pages, kept }: ReadingPiece): string | null {
+  const { lands, held } = ladder.input;
+  if (lands === "pages" || held === null) return null;
+  const of: BodyOf = { document: row.document, body: held.body };
+  const lost = pages.find((now) => !kept.includes(now.page) && isLost(pageRow(state, of, now.page), now));
+  return lost === undefined ? null : (lost.refusal ?? "page-unreadable");
+}
+
 // ---- how a piece is laid out ----
 
 /** The most a transaction lands besides the state, which goes with the last. */
@@ -135,8 +157,10 @@ function batchesOf(all: readonly Lands[]): readonly (readonly Lands[])[] {
   const batches: Lands[][] = [[]];
   let rows = 0;
   let bytes = 0;
-  for (const one of all) {
-    if (rows > 0 && (rows + one.rows > BATCH_UNITS || bytes + one.bytes > BATCH_BYTES)) {
+  for (const [i, one] of all.entries()) {
+    const next = one.leads === true ? all[i + 1] : undefined;
+    const isOver = rows + one.rows + (next?.rows ?? 0) > BATCH_UNITS;
+    if (rows > 0 && !isLed(all[i - 1]) && (isOver || bytes + one.bytes + (next?.bytes ?? 0) > BATCH_BYTES)) {
       batches.push([]);
       rows = 0;
       bytes = 0;
@@ -147,6 +171,7 @@ function batchesOf(all: readonly Lands[]): readonly (readonly Lands[])[] {
   }
   return batches;
 }
+const isLed = (before: Lands | undefined): boolean => before?.leads === true;
 const sizeOf = (value: unknown): number => bytesIn(asJson(value));
 const AT_ONCE = 64;
 /** Things of one kind, some at a time. */
@@ -223,19 +248,17 @@ function laidOut(run: Run, piece: ReadingPiece): readonly Lands[] {
   lands.push(...some(beside, (tx, these) => putBeside(state, tx, of, these)));
   if (structure !== null && structure.ok && structure.end !== null) {
     const { properties, imagesWhy, unestablished } = structure.end;
-    const missed = new Set<string>(unestablished.map((list) => NAMED[list]));
+    const missed = new Set<string>(unestablished.map((list) => LISTED[list]));
     if (imagesWhy !== null) missed.add("image");
     if (isWeb) missed.add("link");
     // What a workbook hides is of this kind, and is looked for as the reading ends.
     if (isWorkbook(ladder)) missed.add("envelope");
-    const lookedFor = KINDS.filter((kind) => !missed.has(kind));
+    const lookedFor = BESIDE_KINDS.filter((kind) => !missed.has(kind));
     const put = (tx: Transaction) => putAbout(state, tx, of, { properties, lookedFor });
     lands.push({ rows: 1, bytes: sizeOf(properties), put });
   }
   return lands;
 }
-const KINDS = ["table", "image", "name", "link", "envelope", "active"] as const satisfies readonly C.BesideItem["of"][];
-const NAMED = { tables: "table", images: "image", links: "link", active: "active" } as const;
 
 /** A piece's number and a unit's place in it keep the runs of one element, and what lands after, apart. */
 const PLACES = 100_000;
@@ -308,7 +331,10 @@ function pageLands(run: Run, of: BodyOf, piece: ReadingPiece, one: PageIn): read
   const hasNewText = !isCopied && record.unread === null && pageHas(row) === "machine";
   const put = (tx: Transaction): void => putLines(tx, of, { page }, lines);
   const lands: readonly Lands[] = [
-    { rows: 1, bytes: sizeOf(record) + sizeOf(lines), page: { page, hasNewText, producers: record.producers }, put },
+    {
+      ...{ rows: 1, bytes: sizeOf(record) + sizeOf(lines), leads: units.length > 0 },
+      ...{ page: { page, hasNewText, producers: record.producers }, put },
+    },
     ...units.map((unit) => ({ unit, rows: 1, bytes: bytesIn(unit.text) })),
     ...some(pictures, (tx, these: readonly PictureRow[]) => {
       // One that stands already keeps what was read of it and asked.
@@ -334,7 +360,7 @@ function putPageLanded(
   const read = pictures.filter(({ picture }) => pictureNamed(state, of, picture)?.words != null);
   putPageUnread(tx, of, record.page, itemsOf(record, read.length));
 }
-/** A page's row with as much of its text as has landed. One that is unread anyway stays so for its own reason. */
+/** A page's row with as much of its text as has landed. */
 function asLanded(state: State, of: BodyOf, { record, ...row }: PageRow): PageRow {
   const units = [...unitsInRegion(state, of, `page:${record.page}`)];
   const text = units.map((unit) => unit.text).join("");
@@ -342,15 +368,7 @@ function asLanded(state: State, of: BodyOf, { record, ...row }: PageRow): PageRo
     ...row,
     units: units.length,
     words: units.reduce((sum, { words }) => sum + words, 0),
-    record: {
-      ...record,
-      chars: text.length,
-      glyphs: glyphs(text),
-      textSha256: null,
-      unread: record.unread ?? "reader-ended",
-      // Why a worker gave less of a page that was read is no reason for what has not landed.
-      refusal: record.unread === null ? null : record.refusal,
-    },
+    record: landedInPart(record, text.length, glyphs(text)),
   };
 }
 
@@ -389,8 +407,13 @@ function putBatch(
     of,
     pages.map(({ page }) => page),
   );
-  if (input.lands === "first" && isFirst && ladder.landed < 0)
+  if (input.lands === "first" && isFirst && ladder.landed < 0) {
+    const stood = documentRow(state, document)?.body ?? null;
     standsNow(state, tx, document, { state: "reading", reading, body });
+    // What stood until now goes, but for the body that is held for what an engine read (`furthest`).
+    if (stood !== null && stood !== body && stood !== input.held?.body)
+      owe(state, tx, { document, kind: "clearing", about: `body:${stood}` });
+  }
   const isTaking = before !== null && before.reading !== reading;
   if (isTaking) {
     const words = readingRow(state, before.reading)?.words;

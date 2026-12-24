@@ -28,7 +28,7 @@ import { digestOf } from "../values.ts";
 import { refusedAs } from "./file.ts";
 import { askOcr } from "./ocr.ts";
 import { paintedOf } from "./pages.ts";
-import { boxesWith, failed, letGo, openedPdf, type Pdf } from "./pdf.ts";
+import { boxesWith, failed, letGo, openedPdf, type Pdf, ungiven } from "./pdf.ts";
 import { giveBack, landing, type Run } from "./run.ts";
 import { type Carried, readied, saveLadder } from "./saved.ts";
 import { transcribed } from "./transcription.ts";
@@ -192,10 +192,10 @@ async function fromPdf(run: Run, step: PagesStep): Promise<ReadingAnswer | null>
   });
   if (got === null) return null;
   if ("failed" in got) {
-    const answer = failed(got.failed, got.wasEnded);
     // The storage failed as often as it may, which holds for every page left; anything else is of this page.
-    if (pdf.as === "pages")
-      carry(run, got.isSpent && !got.wasEnded ? { fileDown: answer } : { pageDown: { page: step.from, answer } });
+    const isDown = pdf.as === "pages" && got.isSpent && !got.wasEnded;
+    const answer = isDown ? ungiven(got.failed) : failed(got.failed, got.wasEnded);
+    if (pdf.as === "pages") carry(run, isDown ? { fileDown: answer } : { pageDown: { page: step.from, answer } });
     return { to: "pages", answer };
   }
   const { gave } = got;

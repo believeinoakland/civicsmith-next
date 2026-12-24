@@ -3,25 +3,14 @@
 import { beginReading, localReader, type ReadingInput, type ReadingState } from "@civicsmith/found-reading";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { bytesOf } from "../bytes.ts";
-import {
-  addReading,
-  chainOf,
-  changeReading,
-  type DocumentRow,
-  documentRow,
-  hasEnded,
-  lastPast,
-  newBody,
-  standingText,
-} from "../documents.ts";
+import { addReading, chainOf, changeReading, documentRow, hasEnded, lastPast, newBody } from "../documents.ts";
 import { mayLand, standDown } from "../landing.ts";
 import { finish, goOn, type Held, isOwed, owe, putOff } from "../queue.ts";
 import { ladderRow, requestItems, requestOf, WORK_OF } from "../requests.ts";
-import type { HeldText } from "../standing.ts";
 import type { State } from "../state.ts";
 import { accept } from "../values.ts";
 import { conversionOf, declaredOf, fileOf, yieldNow } from "./file.ts";
-import { heldReading } from "./held.ts";
+import { furthest, heldReading } from "./held.ts";
 import type { Owed, Run } from "./run.ts";
 import { type Begun, carriedNothing, type Found, type Input, putLadder, readied, savedOf } from "./saved.ts";
 
@@ -53,12 +42,6 @@ export function owedOf(state: State, ctx: CallContext, held: Held): Owed | null 
   });
   return found.ok ? found.value : null;
 }
-
-/** The text whose pages a reading keeps: the one that stands, or as much of a first one as had landed. */
-const textOf = (row: DocumentRow): HeldText | null => {
-  const text = standingText(row);
-  return text && { document: row.document, row, ...text };
-};
 
 /** The reading a turn goes on with. `ended` says that the machine has nothing to be asked, by a code, that of one given
  *  up among them, or by `null` where every page asked for was done before the state was lost; `null` that nothing may
@@ -97,7 +80,7 @@ function leave(state: State, ctx: CallContext, held: Held): null {
 }
 
 function inputOf(state: State, { row, request }: Owed): Input {
-  const text = textOf(row);
+  const text = furthest(state, row);
   const held = text && { reading: text.reading, body: text.body };
   // Of a document whose bytes had been altered (`startAnew`), the reading that was given up; `null` for any other.
   const before = lastPast(state, row.document);
@@ -124,7 +107,7 @@ function begun(
   const { document, capture } = row;
   const made = inputOf(state, owed);
   const input: Input = previous === null ? made : { ...made, before: previous.input.before };
-  const text = textOf(row);
+  const text = furthest(state, row);
   const reading = text === null ? null : heldReading(state, text);
   const purpose = purposeOf(input, reading);
   if (input.lands === "pages" && input.pages.length === 0) return { ended: null };
@@ -196,7 +179,8 @@ function put(
       progress: { of: null, read: 0, total: null },
     };
     const ladder = putLadder(state, tx, one, ready);
-    // What the lost one had landed beside, and what it was itself made of, stand no longer.
+    // What the lost one had landed beside, and what it was itself made of, stand no longer, unless it is what this is
+    // made of too.
     for (const gone of new Set(isPages ? [] : [previous?.body, previous?.input.held?.body]))
       if (gone !== undefined && gone !== row.body && gone !== input.held?.body)
         owe(state, tx, { document, kind: "clearing", about: `body:${gone}` });

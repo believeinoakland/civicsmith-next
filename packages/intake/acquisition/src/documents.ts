@@ -169,6 +169,15 @@ export function lastPast(state: State, document: string): C.ReadingId | null {
   );
   return textIn(row?.reading) as C.ReadingId | null;
 }
+/** The readings of a first reading that goes on which landed something, each with its body, newest first: more than one
+ *  where its saved state was lost and it was begun again. One read of bytes that proved altered has no body any more
+ *  (`startAnew`), and is none of them. */
+export const landedFirst = (state: State, document: string): readonly StandingText[] =>
+  state
+    .rows(
+      sql`SELECT reading, body FROM ${READING} WHERE document = ${document} AND ended IS NULL AND body IS NOT NULL AND stands IN ('current', 'past') ORDER BY n DESC`,
+    )
+    .map((row) => ({ reading: String(row.reading) as C.ReadingId, body: Number(row.body) }));
 /** How whole a reading that ended was: the current one's as the document's row says it now, a picture read since among
  *  it; a past one's as that stood when another took its place; `stated` for an attempt that ended in nothing. */
 export function completeOf(state: State, one: ReadingRow): C.TextComplete | "stated" {

@@ -6,10 +6,10 @@ import { arrivalsOf, heldDocuments } from "@civicsmith/intake-capture";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { Item, ItemProducerSpec, ItemRef } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Actor, Transaction } from "@civicsmith/kernel-store";
 import { appendLook, type LookGiven } from "@civicsmith/slice-looks";
 import type * as C from "../../contract.ts";
-import { pagesOwed } from "../body.ts";
+import { lacksRest, pagesOwed } from "../body.ts";
 import { restOn } from "../calibrating/index.ts";
 import { type DocumentRow, documentRow, lookStands, readingRow } from "../documents.ts";
 import { endedAfter, putEnded, putTold, type ToldRow, toldAfter } from "../endings.ts";
@@ -19,7 +19,6 @@ import { partsAfterReading } from "../parts/index.ts";
 import { wakeDocument } from "../queue.ts";
 import { inUse, isRegister } from "../standing.ts";
 import { State } from "../state.ts";
-import { UNREAD } from "../tables.ts";
 import { accept, limitOf, must, refuse, TOOK_LONG } from "../values.ts";
 
 /** How an attempt at a document's text ended, whatever it gave. */
@@ -118,8 +117,7 @@ export const broughtBy = (state: State, document: Id<string>): Actor | null =>
 function stoppedShort(state: State, { document, body }: DocumentRow, { now, why }: Ending): boolean {
   if (now === null) return why?.why !== "archive";
   if (body === null) return false;
-  const rest = sql`SELECT 1 FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND json_extract(item, '$.of') = 'rest' LIMIT 1`;
-  return pagesOwed(state, { document, body }).length > 0 || state.row(rest) !== null;
+  return pagesOwed(state, { document, body }).length > 0 || lacksRest(state, { document, body });
 }
 /** What an item says of how a document stands, by its row as a look does. */
 function summaryOf(row: DocumentRow): C.ReadingItemCode {

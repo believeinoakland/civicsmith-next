@@ -72,7 +72,7 @@ export function judgeNames(
     if (stands === null) return refuse(notThere(state, held));
     if (key !== null && !quote.includes(key)) return refuse("key_not_in_quote");
     if (isPerson(name)) {
-      const found = [key ?? "", label ?? "", ...textsIn(facts)].map((text) => contacts(text, true));
+      const found = [key ?? "", label ?? "", ...textsIn(facts)].map((text) => contacts(text));
       if (found.some(({ phone }) => phone)) return refuse("phone_in_text");
       if (found.some(({ street }) => street)) return refuse("street_address_in_text");
     }

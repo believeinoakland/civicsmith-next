@@ -184,7 +184,7 @@ export function foundIn(state: State, kind: Kind, reading: unknown, source: Sour
     return null;
   }
   const contacts = contactsIn(state);
-  const clean = cleaner(contacts, kind.mayName, source.origin.address);
+  const clean = cleaner(contacts, source.origin.address);
   const places = placesOf(told.things, source);
   const names = told.things.map((one, i): NameFound => {
     clean.leftOut();
@@ -192,7 +192,7 @@ export function foundIn(state: State, kind: Kind, reading: unknown, source: Sour
     const label = one.label === null ? null : clean.text(one.label);
     const facts = clean.value(one.facts) as Facts;
     const line = kind.mayName ? lineOf(source, one) : null;
-    const inLine = line === null ? null : contacts(line, true);
+    const inLine = line === null ? null : contacts(line);
     // Some readers leave a number out by themselves and say nothing of it.
     const left = [
       ...clean.leftOut(),

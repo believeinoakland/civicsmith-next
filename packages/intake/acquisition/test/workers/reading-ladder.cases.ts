@@ -82,9 +82,31 @@ const ended =
     for (const step of steps)
       runIn(
         tx,
-        sql`INSERT INTO ${TRY} (work, step, document, tries, began) SELECT work, ${step}, document, 3, ${began} FROM ${WORK} WHERE document = ${document}`,
+        sql`INSERT OR REPLACE INTO ${TRY} (work, step, document, tries, began) SELECT work, ${step}, document, 3, ${began} FROM ${WORK} WHERE document = ${document}`,
       );
   };
+/** Has a member bring in a file whose first reading is stopped before anything of it lands, and has these steps of it be
+ *  spent by then as the platform leaves them. */
+async function cameEnded(w: Own, file: Uint8Array, steps: readonly string[], given: object = {}): Promise<Id<string>> {
+  const state = stateOf(w);
+  const { index } = state;
+  state.index = index && {
+    ...index,
+    take: () => {
+      throw new Error("the program was ended");
+    },
+  };
+  await assert.rejects(came(w, file, PDF, given));
+  state.index = index;
+  const [row] = state.rows(sql`SELECT document FROM ${DOCUMENT} ORDER BY rowid DESC LIMIT 1`);
+  const document = String(row?.document) as Id<string>;
+  state.transact(null, (tx) => {
+    ended(w, document, steps)(tx);
+    return accept(true);
+  });
+  await w.pass(HOUR);
+  return document;
+}
 /** A page of text, a scan, and a scan that shows its page number as text. */
 const MIXED = pdf([{ lines: [AGENDA] }, { scan: true }, { scan: true, lines: ["3"] }]);
 
@@ -107,6 +129,9 @@ const heldBodies = (w: Own, document: string): readonly number[] =>
   stateOf(w)
     .rows(sql`SELECT DISTINCT body FROM ${UNIT} WHERE document = ${document} ORDER BY body`)
     .map(({ body }) => Number(body));
+
+/** The same file in other bytes. */
+const changedEnd = (file: Uint8Array): Uint8Array => new Uint8Array([...file, 10]);
 
 async function ask(
   w: Own,
@@ -381,21 +406,21 @@ export const Cases = casesObject({
     env,
   ) => {
     const w = world(it, env);
-    const document = await came(w, pdf([{ lines: [AGENDA] }, { lines: ["Two"], figure: true }]), PDF);
-    const looked = async () => {
+    const file = pdf([{ lines: [AGENDA] }, { lines: ["Two"], figure: true }]);
+    const looked = async (document: Id<string>) => {
       const kinds: boolean[] = [];
       for (const what of ["link", "image"] as const)
         kinds.push((await w.done("ann", besideText, { document, what, after: null, limit: 10 })).lookedFor);
       return kinds;
     };
-    assert.deepEqual(await looked(), [true, true]);
+    assert.deepEqual(await looked(await came(w, file, PDF)), [true, true]);
     const halved = [100, 50, 25, 12, 6, 3].map((count) => `pages 0 ${count}`);
-    await ask(w, document, "whole", [], ended(w, document, [...halved, "pages 1 1"]));
+    const document = await cameEnded(w, changedEnd(file), [...halved, "pages 1 1"]);
     assert.deepEqual(
       (await missing(w, document)).map((one) => one.of === "page" && [one.page, one.why]),
       [[1, "reader-ended"]],
     );
-    assert.deepEqual(await looked(), [false, false]);
+    assert.deepEqual(await looked(document), [false, false]);
   },
 
   // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
@@ -473,7 +498,7 @@ export const Cases = casesObject({
   },
 
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-  "a page whose text never landed, though its row had, is told as not read": async (it, env) => {
+  "a page none of whose text landed has no account of its own, and is told among what was not read": async (it, env) => {
     const w = world(it, env);
     const state = stateOf(w);
     const { index } = state;
@@ -492,8 +517,8 @@ export const Cases = casesObject({
     for (let tries = 0; tries < 2; tries += 1) await w.pass(HOUR).catch(() => undefined);
     await w.pass(HOUR);
     assert.deepEqual(
-      (await missing(w, document)).map((one) => (one.of === "page" ? [one.page, one.why, one.owed] : one.of)),
-      [[8, "reader-ended", false], "rest"],
+      (await missing(w, document)).map((one) => one.of),
+      ["rest"],
     );
     const own = await w.as("ann");
     const reads = [7, 8, 9].map((page) => {
@@ -655,9 +680,13 @@ export const Cases = casesObject({
     assert.deepEqual([textIn(w, document).reading, textIn(w, document).body], [reading, body]);
     assert.deepEqual(await textsOf(w, document), texts);
     assert.deepEqual(searchedIn(w.told, document), texts);
+    // It had come to every page, so each says itself why it is unread, and there is no rest.
     assert.deepEqual(
-      (await missing(w, document)).flatMap((one) => (one.of === "rest" ? [one.code] : [])),
-      ["files_unavailable"],
+      (await missing(w, document)).map((one) => (one.of === "page" ? [one.page, one.why, one.owed] : one.of)),
+      [
+        [1, "not-reached", true],
+        [2, "not-reached", true],
+      ],
     );
     assert.equal(ladderRow(stateOf(w), document), null);
   },
@@ -744,9 +773,8 @@ export const Cases = casesObject({
     const cut = { inPart: [true, "in_part"], parts: ["done", "text_given_in_part"] };
     assert.deepEqual(await told(mended), { ...whole, ...cut });
 
-    const unopened = await came(w, changed(/%%EOF\n$/, "%%EOF\n\n"), PDF, { arrival });
     const halved = [100, 50, 25, 12, 6, 3].map((count) => `pages 0 ${count}`);
-    await ask(w, unopened, "whole", [], ended(w, unopened, [...halved, "pages 1 2", "pages 1 1"]));
+    const unopened = await cameEnded(w, changedEnd(file), [...halved, "pages 1 2", "pages 1 1"], { arrival });
     const lacking = { ...whole, ...cut, complete: "partial", lookedFor: false, holds: null };
     // The two don't read alike, and that is all that can be said of them.
     const compared = ["changed", null];

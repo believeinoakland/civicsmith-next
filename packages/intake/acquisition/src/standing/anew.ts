@@ -4,7 +4,7 @@ import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { putBytes } from "../bytes.ts";
 import { restOn } from "../calibrating/index.ts";
-import { changeReading, documentRow, readingRow, writeComplete, writeStands } from "../documents.ts";
+import { changeReading, documentRow, landedFirst, readingRow, writeComplete, writeStands } from "../documents.ts";
 import { partsWait } from "../parts/index.ts";
 import { disown, owe, type TaskKind } from "../queue.ts";
 import { dropLadder } from "../reading/saved.ts";
@@ -27,13 +27,15 @@ export function startAnew(state: State, tx: Transaction, document: Id<string>, s
   searched(state, tx, document, null);
   if (ladder !== null && ladder.reading !== row.reading)
     changeReading(state, tx, ladder.reading, { stands: "failed", body: null });
-  for (const body of new Set([ladder?.body, row.body]))
+  for (const body of new Set([ladder?.body, row.body, ...landedFirst(state, document).map((one) => one.body)]))
     if (body !== undefined && body !== null) owe(state, tx, { document, kind: "clearing", about: `body:${body}` });
   dropLadder(tx, document);
   runIn(
     tx,
     sql`UPDATE ${READING} SET stands = 'past', complete_then = ${row.complete} WHERE document = ${document} AND stands = 'current'`,
   );
+  // None of them is one that a reading of the bytes captured may keep pages of (`furthest`).
+  runIn(tx, sql`UPDATE ${READING} SET body = NULL WHERE document = ${document}`);
   writeStands(tx, document, { state: "waiting", reading: null, body: null });
   writeComplete(tx, document, null);
   runIn(tx, sql`DELETE FROM ${TOLD} WHERE document = ${document}`);

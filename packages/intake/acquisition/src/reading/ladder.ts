@@ -1,8 +1,8 @@
 // The ladder's work: a document's first reading, a request to read all of it or some pages again, and a request's pages by
 // a model, each driven step by step, landed and ended alike.
-import { nextStep, type ReadingStep } from "@civicsmith/found-reading";
+import { nextStep, type ReadingStep, type StatedWhy } from "@civicsmith/found-reading";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import type { Held, Worker, Workers } from "../queue.ts";
+import { ENDED_BY_PLATFORM, type Held, type Worker, type Workers } from "../queue.ts";
 import type { State } from "../state.ts";
 import { SECOND } from "../values.ts";
 import { goesOn, ladderFor, owedOf, runOf } from "./begin.ts";
@@ -33,9 +33,18 @@ async function drive(run: Run): Promise<void> {
       if (!(await take(run, step))) return;
       continue;
     }
-    if (!(await land(run, step.piece))) return;
+    const landed = await land(run, step.piece);
+    if (typeof landed === "object") return giveUp(run, landed.givenUp);
+    if (!landed) return;
     hasLanded = true;
   }
+}
+
+/** Ends a reading by a code, taking nothing it came to for what the document says. */
+function giveUp(run: Run, code: string): Promise<void> {
+  letGo(run);
+  const why: StatedWhy = code === ENDED_BY_PLATFORM ? { why: code } : { why: "reader-failed", code };
+  return endReading(run, { ...stoppedAt(run, code), stated: why });
 }
 
 const worker: Worker = {

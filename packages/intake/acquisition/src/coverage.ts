@@ -10,7 +10,7 @@
 import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Missing, missingOf, missingRows, PARTS, pageRow, tellsOf, type UnreadRow } from "./body.ts";
+import { BESIDE_KINDS, type Missing, missingOf, missingRows, pageRow, tellsOf, type UnreadRow } from "./body.ts";
 import { documentRow, writeComplete } from "./documents.ts";
 import { contentRow } from "./names.ts";
 import { pictureAt, picturesOn } from "./pictures.ts";
@@ -57,8 +57,11 @@ export function coverageAt(
           .flatMap((row) => within(state, of, place, row) ?? []);
   const listed = isWhole
     ? missingOf(state, of)
-    : rows().reduce((all, { item, overLimit }) => withBoth(all, { ...tellsOf(item), overLimit }), NOTHING);
-  const missing = hasLanded ? listed : withBoth(listed, { ...NOTHING, others: true, unopened: true });
+    : rows().reduce(
+        (all, { item, overLimit, misses }) => withBoth(all, { ...tellsOf(item), overLimit, misses }),
+        NOTHING,
+      );
+  const missing = hasLanded ? listed : withBoth(listed, { ...NOTHING, others: true, misses: BESIDE_KINDS });
   const isLacking = missing.pictures || missing.others;
   const content = contentRow(state, of)?.content ?? null;
   const told = content?.through ?? null;
@@ -90,12 +93,12 @@ export function coverageAt(
     },
   };
 }
-const NOTHING: Missing = { pictures: false, others: false, unopened: false, overLimit: false };
+const NOTHING: Missing = { pictures: false, others: false, overLimit: false, misses: [] };
 const withBoth = (one: Missing, other: Missing): Missing => ({
   pictures: one.pictures || other.pictures,
   others: one.others || other.others,
-  unopened: one.unopened || other.unopened,
   overLimit: one.overLimit || other.overLimit,
+  misses: BESIDE_KINDS.filter((kind) => one.misses.includes(kind) || other.misses.includes(kind)),
 });
 /** The words of a picture beside the text, which are at its own place alone and are given to no reader. */
 function ofPicture(state: State, of: BodyOf, place: Extent): Coverage {
@@ -146,17 +149,17 @@ function* mapped(units: Iterable<UnitRow>): Generator<ReturnType<Span["units"]>[
 }
 
 /** Whether what an item says is missing is, or may be, missing at a place narrower than the document. */
-function isTouched(state: State, of: BodyOf, at: Span, { item, seq, isAnywhere }: UnreadRow): boolean {
+function isTouched(state: State, of: BodyOf, at: Span, { item, seq, isAnywhere, isApart }: UnreadRow): boolean {
   if (item.of === "page" || item.of === "page_in_part") return pageOf(at.place) === item.page;
   if (item.of === "rest") return isAnywhere || isAfterAll(state, of, at);
   if (item.at !== null) return isMet(state, of, at, item.at as Extent, seq);
   const isPicture = item.code === "picture-unread";
   const own = at.place.kind === "doc-part" || at.place.kind === "envelope" ? at.place.part : null;
   if (item.part !== null && own !== null) return item.part === own;
-  // Of a part that nobody read there is no text, and a picture that the file ties to no place is at none that has any. Where
-  // no text stands, nothing tells that it isn't for want of these.
+  // What stands apart from all that was read is missing from none of it, and a picture that the file ties to no place is at
+  // none that has any. Where no text stands, nothing tells that it isn't for want of these.
   if (!at.hasText()) return true;
-  return !isPicture && (item.part === null || !PARTS[item.code].isApart);
+  return !isPicture && !isApart;
 }
 /** An item as it tells of a place: of a rectangle, where the item is of its page, with the pictures alone that the
  *  rectangle meets, since of these it is known where they are; `null` where it then tells of nothing. */
@@ -224,13 +227,13 @@ function isMet(state: State, of: BodyOf, at: Span, lost: Extent, seq: number): b
   const [first, last] = at.ends();
   return first !== null && seq >= first[0] && seq <= last[0];
 }
-/** Where an item leaves the document's order broken; none for a part that is of no place in it, as a chart that wasn't
- *  opened. */
-function gapOf(state: State, of: BodyOf, { item, seq, isAnywhere }: UnreadRow): "anywhere" | readonly Gap[] {
+/** Where an item leaves the document's order broken; none for a part that is of no place in it and that the text read
+ *  stands without, as a chart that wasn't opened. */
+function gapOf(state: State, of: BodyOf, { item, seq, isAnywhere, isApart }: UnreadRow): "anywhere" | readonly Gap[] {
   if (isAnywhere) return "anywhere";
   if (item.of === "rest") return [{ from: after(lastSeq(state, of) ?? FIRST_OF), to: LAST }];
   if (item.of !== "part") return [{ from: before(seq), to: after(seq) }];
-  if (item.at === null) return item.part !== null && PARTS[item.code].isApart ? [] : "anywhere";
+  if (item.at === null) return isApart ? [] : "anywhere";
   const units = spanOf(state, of, item.at as Extent).units();
   if (units.length > 0) return units.map(({ order: [one] }) => ({ from: before(one), to: after(one) }));
   // It stands between the text before it and the next.

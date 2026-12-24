@@ -36,6 +36,8 @@ export type Pdf = {
 
 const OPEN = "open";
 export const failed = (code: string, ended = false): StepFailed => ({ ok: false, code, again: false, ended });
+/** That the storage gave nothing of the file as often as it may be asked, which is of no page's making. */
+export const ungiven = (code: string): StepFailed => ({ ...failed(code), unavailable: true });
 
 /** The turn's open PDF, opened where it isn't yet; `down`, what every step that asks for pages is answered by, since the
  *  file can't be opened; `null` where that is to be tried again later or nothing may land, the row being moved then. */
@@ -102,7 +104,7 @@ function toPages(run: Run): Pdf | null {
 }
 /** The storage gave nothing as often as a step may be tried, which is not waited for again at every range. */
 function spent(run: Run, code: string): { readonly down: StepFailed } {
-  const fileDown = failed(code);
+  const fileDown = ungiven(code);
   const { carried } = run.ladder;
   run.ladder = { ...run.ladder, carried: { ...carried, failed: code, isSpent: true, fileDown } };
   run.open = { step: OPEN, isPaid: false, took: null };

@@ -11,13 +11,14 @@ import { capturingOf, limit } from "@civicsmith/world/intake-capture";
 import { pagesOf } from "@civicsmith/world/intake-fetch";
 import type * as C from "../../contract.ts";
 import { compareCaptures, contentOf, contentRead, kindsTold } from "../../contract.ts";
-import { partItem, putUnread } from "../../src/body.ts";
+import { putUnread } from "../../src/body.ts";
 import { judgeComplete } from "../../src/coverage.ts";
 import { judgeProfile, kindEnded, readersNewer, readKind } from "../../src/kinds/index.ts";
 import { judge, jurisdictionOf, kindsOf, sourceOf } from "../../src/kinds/judging.ts";
 import { isMembersAct, type Source } from "../../src/kinds/source.ts";
 import { contentRow, putContent } from "../../src/names.ts";
 import { claim, finish, owe, turnsDue } from "../../src/queue.ts";
+import { partUnread } from "../../src/reading/pages.ts";
 import { textHeld } from "../../src/standing.ts";
 import { State } from "../../src/state.ts";
 import { type BodyOf, type NewUnit } from "../../src/units.ts";
@@ -72,8 +73,11 @@ async function readWhole(
   const profile = await judgeProfile(state, ctx, of.document, first(more.format ?? "text"), { text, scope: null });
   state.transact(null, (tx) => {
     putContent(tx, of, { profile, content: null, run: 0, madeBy: null });
-    const item = partItem({ code: "part-unreadable", textLost: true, part: null, at: null, detail: null, count: null });
-    if (more.lost === true) putUnread(tx, of, [{ seq: 99, item, overLimit: false, isAnywhere: false }]);
+    const item = partUnread({
+      ...{ code: "part-unreadable", textLost: true, apart: false, misses: [] },
+      ...{ part: null, at: null, detail: null, count: null },
+    });
+    if (more.lost === true) putUnread(tx, of, [{ seq: 99, ...item }]);
     judgeComplete(state, tx, document);
     return accept(true);
   });
@@ -314,9 +318,13 @@ export const Cases = casesObject({
     assert.equal((confirmed?.detail as { machineRead?: boolean }).machineRead, true);
   },
 
-  "a web page's agenda is told by the page's own words, and a reader that never ended failed": async (state, env) => {
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  "a web page's agenda is told by the page's own words, but for a street, and a reader that never ended failed": async (
+    state,
+    env,
+  ) => {
     const w = world(state, env);
-    const items = ["Resurfacing of Quay Street", "Lease of the shed"].flatMap((subject, i) => [
+    const items = ["Fence at 100 Quay Street, for Bo Birch", "Lease of the shed"].flatMap((subject, i) => [
       ...[`M12${i}/27`, `Matter: ${subject}`, "Proposal: Approve it", "Submitted by: Harbour Office"],
     ]);
     const words = ["Order Paper", "Attendance Check", ...items, "Order Paper", "Sheet 2", "Order Paper"];
@@ -328,6 +336,11 @@ export const Cases = casesObject({
     assert.deepEqual(
       read.items.map(({ key }) => key),
       ["M120/27", "M121/27"],
+    );
+    assert.doesNotMatch(JSON.stringify(read), /Quay/);
+    assert.deepEqual(
+      read.items.flatMap(({ facts }) => facts.leftOut ?? []),
+      ["street_address"],
     );
     assert.equal(readersNewer(State.of(w.acquiring), document), false);
     // The assistant is given no more than it may hold, and is told what it isn't given.

@@ -3,15 +3,17 @@ import {
   type ActivePart,
   type DocumentLink,
   type EnvelopeRead,
+  type ListKind,
   type StructureLists,
   type Unread,
 } from "@civicsmith/found-formats";
 import type { MarkerReason, Note, PdfLink, PdfRangeReading } from "@civicsmith/found-formats-pdf";
 import type { Extent, Rect } from "@civicsmith/found-passages";
-import { type PageRecord, unreadStands } from "@civicsmith/found-reading";
+import type { PageRecord } from "@civicsmith/found-reading";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type * as C from "../../contract.ts";
-import { isHalfTranscribed, partItem, type UnreadRow } from "../body.ts";
+import { BESIDE_KINDS, type UnreadRow } from "../body.ts";
+import { pageItem, wasOpened } from "../page-states.ts";
 import { type PictureRow, pictureName } from "../pictures.ts";
 import { asJson } from "../state.ts";
 import { LAST_SEQ } from "../units.ts";
@@ -42,34 +44,42 @@ const OVER_A_LIMIT: ReadonlySet<string> = new Set([
 ]);
 type NewUnread = Omit<UnreadRow, "n">;
 
+/** What stands beside the text, by the names a file's reader gives its lists. */
+export const LISTED = {
+  tables: "table",
+  named: "name",
+  images: "image",
+  links: "link",
+  envelope: "envelope",
+  active: "active",
+} as const satisfies Readonly<Record<ListKind, C.BesideItem["of"]>>;
+
 /** What a page's account says was not read of it. `read` is how many of its pictures have words by now. */
 export function itemsOf(record: PageRecord, read: number): readonly NewUnread[] {
-  const { page, unread, marks, partlyLegible, noPdfWorker = false } = record;
+  const { page, unread, marks, partlyLegible } = record;
   const overLimit =
     unread === "page-over-bound" ||
     OVER_A_LIMIT.has(record.refusal ?? "") ||
     marks.some(({ reason }) => reason === "page-over-bound");
   const items: C.UnreadItem[] = [];
-  if (unread !== null || noPdfWorker) {
-    const why = noPdfWorker && (unread === null || unread === "undecoded") ? "no-pdf-worker" : unread;
-    if (why !== null) {
-      // One whose words landed in part was read before, so an engine may read it again.
-      const owed = noPdfWorker || isHalfTranscribed(record) || (unread !== null && unreadStands[unread] === "owed");
-      items.push({ of: "page", page, why, refusal: record.refusal as ForeignCode | null, owed });
-    }
-  }
+  const whole = pageItem(record);
+  if (whole !== null) items.push(whole);
   const unreadPictures = Math.max(0, record.unreadPictures - read);
   const picturesUndetermined = marks.some(({ reason }) => reason === "images-undetermined");
   const undecoded = marks.some(({ reason }) => !NO_CHARACTER.has(reason));
   if (unread === null && (unreadPictures > 0 || picturesUndetermined || partlyLegible || undecoded))
     items.push({ of: "page_in_part", page, unreadPictures, picturesUndetermined, partlyLegible, undecoded });
-  return items.map((item) => ({ seq: page, item, overLimit, isAnywhere: false }));
+  // What stands on a page that nobody opened was looked for by none.
+  const misses = whole !== null && !wasOpened(whole) ? BESIDE_KINDS : [];
+  return items.map((item) => ({ seq: page, item, overLimit, isAnywhere: false, isApart: false, misses }));
 }
 /** A part its reader couldn't read, whose place in the document whoever lands it works out. */
-export const partUnread = (one: Unread): Omit<NewUnread, "seq"> => ({
-  item: partItem(one),
+export const partUnread = ({ apart, misses, ...one }: Unread): Omit<NewUnread, "seq"> => ({
+  item: { of: "part", ...one },
   overLimit: OVER_A_LIMIT.has(one.code) || OVER_A_LIMIT.has(one.detail ?? ""),
   isAnywhere: false,
+  isApart: apart,
+  misses: misses.map((list) => LISTED[list]),
 });
 /** That nothing after what landed was read. */
 export const restUnread = (code: string): NewUnread => ({
@@ -77,6 +87,8 @@ export const restUnread = (code: string): NewUnread => ({
   item: { of: "rest", code: code as ForeignCode },
   overLimit: OVER_A_LIMIT.has(code),
   isAnywhere: false,
+  isApart: false,
+  misses: BESIDE_KINDS,
 });
 /** That something was not read of which nobody knows where it stands. */
 export const lostUnread = (code: string): NewUnread => ({ ...restUnread(code), isAnywhere: true });

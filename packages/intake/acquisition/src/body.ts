@@ -7,6 +7,7 @@ import type { AsData } from "@civicsmith/intake-file-safety";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
+import { type ReadBy, standsOf } from "./page-states.ts";
 import { type PictureRow, pictureNamed, putPicture } from "./pictures.ts";
 import { covers, regionOf } from "./regions.ts";
 import {
@@ -96,10 +97,6 @@ export function pageRow(state: State, { document, body }: BodyOf, page: number):
   const row = state.row(sql`SELECT * FROM ${PAGE} WHERE document = ${document} AND body = ${body} AND page = ${page}`);
   return row === null ? null : pageIn(state, row);
 }
-/** Whether a page is one an engine or a model read whose words have not all landed: of any other that is unread for that
- *  reason, neither gave the words there are. */
-export const isHalfTranscribed = ({ unread, producers }: PageRecord): boolean =>
-  unread === "reader-ended" && producers.length > 0 && readByMachine(producers);
 /** Writes a page's row, in place of the one before. */
 export function putPage(state: State, tx: Transaction, { document, body }: BodyOf, one: PageRow): void {
   const { page } = one.record;
@@ -137,19 +134,19 @@ export function clearPages(state: State, tx: Transaction, of: BodyOf, pages: rea
 
 // ---- what was not read ----
 
-/** A part its reader could not read, as an item. Whether text is missing for it is the reader's to say, and never told by
- *  its code (`textLost`). */
-export const partItem = (one: Unread): C.UnreadItem => ({ of: "part", ...one });
-
-/** An item of what was not read, with where it stands in the document (`seqOf`), whether what is missing is over a limit of
- *  its reader's, and, of the rest of a document, whether that is not what follows all that was read but may stand anywhere
- *  in it (`isAnywhere`), as what a damaged file lost: neither does the item itself say. */
+/** An item of what was not read, with where it stands in the document (`seqOf`) and what the item itself does not say:
+ *  whether what is missing is over a limit of its reader's; of the rest of a document, whether that is not what follows
+ *  all that was read but may stand anywhere in it (`isAnywhere`), as what a damaged file lost; of a part, whether all the
+ *  text that was read stands without it (`isApart`); and which kinds of thing beside the text may be missing for it. A
+ *  part's reader says the last two as it says whether text is missing, and nobody judges any of them by its code. */
 export type UnreadRow = {
   readonly n: number;
   readonly seq: number;
   readonly item: C.UnreadItem;
   readonly overLimit: boolean;
   readonly isAnywhere: boolean;
+  readonly isApart: boolean;
+  readonly misses: readonly Kind[];
 };
 const unreadIn = (row: Row): UnreadRow => ({
   n: Number(row.n),
@@ -157,6 +154,8 @@ const unreadIn = (row: Row): UnreadRow => ({
   item: JSON.parse(String(row.item)) as C.UnreadItem,
   overLimit: flagIn(row.over_limit),
   isAnywhere: flagIn(row.anywhere),
+  isApart: flagIn(row.apart),
+  misses: JSON.parse(String(row.misses)) as readonly Kind[],
 });
 export const unreadAfter = (
   state: State,
@@ -183,120 +182,45 @@ export const missingRows = (
       sql`SELECT * FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND (pictures = 1 OR others = 1) AND (page IS NULL OR page = ${of === "all" ? null : of.page} OR ${asFlag(of === "all")}) ORDER BY seq, n`,
     )
     .map(unreadIn);
-/** Whether links alone may be missing from what a body's document is said to hold beside its text. */
-export const lacksLinks = (state: State, { document, body }: BodyOf): boolean =>
-  state
-    .rows(
-      sql`SELECT item FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND json_extract(item, '$.of') = 'part'`,
-    )
-    .some((row) => missesOf(JSON.parse(String(row.item)) as PartItem) === "links");
+/** Whether a body's document is told as one whose rest was not read. */
+export const lacksRest = (state: State, { document, body }: BodyOf): boolean =>
+  state.row(
+    sql`SELECT 1 FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND json_extract(item, '$.of') = 'rest' LIMIT 1`,
+  ) !== null;
 /** Whether a part of a body's document is said to be unread for a reason. */
 export const isUnreadFor = (state: State, { document, body }: BodyOf, code: Unread["code"]): boolean =>
   state.row(
     sql`SELECT 1 FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND json_extract(item, '$.code') = ${code} LIMIT 1`,
   ) !== null;
-/** Whether a page that is unread for a reason was opened all the same, so that its links and pictures were looked for.
- *  One whose reader was ended was not where that reader's code stands beside it; without one, it was read, and only some
- *  of its words have landed. */
-const OPENED: Readonly<Record<Extract<C.UnreadItem, { readonly of: "page" }>["why"], boolean>> = {
-  "no-ocr-worker": true,
-  "not-reached": true,
-  "worker-failed": true,
-  refused: true,
-  "engine-differs": true,
-  "not-legible": true,
-  "nothing-read": true,
-  "below-floor": true,
-  undecoded: true,
-  "page-over-bound": true,
-  "no-pdf-worker": true,
-  "page-unreadable": false,
-  "reader-ended": false,
-  encrypted: false,
-};
-/** What may stand beside the text somewhere, that nobody looked for. */
-type Misses = "nothing" | "links" | "anything";
-/** Of what a reader states of a part, by its code: `isApart`, that the part was not read at all, so that no text that was
- *  read is of it; and `misses`, what the document may hold there beside its text that nobody looked for, as `missesOf`
- *  judges it of one item: nothing, the words alone being missing; its links alone; or anything, text missing or none,
- *  since a part without words may hold the names and links of others. */
-export const PARTS: Readonly<Record<Unread["code"], { readonly isApart: boolean; readonly misses: Misses }>> = {
-  "part-unreadable": { isApart: true, misses: "anything" },
-  "part-undecodable": { isApart: true, misses: "anything" },
-  "part-malformed": { isApart: false, misses: "anything" },
-  "part-partly-decoded": { isApart: false, misses: "nothing" },
-  // Another program's object, a sheet kept in another file or a document's comments: nothing tells which.
-  "part-not-opened": { isApart: true, misses: "anything" },
-  "list-numbers-unread": { isApart: false, misses: "nothing" },
-  "symbols-unread": { isApart: false, misses: "nothing" },
-  "hidden-words-kept": { isApart: false, misses: "nothing" },
-  "hidden-words-untold": { isApart: false, misses: "nothing" },
-  "deleted-words-untold": { isApart: false, misses: "nothing" },
-  "tag-over-limit": { isApart: false, misses: "anything" },
-  "markup-unterminated": { isApart: false, misses: "anything" },
-  "furniture-kept": { isApart: false, misses: "nothing" },
-  "picture-unread": { isApart: false, misses: "nothing" },
-  "slide-order-unread": { isApart: false, misses: "nothing" },
-  "links-unread": { isApart: false, misses: "links" },
-  "properties-unread": { isApart: false, misses: "nothing" },
-  "cells-undetermined": { isApart: false, misses: "nothing" },
-};
-type PartItem = Extract<C.UnreadItem, { readonly of: "part" }>;
-/** What may stand beside the text where an item of a part is, that nobody looked for. */
-// canon:2j973e — A container's extents have three states, and are never zero
-function missesOf({ code, textLost, part, at }: PartItem): Misses {
-  const { misses } = PARTS[code];
-  // What named a part's links names its notes and charts too, whose words may be missing then.
-  if (textLost) return misses === "links" ? "anything" : misses;
-  // Of a web page, which has no parts, a long tag is read but for an address that stands past its limit.
-  if (code === "tag-over-limit" && part === null) return "links";
-  if (code === "markup-unterminated" && at !== null) {
-    // A quote that a delimited file never closes is text, and opens nothing.
-    if (part === null) return "nothing";
-    // So is a field that nothing ends in a word-processing document, but the link it may make is not listed.
-    if (at.kind.startsWith("doc-")) return "links";
-  }
-  return misses;
-}
-/** What an item tells of: pictures nobody read; anything else of the text that is missing; and a page or a part that
- *  nobody opened, or that was lost, so that what the document holds beside its text was not looked for there. One that
- *  loses no text tells of the last alone, where a part that holds no words was not read. */
-export type Tells = { readonly pictures: boolean; readonly others: boolean; readonly unopened: boolean };
+/** Every kind of thing a document may hold beside its text. */
+export const BESIDE_KINDS = ["table", "image", "name", "link", "envelope", "active"] as const satisfies readonly Kind[];
+type Kind = C.BesideItem["of"];
+/** What an item tells of: pictures nobody read; and anything else of the text that is missing. */
+export type Tells = { readonly pictures: boolean; readonly others: boolean };
 export function tellsOf(item: C.UnreadItem): Tells {
   switch (item.of) {
-    case "page":
-      return {
-        pictures: false,
-        others: true,
-        unopened: !OPENED[item.why] && !(item.why === "reader-ended" && item.refusal === null),
-      };
     case "page_in_part": {
       const { unreadPictures, picturesUndetermined, partlyLegible, undecoded } = item;
-      return {
-        pictures: unreadPictures > 0 || picturesUndetermined,
-        others: partlyLegible || undecoded,
-        unopened: false,
-      };
+      return { pictures: unreadPictures > 0 || picturesUndetermined, others: partlyLegible || undecoded };
     }
     case "part": {
       const isPicture = item.code === "picture-unread";
-      const unopened = missesOf(item) === "anything";
-      return { pictures: item.textLost && isPicture, others: item.textLost && !isPicture, unopened };
+      return { pictures: item.textLost && isPicture, others: item.textLost && !isPicture };
     }
-    case "rest":
-      return { pictures: false, others: true, unopened: true };
+    default:
+      return { pictures: false, others: true };
   }
 }
 /** Lands what was not read. Whoever lands it, or takes any of it away, has `judgeComplete` (`coverage.ts`) say how whole
  *  the text is, once the body stands. */
 export function putUnread(tx: Transaction, { document, body }: BodyOf, items: readonly Omit<UnreadRow, "n">[]): void {
-  for (const { seq, item, overLimit, isAnywhere } of items) {
+  for (const { seq, item, overLimit, isAnywhere, isApart, misses } of items) {
     const page = item.of === "page" || item.of === "page_in_part" ? item.page : null;
     const owed = item.of === "page" && item.owed;
     const tells = tellsOf(item);
     runIn(
       tx,
-      sql`INSERT INTO ${UNREAD} (document, body, seq, page, item, owed, pictures, others, unopened, over_limit, anywhere) VALUES (${document}, ${body}, ${seq}, ${page}, ${asJson(item)}, ${asFlag(owed)}, ${asFlag(tells.pictures)}, ${asFlag(tells.others)}, ${asFlag(tells.unopened)}, ${asFlag(overLimit)}, ${asFlag(isAnywhere)})`,
+      sql`INSERT INTO ${UNREAD} (document, body, seq, page, item, owed, pictures, others, over_limit, anywhere, apart, misses) VALUES (${document}, ${body}, ${seq}, ${page}, ${asJson(item)}, ${asFlag(owed)}, ${asFlag(tells.pictures)}, ${asFlag(tells.others)}, ${asFlag(overLimit)}, ${asFlag(isAnywhere)}, ${asFlag(isApart)}, ${asJson(misses)})`,
     );
   }
 }
@@ -305,19 +229,22 @@ export function putPageUnread(tx: Transaction, of: BodyOf, page: number, items: 
   runIn(tx, sql`DELETE FROM ${UNREAD} WHERE document = ${of.document} AND body = ${of.body} AND page = ${page}`);
   putUnread(tx, of, items);
 }
-/** What is missing: pictures nobody read; anything of the document's own text; whether a page or a part
- *  was not opened, or was lost; and whether any of it all is over a limit of its reader's. */
-export type Missing = Tells & { readonly overLimit: boolean };
+/** What is missing: pictures nobody read; anything of the document's own text; whether any of either is over a limit of its
+ *  reader's; and the kinds of thing beside the text of which some may be. */
+export type Missing = Tells & { readonly overLimit: boolean; readonly misses: readonly Kind[] };
 /** All that is missing of a body's text. `coverage.ts` alone asks it. */
 export function missingOf(state: State, { document, body }: BodyOf): Missing {
   const found = state.row(
-    sql`SELECT max(pictures) AS pictures, max(others) AS others, max(unopened) AS unopened, max(over_limit AND (pictures OR others)) AS over_limit FROM ${UNREAD} WHERE document = ${document} AND body = ${body}`,
+    sql`SELECT max(pictures) AS pictures, max(others) AS others, max(over_limit AND (pictures OR others)) AS over_limit FROM ${UNREAD} WHERE document = ${document} AND body = ${body}`,
   );
+  const misses = state
+    .rows(sql`SELECT DISTINCT misses FROM ${UNREAD} WHERE document = ${document} AND body = ${body}`)
+    .flatMap((row) => JSON.parse(String(row.misses)) as readonly Kind[]);
   return {
     pictures: flagIn(found?.pictures),
     others: flagIn(found?.others),
-    unopened: flagIn(found?.unopened),
     overLimit: flagIn(found?.over_limit),
+    misses: BESIDE_KINDS.filter((kind) => misses.includes(kind)),
   };
 }
 /** The pages a later reading may read and none has, in order, whatever this copy has installed. */
@@ -327,25 +254,36 @@ export const pagesOwed = (state: State, { document, body }: BodyOf): readonly nu
       sql`SELECT page FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND owed = 1 AND page IS NOT NULL ORDER BY page`,
     )
     .map((row) => Number(row.page));
-/** The pages owed that this copy can read now, in order, and by which worker. The OCR worker reads those that are
- *  pictures; the PDF worker those with text nobody decoded, and every page of an encrypted document, which only a
- *  reading of the whole asks it for. */
-export function pagesReadable(
-  state: State,
-  of: BodyOf,
-): readonly { readonly page: number; readonly by: "ocr" | "pdf" }[] {
-  const { document, body } = of;
+/** The pages owed that this copy can read now, in order, and by whom: every page of an encrypted document by the PDF
+ *  worker alone. What the OCR worker doesn't read only a reading of the whole asks for. */
+export function pagesReadable(state: State, of: BodyOf): readonly { readonly page: number; readonly by: ReadBy }[] {
   const { pdf, ocr } = state.given;
+  const here: Readonly<Record<ReadBy, boolean>> = { ocr: ocr !== null, pdf: pdf !== null, main: true };
   const { encrypted } = aboutOf(state, of);
-  return state
-    .rows(sql`SELECT item FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND owed = 1 ORDER BY page`)
-    .flatMap((row) => {
-      const item = JSON.parse(String(row.item)) as C.UnreadItem;
-      if (item.of !== "page") return [];
-      const by = encrypted || item.why === "no-pdf-worker" ? "pdf" : "ocr";
-      return (by === "pdf" ? pdf : ocr) === null ? [] : [{ page: item.page, by } as const];
-    });
+  return pagesOwed(state, of).flatMap((page) => {
+    const row = pageRow(state, of, page);
+    const stands = row === null ? null : standsOf(row.record);
+    if (stands === null || stands.is === "read" || stands.by === null) return [];
+    const by = encrypted ? "pdf" : stands.by;
+    return here[by] ? [{ page, by }] : [];
+  });
 }
+/** How far a body has come, of one that is read from the start of the file: how many pages it tells of and how many of
+ *  them have words, and how much text it has that is on no page; and, of two alike in that, how many units. Of two bodies
+ *  that a first reading landed one after the other, the one that has come further holds the words of all that the other
+ *  does, since both are read in the same order, no picture is asked for before every page is told of, and what an engine
+ *  read is copied from the one to the other. */
+export function comeOf(state: State, { document, body }: BodyOf): readonly [number, number] {
+  const pages = state.row(sql`SELECT count(*) AS pages FROM ${PAGE} WHERE document = ${document} AND body = ${body}`);
+  const units = state.row(
+    sql`SELECT count(*) AS units, count(DISTINCT page) + count(*) - count(page) AS places FROM ${UNIT} WHERE document = ${document} AND body = ${body} AND beside = 0`,
+  );
+  return [Number(pages?.pages) + Number(units?.places), Number(units?.units)];
+}
+/** Whether one has come further than the other. */
+export const isFurther = (one: ReturnType<typeof comeOf>, other: ReturnType<typeof comeOf>): boolean =>
+  one[0] === other[0] ? one[1] > other[1] : one[0] > other[0];
+
 /** Writes a picture's row as its request ends, or as its words are carried to another body, and with its first words
  *  takes it from what is unread. Of a page read in part one picture fewer is unread, the item going with the last thing it
  *  tells of. An office file doesn't say which picture stands at which place, so its items go together, once every
