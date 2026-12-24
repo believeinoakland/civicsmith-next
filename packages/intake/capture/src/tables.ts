@@ -584,7 +584,7 @@ export const COMPANION = table("companion", companion, {
   ...exported,
   ...onDocument,
   derivedFrom: ["document", "part"],
-  by: [["digest"]],
+  by: [["digest"], ["open"]],
 });
 export type CompanionRow = RowOf<typeof companion>;
 
@@ -649,8 +649,9 @@ export const BESIDE = table("beside", beside, {
   by: [["address_norm"]],
 });
 export type BesideRow = RowOf<typeof beside>;
-const in_folder = { document: primary(documents()), folder: whole() };
-export const IN_FOLDER = table("in_folder", in_folder, { ...exported, ...onDocument, by: [["folder"]] });
+/** `n`: the document's own number, by which the first of a folder is found. */
+const in_folder = { document: primary(documents()), folder: whole(), n: whole() };
+export const IN_FOLDER = table("in_folder", in_folder, { ...exported, ...onDocument, by: [["folder", "n"]] });
 export type InFolderRow = RowOf<typeof in_folder>;
 
 // ---- suggestions ----
