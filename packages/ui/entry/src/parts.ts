@@ -50,6 +50,19 @@ export const nameOf = ({ identity: { team } }: Pick<TeamPage, "identity">): stri
 export const logoOf = (team: Reading<TeamPage>): string | null =>
   team.is === "read" && team.value.identity.logo !== null ? LOGO_FILE : null;
 
+/** The screens at work in the team that a line here says to go to, each as a way to it: its address, name and icon. */
+const WORK = {
+  account: ["/app/account", "screen.account.title", "subject"],
+  add: ["/app/add", "screen.add.title", "add"],
+  security: ["/app/security", "screen.security.title", "status"],
+  settings: ["/app/settings", "screen.settings.title", "settings"],
+} as const;
+/** The way to one of them, for a member, under the line that names it. */
+export const wayTo = (screen: keyof typeof WORK): View => {
+  const [address, name, icon] = WORK[screen];
+  return layout("links", link(address, withIcon(icon, said(name))));
+};
+
 export const toFront: View = link(screenAddress(AT.front), said("screen.front.to"));
 
 /** A handle as somebody typed it: phones begin a line with a capital, and no handle has one. */
