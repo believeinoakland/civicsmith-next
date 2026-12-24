@@ -4,9 +4,10 @@ import { canonicalJson, type Id, type Instant, type JsonValue, type Sha256Hex } 
 import type { CallerClass } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, type Statement, sql } from "@civicsmith/kernel-store";
 import type {
+  AddressVaried,
   AuthorityRaised,
   ContentAuthority,
-  DirectingAct,
+  DirectedByNone,
   DirectingActKind,
   EvidenceClass,
   Fetch,
@@ -76,6 +77,9 @@ const frozen = <T>(value: T): T => {
   return value;
 };
 
+/** The act that directed a fetch, with how the address was made where a run varied one it had found. */
+type Direction = Exclude<Fetch["directedBy"], DirectedByNone>;
+
 /** What a receipt's own row withholds: what may name whoever gave the material (the giver's name, the custody notes of
  *  what is in hand, and the evidence holding what a member wrote of a record made or obtained in person), and the act
  *  that directed its fetch; each `null` when it has none. */
@@ -85,7 +89,7 @@ export type Withheld = {
     readonly custody: string | null;
     readonly attested: string | null;
   } | null;
-  readonly direction: DirectingAct | null;
+  readonly direction: Direction | null;
 };
 
 // The evidence of a hop whose member attests a record made or obtained in person, as it leaves: its kind alone.
@@ -171,7 +175,7 @@ function sourceWhole(kept: ReceivedSource | null, giver: Withheld["giver"], firs
   return kept.source === "stated" ? { source: "stated", giver: name } : { source: "unnamed_sender", receipt: name };
 }
 
-function fetchWhole(kept: FetchSeen | null, direction: DirectingAct | null): Fetch | null {
+function fetchWhole(kept: FetchSeen | null, direction: Direction | null): Fetch | null {
   if (kept === null) return null;
   const { directedBy, ...rest } = kept;
   if (directedBy.directed !== "withheld") return { ...rest, directedBy };
@@ -211,6 +215,14 @@ function receiptOf(row: Row, { giver, direction }: Withheld): HeldReceipt {
   };
 }
 
+function directionOf(row: Row): Direction {
+  const act = text(row, "act") as Id<string>;
+  const varied = jsonOrNull(row, "varied") as AddressVaried | null;
+  return varied === null
+    ? { directed: "act", kind: text(row, "kind") as DirectingActKind, act }
+    : { directed: "act", kind: "run", act, varied };
+}
+
 /** Reads receipts' rows, in the order given, each with its giver and its directing act, which the query given reads
  *  from the tables they are kept in. */
 export function receiptsWhole(
@@ -228,12 +240,9 @@ export function receiptsWhole(
     ]),
   );
   const directions = new Map(
-    query(sql`SELECT seq, kind, act FROM ${DIRECTIONS} WHERE seq IN (SELECT value FROM json_each(${seqs}))`).map(
-      (row): [number, DirectingAct] => [
-        whole(row, "seq"),
-        { directed: "act", kind: text(row, "kind") as DirectingActKind, act: text(row, "act") as Id<string> },
-      ],
-    ),
+    query(
+      sql`SELECT seq, kind, act, varied FROM ${DIRECTIONS} WHERE seq IN (SELECT value FROM json_each(${seqs}))`,
+    ).map((row): [number, Direction] => [whole(row, "seq"), directionOf(row)]),
   );
   return read.map((row) => {
     const seq = whole(row, "seq");

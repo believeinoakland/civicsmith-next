@@ -135,8 +135,6 @@ export class Matter {
   readonly duty: string;
   readonly official: string;
   readonly resident: string;
-  /** The resident's last name, which nobody else in the matter has. */
-  readonly surname: string;
   readonly party: string;
   readonly number: string;
   readonly approved: string;
@@ -163,8 +161,8 @@ export class Matter {
     this.thing = setting.thing;
     this.duty = setting.duty;
     this.official = `${draws.one(FIRST)} ${draws.one(LAST)}`;
-    this.surname = draws.one(PRIVATE);
-    this.resident = `${draws.one(FIRST)} ${this.surname}`;
+    const surname = draws.one(PRIVATE);
+    this.resident = `${draws.one(FIRST)} ${surname}`;
     this.party = `${draws.one(FIRMS)} ${draws.one(TRADES)}`;
     this.number = `AG-${draws.between(4000, 4999)}`;
     const thousands = draws.between(300, 600);
