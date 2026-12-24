@@ -51,7 +51,10 @@ export const Cases = casesObject({
 
     const signed = await signs(w, asked);
     const { told, statement } = signed.prepared;
-    assert.deepEqual([told.final, told.copy], [false, { signedIn: false, supplied: true, cleaned: null, printed: null }]);
+    assert.deepEqual(
+      [told.final, told.copy],
+      [false, { signedIn: false, supplied: true, cleaned: null, printed: null }],
+    );
     const isRefused = (over: object, by = "ann") => w.refused(by, placeEntry, { ...sent(signed), ...over });
     assert.equal(await isRefused({ text: signed.text.replace("A letter", "a letter") }), "entry_differs");
     assert.equal(await isRefused({ asked: { place: "receipt", filing, reason: "Why." } }), "receipt_not_fitting");

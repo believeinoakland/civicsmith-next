@@ -149,7 +149,14 @@ export const Cases = casesObject({
     assert.deepEqual([first?.kind, first?.when?.value], ["entry_receipt", "2026-12-22"]);
     assert.deepEqual([await lane(["ENT-2026-9999"]), await lane([board], "2026-12-21")], [[], []]);
 
-    const captured = { sha256: carried(w, "The order."), origin: "Served by hand", grade: null, archived: null };
+    const captured = {
+      sha256: carried(w, "The order."),
+      sealed: false,
+      copy: null,
+      origin: "Served by hand",
+      grade: null,
+      archived: null,
+    };
     const order = { effect: "seal", parts: [{ part: "entry", entry: 1 }] };
     const says = "A court ordered it sealed.";
     const entered = { kind: "court_order", shelf: "listed", captured: { ...captured, carried: false }, order, says };

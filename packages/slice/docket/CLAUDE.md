@@ -39,15 +39,15 @@ Export classes: filings, their acts and who signed are exported; the session of 
 
 ## How it is built
 
-| In `src/` | What |
-| --- | --- |
-| `start.ts`, `declare.ts`, `state.ts` | What is registered and provided; each op with the parser its arguments enter by; what the handle holds, who may act, and positions |
-| `tables.ts`, `readings.ts`, `ids.ts`, `limits.ts`, `values.ts` | The rows and their export classes; what they name, and what here rests on a document; the makers shared |
-| `filing.ts`, `record.ts` | A filing: who sees it, how it stands, what bars it, and the one place an act on it is written (`actOn`); what the published record answers |
-| `entering.ts`, `door.ts`, `suggest.ts` | Filing and the acts on a filing; what is sent from outside; suggested responses, and standing |
-| `prepare.ts`, `placing.ts`, `order.ts`, `deleting.ts` | An entry's text; its placing; a withdrawal and a court order; a deletion |
-| `owed.ts`, `citations.ts`, `still.ts`, `removing.ts` | What is owed; cited passages that moved; what still holds something removed; expunging |
-| `items.ts`, `handle.ts` | What members are told; what other packages read |
+| In `src/`                                                      | What                                                                                                                                       |
+| -------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| `start.ts`, `declare.ts`, `state.ts`                           | What is registered and provided; each op with the parser its arguments enter by; what the handle holds, who may act, and positions         |
+| `tables.ts`, `readings.ts`, `ids.ts`, `limits.ts`, `values.ts` | The rows and their export classes; what they name, and what here rests on a document; the makers shared                                    |
+| `filing.ts`, `record.ts`                                       | A filing: who sees it, how it stands, what bars it, and the one place an act on it is written (`actOn`); what the published record answers |
+| `entering.ts`, `door.ts`, `suggest.ts`                         | Filing and the acts on a filing; what is sent from outside; suggested responses, and standing                                              |
+| `prepare.ts`, `placing.ts`, `order.ts`, `deleting.ts`          | An entry's text; its placing; a withdrawal and a court order; a deletion                                                                   |
+| `owed.ts`, `citations.ts`, `still.ts`, `removing.ts`           | What is owed; cited passages that moved; what still holds something removed; expunging                                                     |
+| `items.ts`, `handle.ts`                                        | What members are told; what other packages read                                                                                            |
 
 - **`standsOf` (`filing.ts`) alone says how a filing stands,** and `owes` whether the docket owes it, from its acts in their order, a placing under way and whether its entry was taken back. That it was placed is an act of it too, written with its row in `PLACED`. `seenAs` is the state an act names as the one it was made on.
 - **`filingSeen` is the only way to a filing for a call:** one on a document the caller may not see is not there for them. The document is the one in force: a redacted copy that took the first one's place, once there is one.
