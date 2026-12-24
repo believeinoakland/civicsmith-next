@@ -80,7 +80,9 @@ export function stopIn(state: State, tx: Transaction, placing: C.PlacingId, why:
   if (one.filing !== null)
     must(entryMoved(state.given.docket, tx, one.filing, { placing, did: "stopped" }), "that an entry stopped");
 }
-/** What `slice/docket` calls as a filing's words are expunged. One that stopped before holds none of them any more. */
+/** What `slice/docket` calls at every expunging of a filing's words, whether or not an entry of it was ever signed. It has
+ *  only what is still under way to stop: whichever stopped before gave up all it held as it did (`stopIn`), and the digest
+ *  of what was asked, which stays, is over the filing's id and the owner's own words. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const stopsFiling =
   (state: State) =>
