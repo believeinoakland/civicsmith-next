@@ -1385,7 +1385,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **514** [A web page's link says which paragraph it stands in, and one in furniture is listed too](rulings/514.md). 24 December, a session, under Bob's delegation
 - **515** [How `intake/acquisition` reads documents, written anew](rulings/515.md). 24 December, a session, under Bob's delegation; put to Bob in part
 - **516** [The screens of a document, and of two in tension](rulings/516.md). 24 December, a session, under Bob's delegation
-- **517** [A large package is ready to merge after two whole readings, with everything found mended and the mends read until they are clean](rulings/517.md). 24 December, the session, under 494; put to Bob
+- **517** [A large package is ready to merge after two whole readings, with everything found mended and the mends read once more](rulings/517.md). 24 December, the session, under 494; put to Bob
 - **518** [Who gave an arrival, and whether they took it back, has one holder](rulings/518.md). 24 December, a session, under Bob's delegation; put to Bob in part
 - **519** [A reader says itself whether text may be lost, and an agenda's item says where it begins](rulings/519.md). 24 December, a session, under Bob's delegation
 - **520** [The screens of settings](rulings/520.md). 24 December, a session, under Bob's delegation
