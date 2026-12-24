@@ -2,16 +2,26 @@
 // sign a release, and RFC 3161 timestamp requests and responses. Pure: no storage, no clock, no network.
 // It verifies and never signs: a release is signed by stock `ssh-keygen -Y sign` in the locked signing environment.
 
+import * as keys from "./src/keys.ts";
 import * as release from "./src/release.ts";
 import * as sshsig from "./src/sshsig.ts";
 import * as statements from "./src/statements.ts";
 import * as timestamps from "./src/timestamps.ts";
+import * as together from "./src/together.ts";
 
 // ---- kinds ----
 
 declare const sshPublicKey: unique symbol;
-/** An ssh-ed25519 public key as the bare base64 of its wire form: the `AAAA…` field of an authorized_keys line. */
+/** A public key of either kind (`KeyKind`) as the bare base64 of its wire form: the `AAAA…` field of an authorized_keys
+ * line. A device's holds the address it was made for too, and nothing else of the device. */
 export type SshPublicKey = string & { readonly [sshPublicKey]: true };
+
+/** The kinds of key a signature may be by. `personal`: an `ssh-ed25519` key, held in a file or by a browser. `device`:
+ * one a device holds and uses only where its owner confirms it there, by a fingerprint, a face or a PIN, or by touching a
+ * security key; it is OpenSSH's `sk-ecdsa-sha2-nistp256@openssh.com`, as a browser makes one by Web Authentication with
+ * the algorithm ES256. Which device it is, a built-in one or a security key, nothing here tells. */
+// canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
+export type KeyKind = "personal" | "device";
 
 declare const sha256HexBrand: unique symbol;
 // canon:z4kz1j — Product packages are written in strict TypeScript
@@ -34,8 +44,10 @@ export type Namespace =
 
 // ---- refusals ----
 
-/** The input is not what it must be: not a version-1 SSHSIG over an ssh-ed25519 key with a sha512 or sha256 inner
- * hash, a message that is not bytes, a timestamp response that is not DER of a TimeStampResp, or a token that is not
+/** The input is not what it must be: not a version-1 SSHSIG by a key of either kind with a sha512 or sha256 inner
+ * hash; by a device's key, one whose answer does not say that somebody was there, was made at another address than the
+ * key's or inside another site's page, or carries more of the device than is needed to check it; one followed by a
+ * damaged account of what it was signed together with; no statement at all where some must be; a message that is not bytes, a timestamp response that is not DER of a TimeStampResp, or a token that is not
  * DER of signed data over a version-1 TSTInfo or, where its instant is asked for, states no UTC instant that
  * exists. */
 export interface Malformed {
@@ -185,6 +197,28 @@ export interface SignatureKey {
   readonly key: SshPublicKey;
 }
 
+/** What a browser answers when a device signs, as the bytes of `AuthenticatorAssertionResponse`'s three fields of these
+ * names. */
+export interface DeviceAnswer {
+  readonly clientDataJSON: Uint8Array;
+  readonly authenticatorData: Uint8Array;
+  readonly signature: Uint8Array;
+}
+
+/** An armored SSHSIG. */
+export interface Armored {
+  readonly ok: true;
+  readonly armored: string;
+}
+
+/** Several statements to be signed by one signature: `statement`, the one line it is over; and `after`, for each of them
+ * in the order given, the text that makes that signature its own once it stands right after it. */
+export interface Together {
+  readonly ok: true;
+  readonly statement: Uint8Array;
+  readonly after: readonly string[];
+}
+
 /** The bytes of a statement, to be signed or verified. */
 export interface StatementBytes {
   readonly ok: true;
@@ -305,8 +339,11 @@ export const NS_AI_LIST: "civicsmith-ai-list" = statements.NS_AI_LIST;
 // canon:tb4xce — Every provenance claim in a distributed work product can be verified with standard tools that are not Civicsmith's
 /**
  * Verifies an armored SSHSIG over the exact bytes of `message`, as `ssh-keygen -Y verify` would: in `namespace`
- * only, and only by a key in `allowedKeys` (each a bare base64 key, a full key line or an allowed_signers line). The
- * namespace is judged first, then the key, then the signature. Never throws: anything unusable is a refusal.
+ * only, and only by a key in `allowedKeys` (each a bare base64 key, a full key line or an allowed_signers line), of
+ * either kind. The namespace is judged first, then the key, then the signature. A signature made over several statements
+ * together, as `stateTogether` joins them, is verified for the one it is given for, and `message` is that one's bytes.
+ * That a device's owner was there is judged, and nothing else is told of how they confirmed it. Never throws: anything
+ * unusable is a refusal.
  */
 export const verifySshsig: (
   armored: string,
@@ -319,9 +356,44 @@ export const verifySshsig: (
 /** The key an armored SSHSIG carries, nothing verified. */
 export const keyOfSignature: (armored: string) => SignatureKey | Malformed = sshsig.keyOfSignature;
 
-/** The key a bare base64 key, a full key line or an allowed_signers line names, or null when it names no
- * ssh-ed25519 key. */
-export const normalizeKey: (entry: string) => SshPublicKey | null = sshsig.normalizeKey;
+/** The key a bare base64 key, a full key line or an allowed_signers line names, or null when it names none of either
+ * kind. */
+export const normalizeKey: (entry: string) => SshPublicKey | null = keys.normalizeKey;
+
+/** Which kind a key is. */
+export const keyKind: (key: SshPublicKey) => KeyKind = keys.keyKind;
+
+/** A key as a full key line without a comment: its type's name, a space and the key, as an authorized_keys line has it. */
+export const keyLine: (key: SshPublicKey) => string = keys.keyLine;
+
+// ---- a device's signature ----
+
+/** The key of a device from what the browser gave when it was made: the DER that `getPublicKey()` answers, and the
+ * address the key was made for (Web Authentication's `rp.id`, a host name). It is null for a key of another algorithm
+ * than ES256, or an address that is no host name in lower case. */
+export const deviceKeyOf: (spki: Uint8Array, address: string) => SshPublicKey | null = keys.deviceKeyOf;
+
+/** The challenge to give the browser (`navigator.credentials.get`) so that a device's answer is a signature over
+ * `message` in `namespace`. */
+export const deviceChallenge: (message: Uint8Array, namespace: Namespace) => Promise<Uint8Array> =
+  sshsig.deviceChallenge;
+
+// canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
+/** A device's answer to `deviceChallenge` as the armored SSHSIG that `verifySshsig` takes, and `ssh-keygen -Y verify`
+ * too. It verifies nothing: an answer by another key, or to another challenge, is found out by `verifySshsig`. It holds
+ * the page the member signed at and the device's count of its signatures, which the signature covers; neither names the
+ * device. */
+export const armorDeviceAnswer: (key: SshPublicKey, namespace: Namespace, answer: DeviceAnswer) => Armored | Malformed =
+  sshsig.armorDeviceAnswer;
+
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+/** Joins statements so that one signature covers them all, as where a device asks its owner at every signature, and each
+ * can still be checked by itself. A key of either kind signs `statement`, once; each statement's own signature is that
+ * armored signature with its text of `after` following it, and `verifySshsig` takes it for that statement and for no
+ * other. It tells nothing of the others but digests. One statement given alone is `statement` itself, and nothing follows
+ * its signature. */
+export const stateTogether: (statements: readonly Uint8Array[]) => Promise<Together | Malformed> =
+  together.stateTogether;
 
 // ---- statements ----
 
