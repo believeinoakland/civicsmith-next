@@ -2,7 +2,7 @@
 // member reads.
 import { type ArgumentShape, type ModelUse, shapes } from "@civicsmith/kernel-ops";
 import { openProposalsShape, proposedShape } from "@civicsmith/kernel-work";
-import { OPERATIONS_PAGE_MAX } from "@civicsmith/slice-operations";
+import { OPERATIONS_PAGE_MAX } from "@civicsmith/slice-standing-acts";
 import { ACCESSES, ARCHIVE_SAVES, IDENTIFIERS, PAGES_AS, SUBJECTS } from "./shapes.ts";
 import { CADENCES, FOLLOW_LIMITS as MOST, REASON_MAX } from "./values.ts";
 

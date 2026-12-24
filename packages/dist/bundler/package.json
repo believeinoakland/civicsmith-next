@@ -27,7 +27,7 @@
     "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
-    "@civicsmith/slice-ai-accounts": "workspace:*",
+    "@civicsmith/slice-ai-catalog": "workspace:*",
     "@civicsmith/slice-web-search": "workspace:*",
     "@civicsmith/tool-case-checker": "workspace:*",
     "@civicsmith/tool-team-copy": "workspace:*",

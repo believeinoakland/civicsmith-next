@@ -6,7 +6,7 @@
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import type { Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { SignedList } from "@civicsmith/slice-ai-accounts";
+import type { SignedList } from "@civicsmith/slice-ai-catalog";
 import { assembleRelease as assembleReleaseImpl } from "./src/assemble.ts";
 import { completeRelease as completeReleaseImpl } from "./src/complete.ts";
 import { filesIn as filesInImpl, placesIn as placesInImpl, writeFiles as writeFilesImpl } from "./src/folder.ts";

@@ -62,4 +62,4 @@ Whoever gives `watchInvestigation` a transaction, calls `intake/fetch`'s `keepBr
 
 ## Dependencies
 
-`found/civil-time`, `found/formats`, `found/formats-container`, `found/html-capture`, `found/recognisers`, `intake/fetch`, `intake/capture`, `intake/file-safety`, `intake/acquisition`, `slice/looks`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/provenance`, `kernel/authority`, `kernel/scheduler`, `kernel/work`, `kernel/notice`. No third-party dependency.
+`found/civil-time`, `found/formats`, `found/formats-container`, `found/html-capture`, `found/recognisers`, `intake/fetch`, `intake/capture`, `intake/file-safety`, `intake/acquisition`, `intake/gathering`, `intake/interpretation`, `intake/review`, `intake/text`, `intake/withholding`, `slice/looks`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/provenance`, `kernel/authority`, `kernel/scheduler`, `kernel/work`, `kernel/notice`. No third-party dependency.

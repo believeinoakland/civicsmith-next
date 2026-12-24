@@ -1,8 +1,8 @@
 // A leg on a passage: the parts of the passage that may be the ones that matter, narrowing the leg to one, moving it to
 // a newer copy of its document, and keeping it where it is.
 import { type Extent, extentRelation, readExtent } from "@civicsmith/found-passages";
-import { citedFacts } from "@civicsmith/intake-acquisition";
-import { newerDocuments } from "@civicsmith/intake-capture";
+import { newerDocuments } from "@civicsmith/intake-review";
+import { citedFacts } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";

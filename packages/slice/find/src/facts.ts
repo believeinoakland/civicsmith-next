@@ -1,8 +1,9 @@
 // What a call may know of the documents that its answer rests on, each asked of its owner once and many at a time, and
 // how a condition on a document stands of one.
 import { conditionStands, type Holding, instantHeld, keysHeld, type Stands } from "@civicsmith/found-query";
-import { kindsTold, textStatesOf } from "@civicsmith/intake-acquisition";
-import { type HeldDocument, heldDocuments, newerDocuments } from "@civicsmith/intake-capture";
+import { textStatesOf } from "@civicsmith/intake-acquisition";
+import { kindsTold } from "@civicsmith/intake-interpretation";
+import { type HeldDocument, heldDocuments, newerDocuments } from "@civicsmith/intake-review";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { referencesIn } from "@civicsmith/substrate-entities";

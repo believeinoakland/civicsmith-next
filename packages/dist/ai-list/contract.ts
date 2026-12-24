@@ -17,7 +17,7 @@ import type {
   ListSource,
   SendToService,
   SharedResult,
-} from "@civicsmith/slice-ai-accounts";
+} from "@civicsmith/slice-ai-catalog";
 import {
   askChallenge as askChallengeImpl,
   listActs as listActsImpl,

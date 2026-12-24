@@ -1,7 +1,7 @@
 // What becomes of a leg as the thing it names is held, taken back, removed, superseded or set aside; and the bounds of
 // what one question holds.
 import assert from "node:assert/strict";
-import { expungeDocument } from "@civicsmith/intake-capture";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
 import { declareNorm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";

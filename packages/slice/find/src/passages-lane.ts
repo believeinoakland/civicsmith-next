@@ -1,7 +1,7 @@
 // The lane of passages: the units of documents' text, found by their words, their kind of part, whose text they are
 // and whether the file hides them.
 import { conditionStands, keysHeld, wordsMatch } from "@civicsmith/found-query";
-import type { UnitNumber, UnitShown } from "@civicsmith/intake-acquisition";
+import type { UnitNumber, UnitShown } from "@civicsmith/intake-text";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
 import type { Row } from "@civicsmith/kernel-store";
 import type { Call } from "./call.ts";

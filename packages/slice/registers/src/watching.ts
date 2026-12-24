@@ -4,7 +4,8 @@ import { dayRange, isCalendarDate, localDay } from "@civicsmith/found-civil-time
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { Actor, Row } from "@civicsmith/kernel-store";
-import { type Behind, fetchingPause, type PauseNow, type WatchEnd } from "@civicsmith/slice-operations";
+import { type WatchEnd } from "@civicsmith/slice-operations";
+import { type Behind, fetchingPause, type PauseNow } from "@civicsmith/slice-standing-acts";
 import { entitiesNamed } from "@civicsmith/substrate-entities";
 import type { InterestTurn, NotWatched, RowFilter } from "../contract.ts";
 import { wordsOf } from "./cells.ts";

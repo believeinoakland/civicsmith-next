@@ -4,20 +4,17 @@
 import type { SshPublicKey } from "@civicsmith/found-signatures";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { againstBar } from "@civicsmith/slice-basis";
+import { type CaseDocument, chainFacts, writeCompleteEdition } from "@civicsmith/slice-case-document";
+import { type ChainFinding, type CitedEdition } from "@civicsmith/slice-case-facts";
 import {
-  type CaseDocument,
   type CaseFileEntry,
   CHECKS,
-  type ChainFinding,
-  type CitedEdition,
   caseFilePath,
-  chainFacts,
   checkCaseDocument,
   checkManifest,
   checkPassage,
   readCaseFilePath,
-  writeCompleteEdition,
-} from "@civicsmith/slice-case-document";
+} from "@civicsmith/slice-case-judging";
 import type {
   CalculationCheck,
   CaseCheck,

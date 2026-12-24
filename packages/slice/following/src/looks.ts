@@ -4,7 +4,7 @@ import type { InformationId } from "@civicsmith/intake-capture";
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { PositionMalformed } from "@civicsmith/slice-operations";
+import type { PositionMalformed } from "@civicsmith/slice-standing-acts";
 import type {
   Follow,
   FollowingPage,

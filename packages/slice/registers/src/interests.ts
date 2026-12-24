@@ -5,7 +5,7 @@ import type { PauseReader } from "@civicsmith/kernel-authority";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import type { InterestSource, StatedInterest } from "@civicsmith/slice-following";
+import type { InterestSource, StatedInterest } from "@civicsmith/slice-follow-readings";
 import type { ReadingId, Registers, RowFilter } from "../contract.ts";
 import { readingRows } from "./declare.ts";
 import { describe, isGone } from "./describing.ts";

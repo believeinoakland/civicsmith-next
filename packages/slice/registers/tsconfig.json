@@ -25,9 +25,6 @@
       "path": "../../found/runtime-limits"
     },
     {
-      "path": "../../intake/acquisition"
-    },
-    {
       "path": "../../intake/capture"
     },
     {
@@ -35,6 +32,18 @@
     },
     {
       "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/interpretation"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../intake/withholding"
     },
     {
       "path": "../../kernel/authority"
@@ -50,6 +59,9 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/provenance"
@@ -80,6 +92,12 @@
     },
     {
       "path": "../../substrate/entities"
+    },
+    {
+      "path": "../follow-readings"
+    },
+    {
+      "path": "../standing-acts"
     }
   ]
 }

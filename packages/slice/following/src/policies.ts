@@ -4,16 +4,9 @@ import { documentFacts, type InformationId } from "@civicsmith/intake-capture";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { allocateId, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { PositionMalformed } from "@civicsmith/slice-operations";
-import {
-  inForce,
-  type Norm,
-  type NormId,
-  normOf,
-  normsOfKinds,
-  readNorm,
-  versionsOf,
-} from "@civicsmith/substrate-norms";
+import type { PositionMalformed } from "@civicsmith/slice-standing-acts";
+import { readNorm } from "@civicsmith/substrate-norm-binding";
+import { inForce, type Norm, type NormId, normOf, normsOfKinds, versionsOf } from "@civicsmith/substrate-norms";
 import type { FollowingPage, PolicyUnknown, PolicyVersion, PolicyWatch, PolicyWatchId } from "../contract.ts";
 import { keyOf } from "./address.ts";
 import { foundOf, looksBefore } from "./counting.ts";

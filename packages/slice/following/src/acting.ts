@@ -6,7 +6,8 @@ import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { VersionKey } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { AddressClosed, Behind, DayRefused, ReasonMalformed, TakenUp } from "@civicsmith/slice-operations";
+import type { DayRefused } from "@civicsmith/slice-operations";
+import type { AddressClosed, Behind, ReasonMalformed, TakenUp } from "@civicsmith/slice-standing-acts";
 import type {
   Follow,
   FollowedId,

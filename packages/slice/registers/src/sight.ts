@@ -4,7 +4,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible, wholeRestriction } from "@civicsmith/kernel-record";
 import type { Row } from "@civicsmith/kernel-store";
-import type { ProjectUnknown } from "@civicsmith/slice-operations";
+import type { ProjectUnknown } from "@civicsmith/slice-standing-acts";
 import { asked, type RegistersState } from "./state.ts";
 
 /** Whether the call is a member's own signed-in session. */

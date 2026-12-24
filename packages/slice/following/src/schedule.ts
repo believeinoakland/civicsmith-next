@@ -4,7 +4,8 @@ import { dayRange, isCalendarDate, localDay } from "@civicsmith/found-civil-time
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Behind, WatchEnd } from "@civicsmith/slice-operations";
+import type { WatchEnd } from "@civicsmith/slice-operations";
+import type { Behind } from "@civicsmith/slice-standing-acts";
 import type { FollowRunning, FollowSettings, FollowSubject, NotRead } from "../contract.ts";
 import { isClosed } from "./address.ts";
 import { bodyAt } from "./legislative.ts";

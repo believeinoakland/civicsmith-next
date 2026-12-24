@@ -13,7 +13,8 @@ import type {
   TeamZone,
   WantedPlace,
 } from "@civicsmith/kernel-instance";
-import type { AssistantReach, KeptAway, OwnersAi } from "@civicsmith/slice-ai-accounts";
+import type { AssistantReach, OwnersAi } from "@civicsmith/slice-ai-accounts";
+import type { KeptAway } from "@civicsmith/slice-ai-catalog";
 import type { DomainAsked, DomainCheck, DomainClaim, IdentitySettings } from "@civicsmith/slice-public-read";
 import {
   type Ask,

@@ -1,5 +1,5 @@
 // The operator's check of the index against what the record and acquisition hold, and its making again.
-import { type UnitsPosition, unitsHeld } from "@civicsmith/intake-acquisition";
+import { type UnitsPosition, unitsHeld } from "@civicsmith/intake-text";
 import { dimensions } from "@civicsmith/kernel-dimension";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

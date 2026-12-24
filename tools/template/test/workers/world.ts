@@ -1,7 +1,7 @@
 // The world of this package's tests: what it rests on, started by the shared starters, and itself over it. A slice's own
 // is as short as this one.
-import { registerRestingReader } from "@civicsmith/intake-capture";
-import { bindQuestionOpener } from "@civicsmith/slice-inquiry";
+import { registerRestingReader } from "@civicsmith/intake-withholding";
+import { bindQuestionOpener } from "@civicsmith/slice-citing";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import { world as begin, starter, value } from "@civicsmith/world";
 import { capturingOf } from "@civicsmith/world/intake-capture";

@@ -2,7 +2,8 @@
 // that operations then looks at it.
 import assert from "node:assert/strict";
 import { setFrequency, watchDocument } from "@civicsmith/slice-operations";
-import { holdEvent, holdRecurrence, setStatus } from "@civicsmith/substrate-time";
+import { holdRecurrence } from "@civicsmith/substrate-calendar";
+import { holdEvent, setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { meetingsNamed, nameMeetings } from "../../contract.ts";
 import { DAY, entity, SITE, TIPS, type World, whole, world } from "./support.ts";

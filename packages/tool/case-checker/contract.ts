@@ -24,19 +24,21 @@ import type {
 } from "@civicsmith/slice-basis";
 import type {
   CaseDocument,
-  CaseFileEntry,
   CaseFormat,
   CaseFormatUnknown,
   CaseMalformed,
   CasePageDiffers,
   CaseTooLarge,
-  CheckFault,
   ChecksVersion,
-  CitedEdition,
-  DocumentCheck,
-  ExtractedTextMalformed,
   FindingRole,
   LensStatement,
+} from "@civicsmith/slice-case-document";
+import type { CitedEdition } from "@civicsmith/slice-case-facts";
+import type {
+  CaseFileEntry,
+  CheckFault,
+  DocumentCheck,
+  ExtractedTextMalformed,
   Manifest,
   ManifestFault,
   ManifestFaultCode,
@@ -45,7 +47,7 @@ import type {
   PassageNotFound,
   PassageTextNotCarried,
   RecordCheck,
-} from "@civicsmith/slice-case-document";
+} from "@civicsmith/slice-case-judging";
 import type {
   Opening,
   OpeningFault,

@@ -1,6 +1,8 @@
 // Settling a look: everything its finding sets off is written with it, on the document and in the reading, and the look
 // is marked settled last; and ending a reading once every address of it was asked and every look at them is settled.
-import { heldDocuments, recordSourceStatus, type SourceStatus } from "@civicsmith/intake-capture";
+
+import { recordSourceStatus, type SourceStatus } from "@civicsmith/intake-capture";
+import { heldDocuments } from "@civicsmith/intake-review";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";

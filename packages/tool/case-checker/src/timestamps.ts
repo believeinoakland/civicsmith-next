@@ -2,7 +2,7 @@
 
 import { parseTimestampResponse, timestampInstant } from "@civicsmith/found-signatures";
 import { compareInstants, type Instant, parseInstant, type Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { CaseMoment, Material } from "@civicsmith/slice-case-document";
+import type { CaseMoment, Material } from "@civicsmith/slice-case-facts";
 import type { TimestampFault } from "../contract.ts";
 
 /** A DER SEQUENCE's tag and length. */

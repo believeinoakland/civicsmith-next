@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { test } from "node:test";
-import { type ConnectWay, type ListedPlan, readAiList } from "@civicsmith/slice-ai-accounts";
+import { type ConnectWay, type ListedPlan, readAiList } from "@civicsmith/slice-ai-catalog";
 
 type Judged = Pick<ListedPlan, "plan" | "provider" | "ways" | "signIn" | "keyDoor" | "unattended"> & {
   readonly account: string;

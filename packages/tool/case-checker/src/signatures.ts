@@ -11,7 +11,8 @@ import {
   verifySshsig,
 } from "@civicsmith/found-signatures";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import { type CaseDocument, type CaseFileEntry, writeFinding } from "@civicsmith/slice-case-document";
+import { type CaseDocument, writeFinding } from "@civicsmith/slice-case-document";
+import { type CaseFileEntry } from "@civicsmith/slice-case-judging";
 import type { SignatureFault, SignedThing } from "../contract.ts";
 import type { Judged } from "./progress.ts";
 

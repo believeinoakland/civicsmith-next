@@ -1,7 +1,7 @@
 // What the packages above ask by the handle: a question and its accounts, the feeds, what projects make of a question,
 // questions of a package's own, a search and a walk, the readers handed on, and the team's bias statements on a leg.
 import assert from "node:assert/strict";
-import { limitToProjects } from "@civicsmith/intake-capture";
+import { limitToProjects } from "@civicsmith/intake-withholding";
 import { countIn, findIn, neighbours } from "@civicsmith/kernel-dimension";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { askHold, expunge, type Transaction, transact } from "@civicsmith/kernel-store";

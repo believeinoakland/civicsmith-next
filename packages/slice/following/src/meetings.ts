@@ -5,17 +5,9 @@ import type { InformationId } from "@civicsmith/intake-capture";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type DueAsk, dueDate, expectedMeetings } from "@civicsmith/substrate-calendar";
 import { type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import {
-  type Attestation,
-  type DueAsk,
-  datedFactOf,
-  dueDate,
-  type Event,
-  type EventId,
-  eventOf,
-  expectedMeetings,
-} from "@civicsmith/substrate-time";
+import { type Attestation, datedFactOf, type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
 import type { EntityUnknown, MeetingsNamed, MeetingUntold, NoticeUnknown } from "../contract.ts";
 import { instantIn } from "./counting.ts";
 import { accept, refuse } from "./outcome.ts";

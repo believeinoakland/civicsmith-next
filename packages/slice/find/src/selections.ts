@@ -1,7 +1,7 @@
 // The sets of things members hold to act on: made of things named or of everything a search finds, held for a term,
 // and judged anew each time one is read.
 import { type Extent, readExtent } from "@civicsmith/found-passages";
-import { unitsNamed } from "@civicsmith/intake-acquisition";
+import { unitsNamed } from "@civicsmith/intake-text";
 import type { ArgumentsMalformed } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
