@@ -57,6 +57,36 @@ export const SCREEN_WORDS = {
   "screen.looks.web-search-found": { en: "The assistant searched the web and was given results." },
   "screen.looks.web-search-nothing": { en: "The assistant searched the web and was given no results." },
   "screen.looks.web-search-unmade": { en: "The assistant's search of the web was refused or could not be made." },
+  // The advice stands once, where a key is registered, and nowhere else.
+  // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
+  "screen.signing.advice": {
+    en: "A key opened by your passphrase is enough to sign with. It has one risk: an add-on in your browser could copy the key with its passphrase, and sign elsewhere as you. A key held by your device, or a security key, can't be copied that way. Civicsmith advises one, and never requires it.",
+    protected: true,
+  },
+  "screen.signing.passphrase-short": {
+    en: "This passphrase has fewer than 12 characters. Choose a longer one: several words are easy to remember.",
+  },
+  "screen.signing.passphrase-wrong": {
+    en: "This passphrase doesn't open your key. Type it again as you chose it. Nobody can recover it: if it is lost, revoke this key and register a new one.",
+  },
+  "screen.signing.browser-cannot-sign": {
+    en: "This browser can't make or use a signing key. Update it, or use another browser, and open Civicsmith at its https address.",
+  },
+  "screen.signing.device-keeps-nothing": {
+    en: "This browser lets Civicsmith keep nothing on this device, so no key is kept here. Use your key file each time you sign, or let this site keep things in your browser's settings.",
+  },
+  "screen.signing.kept-key-unreadable": {
+    en: "What this browser keeps as your signing key can't be read. Remove it from this device, then use your key file or register a new key.",
+  },
+  "screen.signing.other-key-kept": {
+    en: "This browser already keeps another signing key of yours. Save that key's file if you still need it, then remove it from this device.",
+  },
+  "screen.signing.key-file-unreadable": {
+    en: "This isn't a signing key file, or it is damaged. Choose the file you saved when you made your key.",
+  },
+  "screen.signing.text-unsignable": {
+    en: "One of these texts holds a broken character, so your key can't sign it as you see it. Find it where it was written, and mend it there.",
+  },
   "screen.shell.account": { en: "Your account" },
   "screen.shell.act-unanswered": {
     en: "Your team's Civicsmith did not answer, so whether this was done isn't certain. Look at what this page shows now before you try again.",

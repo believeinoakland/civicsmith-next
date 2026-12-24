@@ -1,0 +1,168 @@
+// The member's key, made, kept, moved and used, over the cryptography of Node, which is the browser's.
+
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { type Namespace, verifySshsig } from "@civicsmith/found-signatures";
+import type { Actor } from "@civicsmith/kernel-store";
+import {
+  type KeyBrowser,
+  keepKey,
+  keptKey,
+  keyFileOf,
+  type MemberKey,
+  makeKey,
+  type Opening,
+  readKeyFile,
+  removeKey,
+  signWith,
+} from "../contract.ts";
+
+const PASSPHRASE = "three gray herons at Merritt";
+const OPENING: Opening = { kind: "passphrase", passphrase: PASSPHRASE };
+const WRONG: Opening = { kind: "passphrase", passphrase: "three gray herons at Temescal" };
+const ANA = "member-ana" as Actor;
+const BEN = "member-ben" as Actor;
+
+/** A device: its storage, and all of the private half that was ever read out of the cryptography on it. */
+function device() {
+  const held = new Map<string, string>();
+  const read: Buffer[] = [];
+  const localStorage = {
+    getItem: (name: string) => held.get(name) ?? null,
+    setItem: (name: string, value: string) => void held.set(name, value),
+    removeItem: (name: string) => void held.delete(name),
+  } as Storage;
+  const subtle = new Proxy(crypto.subtle, {
+    get: (real, name) => {
+      const method = Reflect.get(real, name) as (...given: unknown[]) => Promise<ArrayBuffer>;
+      return async (...given: unknown[]) => {
+        const answer = await method.apply(real, given);
+        if (name === "exportKey" && given[0] === "pkcs8") read.push(Buffer.from(answer.slice(0)));
+        return answer;
+      };
+    },
+  });
+  const browser = {
+    crypto: { subtle, getRandomValues: (into: Uint8Array<ArrayBuffer>) => crypto.getRandomValues(into) },
+    localStorage,
+    File,
+  } as unknown as KeyBrowser;
+  return { browser, held, read };
+}
+
+async function made(browser: KeyBrowser): Promise<MemberKey> {
+  const key = await makeKey(browser, OPENING);
+  assert.ok(key.ok);
+  return key.value;
+}
+
+const verified = (signature: string | undefined, text: string, namespace: Namespace, key: MemberKey) =>
+  verifySshsig(signature as string, new TextEncoder().encode(text), namespace, [key.key]);
+
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+// canon:1446gt — Sign in the browser with a key the browser holds
+test("a key kept on the device signs each text it was given, once opened, and nothing else", async () => {
+  const { browser } = device();
+  const key = await made(browser);
+  assert.deepEqual(keepKey(browser, ANA, key), { ok: true, value: true });
+  const kept = keptKey(browser, ANA);
+  assert.ok(kept.ok && kept.value !== null);
+  assert.equal(kept.value.key, key.key);
+
+  const texts = ["bio-ratify-case CASE-1 1 aa\n", "bio-ratify Q-2 bb\n", "Año, exactly as shown"];
+  const shown = [...texts];
+  const signing = signWith(browser, kept.value, OPENING, "bio-ratify", texts);
+  texts[0] = "put in while the key was being opened";
+  const signed = await signing;
+  assert.ok(signed.ok);
+  assert.equal(signed.value.key, key.key);
+  assert.equal(signed.value.signatures.length, shown.length);
+  for (const [at, text] of shown.entries())
+    assert.equal((await verified(signed.value.signatures[at], text, "bio-ratify", key)).ok, true);
+  const elsewhere = await verified(signed.value.signatures[0], shown[0] as string, "bio-docket", key);
+  assert.equal(!elsewhere.ok && elsewhere.code, "wrong-namespace");
+});
+
+// canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
+test("what the device and the file hold is sealed: only the passphrase opens it, and only beside its own public half", async () => {
+  const { browser, held, read } = device();
+  const key = await made(browser);
+  const other = await made(browser);
+  keepKey(browser, ANA, key);
+  const everywhere = [...held.entries()].flat().join("\n") + (await keyFileOf(browser, key).text());
+  assert.equal(everywhere.includes(PASSPHRASE), false);
+  assert.equal(read.length, 2);
+  // The last 32 bytes of an Ed25519 key in PKCS #8 are the secret itself.
+  for (const secret of read.flatMap((bytes) => [bytes, bytes.subarray(-32)]))
+    for (const form of ["base64", "base64url", "hex"] as const)
+      assert.equal(everywhere.includes(secret.toString(form).replace(/=+$/, "")), false);
+
+  assert.deepEqual(await signWith(browser, key, WRONG, "bio-ratify", ["a"]), { ok: false, code: "passphrase_wrong" });
+  assert.deepEqual(await signWith(browser, key, WRONG, "bio-ratify", []), { ok: false, code: "passphrase_wrong" });
+
+  const swapped = await readKeyFile(new File([key.text.replace(key.key, other.key)], "key.json"));
+  assert.ok(swapped.ok);
+  assert.equal(swapped.value.key, other.key);
+  assert.equal((await signWith(browser, swapped.value, OPENING, "bio-ratify", ["a"])).ok, false);
+});
+
+test("a device keeps one key for each member, tells one nothing of another's, and never writes over a key", async () => {
+  const { browser, held } = device();
+  const [first, second] = [await made(browser), await made(browser)];
+  keepKey(browser, ANA, first);
+  assert.deepEqual(keptKey(browser, BEN), { ok: true, value: null });
+  assert.deepEqual(keepKey(browser, ANA, second), { ok: false, code: "other_key_kept" });
+  assert.equal(keepKey(browser, BEN, second).ok, true);
+  assert.equal(removeKey(browser, ANA).ok, true);
+  assert.deepEqual(keptKey(browser, ANA), { ok: true, value: null });
+  const bens = keptKey(browser, BEN);
+  assert.equal(bens.ok && bens.value?.key, second.key);
+
+  for (const name of held.keys()) held.set(name, "{}");
+  assert.deepEqual(keptKey(browser, BEN), { ok: false, code: "kept_key_unreadable" });
+  assert.deepEqual(keepKey(browser, BEN, first), { ok: false, code: "kept_key_unreadable" });
+});
+
+test("a key's file signs on another device, however its letters are typed there; a damaged file is never told as a wrong passphrase", async () => {
+  const here = device();
+  const there = device();
+  const key = await makeKey(here.browser, { kind: "passphrase", passphrase: "caf\u00e9 on Telegraph" });
+  assert.ok(key.ok);
+  const file = keyFileOf(here.browser, key.value);
+  const read = await readKeyFile(file);
+  assert.ok(read.ok);
+  assert.equal(there.held.size, 0);
+  const typed: Opening = { kind: "passphrase", passphrase: "cafe\u0301 on Telegraph" };
+  const signed = await signWith(there.browser, read.value, typed, "bio-docket", ["entry\n"]);
+  assert.ok(signed.ok);
+  assert.equal((await verified(signed.value.signatures[0], "entry\n", "bio-docket", key.value)).ok, true);
+
+  const text = await file.text();
+  for (const damaged of ["", text.slice(0, -20), text.replace('"version": 1', '"version": 2'), "x".repeat(20_000)])
+    assert.deepEqual(await readKeyFile(new File([damaged], "key.json")), { ok: false, code: "key_file_unreadable" });
+});
+
+test("what can't be done is told as what it is", async () => {
+  const { browser } = device();
+  const short = await makeKey(browser, { kind: "passphrase", passphrase: "elevenchars" });
+  assert.deepEqual(short, { ok: false, code: "passphrase_short" });
+
+  const key = await made(browser);
+  const half = await signWith(browser, key, OPENING, "bio-ratify", ["whole", "half \ud83d"]);
+  assert.deepEqual(half, { ok: false, code: "text_unsignable" });
+
+  const insecure = { ...browser, crypto: {} } as KeyBrowser;
+  assert.deepEqual(await makeKey(insecure, OPENING), { ok: false, code: "browser_cannot_sign" });
+  assert.deepEqual(await signWith(insecure, key, OPENING, "bio-ratify", []), {
+    ok: false,
+    code: "browser_cannot_sign",
+  });
+
+  const refusing = Object.defineProperty({ ...browser }, "localStorage", {
+    get: () => {
+      throw new DOMException("refused", "SecurityError");
+    },
+  });
+  for (const answer of [keptKey(refusing, ANA), keepKey(refusing, ANA, key), removeKey(refusing, ANA)])
+    assert.deepEqual(answer, { ok: false, code: "device_keeps_nothing" });
+});
