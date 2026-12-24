@@ -7,6 +7,9 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../fleet/archive-worker"
+    },
+    {
       "path": "../../found/formats"
     },
     {

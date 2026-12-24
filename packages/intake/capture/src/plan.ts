@@ -12,7 +12,7 @@ import {
   settleFetch,
 } from "@civicsmith/found-html-capture";
 import { fenceOf, readPublicAddress } from "@civicsmith/intake-fetch";
-import { type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { compareInstants, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { type Statement, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { nameFrom, normOf } from "./address.ts";
@@ -208,6 +208,17 @@ function nextSeq(state: State, document: string): number {
 const giveUpRest = (tx: Transaction, document: C.InformationId, why: C.PartNotHeld): void =>
   update(tx, PART, { document, capture: null, why: null }, { why });
 
+/** What a part's file is called: by the end of its address, but for what the source sent for the page itself. */
+export function partName({ address, kind }: Pick<PartRow, "address" | "kind">): string | null {
+  const read = readPublicAddress(address);
+  return kind === "served_page" || !read.ok ? null : nameFrom(read.value);
+}
+/** Since when a part's file is held: from when it was fetched, but no earlier than the page's arrival that it came with,
+ *  where it was held already then. */
+export const partSince = ({ came_with, fetched_at }: Pick<NewPart, "came_with" | "fetched_at">): Instant | null =>
+  came_with != null && (fetched_at == null || compareInstants(fetched_at, came_with) < 0)
+    ? came_with
+    : (fetched_at ?? null);
 /** Writes what became of one part, in its row where it has one. Its file is one that is held, and is given to be
  *  judged for safety as a capture of its own. */
 // canon:dm07e0 — Each supporting file of a page is its own capture under its own digest
@@ -232,16 +243,15 @@ export function writePart(
     });
   const { capture = null, bytes = null, media_type = null } = part;
   if (capture === null) return;
-  const read = readPublicAddress(kept);
   const given = giveFile(tx, state, {
     is: "part",
     document,
     capture,
     bytes: bytes ?? 0,
-    name: part.kind === "served_page" || !read.ok ? null : nameFrom(read.value),
+    name: partName({ address: kept, kind: part.kind }),
     mediaType: media_type,
     fetched: true,
-    at: state.instant(),
+    at: partSince(part) ?? state.instant(),
   });
   if (!given) throw new TypeError("capture: a part's file is not held");
 }
@@ -263,6 +273,15 @@ export function loadsOf(state: State, statement: Statement): Loads {
 }
 export const loadsUnder = (request: C.CaptureRequestId) =>
   sql`SELECT * FROM ${LOAD} WHERE request = ${request} ORDER BY seq`;
+/** What any request of a page's loaded as it rendered the page. */
+export const loadsOfPage = (document: C.InformationId) =>
+  sql`SELECT l.* FROM ${LOAD} AS l JOIN ${REQUEST} AS r ON r.request = l.request
+      WHERE r.document = ${document} ORDER BY l.request, l.seq`;
+/** Those of them that one request may take a part from: its own first, and what came publicly, or signed in, as it did. */
+export const loadsFor = ({ request, document, public_only }: RequestRow) =>
+  sql`SELECT l.* FROM ${LOAD} AS l JOIN ${REQUEST} AS r ON r.request = l.request
+      WHERE r.document = ${document} AND (r.request = ${request} OR r.public_only = ${public_only === null ? null : Number(public_only)})
+      ORDER BY r.request <> ${request}, l.request, l.seq`;
 /** What is said of a part the browser loaded. How each came is not told apart from how the rendering did. */
 export function loaded(state: State, document: string, load: LoadRow) {
   const page = cameBy(state, document, load.request);
@@ -322,10 +341,9 @@ function insertOther(
   insert(tx, PART, { ...part, document, seq, address: kept, address_norm: normOf(kept), kind: "other" });
   if (part.capture == null) return;
   const { capture, bytes = null, media_type = null } = part;
-  const read = readPublicAddress(kept);
-  const name = read.ok ? nameFrom(read.value) : null;
+  const name = partName({ address: kept, kind: "other" });
   const file = { capture, bytes: bytes ?? 0, name, mediaType: media_type };
-  giveFile(tx, state, { is: "part", document, ...file, fetched: true, at: state.instant() });
+  giveFile(tx, state, { is: "part", document, ...file, fetched: true, at: partSince(part) ?? state.instant() });
 }
 
 // ---- its beginning and its end ----
@@ -417,11 +435,7 @@ export function closePlan(tx: Transaction, state: State, document: C.Information
     return update(tx, PLAN, { document }, { open: false });
   }
   const { plan } = held;
-  const loads = loadsOf(
-    state,
-    sql`SELECT l.* FROM ${LOAD} AS l JOIN ${REQUEST} AS r ON r.request = l.request
-        WHERE r.document = ${document} ORDER BY l.request, l.seq`,
-  );
+  const loads = loadsOf(state, loadsOfPage(document));
   const at = state.instant();
   for (;;) {
     const step = nextFetch(plan, { fence: isPublic, at });
@@ -470,8 +484,8 @@ function countOf(state: State, document: string): Counted {
   const [over] = state.rows(sql`SELECT * FROM ${PAGE_OVER} WHERE document = ${document}`);
   if (over !== undefined) {
     const { code, size } = rowOf(PAGE_OVER, over);
-    // How many parts a page has that is too large to be read isn't known: the size there is of its bytes.
-    more(code, code === "page_too_large" ? 1 : size);
+    // How many parts a page has that isn't read isn't known: the size there is of its bytes.
+    more(code, code === "page_too_large" || code === "page_unreadable" ? 1 : size);
   }
   return { held, toCome, not };
 }

@@ -10,6 +10,7 @@ import type * as C from "../contract.ts";
 import { makePage } from "./companion.ts";
 import { letGo, RUN_CLAIM, readBytes, wait, waited } from "./keep.ts";
 import { tellLinking, writeEdges, writeVerdicts } from "./links.ts";
+import { charsetOf } from "./pages.ts";
 import { insert, remove, rowOf, runIn, update } from "./rows.ts";
 import {
   arrivalRows,
@@ -266,7 +267,7 @@ export function servedAs(state: State, { document, media_type }: DocRow) {
   const transport = arrivals.find((one) => one.transport !== null)?.transport ?? null;
   const headers = Object.fromEntries((transport?.headers ?? []).map(({ name, value }) => [name, value]));
   const contentType = media_type ?? headers["content-type"] ?? null;
-  const charset = /;\s*charset\s*=\s*"?([^\s";]+)/i.exec(contentType ?? "")?.[1] ?? null;
+  const charset = charsetOf(media_type, headers);
   const named = documentAddress(arrivals);
   const addressed = named?.cut === false ? named : null;
   return { headers, contentType, charset, locator: addressed?.address ?? null, addressed };

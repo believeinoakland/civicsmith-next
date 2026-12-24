@@ -601,9 +601,11 @@ export type CapturerAsSource = "capturer_as_source";
  *  names, when that host alone served and supplied a direct capture, or a page's part, from an address of its own) and
  *  otherwise records it undetermined with its dated basis, naming every other origin that served or supplied it, marked
  *  for a member to determine, writing in the same transaction the row that raises its task (see `undeterminedRaised`);
- *  and records the receipt with the real instant, returning it; or refuses. An unpacked capture's depth is bounded by
- *  `found/runtime-limits`' archive depth. It works only when the caller's transaction is open in provenance's scope: a
- *  transaction in any other scope cannot be joined, and passing one is a defect and throws. */
+ *  and records the receipt with the real instant, or, where the document has a receipt of that very millisecond, the next
+ *  at which it has none, so that a document and an instant name one receipt; and returns it; or refuses. An unpacked
+ *  capture's depth is bounded by `found/runtime-limits`' archive depth. It works only when the caller's transaction is
+ *  open in provenance's scope: a transaction in any other scope cannot be joined, and passing one is a defect and
+ *  throws. */
 // canon:p832q6 — No transaction spans two scopes
 // canon:y0cd3w — An undetermined authority raises a task
 // canon:dxxr73 — The system builds the chain of hops and never accepts one from a caller

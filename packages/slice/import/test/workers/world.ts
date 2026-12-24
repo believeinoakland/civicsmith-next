@@ -600,6 +600,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       systemKnown: () => true,
       demandKnown: () => true,
       redactor: null,
+      largeArchives: null,
       forgetters: [FILE_SAFETY_PACKAGE, ACQUISITION_PACKAGE, CONTENT_PACKAGE, OPERATIONS_PACKAGE].map(
         ({ name }) => name,
       ),

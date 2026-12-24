@@ -8,6 +8,7 @@ import {
   carryLook,
   type LookAuthority,
   type LookChange,
+  type LookedBy,
   type LookGiven,
   type LookRefused,
   type UnderLead,
@@ -19,7 +20,7 @@ import { arrivalsAt, capturedAt } from "./held.ts";
 import { insert, remove, rowOf } from "./rows.ts";
 import { cameBy, docRow, limitsOf } from "./sight.ts";
 import { nextNumber, type State } from "./state.ts";
-import { LOOK_OWED, type RequestRow, type ServedKept } from "./tables.ts";
+import { type FailedLook, LOOK_OWED, type RequestRow, type ServedKept } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 // ---- why nothing came ----
@@ -73,8 +74,8 @@ export function outcomeOf(state: State, ctx: CallContext, row: RequestRow): C.Ca
       // Another call may have landed it, as the alarm does: the arrival is still the one this request made.
       const came = cameBy(state, document, row.request);
       if (came === null) throw new TypeError("capture: a request that brought a document has no arrival");
-      const { arrival, at, receipt, confirmed } = came;
-      return told(state, ctx, { document, arrival, capture, at, receipt, confirmed });
+      const { arrival, at, receipt_at, confirmed } = came;
+      return told(state, ctx, { document, arrival, capture, at, receipt: receipt_at !== null, confirmed });
     }
   }
   if (row.state === "refused" && row.refusal !== null && typeof row.refusal !== "string") return row.refusal;
@@ -151,10 +152,9 @@ export const cameUnprotected = (served: ServedKept | null): boolean | null =>
     ? null
     : served.observed.unprotected || (served.answer === "served" && served.rendered?.unprotected === true);
 
-/** Records the look of a request in the commit that lands it: in the caller's name where it is theirs, and else as one
- *  owed to the member who tried, carried afterwards (`workLooks`). Nothing in it names an address, a document or what
- *  was read but the fields that are for that. */
-export function recordLook(state: State, tx: Transaction, ctx: CallContext, row: RequestRow, looked: LookedAt): void {
+/** The look a request made. Nothing in it names an address, a document or what was read but the fields that are for
+ *  that. */
+function lookOf(state: State, row: RequestRow, looked: LookedAt): LookGiven {
   const { served } = row;
   const refusal = looked.found === null ? looked.refusal : null;
   const capture = looked.found === null ? null : (docRow(state, looked.found)?.capture ?? null);
@@ -171,7 +171,7 @@ export function recordLook(state: State, tx: Transaction, ctx: CallContext, row:
           result: capture === null ? null : { kind: "capture", capture },
         };
   const unprotected = refusal === null ? cameUnprotected(served) : refusal.unprotected;
-  const look: LookGiven = {
+  return {
     at: served?.observed.at ?? state.instant(),
     // canon:arfq6z — What each level's looks record
     level: looked.found !== null || looked.before.held ? "documents" : "internet",
@@ -188,9 +188,28 @@ export function recordLook(state: State, tx: Transaction, ctx: CallContext, row:
       },
     },
   };
-  if (row.asked_by === "member" && row.member !== null && ctx.caller !== row.member)
-    insert(tx, LOOK_OWED, { n: nextNumber(tx, "look_owed"), look, by_actor: row.member });
+}
+/** In whose name a request's look is: the member's whose it is, or else of whoever made the call. */
+const lookerOf = (ctx: CallContext, row: RequestRow): LookedBy =>
+  row.asked_by === "member" && row.member !== null
+    ? { by: row.member, class: "interface", run: null }
+    : { by: ctx.caller, class: ctx.class, run: (ctx.run?.id ?? null) as never };
+/** Keeps a look for the log, which is given it afterwards (`workLooks`). */
+export const oweLook = (tx: Transaction, { look, who }: FailedLook): void =>
+  insert(tx, LOOK_OWED, { n: nextNumber(tx, "look_owed"), look, by_actor: who.by, by_class: who.class, run: who.run });
+/** Records the look of a request in the commit that lands it: in the caller's name where it is theirs, and else as one
+ *  owed to the member who tried. */
+export function recordLook(state: State, tx: Transaction, ctx: CallContext, row: RequestRow, looked: LookedAt): void {
+  const look = lookOf(state, row, looked);
+  const who = lookerOf(ctx, row);
+  if (who.by !== ctx.caller) oweLook(tx, { look, who });
   else recorded(appendLook(state.given.looks, tx, ctx, look));
+}
+/** What the log is told of a time the source failed a request that will ask it again, if that ends before it does. */
+// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+export function failedLook(state: State, ctx: CallContext, row: RequestRow, refusal: C.NotCaptured): FailedLook {
+  const look = lookOf(state, row, { found: null, refusal, before: heldThere(state, row, false) });
+  return { look: { ...look, at: state.instant() }, who: lookerOf(ctx, row) };
 }
 /** A look the log refuses is one made wrong here: thrown, so that the commit it is of goes back with it. */
 const recorded = (answer: { readonly ok: true } | { readonly ok: false; readonly code: LookRefused | string }): void =>
@@ -207,9 +226,9 @@ export async function workLooks(state: State, _ctx: CallContext, until: number):
     .rows(sql`SELECT * FROM ${LOOK_OWED} ORDER BY n LIMIT ${LOOKS_MOST}`)
     .map((row) => rowOf(LOOK_OWED, row));
   let carried = 0;
-  for (const { n, look, by_actor: by } of rows) {
+  for (const { n, look, by_actor: by, by_class, run } of rows) {
     if (carried > 0 && state.now() >= until) break;
-    const who = { by, class: "interface", run: null } as const;
+    const who = { by, class: by_class, run };
     const answer = carryLook(state.given.looks, CAPTURE_PACKAGE, `capture-look-${n}`, who, look);
     // One that is refused would be refused each time: it goes, and is told of once.
     state.transact(null, (tx) => accept(remove(tx, LOOK_OWED, { n })));

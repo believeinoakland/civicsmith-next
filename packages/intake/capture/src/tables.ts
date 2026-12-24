@@ -1,6 +1,6 @@
 // The tables. No statement applies a call's sight, so every read does. Each names the document its rows go with in a
 // purge. What a key holds stays in a tombstone, so none holds words, a name, an address or a digest; and a row about
-// one document holds another's id and never its digest.
+// one document holds another's id and never its digest, but for what an archive holds yet of what was removed.
 import type { FormatKey, UnreadFormat } from "@civicsmith/found-formats";
 import type { LinkRecord } from "@civicsmith/found-html-capture";
 import type {
@@ -22,7 +22,7 @@ import type { Id, Sha256Hex, Sha256Snapshot } from "@civicsmith/kernel-grammar";
 import type { RunId } from "@civicsmith/kernel-ops";
 import type { DirectingAct, EvidenceClass, Fetch, RemovalNumber } from "@civicsmith/kernel-provenance";
 import type { Actor, ExpungeGround, FileUpload, TableDeclaration } from "@civicsmith/kernel-store";
-import type { LookGiven, UnderAct } from "@civicsmith/slice-looks";
+import type { LookedBy, LookGiven, UnderAct } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
 import type { FileKind, Packed } from "./kinds.ts";
 import {
@@ -99,9 +99,10 @@ const arrival = {
   /** Its name, given as it is filed and never again. */
   arrival: unique(words<C.ArrivalId>()),
   document: documents(),
-  /** The receipt's own instant, unique within its document. */
+  /** When it came, unique within its document: its receipt's instant, or the next that no other arrival has. */
   at: instants(),
-  receipt: flags(),
+  /** The instant provenance knows its receipt by, which no other receipt of the document has; nothing where it has none. */
+  receipt_at: orNone(instants()),
   first: flags(),
   /** The member who brought it, or whom the fetch presented as; nobody for one no member stood behind. */
   by_actor: orNone(actors()),
@@ -130,6 +131,9 @@ const arrival = {
   grade_kept: orNone(json<C.GradeNote>()),
   confirmed: orNone(words<C.AlreadyHeld["confirmed"]>()),
   note: orNone(words()),
+  /** The sealed mark of what was stated as it was brought, which its receipt alone keeps; nothing where nobody stated
+   *  anything. */
+  stated: orNone(digests()),
   /** When it was asked for, for a member's own act, which is dated so. */
   asked: orNone(instants()),
   own_act: flags(),
@@ -246,6 +250,8 @@ type RenderedKept = Omit<Rendered, "document" | "asksPassword" | "engine" | "vie
   readonly digest: Sha256Hex;
   readonly bytes: number;
 };
+/** A look that is still to be given to the log, and in whose name. */
+export type FailedLook = { readonly look: LookGiven; readonly who: LookedBy };
 const request = {
   n: numbered(),
   request: unique(words<C.CaptureRequestId>()),
@@ -291,6 +297,8 @@ const request = {
   cut: flags(),
   claim_mark: orNone(words()),
   claim_until: orNone(instants()),
+  /** The last time the source failed, while it is to be asked again: told to the log where the request ends first. */
+  failed: orNone(json<FailedLook>()),
   /** How often each kind of work was begun, or failed, by its name. */
   tries: orNone(json<Readonly<Record<string, number>>>()),
   /** Where it is signed in, and whose sign-in: never the secret or the opening. */
@@ -324,8 +332,14 @@ const load = {
 export const LOAD = table("load", load, { ...never, also: "PRIMARY KEY (request, seq)", by: [["capture"]] });
 export type LoadRow = RowOf<typeof load>;
 
-const look_owed = { n: numbered(), look: json<LookGiven>(), by_actor: actors() };
-/** Looks to be recorded in the name of the member who tried, by a call that is none of theirs. */
+const look_owed = {
+  n: numbered(),
+  look: json<LookGiven>(),
+  by_actor: actors(),
+  by_class: words<LookedBy["class"]>(),
+  run: orNone(ids()),
+};
+/** Looks to be recorded in the name of whoever tried, by a call that is none of theirs. */
 export const LOOK_OWED = table("look_owed", look_owed, never);
 
 // ---- a page's parts ----
@@ -362,7 +376,7 @@ export type PartRow = RowOf<typeof part>;
 export type NewPart = NewRow<typeof part>;
 
 const page_over = { document: primary(documents()), code: words<C.PartNotHeld>(), size: whole() };
-/** A page that names more than a page is read for, so that none of its parts was taken up. */
+/** A page that names more than a page is read for, or can't be read, so that none of its parts was taken up. */
 export const PAGE_OVER = table("page_over", page_over, { ...exported, ...onDocument });
 
 const plan = {
@@ -390,7 +404,9 @@ const archive = {
   depth: whole(),
   opening: words(),
   since: instants(),
-  state: words<"not_opened" | "needs_memory" | "listed" | "refused">(),
+  state: words<"not_opened" | "listed" | "refused">(),
+  /** Its compression needs more memory than there is here, so the archive worker alone reads it. */
+  by_worker: flags(),
   why: orNone(words<C.ArchiveRefused>()),
   limit_n: orNone(whole()),
   count_n: orNone(whole()),
@@ -430,6 +446,17 @@ export const ENTRY = table("entry", entry, {
   by: [["document", "state", "idx"], ["filed_as"]],
 });
 export type EntryRow = RowOf<typeof entry>;
+
+const entry_gone = { document: documents(), digest: digests() };
+const whichOfEntries = { ...onDocument, also: "PRIMARY KEY (document, digest)", by: [["digest"]] } as const;
+/** The files that an archive holds yet, and no entry leads to by a document any more, since that was removed, or the
+ *  archive between them was. The one place where a row about a document has the digest of another's bytes: they are in
+ *  the archive's own. `document` is the archive, with which each row goes. */
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export const ENTRY_GONE = table("entry_gone", entry_gone, { ...administrators, ...whichOfEntries });
+/** Those removed as confidential, which no copy may tell of. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+export const ENTRY_GONE_APART = table("entry_gone_apart", entry_gone, { ...never, ...whichOfEntries });
 
 const opening = { opening: primary(words()), files: whole(), unpacked: whole() };
 /** What one outermost archive and all inside it came to, by an id that names no document. */
@@ -533,13 +560,19 @@ const waiting = {
   kind: json<FileKind>(),
   at: instants(),
 };
-/** The files that wait outside the record, for the package that keeps the inbox. */
-export const WAITING = table("waiting", waiting, never);
+/** The files that wait outside the record, for the package that keeps the inbox. No purge takes the inbox, so none takes
+ *  these, or what is kept of a page among them. */
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+export const WAITING = table("waiting_file", waiting, { ...never, purge: "exempt" });
 export type WaitingRow = RowOf<typeof waiting>;
 const waiting_page = { digest: digests(), idx: whole(), page: words() };
 /** Of a page that waits: what it is read for as it is pulled, when nothing can be awaited; its text, in as many rows as
  *  it takes. */
-export const WAITING_PAGE = table("waiting_page", waiting_page, { ...never, also: "PRIMARY KEY (digest, idx)" });
+export const WAITING_PAGE = table("waiting_page", waiting_page, {
+  ...never,
+  purge: "exempt",
+  also: "PRIMARY KEY (digest, idx)",
+});
 
 // ---- what is made of a document ----
 
@@ -847,6 +880,8 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PLAN,
   ARCHIVE,
   ENTRY,
+  ENTRY_GONE,
+  ENTRY_GONE_APART,
   OPENING,
   FILE,
   INTENT,

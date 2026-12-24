@@ -8,6 +8,7 @@ import { markDue } from "./derive.ts";
 import { giveFile } from "./feed.ts";
 import { enterHeld } from "./keep.ts";
 import { PACKAGE_NAME } from "./names.ts";
+import { partName, partSince } from "./plan.ts";
 import { rowOf, runIn } from "./rows.ts";
 import { arrivalRows } from "./sight.ts";
 import { State } from "./state.ts";
@@ -90,10 +91,10 @@ function giveAgain(tx: Transaction, state: State, row: DocRow): void {
       is: "part",
       capture: part.capture as Sha256Hex,
       bytes: part.bytes ?? 0,
-      name: null,
+      name: partName(part),
       mediaType: part.media_type,
       fetched: true,
-      at: part.fetched_at ?? row.entered,
+      at: partSince(part) ?? row.entered,
     });
   const copies = state.rows(
     sql`SELECT * FROM ${REDACTION} WHERE document = ${document} AND copy IS NOT NULL ORDER BY n`,

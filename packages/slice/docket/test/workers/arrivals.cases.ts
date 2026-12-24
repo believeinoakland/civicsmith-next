@@ -153,4 +153,39 @@ export const Cases = casesObject({
     const again = await w.done("bo", fileToDocket, asked(of, letter, { of: letter, at: came.at }));
     assert.notEqual(again.filing, subjects.filing);
   },
+
+  // canon:m99y27 — A source's disclosures, details, read log and marks are never exported
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  "in a team's copy put back, an arrival whose day isn't known may fit any, so the member is asked": async (s, env) => {
+    const w = world(s, env);
+    const { case: of } = await aCase(w);
+    const { receipt } = await w.done(STRANGER, knock, {
+      material: { text: "We disagree." },
+      note: null,
+      contact: null,
+      secret: null,
+    });
+    const stated = { ...STATED, purpose: { question: null, project: null }, limitedTo: null };
+    await w.done("dee", pullItem, { item: receipt, stated, reason: "It answers the case." } as never);
+    await w.pass(2 * DAY);
+    const letter = await brings(w, "We disagree.");
+    const files = asked(of, letter, null, { received: today(w) });
+    // No table of `intake/sources` is in a copy, its items' neither.
+    const { sql } = s.storage;
+    const items = sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table'")
+      .toArray()
+      .filter(({ name }) => /intake_sources.*[^a-z]item$/.test(String(name)));
+    assert.equal(items.length, 1);
+    for (const { name } of items) sql.exec(`DELETE FROM "${String(name)}"`);
+    const told = (await w.done("bo", arrivalsToName, { document: letter })).arrivals;
+    assert.deepEqual(
+      told.map(({ reached, throughInbox }) => [reached === null, throughInbox]),
+      [
+        [true, true],
+        [false, false],
+      ],
+    );
+    assert.equal(await w.refused("bo", fileToDocket, files), "arrival_unclear");
+  },
 });

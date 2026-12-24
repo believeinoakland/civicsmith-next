@@ -283,7 +283,7 @@ function ordersFor(state: State, ctx: CallContext, folder: number) {
     const address = readPublicAddress(arrival?.address);
     if (arrival === null || !address.ok) continue;
     const receipt = receiptsOf(state.given.provenance, ctx, row.capture).find(
-      (one) => one.document === row.document && one.at === arrival.at,
+      (one) => one.document === row.document && one.at === arrival.receipt_at,
     );
     const by = receipt?.fetch?.directedBy;
     if (by?.directed !== "act") continue;

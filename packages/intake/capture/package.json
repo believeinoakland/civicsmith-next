@@ -10,6 +10,7 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/fleet-archive-worker": "workspace:*",
     "@civicsmith/found-formats": "workspace:*",
     "@civicsmith/found-formats-container": "workspace:*",
     "@civicsmith/found-html-capture": "workspace:*",

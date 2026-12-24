@@ -19,8 +19,9 @@
 //
 // Rule: how a response came. Of each response is kept the one arrival by which its document came to the team, chosen as
 // it is filed and never after: an item's own, for what was sent to the docket; else, of the arrivals in which a person
-// gave the document, the only one there is, or the only one that reached the team on the day the response came or since
-// and that no other filing of the same document on that edition, but one taken back, came by. Where neither leaves one,
+// gave the document, the only one there is, or the only one that may have reached the team on the day the response came
+// or since (when one did isn't always known: `ArrivalShown.reached`) and that no other filing of the same document on
+// that edition, but one taken back, came by. Where neither leaves one,
 // or there may be others behind those the member is told of, it isn't guessed: the filing is refused (`ArrivalUnclear`), and the member
 // says which, or that they can't tell. Where they are told of none and there may be some, that is kept as not told, with
 // nothing to ask. One whose document no person gave, as when it was fetched, has none. Whether its sender
@@ -30,7 +31,9 @@
 // it, unless it was made before the document was brought in, that day too. Whether they withdrew can't be told while
 // nobody has said who gave that arrival (`intake/sources`' `recordGiver`), as is usual of what a member uploads, nor
 // where the member couldn't tell which it was. That keeps no response back, since its author sent it to be shown: it is
-// said wherever the filing is shown or weighed (`senderUntold`), so that a member can ask.
+// said wherever the filing is shown or weighed (`senderUntold`), so that a member can ask. In a team's copy put back that
+// is so of every response a person gave: who gave it, and that they withdrew, aren't in the copy, so a withdrawal counts
+// again only once a member has recorded both anew. A response declined because its sender withdrew it stays declined.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
 import type {
@@ -607,12 +610,13 @@ export type OwnerDecides = "owner_decides";
 export type ArrivalUnclear = "arrival_unclear";
 /** One arrival of a document that a person gave, or may have: the document it is an arrival of, which is the page, the
  *  archive or the original where the one asked of was made from another; when it came into the record; when it reached the
- *  team, which for what came through the inbox is earlier; whether it came through the inbox; and whether the caller
+ *  team, which for what came through the inbox is earlier, and `null` where that isn't known, as of what was taken from
+ *  the inbox before the team's copy was put back; whether it came through the inbox; and whether the caller
  *  brought it in. It tells of no source, and gives the arrival no other name. */
 export type ArrivalShown = {
   readonly of: InformationId;
   readonly at: Instant;
-  readonly reached: Instant;
+  readonly reached: Instant | null;
   readonly throughInbox: boolean;
   readonly own: boolean;
 };

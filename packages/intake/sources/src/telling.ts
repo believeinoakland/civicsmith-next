@@ -27,6 +27,11 @@ export function tell(tx: Transaction, documents: readonly string[], flags: boole
   }
 }
 
+/** Has it told, of what was made from a document that is gone, that what stands behind it changed. */
+// canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+export const tellMade = (tx: Transaction, document: string): void =>
+  void runIn(tx, sql`INSERT INTO ${TELLING} (document, flags) VALUES (${document}, 0)`);
+
 export function attributionsChanged(sources: Sources, after: SourceFeedPosition | null, limit: number) {
   const changed = SourcesState.of(sources)
     .rows(
@@ -46,8 +51,13 @@ const hasTold = (state: SourcesState): boolean => state.row(sql`SELECT seq FROM 
 const sightingsRead = (state: SourcesState, limit: number) =>
   factsChanged(state.given.capturing, state.place("sightings") as CaptureFeedPosition | null, limit);
 
+const filesRead = (state: SourcesState, limit: number) =>
+  filesArrived(state.given.capturing, state.place("files") as CaptureFeedPosition | null, limit);
+
+/** Whether there is something to tell of, or to read. What was made from what is read as it comes, since it can't be
+ *  once a document between the two is expunged. */
 export const hasTelling = (state: SourcesState): boolean =>
-  hasTold(state) || sightingsRead(state, 1).changed.length > 0;
+  hasTold(state) || sightingsRead(state, 1).changed.length > 0 || filesRead(state, 1).files.length > 0;
 
 type Made = { readonly document: string; readonly origin: string };
 
@@ -99,8 +109,7 @@ function followSightings(state: SourcesState): boolean {
 /** Reads what was made from what, from where it was last read, and answers whether it was read to the end. */
 function followFiles(state: SourcesState): boolean {
   for (let page = 0; page < PAGES; page += 1) {
-    const from = state.place("files");
-    const { files, next } = filesArrived(state.given.capturing, from as CaptureFeedPosition | null, FILES);
+    const { files, next } = filesRead(state, FILES);
     if (files.length === 0 || next === null) return true;
     const made = files.filter(({ is }) => is === "document").flatMap(({ document }) => originsOf(state, document));
     state.write(null, (tx) => {
@@ -142,7 +151,7 @@ export const givenByThoseIn = (state: SourcesState, document: string): readonly 
 // canon:18rb1g — The marker that says a piece of work is complete is written last
 export function runTelling(state: SourcesState, ctx: CallContext): boolean {
   if (!hasTelling(state)) return false;
-  if (!followSightings(state) || !hasTold(state) || !followFiles(state)) return true;
+  if (!followSightings(state) || !followFiles(state)) return true;
   for (const row of state.rows(sql`SELECT * FROM ${TELLING} ORDER BY seq LIMIT ${BATCH}`)) {
     const document = String(row.document);
     const made = madeFrom(state, document);

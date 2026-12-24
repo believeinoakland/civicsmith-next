@@ -36,7 +36,7 @@ import {
 } from "../../contract.ts";
 import type { Filing } from "../../src/filing.ts";
 import { insert, remove, type Table } from "../../src/rows.ts";
-import { arrivalRows, docRow } from "../../src/sight.ts";
+import { arrivalRows, docRow, purposeRows } from "../../src/sight.ts";
 import { ACCOUNT, ENTRY, GONE_APART, PART, PURPOSE, STILL_HELD, STILL_HOLDER, WAITING } from "../../src/tables.ts";
 import { filed, served, stated } from "./filed.ts";
 import { capturingOf, forgottenOf, heldForOf, stateOf, world } from "./world.ts";
@@ -193,7 +193,8 @@ export const Cases = casesObject({
     const [told, ...more] = await itemsOf(w, "bo");
     assert.deepEqual(more, []);
     assert.partialDeepStrictEqual(told, {
-      subject: { id: open },
+      subject: { kind: "document", id: open },
+      options: [{ on: { kind: "document", id: open } }],
       detail: { code: "confidential" },
       addressed: [{ to: "member", member: "dee" }],
     });
@@ -406,6 +407,7 @@ export const Cases = casesObject({
       limitedTo: [TIPS],
       name: "word-in-name.txt",
       note: "word-in-note",
+      askedFor: [{ question: null, project: DUES, asker: ann, at: new Date(0).toISOString() as never }],
       weighing: { weighing, by: ann },
     });
     const copyText = "a letter with [removed]";
@@ -487,6 +489,19 @@ export const Cases = casesObject({
     assert.equal(await w.refused("dee", heldDocument, { document: limited }), "document_unknown");
     assert.equal(docRow(stateOf(w), limited)?.holder, "bo");
 
+    // A copy opened by the member it was handed on to tells the team nothing of who brought the original in.
+    // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+    const third = "a letter with nothing left of it";
+    redactsBy(w, makes(third));
+    const { redaction: other } = await w.done("bo", redactDocument, { document, removals, copy: HERE });
+    const opened = await w.done("bo", approveRedaction, { redaction: other, copyTo: "team", reason: "It is gone." });
+    const byBo = opened.approved?.document as InformationId;
+    assert.partialDeepStrictEqual(await w.done("dee", heldDocument, { document: byBo }), {
+      weighing: { ...weighing, by: "bo" },
+      grade: { letter: "B", rests: "original", by: null },
+    });
+    assert.deepEqual(purposeRows(stateOf(w), byBo), []);
+
     // The original goes, and the copy is told of as it was.
     await expunge(w, "ann", document, CONFIDENTIAL);
     assert.deepEqual(await w.done("dee", heldDocument, { document: as }), seen);
@@ -523,6 +538,9 @@ export const Cases = casesObject({
         innerPath: "a.txt",
       },
     });
+    // One that came as another of its document did is reached in provenance too, by its receipt's own instant.
+    const twice = await filed(w, "ann", "brought twice at once");
+    assert.equal(await filed(w, "ann", "brought twice at once", signedIn(long, "ann"), 0), twice);
     const at = arrivalRows(state, mine)[0]?.at;
     assert(at !== undefined);
     const cut = async (who: Who, document: string, keep: string | null, over: "whole" | "bundle" = "whole") => {

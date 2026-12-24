@@ -20,8 +20,9 @@ const cameBy = ({ arrival, at, throughInbox }: ArrivalGiven): Came => ({
 });
 
 /** The arrival by which a response came that a member files from its document: the one they name; else the only one there
- *  is, or the only one that fits its day and that none of `taken` came by; `null` where no person gave the document.
- *  Where others may stand unseen behind the document, none is taken for the only one. */
+ *  is, or the only one that may fit its day and that none of `taken` came by; `null` where no person gave the document.
+ *  One of which it isn't known when it reached the team may fit any day. Where others may stand unseen behind the
+ *  document, none is taken for the only one. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export function arrivalChosen(
   state: State,
@@ -51,7 +52,9 @@ export function arrivalChosen(
   if (!whole) return refuse("arrival_unclear");
   if (others.length === 0) return accept(cameBy(first));
   const passed = new Set(taken.flatMap((one) => (one === null || one === "not_told" ? [] : one.arrival)));
-  const fits = arrivals.filter(({ arrival, reached }) => dayOf(state, reached) >= received && !passed.has(arrival));
+  const fits = arrivals.filter(
+    ({ arrival, reached }) => (reached === null || dayOf(state, reached) >= received) && !passed.has(arrival),
+  );
   const [only, ...more] = fits;
   return only === undefined || more.length > 0 ? refuse("arrival_unclear") : accept(cameBy(only));
 }

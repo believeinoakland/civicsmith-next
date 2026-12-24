@@ -11,7 +11,7 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 export const ITSELF = must(parseActor("capture"), "the package's own name as an actor");
 
 /** The kinds of object an act here is on. An item that offers an act names its object by the act's own word. */
-export const ON_DOCUMENT = "information_document";
+export const ON_DOCUMENT = "document";
 export const ON_REQUEST = "capture_request";
 export const ON_REDACTION = "redaction";
 export const ON_QUESTION = "question";
@@ -26,3 +26,5 @@ export const LINKS_OPERATION = "capture_links";
 export const CONTINUES = { name: "capture-continue", phase: 20 } as const;
 export const DERIVES = { name: "capture-derive", phase: 40 } as const;
 export const CLEARS = { name: "capture-clear", phase: 60 } as const;
+/** Last, since one archive may take minutes, which whatever runs after it in the same firing waits for. */
+export const UNPACKS = { name: "capture-unpack", phase: 90 } as const;

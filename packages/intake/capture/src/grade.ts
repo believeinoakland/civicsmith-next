@@ -1,5 +1,5 @@
 // What a copy is worth, computed at each reading and never kept but where what it rested on may go.
-import { type Attestations, attestationsOf } from "@civicsmith/intake-fetch";
+import { type ArchiveSaveChoice, type Attestations, attestationsOf } from "@civicsmith/intake-fetch";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { receiptsOf, registeredHomes } from "@civicsmith/kernel-provenance";
 import { heldAndVisible } from "@civicsmith/kernel-record";
@@ -103,10 +103,12 @@ function noteOf(reading: Reading, row: DocRow, at: ArrivalRow["at"] | null = nul
     sql`SELECT 1 AS found FROM ${PART} WHERE document = ${row.document} AND unprotected = 1 AND capture IS NOT NULL
         LIMIT 1`,
   );
-  const received = all.filter((arrival) => arrival.receipt && (at === null || arrival.at === at));
+  const received = all.filter((arrival) => arrival.receipt_at !== null && (at === null || arrival.at === at));
   const seen = seenReceipts(reading, row);
   // What a file was made from may be gone, and its receipt with it: the note kept as it was made then speaks for it.
-  const shown = received.filter((arrival) => seen === null || seen.has(arrival.at) || arrival.grade_kept !== null);
+  const shown = received.filter(
+    (arrival) => seen === null || seen.has(arrival.receipt_at) || arrival.grade_kept !== null,
+  );
   const notes = (shown.length > 0 ? shown : received)
     .map((arrival) => noteOfArrival(reading, row, arrival, part !== undefined))
     .filter((note) => note !== null);
@@ -120,7 +122,7 @@ function noteOf(reading: Reading, row: DocRow, at: ArrivalRow["at"] | null = nul
 }
 
 /** The instants of a document's receipts that the call sees, `null` where no sight is applied. */
-function seenReceipts({ state, ctx, whole }: Reading, row: DocRow): ReadonlySet<string> | null {
+function seenReceipts({ state, ctx, whole }: Reading, row: DocRow): ReadonlySet<ArrivalRow["receipt_at"]> | null {
   if (whole || row.capture === null) return null;
   // The same bytes may be other documents too: what is said of those says nothing of this one.
   const receipts = receiptsOf(state.given.provenance, ctx, row.capture).filter((one) => one.document === row.document);
@@ -167,11 +169,13 @@ function noteOfArrival(reading: Reading, row: DocRow, arrival: ArrivalRow, partO
       if (page === null || !arrival.unprotected) return page;
       return { ...page, letter: "C", unprotected: true };
     }
-    // The letter stands as it was when the copy was made, or the part was kept.
+    // The letter stands as it was when the copy was made, or the part was kept. Whoever wrote it wrote it of the
+    // original, which a reader of this may not see.
+    // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
     case "redacted":
-      return arrival.grade_kept === null ? null : { ...arrival.grade_kept, rests: "original" };
+      return arrival.grade_kept === null ? null : { ...arrival.grade_kept, rests: "original", by: null };
     case "register_part": {
-      if (arrival.grade_kept !== null) return { ...arrival.grade_kept, rests: "register_part" };
+      if (arrival.grade_kept !== null) return { ...arrival.grade_kept, rests: "register_part", by: null };
       const { unprotected } = arrival;
       return { ...FETCHED, letter: unprotected ? "C" : "B", rests: "register_part", unprotected };
     }
@@ -229,4 +233,20 @@ export function attestationsShown(state: State, ctx: CallContext, row: DocRow): 
     .every((home) => seenByReadersOf(state, home, row.document));
   const found = told ? attestationsOf(state.given.fetching, ctx, row.capture) : null;
   return found?.ok ? found.value : null;
+}
+/** Whether an act that meets a held document again asks an archive to save its address, and none is held or owed yet:
+ *  the member's own choice holds for this capture too. */
+// canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+export function asksSave(
+  state: State,
+  ctx: CallContext,
+  document: C.InformationId,
+  choice: ArchiveSaveChoice,
+): boolean {
+  if (choice !== "ask") return false;
+  const row = docRow(state, document);
+  const known = row === null ? null : attestationsShown(state, ctx, row);
+  if (known === null) return true;
+  const held = known.attempts.some((one) => one.kind === "archive_save" && one.outcome === "held");
+  return !held && !known.owed.includes("archive_save");
 }

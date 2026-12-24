@@ -291,7 +291,8 @@ function servedAt(state: State, document: Doc): Instant | null {
 }
 
 type Judged = Pick<VerdictRow, "verdict" | "basis" | "rests" | "target">;
-/** Which version of an address a page pointed at when it was served, by the strongest route that shows it. That an
+/** Which version of an address a page pointed at when it was served, by the strongest route that shows it, or that what
+ *  is held is a later one. That an
  *  archive held it at the date is not asked: nothing here keeps which copy an archive had standing at an instant. */
 // canon:c3bj1m — Contemporaneity is established by four routes, strongest first
 // canon:216a0t — Whether the held target is the version the page pointed at has three answers
@@ -323,6 +324,11 @@ function pointedAt(state: State, ctx: CallContext, from: Doc, link: LinkRow, whe
   // Those nearest on either side: of a page that went from one version to another and back, no others show it.
   if (before !== undefined && after !== undefined && before.capture === after.capture)
     return found("both_sides", before.document, [before.document, after.document]);
+  // The first copy held from after a change that a look found is a later one, unless the address had served it before.
+  // canon:nqys0w — A superseded link offers the capture the record holds, labeled as a different version
+  if (after !== undefined && watchedOf(state, address, when, after.at) === false)
+    if (!sightings.some((one) => one.capture === after.capture && compareInstants(one.at, when) <= 0))
+      return { ...found("watched", after.document), verdict: "superseded" };
   return null;
 }
 /** The latest instant before another that a timestamp over a document's bytes states, or `null`. A stamp is told of by
@@ -409,7 +415,9 @@ export function writeEdges(tx: Transaction, state: State, ctx: CallContext, { do
     done.add(norm);
     const there = heldThere(state, norm);
     const last = verdictRows(state, link).at(-1);
-    const known = filedPart(state, link) ?? (last?.verdict === "contemporaneous" ? last.target : null);
+    // What an earlier verdict named may have left the address since, as by a cut.
+    const pointed = last?.verdict === "contemporaneous" && there.includes(last.target) ? last.target : null;
+    const known = filedPart(state, link) ?? pointed;
     const [target] = [...(known === null ? [] : [known]), ...there].filter((one) =>
       mayBeNamed(state, ctx, document, one),
     );
@@ -420,13 +428,12 @@ export function writeEdges(tx: Transaction, state: State, ctx: CallContext, { do
   const edges = [...added].map((target) => ({ kind: state.given.linksTo, target, status: "confirmed", note: NOTE }));
   rewrite(tx, state, ctx, view, [...referencesOf(view), ...edges]);
 }
-/** Whether an edge of a page may name a document: both are in use, it isn't retired, it came publicly, so that it can't
- *  be limited later, and nobody who sees the page fails to see it. */
+/** Whether an edge of a page may name a document: both are in use, it isn't retired, and nobody who sees the page fails to
+ *  see it. */
 function mayBeNamed(state: State, ctx: CallContext, from: Doc, target: Doc): boolean {
   if (from === target || inUse(state, ctx, target) !== null) return false;
   const view = readBundle(state.given.record, ctx, target);
   if (!view.ok || view.value.state === "retired") return false;
-  if (!arrivalRows(state, target).some((one) => one.public)) return false;
   const theirs = limitsOf(state, target);
   const ours = limitsOf(state, from);
   return (

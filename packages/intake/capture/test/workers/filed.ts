@@ -8,14 +8,19 @@ import { type FetchedHow, type Filing, file } from "../../src/filing.ts";
 import { kindOf, putWhole } from "../../src/keep.ts";
 import { stateOf } from "./world.ts";
 
-/** Files a text as given to the member who calls, at letter B, unless stated otherwise. */
-export async function filed(w: World, who: Who, text: string, over: Partial<Filing> = {}): Promise<InformationId> {
+/** Files a text as given to the member who calls, at letter B, unless stated otherwise, so many milliseconds on. */
+export async function filed(
+  w: World,
+  who: Who,
+  text: string,
+  over: Partial<Filing> = {},
+  passes = 1,
+): Promise<InformationId> {
   const state = stateOf(w);
   const ctx = await w.as(who);
   const kept = value(await putWhole(state, bytesOf(text)));
   const by = over.by === undefined ? ctx.caller : over.by;
-  // Two arrivals of one document are never at one instant.
-  w.clock.advance(1);
+  w.clock.advance(passes);
   const filing: Filing = {
     kept,
     kind: value(await kindOf(state, kept, null, null)),

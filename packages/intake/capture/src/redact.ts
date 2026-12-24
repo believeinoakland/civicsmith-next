@@ -424,8 +424,12 @@ export function fileCopy(
     ({ class: kind, reason }) => ({ class: kind, reason }),
   );
   const { by, ...weighing } = weighingOf(state, original);
+  // Who weighed what is limited, and what they had it for, would tell the copy's readers who gave it: a limited copy may
+  // be opened by itself too.
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  const confided = limitsOf(state, original) !== null;
   // Provenance has the member whose call this is as its bringer; who holds the original holds a limited copy of it.
-  const limited = to === "as_original" && limitsOf(state, original) !== null;
+  const limited = to === "as_original" && confided;
   const filed = fileRead(
     state,
     tx,
@@ -452,8 +456,8 @@ export function fileCopy(
       evidence: null,
       letter: null,
       fetched: null,
-      weighing: { weighing, by },
-      askedFor: "as_its_source",
+      weighing: { weighing, by: confided && by !== null ? ctx.caller : by },
+      askedFor: confided ? [] : "as_its_source",
       asked: null,
       ownAct: true,
       archiveSave: "team_setting",

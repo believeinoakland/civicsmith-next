@@ -265,7 +265,7 @@ export const addAccountStanding: Standing<typeof C.addCaptureAccount> = (state, 
   if (row === null) return refused as ReturnType<Standing<typeof C.addCaptureAccount>>;
   // An arrival that is told of without a receipt brought no capture.
   const captured = arrivalRows(state, row.document).some(
-    (one) => one.by_actor === ctx.caller && (one.receipt || one.came === "cited"),
+    (one) => one.by_actor === ctx.caller && (one.receipt_at !== null || one.came === "cited"),
   );
   return captured ? [] : [{ code: "not_the_capturer" }];
 };

@@ -49,6 +49,7 @@ export const capturingOf = starter("intake-capture", (w) => {
       systemKnown: () => true,
       demandKnown: w.demandKnown,
       redactor: null,
+      largeArchives: null,
       forgetters: ["intake-file-safety", "intake-acquisition", "slice-content"].map(packageName),
       resting: w.resting,
       clock: w.clock,

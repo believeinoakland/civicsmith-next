@@ -502,6 +502,7 @@ export async function whole(
       systemKnown: () => true,
       demandKnown: () => false,
       redactor: null,
+      largeArchives: null,
       forgetters: [],
       resting: [],
       clock,

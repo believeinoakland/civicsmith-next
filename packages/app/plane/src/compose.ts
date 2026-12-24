@@ -668,6 +668,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       systemOf: profiles.systemOf,
       systemKnown: profiles.systemKnown,
       redactor,
+      largeArchives:
+        fleet.archives === null
+          ? null
+          : { worker: fleet.archives, keyOf: (capture) => fileKey(bound.name, "captured", capture) },
       // Each keeps something of a document and removes it as the document goes: until all have said how, none is removed.
       forgetters: [
         FILE_SAFETY_PACKAGE,

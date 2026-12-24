@@ -7,6 +7,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type ArrivalGiven,
   arrivalsGiven,
+  attributionsChanged,
   fileItem,
   type InboxHold,
   receiveItem,
@@ -266,6 +267,8 @@ export const Cases = casesObject({
       [() => tookBack(w, one), "stands", "stands"],
       [() => consents("pseudonym", "public"), "stands", "stands"],
       [() => consents({ entry }, "public"), "ended", "ended"],
+      // That consent was the only one left, for the team too.
+      [() => tookBack(w, one, { detail: { entry }, audience: "public" }), "stands", "stands"],
     ];
     for (const [step, [act, team, everyone]] of steps.entries()) {
       w.clock.advance(MINUTE);
@@ -367,6 +370,65 @@ export const Cases = casesObject({
     assert.deepEqual(await each(w, whole, names), ["none", "stands", "unstated"]);
   },
 
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "past an archive that is expunged, whoever gave the one it was cut from is known still": async (state, env) => {
+    const w = await world(state, env);
+    const { receipt } = await w.knocked("", {
+      material: {
+        file: bytesOf(archive("inner.tar", archive("one.txt", "a letter"))),
+        name: "outer.tar",
+        mediaType: null,
+      },
+      secret: { own: SECRET },
+    });
+    const outer = await w.pulled("ann", receipt);
+    await w.settle();
+    const cut = async (document: string) => {
+      const { entries } = await w.done("ann", archiveEntries, { document, state: null, after: null, limit: 9 });
+      const state = entries.items[0]?.state;
+      return state?.entry === "filed" && state.document !== null
+        ? state.document
+        : assert.fail(JSON.stringify(entries));
+    };
+    const inner = await cut(outer);
+    const file = await cut(inner);
+    const [{ arrival, of } = assert.fail("it never arrived")] = await arrivals(w, file);
+    assert.equal(of, outer);
+    await withdraw(w, { secret: SECRET, source: "" });
+    await expunged(w, inner);
+    assert.deepEqual(withdrawalsWaiting(w.sources, [id(file)]), [file]);
+    const left = await given(w, file);
+    assert.deepEqual([left.arrivals.map((one) => one.arrival), left.whole], [[arrival], false]);
+    assert.equal(value(await asked(w, file, arrival)), "waits");
+  },
+
+  // canon:m99y27 — A source's disclosures, details, read log and marks are never exported
+  "in a team's copy put back a knock's arrival keeps its name, and when it came is said not to be known": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const { receipt } = await w.knocked("a memo");
+    w.clock.advance(HOUR);
+    const between = at(w.clock.now());
+    w.clock.advance(HOUR);
+    const memo = await w.pulled("ann", receipt);
+    const [{ arrival } = assert.fail("it never arrived")] = await arrivals(w, memo);
+    // The items, as every table of sources, are in no copy.
+    const { sql } = state.storage;
+    for (const { name } of sql.exec("SELECT name FROM sqlite_master WHERE type = 'table'").toArray())
+      if (/intake_sources.*[^a-z]item$/.test(String(name))) sql.exec(`DELETE FROM "${name}"`);
+    const [left, ...more] = await arrivals(w, memo);
+    assert.deepEqual([left?.arrival, left?.reached, left?.throughInbox, left?.gave], [arrival, null, true, "unstated"]);
+    assert.equal(more.length, 0);
+    assert.equal(value(await asked(w, memo, arrival)), "unstated");
+    const { source } = await says(w, left, "someone_new", "ann");
+    const taken = { source: source ?? "", of: "everything", given: between, evidence: WORDS } as const;
+    await w.done("ann", recordWithdrawal, taken);
+    assert.equal(value(await asked(w, memo, arrival)), "stands");
+  },
+
   // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
   "a copy of what is expunged is never told as though its known giver were the only one": async (state, env) => {
     const w = await world(state, env);
@@ -390,5 +452,29 @@ export const Cases = casesObject({
     assert.deepEqual(before, ["named", "day_end", [one.source]]);
     await expunged(w, limited);
     assert.deepEqual(await told(), before);
+  },
+
+  // canon:tk2hrm — Nothing in a case with an unnamed source tells the hour their material came in
+  "that what a document was made from is expunged is told of the document": async (state, env) => {
+    const w = await world(state, env);
+    const one = await person(w, "one");
+    const { whole, file } = await packed(w, "ann", "one.txt", "a letter");
+    await from(w, whole, one, "ann");
+    const { entry } = await w.disclosed("ann", one.source);
+    await w.done("ann", recordConsent, {
+      source: one.source,
+      to: { detail: { entry }, audience: "public" },
+      given: at(w.clock.now()),
+      evidence: WORDS,
+    });
+    await w.settle();
+    assert.equal((await w.attribution(file)).timestamps, "any");
+    const { next } = attributionsChanged(w.sources, null, 200);
+    await expunged(w, whole);
+    assert.equal((await w.attribution(file)).timestamps, "day_end");
+    assert.deepEqual(
+      attributionsChanged(w.sources, next, 200).changed.map(({ document }) => document),
+      [file],
+    );
   },
 });

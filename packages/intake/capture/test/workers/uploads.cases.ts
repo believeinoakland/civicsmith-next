@@ -35,6 +35,7 @@ import {
   openUploads,
   type Pulled,
   putUploadPart,
+  rawFiles,
   recordUncaptured,
   UPLOAD_PART_BYTES,
   waitingFiles,
@@ -223,7 +224,8 @@ export const Cases = casesObject({
     ] as const;
     for (const [over, address, came] of cases) {
       const { document } = await bring(w, `brought ${came} ${address}`, over);
-      assert.partialDeepStrictEqual(arrivalRows(stateOf(w), document), [{ came, address, receipt: true }]);
+      const [arrival] = arrivalRows(stateOf(w), document);
+      assert.partialDeepStrictEqual(arrival, { came, address, receipt_at: arrival?.at ?? "" });
     }
   },
 
@@ -417,6 +419,8 @@ export const Cases = casesObject({
     assert.partialDeepStrictEqual(await waiting.put(sha256("other"), bytes), { code: "digest_mismatch" });
     value(await waiting.put(capture, bytes));
     value(await waiting.put(capture, bytes));
+    // A purge leaves the inbox, and so what waits for it, past the day in which files that nothing names are removed.
+    await w.purge(null);
     await w.pass(3 * DAY);
     const pulled: Pulled = {
       capture,
@@ -469,6 +473,19 @@ export const Cases = casesObject({
       route: "doorbell",
       source: { source: "unnamed_sender", receipt: "K-1234" },
     });
+
+    // One that a member was putting in too, whose parts a purge takes, waits whole by itself.
+    const both = large(UPLOAD_PART_BYTES + 10);
+    await w.done("ann", finishUpload, { upload: await put(w, "ann", both) });
+    value(await waiting.put(sha256(both), both));
+    await w.purge(null);
+    await w.settle();
+    const last = value(await rawFiles(capturingOf(w)).read(sha256(both), UPLOAD_PART_BYTES, 10));
+    assert.deepEqual(last, both.slice(UPLOAD_PART_BYTES));
+    value(await waiting.drop(sha256(both)));
+    value(await waiting.put(capture, bytes));
+    w.clock.advance(1);
+    value(await pull("ann"));
 
     // Dropped, what the record took in stays, and what it didn't goes.
     value(await waiting.put(sha256("never pulled"), bytesOf("never pulled")));
