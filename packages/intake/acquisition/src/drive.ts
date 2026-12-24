@@ -78,6 +78,10 @@ const digestOf = ({ capture }: DocumentRow): FoundationDigest => capture as stri
 
 const failed = (code: string, again: boolean, ended = false): StepFailed => ({ ok: false, code, again, ended });
 
+/** What keeps the file did not give it, to this program or to a worker, which says nothing of the file. */
+// canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+export const notGiven = (code: string, again: boolean): StepFailed => ({ ...failed(code, again), unavailable: true });
+
 // ---- the state between steps ----
 
 const PART_CHARS = 512 * 1024;
@@ -210,6 +214,12 @@ function begin(
 /** Codes of a worker's that another call may mend: the storage it reads, or a Worker of ours not yet rolled out. */
 const PASSING = new Set(["file-unreadable", "store-not-bound", "route-unknown", "engine-absent", "answer-unreadable"]);
 
+/** Codes of a worker's that say the store did not give it the file. */
+const NOT_GIVEN = new Set(["file-unreadable", "store-not-bound", "file-not-found"]);
+
+const workerFailed = (code: string): StepFailed =>
+  NOT_GIVEN.has(code) ? notGiven(code, PASSING.has(code)) : failed(code, PASSING.has(code));
+
 export function ocrAnswer(
   answer: PageReading | PageRefusal | OcrUnanswered,
 ): OcrWorkerAnswer | OcrWorkerRefused | StepFailed {
@@ -234,8 +244,8 @@ export function ocrRefused(answer: PageRefusal | OcrUnanswered): OcrWorkerRefuse
     case "reading-failed":
       return failed(answer.code, true);
     default:
-      return PASSING.has(answer.code)
-        ? failed(answer.code, true)
+      return PASSING.has(answer.code) || NOT_GIVEN.has(answer.code)
+        ? workerFailed(answer.code)
         : { ok: false, refused: "page-refused", code: answer.code, legibility: null };
   }
 }
@@ -303,13 +313,13 @@ class Session {
         // Asked again for every call: a worker is given a file only while it is in use.
         const file = await this.#file();
         if (file === null) return { ...NOTHING, answer: null, withdrawn: true };
-        if ("code" in file) return { ...NOTHING, answer: { to: "pdf-worker", answer: failed(file.code, true) } };
+        if ("code" in file) return { ...NOTHING, answer: { to: "pdf-worker", answer: notGiven(file.code, true) } };
         const read = await pdf.readText({ ...file, from: step.from, count: step.count });
         const answer = read.ok
           ? ({ ok: true, build: read.build, pages: read.pages } as const)
           : read.code === "worker-unreachable"
             ? failed(read.code, true, read.status !== null)
-            : failed(read.code, PASSING.has(read.code));
+            : workerFailed(read.code);
         return { ...NOTHING, answer: { to: "pdf-worker", answer } };
       }
       case "ocr-worker": {
@@ -318,7 +328,7 @@ class Session {
           return { ...NOTHING, answer: { to: "ocr-worker", answer: failed("worker-unreachable", false) } };
         const file = await this.#file();
         if (file === null) return { ...NOTHING, answer: null, withdrawn: true };
-        if ("code" in file) return { ...NOTHING, answer: { to: "ocr-worker", answer: failed(file.code, true) } };
+        if ("code" in file) return { ...NOTHING, answer: { to: "ocr-worker", answer: notGiven(file.code, true) } };
         const began = this.state.now();
         const read = await ocr.readPage({
           key: file.key,
@@ -367,7 +377,7 @@ class Session {
     if (!made.ok)
       return made.code === "file_not_in_use" || made.code === "document_unknown"
         ? { ...NOTHING, answer: null, withdrawn: true }
-        : give(failed(made.code, true));
+        : give(notGiven(made.code, true));
     const pictures = made.value;
     if (pictures.length === 0) return give(failed("page-not-renderable", false));
     const ask = {
@@ -681,7 +691,8 @@ async function drive(session: Session, until: number): Promise<void> {
       tries++;
       if (tries < STEP_TRIES) return putOff(state, mine, tries, passing.code);
       // Given up: the step's failure is stated, and a worker that does not answer is asked no more in this reading.
-      answer = { to: step.ask, answer: failed(passing.code, false, passing.ended) } as ReadingAnswer;
+      const given = passing.unavailable ? notGiven(passing.code, false) : failed(passing.code, false, passing.ended);
+      answer = { to: step.ask, answer: given } as ReadingAnswer;
       if (passing.code === "worker-unreachable" && (step.ask === "pdf-worker" || step.ask === "ocr-worker")) {
         gaveUp = [...gaveUp, step.ask === "ocr-worker" ? "ocr" : "pdf"];
         const list = written(gaveUp);
@@ -714,18 +725,19 @@ const hasFailedEnd = (work: Claimed, tries: number): boolean => work.cut && trie
 function failureIn({
   to,
   answer,
-}: ReadingAnswer & { readonly answer?: unknown }): { readonly code: string; readonly ended: boolean } | null {
+}: ReadingAnswer & { readonly answer?: unknown }): Pick<StepFailed, "code" | "ended" | "unavailable"> | null {
   if (to === "land" || typeof answer !== "object" || answer === null) return null;
-  const { ok, again, code, ended } = answer as { ok?: boolean; again?: boolean; code?: string; ended?: boolean };
+  const { ok, again, code, ended, unavailable } = answer as Partial<Omit<StepFailed, "ok">> & { ok?: boolean };
   if (ok === true) {
     // The first piece may come with a structure whose source failed, which the reading asks for once more.
     const { structure } = answer as { structure?: { ok?: boolean; code?: string } | null };
     return structure?.ok === false && structure.code === "source-unreadable"
-      ? { code: structure.code, ended: false }
+      ? { code: structure.code, ended: false, unavailable: true }
       : null;
   }
-  if (again === true) return { code: code ?? "step-failed", ended: ended === true };
-  return again === undefined && code === "source-unreadable" ? { code, ended: false } : null;
+  if (again === true)
+    return { code: code ?? "step-failed", ended: ended === true, ...(unavailable && { unavailable }) };
+  return again === undefined && code === "source-unreadable" ? { code, ended: false, unavailable: true } : null;
 }
 
 const finish = (

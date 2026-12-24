@@ -15,6 +15,7 @@ import {
   pagesOf,
   passageParts,
   passageText,
+  type RereadWhat,
   readAgain,
   readText,
   registerReadingListener,
@@ -121,6 +122,66 @@ export const Cases = casesObject({
       [2, false],
     );
   },
+
+  // canon:e7qaa1 — What cannot be established about held bytes is undetermined with its reason, never repaired by guess
+  "a file the store did not give a worker leaves its pages owed, the text of their own standing, and read once it does":
+    async (state, env) => {
+      const ocr = fakeOcr();
+      ocr.say("page 3", { code: "file-unreadable" });
+      let given = false;
+      const pdfWorker = {
+        readText: async ({ from }: { readonly from: number }) =>
+          given
+            ? {
+                ok: true,
+                build: { name: "pdf", version: "2" },
+                pageCount: 4,
+                from,
+                pages: [0, 1, 2].map((at) => ({
+                  page: at,
+                  text: "Minutes\nof the council meeting held today",
+                  unread: null,
+                  undetermined: 0,
+                })),
+                cutShort: false,
+              }
+            : { ok: false, build: { name: "pdf", version: "2" }, code: "file-unreadable" },
+        version: async () => ({ ok: false, code: "worker-unreachable", status: null }),
+      } as unknown as PdfWorker;
+      const w = await world(state, env, { ocr, pdf: pdfWorker });
+      const document = await w.read(
+        pdf([{ text: ["A"], untold: 30, pictures: [[60, 100, 160, 200]] }, { untold: 30 }, { untold: 30 }, SCAN]),
+      );
+      for (let n = 0; n < 3; n += 1) await w.pass(HOUR);
+      const unread = async () =>
+        (await w.done("ann", unreadOf, { document, ...page })).items.map(
+          (one) => one.of === "page" && [one.page, one.why, one.refusal, one.owed],
+        );
+      assert.deepEqual(
+        await unread(),
+        [0, 1, 2, 3].map((at) => [at, "file-unavailable", "file-unreadable", true]),
+      );
+      const stands = await w.stands(document);
+      assert.deepEqual(stands.text === "read" && [stands.complete, stands.picturesUnread, stands.onlyPictures], [
+        "partial",
+        true,
+        false,
+      ]);
+      const ask = (what: RereadWhat) => ({ documents: [{ document, what }] });
+      const cost = await w.done("ann", rereadCost, ask({ again: "pages", pages: [0] }));
+      assert.equal(cost.each[0]?.outcome.ok === false && cost.each[0].outcome.code, "page_not_a_picture");
+      // Its scan alone could be asked for by its picture; what is left of the text needs the document read whole.
+      given = true;
+      ocr.say("page 3", ["Item two"]);
+      const { seen, all } = await w.done("ann", rereadCost, ask({ again: "unread" }));
+      assert.deepEqual([all.pages, all.ocrPages], [4, 1]);
+      await w.done("ann", readAgain, { ...ask({ again: "unread" }), seen, reason: "the store answers again" });
+      await w.settle();
+      assert.deepEqual(
+        (await w.done("ann", pagesOf, { document, ...page })).items.map(({ unread: why }) => why),
+        [null, null, null, null],
+      );
+    },
 
   // canon:arfq6z — What each level's looks record
   "a file that holds no text was read, and says it holds none; the log tells the four apart": async (state, env) => {

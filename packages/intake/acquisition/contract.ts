@@ -1538,7 +1538,8 @@ export type NoOcrWorker = "no_ocr_worker";
 export type NothingUnread = "nothing_unread";
 /** A page asked for is one the document does not have. */
 export type PageAbsent = "page_absent";
-/** A page asked for is no picture: its text is its own, or is there and could not be decoded. */
+/** A page asked for is no picture: its text is its own, or is there and could not be decoded; or the file was not given
+ *  for it, and nothing says that it is one. */
 // canon:jnzxdh — Text is produced in up to three tiers, each run on its own condition
 export type PageNotAPicture = "page_not_a_picture";
 /** The pictures asked for are none, one of them twice, or more than `ACQUISITION_PAGE_MAX` by their places. */
