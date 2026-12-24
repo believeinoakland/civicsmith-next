@@ -2,10 +2,10 @@
 // in the document's history for as long as the document does.
 import { canonicalJson, type Id, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ItemOutcome } from "@civicsmith/kernel-ops";
-import { changeState, readBundle } from "@civicsmith/kernel-record";
+import { changeState, dependentsOf, readBundle } from "@civicsmith/kernel-record";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { asideOf, corroborationOf, recordState } from "./acts.ts";
+import { asideOf, matchesOf, recordState } from "./acts.ts";
 import { attestationsShown, gradeNote } from "./grade.ts";
 import { heldFrom, isPartial, notInABatch } from "./held.ts";
 import { dropEdgesTo } from "./links.ts";
@@ -42,22 +42,20 @@ function refusalsOf(state: State, ctx: CallContext, asked: string): readonly Ref
 function reviewed(state: State, ctx: CallContext, row: DocRow) {
   const { document } = row;
   const grade = gradeNote(state, ctx, document);
-  const matched = must(corroborationOf(state as object as C.Capturing, ctx, document), "a document the call sees")
+  const matched = matchesOf(state, ctx, document)
     .filter((one) => one.edge.status === "confirmed")
     .map((one) => one.record as C.InformationId);
-  const stands = {
-    grade,
-    matched: [...new Set(matched)].sort(),
-    attestations: attestationsOf(state, ctx, row),
+  const told = {
     notInABatch: notInABatch(state, ctx, document),
+    attestations: attestationsOf(state, ctx, row),
+    matched: [...new Set(matched)].sort(),
   };
   // It is made of what this caller is told and of nothing else, so that it can't tell them more; and of whose it is, so
   // that a review serves the member who made it alone.
   // canon:e74h97 — Releasing crucial or contested material requires the reviewer to verify its co-attestations first
-  const { matched: with_, attestations, notInABatch: apart } = stands;
   const { letter, coAttested } = grade;
-  const shown = { document, caller: ctx.caller, capture: row.capture, letter, coAttested, with_, attestations, apart };
-  return { ...stands, seen: sha256(canonicalJson({ v: 1, ...shown })) as string as C.ReviewSeen };
+  const shown = { v: 1, document, caller: ctx.caller, capture: row.capture, letter, coAttested, ...told };
+  return { grade, ...told, seen: sha256(canonicalJson(shown)) as string as C.ReviewSeen };
 }
 /** Each kind of attestation this copy can have, and whether one is held, over the copy itself or an archive it was cut
  *  from. An archive's copy is no question for what came from no public address. */
@@ -195,18 +193,27 @@ function enter(
 export const retireStanding: Standing<typeof C.retireDocument> = (state, ctx, target) => {
   const refused = documentStanding(state, ctx, target, "contribute");
   if (refused.length > 0) return refused;
-  return recordState(state, ctx, target as C.InformationId) === "verified" ? [] : [{ code: "not_verified" }];
+  if (recordState(state, ctx, target as C.InformationId) !== "verified") return [{ code: "not_verified" }];
+  const { record, linksTo } = state.given;
+  const items = must(dependentsOf(record, ctx, target), "what rests on a document the call sees")
+    .filter(({ edge }) => edge.kind !== linksTo && edge.status === "confirmed")
+    .map((one) => one.from);
+  return items.length > 0 ? [{ code: "retirement_cited", items: [...new Set(items)] }] : [];
 };
 // canon:gse9ge — Retirement is refused while a live edge cites the item
 export const retireRun: Run<typeof C.retireDocument> = async (state, ctx, { document: asked, reason }) =>
   state.transact(ctx, (tx) => {
     const [refused] = retireStanding(state, ctx, asked as Id<string>);
-    if (refused !== undefined) return refuse(refused.code);
+    if (refused !== undefined) {
+      const { code, items } = refused;
+      return items === undefined ? refuse(code) : refuse(code, { items });
+    }
     const why = reasonOf(reason);
     if (why === null) return refuse("words_malformed");
     const document = asked as C.InformationId;
     // A page's link is no citation, and goes first.
     dropEdgesTo(tx, state, ctx, document);
+    // What cites it from a project's own scope only the record can tell.
     const moved = enter(state, tx, ctx, document, "retired", why);
     if (!moved.ok) {
       if (moved.code === "words_malformed") return refuse(moved.code);

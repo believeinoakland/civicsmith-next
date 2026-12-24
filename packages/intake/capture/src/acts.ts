@@ -4,7 +4,7 @@ import { captureAccountStatement, NS_RATIFY, verifySshsig } from "@civicsmith/fo
 import { keyStanding } from "@civicsmith/kernel-credentials";
 import { type Id, type SchemaStamp, writeDocument } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
-import { receiptsOf } from "@civicsmith/kernel-provenance";
+import { type CorroboratingEdge, receiptsOf } from "@civicsmith/kernel-provenance";
 import {
   type BundleView,
   type CheckSpec,
@@ -203,7 +203,9 @@ export const corroborateRun: Run<typeof C.corroborateCopy> = async (state, ctx, 
     if (refused !== undefined) return refuse(refused.code);
     const { document: posted } = copy;
     const held = asked.held as C.InformationId;
-    if (posted === held || !isPosted(state, copy)) return refuse("not_posted");
+    // Nothing is made to rest on a copy that was retired, and the record refuses to have it so.
+    const isRetired = recordState(state, ctx, posted) === "retired";
+    if (posted === held || isRetired || !isPosted(state, copy)) return refuse("not_posted");
     const words = wordsOf(asked.reason);
     if (words === null) return refuse("words_malformed");
     writeMatch(state, tx, ctx, held, posted);
@@ -238,19 +240,21 @@ function writeMatch(
   });
   if (must(written, "a match").landed !== "promoted") throw new TypeError("capture: a match was kept as a branch");
 }
+/** The edges that corroborate a document the call sees, to those it may see too: a bundle's own edges name their targets
+ *  to all who see it, whatever became of those. */
+export const matchesOf = (state: State, ctx: CallContext, document: C.InformationId): readonly CorroboratingEdge[] =>
+  viewOf(state, ctx, document)
+    .edges.filter(
+      ({ kind, target }) =>
+        kind === state.registered.corroborates && heldAndVisible(state.given.record, ctx, target).ok,
+    )
+    .map((edge) => ({ record: edge.target, edge }));
 // canon:1p9veb — Corroboration is a recorded edge between independent records, never asserted in prose
 // canon:2mfdr7 — Weight is source authority, chain integrity and corroboration, side by side and never combined
 export const corroborationOf: typeof C.corroborationOf = (capturing, ctx, document) => {
   const state = State.of(capturing);
   const row = seenDoc(state, ctx, document);
-  if (row === null) return refuse("document_unknown");
-  const { corroborates } = state.registered;
-  // A bundle's own edges name their targets to all who see it, whatever became of those.
-  return accept(
-    viewOf(state, ctx, row.document)
-      .edges.filter((edge) => edge.kind === corroborates && heldAndVisible(state.given.record, ctx, edge.target).ok)
-      .map((edge) => ({ record: edge.target, edge })),
-  );
+  return row === null ? refuse("document_unknown") : accept(matchesOf(state, ctx, row.document));
 };
 
 // ---- a signed account of a capture ----
