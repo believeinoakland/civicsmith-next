@@ -144,7 +144,10 @@ export class Paragraphs implements Tokens {
   private shows(para: number | null, count: number, from: number = this.begins.at): void {
     if (count === 0) return;
     const last = this.pictures.at(-1);
-    if (para === null && this.between && last?.para === null) last.count += count;
+    // Those on the two sides of where the next stretch begins are stated apart, each side by its own stretch.
+    const next = this.links?.next?.at ?? 0;
+    const parted = last !== undefined && last.from < next && from >= next;
+    if (para === null && this.between && last?.para === null && !parted) last.count += count;
     else this.pictures.push({ from, para, count });
     this.between = para === null;
   }
@@ -319,6 +322,8 @@ export class Paragraphs implements Tokens {
   /** Ends the paragraph; the next begins at `at`. White space alone is no paragraph, and one that shows nothing is a
    * paragraph and no element. */
   private ends(at: number): void {
+    // A piece may begin with a paragraph that shows something, so what is set aside in it is stated apart from before it.
+    if (this.shown) this.between = false;
     this.shows(null, this.besides + (this.shown ? 0 : this.inHand));
     if (this.shown) {
       this.shows(this.para, this.inHand);

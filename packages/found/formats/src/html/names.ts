@@ -25,6 +25,12 @@ export const isBlock = (name: string): boolean => BLOCK.has(stem(name));
 export const isCell = (name: string): boolean => stem(name) === "td" || stem(name) === "th";
 export const isRowPart = (name: string): boolean => /^(?:table|tr|thead|tbody|tfoot)$/.test(name);
 
+/** A cell or another part of a table that a link left open in one ends with, whether it begins or ends there. */
+export const isTablePart = (name: string): boolean => /^(?:td|th|tr|thead|tbody|tfoot|caption)$/.test(name);
+const HOLDER = new Set("table button object marquee applet".split(" "));
+/** What a link left open in it ends with: its own end alone. */
+export const isHolder = (name: string): boolean => HOLDER.has(name);
+
 /** What leads elsewhere where it has an address. */
 export const isLink = (name: string): boolean => name === "a" || name === "area";
 

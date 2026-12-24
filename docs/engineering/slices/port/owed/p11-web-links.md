@@ -10,4 +10,5 @@
 - `found/formats` `DocumentStructure`, `StructurePiece` -> `found/redaction`: a web page's links are listed now, where they were `null`: decide whether their addresses are looked through for what was removed, as an office file's are, and whether a link kept elsewhere in the page then refuses a copy that was given before.
 - `found/formats` `StructureEnd` -> none: a web page's `unestablished` no longer names `links`; the shape is the same.
 - `found/formats` `Unread`, `UnreadCode` -> none: the comment of `tag-over-limit` now says that a link whose address is not read is not listed; the shape is the same.
+- `found/formats` `DocumentLink` -> none: its comment also says that a link never closed ends with the cell, button or object it stands in, and which character references of an address are decoded; the shape is the same.
 - `found/formats` `openDocument`, `OpenedDocument` -> none: nothing of them changed but the structure they give, told above.

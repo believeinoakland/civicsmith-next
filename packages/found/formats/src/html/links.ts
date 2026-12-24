@@ -7,7 +7,7 @@ import { outsideLink } from "../office/links.ts";
 import { Gathered } from "../office/parts.ts";
 import { SHARE } from "../office/stretch.ts";
 import { paraPlace } from "../units.ts";
-import { hrefOf, isLink } from "./names.ts";
+import { hrefOf, isHolder, isLink, isTablePart } from "./names.ts";
 import type { Place, Start } from "./paragraphs.ts";
 import { TAG } from "./scan.ts";
 
@@ -42,8 +42,9 @@ export class Links {
   private readonly skip: number;
   private skipping = true;
   private passed = 0;
-  // The link whose first words are still to come.
+  // The link whose first words are still to come, and how many of each holder began in it and have not ended.
   private open: Met | null = null;
+  private readonly within = new Map<string, number>();
   constructor(skip: number) {
     this.skip = skip;
   }
@@ -59,6 +60,8 @@ export class Links {
   /** A start tag. One set aside is a link of the page and of no paragraph. */
   // canon:07z5wt — Site furniture is a classification on a link, never a deletion
   start(name: string, attributes: string, length: number, { aside, after, begins }: Standing): void {
+    this.tablePart(name);
+    if (this.open !== null && isHolder(name)) this.within.set(name, this.held(name) + 1);
     if (!isLink(name)) return;
     // A link holds none, so one that nothing closed ends where another begins.
     if (name === "a") this.open = null;
@@ -77,10 +80,27 @@ export class Links {
     this.met.push(link);
     if (aside) return;
     this.inHand.push(link);
-    if (name === "a") this.open = link;
+    if (name !== "a") return;
+    this.open = link;
+    this.within.clear();
   }
+  /** An end tag. What holds a link ends it, as a browser has it, though the link was never closed. */
   end(name: string): void {
+    this.tablePart(name);
+    if (this.open === null) return;
     if (name === "a") this.open = null;
+    else if (isHolder(name)) {
+      const held = this.held(name);
+      if (held > 0) this.within.set(name, held - 1);
+      else this.open = null;
+    }
+  }
+  private held(name: string): number {
+    return this.within.get(name) ?? 0;
+  }
+  /** The parts of a table that began in the link are the link's own; any other ends it. */
+  private tablePart(name: string): void {
+    if (this.open !== null && isTablePart(name) && this.held("table") === 0) this.open = null;
   }
   /** Words that show, in the paragraph of this number. */
   words(para: number): void {

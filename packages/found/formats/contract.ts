@@ -979,16 +979,18 @@ export type LinkUnresolved =
  * when read; `refused` an address that is not carried; and one that cannot be resolved says why.
  *
  * Of a web page, each `a` and `area` with an address (`href`) is one link, two of the same address too, so that each is
- * tied to its place, in the page's order. `from` is the paragraph its first words that show stand in, a table's row being one paragraph; or,
- * where it has no such words, as around a picture, the paragraph its tag stands in. It is `null` where that shows
- * nothing, and for a link in what is set aside as furniture, whose text is in no unit: a paragraph of nothing but links is,
- * outside a list and a table, as an agenda may have for an item's files. `after` is then the last paragraph before it that
- * shows something, which says where it stands and not that it belongs to that one; it is absent where there is none, for a
- * link that has its `from`, and in every other format. The address is as the page gives
- * it, its character references decoded and the white space around it gone: a relative one is not resolved, against the
- * page's own address or its `<base>`, which a caller does. An `anchor` is told by its writing alone, being empty or
- * beginning with `#`; `name` is what follows that, and `to` is always `null`, which does not say that the page lacks
- * the place. */
+ * tied to its place, in the page's order. `from` is the paragraph its first words that show stand in, a table's row
+ * being one paragraph; or, where it has no such words, as around a picture, the paragraph its tag stands in. A link
+ * that is never closed ends with the table's cell, the button or the object it stands in. `from` is `null` where that
+ * paragraph shows nothing, and for a link in what is set aside as furniture, whose text is in no unit: a paragraph of
+ * nothing but links is, outside a list and a table, as an agenda may have for an item's files. `after` is then the last
+ * paragraph before it that shows something, which says where it stands and not that it belongs to that one; it is
+ * absent where there is none, for a link that has its `from`, and in every other format. The address is as the page
+ * gives it, with the white space around it gone and its character references decoded: those by number, HTML 4's names,
+ * and HTML 5's for the characters of ASCII, any other name being left as written. A relative one is not resolved,
+ * against the page's own address or its `<base>`, which a caller does. An `anchor` is told by its writing alone, being
+ * empty or beginning with `#`; `name` is what follows that, and `to` is always `null`, which does not say that the page
+ * lacks the place. */
 // canon:2c79mb — Every link is put in one of four partitions
 // canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
 // canon:pkj8qz — Embedded files are recorded by their hash and never run; a macro project is read for its names only

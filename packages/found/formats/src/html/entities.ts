@@ -71,21 +71,32 @@ export const decodeReferences = (text: string): string =>
       })
     : text;
 
-// The names of the marks an address is made of, which HTML 4 has none for: a scheme may be written with one.
+// The names HTML 5 adds for the characters of ASCII, which addresses are made of: a scheme may be written with one.
 const MARKS: ReadonlyMap<string, string> = new Map(
   Object.entries({
-    ...{ colon: ":", sol: "/", period: ".", num: "#", quest: "?", equals: "=" },
-    ...{ Tab: "\t", NewLine: "\n" },
+    ...{ Tab: "\t", NewLine: "\n", excl: "!", QUOT: '"', num: "#", dollar: "$", percnt: "%", AMP: "&", lpar: "(" },
+    ...{ rpar: ")", ast: "*", midast: "*", plus: "+", comma: ",", period: ".", sol: "/", colon: ":", semi: ";" },
+    ...{ LT: "<", equals: "=", GT: ">", quest: "?", commat: "@", lsqb: "[", lbrack: "[", bsol: "\\", rsqb: "]" },
+    ...{ rbrack: "]", Hat: "^", lowbar: "_", UnderBar: "_", grave: "`", DiacriticalGrave: "`", lcub: "{" },
+    ...{ lbrace: "{", verbar: "|", vert: "|", VerticalLine: "|", rcub: "}", rbrace: "}" },
   }),
 );
-const IN_ADDRESS = /&(?:#(\d+);?|#[xX]([0-9a-fA-F]+);?|([A-Za-z][A-Za-z0-9]{1,8});)/g;
+// The names a browser reads with no `;` too: in an attribute, where no `=`, letter or digit follows.
+const UNENDED: ReadonlyMap<string, string> = new Map(
+  [...LATIN.split(" "), ..."amp lt gt quot AMP LT GT QUOT".split(" ")].map((name): [string, string] => [
+    name,
+    NAMES.get(name) ?? MARKS.get(name) ?? "",
+  ]),
+);
+const IN_ADDRESS = /&(?:#(\d+);?|#[xX]([0-9a-fA-F]+);?|([A-Za-z][A-Za-z0-9]{1,15})(;|(?![=A-Za-z0-9])))/g;
 
 /** An address with its references put as characters, white space as itself. A browser reads one by number with no `;`. */
 export const decodeAddress = (address: string): string =>
   address.includes("&")
-    ? address.replace(IN_ADDRESS, (whole: string, decimal?: string, hex?: string, name?: string) =>
-        name === undefined ? (numbered(decimal, hex) ?? whole) : (NAMES.get(name) ?? MARKS.get(name) ?? whole),
-      )
+    ? address.replace(IN_ADDRESS, (whole: string, decimal?: string, hex?: string, name?: string, end?: string) => {
+        if (name === undefined) return numbered(decimal, hex) ?? whole;
+        return (end === ";" ? (NAMES.get(name) ?? MARKS.get(name)) : UNENDED.get(name)) ?? whole;
+      })
     : address;
 
 // What a page's program would have filled in: `{0}`, `{name}`, `##LOC[...]##`. The last is matched with or without its

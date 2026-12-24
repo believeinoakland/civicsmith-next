@@ -607,12 +607,19 @@ test("a picture whose bytes stand in the page is said to be unread, once and at 
   const page =
     `<nav><ul><li><a href="/">Home</a> <a href="/b">B</a>${picture}</li></ul></nav><main>` +
     `<p>${picture}</p><p>${picture}</p><p>one ${picture} and ${picture}</p><p>two</p><p>${picture}</p>` +
-    `<p>three</p><p style="background: url(data:image/svg+xml,%3Csvg%3E)">four</p>` +
+    `<p>three <span role="navigation">${picture}</span></p><p style="background: url(data:image/svg+xml,%3Csvg%3E)">four</p>` +
     // An image served beside the page is a document of its own; one of a single pixel shows nothing.
     '<p>five<img src="a.png"><img src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></p>' +
     '<p>six<img src="data:image/gif;base64,R0lGODlhAQABAAAAACw=" data-src="data:image/jpeg;base64,/9j/"></p></main>';
   const whole = await read(page, "html");
-  const want = [unread(null, 3), unread(para(0), 2), unread(null, 1), unread(null, 1), unread(para(5), null)];
+  const want = [
+    unread(null, 3),
+    unread(para(0), 2),
+    unread(null, 1),
+    unread(null, 1),
+    unread(null, 1),
+    unread(para(5), null),
+  ];
   assert.deepEqual(whole.last.unread, want);
   const structure = await (await open(page, "html")).structure();
   assert.deepEqual(structure.ok && structure.unread, want);
@@ -671,6 +678,21 @@ test("each link of a page is at the paragraph its words stand in, and one in no 
   ]);
 });
 
+test("a link never closed ends with the cell or the button it stands in, and not with one it holds", async () => {
+  const [icon, row] = ['<img src="pdf.png">', (cells: string): string => `<tr>${cells}</tr>`];
+  const page = `<main><table>${row(`<td>Item 4 <a href="four.pdf">${icon}</td>`)}${row("<td>Item 5</td>")}
+    ${row(`<td>Item 6<td><a href="six.pdf">${icon}`)}<tr><td>Item 7<td><a href="seven.pdf">${icon}</table><p>After</p>
+    <p>Pressed <button><a href="pressed">${icon}</button></p><p>Next</p>
+    <a href="card"><button>${icon}</button><table><tr><td>${icon}</td></tr><tr><td>Its words</td></tr></table></a></main>`;
+  assert.deepEqual(await linksOf(page), [
+    ["deferred", "four.pdf", 0],
+    ["deferred", "six.pdf", 2],
+    ["deferred", "seven.pdf", 3],
+    ["deferred", "pressed", 5],
+    ["deferred", "card", 7],
+  ]);
+});
+
 // canon:2c79mb — Every link is put in one of four partitions
 // canon:kgrsqt — "We will not carry this address" is recorded apart from "the record holds nothing at this address"
 test("a link's address is as its page gives it, read from no other attribute, and put in its partition", async () => {
@@ -684,6 +706,9 @@ test("a link's address is as its page gives it, read from no other attribute, an
     ["href", ["anchor", ""]],
     ['href="mailto:clerk@a.gov"', ["refused", "mailto:clerk@a.gov"]],
     ['href="java&#115cript&colon;go()"', ["refused", "javascript:go()"]],
+    ['href="a&lowbar;b&commat;c&percnt;20&lpar;1&rpar;"', ["deferred", "a_b@c%20(1)"]],
+    ['href="a?b&amp"', ["deferred", "a?b&"]],
+    ['href="a?b&amp=1&ampc&eacute/&notin&hyphen;"', ["deferred", "a?b&amp=1&ampcé/&notin&hyphen;"]],
     [`title="${long}" href="x"`, null],
     [`href="${long}"`, null],
     [`href="x" title="${long}"`, ["deferred", "x"]],
@@ -737,4 +762,22 @@ test("a page of more links than are held at once gives each once, at its paragra
       ["picture-unread", ITEMS + 1],
     ],
   );
+});
+
+test("pictures in paragraphs that show nothing are counted once each where a stretch of links ends among them", async () => {
+  // What is held at once is 125,000 links.
+  const [BEFORE, PICTURED] = [124_990, 40];
+  const picture = '<img src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAABk">';
+  const page = `<p>${"<a href=n>x</a> ".repeat(BEFORE)}</p><ul>${`<li><a href=p>${picture}</a>`.repeat(PICTURED)}</ul><p>End</p>`;
+  const doc = await open(page, "html");
+  let [links, pictures] = [0, 0];
+  for (let cursor: C.StructureCursor | null = null; ; ) {
+    const piece: C.StructurePiece | C.DocumentRefusal = await doc.structurePiece(cursor);
+    assert.ok(piece.ok);
+    links += piece.lists.links.length;
+    for (const { count } of piece.lists.unread) pictures += count ?? 1;
+    if (piece.next === null) break;
+    cursor = piece.next;
+  }
+  assert.deepEqual([links, pictures], [BEFORE + PICTURED, PICTURED]);
 });
