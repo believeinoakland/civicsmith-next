@@ -303,7 +303,7 @@ export const Cases = casesObject({
       const inA = citing(w, caseStore(w), w.cases, "case", source.bundle);
       const severed = citing(w, caseStore(w), w.cases, "case", source.bundle, "severed");
       const inB = citing(w, caseStore(w, PROJECT_B), b, "case", source.bundle);
-      assert.deepEqual(remove(w, source).unreached, [term.bundle]);
+      assert.deepEqual(remove(w, source).unreached, [inA.bundle, severed.bundle, term.bundle].sort());
       const feed = feedOf(w);
       w.clock.advance(1000);
       assert.deepEqual(replay(w, terms.store, terms.hold, feed), [[term.bundle]]);
@@ -412,26 +412,27 @@ export const Cases = casesObject({
     },
 
   // canon:cqpe2q — A cascade flags every direct dependent
-  "a retirement in a team-wide scope is replayed to what cites the retired bundle in a project": async (s) => {
-    const w = await world(s);
-    const source = value(writeNote(w)) as Promoted;
-    const kase = citing(w, caseStore(w), w.cases, "case", source.bundle);
-    value(
-      inTx(w.notesStore, (tx) =>
-        changeState(w.notes, tx, w.ctx.ann, {
-          bundle: source.bundle,
-          base: source.version,
-          to: "retired" as StateName,
-          reason: "It is withdrawn.",
-        }),
-      ),
-    );
-    assert.deepEqual(replay(w, caseStore(w), w.cases, feedOf(w)), [[kase.bundle]]);
-    assert.deepEqual(
-      flagsOf(w, w.cases).map((flag) => [flag.bundle, flag.event]),
-      [[kase.bundle, { cause: "source_status", source: source.bundle }]],
-    );
-  },
+  "a retirement in a team-wide scope is replayed to what cites the retired bundle in a project its caller may not see":
+    async (s) => {
+      const w = await world(s);
+      const source = value(writeNote(w)) as Promoted;
+      const kase = citing(w, caseStore(w), w.cases, "case", source.bundle);
+      value(
+        inTx(w.notesStore, (tx) =>
+          changeState(w.notes, tx, w.ctx.bo, {
+            bundle: source.bundle,
+            base: source.version,
+            to: "retired" as StateName,
+            reason: "It is withdrawn.",
+          }),
+        ),
+      );
+      assert.deepEqual(replay(w, caseStore(w), w.cases, feedOf(w)), [[kase.bundle]]);
+      assert.deepEqual(
+        flagsOf(w, w.cases).map((flag) => [flag.bundle, flag.event]),
+        [[kase.bundle, { cause: "source_status", source: source.bundle }]],
+      );
+    },
 
   // canon:dcw5xt — An id carries no count and is never issued again
   // canon:m3nb22 — A count is a disclosure

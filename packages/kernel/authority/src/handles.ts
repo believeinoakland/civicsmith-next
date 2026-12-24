@@ -265,7 +265,7 @@ export const forkProject: typeof C.forkProject = authoredOp({
 export const setProjectSight: typeof C.setProjectSight = authoredOp({
   name: "set_project_sight",
   classes: SESSION,
-  weight: REASONED,
+  weight: REVERSIBLE,
   target: "project",
   parse: args.sightArgs,
 });
@@ -273,7 +273,7 @@ export const setProjectSight: typeof C.setProjectSight = authoredOp({
 export const deactivateProject: typeof C.deactivateProject = authoredOp({
   name: "deactivate_project",
   classes: SESSION,
-  weight: REASONED,
+  weight: REVERSIBLE,
   target: "project",
   parse: args.projectAndReason,
 });

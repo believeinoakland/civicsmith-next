@@ -118,6 +118,7 @@ import {
   type OutsideReader,
   openProjector,
   readPassage,
+  registerEveryProjectReader,
   registerNewerDocumentsReader,
   registerPassageReader,
   registerProjectReader as registerRecordProjects,
@@ -498,6 +499,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     },
   };
   const { everyProject, jurisdiction } = common;
+  kept(registerEveryProjectReader(record, everyProject));
 
   // ---- what the head keeps for the assistant and for searches ----
 

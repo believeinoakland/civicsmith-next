@@ -24,6 +24,7 @@ import {
   bindTerms,
   changesIn,
   cites,
+  citingCase,
   documentOf,
   type Fields,
   id,
@@ -31,6 +32,8 @@ import {
   inTx,
   MEMO_TYPE,
   MEMOS,
+  PROJECT_A,
+  PROJECT_B,
   refusedWith,
   value,
   type World,
@@ -376,9 +379,11 @@ export const Cases = casesObject({
         }),
       ),
     ) as Promoted;
+    const kase = citingCase(w, PROJECT_A, source.bundle);
+    citingCase(w, PROJECT_B, source.bundle);
     const deleted = value(remove(w, source));
     assert.deepEqual(deleted.flagged, [citer.bundle]);
-    assert.deepEqual(deleted.unreached, [term.bundle]);
+    assert.deepEqual(deleted.unreached, [kase.bundle, term.bundle].sort(), "and none of a project ann may not see");
   },
 
   // canon:cqpe2q — A cascade flags every direct dependent

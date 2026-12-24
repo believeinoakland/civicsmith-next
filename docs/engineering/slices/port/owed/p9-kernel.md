@@ -1,6 +1,6 @@
 # p9-kernel
 
-Faults 15 (authority, instance, provenance), 22, 24 and the kernel's part of 8 (harvest map §6 item 483).
+Faults 7, 15 (authority, instance, provenance), 22, 24 and the kernel's part of 8 (harvest map §6 item 483).
 
 ## Owed by others
 
@@ -8,6 +8,7 @@ Faults 15 (authority, instance, provenance), 22, 24 and the kernel's part of 8 (
 - `slice/publication`: offer `deleteUnnamedFile` to those who carry files, and keep a file that anything committed names. `slice/docket` and `slice/case-signing` call it where they stop. `main` has the store's act.
 - `slice/action`, which keeps the litigation holds: read `authorityWordsExpungedUnderHold`, as the other packages' feeds, and tell the hold's placer and the administrators. Nobody reads it yet.
 - `ui/shell` and the project screens, when built: offer `expungeWords` beside each reason or comment that has `words`, and say "Removed for good" where it reads `expunged`.
+- `slice/projects`: its consumer `project-cascades`, promised in its contract and not built yet, is all that flags what a hidden project keeps when what it cites is retired by somebody who may not see it. `main` has the feed and its replay (`cascadesSetOff`, `replayCascade`).
 
 ## Must act
 
@@ -16,3 +17,4 @@ Faults 15 (authority, instance, provenance), 22, 24 and the kernel's part of 8 (
 - `kernel/provenance` * -> none: `determineAuthority` is published as reversible, as it was enforced.
 - `kernel/store` `exportRows`, `ExportedRows` -> `slice/export`: compare `moves` of a table's first and last page, as above.
 - `kernel/store` * -> none: `deleteUnnamedFile` is new, and the comments that name it promise the same as before.
+- `kernel/record` * -> none: `changeState`, `promote` and `deleteBundle` keep their types; a retirement is now refused for a citer in a project the caller sees too, by the code its callers already handle, and nobody reads the `unreached` of a deletion. `registerEveryProjectReader` is new, and `app/plane` calls it here; a test world needs it only where a caller who sees every project retires, deletes or audits with a package of the projects' scope bound.

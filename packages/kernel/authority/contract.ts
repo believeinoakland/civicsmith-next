@@ -1499,7 +1499,8 @@ export const forkProject: Op<
 > = forkProjectImpl;
 
 /** Takes a project, a sight setting and an optional reason, and records the setting as the owner's act, kept as a
- *  history; setting it hidden lapses every open request to join, and a counsel matter is not set discoverable. Admitted to an owner's session. */
+ *  history; setting it hidden lapses every open request to join, and a counsel matter is not set discoverable. Admitted
+ *  to an owner's session. Rung: reversible: the same act sets it back, and who asked to join may ask again. */
 // canon:16csfn — Only an owner sets a project's sight, as a recorded act
 // canon:tzf9fq — Setting a project hidden lapses every open request
 // canon:k8qf1p — A counsel matter is a project of its own, seen only by its members, never published or used as evidence
@@ -1514,7 +1515,7 @@ export const setProjectSight: Op<
 export type LifecycleUnchanged = "lifecycle_unchanged";
 
 /** Takes a project and an optional reason, and closes it as abandoned, recorded in its history. Admitted to an owner's
- *  session. */
+ *  session. Rung: reversible: `reactivateProject` reopens it. */
 // canon:c8ww8a — Only owners deactivate and reactivate a project
 export const deactivateProject: Op<
   { readonly project: ProjectId; readonly reason: Remark | null },

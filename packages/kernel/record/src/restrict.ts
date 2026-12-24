@@ -26,7 +26,7 @@ import type {
   StandsOutside,
   TypeNotOwned,
 } from "../contract.ts";
-import { citingAny, edgesHere, edgesTo, type HeldEdge, TEAM_WIDE } from "./edges.ts";
+import { citingAny, edgesInProjects, edgesTo, type HeldEdge, TEAM_WIDE } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { wholeRestriction } from "./reads.ts";
@@ -67,15 +67,10 @@ function allows(kernel: Kernel, ctx: CallContext, type: string, bundle: Id<strin
 
 /** Every edge that cites the bundle, whoever may see its holder: held where the reach is, in each team-wide scope and
  *  in each project's given. */
-function citing(kernel: Kernel, reach: Reach, bundle: string, projects: readonly Id<string>[]): readonly HeldEdge[] {
-  const inProjects = projects.flatMap((project): readonly HeldEdge[] => {
-    const store = kernel.handleOn("project", project);
-    return store === null ? [] : edgesHere({ store, scope: "project", project, tx: null }, bundle, null);
-  });
-  return [...edgesTo(kernel, reach, bundle, null), ...inProjects].filter(
+const citing = (kernel: Kernel, reach: Reach, bundle: string, projects: readonly Id<string>[]): readonly HeldEdge[] =>
+  [...edgesTo(kernel, reach, bundle, null), ...edgesInProjects(kernel, projects, bundle)].filter(
     ({ derived }) => derived.edge.status !== "severed",
   );
-}
 
 /** What outside the projects named cites one of the bundles: held by a bundle that is none of them and that somebody
  *  sees who sees none of those projects. */

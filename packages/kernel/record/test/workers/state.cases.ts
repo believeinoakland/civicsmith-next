@@ -10,6 +10,7 @@ import {
   promote,
   readBundle,
   registerCheck,
+  registerEveryProjectReader,
   type StateName,
   type VersionKey,
 } from "../../contract.ts";
@@ -17,11 +18,14 @@ import {
   bindTerms,
   changesIn,
   cites,
+  citingCase,
   documentOf,
   type Fields,
   id,
   inline,
   inTx,
+  PROJECT_A,
+  PROJECT_B,
   refusedWith,
   value,
   type World,
@@ -313,5 +317,40 @@ export const Cases = casesObject({
     const refused = move(w, cited.bundle, cited.version, "retired");
     refusedWith(refused, "retirement_cited");
     assert.deepEqual(!refused.ok && refused.citedBy, [term.bundle]);
+  },
+
+  // canon:gse9ge — Retirement is refused while a live edge cites the item
+  // canon:m8v6tg — A refusal never names a project the caller cannot see
+  "retirement is refused while a project the caller sees cites the bundle, and says nothing of one it may not see":
+    async (s) => {
+      const w = await world(s);
+      const cited = create(w);
+      citingCase(w, PROJECT_A, cited.bundle, "severed");
+      const inB = citingCase(w, PROJECT_B, cited.bundle);
+      const citedBy = (ctx = w.ctx.ann) => {
+        const refused = move(w, cited.bundle, cited.version, "retired", ctx);
+        refusedWith(refused, "retirement_cited", ctx.caller);
+        return !refused.ok && refused.citedBy;
+      };
+      assert.deepEqual(citedBy(w.ctx.bo), [inB.bundle]);
+      const inA = citingCase(w, PROJECT_A, cited.bundle);
+      assert.deepEqual(citedBy(), [inA.bundle], "ann is told of her own project's alone");
+      assert.deepEqual(citedBy(w.ctx.scheduler), [inA.bundle, inB.bundle].sort());
+      const revised = revise(w, cited.bundle, cited.version, retiring("It is withdrawn."));
+      refusedWith(revised, "checks_failed");
+      assert.deepEqual(!revised.ok && revised.findings?.map((finding) => finding.code), ["retirement_cited"]);
+    },
+
+  // canon:gse9ge — Retirement is refused while a live edge cites the item
+  "nothing is retired for a caller who sees every project while the projects cannot be read": async (s) => {
+    const cannotRead = () => {
+      throw new Error("the projects cannot be read");
+    };
+    const w = await world(s, { everyProject: false });
+    value(registerEveryProjectReader(w.record, cannotRead));
+    refusedWith(registerEveryProjectReader(w.record, cannotRead), "project_reader_registered");
+    const cited = create(w);
+    assert.throws(() => move(w, cited.bundle, cited.version, "retired", w.ctx.scheduler), /cannot be read/);
+    assert.equal(value(readBundle(w.notes, w.ctx.ann, cited.bundle)).state, "draft");
   },
 });
