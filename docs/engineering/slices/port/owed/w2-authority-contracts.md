@@ -1,6 +1,6 @@
 # `w2-authority-contracts`: the contracts of `kernel/members` and `kernel/authority`, on paper
 
-`docs/engineering/slices/splits/contracts/kernel-members.ts` (78.3 KB with its binding, so two checkers) and `kernel-authority.ts` (72.5 KB). No package changed. Each point under "Met" and "Owed by others" is promised on paper, and holds on `main` once the piece's code has landed.
+`docs/engineering/slices/splits/contracts/kernel-members.ts` (79.1 KB with its binding, so two checkers) and `kernel-authority.ts` (72.8 KB). No package changed. Each point under "Met" and "Owed by others" is promised on paper, and holds on `main` once the piece's code has landed.
 
 ## Met
 
@@ -12,14 +12,14 @@ On paper, for the units that move the code to make true:
 - `kernel/authority`: "A reader of who holds the hosting account": `hostingHolder`.
 - `kernel/authority`: "A list of the caller's own projects, with their names": `ownProjects`.
 - `kernel/authority`: "A list of the members, by handle, for one who doesn't administer": `membersByHandle`.
-- `kernel/authority`: "Tell a member whether their cover and handle are published together": `membership`.
+- `kernel/authority`: "Tell a member whether their cover and handle are published together, and what their cover is; and since when somebody is a member": `membership`, but for the cover, which `0mywrp` keeps from them until the two are published together. Whether a member is shown their own is asked of Bob (question `qdsff45df`, on `0mywrp`); if he says yes, `memberFacts` and `ownFacts` give it to that member's own session, and nothing else changes.
 - `slice/projects`, C3 of `projects-build.md`: `lifecycleReader`.
 
 ## Owed by others
 
 - `intake/fetch`: `forgetMemberSignIns` joins its caller's transaction, and no transaction of `kernel/members` can be joined: that package lives in the head and fetch in the corpus, and `fxd85v` and `joinTransaction` allow one scope alone. So the watcher is told after the deactivation is committed. Fetch must offer a form that opens a transaction of its own and arms the alarm (`armAttestations`), and its consumer must destroy a browser older than the member's latest deactivation (`LastDepartureReader`), so that one who comes back before its wake doesn't keep it.
 - `app/plane`, with the two pieces: `startMembers` before `startAuthority`, which takes its `asked`; `MEMBERS_PACKAGE` and `MEMBERS_READINGS` in its lists; `registerAccessItems` with a hold on items bound for `MEMBERS_PACKAGE`; the root of `kernel/members`, not authority's, for every item now declared there; `registerDepartureWatcher` filled with fetch's; `lastDepartureReader` to fetch and `lifecycleReader` to `slice/projects`; both feeds of words expunged under a hold.
-- `slice/action`: whoever keeps the holds reads two feeds, `authorityWordsExpungedUnderHold` of `kernel/authority`, which always names a project, and `memberWordsExpungedUnderHold` of `kernel/members`, which names none.
+- `slice/action`: whoever keeps the holds reads two feeds, `authorityWordsExpungedUnderHold` of `kernel/authority`, which always names a project, and `memberWordsExpungedUnderHold` of `kernel/members`, which names none. Each has a type of position of its own.
 - `kernel/credentials`: its declaration names `AUTHORITY_PACKAGE` in `dependsOn` to read `MEMBERS_EXPOSURE`, whose owner becomes `kernel/members`: it must name `MEMBERS_PACKAGE`.
 - The tests of `kernel/credentials`, `substrate/money`, `slice/ai-accounts`, `slice/restore`, `intake/file-safety`, `intake/fetch`, `intake/sources` and `intake/capture` start authority themselves: they must start `kernel/members` too, and most give authority's root to items that now take the other. Those of `slice/docket`, `slice/contradiction` and `tools/world` provide `ownFacts` with the hold of `AUTHORITY_PACKAGE`, which no longer owns it. The drawing says that these need no change; for their tests that isn't so.
 - `ui/feed`: its `FeedStart` holds authority's root alone; `administratorBallotsReader` and `unconfirmedExpertiseReader` take the root of `kernel/members`.
@@ -33,6 +33,7 @@ On paper, for the units that move the code to make true:
 
 For the builder of `kernel/members`:
 
+- `tallyOf` is that of `src/ballots.ts` (`p14-feed-needs`), and stands in this package alone.
 - It and authority's passing on land in one merge, or an op would be held twice. `kernel/authority` passes on every item it has today that moved, and no new one: `expungeMemberWords`, the start and the new reads are taken from `kernel/members`.
 - `MembersAsked` is today's `member`, `session`, `holds` and `administrator` of `src/authority.ts`, the roster's facts without projects, and `groundRefused` of `src/expunge.ts`.
 - `expungeMemberWords` is the `member` branch of `find`, with `askHold` over the whole store. It judges in today's order: contribute, then administering. The capabilities that were set stand in the `reason` column and must stay (`p14-feed-needs` mends today's code; notice on `expungeWords`).
@@ -42,11 +43,11 @@ For the builder of `kernel/members`:
 
 For the builder of `kernel/authority`:
 
-- `ownerlessProjectsReader` joins the members' table: `MEMBERS_EXPOSURE` has the three columns it reads, once authority's declaration names `MEMBERS_PACKAGE` in `dependsOn`. Everything else asks `MembersAsked`.
+- No statement of authority's reads the members' table: everything asks `MembersAsked`. `ownerlessProjectsReader`, which joins that table today, asks `standing` of each owner, and `since` is the latest `deactivatedAt` among them.
 - `lifecycleReader`: of a closed project, `closed_by` and `closed_at`; of an active one, its latest entry `reopened`, by `coalesce(place, write_order)`.
 - `projectOrigin` judges the project as `projectMarks` does, and the original by the call's sight (`projects` or `skeleton`), never by the directory: `fsnmfh` lets a discoverable project's existence out there alone.
 - `ownProjects` answers what `projectStanding` would of each, ordered by `name_key`.
-- Written in both, being plumbing: `outcome.ts`, `declare.ts`, the running of statements, `nameKey`, `reasonHeld` and `tallyOf`.
+- Written in both, being plumbing: `outcome.ts`, `declare.ts`, the running of statements, `nameKey` and `reasonHeld`. A ballot's tally is not: authority asks `tallyOf` of `kernel/members`.
 
 ## For the canon
 

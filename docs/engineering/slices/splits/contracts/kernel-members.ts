@@ -222,11 +222,15 @@ export declare const registerDemandKinds: (
 
 // ---- what kernel/authority asks ----
 
-/** Where a member stands now: whether active, whether an administrator or the founder, and the capabilities held. A
- *  deactivated member's are those they would have again; no call of theirs uses them. */
+/** Where a member stands now: whether active, whether an administrator or the founder, and the capabilities held; and
+ *  the instant of their latest deactivation, `null` for a member never deactivated, and kept through a return. A
+ *  deactivated member's capabilities are those they would have again; no call of theirs uses them. */
 // canon:n87k5b — Four capabilities: contribute, publish, create projects, administer
 // canon:ghzhnq — An administrator holds every working capability, and nobody edits it
-export type MemberStanding = Pick<MemberFacts, "member" | "active" | "administrator" | "founder" | "capabilities">;
+// canon:szpcqh — A member is never deleted
+export type MemberStanding = Pick<MemberFacts, "member" | "active" | "administrator" | "founder" | "capabilities"> & {
+  readonly deactivatedAt: Instant | null;
+};
 
 /** A member as the administrators' roster shows them, but for their projects: their facts, always with the cover; who
  *  invited them, `null` for the founder; and how they came. */
@@ -1047,6 +1051,12 @@ export type AdministratorBallotsReader = (ctx: CallContext) => readonly Administ
 /** Takes this package's hold, and returns the reader of the open ballots on who administers the team. */
 export declare const administratorBallotsReader: (root: MembersRoot) => AdministratorBallotsReader;
 
+/** Takes who may act on a ballot, in order of handle, who has acted, and how many must have; and answers how it
+ *  stands. One who acted and may not any more isn't counted. Every tally of a ballot, on who administers the team as
+ *  on who owns a project, is made here: `kernel/authority` asks it, and works out none itself. */
+// canon:y7tt9b — A ballot shows its denominator, who must still act, and what happens at the boundary
+export declare const tallyOf: (eligible: readonly Actor[], acted: readonly Actor[], needed: number) => BallotTally;
+
 // ---- the website key and the join link ----
 
 /** The daily cap given is not a positive whole number. */
@@ -1176,24 +1186,22 @@ export declare const memberFacts: Op<
 // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
 export declare const ownFacts: Op<Record<never, never>, MemberFacts, NotASession, "look">;
 
-/** What a member and the administrators read of that person's being a member: the cover they were given; whether it is
- *  published together with their handle, and whose choice makes it so or not, `null` where neither chose, and it
- *  isn't; and since when they are a member, which a deactivation and a return leave as it was. */
+/** What a member and the administrators read of that person's being a member: whether their cover and handle are
+ *  published together, and whose choice makes it so or not, `null` where neither chose, and they aren't; and since
+ *  when they are a member, which a deactivation and a return leave as it was. The cover itself isn't here:
+ *  `memberFacts` alone says to whom it is given. */
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
 export type Membership = {
   readonly member: Actor;
-  readonly cover: Cover;
   readonly pairingPublished: boolean;
   readonly decidedBy: "member" | "administrator" | null;
   readonly since: Instant;
 };
 
 /** Takes a member, and answers their membership. Admitted to that member's own session, so that they know what they
- *  publish or don't (`setPairingPublished`), and to an administrator's. What anybody else reads of a cover,
- *  `memberFacts` says. */
+ *  publish or don't (`setPairingPublished`), and to an administrator's. */
 // canon:5eypw9 — Your account
 // canon:e02e5x — Whether a pairing is published is decided per member, the member's choice governing
-// canon:0mywrp — Only administrators see cover and handle together
 export declare const membership: Op<
   { readonly member: Actor },
   Membership,
@@ -1270,10 +1278,11 @@ export type NothingToExpunge = "nothing_to_expunge";
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 export type DemandKindUnlisted = "demand_kind_unlisted";
 
-/** A position in the feed of expungings that went on under a litigation hold. Positions only increase, and follow the
- *  clock, so that none tells how many there were. */
+/** A position in the feed of the acts that expunged words about a member under a litigation hold, and in no other
+ *  feed: `kernel/authority`'s has a type of its own. Positions only increase, and follow the clock, so that none tells
+ *  how many there were. */
 // canon:m3nb22 — A count is a disclosure
-export type WordsExpungedPosition = Branded<number, "WordsExpungedPosition">;
+export type MemberWordsExpungedPosition = Branded<number, "MemberWordsExpungedPosition">;
 
 /** Takes a member and a ground, and removes for good, through `kernel/store`, the reasons written with each change of
  *  that member's status and with each vote to remove them as an administrator, leaving tombstones and the acts they
@@ -1315,15 +1324,15 @@ export declare const expungeMemberWords: Op<
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export declare const memberWordsExpungedUnderHold: (
   root: MembersRoot,
-  after: WordsExpungedPosition | null,
+  after: MemberWordsExpungedPosition | null,
   limit: number,
 ) => {
   readonly expunged: readonly {
-    readonly position: WordsExpungedPosition;
+    readonly position: MemberWordsExpungedPosition;
     readonly ground: ExpungeGround["ground"];
     readonly by: Actor;
     readonly at: Instant;
     readonly hold: "in_place" | "unknown";
   }[];
-  readonly next: WordsExpungedPosition | null;
+  readonly next: MemberWordsExpungedPosition | null;
 };

@@ -31,7 +31,6 @@ import type {
   Remark,
   TargetCannotVote,
   WordsExpunged,
-  WordsExpungedPosition,
 } from "@civicsmith/kernel-members";
 import type {
   CallContext,
@@ -1172,6 +1171,11 @@ export declare const expungeWords: Op<
   "authored"
 >;
 
+/** A position in the feed of expungings that went on under a litigation hold. Positions only increase, and follow the
+ *  clock, so that none tells how many there were. */
+// canon:m3nb22 — A count is a disclosure
+export type WordsExpungedPosition = Branded<number, "WordsExpungedPosition">;
+
 /** Takes authority's hold, a position to read after (`null` for the start) and a limit, of which at most 200 count,
  *  and returns the acts that expunged words here while a litigation hold covered them, or could not be asked, in
  *  order, each once however many words it took, for the package that keeps the holds, which alone can tell the hold's
@@ -1296,7 +1300,6 @@ export type {
   WatchPause,
   WillPause,
   WordsExpunged,
-  WordsExpungedPosition,
   WorkingCapability,
 } from "@civicsmith/kernel-members";
 export {
