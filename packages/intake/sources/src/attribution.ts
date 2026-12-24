@@ -6,6 +6,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type {
+  ArrivalNamed,
   Attribution,
   Audience,
   EntryId,
@@ -23,10 +24,10 @@ import { stillPublic } from "./evidence.ts";
 import { genuineNow } from "./genuine.ts";
 import { Consents, detailRow, History, waitingWithdrawals } from "./history.ts";
 import { knowsBy } from "./knowing.ts";
-import { type Behind, originOf } from "./origin.ts";
+import { type Behind, type Gave, originOf, statedOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
 import { idOf, SourcesState } from "./state.ts";
-import { DETAIL, ENTRY, GIVER, LEARNED_FROM } from "./tables.ts";
+import { DETAIL, ENTRY, GIVER, ITEM, LEARNED_FROM } from "./tables.ts";
 import { dayOf, jsonOrNull, msOf, textOrNull } from "./values.ts";
 import { itemRow, OPENLY, ownSession, seesHeld, sourceRow, View } from "./view.ts";
 
@@ -269,25 +270,42 @@ const namesOf = (state: SourcesState, source: string): ReadonlySet<string> =>
     state.rows(sql`SELECT entry FROM ${ENTRY} WHERE source = ${source} AND kind = 'name'`).map((row) => `${row.entry}`),
   );
 
+/** Who gave one arrival of a document, and from when they may have withdrawn it; `null` where no person did or nobody has
+ *  said who. It is read from what is kept here alone, which stays once capture has given the document up. */
+function giverOf(
+  state: SourcesState,
+  document: string,
+  named: ArrivalNamed,
+): { readonly by: string; readonly since: number } | null {
+  const found = (gave: Gave, since: number) => (typeof gave === "object" ? { by: gave.by, since } : null);
+  const byItem = (item: Row) => {
+    const gave =
+      item.kind === "knock"
+        ? { by: String(item.source) }
+        : statedOf(state, String(item.document), String(item.arrived), textOrNull(item.filed_by));
+    return found(gave, Number(item.received_ms));
+  };
+  if ("item" in named) {
+    const item = itemRow(state, named.item);
+    return item === null || item.document !== document ? null : byItem(item);
+  }
+  const { of, at, by, given } = named;
+  const item = state.row(
+    sql`SELECT * FROM ${ITEM} WHERE document = ${of} AND arrived = ${at} AND filed_by IS ${by} ORDER BY seq LIMIT 1`,
+  );
+  return item === null ? found(statedOf(state, of, at, by), msOf(given)) : byItem(item);
+}
+
 // canon:f5684r — A consent covers one entry for one audience
 export function withdrawnOf(
   sources: Sources,
   ctx: CallContext,
-  { document, item }: { readonly document: Id<string>; readonly item: Id<string> | null },
+  { document, arrival }: { readonly document: Id<string>; readonly arrival: ArrivalNamed },
   audience: Audience,
 ): Outcome<Withdrawn, DocumentUnknown> {
   const state = SourcesState.of(sources);
   if (!new View(state, ctx).document(document)) return refuse("document_unknown");
-  const { arrivals } = originOf(state, document);
-  if (arrivals.some(({ gave }) => gave === "no_one")) return accept("none");
-  const its = item === null ? null : itemRow(state, item);
-  const from = its?.document === document ? Number(its.received_ms) : 0;
-  // What a source sent again since they withdrew is theirs to give anew.
-  const last = new Map<string, number>();
-  for (const { gave, sent } of arrivals)
-    if (typeof gave === "object") last.set(gave.by, Math.max(last.get(gave.by) ?? from, sent ?? from));
-  const each = [...last].map(([source, since]) =>
-    new Consents(state, source).withdrawn(namesOf(state, source), audience, since),
-  );
-  return accept(each.includes("stands") ? "stands" : each.includes("ended") ? "ended" : "none");
+  const gave = giverOf(state, document, arrival);
+  if (gave === null) return accept("none");
+  return accept(new Consents(state, gave.by).withdrawn(namesOf(state, gave.by), audience, gave.since));
 }

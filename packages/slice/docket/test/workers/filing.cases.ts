@@ -127,7 +127,7 @@ export const Cases = casesObject({
     // Stopped before the inbox was told: it is answered as it was filed, and the inbox is told now.
     const third = await sends(w, of, { handed: { text: "For the last time." } });
     const its = await bring(w, "For the last time.");
-    const on = { document: its.document, item: third, suggestion: null, found: "sent" } as const;
+    const on = { document: its.document, item: third, came: null, suggestion: null, found: "sent" } as const;
     const kept = state.transact(ctx, (tx) =>
       accept(fileIn(state, tx, ctx, { states: response(of), project: TIPS, ...on })),
     );
@@ -241,6 +241,8 @@ export const Cases = casesObject({
     const now = await w.done("bo", readFiling, { filing: asked.filing });
     assert.equal(now.document, ofWhole);
     assert.ok(!now.bars.includes("home_to_cover"));
+    const original = { states: outcome, rests: { document: whole.document } };
+    assert.equal(await w.refused("dee", fileToDocket, original), "filed_already");
     const theirs = await restates(letter.document, response(of), ofLetter);
     assert.equal(await w.refused("ann", restateFiling, theirs), "copy_not_fitting");
 
@@ -342,7 +344,7 @@ export const Cases = casesObject({
     const ann = await w.as("ann");
     const [closed, resent] = [await bring(w, "Ada did it."), await bring(w, "She did it.")];
     const makes = (document: Id<string>, inPlaceOf: string | null) => {
-      const on = { project: TIPS, document, item: null, suggestion: null, found: "member" } as const;
+      const on = { project: TIPS, document, item: null, came: null, suggestion: null, found: "member" } as const;
       const states = response(of, { inPlaceOf });
       const made = state.transact(ann, (tx) => accept(fileIn(state, tx, ann, { states, ...on })));
       return made.ok ? made.value : assert.fail("it is filed");

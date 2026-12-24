@@ -409,7 +409,8 @@ export function judgeEntry(
   const own = (reached: "file" | "words", digest: string): boolean =>
     effects.reached.some((one) => one.reached === reached && one.sha256 === digest);
   const captured = "captured" in body ? body.captured : null;
-  if (captured !== null) {
+  // An order that goes without its copy brings nothing but the fingerprint, and never waits for another.
+  if (captured !== null && (captured.carried || body.kind !== "court_order")) {
     const file = fileOf(captured);
     // An order that names a document does so by its fingerprint, and one over a file by its digest.
     for (const one of new Set([file, captured.sha256])) {

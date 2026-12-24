@@ -604,8 +604,9 @@ export type DocumentMissing = "document_missing";
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
 export type NothingReplaced = "nothing_replaced";
 /** The same document is filed on that edition already, as the same kind and from the same, by a filing nobody has taken
- *  back, on the record or in public; the detail names it. One closed as withdrawn by its sender stands in the way of
- *  none, nor does one that waits to be closed so (`sender_withdrew`) in the way of the same sent again since. */
+ *  back, on the record or in public, a redacted copy having taken its place there or not; the detail names it. One
+ *  closed as withdrawn by its sender stands in the way of none, nor does one that waits to be closed so
+ *  (`sender_withdrew`) in the way of the same sent again since. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type FiledAlready = "filed_already";
 
@@ -645,7 +646,10 @@ export type Filed = { readonly filing: FilingId; readonly stands: FilingStands }
  *
  *  An item is first filed as a document, as received, its giver the sender by the name they gave, and then marked as
  *  recorded in the inbox. Where the instance is stopped between these, the same call again goes on, and brings no
- *  second document. An item already filed is answered as it was; one whose filing was taken back is filed again from
+ *  second document. Of a response filed from a document that came in more than once, given by a person each time, it is
+ *  kept which arrival it is, by which its sender's withdrawal is known: the first on the day it came or since that no
+ *  other filing on the edition is of, one this member brought before another's. Of two brought in on one day, the one
+ *  brought first is thus filed first. An item already filed is answered as it was; one whose filing was taken back is filed again from
  *  its document. What is stated is of the case and the edition the item was sent about. One whose sender claims
  *  standing is filed by any member as a response from the subject or a holder; as anything else by an owner alone, the
  *  reason saying why the claim is not taken. Admitted to any member who holds contribute, whether or not they have
@@ -668,8 +672,7 @@ export const fileToDocket: Op<
   | SubmissionUnknown
   | SubmissionStanding
   | SubmissionOther
-  | OwnerDecides
-  | FilesUnavailable,
+  | OwnerDecides,
   "authored"
 > = fileToDocketImpl;
 
@@ -694,7 +697,8 @@ export const fileFor: (
  *  whom nothing allows showing, or nobody has said who gave it, for anything but a response, which its author sent to be shown, or from one whose
  *  withdrawal waits in the inbox, until a member records it, for a response and its receipt too; is a response whose
  *  sender withdrew it, once a member has recorded that (`intake/sources`' `withdrawnOf`), its receipt too, so that an
- *  owner closes it (`declineFiling`), unless the sender agrees anew to be named; names a private person,
+ *  owner closes it (`declineFiling`), unless the sender agrees anew to be named: asked of the arrival it came by alone,
+ *  whoever else sent the same, however else it came, and though its document is gone; names a private person,
  *  or tells of anyone's home what is not to be shown, so that a receipt alone may be placed;
  *  gives its author's own home address, and they are still to be asked (`HomeDetails`); is a document the team adds in
  *  which nobody has looked for a home address or a person's telephone number, or in which one is still to be covered
@@ -956,7 +960,10 @@ export const takeBackFiling: Op<
  *  statement the docket owes is declined only because parts of it were taken out, or because what the filing stated was
  *  expunged, or, a response, because its sender withdrew it (`sender_withdrew` in its `bars`): the record then keeps that
  *  it came and was withdrawn, the public docket says nothing of it, and what the same person sends again is filed, and
- *  owed, like any other; a court order never. An entry already public is not touched by a withdrawal. Admitted to an owner of the case's project. Rung: reasoned. */
+ *  owed, like any other; a court order never. A withdrawal is of what they sent before it: through the docket, by the
+ *  instant it came; of what a member brought in, by the day the filing says it came, a withdrawal of that same day
+ *  being of it unless it was made before the document was brought in, that day too. An entry already public is not
+ *  touched by a withdrawal. Admitted to an owner of the case's project. Rung: reasoned. */
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
@@ -1810,7 +1817,7 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  by itself alone, once all is looked for.
  *
  *  A To-do for each placing that stopped, to who signed it and the owners; it leaves by an act that places the same, or
- *  by the general "resolve".
+ *  by the general "resolve". Of a response that its sender withdrew there is none, since it is to be closed.
  *
  *  A Noticed item for each passage and newer copy that `citationsMoved` answers, to the owners, once: worked out again
  *  or not, the same pair never raises a second. It asks for nothing: a member may start the next edition. It leaves

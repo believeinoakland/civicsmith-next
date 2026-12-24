@@ -7,7 +7,7 @@
 - `slice/docket`: a document that the team adds itself goes to a docket as the copy a published case would carry (`qjf9jf3er`, answered "As recommended." on 24 December 2026): one a member supplied cleaned of its hidden details, a photo without the camera's; the entry says so. What outsiders send goes as they sent it.
 - `slice/docket`: "A home address in a document the team adds to a docket itself". Whoever files or places one says what it prints (`PrintedDetails`); until somebody has looked, and while something is still to be covered, it can't be placed, and a court order goes without its copy.
 - `slice/docket`: what was put or carried of the file of a placing that stopped is dropped, by `docket-placing` (`dropCarried`; `OWED.md` names it for `slice/case-signing` too, which this doesn't touch).
-- `slice/docket`, `intake/sources`: a response whose sender has withdrawn, once a member has recorded that (`withdrawnOf`), can't be listed; its owners are told, and one closes it as `withdrawn` (`declineFiling`). The same sent again is owed anew. Decided under item 494, asked of Bob as `qa60sa6pq`.
+- `slice/docket`, `intake/sources`: a response whose sender has withdrawn, once a member has recorded that (`withdrawnOf`), can't be listed; its owners are told, and one closes it as `withdrawn` (`declineFiling`). It is known by the arrival the response came by alone: nobody else's withdrawal, nor how else the same bytes came, changes it. The same sent again is owed anew. Decided under item 494, asked of Bob as `qa60sa6pq`.
 
 ## Owed by others
 
@@ -25,6 +25,8 @@
 - `slice/publication` * -> none: the other items' comments say what became of these two.
 - `slice/publication` `casesResting` -> none: an entry with a sealed fingerprint is told of by `slice/docket`'s `restingReader`, which the root registers beside it.
 - `slice/docket` `FilingStated` -> `slice/action`: what it gives `fileFor` for an outcome or an order states `printed`, `null` where nobody has looked in the document or there is none.
-- `intake/sources` `withdrawnOf`, `Withdrawn` -> none: new; `slice/docket` alone uses them, and is in step.
+- `intake/sources` `withdrawnOf`, `Withdrawn`, `ArrivalNamed` -> none: new; `slice/docket` alone uses them, and is in step.
 - `slice/docket` `PlacingBar`, `DeclinedFor`, `DocketOwesCode`, `Owed`, `DOCKET_ITEMS` -> none: a response its sender withdrew has a bar, a reason and a code of its own; `edge/words` has their words.
+- `slice/docket` `fileToDocket`, `FiledAlready` -> none: filing never answered `files_unavailable`, so it is refused with it no more; a document whose place a redacted copy took is filed already.
+- `slice/publication` `MaterialUnderOrder` -> none: a court order that goes without its copy is not refused with it.
 - `slice/docket` * -> none: `edge/words` has the words, and `app/plane` gives `randomness` with the store it hands every package; `slice/understanding` and `slice/case-preparation` use nothing that changed.

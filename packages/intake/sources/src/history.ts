@@ -56,8 +56,8 @@ export class Consents {
     );
   }
 
-  /** Whether a withdrawal keeps the source from being named to an audience in what they gave at an instant or before: one
-   *  of everything, of a name or of the pseudonym. `names` are the entries that reveal a name. */
+  /** Whether a withdrawal keeps the source from being named to an audience in what they gave at an instant: one of everything,
+   *  of a name or of the pseudonym, made then or later. `names` are the entries that reveal a name. */
   // canon:f5684r — A consent covers one entry for one audience
   withdrawn(names: ReadonlySet<string>, audience: Audience, since: number): Withdrawn {
     const naming = this.rows.flatMap((row) => {

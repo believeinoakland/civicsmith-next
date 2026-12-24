@@ -6,12 +6,14 @@ import {
   putUploadPart,
   UPLOAD_PART_BYTES,
 } from "@civicsmith/intake-capture";
+import { recordWithdrawal } from "@civicsmith/intake-sources";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { dropCarried } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, DAY, MINUTE, TIPS, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
+import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { revoke } from "@civicsmith/world/keys";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import { enterCourtOrder, placeEntry, placings, prepareEntry, withdrawEditions } from "../../contract.ts";
@@ -131,6 +133,15 @@ export const Cases = casesObject({
     const expunges = (w: World, document: string) =>
       w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." });
     await isStoppedBy(world(s, env), "filing_barred", expunges, ["ann"]);
+  },
+  "a response its sender withdrew while its copy is carried is not asked to be signed again": async (s, env) => {
+    const withdraws = async (w: World, document: string) => {
+      const source = await givenBySomeone(w, document);
+      const given = new Date(w.clock.now()).toISOString();
+      const evidence = { words: "They wrote to us.", cites: null };
+      await w.done("ann", recordWithdrawal, { source, of: "everything", given, evidence } as never);
+    };
+    await isStoppedBy(world(s, env), "filing_barred", withdraws, []);
   },
 
   "a withdrawal waits for no other placing, whose signer signs again; an order too large to carry goes without its copy":

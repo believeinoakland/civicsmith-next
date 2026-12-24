@@ -29,12 +29,13 @@ const ofDocument = { bundleColumn: "document" } as const;
 // ---- a filing ----
 
 /** What never changes of a filing. `document` is the one it was filed on; the one in force is in its statement's act.
+ *  `came` is `record.ts`'s `Came`, as JSON: the arrival by which a response that no inbox item brought came.
  *  Every row of a filing goes with the one it was filed on, so that a purge takes the filing whole or leaves it whole. */
 export const FILING = table(
   "filing",
   ["filing"],
   (t) => [
-    sql`CREATE TABLE ${t} (filing TEXT PRIMARY KEY, case_id TEXT NOT NULL, project TEXT NOT NULL, kind TEXT NOT NULL, document TEXT, item TEXT, suggestion TEXT, found TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
+    sql`CREATE TABLE ${t} (filing TEXT PRIMARY KEY, case_id TEXT NOT NULL, project TEXT NOT NULL, kind TEXT NOT NULL, document TEXT, item TEXT, came TEXT, suggestion TEXT, found TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_case ON ${t} (case_id)`,
     sql`CREATE INDEX ${t}_by_item ON ${t} (item)`,
   ],

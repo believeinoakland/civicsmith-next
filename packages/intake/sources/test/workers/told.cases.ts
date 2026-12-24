@@ -4,6 +4,7 @@ import { admitRegisterPart, arrivalsOf, expungeDocument } from "@civicsmith/inta
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  type ArrivalNamed,
   attributionOf,
   attributionsChanged,
   type EntryId,
@@ -481,9 +482,22 @@ export const Cases = casesObject({
     const { entry } = await w.disclosed("ann", one);
     const role = { revealed: { kind: "attribute", attribute: "role", value: "a clerk" } };
     const other = await w.disclosed("ann", one, role);
-    const says = async (document: string, audience: "team" | "public" = "public", who: CallerName = "ann") =>
-      withdrawnOf(w.sources, await w.as(who), { document: id(document), item: null }, audience);
-    const both = async () => [value(await says(memo)), value(await says(letter))];
+    const byItem = (item: string) => ({ item: id(item) });
+    const arrivals = arrivalsOf(w.capturing, id(letter)).map(({ at: then, by }) => ({ of: id(letter), at: then, by }));
+    const [first] = arrivals.map((arrival) => ({ ...arrival, given: arrival.at }));
+    const says = async (
+      document: string,
+      arrival: ArrivalNamed | undefined,
+      audience: "team" | "public" = "public",
+      who: CallerName = "ann",
+    ) =>
+      withdrawnOf(
+        w.sources,
+        await w.as(who),
+        { document: id(document), arrival: arrival ?? assert.fail("it never arrived") },
+        audience,
+      );
+    const both = async () => [value(await says(memo, byItem(knocked.receipt))), value(await says(letter, first))];
     const tookBack = (of: object | "everything") =>
       w.done("ann", recordWithdrawal, { source: one, of, given: at(w.clock.now()), evidence: WORDS } as never);
 
@@ -492,7 +506,7 @@ export const Cases = casesObject({
     await agree(w, one, entry);
     w.clock.advance(MINUTE);
     await tookBack({ detail: { entry }, audience: "public" });
-    assert.deepEqual([await both(), value(await says(memo, "team"))], [["stands", "stands"], "none"]);
+    assert.deepEqual([await both(), value(await says(letter, first, "team"))], [["stands", "stands"], "none"]);
     w.clock.advance(MINUTE);
     await agree(w, one, entry);
     assert.deepEqual(await both(), ["ended", "ended"]);
@@ -503,15 +517,77 @@ export const Cases = casesObject({
     await recorded(w);
     assert.deepEqual(await both(), ["stands", "stands"]);
     for (const who of ["run", "scheduler"] as const)
-      assert.equal(value(await says(letter, "public", who)), "stands", who);
-    refusedWith(await says(memo, "public", "bo"), "document_unknown");
-    // The same secret came with the same bytes again: the source gave them anew, and the letter not.
+      assert.equal(value(await says(letter, first, "public", who)), "stands", who);
+    refusedWith(await says(memo, byItem(knocked.receipt), "public", "bo"), "document_unknown");
+    assert.equal(value(await says(letter, byItem(knocked.receipt))), "none");
+  },
+
+  // canon:f5684r — A consent covers one entry for one audience
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a withdrawal is told of the arrival asked of alone, however else its bytes came, and once they are expunged": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const knocked = await w.knocked("a memo", { secret: { own: SECRET } });
+    const one = await w.sourceBy(knocked.receipt);
+    const memo = await w.pulled("ann", knocked.receipt);
+    const letter = await w.bring("ann", "a letter");
+    await w.given("ann", letter, { source: one });
+    w.clock.advance(MINUTE);
+    assert.equal(await w.bring("ann", "a letter"), letter);
+    const says = async (document: string, arrival: ArrivalNamed) =>
+      value(withdrawnOf(w.sources, await w.as("ann"), { document: id(document), arrival }, "public"));
+    const letters = async () => {
+      const found: string[] = [];
+      for (const { at: then, by } of came)
+        found.push(await says(letter, { of: id(letter), at: then, by, given: then }));
+      return found;
+    };
+    const came = [...arrivalsOf(w.capturing, id(letter))];
+    const states = (nth: number, giver: object | string) =>
+      w.done("ann", recordGiver, { document: letter, arrived: came[nth]?.at, giver, reason: "I asked" } as never);
+    await states(1, "someone_new");
+    w.clock.advance(MINUTE);
+    const given = at(w.clock.now());
+    await w.done("ann", recordWithdrawal, { source: one, of: "everything", given, evidence: WORDS } as never);
+    assert.deepEqual(await letters(), ["stands", "none"]);
+
+    // The same source gives both again, and both are found in public.
     w.clock.advance(MINUTE);
     const again = await w.knocked("a memo", { secret: { own: SECRET } });
-    assert.equal(await w.pulled("ann", again.receipt, [DUES]), memo);
-    assert.deepEqual(await both(), ["none", "stands"]);
-    await w.fetched("cy", PAGE, "a letter");
-    assert.deepEqual(await both(), ["none", "none"]);
+    assert.equal(await w.pulled("ann", again.receipt), memo);
+    await w.bring("ann", "a letter");
+    came.push(...arrivalsOf(w.capturing, id(letter)).slice(came.length));
+    await states(2, { source: one });
+    await w.fetched("cy", PAGE, "a memo");
+    await w.fetched("cy", `${PAGE}/letter`, "a letter");
+    const memos = async () => [
+      await says(memo, { item: id(knocked.receipt) }),
+      await says(memo, { item: id(again.receipt) }),
+    ];
+    assert.deepEqual(
+      [await memos(), await letters()],
+      [
+        ["stands", "none"],
+        ["stands", "none", "none"],
+      ],
+    );
+    // Brought in later than it was given: its giver withdrew between the two.
+    const [, , third] = came;
+    const { at: then, by } = third ?? assert.fail("it came three times");
+    assert.equal(await says(letter, { of: id(letter), at: then, by, given }), "stands");
+
+    for (const document of [memo, letter])
+      await w.done("ann", expungeDocument, { document, ground: { ground: "confidential" }, reason: "asked" } as never);
+    await w.settle();
+    assert.deepEqual(
+      [await memos(), await letters()],
+      [
+        ["stands", "none"],
+        ["stands", "none", "none"],
+      ],
+    );
   },
 
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication

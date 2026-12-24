@@ -1572,22 +1572,29 @@ export const sameGiver: (
 export const withdrawalsWaiting: (sources: Sources, documents: readonly Id<string>[]) => readonly Id<string>[] =
   withdrawalsWaitingImpl;
 
-/** Whether a withdrawal that a member recorded keeps a document's giver from being named to an audience in it: `none` was
- *  recorded that does; one `stands`; or each has `ended`. */
+/** Whether whoever gave the team something has taken it back, by a withdrawal that a member recorded: `none` was recorded
+ *  that does; one `stands`; or each has `ended`. */
 // canon:f5684r — A consent covers one entry for one audience
 export type Withdrawn = "none" | "stands" | "ended";
-/** Takes the handle, a call's context, a document, the inbox item it is asked of as the document was filed from it, or
- *  `null` for none, and an audience, and returns whether a giver of the document has withdrawn, as their withdrawals are
- *  recorded and the givers of its arrivals are stated now; or refuses a document the call may not see, nor could as it
- *  last was. One that waits in the inbox is `withdrawalsWaiting`'s to say.
+/** One arrival of a document, as whoever keeps what came by it names it: by the inbox item its file came as; or as
+ *  `intake/capture`'s `arrivalsOf` gives it, `of` being the document it is an arrival of, which is the page, archive or
+ *  original where this one was made from another. `given` is then the instant from which its giver may have withdrawn it:
+ *  the first of the day it came to the team, or that of the arrival where it was brought in on that day. */
+export type ArrivalNamed =
+  | { readonly item: Id<string> }
+  | { readonly of: Id<string>; readonly at: Instant; readonly by: Actor | null; readonly given: Instant };
+/** Takes the handle, a call's context, a document, the arrival it is asked of and an audience, and returns whether
+ *  whoever gave that arrival has withdrawn it since, as their withdrawals are recorded and its giver is stated now; or
+ *  refuses a document the call may not see, nor could as it last was. It is told of that arrival alone: neither who else
+ *  gave the same bytes, nor how they came besides, nor what the same source gave before or since changes it, and it is
+ *  told still once the document is expunged. `none` is answered too where no person gave it, where nobody has said who
+ *  did, or where the document didn't come by that item. One that waits in the inbox is `withdrawalsWaiting`'s to say, and
+ *  whether a giver may be named, `attributionOf`'s and `restsOf`'s.
  *
- *  What counts is a withdrawal of everything, of a name or of the pseudonym, for that audience or a narrower one; one of
- *  any other detail, or of the consent to confirm a claim, says nothing of what they gave. It is of what they gave up to
- *  the instant they withdrew: a source who sent the document again since, through the inbox, has given it anew, and so
- *  has whoever sent the item asked of, though nobody has said who that is. Of what a member brought in the record can't
- *  tell when it was given, so a withdrawal is of that too, whenever it was brought. It has ended once the source
- *  consents, later than they withdrew, that a name be shown to that audience, or, where it was of the pseudonym, that
- *  this be. A document that stands on an arrival no person gave names no source, and answers `none`.
+ *  What counts is a withdrawal of everything, of a name or of the pseudonym, for that audience or a narrower one, made at
+ *  the instant the thing was given or later: for an item, that at which it came. One of any other detail, or of the
+ *  consent to confirm a claim, says nothing of what they gave. It has ended once the source consents, later than they
+ *  withdrew, that a name be shown to that audience, or, where it was of the pseudonym, that this be.
  *
  *  It tells of no source, and so answers a call of any class, the assistant's and the scheduler's too. */
 // canon:f5684r — A consent covers one entry for one audience
@@ -1595,7 +1602,7 @@ export type Withdrawn = "none" | "stands" | "ended";
 export const withdrawnOf: (
   sources: Sources,
   ctx: CallContext,
-  of: { readonly document: Id<string>; readonly item: Id<string> | null },
+  of: { readonly document: Id<string>; readonly arrival: ArrivalNamed },
   audience: Audience,
 ) => Outcome<Withdrawn, DocumentUnknown> = withdrawnOfImpl;
 

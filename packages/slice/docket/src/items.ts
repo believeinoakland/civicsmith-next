@@ -303,7 +303,8 @@ const stopped = numbered("stopped", function* (state, ctx, from) {
     if (!isOwner && ctx.caller !== signer) continue;
     if (row.filing !== null) {
       const filing = filingSeen(state, ctx, String(row.filing));
-      if (filing === null || isSettled(standsOf(state, filing))) continue;
+      // One its sender withdrew since is to be closed, never signed again.
+      if (filing === null || isSettled(standsOf(state, filing)) || isWithdrawn(state, ctx, filing)) continue;
       // What was placed, declined or taken back since is no less so for having been undone after.
       if (filing.acts.some(({ did, at }) => ENDS.includes(did) && at > String(row.stopped_at ?? row.at))) continue;
     }

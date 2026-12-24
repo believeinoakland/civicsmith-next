@@ -837,6 +837,10 @@ export const Cases = casesObject({
         file: sealed,
         order: by,
       });
+      // An order that goes without its copy is complied with all the same.
+      const bare = { ...order("seal", [{ part: "edition" }]), captured: { ...captured("the letter"), sha256: sealed } };
+      const complied = { ...bare, captured: { ...bare.captured, sealed: true, carried: false } } as EntryBody;
+      assert.ok((await clearingEntry(w, entryOf(w, two, complied))).ok);
       await place(w, one, unseal(by.entry));
       const again = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: cleaned }])) };
       refused(whereIs(w.publication, cleaned), "file_withheld", { order: again });

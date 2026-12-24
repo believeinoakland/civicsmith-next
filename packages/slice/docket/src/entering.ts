@@ -1,6 +1,6 @@
 // Filing to the team's record, and the acts on a filing.
 import { arrivalsOf, heldDocuments } from "@civicsmith/intake-capture";
-import { type FileItemCode, fileItem, itemRecorded } from "@civicsmith/intake-sources";
+import { type FileItemCode, fileItem, type InboxId, itemRecorded } from "@civicsmith/intake-sources";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -11,6 +11,7 @@ import { submissionOf } from "./door.ts";
 import {
   actOn,
   callerOf,
+  cameWith,
   copiesOf,
   filedAlready,
   filedAs,
@@ -48,17 +49,19 @@ function fileHere(
   tx: Transaction,
   ctx: CallContext,
   states: States,
-  { document, item }: { readonly document: Id<string> | null; readonly item: string | null },
+  { document, item }: { readonly document: Id<string> | null; readonly item: InboxId | null },
 ): Outcome<C.Filed, FileRefused, OffendingItems> {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
   const on = { document, own: null };
   const judged = statedJudged(state, ctx, states, on);
   if (!judged.ok) return judged;
-  const already = filedAlready(state, ctx, judged.value.states, on, item);
+  const came = item === null ? cameWith(state, ctx, { document, states: judged.value.states }) : null;
+  const already = filedAlready(state, ctx, judged.value.states, on, { item, came });
   if (already !== null) return refuse("filed_already", { items: [already] });
   const found = item === null ? foundBy(state, document) : "sent";
-  return accept(filedAs(state, fileIn(state, tx, ctx, { ...judged.value, document, item, suggestion: null, found })));
+  const given = { ...judged.value, document, item, came, suggestion: null, found };
+  return accept(filedAs(state, fileIn(state, tx, ctx, given)));
 }
 /** `watch` where the arrival itself proves it: it was fetched with no member behind it. */
 function foundBy(state: State, document: Id<string> | null): C.FoundBy {
@@ -248,7 +251,7 @@ export const restateFilingRun: Run<typeof C.restateFiling> = async (state, ctx, 
     const kept = markKept(judged.value.states, one.states);
     const reason = state.words(asked.why, "reason");
     if (reason === null) return refuse("text_malformed");
-    const already = filedAlready(state, ctx, judged.value.states, on, one.item);
+    const already = filedAlready(state, ctx, judged.value.states, on, one);
     if (already !== null) return refuse("filed_already", { items: [already] });
     const { document } = on;
     actOn(state, tx, one, callerOf(ctx), { did: "restated", states: kept, document, reason });

@@ -1,11 +1,11 @@
 // What the published record answers of a case, and of a document that an entry would carry. It applies no sight: what is
 // published is anybody's.
-import { localDay } from "@civicsmith/found-civil-time";
+import { bounds, localDay } from "@civicsmith/found-civil-time";
 import { governingZone } from "@civicsmith/found-jurisdictions";
 import { arrivalsOf } from "@civicsmith/intake-capture";
-import { type Id, type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, parseInstant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { sql } from "@civicsmith/kernel-store";
+import { type Actor, sql } from "@civicsmith/kernel-store";
 import { type Carried, CONTENT_PAGE_MAX, carry } from "@civicsmith/slice-content";
 import {
   docketEntryAt,
@@ -61,6 +61,35 @@ export function dayOf(state: State, instant: Instant): EntryDay {
   const day = localDay(instantAt(Date.parse(instant), "second"), zone);
   if (typeof day !== "string") throw new TypeError(`docket: no local day in ${zone} (${day.refused})`);
   return day;
+}
+
+/** The first instant from which something may have been withdrawn that came to the team on a day and was brought in at
+ *  that instant: that one, where it was the same day, as is taken where no day is stated. */
+export function givenFrom(state: State, at: Instant, received: EntryDay | null): Instant {
+  if (received === null || received === dayOf(state, at)) return at;
+  const day = bounds({ value: received, precision: "day", zone: zoneOf(state) });
+  if ("refused" in day || day.earliest === null) throw new TypeError(`docket: ${received} is no day`);
+  return must(parseInstant(day.earliest), "a day's first instant");
+}
+
+// ---- how a document came ----
+
+/** One arrival, as `intake/sources` is asked of it: the document it is an arrival of, when, and who brought it. */
+export type Came = { readonly of: Id<string>; readonly at: Instant; readonly by: Actor | null };
+/** One in which a person gave it: to a member, or through the inbox. */
+export type Given = { readonly came: Came; readonly isPulled: boolean };
+/** Each arrival in which a person gave a document, or what it was made from. */
+export function givenArrivals(state: State, document: Id<string>): readonly Given[] {
+  const followed = new Set<string>();
+  const follow = (of: Id<string>): readonly Given[] => {
+    if (followed.has(of)) return [];
+    followed.add(of);
+    return arrivalsOf(state.given.capturing, of).flatMap(({ at, by, came, from }) => {
+      if (from !== null) return follow(from);
+      return came === "given" || came === "pulled" ? [{ came: { of, at, by }, isPulled: came === "pulled" }] : [];
+    });
+  };
+  return follow(document);
 }
 
 // ---- the public docket ----

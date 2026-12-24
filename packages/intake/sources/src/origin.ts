@@ -21,9 +21,6 @@ export type Behind = {
   /** Whether a member may state who gave it. */
   readonly statable: boolean;
   readonly item: Row | null;
-  /** When its giver sent it, where it came through the inbox; else `null`, since when a member was given a thing is not
-   *  known, only when they brought it in. */
-  readonly sent: number | null;
 };
 
 /** What a document stands on: every document it was made from, at any depth, and the arrivals of those, or its own. */
@@ -33,8 +30,6 @@ export type Origin = { readonly origins: readonly string[]; readonly arrivals: r
  *  bytes in one instant. */
 const itemOf = (state: SourcesState, document: string, place: number): Row | null =>
   state.row(sql`SELECT * FROM ${ITEM} WHERE document = ${document} AND arrival = ${place}`);
-
-const sentAt = (item: Row | null): number | null => (item === null ? null : Number(item.received_ms));
 
 /** What the latest statement of an arrival says, or that there is none. */
 export function statedOf(state: SourcesState, document: string, at: string, by: string | null): Gave {
@@ -55,7 +50,7 @@ function behindOf(state: SourcesState, document: string, arrival: Arrived, place
   // What another package's kind of item brought names no source of its own, so its giver is stated as an upload's is.
   const statable = came === "given" || (came === "pulled" && knocker === null);
   const gave = knocker !== null ? { by: knocker } : statable ? statedOf(state, document, at, by) : "no_one";
-  return { document, at, broughtBy: by, gave, statable, item: knocker === null ? null : item, sent: sentAt(item) };
+  return { document, at, broughtBy: by, gave, statable, item: knocker === null ? null : item };
 }
 
 /** What is still known here of who gave a document that is gone, when capture no longer says how it arrived. Where
@@ -71,7 +66,6 @@ function remembered(state: SourcesState, document: string, at: Instant): readonl
         gave: { by: String(item.source) },
         statable: false,
         item,
-        sent: sentAt(item),
       })),
     ...governing(state, { document }).map((row) => ({
       document,
@@ -80,12 +74,9 @@ function remembered(state: SourcesState, document: string, at: Instant): readonl
       gave: row.source === null ? ("no_one" as const) : { by: String(row.source) },
       statable: true,
       item: null,
-      sent: null,
     })),
   ];
-  return known.length > 0
-    ? known
-    : [{ document, at, broughtBy: null, gave: "unstated", statable: false, item: null, sent: null }];
+  return known.length > 0 ? known : [{ document, at, broughtBy: null, gave: "unstated", statable: false, item: null }];
 }
 
 export function originOf(state: SourcesState, document: string): Origin {

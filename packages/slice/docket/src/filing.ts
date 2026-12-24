@@ -24,17 +24,21 @@ import {
   type TableDeclaration,
   type Transaction,
 } from "@civicsmith/kernel-store";
-import type { EntryFrom } from "@civicsmith/slice-publication";
+import type { EntryDay, EntryFrom } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { FILING_ID } from "./ids.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
 import {
+  type Came,
   type Copies,
   cameBy,
   caseOf,
   copyToCarry,
   dayOf,
   entryAt,
+  type Given,
+  givenArrivals,
+  givenFrom,
   leavesUncovered,
   namedIn,
   standingGiven,
@@ -53,6 +57,8 @@ type Kept = {
   readonly who: EntryFrom["who"] | null;
   readonly on: C.FiledWhere["on"] | null;
   readonly contests: boolean;
+  /** The day it came, which only what is from outside states. */
+  readonly received: EntryDay | null;
 };
 /** What an act did, as its row keeps it, and the document in force then. */
 type Did = {
@@ -82,6 +88,8 @@ export type Held = {
   readonly project: Id<string>;
   readonly kind: C.FilingKind;
   readonly item: InboxId | null;
+  /** The arrival its document came by, of a response no item brought. */
+  readonly came: Came | null;
   readonly suggestion: string | null;
   readonly found: C.FoundBy;
   readonly by: Actor;
@@ -126,6 +134,7 @@ function heldOf(state: State, row: Row): Held {
     project: String(row.project) as Id<string>,
     kind: row.kind as C.FilingKind,
     item: maybe(row.item) as InboxId | null,
+    came: row.came === null ? null : (JSON.parse(String(row.came)) as Came),
     suggestion: maybe(row.suggestion),
     found: row.found as C.FoundBy,
     by: row.by_actor as Actor,
@@ -333,19 +342,24 @@ export function documentBars(
     bars.push("source_protected");
   return bars;
 }
-/** Whether the sender of a response has withdrawn it, by a withdrawal that a member recorded and that stands. Nobody else
- *  sent the team what it lists: whoever gave a statement or a paper of the team's own is asked of by `restsOf`. */
+/** A response as its sender's withdrawal is asked of: by the arrival it came by. */
+type Sent = Pick<Held, "kind" | "filedOn" | "item" | "came"> & { readonly received: EntryDay | null };
+/** Whether whoever sent a response has withdrawn it, by a withdrawal that a member recorded and that stands. It is asked
+ *  of the arrival this one came by alone, so that nobody else's withdrawal, and no other sending of the same bytes,
+ *  changes it. Nobody else sent the team what it lists: whoever gave a statement or a paper of the team's own is asked
+ *  of by `restsOf`. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
-export function isWithdrawn(
-  state: State,
-  ctx: CallContext,
-  { kind, document, item }: Pick<Held, "kind" | "document"> & { readonly item: string | null },
-): boolean {
-  if (kind !== "response" || document === null) return false;
-  const found = withdrawnOf(state.given.sources, ctx, { document, item: item as InboxId | null }, "public");
+function isTakenBack(state: State, ctx: CallContext, { kind, filedOn, item, came, received }: Sent): boolean {
+  if (kind !== "response" || filedOn === null) return false;
+  const arrival =
+    item !== null ? { item } : came === null ? null : { ...came, given: givenFrom(state, came.at, received) };
+  if (arrival === null) return false;
+  const found = withdrawnOf(state.given.sources, ctx, { document: filedOn, arrival }, "public");
   return found.ok && found.value === "stands";
 }
+export const isWithdrawn = (state: State, ctx: CallContext, one: Held): boolean =>
+  isTakenBack(state, ctx, { ...one, received: one.kept.received });
 /** What bars a placing under way, asked with the scheduler's own context: what may have changed since it was signed. */
 export const barsWhilePlacing = (state: State, ctx: CallContext, one: Held): readonly C.PlacingBar[] => [
   ...(one.document === null ? [] : documentBars(state, ctx, one.document, one.kind === "response")),
@@ -571,33 +585,69 @@ function worded(state: State, states: States, hasDocument: boolean): States | nu
   return isWhole ? (made as unknown as States) : null;
 }
 
-/** The filing that has the same document on that edition already, as the same kind and from the same, and that nobody took
- *  back; `null` for none. One its sender withdrew stands in the way of none that they sent again since, by `item`, nor of
- *  any once it is closed so. Whoever may see the document may be told of it. */
+/** The arrival by which a response that a member brings in came, where nothing says which: of those in which a person gave
+ *  its document, one that no other filing on that edition came by, that was brought in on the day the response came or
+ *  since, and by this member, before any other; and of these the first. */
+export function cameWith(
+  state: State,
+  ctx: CallContext,
+  { document, states }: { readonly document: Id<string> | null; readonly states: SentStates },
+): Came | null {
+  if (states.kind !== "response" || document === null) return null;
+  const taken = new Set(
+    filingsOn(state, states.case, document)
+      .filter(({ kept, ended }) => kept.edition === states.edition && ended?.did !== "taken_back")
+      .flatMap(({ came }) => (came === null ? [] : [digestOf(came)])),
+  );
+  const { received = null } = states;
+  const isBefore = [
+    (one: Given) => taken.has(digestOf(one.came)),
+    (one: Given) => received !== null && dayOf(state, one.came.at) < received,
+    // What came through the inbox is filed as its item, as a rule.
+    (one: Given) => one.isPulled,
+    (one: Given) => one.came.by !== ctx.caller,
+  ];
+  const all = [...givenArrivals(state, document)].sort((a, b) => (a.came.at < b.came.at ? -1 : 1));
+  let left = all;
+  for (const isWorse of isBefore) {
+    const better = left.filter((one) => !isWorse(one));
+    if (better.length > 0) left = better;
+  }
+  return left[0]?.came ?? null;
+}
+/** What is asked of a statement, or of a suggestion, which has no day. */
+type SentStates = Pick<States, "kind" | "edition"> & { readonly case: string; readonly received?: EntryDay };
+const filingsOn = (state: State, of: string, document: string): readonly Held[] =>
+  state
+    .rows(
+      sql`SELECT * FROM ${FILING} WHERE case_id = ${of} AND filing IN (SELECT filing FROM ${ACT} WHERE document = ${document}) ORDER BY write_order`,
+    )
+    .map((row) => heldOf(state, row));
+
+/** The filing that has the same document on that edition already, or had it before a redacted copy took its place, as the
+ *  same kind and from the same, and that nobody took back; `null` for none. One its sender withdrew stands in the way of
+ *  none that they sent again since, by `item` or `came`, nor of any once it is closed so. Whoever may see the document may
+ *  be told of it. */
 export function filedAlready(
   state: State,
   ctx: CallContext,
   states: States,
   { document, own }: StatedOn,
-  item: string | null,
+  { item, came }: Pick<Held, "item" | "came">,
 ): C.FilingId | null {
   if (document === null) return null;
-  const isAnew = !isWithdrawn(state, ctx, { kind: states.kind, document: document as InformationId, item });
-  const same = state
-    .rows(
-      sql`SELECT * FROM ${FILING} WHERE case_id = ${states.case} AND filing IN (SELECT filing FROM ${ACT} WHERE document = ${document}) ORDER BY write_order`,
-    )
-    .map((row) => heldOf(state, row))
-    .find(
-      (one) =>
-        one.filing !== own?.filing &&
-        one.document === document &&
-        one.kept.edition === states.edition &&
-        one.ended?.did !== "taken_back" &&
-        !(one.ended?.did === "declined" && one.ended.what.because === "withdrawn") &&
-        isFrom(one, states) &&
-        !(isAnew && !isSettled(standsOf(state, one)) && isWithdrawn(state, ctx, one)),
-    );
+  const received = "received" in states ? states.received : null;
+  const filedOn = document as InformationId;
+  const isAnew = !isTakenBack(state, ctx, { kind: states.kind, filedOn, item, came, received });
+  const same = filingsOn(state, states.case, document).find(
+    (one) =>
+      one.filing !== own?.filing &&
+      one.kept.edition === states.edition &&
+      one.ended?.did !== "taken_back" &&
+      !(one.ended?.did === "declined" && one.ended.what.because === "withdrawn") &&
+      isFrom(one, states) &&
+      !(isAnew && !isSettled(standsOf(state, one)) && isWithdrawn(state, ctx, one)),
+  );
   return same?.filing ?? null;
 }
 
@@ -638,6 +688,7 @@ function whatOf(act: Act): unknown {
         who: from?.from.who ?? null,
         on: from?.where.on ?? null,
         contests: from?.contests ?? false,
+        received: from?.received ?? null,
       };
       return kept;
     }
@@ -720,11 +771,12 @@ export function fileIn(
     readonly project: Id<string>;
     readonly document: Id<string> | null;
     readonly item: string | null;
+    readonly came: Came | null;
     readonly suggestion: string | null;
     readonly found: C.FoundBy;
   },
 ): C.FilingId {
-  const { states, project, document, item, suggestion, found } = given;
+  const { states, project, document, item, came, suggestion, found } = given;
   const filing: C.FilingId = must(allocateId(tx, FILING_ID, state.year(), null), "a filing's id");
   addTo(tx, FILING, {
     filing,
@@ -733,6 +785,7 @@ export function fileIn(
     kind: states.kind,
     document,
     item,
+    came: came === null ? null : JSON.stringify(came),
     suggestion,
     found,
     by_actor: ctx.caller,

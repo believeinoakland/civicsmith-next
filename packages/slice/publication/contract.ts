@@ -464,7 +464,8 @@ export type CaseOtherProject = "case_other_project";
 // canon:6cn64k — A finding serves many cases, and a project may span several
 export type FindingEditionDiffers = "finding_edition_differs";
 /** A document or observation the edition names, or a file the act would carry, is withheld by a court order that stands;
- *  the detail names the digest and the order. */
+ *  the detail names the digest and the order. So is a document that an entry states without carrying it, but for a court
+ *  order that goes without its copy, which waits for no other. */
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 export type MaterialUnderOrder = "material_under_order";
 /** The act says again words that a court order withholds, the order it places itself included; the detail gives the path

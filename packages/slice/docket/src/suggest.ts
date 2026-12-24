@@ -18,7 +18,7 @@ import {
 } from "@civicsmith/kernel-work";
 import type * as C from "../contract.ts";
 import { RESPONSE_WORK } from "./declare.ts";
-import { filedAlready, filedAs, fileIn, partyRefused, statedJudged } from "./filing.ts";
+import { cameWith, filedAlready, filedAs, fileIn, partyRefused, statedJudged } from "./filing.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
 import { caseOf, standingGiven, subjectsNamed } from "./record.ts";
 import { actRefused, addTo, maybe, orderAfter, positionAt, type Run, type State } from "./state.ts";
@@ -57,7 +57,9 @@ export const suggestResponseRun: Run<typeof C.suggestResponse> = async (state, c
     if (heldDocuments(state.given.capturing, ctx, [id])[0] === null) return refuse("document_unknown");
     const refused = partyRefused(state, { case: about.case, edition }, from, null);
     if (refused !== null) return refuse(refused);
-    const already = filedAlready(state, ctx, sent as unknown as C.FilingStated, { document: id, own: null }, null);
+    const came = cameWith(state, ctx, { document: id, states: sent });
+    const on = { document: id, own: null };
+    const already = filedAlready(state, ctx, sent as unknown as C.FilingStated, on, { item: null, came });
     if (already !== null) return refuse("filed_already", { items: [already] });
     const isWritten =
       state.words(from.name, "name") !== null &&
@@ -212,12 +214,14 @@ export const takeUpResponseRun: Run<typeof C.takeUpResponse> = async (state, ctx
     const on = { document: sent.document as InformationId, own: null };
     const judged = statedJudged(state, ctx, marked(states, open, how.uptake), on);
     if (!judged.ok) return judged;
-    const already = filedAlready(state, ctx, judged.value.states, on, null);
+    const came = cameWith(state, ctx, { document: on.document, states: judged.value.states });
+    const already = filedAlready(state, ctx, judged.value.states, on, { item: null, came });
     if (already !== null) return refuse("filed_already", { items: [already] });
     const filing = fileIn(state, tx, ctx, {
       ...judged.value,
       document: on.document,
       item: null,
+      came,
       suggestion: open.proposal,
       found: open.machine ? "assistant" : "member",
     });
