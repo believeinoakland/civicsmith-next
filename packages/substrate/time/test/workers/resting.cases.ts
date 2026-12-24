@@ -1,20 +1,21 @@
-// What of time rests on a document that is about to be limited to some projects, as seen from outside them.
+// Limiting a document afterward: what of time's rests on it outside the projects it is to be limited to, and how an
+// event or a participant would then stand.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   addParticipant,
+  aliasAct,
   attest,
   declareProgression,
   dischargeStage,
-  type Event,
   eventsOutside,
   eventsResting,
   holdEvent,
   mergeEvents,
   placeInStage,
   relateEvents,
-  setStatus,
+  splitEvent,
   withdrawEventRelation,
 } from "../../contract.ts";
 import {
@@ -23,6 +24,7 @@ import {
   entity,
   event,
   finding,
+  onPage,
   PROJECT_A,
   testimony,
   type World,
@@ -31,132 +33,174 @@ import {
   wrote,
 } from "./support.ts";
 
-const PROJECT_B = "PRJ-2026-0002" as Id<string>;
-
-/** What rests on documents about to be limited to project A. */
-const resting = (w: World, ...documents: readonly string[]) =>
-  eventsResting(w.time)(documents as readonly Id<string>[], [PROJECT_A], [PROJECT_A, PROJECT_B])?.toSorted();
-
-const attestedBy = async (w: World, on: string) => ({
-  datedFact: (await datedFact(w, on, "2026-11-01")).id,
-  passage: null,
+const limited = (...documents: string[]) => ({
+  documents: documents as unknown as Id<string>[],
+  within: [PROJECT_A],
+  projects: [PROJECT_A],
 });
 
-/** A meeting that a document alone states. */
-const heldFrom = async (w: World, on: string, given: object = {}): Promise<Event> =>
-  wrote(w, holdEvent, {
+/** What time says rests on the documents from outside project A, in the order of the ids. */
+function resting(w: World, ...documents: string[]): readonly string[] | null {
+  const asked = limited(...documents);
+  const told = eventsResting(w.time)(asked.documents, asked.within, asked.projects);
+  return told === null ? null : [...new Set<string>(told)].sort();
+}
+
+/** An event held from a dated fact of the document, naming what is given. */
+async function eventIn(w: World, doc: string, names: { concerns?: readonly string[]; within?: string } = {}) {
+  const fact = await datedFact(w, doc, "2026-11-01");
+  return wrote(w, holdEvent, {
     kind: "meeting",
     status: "scheduled",
-    attestation: await attestedBy(w, on),
+    attestation: { datedFact: fact.id, passage: null },
     where: null,
-    concerns: [],
-    within: null,
-    ...given,
-  } as never);
+    concerns: names.concerns ?? [],
+    within: names.within ?? null,
+  });
+}
 
-const STAGES = {
-  name: "Meetings",
-  follows: ["body"],
-  stages: [
-    { key: "meeting", name: "meeting", after: [], holds: "any", timing: null, required: "always" },
-    { key: "minutes", name: "minutes", after: ["meeting"], holds: "any", timing: null, required: "always" },
-  ],
-  revises: null,
-} as const;
+/** An event a member attests, naming what is given. */
+const witnessed = (w: World, names: { concerns?: readonly string[]; within?: string }) =>
+  wrote(w, holdEvent, {
+    kind: "vote",
+    status: "scheduled",
+    attestation: testimony("I was there.", "2026-11-02"),
+    where: null,
+    concerns: names.concerns ?? [],
+    within: names.within ?? null,
+  });
 
 export const Cases = casesObject({
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  // canon:p80hn5 — A fact from a public document follows that document's visibility
-  "an event a document alone states goes with it, and rests only on what cites it from outside": async (s) => {
+  "an event and a participant that go with the document rest on it only by what cites them outside the projects":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const kept = await eventIn(w, doc);
+      const other = await eventIn(w, doc);
+      const part = await wrote(w, addParticipant, {
+        event: kept.id,
+        entity: await entity(w, "person", "Sam Ortiz"),
+        role: "present",
+        attestation: kept.attestations[0]?.id,
+        vote: null,
+      });
+      finding(w, [kept.id, part.id], true);
+      assert.deepEqual(resting(w, doc), []);
+      const citesEvent = finding(w, [other.id]);
+      const citesPart = finding(w, [part.id]);
+      // The absorbed event's id still answers, and so does what cites it.
+      await wrote(w, mergeEvents, { keep: kept.id, absorb: other.id, reason: "One and the same." });
+      assert.deepEqual(resting(w, doc), [citesEvent, citesPart].sort());
+      assert.deepEqual(resting(w, document(w)), []);
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "an event another attestation keeps seen rests on the document, by its own attestation or one a split left elsewhere":
+    async (s) => {
+      const w = await world(s);
+      const doc = document(w);
+      const fact = await datedFact(w, doc, "2026-11-01");
+      const held = await event(w, "meeting", "2026-11-01");
+      const attested = await wrote(w, attest, { event: held.id, attestation: { datedFact: fact.id, passage: null } });
+      assert.deepEqual(resting(w, doc), [held.id]);
+
+      // The document's own words state what this one is about; apart from them, it is attested by a member alone.
+      const about = await eventIn(w, doc, { concerns: [await entity(w, "body", "Harbor Commission")] });
+      const witness = await wrote(w, attest, { event: about.id, attestation: testimony("I heard it.", "2026-11-01") });
+      const own = witness.attestations.find((one) => "testimony" in one.by)?.id;
+      const { split } = await wrote(w, splitEvent, { event: about.id, attestations: [own], reason: "Two meetings." });
+      assert.deepEqual(resting(w, doc), [attested.id, split.id].sort());
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what names an event seen by the document alone rests on it, until the relation is withdrawn": async (s) => {
     const w = await world(s);
     const doc = document(w);
-    const held = await heldFrom(w, doc);
-    const clerk = await entity(w, "person", "Dana Ruiz");
+    const goes = await eventIn(w, doc);
+    const concerning = await witnessed(w, { concerns: [goes.id] });
+    const inside = await witnessed(w, { within: goes.id });
+    const stays = await event(w);
+    const relation = await wrote(w, relateEvents, {
+      from: stays.id,
+      to: goes.id,
+      kind: "amends",
+      attestation: testimony("The clerk said so."),
+    });
+    assert.deepEqual(resting(w, doc), [concerning.id, inside.id, relation.id].sort());
+    await wrote(w, withdrawEventRelation, { relation: relation.id, reason: "The clerk was mistaken." });
+    assert.deepEqual(resting(w, doc), [concerning.id, inside.id].sort());
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what a member placed in a stage, gave for skipping one or stated a definition by rests on the document": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [placed, attesting, excuse, charter] = [document(w), document(w), document(w), document(w)];
+    const stage = (key: string, after: readonly string[]) => ({
+      key,
+      name: key,
+      after,
+      holds: "any",
+      timing: null,
+      required: "unless_exception",
+    });
+    await wrote(w, declareProgression, {
+      key: "meetings",
+      name: "Meetings",
+      follows: ["body"],
+      stages: [stage("meeting", []), stage("minutes", ["meeting"])],
+      basis: { statement: "The charter says so.", cites: onPage(charter, 1) },
+      revises: null,
+    });
+    const [first, second, third] = [
+      await entity(w, "body", "Harbor Commission"),
+      await entity(w, "body", "Planning Board"),
+      await entity(w, "body", "Library Board"),
+    ];
+    const meeting = await eventIn(w, attesting);
+    const reason = "It belongs there.";
+    await wrote(w, placeInStage, { progression: "meetings", entity: first, stage: "minutes", item: placed, reason });
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: second,
+      stage: "meeting",
+      item: meeting.id,
+      reason,
+    });
+    for (const [entity, given] of [
+      [third, whole(excuse)],
+      [first, excuse],
+    ])
+      await wrote(w, dischargeStage, { progression: "meetings", entity, stage: "minutes", document: given, reason });
+    assert.deepEqual(resting(w, placed), [first]);
+    assert.deepEqual(resting(w, attesting), [second]);
+    assert.deepEqual(resting(w, excuse), [first, third].sort());
+    assert.deepEqual(resting(w, charter), ["meetings"]);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "how an event or a participant stands is told by any id it answers to": async (s) => {
+    const w = await world(s);
+    const [doc, hidden] = [document(w), document(w, true)];
+    const goes = await eventIn(w, doc);
     const part = await wrote(w, addParticipant, {
-      event: held.id,
-      entity: clerk,
+      event: goes.id,
+      entity: await entity(w, "person", "Sam Ortiz"),
       role: "present",
-      attestation: held.attestations[0]?.id,
-    } as never);
-    assert.deepEqual(resting(w, doc), []);
-    const asked = { documents: [doc as Id<string>], within: [PROJECT_A], projects: [PROJECT_A] };
-    const stands = eventsOutside(w.time, asked);
-    assert.deepEqual(
-      [held.id, part.id].map((one) => stands(one as string as Id<string>)),
-      ["goes", "goes"],
-    );
-    finding(w, [held.id], true);
-    assert.deepEqual(resting(w, doc), [], "a finding of the project itself");
-    const outside = finding(w, [held.id]);
-    const named = finding(w, [part.id]);
-    assert.deepEqual(resting(w, doc), [outside, named].toSorted());
-    assert.deepEqual(resting(w, document(w)), []);
-    const kept = await heldFrom(w, document(w, true));
-    finding(w, [kept.id]);
-    assert.deepEqual(resting(w, document(w)), [], "nothing is told of what is limited already");
-  },
-
-  // canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
-  "an event something else attests as well rests on the document, by whatever part the document states": async (s) => {
-    const w = await world(s);
-    const doc = document(w);
-    const byBoth = await heldFrom(w, doc);
-    await wrote(w, attest, { event: byBoth.id, attestation: testimony("I was there.") });
-    const [open, limited] = [document(w), document(w, true)];
-    const inConfidence = await heldFrom(w, doc);
-    await wrote(w, attest, { event: inConfidence.id, attestation: await attestedBy(w, limited) });
-    const status = await event(w);
-    await wrote(w, setStatus, { event: status.id, status: "canceled", attestation: await attestedBy(w, doc) } as never);
-    assert.deepEqual(resting(w, doc), [byBoth.id, status.id].toSorted(), "not one only its projects see already");
-    assert.deepEqual(resting(w, open), []);
-    const stands = eventsOutside(w.time, { documents: [doc as Id<string>], within: [PROJECT_A], projects: [] });
-    const of = async (on: string) => stands((await heldFrom(w, on)).id);
-    assert.deepEqual(
-      [stands(byBoth.id), stands(inConfidence.id), await of(doc), await of(open), await of(limited)],
-      ["loses", "goes", "goes", "apart", "hidden"],
-    );
-    assert.equal(stands("EVT-2026-none" as Id<string>), "apart");
-  },
-
-  "what names an event that goes with a document rests on it where something else states it": async (s) => {
-    const w = await world(s);
-    const doc = document(w);
-    const [gone, apart] = [await heldFrom(w, doc), await event(w)];
-    const relate = async (kind: string, attestation: object) =>
-      (await wrote(w, relateEvents, { from: apart.id, to: gone.id, kind, attestation } as never)).id as string;
-    await relate("answers", await attestedBy(w, doc));
-    assert.deepEqual(resting(w, doc), [], "one the document itself states goes with it");
-    const said = await relate("answers", testimony("The clerk said so."));
-    assert.deepEqual(resting(w, doc), [said]);
-    await wrote(w, withdrawEventRelation, { relation: said, reason: "He had not." } as never);
-    assert.deepEqual(resting(w, doc), []);
-    const vote = await event(w, "vote", "2026-11-01", [gone.id]);
-    assert.deepEqual(resting(w, doc), [vote.id]);
-    // Found to be one with an event that others attest, it stays with that one.
-    await wrote(w, mergeEvents, { keep: apart.id, absorb: gone.id, reason: "One and the same." });
-    assert.deepEqual(resting(w, doc), [apart.id, gone.id].toSorted());
-  },
-
-  "what a member placed in a stage, gave for skipping one or defined one by rests on the document": async (s) => {
-    const w = await world(s);
-    const council = await entity(w, "body", "Harbor Council");
-    const basis = { statement: "The open meetings act.", cites: whole(document(w)) };
-    const law = document(w);
-    await wrote(w, declareProgression, { key: "meetings", ...STAGES, basis } as never);
-    assert.deepEqual(resting(w, law), []);
-    await wrote(w, declareProgression, { key: "hearings", ...STAGES, basis: { ...basis, cites: whole(law) } } as never);
-    assert.deepEqual(resting(w, law), ["hearings"]);
-    const at = { progression: "meetings", entity: council } as const;
-    const [placed, waiver, doc] = [document(w), document(w), document(w)];
-    await wrote(w, placeInStage, { ...at, stage: "minutes", item: placed, reason: "It is so." } as never);
-    await wrote(w, dischargeStage, {
-      ...at,
-      stage: "minutes",
-      document: whole(waiver),
-      reason: "None were due.",
-    } as never);
-    const held = await heldFrom(w, doc);
-    await wrote(w, placeInStage, { ...at, stage: "meeting", item: held.id, reason: "It is so." } as never);
-    for (const one of [placed, waiver, doc]) assert.deepEqual(resting(w, one), [council]);
+      attestation: goes.attestations[0]?.id,
+      vote: null,
+    });
+    const absorbed = await eventIn(w, doc);
+    await wrote(w, mergeEvents, { keep: goes.id, absorb: absorbed.id, reason: "One and the same." });
+    await wrote(w, aliasAct, { act: "ACT-2024-0007", event: goes.id, reason: "The old id." });
+    const naming = await witnessed(w, { concerns: [goes.id] });
+    const apart = await event(w);
+    const unseen = await eventIn(w, hidden);
+    const stands = eventsOutside(w.time, limited(doc));
+    const of = (...ids: string[]) => ids.map((id) => stands(id as Id<string>));
+    assert.deepEqual(of(goes.id, absorbed.id, "ACT-2024-0007", part.id), ["goes", "goes", "goes", "goes"]);
+    assert.deepEqual(of(naming.id, apart.id, unseen.id, "EVT-2026-9999"), ["loses", "apart", "hidden", "apart"]);
   },
 });

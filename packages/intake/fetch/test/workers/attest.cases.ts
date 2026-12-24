@@ -92,6 +92,15 @@ const UPLOAD: Observation = {
   locator: { locator: "in_hand", custody: "handed over at the counter" },
   source: { source: "stated", giver: "the city clerk" },
 };
+/** A file of another team's case that a member gave as files: its address was asked nothing. */
+const GIVEN_CASE: Observation = {
+  route: "imported",
+  locator: { locator: "address", address: PAGE },
+  fetch: null,
+  publisher: "Partner Team",
+  publisherShown: true,
+  edition: sha256("their edition"),
+};
 type Held = { readonly capture: Sha256Hex; readonly document: Id<string>; readonly receipt: Receipt };
 const cut = ({ capture, document }: Held, innerPath = "a.pdf"): Observation => ({
   route: "unpacked",
@@ -168,16 +177,6 @@ const failing = (w: World) => {
 const save = async (w: World, who: "ann" | "bo", capture: Sha256Hex) =>
   w.ask(await w.as(who), requestArchiveSave, { capture });
 const turn = async (w: World, on: boolean) => w.done(await w.as("adm"), setArchiveSaving, { on });
-
-/** A file of another team's case that a member gave as files, so that nobody was asked for it. */
-const IMPORTED_FILE = {
-  route: "imported",
-  locator: { locator: "address", address: "https://partner.example.org/" },
-  fetch: null,
-  publisher: "Partner Team",
-  publisherShown: false,
-  edition: sha256("their edition"),
-} as const satisfies Observation;
 
 /** The rows kept of a public register's file, which was read at its own address. */
 const partOfRegister = (ctx: CallContext): Observation => ({
@@ -864,7 +863,6 @@ export const Cases = casesObject({
       const page = w.capture(ann, "a page", direct(ann));
       for (const [bytes, observed, why] of [
         ["received", UPLOAD, "received"],
-        ["of a case given as files", IMPORTED_FILE, "received"],
         ["signed in", direct(ann, PAGE, "member"), "signed_in"],
         ["archived", fromArchive(ann), "from_archive"],
         ["cut", cut(container), "unpacked"],
@@ -872,6 +870,7 @@ export const Cases = casesObject({
         ["a seal", partOf(ann, page), "with_page"],
         ["with a name out", redactedFrom(ann, container), "redacted"],
         ["rows kept", partOfRegister(ann), "register_part"],
+        ["their case", GIVEN_CASE, "received"],
       ] as const satisfies readonly (readonly [string, Observation, NoArchiveSave])[]) {
         const { capture } = w.capture(ann, bytes, observed, "ask");
         const { noArchiveSave, owed } = standing(w, ann, capture);

@@ -19,6 +19,7 @@ import {
 import {
   act,
   day,
+  detector,
   document,
   entity,
   fact,
@@ -35,28 +36,6 @@ import {
   world,
   wrote,
 } from "./support.ts";
-
-const detector = (cites: unknown) => ({
-  detector: null,
-  label: "Share paid",
-  population: { subject: "pattern", kinds: null, phases: null },
-  condition: {
-    method: "bio-calc/1",
-    inputs: [
-      { name: "facts", kind: "table" },
-      { name: "share", kind: "figure" },
-    ],
-    steps: [
-      { op: "sum", as: "part", from: "facts", field: "amount" },
-      { op: "ratio", as: "portion", numerator: "part", denominator: "part" },
-      { op: "compare", as: "past", a: "portion", b: "share" },
-    ],
-    output: "past",
-  },
-  parameters: [{ name: "share", value: "0.5", cites }],
-  denominator: "the amounts",
-  derivation: "the amounts over themselves",
-});
 
 const proposed = (doc: string) => ({
   request: null,

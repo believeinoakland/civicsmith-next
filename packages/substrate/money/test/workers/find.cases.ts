@@ -14,6 +14,7 @@ import { casesObject } from "@civicsmith/workers-test/cases";
 import { MONEY_FACT_TYPE, MONEY_FIND_FIELDS, MONEY_LOOK_MAX, readFact, withdrawFact } from "../../contract.ts";
 import {
   act,
+  copies,
   document,
   entity,
   event,
@@ -331,22 +332,9 @@ export const Cases = casesObject({
       const [open, hidden] = [document(w), document(w, true)];
       const visible = await fact(w, open);
       const unseen = await fact(w, hidden);
-      const db = s.storage.sql;
-      const [table] = db
-        .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%money%\\_fact' ESCAPE '\\'")
-        .toArray();
-      const columns = db
-        .exec(`SELECT name FROM pragma_table_info('${table?.name}') WHERE name <> 'id'`)
-        .toArray()
-        .map((one) => String(one.name))
-        .join(", ");
-      const copies = (of: string, prefix: string, n: number) =>
-        db.exec(
-          `WITH RECURSIVE k(i) AS (SELECT 1 UNION ALL SELECT i + 1 FROM k WHERE i < ${n}) INSERT INTO "${table?.name}" (id, ${columns}) SELECT '${prefix}' || printf('%05d', i), ${columns} FROM k, "${table?.name}" WHERE id = '${of}'`,
-        );
       // Hidden facts stand before and among the visible ones, which are one short of the bound.
-      copies(unseen, "MNY-0000-a", 300);
-      copies(visible, "MNY-0000-b", MONEY_LOOK_MAX - 1);
+      copies(s, unseen, "MNY-0000-a", 300);
+      copies(s, visible, "MNY-0000-b", MONEY_LOOK_MAX - 1);
       assert.deepEqual(counted(w, {}, w.ctx.bo), { n: MONEY_LOOK_MAX, undetermined: 0, bounded: false });
       const none = { fields: [{ field: "kind", is: "=", value: "gift" } as const] };
       assert.deepEqual(page(w, none, w.ctx.bo), { items: [], next: null, scanned: "whole" });

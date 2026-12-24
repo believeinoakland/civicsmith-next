@@ -18,7 +18,7 @@ import {
   type SealedSecret,
   type SealedSecretId,
   type SealKeyMissing,
-  type SecretToKeep,
+  type SecretPurpose,
   type SecretUnreadable,
   sealedSecrets,
 } from "@civicsmith/kernel-credentials";
@@ -41,50 +41,40 @@ export const keyholderOf = (state: AiState): Keyholder => state.given.reach.keyh
 
 // ---- what opens a sign-in in a provider's program ----
 
+type Sealing = { readonly plan: C.AiPlanId; readonly ref: SignInRef };
+type SealCode = SealKeyMissing | "not_a_session";
+
 /** Seals what opens a sign-in in a provider's program: to the member whose account it is for, or to the team where it
  *  is for an account of the team's or a project's. */
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
-export async function sealSignIn(
+export const sealSignIn = (
   state: AiState,
   ctx: CallContext,
-  { owner, plan, ref }: { readonly owner: C.AccountOwner; readonly plan: C.AiPlanId; readonly ref: SignInRef },
-): Promise<Outcome<SealedSecretId, SealKeyMissing | "not_a_session">> {
-  return seal(state, ctx, {
-    purpose: AI_PROGRAM_SIGN_IN_PURPOSE,
-    member: owner.kind === "member" ? owner.member : null,
-    subject: plan,
-    secret: JSON.stringify(ref),
-  });
-}
+  { owner, ...given }: Sealing & { readonly owner: C.AccountOwner },
+): Promise<Outcome<SealedSecretId, SealCode>> =>
+  seal(state, ctx, AI_PROGRAM_SIGN_IN_PURPOSE, owner.kind === "member" ? owner.member : null, given);
 
-/** Seals what opens a member's key in a provider's program a second time, to the team, for the steps of those the
- *  account is lent to: the first opens in its member's own calls alone. Whose step it is, and whether the loan stands, is
- *  judged before it is opened (`stillServes`). Answers `null` where the first opens no more. */
+/** Seals the same a second time, to the team, for the steps of those a member's account is lent to. */
 // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
-export async function sealForLoans(
+export const sealForLoans = (
   state: AiState,
   ctx: CallContext,
-  { plan, secret }: { readonly plan: C.AiPlanId; readonly secret: string },
-): Promise<Outcome<SealedSecretId | null, SealKeyMissing | SecretUnreadable | "not_a_session">> {
-  const opened = await openSignIn(state, ctx, secretId(secret));
-  if (!opened.ok) {
-    if (opened.code === "gone") return accept(null);
-    return refuse(opened.code === "not_the_calls" ? "not_a_session" : opened.code);
-  }
-  return seal(state, ctx, {
-    purpose: AI_PROGRAM_LOAN_PURPOSE,
-    member: null,
-    subject: plan,
-    secret: JSON.stringify(opened.value),
-  });
-}
+  given: Sealing,
+): Promise<Outcome<SealedSecretId, SealCode>> => seal(state, ctx, AI_PROGRAM_LOAN_PURPOSE, null, given);
 
 async function seal(
   state: AiState,
   ctx: CallContext,
-  given: SecretToKeep,
-): Promise<Outcome<SealedSecretId, SealKeyMissing | "not_a_session">> {
-  const kept = await keepSecret(state.given.secrets, ctx, given);
+  purpose: SecretPurpose,
+  member: Actor | null,
+  { plan, ref }: Sealing,
+): Promise<Outcome<SealedSecretId, SealCode>> {
+  const kept = await keepSecret(state.given.secrets, ctx, {
+    purpose,
+    member,
+    subject: plan,
+    secret: JSON.stringify(ref),
+  });
   if (kept.ok) return accept(kept.value.id);
   if (kept.code === "seal_key_missing") return refuse(kept.code);
   // The session ended while the program was asked.
@@ -234,13 +224,19 @@ export async function forgotten(
 async function endPresented(
   state: AiState,
   ctx: CallContext,
-  { secret, connectionName, place }: Account,
+  { way, secret, loanSecret, connectionName, place }: Account,
   but: ConnectionName | null,
 ): Promise<Ended> {
-  if (secret !== null) return endInProgram(state, ctx, secretId(secret));
+  if (loanSecret !== null) destroySecret(state.given.secrets, ctx, secretId(loanSecret));
+  if (secret !== null) {
+    const ended = await endInProgram(state, ctx, secretId(secret));
+    // A program's own sign-out withdraws no key: its owner does, with the provider.
+    return way === "program_key" ? { ...ended, atProvider: "may_stay" } : ended;
+  }
   if (connectionName !== null && connectionName !== but) return undo(state, connectionName);
-  // A key taken out of the store is good with its provider until its owner withdraws it there.
+  // A key taken out of the store, or in one of its owner's own, is good with its provider until they withdraw it there.
   if (place !== null) return { gone: await emptyPlace(state, place), atProvider: "may_stay" };
+  if (way === "reference") return { gone: true, atProvider: "may_stay" };
   return { gone: true, atProvider: "nothing" };
 }
 
@@ -267,15 +263,16 @@ export const strayConnections = (state: AiState): readonly { readonly name: Conn
     )
     .map((row) => ({ name: row.name as ConnectionName, made: Number(row.made_ms) }));
 
-/** Every sealed secret no live account and no open sign-in names, with when it was kept; of what is sealed for an
- *  account's loans, that of one lent to nobody too. */
+/** Every sealed secret no live account and no open sign-in names, with when it was kept. What is sealed for an account's
+ *  loans counts as named only while it has one, however the last of them ended. */
+// canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
 // canon:t6kyg6 — Outstanding conditions are re-derived from durable state at the next run
 export function straySecrets(state: AiState): readonly { readonly secret: SealedSecret; readonly made: number }[] {
   const named = new Set(
     state
       .rows(
         sql`SELECT secret FROM ${ACCOUNT} WHERE secret IS NOT NULL AND removed_at IS NULL UNION SELECT secret FROM ${SIGN_IN} WHERE secret IS NOT NULL
-          UNION SELECT lent_secret FROM ${ACCOUNT} WHERE lent_secret IS NOT NULL AND removed_at IS NULL AND account IN (SELECT account FROM ${LOAN})`,
+          UNION SELECT loan_secret FROM ${ACCOUNT} WHERE loan_secret IS NOT NULL AND removed_at IS NULL AND account IN (SELECT account FROM ${LOAN})`,
       )
       .map((row) => String(row.secret)),
   );
@@ -287,10 +284,17 @@ export function straySecrets(state: AiState): readonly { readonly secret: Sealed
 /** Undoes a stray connection; one the keyholder does not answer for is found again. */
 export const endConnection = (state: AiState, name: ConnectionName): Promise<Ended> => undo(state, name);
 
-/** Ends the sign-in a stray secret opens, and destroys it. One kept for loans is only destroyed, since its account may
- *  serve its owner still; and so is one of a purpose this package no longer has, as a provider's token was. */
+/** Ends the sign-in a stray secret opens, and destroys it; one sealed for loans, whose sign-in serves its owner still,
+ *  or kept for a purpose this package no longer has, as a provider's token was, is only destroyed. One sealed for an
+ *  account lent again since it was found stray is that loan's, and stays. */
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 export async function endSecret(state: AiState, ctx: CallContext, { id, purpose }: SealedSecret): Promise<void> {
   if (purpose === AI_PROGRAM_SIGN_IN_PURPOSE.name) await endInProgram(state, ctx, id);
-  else await destroySecret(state.given.secrets, ctx, id);
+  else if (straySecrets(state).some(({ secret }) => secret.id === id)) destroyForLoans(state, ctx, id);
+}
+
+/** Destroys what was sealed for an account's loans, which has none any more. */
+export function destroyForLoans(state: AiState, ctx: CallContext, id: SealedSecretId): void {
+  state.write(MACHINE, (put) => put(sql`UPDATE ${ACCOUNT} SET loan_secret = NULL WHERE loan_secret = ${id}`));
+  destroySecret(state.given.secrets, ctx, id);
 }

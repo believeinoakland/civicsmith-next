@@ -331,9 +331,9 @@ export const recordOverride: Op<
 // ---- release from confidential material ----
 
 /** Takes a policy captured from confidential material and a reason, and releases it to the team through the core, as
- *  the act of an owner of one of its projects. No act takes a release back: the policy stays released unless what it
- *  was drawn from is limited afterward, as `releaseNorm` of `substrate/norms` says. To any other caller the policy is
- *  answered as absent, so this refuses with `norm_unknown` there. */
+ *  the act of an owner of one of its projects. A release is never undone: what the policy was drawn from can't be
+ *  limited afterward while others see the policy, as `releaseNorm` of `substrate/norms` says. To any other caller the
+ *  policy is answered as absent, so this refuses with `norm_unknown` there. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
 export const releasePolicy: Op<
   { readonly policy: string; readonly reason: string },

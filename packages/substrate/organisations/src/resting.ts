@@ -1,7 +1,7 @@
-// What of organisations rests on documents that are about to be limited to some projects. A line, an identity claim and
-// a person fact are each seen only with every document and event they name, so one that names nothing else goes with
-// the documents. A member's declared tie names none.
-import { type Id, parseId } from "@civicsmith/kernel-grammar";
+// What here rests on documents about to be limited to some projects, by no edge of the record, and how a line, an
+// identity claim or a person fact would then stand. Each is seen only with everything it names, so it goes with the
+// first of them to go; what it names besides is left behind.
+import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import {
   documentOutside,
@@ -16,108 +16,115 @@ import {
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { factsConcerning, factsOutside } from "@civicsmith/substrate-money";
 import { eventsOutside } from "@civicsmith/substrate-time";
-import type { ClaimBasis, Organisations } from "../contract.ts";
-import { IDENTITY_CLAIM_ID, LINE_ID, PERSON_FACT_ID } from "./declare.ts";
-import { json, text } from "./shapes.ts";
+import type { Organisations } from "../contract.ts";
+import { claimRests } from "./identity.ts";
+import { isTie, lineRow } from "./lines.ts";
+import { factRow } from "./people.ts";
+import { text } from "./shapes.ts";
 import { OrgState } from "./state.ts";
 import { IDENTITY_CLAIM, LINE, LINE_WITHDRAWAL, PERSON_FACTS } from "./tables.ts";
 
-const listed = (ids: Iterable<string>): string => JSON.stringify([...ids]);
+/** Something still seen outside the projects, part of which goes with the documents. */
+const LEFT_BEHIND: readonly StandsOutside[] = ["apart", "goes"];
 
-/** The two lines an identity claim is corroborated by, or none. */
-function linesOf(claim: Row): readonly string[] {
-  const basis = json<ClaimBasis>(claim.basis);
-  return "corroborated" in basis ? [basis.corroborated.fact.a, basis.corroborated.fact.b] : [];
-}
+const listed = (ids: Iterable<string>): string => canonicalJson([...new Set(ids)] as JsonValue);
 
-/** What each line rests on stands as: of one its document alone states, that document, whatever dates it; of any other,
- *  its basis and the events that bound it. */
+/** How what each thing here is seen by stands, once the documents asked are limited. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
-function linesBy(state: OrgState, asked: LimitAsked, document: (bundle: Id<string>) => StandsOutside) {
-  const event = eventsOutside(state.time, asked);
-  return (row: Row): readonly StandsOutside[] => {
-    const basis = row.document === null ? "apart" : document(text(row.document) as Id<string>);
-    if (basis === "goes") return ["goes"];
-    const bounds = [row.from_event, row.to_event].filter((one) => one !== null);
-    return [basis, ...bounds.map((one) => event(text(one) as Id<string>))];
+class Outside {
+  readonly #state: OrgState;
+  readonly document: (bundle: Id<string>) => StandsOutside;
+  readonly event: (event: Id<string>) => StandsOutside;
+
+  constructor(state: OrgState, asked: LimitAsked) {
+    this.#state = state;
+    this.document = documentOutside(state.record, asked);
+    this.event = eventsOutside(state.time, asked);
+  }
+
+  /** A line: the document its passage lies in, and each event that bounds it. A declared tie names neither. */
+  line(row: Row): readonly StandsOutside[] {
+    if (isTie(row)) return [];
+    const events = [row.from_event, row.to_event].filter((event) => event !== null);
+    return [
+      ...(row.document === null ? [] : [this.document(text(row.document) as Id<string>)]),
+      ...events.map((event) => this.event(text(event) as Id<string>)),
+    ];
+  }
+
+  /** An identity claim: each document it cites, and each line held that corroborates it. */
+  claim(row: Row): readonly StandsOutside[] {
+    const { documents, lines } = claimRests(row);
+    const held = lines.map((id) => lineRow(this.#state, id)).filter((line) => line !== null);
+    return [
+      ...documents.map((document) => this.document(document as Id<string>)),
+      ...held.map((line) => outsideTogether(this.line(line))),
+    ];
+  }
+
+  personFact(row: Row): readonly StandsOutside[] {
+    return [this.document(text(row.document) as Id<string>)];
+  }
+}
+
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export function linesOutside(organisations: Organisations): OutsideReader {
+  const state = OrgState.of(organisations);
+  return (asked) => {
+    const outside = new Outside(state.serve(), asked);
+    return (id) => {
+      const line = lineRow(state, id);
+      if (line !== null) return outsideTogether(outside.line(line));
+      const [claim] = state.rows(sql`SELECT * FROM ${IDENTITY_CLAIM} WHERE id = ${id}`);
+      if (claim !== undefined) return outsideTogether(outside.claim(claim));
+      const fact = factRow(state, id);
+      return outsideTogether(fact === null ? [] : outside.personFact(fact.row));
+    };
   };
 }
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const linesOutside =
-  (organisations: Organisations): OutsideReader =>
-  (asked) => {
-    const state = OrgState.of(organisations);
-    const document = documentOutside(state.record, asked);
-    const lineOn = linesBy(state, asked, document);
-    const line = (id: string): StandsOutside => {
-      const [row] = state.rows(sql`SELECT document, from_event, to_event FROM ${LINE} WHERE id = ${id}`);
-      return row === undefined ? "apart" : outsideTogether(lineOn(row));
-    };
-    const claim = (id: string): StandsOutside => {
-      const [row] = state.rows(sql`SELECT basis, documents FROM ${IDENTITY_CLAIM} WHERE id = ${id}`);
-      if (row === undefined) return "apart";
-      const on = json<readonly Id<string>[]>(row.documents).map(document);
-      return outsideTogether([...on, ...linesOf(row).map(line)]);
-    };
-    const personFact = (id: string): StandsOutside => {
-      const [row] = PERSON_FACTS.flatMap((table) => state.rows(sql`SELECT document FROM ${table} WHERE id = ${id}`));
-      return row === undefined ? "apart" : document(text(row.document) as Id<string>);
-    };
-    return (id) => {
-      if (parseId(LINE_ID, id).ok) return line(id);
-      if (parseId(IDENTITY_CLAIM_ID, id).ok) return claim(id);
-      return parseId(PERSON_FACT_ID, id).ok ? personFact(id) : "apart";
-    };
-  };
-
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const linesResting =
-  (organisations: Organisations, whole: () => CallContext): RestingReader =>
-  (documents, within, projects) => {
-    const state = OrgState.of(organisations);
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export function linesResting(organisations: Organisations, whole: () => CallContext): RestingReader {
+  const state = OrgState.of(organisations);
+  return (documents, within, projects) => {
+    state.serve();
     const asked = { documents, within, projects };
-    const document = documentOutside(state.record, asked);
-    const lineOn = linesBy(state, asked, document);
+    const outside = new Outside(state, asked);
     const kept: KeptOnDocuments[] = [];
-    /** Keeps what rests on others: once withdrawn, it is somebody's only where it is still cited. */
-    const keep = (id: unknown, on: readonly StandsOutside[], isWithdrawn: boolean): StandsOutside => {
-      const stands = outsideTogether(on);
-      kept.push({ id: text(id) as Id<string>, on: isWithdrawn ? (stands === "goes" ? ["goes"] : []) : on });
-      return stands;
+    /** Keeps a thing that goes; one withdrawn is no longer left behind, and only what cites it still rests on it. */
+    const keep = (row: Row, standing: boolean, on: readonly StandsOutside[]): boolean => {
+      if (!on.includes("goes") || on.includes("hidden")) return false;
+      kept.push({ id: text(row.id) as Id<string>, on: standing ? on : ["goes"] });
+      return true;
     };
-
-    const going: Id<string>[] = [];
-    for (const row of state.rows(
-      sql`SELECT l.id, l.document, l.from_event, l.to_event, w.line AS withdrawn FROM ${LINE} l LEFT JOIN ${LINE_WITHDRAWAL} w ON w.line = l.id WHERE l.document IN (SELECT value FROM json_each(${listed(documents)})) OR l.from_event IS NOT NULL OR l.to_event IS NOT NULL`,
-    ))
-      if (keep(row.id, lineOn(row), row.withdrawn !== null) === "goes") going.push(text(row.id) as Id<string>);
-
-    const isGoing = new Set<string>(going);
-    for (const row of state.rows(sql`SELECT id, basis, documents, withdrawn_at FROM ${IDENTITY_CLAIM}`)) {
-      const on = json<readonly Id<string>[]>(row.documents).map(document);
-      keep(
-        row.id,
-        [
-          ...on,
-          ...linesOf(row)
-            .filter((one) => isGoing.has(one))
-            .map(() => "goes" as const),
-        ],
-        row.withdrawn_at !== null,
-      );
-    }
+    const events = state
+      .rows(sql`SELECT from_event AS event FROM ${LINE} UNION SELECT to_event FROM ${LINE}`)
+      .filter((row) => row.event !== null)
+      .map((row) => text(row.event))
+      .filter((event) => outside.event(event as Id<string>) === "goes");
+    const [limited, going] = [listed(documents), listed(events)];
+    const lines = state
+      .rows(
+        sql`SELECT l.*, w.line AS ended FROM ${LINE} l LEFT JOIN ${LINE_WITHDRAWAL} w ON w.line = l.id WHERE l.document IN (SELECT value FROM json_each(${limited})) OR l.from_event IN (SELECT value FROM json_each(${going})) OR l.to_event IN (SELECT value FROM json_each(${going}))`,
+      )
+      .filter((row) => keep(row, row.ended === null, outside.line(row)) && row.ended === null);
+    for (const row of state.rows(sql`SELECT * FROM ${IDENTITY_CLAIM}`))
+      keep(row, row.withdrawn_at === null, outside.claim(row));
     for (const table of PERSON_FACTS)
       for (const row of state.rows(
-        sql`SELECT id FROM ${table} WHERE document IN (SELECT value FROM json_each(${listed(documents)}))`,
+        sql`SELECT * FROM ${table} WHERE document IN (SELECT value FROM json_each(${limited}))`,
       ))
-        kept.push({ id: text(row.id) as Id<string>, on: ["goes"] });
-
+        keep(row, row.withdrawn_at === null, outside.personFact(row));
     const fact = factsOutside(state.money, whole, asked);
-    for (const id of factsConcerning(state.money, going)) {
-      const stands = fact(id);
-      if (stands === null) return null;
-      if (stands !== "goes") kept.push({ id, on: [stands, "goes"] });
-    }
+    const concerning = factsConcerning(
+      state.money,
+      lines.map((row) => text(row.id) as Id<string>),
+    ).map((id) => ({ id, stands: fact(id) }));
+    // canon:8ghvb1 — Undetermined is a first-class answer
+    if (concerning.some(({ stands }) => stands === null)) return null;
+    for (const { id, stands } of concerning)
+      if (stands === "apart" || stands === "loses") kept.push({ id, on: LEFT_BEHIND });
     return restingOutside(state.record, asked, kept);
   };
+}

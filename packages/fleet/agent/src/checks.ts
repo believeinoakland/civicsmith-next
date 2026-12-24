@@ -75,7 +75,7 @@ export const isAi = (value: unknown): value is AiAsked =>
   isText(value.adapter.name) &&
   value.adapter.settings !== undefined &&
   isTextOrNull(value.address) &&
-  isTextOrNull(value.door) &&
+  (isTextOrNull(value.door) || (isFields(value.door) && isText(value.door.gateway))) &&
   isTextOrNull(value.endUser);
 
 const isTool = (value: unknown): value is Tool =>
