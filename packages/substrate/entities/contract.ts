@@ -33,6 +33,7 @@ import {
   ENTITY_KINDS as ENTITY_KINDSImpl,
   entitiesByAlias as entitiesByAliasImpl,
   entityByIdentifier as entityByIdentifierImpl,
+  entityDirectory as entityDirectoryImpl,
   labelsOf as labelsOfImpl,
   markReferencesStale as markReferencesStaleImpl,
   namingDocuments as namingDocumentsImpl,
@@ -284,7 +285,7 @@ export type KindUnknown = "kind_unknown";
 export type TextMalformed = "text_malformed";
 /** A person's label or alias holds what `found/jurisdictions`' `contactFinder` reads as a telephone number or a street
  *  address, which is not taken into the record. A street is told only by the words of the active profiles' language. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type ContactInText = "phone_in_text" | "street_address_in_text";
 /** No entity has that id. */
 export type EntityUnknown = "entity_unknown";
@@ -626,6 +627,27 @@ export const subjectsNamed: Op<
   ArgumentsMalformed | KindUnknown | PositionMalformed,
   "look"
 > = subjectsNamedImpl;
+
+/** Takes the kinds to list (or `null` for all), an order, a position and a limit (at most 200), and answers a page of
+ *  the entities held of those kinds, each as `readEntity` answers it: `newest`, the latest registered first, and of
+ *  those registered at one instant the one whose id is last as text; or `name`, by label, folded as `entitiesByAlias`
+ *  folds and compared character by character by code point (so a letter with a mark comes after every plain one), and
+ *  of labels that fold alike the one whose id is first as text. Pages read one after another give each entity held
+ *  when the first was read exactly once; of those registered meanwhile, only those whose place is after the position.
+ *  A position belongs to its order, and is refused once a purge of the whole record has taken its entity. */
+// canon:3j471j — People
+// canon:bhmp07 — People may be searched, sorted and ranked by held facts, and a combined measure never orders people
+export const entityDirectory: Op<
+  {
+    readonly kinds: readonly string[] | null;
+    readonly order: "newest" | "name";
+    readonly after: string | null;
+    readonly limit: number;
+  },
+  Page<Entity>,
+  ArgumentsMalformed | KindUnknown | PositionMalformed,
+  "look"
+> = entityDirectoryImpl;
 
 /** Takes an entity, and answers its standing declared relations, both directions. */
 export const relationsOf: Op<
