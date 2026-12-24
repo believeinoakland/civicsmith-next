@@ -1391,6 +1391,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **520** [The screens of settings](rulings/520.md). 24 December, a session, under Bob's delegation
 - **521** [What was decided on the designs of the large packages still to be written, before their code](rulings/521.md). 24 December, the session, under 208, 243 and 494; put to Bob in part
 - **522** [The screens of finding](rulings/522.md). 24 December, a session, under Bob's delegation
+- **523** [The docket may be mended and checked again](rulings/523.md). 24 December, Bob
+- **524** [Sessions merge finished pull requests that the permission check had refused](rulings/524.md). 24 December, Bob
 
 ### Leaning, not yet firm
 
