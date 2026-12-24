@@ -19,7 +19,6 @@ import {
   canonicalJson,
   type Id,
   type Instant,
-  instantAt,
   type JsonValue,
   type Outcome,
   parseId,
@@ -31,7 +30,6 @@ import type { AsJson, Page } from "@civicsmith/substrate-entities";
 import {
   type MeasuredEvidence,
   type OccurrenceEvidence,
-  occurrenceAt,
   type PassageUndetermined,
 } from "@civicsmith/substrate-obligations";
 import type {
@@ -61,12 +59,14 @@ import {
   parseTrial,
   STALING_ID,
 } from "./declare.ts";
+import { evidenceOf, keepEvidence, type Started, startedSeen } from "./evidence.ts";
 import { bindInput, calculationRow, gradeSeen, THRESHOLD_NAME } from "./inputs.ts";
 import { accept, must, refuse } from "./outcome.ts";
 import { base64 } from "./platform.ts";
-import { keepRows } from "./settings.ts";
-import { idText, isObject, json, keysAre, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
+import { type EvaluationRead, keepRows } from "./settings.ts";
+import { idText, isObject, json, memberText, text, textOrNull, wholeIn } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn, seesProject } from "./state.ts";
+import { bindingRests } from "./stated.ts";
 import { CALC_EVIDENCE, CALC_INPUT, CALCULATION, STALED, STALENESS_CURSOR, WORKBOOK_BINDING } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
@@ -110,41 +110,24 @@ export function calculationOf(state: AnalysisState, ctx: CallContext, row: Row):
   };
 }
 
-/** What a held calculation is evidence of, in the order named: each occurrence whose obligation the call may see. */
+/** What a held calculation is evidence of, in the order named: each occurrence whose obligation the call may see, and
+ *  what set it running. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+// canon:p80hn5 — A fact from a public document follows that document's visibility
 const evidenceSeen = (state: AnalysisState, ctx: CallContext, calculation: string): readonly EvidenceOf[] =>
   state
     .rows(
-      sql`SELECT obligation, occurrence FROM ${CALC_EVIDENCE} WHERE calculation = ${calculation} ORDER BY write_order`,
+      sql`SELECT obligation, occurrence, started FROM ${CALC_EVIDENCE} WHERE calculation = ${calculation} ORDER BY write_order`,
+    )
+    .filter(
+      (one) =>
+        state.sees(ctx, text(one.obligation)) &&
+        startedSeen(state, ctx, one.started === null ? null : json<Started>(one.started)),
     )
     .map((one) => ({
       obligation: text(one.obligation) as EvidenceOf["obligation"],
       occurrence: text(one.occurrence) as EvidenceOf["occurrence"],
-    }))
-    .filter((one) => state.sees(ctx, one.obligation));
-
-/** What a calculation names as evidence, from outside, or the code refusing it: an obligation the call may see, and an
- *  occurrence obligations derives of it now. */
-// canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
-async function evidenceOf(
-  state: AnalysisState,
-  ctx: CallContext,
-  given: readonly unknown[],
-): Promise<readonly EvidenceOf[] | "arguments_malformed" | "evidence_refused"> {
-  const out: EvidenceOf[] = [];
-  const asOf = instantAt(state.nowMs(), "second");
-  for (const one of given) {
-    if (!isObject(one) || !keysAre(one, ["obligation", "occurrence"])) return "arguments_malformed";
-    if (idText(one.obligation) === null || typeof one.occurrence !== "string") return "arguments_malformed";
-    const { obligation, occurrence } = one as { readonly obligation: string; readonly occurrence: string };
-    if (!(await occurrenceAt(state.obligations, ctx, { obligation, occurrence, asOf })).ok) return "evidence_refused";
-    out.push({
-      obligation: one.obligation as EvidenceOf["obligation"],
-      occurrence: one.occurrence as EvidenceOf["occurrence"],
-    });
-  }
-  return out;
-}
+    }));
 
 /** Creates a calculation, evaluated at once, its results stored under the result key, as the member's act. */
 // canon:37329b — A calculation is evaluated when it is created, and its results are stored under the result key
@@ -191,20 +174,20 @@ export async function judgeCalculation(state: AnalysisState, ctx: CallContext, g
   if ("ok" in computed) return refused(computed);
   const evidence = await evidenceOf(state, ctx, given.evidenceOf);
   if (typeof evidence === "string") return refuse(evidence);
+  const read: EvaluationRead =
+    computed.bound === null
+      ? computed.read
+      : { ...computed.read, binding: await bindingRests(state, ctx, computed.bound.norm, computed.bound.restsOn) };
   const now = state.now();
   return accept((tx: Transaction): CalculationId => {
     const made = must(allocateId(tx, CALCULATION_ID, state.year(), null), "a calculation's id");
     runIn(
       tx,
-      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, computed_at, status, accepted_by, accepted_at, focus, author, made_at, read) VALUES (${made}, ${"recipe"}, ${asked.kind}, ${asked.question}, ${JSON.stringify(asked.terms)}, ${JSON.stringify(asked.period)}, ${JSON.stringify(computed.inputs)}, ${JSON.stringify(computed.recipe)}, ${null}, ${asked.threshold === null ? null : JSON.stringify(asked.threshold)}, ${computed.grade.method}, ${note}, ${computed.resultKey}, ${JSON.stringify(computed.results)}, ${computed.target === null ? null : JSON.stringify(computed.target)}, ${JSON.stringify(computed.grade)}, ${JSON.stringify(cited.undetermined)}, ${now}, ${"unchecked"}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now}, ${JSON.stringify(computed.read)})`,
+      sql`INSERT INTO ${CALCULATION} (id, engine, kind, question, terms, period, inputs, recipe, workbook, threshold, method, method_note, result_key, results, target, grade, passages_undetermined, computed_at, status, accepted_by, accepted_at, focus, author, made_at, read) VALUES (${made}, ${"recipe"}, ${asked.kind}, ${asked.question}, ${JSON.stringify(asked.terms)}, ${JSON.stringify(asked.period)}, ${JSON.stringify(computed.inputs)}, ${JSON.stringify(computed.recipe)}, ${null}, ${asked.threshold === null ? null : JSON.stringify(asked.threshold)}, ${computed.grade.method}, ${note}, ${computed.resultKey}, ${JSON.stringify(computed.results)}, ${computed.target === null ? null : JSON.stringify(computed.target)}, ${JSON.stringify(computed.grade)}, ${JSON.stringify(cited.undetermined)}, ${now}, ${"unchecked"}, ${null}, ${null}, ${given.focus}, ${ctx.caller}, ${now}, ${JSON.stringify(read)})`,
     );
     keepRows(tx, made, computed.kept);
     for (const ref of computed.refs) must(append(tx, CALC_INPUT, { calculation: made, ref }), "an input's index");
-    for (const one of evidence)
-      must(
-        append(tx, CALC_EVIDENCE, { calculation: made, obligation: one.obligation, occurrence: one.occurrence }),
-        "a calculation's evidence",
-      );
+    keepEvidence(tx, made as CalculationId, evidence);
     return made as CalculationId;
   });
 }

@@ -4,13 +4,19 @@ import assert from "node:assert/strict";
 import { readWorkbook as readEnvelope } from "@civicsmith/found-formats";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { readFact, withdrawFact } from "@civicsmith/substrate-money";
-import { declareNorm, recordAdoption, withdrawFact as withdrawNormFact } from "@civicsmith/substrate-norms";
+import {
+  declareNorm,
+  recordAdoption,
+  recordImposition,
+  withdrawFact as withdrawNormFact,
+} from "@civicsmith/substrate-norms";
 import { releasePolicy } from "@civicsmith/substrate-policies";
 import { chooseGoverning } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   acceptCalculation,
   type Calculation,
+  calculationForCase,
   calculationsOf,
   createCalculation,
   exportCalculation,
@@ -24,9 +30,11 @@ import {
   attested,
   captured,
   column,
+  day,
   entity,
   event,
   fireOnce,
+  hiddenEvent,
   later,
   looked,
   PROJECT_A,
@@ -678,6 +686,60 @@ export const Cases = casesObject({
       assert.deepEqual((await looked(w, readCalculation, { calculation: made.id })).target, made.target);
     }
   },
+
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  // canon:m1nrdd — An imposition binds from the imposing law's own in-force date
+  "a target's reading is absent to who may not see that the norm or its imposing law was in force, or the page an adoption cites":
+    async (s) => {
+      const w = await world(s);
+      const harbour = await entity(w, "body", "Harbour Board");
+      const [part, whole] = [
+        value(await table(w, "office\r\nPorts\r\n", [column("office")])).written.key,
+        value(await table(w, CSV, COLUMNS)).written.key,
+      ];
+      const pledge = (owner: boolean, start?: unknown) =>
+        targetPolicy(w, harbour, "at_least", figure("0.4"), owner, false, start);
+      const start = { stated: true, event: (await hiddenEvent(w, "enactment", "2020-02-01")).id };
+      const dated = await pledge(false, start);
+      const adopted = await pledge(true);
+      const voted = await event(w, "vote", "2020-02-01");
+      const minutes = await attested(w, voted.id, "2020-02-01", true);
+      const reason = "The board is held to it.";
+      await wrote(w, recordAdoption, {
+        norm: adopted.id,
+        body: harbour,
+        act: { event: voted.id },
+        cites: page(minutes.document),
+        from: { date: "2020-06-01" },
+        detail: null,
+        reason,
+      });
+      const imposed = await pledge(true);
+      const text = page(captured(w));
+      const law = await wrote(w, declareNorm, {
+        citation: "P.E.B.L. § 14",
+        kind: "ordinance",
+        issuer: { name: "Port Ellery Selectboard" },
+        held: { state: "text", text: [text] },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start, end: { stated: true, date: day("2030-12-31"), cites: text } },
+        basis: null,
+        supersedes: null,
+        reason,
+        inquiry: null,
+        restrictedTo: null,
+        detail: null,
+      });
+      const by = { norm: law.id, path: null };
+      await wrote(w, recordImposition, { norm: imposed.id, body: harbour, by, cites: text, reason });
+      for (const { id } of [dated, adopted, imposed]) {
+        const made = await wrote(w, createCalculation, targetArgs(part, whole, id));
+        assert.deepEqual(made.target?.reading, { binds: true, met: "not_met" });
+        assert.equal((await looked(w, readCalculation, { calculation: made.id })).id, made.id);
+        refusedWith(await act(w, readCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
+        refusedWith(calculationForCase(w.analysis, w.ctx.bo, made.id), "calculation_unknown");
+      }
+    },
 
   // canon:m8xvcm — Whether a target was met is a calculation: met or not met where it binds, a labeled comparison where it is a benchmark
   // canon:92cya3 — Where a measure's definition differs from the target's own, that is said beside the result

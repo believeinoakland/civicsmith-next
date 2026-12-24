@@ -12,12 +12,14 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  attested,
   capture,
   captured,
   column,
   day,
   entity,
   heldUses,
+  hiddenEvent,
   identifier,
   looked,
   occurrenceOf,
@@ -192,6 +194,39 @@ export const Cases = casesObject({
     assert.deepEqual(value(source(w.ctx.bo, ask)), [
       { calculation: open.id, when: day("2026-02-20"), grade: { scale: "capture", letter: "C" }, current: true },
     ]);
+  },
+
+  // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
+  // canon:p80hn5 — A fact from a public document follows that document's visibility
+  "what a calculation is evidence of is named only to who may see the event that set the occurrence running": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const hearings = (entity: string) => ({ kind: "event", eventKind: "hearing", entity });
+    const { clerk, power: obligation } = await heldUses(w, [], false, hearings);
+    const key = value(await table(w, "a\r\n1\r\n", [column("a")])).written.key;
+    const measuring = (occurrence: string) =>
+      wrote(w, createCalculation, {
+        question: "How many replies were sent?",
+        terms: { counts: "replies", population: null, definition: null, measuresOn: null },
+        period: YEAR,
+        kind: "count",
+        inputs: [{ name: "all", ref: { table: key } }],
+        recipe: null,
+        threshold: null,
+        methodNote: null,
+        evidenceOf: [{ obligation, occurrence }],
+        focus: null,
+      });
+    const heard = await hiddenEvent(w, "hearing", "2026-02-10", [clerk]);
+    const occurrence = await occurrenceOf(w, obligation);
+    const { id: calculation, evidenceOf } = await measuring(occurrence);
+    const readBy = async (ctx = w.ctx.ann) => (await looked(w, readCalculation, { calculation }, ctx)).evidenceOf;
+    assert.deepEqual(evidenceOf, [{ obligation, occurrence }]);
+    assert.deepEqual([await readBy(), await readBy(w.ctx.bo)], [evidenceOf, []]);
+    // Told to Bo once a document he sees attests the hearing, though not that it concerned the clerk.
+    await attested(w, heard.id, "2026-02-10");
+    assert.deepEqual(await readBy(w.ctx.bo), []);
   },
 
   "a start whose registration a kernel refuses names the kernel and its code": async (s) => {

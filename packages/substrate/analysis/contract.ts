@@ -364,8 +364,9 @@ export const registerSuggestionsReader: (analysis: Analysis, reader: Suggestions
 
 /** Takes the handle, and answers the resolver `substrate/money`'s `registerBindingResolver` is filled with: the
  *  binding of that key a member adopted for that table, with who and when, or `null` when none is adopted that the
- *  call may see. One adopted over a declaration of the table the call may not see is not answered to it. It names the
- *  passage the table was read from (the sheet's range, or the whole document), of a declaration the call sees, one whose
+ *  call may see. One adopted over a declaration of the table the call may not see is not answered to it, nor one whose
+ *  payer, payee or fund is read through a crosswalk's table it may not see, so a fact written through a crosswalk is seen
+ *  only with it. It names the passage the table was read from (the sheet's range, or the whole document), of a declaration the call sees, one whose
  *  document is in use where there is one; none for a frozen table of uses, which was read from no document. Money's slot
  *  names a table and a binding by analysis's own keys (money's `TableKey` and `BindingKey` are these), which are their
  *  only identity, and a row crosses to money as the decimal form of the row number its sheet gave it. */
@@ -529,7 +530,8 @@ export type TableOver = "table_over";
 export type SchemaRefused = "schema_refused";
 /** No table of that key is held, or the call's sight may not see it, or it was made in a project fenced from them. A
  *  frozen table of uses is seen only by who may see each act in it, the power it used, and a document that states each
- *  thing its row tells: who decided, whom it concerned, its day and its grade. */
+ *  thing its row tells: who decided, whom it concerned, its day and its grade; and one frozen before what states them was
+ *  kept, by nobody, until the same uses are frozen again. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 export type TableUnknown = "table_unknown";
 
@@ -608,10 +610,11 @@ export type MoneyBinding = {
 };
 
 /** A role is not a money role, names a column not declared with it, or a required role (amount, payer, payee, kind,
- *  phase, basis, currency, period) is missing; or money cannot read a value given for every row. The detail names the
- *  role. */
+ *  phase, basis, currency, period) is missing; or the column it names is resolved through a crosswalk's table the call may not
+ *  see; or money cannot read a value given for every row. The detail names the role. */
 export type BindingRolesRefused = "binding_roles_refused";
-/** No binding of that key is held, or the call's sight may not see it. */
+/** No binding of that key is held, or the call's sight may not see it, or a crosswalk's table its columns are resolved
+ *  through. */
 export type BindingUnknown = "binding_unknown";
 
 /** Takes a table and the roles, and adopts the binding, as the caller's act; the same roles again answer the binding
@@ -647,7 +650,8 @@ export type MoneyIngest = {
 
 /** Taking every row names no reason. */
 export type ReasonMissing = "reason_missing";
-/** No ingest of that key is held, or the call's sight may not see it. */
+/** No ingest of that key is held, or the call's sight may not see it, or a crosswalk's table its rows were resolved
+ *  through. */
 export type IngestUnknown = "ingest_unknown";
 
 /** Takes a binding and the rows asked (their row numbers, or `null` for every row with a stated reason), and records
@@ -841,8 +845,8 @@ export type EvidenceOf = { readonly obligation: ObligationId; readonly occurrenc
 /** A calculation as held: its id, engine and kind (`null` for a workbook, whose formulas say what it computes); its
  *  question, terms and period; its inputs; its recipe (`null` for a workbook) or its captured workbook (`null` for a
  *  recipe); its threshold; its method version and method note; what it is evidence of, each to who may see the
- *  obligation; its result key and results, with when they were computed (a workbook's value is undetermined, a
- *  third-party engine's); for kind target, its reading; its grade facts; those of the passages it cites that the record
+ *  obligation and what set the occurrence running (one named before that was kept, to nobody); its result key and
+ *  results, with when they were computed (a workbook's value is undetermined, a third-party engine's); for kind target, its reading; its grade facts; those of the passages it cites that the record
  *  could not place in their documents when it was made (none where it could place every one); its status; its
  *  acceptance (`null` until accepted); the project it names as its focus, to who may see that project (`null`
  *  otherwise); who made it and when. */
@@ -878,8 +882,9 @@ export type Calculation = {
 };
 
 /** No calculation has that id, or the call may not see every input it names, or what tells whether its target binds the
- *  body it is read for, or it was made in a project fenced from the caller: a hidden one is answered exactly as an
- *  absent one. */
+ *  body it is read for (that the norm was in force, and what makes it bind), or it was made in a project fenced from the
+ *  caller: a hidden one is answered exactly as an absent one. One of kind target made before what tells that was kept is
+ *  absent to everybody, and is made again. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus
 // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one
@@ -1143,7 +1148,8 @@ export type CalculationForCase = {
 };
 
 /** What the evaluation read was not kept, the calculation having been made before anything kept it, so nothing says that
- *  what is read now would give its results. One made since is never refused so, whatever became of its inputs. */
+ *  what is read now would give its results. One made since is never refused so, whatever became of its inputs; and one of
+ *  kind target made before then is absent instead (`CalculationUnknown`). */
 export type CalculationStale = "calculation_stale";
 
 /** Takes the handle, the call's context and a calculation's id from outside, and answers it with everything needed to

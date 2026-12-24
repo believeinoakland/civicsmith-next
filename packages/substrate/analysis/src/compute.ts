@@ -21,7 +21,7 @@ import { bounds, type DateTime, localDay } from "@civicsmith/found-civil-time";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256, startSha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { AsJson, CitedPassage, EntityId } from "@civicsmith/substrate-entities";
-import { binds, inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
+import { type BindingBasis, binds, inForce, isMeasure, type NormId, normOf } from "@civicsmith/substrate-norms";
 import type { PassageUndetermined } from "@civicsmith/substrate-obligations";
 import { policyDetail } from "@civicsmith/substrate-policies";
 import type {
@@ -49,7 +49,6 @@ import {
 import { type EvaluationRead, identifierReader, type Kept, settingsOf } from "./settings.ts";
 import { asJson, idText, isObject, keysAre, memberText, passage } from "./shapes.ts";
 import type { AnalysisState } from "./state.ts";
-import { type Rests, Stated } from "./stated.ts";
 
 /** The one hash and canonical JSON of the record, given to the evaluator. */
 export const HASHING: Hashing = {
@@ -72,7 +71,11 @@ export type Asked = {
   readonly threshold: Threshold | null;
 };
 
-/** What a computation answers: what creation stores. */
+/** What the core's answer whether a target binds a body rests on, and the norm it was asked of. */
+type BoundBy = { readonly norm: NormId; readonly restsOn: readonly BindingBasis[] };
+
+/** What a computation answers: what creation stores, with what a target's reading rests on (`null` for no reading),
+ *  from which creation keeps what states it. */
 export type Computed = {
   readonly recipe: Recipe;
   readonly inputs: readonly Input[];
@@ -82,6 +85,7 @@ export type Computed = {
   readonly resultKey: Sha256Hex;
   readonly refs: readonly string[];
   readonly read: EvaluationRead;
+  readonly bound: BoundBy | null;
   readonly kept: readonly Kept[];
 };
 
@@ -406,7 +410,7 @@ function targetReading(
   value: Value,
   threshold: JudgedThreshold,
   period: AsJson<DateTime>,
-): { readonly target: TargetReading; readonly rests: Rests } | Refusal {
+): { readonly target: TargetReading; readonly bound: BoundBy } | Refusal {
   if (threshold.norm === null || threshold.body === null) return no("threshold_refused", { held: "no_target" });
   const figure = "figure" in value ? (value.figure as unknown as Figure) : null;
   const relation = figure === null ? null : relate(figure, threshold.figure);
@@ -427,12 +431,10 @@ function targetReading(
   const day = lastDay(period);
   const answer =
     day === null ? null : binds(state.norms, ctx, { norm: threshold.norm, body: threshold.body, date: day });
-  const stated = new Stated(state, ctx);
-  if (answer?.ok) stated.binding(threshold.norm, answer.value.restsOn);
   const { norm, body } = threshold;
   const read = (reading: TargetReading["reading"]) => ({
     target: { norm, body, definition, reading },
-    rests: stated.all(),
+    bound: { norm, restsOn: answer?.ok ? answer.value.restsOn : [] },
   });
   if (answer !== null && answer.ok && answer.value.answer === "binds") return read({ binds: true, met });
   if (answer !== null && answer.ok && answer.value.answer === "benchmark")
@@ -550,7 +552,7 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
     transfersBetweenFunds: [...bound.values()].some((one) => one.transfers),
     trace: evaluation.trace as unknown as readonly AsJson<TraceStep>[],
   };
-  let read: { readonly target: TargetReading; readonly rests: Rests } | null = null;
+  let read: { readonly target: TargetReading; readonly bound: BoundBy } | null = null;
   if (asked.kind === "target" && threshold !== null) {
     const judged = targetReading(state, ctx, value, threshold, asked.period);
     if ("ok" in judged) return judged;
@@ -588,9 +590,9 @@ export function compute(state: AnalysisState, ctx: CallContext, asked: Asked): C
       settings: settingsOf(recipe, tables, people, jurisdiction),
       threshold: threshold?.figure ?? null,
       normText: threshold?.normText ?? [],
-      ...(read === null ? {} : { binding: read.rests }),
       fields: Object.fromEntries(kept.map(({ name, table }) => [name, table.fields])),
     },
+    bound: read?.bound ?? null,
     kept,
   };
 }

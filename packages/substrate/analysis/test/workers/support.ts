@@ -912,6 +912,7 @@ export async function targetPolicy(
   figure: Record<string, unknown> = { value: "90", sign: "+", precision: "exact", unit: "percent" },
   owner = false,
   restricted = false,
+  start?: unknown,
 ): Promise<Norm> {
   const doc = captured(w, restricted);
   const stated = (value: string) => ({ stated: true, date: day(value), cites: page(doc) });
@@ -921,7 +922,7 @@ export async function targetPolicy(
     issuer: owner ? { name: "Harbour Pledge Council" } : { entity: body },
     held: { state: "text", text: [page(doc, 0), page(doc, 1), page(doc, 2)] },
     copy: { declared: "official", saysOfItself: [], currentThrough: null },
-    period: { start: stated("2020-01-01"), end: stated("2030-12-31") },
+    period: { start: start ?? stated("2020-01-01"), end: stated("2030-12-31") },
     basis: null,
     supersedes: null,
     reason: "The harbour pledges its service.",
@@ -960,12 +961,36 @@ export async function attested(w: World, event: string, on: string, restricted =
   return { attestation: made.id, fact: fact?.id, document };
 }
 
+/** An event only a hidden document states. */
+export async function hiddenEvent(
+  w: World,
+  kind: string,
+  on: string,
+  concerns: readonly string[] = [],
+): Promise<Event> {
+  const document = captured(w, true);
+  const [fact] = await wrote(w, recordDatedFacts, {
+    document,
+    requestedBy: captured(w, true, "tester", [document]),
+    facts: [{ passage: page(document), kind: "issued", value: day(on), method: "reader", grade: "B" }],
+  });
+  return wrote(w, holdEvent, {
+    kind,
+    status: "scheduled",
+    attestation: { datedFact: fact?.id, passage: null },
+    where: null,
+    concerns,
+    within: null,
+  });
+}
+
 /** An office holding a power under an ordinance in force (or, where asked, under a policy restricted to project A), and events of the kinds given, each a use of the power a
  *  member linked; answers the office and the events. */
 export async function heldUses(
   w: World,
   kinds: readonly string[],
   restricted = false,
+  trigger: (clerk: EntityId) => unknown = () => ({ kind: "date", date: day("2026-02-02") }),
 ): Promise<{ readonly clerk: EntityId; readonly events: readonly Event[]; readonly power: string }> {
   const clerk = await entity(w);
   const doc = captured(w, restricted);
@@ -993,7 +1018,7 @@ export async function heldUses(
       performance: { act: "waive a fee", moneyFacts: [], reaches: [] },
       source: { kind: "norm", norm: n.id, path: null },
       commitsTo: null,
-      trigger: { kind: "date", date: day("2026-02-02") },
+      trigger: trigger(clerk),
       due: { basis: "rule", rule: RULE, office: null },
       exceptions: [],
       enforcer: null,

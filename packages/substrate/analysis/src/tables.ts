@@ -156,7 +156,9 @@ export const CALC_INPUT = table(
   ]),
 );
 
-/** What each calculation names as measured evidence: an obligation and an occurrence. */
+/** What each calculation names as measured evidence: an obligation and an occurrence, with what set that running, by
+ *  which it is named to a call; `null` where nothing says whom it may be shown to, as in a row written before it was
+ *  kept. */
 // canon:kqg8pf — A measured occurrence may cite a calculation as its evidence
 export const CALC_EVIDENCE = table(
   "calc_evidence",
@@ -166,7 +168,7 @@ export const CALC_EVIDENCE = table(
   created((t) => [
     sql`CREATE TABLE ${t} (calculation TEXT NOT NULL, obligation TEXT NOT NULL, occurrence TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_occurrence ON ${t} (occurrence, obligation)`,
-  ]),
+  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN started TEXT`] }),
 );
 
 /** Every staling, numbered in the order marked: its id, which is a feed's position; the calculation, the input whose

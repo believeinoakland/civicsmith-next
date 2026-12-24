@@ -1,8 +1,8 @@
 // What a thing kept here tells of the record rests on, where it tells more than the ids it names: who decided an act and
 // when, or whether a target binds a body, as whoever made it could read them. It is seen only by who may see a document,
 // or a record, that states each.
-import type { CallContext } from "@civicsmith/kernel-ops";
-import { adoptionsOf, type BindingBasis, type NormId } from "@civicsmith/substrate-norms";
+import { type CallContext, call } from "@civicsmith/kernel-ops";
+import { type BindingBasis, type NormId, normOf, relationsAt, whomItBinds } from "@civicsmith/substrate-norms";
 import {
   type Attestation,
   type AttestationId,
@@ -11,6 +11,7 @@ import {
   eventOf,
   eventsListed,
 } from "@civicsmith/substrate-time";
+import { must } from "./outcome.ts";
 import type { AnalysisState } from "./state.ts";
 
 /** What each value told rests on: the statements any one of which tells it, each the ids it takes to see that
@@ -70,28 +71,29 @@ export class Stated {
     if (event.statusBy !== null) this.attested(event, [event.statusBy]);
   }
 
-  /** Whether a norm binds a body: each adoption the answer rests on, by its act and the days its events give, and each
-   *  norm that incorporates it. The core tells anything else such an answer rests on to whoever sees the norm. */
-  // canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
-  binding(norm: NormId, basis: readonly BindingBasis[]): void {
-    const incorporating = basis.flatMap((one) => ("incorporatedBy" in one ? [one.incorporatedBy.norm] : []));
-    for (const one of incorporating) this.by(one);
-    const adopted = basis.flatMap((one) => ("adoption" in one ? [one.adoption] : []));
-    if (adopted.length === 0) return;
-    const held = [norm, ...incorporating].flatMap((one) => {
-      const read = adoptionsOf(this.#state.norms, this.#ctx, one);
-      return read.ok ? read.value.map(({ adoption }) => adoption) : [];
-    });
-    for (const id of adopted) {
-      const adoption = held.find((one) => one.id === id);
-      if (adoption === undefined) throw new TypeError("analysis: a binding rests on an adoption no norm of it holds");
-      if ("norm" in adoption.act) this.by(adoption.act.norm);
-      for (const one of [adoption.act, adoption.from]) {
-        if (!("event" in one)) continue;
-        this.by(one.event);
-        const event = eventOf(this.#state.time, this.#ctx, one.event);
-        if (event.ok) this.dated(event.value);
-      }
+  /** A value told of an event: that it is held, what states its day, and what states that it stands. */
+  happened(id: string): void {
+    this.by(id);
+    const event = eventOf(this.#state.time, this.#ctx, id);
+    if (event.ok) this.dated(event.value);
+  }
+
+  /** Whether a norm was in force: the norm, each bound of its period by its passage or its event, and each amendment or
+   *  repeal of the whole of it, which bounds it too. A record that it is known in force through a day is told to
+   *  whoever sees the norm, since the core refuses one resting on material more closed than the norm. */
+  // canon:pegwa2 — An adopted amendment, repeal, renumbering or recodification bounds the version it acts on at its effective date
+  inForce(id: NormId): void {
+    this.by(id);
+    const norm = must(normOf(this.#state.norms, this.#ctx, id), "a norm a binding rests on");
+    for (const bound of [norm.period.start, norm.period.end]) {
+      if ("event" in bound) this.happened(bound.event);
+      else if (bound.stated) this.by(bound.cites.document);
+    }
+    for (const one of must(relationsAt(this.#state.norms, this.#ctx, id, "temporal"), "a norm's amendments")) {
+      if (one.to.norm !== id || one.to.path !== null) continue;
+      this.by(one.from.norm);
+      this.by(one.cites.document);
+      if (one.effective !== null && "event" in one.effective) this.happened(one.effective.event);
     }
   }
 
@@ -131,4 +133,51 @@ export class Stated {
     if (found === undefined) throw new TypeError("analysis: an attestation seen is held by no event");
     return found;
   }
+}
+
+/** What the core's answer whether a norm binds a body rests on: that the norm was in force; each norm that incorporates
+ *  it, and that it was in force; each adoption, by the passage that states it, its act and the days its events give; and
+ *  each imposition, by its passage and that the law that imposes it was in force. What puts nothing in force (the
+ *  kind's default, a member's declaration of a benchmark) is told to whoever sees the norm. */
+// canon:np67qm — The binding answer is binds, benchmark or undetermined, each naming what it rests on
+// canon:m2h4y2 — A norm binds a body on a date when the body issued or adopted it, a binding norm incorporates it, or a held law imposes it
+// canon:m1nrdd — An imposition binds from the imposing law's own in-force date
+// canon:p80hn5 — A fact from a public document follows that document's visibility
+export async function bindingRests(
+  state: AnalysisState,
+  ctx: CallContext,
+  norm: NormId,
+  basis: readonly BindingBasis[],
+): Promise<Rests> {
+  const stated = new Stated(state, ctx);
+  if (basis.every((one) => "kindDefault" in one || "benchmark" in one)) return stated.all();
+  stated.inForce(norm);
+  const incorporating = basis.flatMap((one) => ("incorporatedBy" in one ? [one.incorporatedBy] : []));
+  const norms = [norm, ...new Set(incorporating.map((one) => one.norm))];
+  for (const one of norms) {
+    if (one !== norm) stated.inForce(one);
+    for (const { id, cites } of must(relationsAt(state.norms, ctx, one, "referential"), "a norm's relations"))
+      if (incorporating.some(({ relation }) => relation === id)) stated.by(cites.document);
+  }
+  const facts = new Set<string>(
+    basis.flatMap((one) => ("adoption" in one ? [one.adoption] : "imposition" in one ? [one.imposition] : [])),
+  );
+  if (facts.size === 0) return stated.all();
+  for (const one of norms) {
+    const whom = must(await call(state.ops, ctx, whomItBinds, { norm: one }), "whom a norm binds");
+    for (const { id, act, cites, from } of whom.adoptions) {
+      if (!facts.delete(id)) continue;
+      stated.by(cites.document);
+      if ("norm" in act) stated.by(act.norm);
+      else stated.happened(act.event);
+      if ("event" in from) stated.happened(from.event);
+    }
+    for (const { id, by, cites } of whom.impositions) {
+      if (!facts.delete(id)) continue;
+      stated.by(cites.document);
+      stated.inForce(by.norm);
+    }
+  }
+  if (facts.size > 0) throw new TypeError("analysis: a binding rests on a fact no norm of it holds");
+  return stated.all();
 }
