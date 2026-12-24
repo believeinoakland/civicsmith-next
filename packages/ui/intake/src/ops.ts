@@ -4,6 +4,7 @@ import type * as capture from "@civicsmith/intake-capture";
 import type * as fetching from "@civicsmith/intake-fetch";
 import type * as fileSafety from "@civicsmith/intake-file-safety";
 import type * as sources from "@civicsmith/intake-sources";
+import type * as authority from "@civicsmith/kernel-authority";
 import type * as content from "@civicsmith/slice-content";
 import type * as following from "@civicsmith/slice-following";
 import type * as inquiry from "@civicsmith/slice-inquiry";
@@ -55,6 +56,7 @@ type Owned = Pick<
     | "takeBackRelease"
     | "verdictNotes"
   > &
+  Pick<typeof authority, "projectStanding"> &
   Pick<typeof content, "recordObservation"> &
   Pick<typeof inquiry, "questions" | "readQuestion"> &
   Pick<
@@ -157,6 +159,7 @@ export const OPS: { readonly [K in keyof Owned]: RefOf<Owned[K]> } = {
   openUploads: opRef("open_uploads"),
   pauseFetching: opRef("pause_fetching"),
   plantRequest: opRef("plant_request"),
+  projectStanding: opRef("project_standing"),
   pullItem: opRef("pull_item"),
   putUploadPart: opRef("put_upload_part"),
   questions: opRef("questions"),

@@ -16,11 +16,12 @@ import * as understanding from "@civicsmith/slice-understanding";
 import * as entities from "@civicsmith/substrate-entities";
 import * as organisations from "@civicsmith/substrate-organisations";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
-import { KEY_ADVICE, KEY_KINDS } from "@civicsmith/ui-signing";
+import { KEY_ADVICE, KEY_KINDS, type KeyBrowser, keyFileOf, makeKey, SIGNING_WORDS } from "@civicsmith/ui-signing";
 import { account } from "../src/account.ts";
 import { bias } from "../src/bias.ts";
 import { begun, drafted, editing } from "../src/bias-writing.ts";
 import { identity } from "../src/identity.ts";
+import { openedKey } from "../src/keys.ts";
 import { members } from "../src/members.ts";
 import { notes } from "../src/notes.ts";
 import { OPS } from "../src/ops.ts";
@@ -80,7 +81,7 @@ function drawn<R, M>(
     now: () => Date.parse(AT),
   } as unknown as ScreenView<R, M>);
   const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
-  return { keys, acts, says: (key: string) => keys.filter((one) => one === key).length };
+  return { keys, acts, text: JSON.stringify(view), says: (key: string) => keys.filter((one) => one === key).length };
 }
 
 // canon:rzqj80 — Every use of another package names an item of its contract
@@ -202,6 +203,17 @@ test("a new key is offered to be kept in a member's own browser, and on a shared
   for (const { says } of [own, shared]) assert.equal(says("screen.account.key-file-says"), 1);
 });
 
+test("a key's file from another browser is taken only with the passphrase that opens it", async () => {
+  const browser = globalThis as unknown as KeyBrowser;
+  const made = await makeKey(browser, { kind: "personal", passphrase: "several plain words" });
+  assert.ok(made.ok && made.value.kind === "personal");
+  const file = keyFileOf(browser, made.value);
+  const opened = (passphrase: string) => openedKey(browser, file, passphrase);
+  assert.deepEqual(await opened("several plain word"), { why: SIGNING_WORDS.passphrase_wrong });
+  assert.deepEqual(await opened(""), { why: "screen.document.key-passphrase-needed" });
+  assert.deepEqual(await opened("several plain words"), { key: made.value });
+});
+
 test("what removing a kept key can end is told by its kind before it is removed, and a personal key's file is at hand", () => {
   const kept = (kind: string) =>
     drawn(account, { readings: { keys: yes([]) }, memory: { kept: { is: "read", held: held(kind) } } });
@@ -276,6 +288,16 @@ test("a project where a tie was noticed can be told of it once, and nothing noti
   assert.ok(!told.acts.includes(OPS.discloseTie.name));
   assert.equal(told.says("screen.ties.told-already"), 1);
   assert.equal(at([], []).says("screen.ties.met"), 0);
+});
+
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+test("a project told of a tie is called by its name where the member sees it, and nothing leads to one they don't", () => {
+  const told = [{ tie: "LIN-1", project: "PROJ-1", attribution: "team", by: "ana", at: AT }];
+  const shown = (standing: Reading<never>) =>
+    drawn(ties, { readings: { ties: each([TIE], []), told: yes({ given: told, each: [standing] }) } }).text;
+  const seen = shown(yes({ project: "PROJ-1", name: "Harbor lease" }));
+  assert.ok(seen.includes('"Harbor lease"') && seen.includes('"id":"PROJ-1"'));
+  assert.ok(!shown({ is: "refused", refusal: { code: "project_absent" }, op: null }).includes('"id":"PROJ-1"'));
 });
 
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown

@@ -384,18 +384,27 @@ export class GivenHere {
 
   // canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
   press(options: PressOptions, place: string): Content {
-    const { label, means, icon: drawn, tone, on, does } = options;
+    const { label, means, icon: drawn, tone, on, secret, does } = options;
     const key = JSON.stringify([place, typeof label === "string" ? label : label.key, options.key ?? ""]);
     const busy = this.#working.has(key);
     const pressed = (): void => {
       if (this.#working.has(key)) return;
       const given = this.given({ reason: "", password: "" });
-      const done = does({ ...given, typed: (name) => (this.#secrets.has(name) ? "" : given.typed(name)) });
-      if (done === undefined) return;
+      const done = does({
+        ...given,
+        typed: (name) => (this.#secrets.has(name) && name !== secret ? "" : given.typed(name)),
+      });
+      const forget = (): void => {
+        if (secret === undefined) return;
+        this.forgetSecrets([secret]);
+        this.#redraw();
+      };
+      if (done === undefined) return forget();
       this.#working.add(key);
       this.#redraw();
       void done.finally(() => {
         this.#working.delete(key);
+        forget();
         this.#redraw();
       });
     };

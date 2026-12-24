@@ -2,6 +2,7 @@
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import type { CapturePage, HeldCapture, HeldSuggestion, reviewForRelease } from "@civicsmith/intake-capture";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { InquiryPage, QuestionListed, QuestionShown } from "@civicsmith/slice-inquiry";
 import {
   type Ask,
@@ -47,16 +48,22 @@ import {
   nameOf,
   onPicked,
   pageAt,
+  projectNamed,
   sizeOf,
+  standingOf,
   type Turned,
   turning,
+  type WithProjects,
+  withProjects,
 } from "./parts.ts";
 
 type Review = RefOf<typeof reviewForRelease> extends OpRef<infer _A, infer T, infer _C, infer _N> ? T : never;
 type Reads = {
-  readonly held: CapturePage<HeldCapture>;
+  readonly held: WithProjects<CapturePage<HeldCapture>>;
   readonly aside: CapturePage<HeldCapture>;
   readonly questions: InquiryPage<QuestionListed>;
+  /** The project the screen was opened from. */
+  readonly project: ProjectStanding;
   readonly from: QuestionShown;
   readonly suggested: readonly HeldSuggestion[];
   readonly review: Review;
@@ -79,6 +86,7 @@ const FILE_SAFETY = "@civicsmith/intake-file-safety" as never;
 /** What one was captured for, as far as the caller may know it, and who asked. */
 // canon:1zj258 — Captures still held are listed per member and per project, each with its age, and never notified
 function askedFor({ readings, me }: Held, { askedFor: all }: HeldCapture): readonly View[] {
+  const standings = readings.held.is === "read" ? readings.held.value.standings : [];
   const worded = readings.questions?.is === "read" ? readings.questions.value.items : [];
   return all.map(({ question, project, asker }) => {
     const known = worded.find((one) => one.question === question);
@@ -99,17 +107,7 @@ function askedFor({ readings, me }: Held, { askedFor: all }: HeldCapture): reado
           ],
       project === null
         ? null
-        : [
-            called(", "),
-            said("screen.held.for-project"),
-            called(" "),
-            thing({
-              kind: "project",
-              id: project,
-              name: said("screen.held.a-project"),
-              card: [said("screen.add.project-card")],
-            }),
-          ],
+        : [called(", "), said("screen.held.for-project"), called(" "), projectNamed(project, standings)],
     );
   });
 }
@@ -354,7 +352,9 @@ export const held: Screen<Reads, Memory> = {
     const page = (which: "held" | "set_aside", at: Turned) =>
       look(OPS.heldCaptures, { of, which, after: pageAt(at), limit: PAGE });
     const asked: { [K in keyof Reads]?: Ask<Reads[K]> } = {
-      held: page("held", turned),
+      held: withProjects(page("held", turned), ({ items }) =>
+        items.flatMap(({ askedFor: all }) => all.map(({ project }) => project)),
+      ),
       aside: page("set_aside", turnedAside),
       questions: look(OPS.questions, { states: null, about: null, project: null, after: null, limit: NAMED }),
       ...(subject !== null &&
@@ -362,6 +362,7 @@ export const held: Screen<Reads, Memory> = {
           from: look(OPS.readQuestion, { question: subject }),
           suggested: look(OPS.heldSuggestions, { question: subject }),
         }),
+      ...(of !== null && "project" in of && { project: standingOf(of.project) }),
       ...(review !== null && { review: look(OPS.reviewForRelease, { document: review }) }),
     };
     return asked as { readonly [K in keyof Reads]: Ask<Reads[K]> };
@@ -406,16 +407,7 @@ export const held: Screen<Reads, Memory> = {
                       card: [said("screen.add.question-card")],
                     }),
                   ]
-                : [
-                    said("screen.held.of-project"),
-                    called(" "),
-                    thing({
-                      kind: "project",
-                      id: subject,
-                      name: said("screen.held.a-project"),
-                      card: [said("screen.add.project-card")],
-                    }),
-                  ],
+                : [said("screen.held.of-project"), called(" "), projectNamed(subject, [readings.project])],
               end: link(screenAddress(AT.held), said("screen.held.see-all")),
             }),
           ),

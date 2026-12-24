@@ -4,7 +4,7 @@ import type { HeldDocument } from "@civicsmith/intake-capture";
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
 import type { Ask, needs, Phrase, Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
-import type { Placed, Turned } from "./parts.ts";
+import type { Placed, Turned, WithProjects } from "./parts.ts";
 import type { Finds } from "./picking.ts";
 
 /** An answer, with the reading of what was asked of it in turn. */
@@ -26,6 +26,8 @@ export type BesideKind = Beside["items"][number]["of"];
 export type Reads = {
   /** The document, and, where it is of an address, every document held of that address. */
   readonly document: With<Answer<"heldDocument">, Versions>;
+  /** The projects it is limited to that the member sees. */
+  readonly limits: With<HeldDocument, Answer<"projectStanding">>;
   readonly text: Text;
   readonly words: Words;
   readonly unread: Unread;
@@ -68,7 +70,7 @@ export type Reads = {
   readonly placed: With<Answer<"connectionsOf">, Answer<"readTheme">>;
   readonly redactions: Answer<"redactionsOf">;
   /** Who watches its address, as far as the member sees; and what each act on it needs of them. */
-  readonly watches: Answer<"watches">;
+  readonly watches: WithProjects<Answer<"watches">>;
   /** The team's setting on asking a public archive to save what a watch brings in. */
   readonly saving: Answer<"archiveSaving">;
   readonly needs: ReturnType<typeof needs> extends Ask<infer Needs> ? Needs : never;

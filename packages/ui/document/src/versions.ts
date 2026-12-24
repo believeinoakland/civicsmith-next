@@ -33,7 +33,7 @@ import {
   withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { documentAt, INTAKE, isProject, line, pageAt, projectNamed, space, turning } from "./parts.ts";
+import { documentAt, INTAKE, isProject, line, pageAt, projectNamed, type Standings, space, turning } from "./parts.ts";
 import { againstOf, type DocumentView, type Reads, turnedIn, turner, type Version, type Versions } from "./seen.ts";
 
 /** What stands beside a copy: that it is this one, or repeats another, and the way to read it beside this one. */
@@ -93,14 +93,15 @@ const stillStands = ({ running }: Watch): boolean =>
 
 /** Who watches the address, as far as the member sees, when it was last looked at, and having it looked at now. */
 // canon:a91wgz — Document
-const watchRow = (one: Watch): RowParts => ({
+const watchRow = (one: Watch, standings: Standings): RowParts => ({
   key: `watch-${one.watch}`,
   mark: withIcon("clock"),
   words:
     one.project === null
       ? said("screen.document.watched-by-team")
-      : together(said("screen.document.watched-by-project"), space, projectNamed(one.project)),
+      : together(said("screen.document.watched-by-project"), space, projectNamed(one.project, standings)),
   beneath: [
+    link(screenAddress(INTAKE.watched, { subject: one.watch }), said("screen.document.see-watch")),
     one.running.runs ? null : said("screen.document.watch-not-running"),
     one.last === null
       ? said("screen.watched.never")
@@ -164,11 +165,11 @@ function watching(
 function watched(view: DocumentView, held: HeldDocument): View {
   const { within } = view.address;
   const project = within !== null && isProject(within) ? within : null;
-  return state(view.readings.watches, ({ items }) =>
+  return state(view.readings.watches, ({ items, standings }) =>
     together(
       items.length === 0
         ? layout("note", said("screen.document.watched-by-none"))
-        : layout("sheet", ...items.map((one) => row(watchRow(one)))),
+        : layout("sheet", ...items.map((one) => row(watchRow(one, standings)))),
       items.some((one) => one.project === project && stillStands(one)) ? null : watching(view, held),
     ),
   );

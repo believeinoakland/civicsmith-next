@@ -40,6 +40,7 @@ import {
   missing,
   type Plan,
   projectOf,
+  type Reads,
   type Register,
   type RegistersView,
   registerIn,
@@ -329,7 +330,7 @@ const fromNewer = ({ memory, readings, remember }: RegistersView, id: string): V
 /** One import: whose it is, what was asked, how its last reading went, whether it is watched, and what is done with
  *  it. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
-function importRow(view: RegistersView, one: Import): View {
+function importRow(view: RegistersView, one: Import, standings: Reads["imports"]["each"]): View {
   const { address, memory, readings, remember } = view;
   const id = asText(one.import);
   const { last, watched } = one;
@@ -340,6 +341,8 @@ function importRow(view: RegistersView, one: Import): View {
   const project = one.for === "team" ? null : one.for.project;
   const going = last.ended === null;
   const mine = project !== null && project === projectOf(address);
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  const named = standings.find((each) => each.is === "read" && each.value.project === project);
   const { rows } = last;
   return row({
     key: id,
@@ -354,7 +357,9 @@ function importRow(view: RegistersView, one: Import): View {
         ? said("screen.registers.read-for-team")
         : mine
           ? projectSaid(view)
-          : said("screen.registers.for-a-project"),
+          : named?.is === "read"
+            ? said({ key: "screen.registers.for-project", values: { project: named.value.name } })
+            : said("screen.registers.for-a-project"),
       together(said("screen.registers.by"), space, called(asText(one.behind.member))),
       together(
         said(going ? "screen.registers.begun-on" : "screen.registers.read-on"),
@@ -469,13 +474,13 @@ export function heldHere(view: RegistersView): View {
               ),
             );
       }),
-      state(asked(readings.imports), ({ items, next }) =>
+      state(asked(readings.imports), ({ given: { items, next }, each: standings }) =>
         items.length === 0
           ? null
           : subsection(
               "screen.registers.imports",
               layout("small", said("screen.registers.imports-says")),
-              layout("sheet", ...items.map((one) => importRow(view, one))),
+              layout("sheet", ...items.map((one) => importRow(view, one, standings))),
               turning("imports", memory.turned, next, (turned) => remember({ turned })),
             ),
       ),

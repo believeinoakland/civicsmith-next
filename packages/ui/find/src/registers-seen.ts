@@ -44,7 +44,11 @@ export type Labeled = readonly { readonly id: string; readonly label: string | n
 export type Reads = {
   readonly project: Answer<"projectStanding">;
   readonly all: Answer<"registers">;
-  readonly imports: Answer<"imports">;
+  /** With where the member stands in the projects they were brought in for, which gives their names. */
+  readonly imports: {
+    readonly given: Answer<"imports">;
+    readonly each: readonly Reading<Answer<"projectStanding">>[];
+  };
   readonly prefill: Answer<"prefillFilter">;
   readonly plan: Plan;
   readonly found: { readonly given: Answer<"searchRegisters">; readonly each: readonly Reading<Labeled>[] };
@@ -134,14 +138,20 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
   return {
     ...(project !== null && { project: look(OPS.projectStanding, { project }) }),
     all: look(OPS.registers, { which: "all", after: pageAt(memory.listedOn), limit: MANY }),
-    imports: refreshed(
-      look(OPS.imports, {
-        register: null,
-        project: null,
-        watched: false,
-        after: pageAt(memory.turned),
-        limit: PAGE,
-      }),
+    imports: each(
+      refreshed(
+        look(OPS.imports, {
+          register: null,
+          project: null,
+          watched: false,
+          after: pageAt(memory.turned),
+          limit: PAGE,
+        }),
+      ),
+      ({ items }) =>
+        [...new Set(items.flatMap((one) => (one.for === "team" ? [] : [asText(one.for.project)])))].map((one) =>
+          look(OPS.projectStanding, { project: one }),
+        ),
     ),
     ...(project !== null && register !== null && { prefill: look(OPS.prefillFilter, { register, project }) }),
     ...(memory.plan !== null && { plan: refreshed(look(OPS.readPlan, { plan: asText(memory.plan.plan) })) }),

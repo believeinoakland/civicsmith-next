@@ -3,25 +3,33 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { GradeNote, HeldDocument } from "@civicsmith/intake-capture";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import {
+  type Ask,
   act,
   called,
+  each,
   field,
   figure,
   grade,
   identifier,
   layout,
   link,
+  look,
   type PathStep,
   type Phrase,
   paragraph,
   press,
+  type Reading,
+  row,
   said,
   screenAddress,
+  taken,
   thing,
   together,
   type View,
   type ViewPart,
+  withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
 
@@ -36,6 +44,18 @@ export const AT = {
   leads: ["app", "leads", ":subject", ":within"],
   watched: ["app", "watched", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
+/** The addresses of `ui/find`'s screens that these lead to (its contract states them). */
+export const FIND = {
+  findIn: ["app", "find-in", ":subject", ":within"],
+  registers: ["app", "registers", ":subject"],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+/** The way to the public registers, for the project the member came from. */
+export const toRegisters = (project: string | null): View =>
+  row({
+    mark: withIcon("document"),
+    words: said("screen.add.registers"),
+    end: link(screenAddress(FIND.registers, { subject: project }), said("screen.add.to-registers")),
+  });
 
 /** The step of a path that leads back to the held captures. That to Add, whose place these screens stand in, comes by
  *  itself. */
@@ -148,9 +168,28 @@ export const whyGrade = (note: GradeNote): readonly View[] => [
   said(codeWord("capture", note.gap)),
 ];
 
-/** A project of which only the id is known here. */
-export const projectAt = (project: string, words: Phrase = "screen.held.a-project"): View =>
-  thing({ kind: "project", id: project, name: said(words), card: [said("screen.add.project-card")] });
+// ---- a project ----
+
+/** Where the member stands in each project that something names: it gives the name of one they see, and refuses any other
+ *  as though there were none. */
+export type Standings = readonly (Reading<ProjectStanding> | undefined)[];
+export type WithProjects<T> = T & { readonly standings: Standings };
+export const standingOf = (project: string) => look(OPS.projectStanding, { project });
+/** Asks the same, and with it where the member stands in every project that the answer names by its id. */
+export const withProjects = <T>(ask: Ask<T>, named: (answer: T) => readonly (string | null)[]): Ask<WithProjects<T>> =>
+  taken(
+    each(ask, (answer) => [...new Set(named(answer))].filter((one) => one !== null).map(standingOf)),
+    ({ given, each: standings }) => ({ ...given, standings }),
+  );
+/** A project by its name, which leads to its page. One whose name the member isn't given is told by `words` alone, so that
+ *  nothing says whether there is one they may not see. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function projectNamed(id: string, standings: Standings, words: Phrase = "screen.held.a-project"): View {
+  const held = standings.find((one) => one?.is === "read" && String(one.value.project) === id);
+  if (held?.is !== "read") return said(words);
+  const name = called(held.value.name);
+  return thing({ kind: "project", id, name, card: [name, said("screen.add.project-card")] });
+}
 
 // ---- acts on several documents ----
 

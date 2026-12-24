@@ -14,6 +14,7 @@ import type {
   UploadOpen,
 } from "@civicsmith/intake-capture";
 import type { ArchiveSaveChoice, ArchiveSaving, SourceLogin } from "@civicsmith/intake-fetch";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { InquiryPage, QuestionListed, QuestionShown } from "@civicsmith/slice-inquiry";
 import type { Looked } from "@civicsmith/slice-operations";
 import {
@@ -31,10 +32,12 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { isQuestion, type Turned } from "./parts.ts";
+import { isQuestion, projectNamed, type Turned } from "./parts.ts";
 
 export type Reads = {
   readonly from: QuestionShown;
+  /** The project the screen was opened from. */
+  readonly project: ProjectStanding;
   readonly questions: InquiryPage<QuestionListed>;
   readonly saving: ArchiveSaving;
   readonly requests: CapturePage<CaptureRequest>;
@@ -56,6 +59,8 @@ export type Memory = {
   readonly save: ArchiveSaveChoice;
   /** What the capture of an address came to, with the address as it was asked for. */
   readonly asked: string;
+  /** The question that it was asked for, if any. */
+  readonly question: string | null;
   readonly came: CaptureOutcome | null;
   readonly watch: string | null;
   readonly looked: Looked | null;
@@ -76,6 +81,7 @@ export const UNBEGUN: Memory = {
   page: "as_served",
   save: "team_setting",
   asked: "",
+  question: null,
   came: null,
   watch: null,
   looked: null,
@@ -134,12 +140,7 @@ export function filedFor({ address, readings, memory }: Adding): View | null {
           words: [
             said("screen.add.for-project"),
             called(" "),
-            thing({
-              kind: "project",
-              id: project,
-              name: said("screen.add.the-project"),
-              card: [said("screen.add.project-card")],
-            }),
+            projectNamed(project, [readings.project], "screen.add.the-project"),
           ],
         }),
   );

@@ -46,11 +46,14 @@ import {
   line,
   pageAt,
   projectNamed,
+  type Standings,
   sentences,
   space,
   statedBy,
   type Turned,
   turning,
+  type WithProjects,
+  withProjects,
 } from "./parts.ts";
 import { documentsFound, type Finds } from "./picking.ts";
 import type { PiecesRead, With } from "./seen.ts";
@@ -62,11 +65,11 @@ export type Side = Candidate["a"];
 export type Conflict = Answer<"unseenConflicts">["items"][number];
 
 export type Reads = {
-  readonly candidate: Candidate;
+  readonly candidate: WithProjects<Candidate>;
   readonly history: Answer<"candidateHistory">;
   /** What the project it was opened from is told, where the member may see one side alone. */
-  readonly unseen: Answer<"unseenConflicts">;
-  readonly responses: Answer<"conflictResponses">;
+  readonly unseen: WithProjects<Answer<"unseenConflicts">>;
+  readonly responses: WithProjects<Answer<"conflictResponses">>;
   /** The question it was taken up as; and how far each respect was looked into there. */
   readonly question: With<Candidate, Answer<"readQuestion">>;
   readonly looked: With<Candidate, Answer<"contradictionQuestion">>;
@@ -98,6 +101,9 @@ export type Memory = {
   readonly asked: { readonly field: string; readonly words: string } | null;
 };
 export type TensionView = ScreenView<Reads, Memory>;
+/** Where the member stands in the projects that what was read here names. */
+export const standingsIn = ({ readings: { candidate, unseen, responses } }: TensionView): Standings =>
+  [candidate, unseen, responses].flatMap((one) => (one?.is === "read" ? one.value.standings : []));
 
 // ---- the two sides ----
 
@@ -207,7 +213,11 @@ const whoRaised = ({ raised }: Candidate): View =>
 /** What the record states of both that bears on how they may differ, each with what states it. It is the documents' word
  *  and answers nothing. */
 // canon:8x26f7 — Two documents in tension
-function factRow({ what, a, b, same }: Candidate["facts"][number], sides: Pick<Candidate, "a" | "b">): RowParts {
+function factRow(
+  { what, a, b, same }: Candidate["facts"][number],
+  sides: Pick<Candidate, "a" | "b">,
+  standings: Standings,
+): RowParts {
   /** The side whose own document states it, by its name on this screen. */
   const named = (id: string): Phrase =>
     id === sides.a.document?.id
@@ -225,7 +235,7 @@ function factRow({ what, a, b, same }: Candidate["facts"][number], sides: Pick<C
           space,
           said("screen.contradiction.stated-by"),
           space,
-          statedBy(one.from, named(one.from)),
+          statedBy(one.from, named(one.from), standings),
         );
   return {
     key: `fact-${what}`,
@@ -242,7 +252,7 @@ function factRow({ what, a, b, same }: Candidate["facts"][number], sides: Pick<C
   };
 }
 
-function whyTogether(candidate: Candidate): View {
+function whyTogether(view: TensionView, candidate: Candidate): View {
   const { joined: by, saidToConflict, facts } = candidate;
   return section(
     "screen.contradiction.why",
@@ -276,7 +286,7 @@ function whyTogether(candidate: Candidate): View {
       facts.length === 0
         ? null
         : together(
-            layout("sheet", ...facts.map((one) => row(factRow(one, candidate)))),
+            layout("sheet", ...facts.map((one) => row(factRow(one, candidate, standingsIn(view))))),
             layout("note", said("screen.contradiction.facts-say")),
           ),
     ),
@@ -336,7 +346,8 @@ function resolvedAs(resolved: Resolved): View {
   );
 }
 
-function standing({ readings: { question } }: TensionView, candidate: Candidate): View {
+function standing(view: TensionView, candidate: Candidate): View {
+  const { question } = view.readings;
   const { weight, state: stands, difference, resolved, takenUp, dismissed, waitsFor } = candidate;
   const asked = question.is === "read" ? question.value.each[0] : undefined;
   return section(
@@ -382,7 +393,11 @@ function standing({ readings: { question } }: TensionView, candidate: Candidate)
           ),
       waitsFor.length === 0
         ? null
-        : paragraph(said("screen.contradiction.waits-for"), space, joined(waitsFor.map(projectNamed))),
+        : paragraph(
+            said("screen.contradiction.waits-for"),
+            space,
+            joined(waitsFor.map((one) => projectNamed(one, standingsIn(view)))),
+          ),
     ),
     { means: "screen.contradiction.stands-means" },
   );
@@ -435,7 +450,11 @@ function asks(
   const project = within !== null && isProject(within) ? within : null;
   const { finds } = memory;
   return {
-    candidate: read,
+    candidate: withProjects(read, ({ waitsFor, asking, facts }) => [
+      ...waitsFor,
+      ...asking.flatMap(({ project: own, named }) => [own, ...named]),
+      ...facts.flatMap(({ a, b }) => [a, b].flatMap((one) => ("from" in one ? [one.from] : []))).filter(isProject),
+    ]),
     history: look(OPS.candidateHistory, { candidate, after: pageAt(memory.history), limit: PAGE }),
     question: each(read, ({ takenUp }) =>
       takenUp === null ? [] : [look(OPS.readQuestion, { question: takenUp.question })],
@@ -458,8 +477,14 @@ function asks(
     limited: each(read, ({ a, b }) => [a, b].flatMap(limitOf)),
     ...(memory.asked !== null && { persons: look(OPS.personsNamed, { text: memory.asked.words, subjects: [] }) }),
     ...(project !== null && {
-      unseen: look(OPS.unseenConflicts, { project, after: pageAt(memory.unseen), limit: 200 }),
-      responses: look(OPS.conflictResponses, { project, candidate, after: pageAt(memory.responses), limit: PAGE }),
+      unseen: withProjects(
+        look(OPS.unseenConflicts, { project, after: pageAt(memory.unseen), limit: 200 }),
+        ({ items }) => items.find((one) => one.candidate === candidate)?.named ?? [],
+      ),
+      responses: withProjects(
+        look(OPS.conflictResponses, { project, candidate, after: pageAt(memory.responses), limit: PAGE }),
+        ({ items }) => items.map((one) => one.project),
+      ),
     }),
     ...(finds !== null && {
       found: documentsFound(finds.words),
@@ -480,7 +505,7 @@ function asks(
 const whole = (view: TensionView, candidate: Candidate): View =>
   together(
     bothSides(candidate),
-    whyTogether(candidate),
+    whyTogether(view, candidate),
     standing(view, candidate),
     acts(view, candidate),
     history(view),

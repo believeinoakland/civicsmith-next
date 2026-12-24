@@ -158,7 +158,7 @@ test("the wizard's mark stands beside the heading of a screen a wizard walks thr
 });
 
 // canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
-test("a button that is no act is told what was typed, no password, and works until what it does is done", async () => {
+test("a button that is no act is told no password but in the field it names, forgets it, and works until it is done", async () => {
   const tab = await opened("/app/kit");
   await tab.run(type("#field-secret", "hush"));
   await tab.run(type("#field-sought", "lease"));
@@ -180,6 +180,9 @@ test("a button that is no act is told what was typed, no password, and works unt
   // Nor is what waits for a pause told one.
   await pause(600);
   assert.ok(await tab.run(shows("Sought lease")));
+  await tab.run(`${named("screen.shell.keep-draft")}.click()`);
+  await tab.until(shows("Sought with hush"));
+  assert.equal(await tab.run(`${q("#field-secret")}.value`), "");
   await done(tab);
 });
 

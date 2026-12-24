@@ -20,7 +20,7 @@ import { type Adding, filedFor, type Memory, openedFrom, type Reads, UNBEGUN, ty
 import { fromAddress } from "./address.ts";
 import { brokenOff, fromFile } from "./bring.ts";
 import { OPS } from "./ops.ts";
-import { AT, pageAt } from "./parts.ts";
+import { AT, pageAt, standingOf, toRegisters } from "./parts.ts";
 import { whatISaw } from "./saw.ts";
 import { logins, requests } from "./standing.ts";
 
@@ -47,6 +47,7 @@ function body(view: Adding): View {
         layout(
           "sheet",
           toHeld,
+          toRegisters(openedFrom(view.address).project),
           row({
             mark: withIcon("clock"),
             words: said("screen.add.every-watched"),
@@ -86,6 +87,7 @@ export const add: Screen<Reads, Memory> = {
             }),
           }
         : { from: look(OPS.readQuestion, { question }) }),
+      ...(project !== null && { project: standingOf(project) }),
       ...(memory.way === "address" && {
         saving: look(OPS.archiveSaving, {}),
         requests: refreshed(look(OPS.captureRequests, { which: "all", after: pageAt(memory.turned), limit: REQUESTS })),

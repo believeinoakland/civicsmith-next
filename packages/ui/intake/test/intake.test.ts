@@ -6,6 +6,7 @@ import * as capture from "@civicsmith/intake-capture";
 import * as fetching from "@civicsmith/intake-fetch";
 import * as fileSafety from "@civicsmith/intake-file-safety";
 import * as sources from "@civicsmith/intake-sources";
+import * as authority from "@civicsmith/kernel-authority";
 import * as content from "@civicsmith/slice-content";
 import * as following from "@civicsmith/slice-following";
 import * as inquiry from "@civicsmith/slice-inquiry";
@@ -97,7 +98,7 @@ const DOCUMENT = {
   repeatedBy: 0,
 };
 const HELD = { held: DOCUMENT, by: "ana", onBehalfOf: null, askedFor: [], notInABatch: [], filesHeld: 0 };
-const page = (...items: readonly unknown[]) => yes({ items, next: null });
+const page = (...items: readonly unknown[]) => yes({ items, next: null, standings: [] });
 
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
@@ -105,6 +106,7 @@ test("each op is asked for by its own name", () => {
     ...capture,
     ...fetching,
     ...fileSafety,
+    ...authority,
     ...content,
     ...inquiry,
     ...operations,
@@ -276,6 +278,7 @@ test("whoever gave the first word for a release may take it back, and another me
 
 const ITEM = {
   item: "INBX-1",
+  standings: [],
   kind: "knock",
   received: AT,
   status: "new",
@@ -402,7 +405,7 @@ test("a lead nobody looked into says so, and only its writer can share it, with 
     drawn(leads, {
       subject: "LEAD-1",
       within,
-      readings: { lead: yes({ lead: { ...lead, by }, looks: { items: [], next: null } }) },
+      readings: { lead: yes({ lead: { ...lead, by }, looks: { items: [], next: null }, standings: [] }) },
     });
   assert.ok(shown("ana", null).keys.includes("mark.gap.nobody.name"));
   assert.ok(shown("ana", "PROJ-1").acts.includes(OPS.shareLead.name));
@@ -446,7 +449,7 @@ test("an unscheduled address is listed with why, and each look says what it can'
     failing: null,
   };
   const paused = { by: "bo", at: AT, reason: null };
-  const watches = yes({ items: [watch], next: null, paused });
+  const watches = yes({ items: [watch], next: null, paused, standings: [] });
   const { keys, acts } = drawn(watched, { readings: { watches } });
   assert.ok(keys.includes(codeWord("operations", "unwatchable")) && keys.includes("screen.watched.is-paused"));
   assert.ok(!acts.includes(OPS.pauseFetching.name) && !acts.includes(OPS.resumeFetching.name));
@@ -471,10 +474,23 @@ test("an unscheduled address is listed with why, and each look says what it can'
 test("what is due shows a project its own alone, and says when there is more than the page lists", () => {
   const due = (project: string | null, address: string) => ({ due: AT, project, of: "watch", act: "WATCH-1", address });
   const items = [due("PROJ-1", "https://ours.example"), due(null, "https://teams.example")];
-  const slate = yes({ items, next: "p2", paused: null });
+  const slate = yes({ items, next: "p2", paused: null, standings: [] });
   const { keys, text } = drawn(watched, { subject: "PROJ-1", readings: { due: slate } });
   assert.ok(text.includes("https://ours.example") && !text.includes("https://teams.example"));
   assert.ok(keys.includes("screen.watched.due-on-page"));
+});
+
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+test("a project is called by its name where the member sees it, and nothing leads to one they don't", () => {
+  const due = { due: AT, project: "PROJ-1", of: "watch", act: "WATCH-1", address: "https://ours.example" };
+  const shown = (standing: Reading<never>) => [
+    drawn(add, { subject: "PROJ-1", readings: { project: standing } }).text,
+    drawn(watched, { readings: { due: yes({ items: [due], next: null, paused: null, standings: [standing] }) } }).text,
+  ];
+  for (const text of shown(yes({ project: "PROJ-1", name: "Harbor lease" })))
+    assert.ok(text.includes('"Harbor lease"') && text.includes('"PROJ-1"'));
+  for (const text of shown({ is: "refused", refusal: { code: "project_absent" }, op: null }))
+    assert.ok(!text.includes('"PROJ-1"'));
 });
 
 // canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken

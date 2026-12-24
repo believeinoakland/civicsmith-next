@@ -53,15 +53,26 @@ import { broughtIn } from "./came.ts";
 import { type From, shown } from "./file.ts";
 import { known } from "./known.ts";
 import { OPS } from "./ops.ts";
-import { AT, documentAt, pageAt, projectAt, sizeOf, type Turned, turning } from "./parts.ts";
+import {
+  AT,
+  documentAt,
+  pageAt,
+  projectNamed,
+  type Standings,
+  sizeOf,
+  type Turned,
+  turning,
+  type WithProjects,
+  withProjects,
+} from "./parts.ts";
 import { type Ground, groundOf, grounds } from "./removing.ts";
 
 type Given = RefOf<typeof givenBy> extends OpRef<infer _A, infer T, infer _C, infer _N> ? T : never;
 type Reads = {
-  readonly inbox: CapturePage<InboxItem>;
+  readonly inbox: WithProjects<CapturePage<InboxItem>>;
   readonly gatekeeper: Gatekeeper;
   readonly turnedAway: readonly TurnedAway[];
-  readonly item: InboxItem;
+  readonly item: WithProjects<InboxItem>;
   readonly view: WaitingView;
   readonly questions: InquiryPage<QuestionListed>;
   readonly source: Source;
@@ -114,7 +125,10 @@ const isWithdrawal = ({ answer }: InboxItem): boolean => answer?.answer === "wit
 
 /** What was last done with an item, by whom, when and why. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
-function handled({ handled: done, expunged, document, project }: InboxItem): readonly (View | null)[] {
+function handled(
+  { handled: done, expunged, document, project }: InboxItem,
+  standings: Standings,
+): readonly (View | null)[] {
   return [
     done === null
       ? null
@@ -142,14 +156,14 @@ function handled({ handled: done, expunged, document, project }: InboxItem): rea
           said(codeWord("store", expunged.ground.ground)),
         ),
     document === null ? null : documentAt(document, "screen.inbox.its-document"),
-    project === null ? null : together(said("screen.inbox.for-project"), space, projectAt(project)),
+    project === null ? null : together(said("screen.inbox.for-project"), space, projectNamed(project, standings)),
   ];
 }
 
 const answered = ({ answer }: InboxItem): View | null =>
   answer === null ? null : said(answer.answer === "consent" ? "screen.inbox.agreed" : "screen.inbox.took-back");
 
-function itemRow(item: InboxItem): RowParts & { readonly key: string; readonly pick?: View } {
+function itemRow(item: InboxItem, standings: Standings): RowParts & { readonly key: string; readonly pick?: View } {
   const waits = item.status === "new";
   const name = itemNamed(item);
   return {
@@ -165,7 +179,7 @@ function itemRow(item: InboxItem): RowParts & { readonly key: string; readonly p
       item.file === null ? null : sizeOf(item.file.bytes),
       // canon:8wv430 — A knocker's secret shows several knocks are one source's, and proves possession, never identity
       item.pseudonym === null ? null : together(said("screen.inbox.secret-of"), space, called(item.pseudonym)),
-      ...handled(item),
+      ...handled(item, standings),
     ],
     says: [
       answered(item) === null ? null : paragraph(answered(item)),
@@ -220,11 +234,11 @@ function listed({ readings, memory, remember }: Inbox): View {
     ),
     state(
       readings.inbox,
-      ({ items, next }) =>
+      ({ items, next, standings }) =>
         together(
           rows({
             name: "inbox",
-            rows: items.map(itemRow),
+            rows: items.map((one) => itemRow(one, standings)),
             hold: {
               acts: (picked) =>
                 act(OPS.discardItems, {
@@ -485,7 +499,7 @@ function what({ readings }: Inbox): View {
             ]),
       ]),
       item.words === null ? null : layout("small", said("screen.inbox.note-says")),
-      ...handled(item).map((one) => (one === null ? null : paragraph(one))),
+      ...handled(item, item.standings).map((one) => (one === null ? null : paragraph(one))),
       item.holdsPublication ? turnedAway(said("screen.inbox.holds-publication")) : null,
     ),
   );
@@ -611,19 +625,22 @@ export const inbox: Screen<Reads, Memory> = {
     const asked: { [K in keyof Reads]?: Ask<Reads[K]> } =
       subject === null
         ? {
-            inbox: look(OPS.inbox, {
-              kind: null,
-              status: memory.which === "all" ? null : memory.which,
-              order: memory.order,
-              descending: memory.order === "received" || memory.order === "secret",
-              after: pageAt(memory.turned),
-              limit: PAGE,
-            }),
+            inbox: withProjects(
+              look(OPS.inbox, {
+                kind: null,
+                status: memory.which === "all" ? null : memory.which,
+                order: memory.order,
+                descending: memory.order === "received" || memory.order === "secret",
+                after: pageAt(memory.turned),
+                limit: PAGE,
+              }),
+              ({ items }) => items.map(({ project }) => project),
+            ),
             gatekeeper: look(OPS.gatekeeper, {}),
             turnedAway: look(OPS.knocksTurnedAway, {}),
           }
         : {
-            item: look(OPS.inboxItem, { item: subject }),
+            item: withProjects(look(OPS.inboxItem, { item: subject }), ({ project }) => [project]),
             view: look(OPS.waitingView, { item: subject, from: memory.from }),
             questions: look(OPS.questions, { states: null, about: null, project: null, after: null, limit: NAMED }),
             ...(memory.source !== null && {

@@ -909,8 +909,10 @@ export const searchBox: (options: Omit<FieldOptions, "takes" | "help">, go: View
 /** A button for what is no act of the program's: it changes what the screen shows, or something in the member's own
  *  browser, such as the file of their signing key. Its label; what it does, which explains it; its icon and tone; `on`,
  *  for one that is switched on and off, whether it is on now; `key`, what tells it from another with the same label in
- *  the same place; and what a press does, told what the member has given (never a reason or a password). Where that takes
- *  time it returns a promise, and until it settles the button says that it is working and a second press does nothing.
+ *  the same place; and what a press does, told what the member has given: never a reason, and no password but what is typed
+ *  in the one field that `secret` names, for what is opened in the browser itself, such as a signing key by its
+ *  passphrase. What was typed there is forgotten once the press is done, whatever came of it. Where a press takes time it
+ *  returns a promise, and until it settles the button says that it is working and a second press does nothing.
  *  What came of it, good or bad, the screen says by its memory: a promise that is refused is a defect.
  *
  *  What asks the program to change anything is an `act`, and never this. */
@@ -921,6 +923,7 @@ export type PressOptions = {
   readonly tone?: "primary" | "quiet";
   readonly on?: boolean;
   readonly key?: string;
+  readonly secret?: string;
   readonly does: (given: Given) => void | Promise<void>;
 };
 /** One. */

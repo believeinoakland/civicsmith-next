@@ -323,6 +323,12 @@ const kit = defineScreen<Nothing, Kept>({
         },
       }),
       press({
+        label: "screen.shell.keep-draft",
+        means: "screen.shell.sorts",
+        secret: "secret",
+        does: ({ typed }) => remember({ sought: `with ${typed("secret")}` }),
+      }),
+      press({
         label: "screen.shell.close",
         means: "screen.shell.sorts",
         does: () => (memory.left ? letGo() : remember({ left: true })),

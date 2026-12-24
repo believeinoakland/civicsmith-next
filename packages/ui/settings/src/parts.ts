@@ -24,7 +24,7 @@ import {
   type ViewPart,
   withIcon,
 } from "@civicsmith/ui-shell";
-import { OPS } from "./ops.ts";
+import { type Answer, OPS } from "./ops.ts";
 
 /** The address parts of each screen. */
 export const AT = {
@@ -115,6 +115,21 @@ export function midnight(day: string, zone: string): number {
   };
   // The second time by what the zone is ahead at the instant found, since that may have changed on that day.
   return utc - ahead(utc - ahead(utc));
+}
+
+// ---- a project ----
+
+/** Where the member stands in each project that something names: it gives the name of one they see, and refuses any other
+ *  as though there were none. */
+export type Standings = readonly Reading<Answer<"projectStanding">>[];
+/** A project by its name, which leads to its page. One whose name the member isn't given is "a project", with no way to
+ *  it, so that nothing says whether there is one they may not see. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function projectNamed(id: string, standings: Standings): View {
+  const held = standings.find((one) => one.is === "read" && String(one.value.project) === id);
+  if (held?.is !== "read") return said("screen.ties.a-project");
+  const name = called(held.value.name);
+  return thing({ kind: "project", id, name, card: [name] });
 }
 
 // ---- members, and what is handed to somebody ----

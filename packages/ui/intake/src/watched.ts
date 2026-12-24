@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { PageAs } from "@civicsmith/intake-capture";
 import type { ArchiveSaveChoice, ArchiveSaving } from "@civicsmith/intake-fetch";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { Follow, FollowingPage } from "@civicsmith/slice-following";
 import type {
   DueAct,
@@ -52,16 +53,32 @@ import { UNBEGUN, type Weighed, weighing } from "./adding.ts";
 import { pageField, saving } from "./address.ts";
 import { pausedNow, turnOf } from "./found.ts";
 import { OPS } from "./ops.ts";
-import { AT, isProject, linesOf, orNull, pageAt, projectAt, type Turned, turning } from "./parts.ts";
+import {
+  AT,
+  isProject,
+  linesOf,
+  orNull,
+  pageAt,
+  projectNamed,
+  type Standings,
+  standingOf,
+  type Turned,
+  toRegisters,
+  turning,
+  type WithProjects,
+  withProjects,
+} from "./parts.ts";
 import { often, op, requestShown, sweepShown, watchShown } from "./standing-act.ts";
 
 type Reads = {
-  readonly watches: OperationsPage<Watch>;
-  readonly requests: OperationsPage<NamedRequest>;
-  readonly sweeps: OperationsPage<Sweep>;
-  readonly due: OperationsPage<DueAct>;
+  readonly watches: WithProjects<OperationsPage<Watch>>;
+  readonly requests: WithProjects<OperationsPage<NamedRequest>>;
+  readonly sweeps: WithProjects<OperationsPage<Sweep>>;
+  readonly due: WithProjects<OperationsPage<DueAct>>;
   readonly pauses: OperationsPage<PauseHeld>;
-  readonly follows: FollowingPage<Follow>;
+  readonly follows: WithProjects<FollowingPage<Follow>>;
+  /** The project the screen was opened from. */
+  readonly project: ProjectStanding;
   readonly saving: ArchiveSaving;
   readonly looks: OperationsPage<Look>;
   readonly runs: OperationsPage<SweepRun>;
@@ -182,7 +199,7 @@ const FILTERS: readonly (readonly [Which, Phrase])[] = [
   ["flagged", "screen.watched.show-flagged"],
 ];
 
-const watchRow = (one: Watch): View =>
+const watchRow = (one: Watch, standings: Standings): View =>
   row({
     key: one.watch,
     mark: withIcon(one.running.runs ? "clock" : one.schedule.governs === "nothing" ? "undetermined" : "hold"),
@@ -194,7 +211,7 @@ const watchRow = (one: Watch): View =>
         : together(said("screen.watched.checked"), space, moment(one.last.at)),
       ...spaced(turnOf(one.running)),
       one.last?.flagged ? withIcon("changed", said("screen.watched.flagged")) : null,
-      one.project === null ? null : projectAt(one.project),
+      one.project === null ? null : projectNamed(one.project, standings),
     ],
   });
 
@@ -216,9 +233,9 @@ function everyWatched({ readings, memory, remember }: Watching): View {
       }),
       state(
         readings.watches,
-        ({ items, next }) =>
+        ({ items, next, standings }) =>
           together(
-            layout("sheet", ...items.map(watchRow)),
+            layout("sheet", ...items.map((one) => watchRow(one, standings))),
             turning("watches", memory.turnedWatches, next, (turnedWatches) => remember({ turnedWatches })),
           ),
         {
@@ -239,7 +256,7 @@ function isDue({ address, readings, memory, remember }: Watching): View {
   const project = projectOf(address.subject);
   const ours = (all: readonly DueAct[]): readonly DueAct[] =>
     project === null ? all : all.filter((one) => one.project === project);
-  const listed = (items: readonly DueAct[]): View =>
+  const listed = (items: readonly DueAct[], standings: Standings): View =>
     items.length === 0
       ? empty("screen.watched.due-none-on-page")
       : together(
@@ -253,7 +270,7 @@ function isDue({ address, readings, memory, remember }: Watching): View {
                 beneath: [
                   op(one.of),
                   together(said("screen.watched.due-since"), space, moment(one.due)),
-                  one.project === null ? said("screen.watched.for-team") : projectAt(one.project),
+                  one.project === null ? said("screen.watched.for-team") : projectNamed(one.project, standings),
                 ],
               }),
             ),
@@ -270,9 +287,9 @@ function isDue({ address, readings, memory, remember }: Watching): View {
       layout("small", said("screen.watched.due-says")),
       state(
         readings.due,
-        ({ items, next }) =>
+        ({ items, next, standings }) =>
           together(
-            listed(ours(items)),
+            listed(ours(items), standings),
             next === null && memory.turnedDue.length === 0 ? null : layout("note", said("screen.watched.due-on-page")),
             turning("due", memory.turnedDue, next, (turnedDue) => remember({ turnedDue })),
           ),
@@ -285,7 +302,7 @@ function isDue({ address, readings, memory, remember }: Watching): View {
   );
 }
 
-const sweepRow = (one: Sweep): View =>
+const sweepRow = (one: Sweep, standings: Standings): View =>
   row({
     key: one.sweep,
     mark: withIcon(one.state === "in_force" ? "clock" : "hold"),
@@ -295,7 +312,7 @@ const sweepRow = (one: Sweep): View =>
       op(one.fields.cadence),
       ...(one.state === "in_force" ? spaced(turnOf(one.running)) : []),
       one.conditions.length === 0 ? null : withIcon("noticed", said("screen.watched.may-need")),
-      projectAt(one.project),
+      projectNamed(one.project, standings),
     ],
   });
 const sweepsOf = ({ readings, memory, remember }: Watching): View =>
@@ -303,9 +320,9 @@ const sweepsOf = ({ readings, memory, remember }: Watching): View =>
     "screen.watched.sweeps",
     state(
       readings.sweeps,
-      ({ items, next }) =>
+      ({ items, next, standings }) =>
         together(
-          layout("sheet", ...items.map(sweepRow)),
+          layout("sheet", ...items.map((one) => sweepRow(one, standings))),
           turning("sweeps", memory.turnedSweeps, next, (turnedSweeps) => remember({ turnedSweeps })),
         ),
       {
@@ -316,7 +333,7 @@ const sweepsOf = ({ readings, memory, remember }: Watching): View =>
     { means: "screen.watched.sweep-is" },
   );
 
-const requestRow = (one: NamedRequest): View =>
+const requestRow = (one: NamedRequest, standings: Standings): View =>
   row({
     key: one.request,
     mark: withIcon(one.running.runs ? "clock" : "hold"),
@@ -329,7 +346,7 @@ const requestRow = (one: NamedRequest): View =>
         ? said("screen.watched.never")
         : together(said("screen.watched.checked"), space, moment(one.last.at)),
       ...spaced(turnOf(one.running)),
-      one.project === null ? null : projectAt(one.project),
+      one.project === null ? null : projectNamed(one.project, standings),
     ],
   });
 // canon:65jd3f — Capturing several documents takes one request for each
@@ -339,9 +356,9 @@ const requestsOf = ({ readings, memory, remember }: Watching): View =>
     together(
       state(
         readings.requests,
-        ({ items, next }) =>
+        ({ items, next, standings }) =>
           together(
-            layout("sheet", ...items.map(requestRow)),
+            layout("sheet", ...items.map((one) => requestRow(one, standings))),
             turning("requests", memory.turnedRequests, next, (turnedRequests) => remember({ turnedRequests })),
           ),
         {
@@ -374,7 +391,7 @@ const followsOf = ({ readings, memory, remember }: Watching): View =>
     "screen.watched.follows",
     state(
       readings.follows,
-      ({ items, next }) =>
+      ({ items, next, standings }) =>
         together(
           layout(
             "sheet",
@@ -393,7 +410,7 @@ const followsOf = ({ readings, memory, remember }: Watching): View =>
                     ? said("screen.watched.never")
                     : together(said("screen.watched.checked"), space, moment(one.lastReached)),
                   ...spaced(turnOf(one.running)),
-                  one.project === null ? null : projectAt(one.project),
+                  one.project === null ? null : projectNamed(one.project, standings),
                 ],
                 says: [
                   one.reliedOn ? said("screen.watched.relied-on") : null,
@@ -447,7 +464,11 @@ function asking(view: Watching): View {
         paragraph(
           project === null
             ? said("screen.watched.ask-team")
-            : together(said("screen.watched.ask-project"), space, projectAt(project, "screen.add.the-project")),
+            : together(
+                said("screen.watched.ask-project"),
+                space,
+                projectNamed(project, [view.readings.project], "screen.add.the-project"),
+              ),
         ),
         field({ name: of(view, "title"), label: "screen.watched.what", takes: "line", ownWords: true }),
         field({
@@ -576,24 +597,24 @@ function oneOf(view: Watching, id: string): View {
       turning("find", turned, next, turn),
     );
   if (id.startsWith("NREQ-"))
-    return state(readings.requests, ({ items, next, paused }) => {
+    return state(readings.requests, ({ items, next, paused, standings }) => {
       const one = items.find(({ request }) => request === id);
       return one === undefined
         ? missing(next, memory.turnedRequests, (turnedRequests) => remember({ turnedRequests }))
-        : together(pausedNow(paused), requestShown(view, one));
+        : together(pausedNow(paused), requestShown(view, one, standings));
     });
   if (id.startsWith("SWEEP-"))
-    return state(readings.sweeps, ({ items, next }) => {
+    return state(readings.sweeps, ({ items, next, standings }) => {
       const one = items.find(({ sweep }) => sweep === id);
       return one === undefined
         ? missing(next, memory.turnedSweeps, (turnedSweeps) => remember({ turnedSweeps }))
-        : sweepShown(view, one);
+        : sweepShown(view, one, standings);
     });
-  return state(readings.watches, ({ items, next, paused }) => {
+  return state(readings.watches, ({ items, next, paused, standings }) => {
     const one = items.find(({ watch }) => watch === id);
     return one === undefined
       ? missing(next, memory.turnedWatches, (turnedWatches) => remember({ turnedWatches }))
-      : together(pausedNow(paused), watchShown(view, one));
+      : together(pausedNow(paused), watchShown(view, one, standings));
   });
 }
 const kindOf = (id: string): Phrase =>
@@ -631,16 +652,30 @@ export const watched: Screen<Reads, Memory> = {
     const listing = subject === null || isProject(subject);
     const project = projectOf(subject);
     const limit = listing ? PAGE : MOST;
-    const watches = look(OPS.watches, {
-      which: listing ? memory.which : "all",
-      project,
-      address: null,
-      document: null,
-      after: pageAt(memory.turnedWatches),
-      limit,
-    });
-    const requests = look(OPS.namedRequests, { which: "all", project, after: pageAt(memory.turnedRequests), limit });
-    const sweeps = look(OPS.sweeps, { which: "all", project, after: pageAt(memory.turnedSweeps), limit });
+    /** The projects of what is shown: of one act's page, that act's alone. */
+    const shown =
+      <T extends { readonly project: string | null }>(idOf: (one: T) => string) =>
+      ({ items }: { readonly items: readonly T[] }): readonly (string | null)[] =>
+        items.filter((one) => listing || idOf(one) === subject).map((one) => one.project);
+    const watches = withProjects(
+      look(OPS.watches, {
+        which: listing ? memory.which : "all",
+        project,
+        address: null,
+        document: null,
+        after: pageAt(memory.turnedWatches),
+        limit,
+      }),
+      shown<Watch>(({ watch }) => watch),
+    );
+    const requests = withProjects(
+      look(OPS.namedRequests, { which: "all", project, after: pageAt(memory.turnedRequests), limit }),
+      shown<NamedRequest>(({ request }) => request),
+    );
+    const sweeps = withProjects(
+      look(OPS.sweeps, { which: "all", project, after: pageAt(memory.turnedSweeps), limit }),
+      shown<Sweep>(({ sweep }) => sweep),
+    );
     const saving = look(OPS.archiveSaving, {});
     const looks = { act: subject ?? "", after: pageAt(memory.turnedLooks), limit: PAGE };
     const asked: { [K in keyof Reads]?: Ask<Reads[K]> } = listing
@@ -648,16 +683,22 @@ export const watched: Screen<Reads, Memory> = {
           watches,
           requests,
           sweeps,
-          due: look(OPS.dueSlate, { after: pageAt(memory.turnedDue), limit: MOST }),
+          due: withProjects(look(OPS.dueSlate, { after: pageAt(memory.turnedDue), limit: MOST }), ({ items }) =>
+            items.map((one) => one.project).filter((one) => project === null || one === project),
+          ),
           pauses: look(OPS.fetchingPauses, { after: null, limit: PAGE }),
-          follows: look(OPS.follows, {
-            which: "all",
-            of: null,
-            project,
-            about: null,
-            after: pageAt(memory.turnedFollows),
-            limit: PAGE,
-          }),
+          follows: withProjects(
+            look(OPS.follows, {
+              which: "all",
+              of: null,
+              project,
+              about: null,
+              after: pageAt(memory.turnedFollows),
+              limit: PAGE,
+            }),
+            ({ items }) => items.map((one) => one.project),
+          ),
+          ...(project !== null && { project: standingOf(project) }),
           saving,
         }
       : subject.startsWith("SWEEP-")
@@ -689,10 +730,11 @@ export const watched: Screen<Reads, Memory> = {
             "sheet",
             row({
               mark: withIcon("project"),
-              words: [said("screen.watched.of-project"), space, projectAt(subject)],
+              words: [said("screen.watched.of-project"), space, projectNamed(subject, [view.readings.project])],
               end: link(screenAddress(AT.watched), said("screen.watched.see-all")),
             }),
           ),
+      layout("sheet", toRegisters(projectOf(subject))),
       running(view),
       everyWatched(view),
       isDue(view),
