@@ -21,6 +21,7 @@ import {
   type Transaction,
 } from "@civicsmith/kernel-store";
 import type { DraftMark } from "@civicsmith/kernel-work";
+import { carriageLapsed, readCopy } from "@civicsmith/slice-content";
 import {
   abandonCarrying,
   appendDocketEntry,
@@ -29,6 +30,8 @@ import {
   carryFile,
   carryPart,
   clearEntry,
+  type EntryBody,
+  type EntryCopy,
   filesOwed,
   finishCarrying,
   readyEntry,
@@ -64,7 +67,7 @@ type Place = C.EntryAsked["place"];
 // ---- as its rows hold it ----
 
 /** What a placing's row in `PLACED` will keep, as `UNDER_WAY.asked` holds it meanwhile. */
-type Keeps = Pick<Prepared, "answers" | "refers" | "cause" | "carried"> & {
+type Keeps = Pick<Prepared, "answers" | "refers" | "cause" | "carried" | "asOf"> & {
   /** What `aroundDeletion` is given again, for a deletion alone. */
   readonly deletion: { readonly asked: C.DeletionAsked; readonly seen: string } | null;
 };
@@ -137,6 +140,22 @@ type NotPlaced =
 const later = (why: Why, moved = false): NotPlaced => ({ is: "later", why, moved });
 const stopped = (why: Why): NotPlaced => ({ is: "stopped", why });
 
+const bodyOf = ({ signed }: Going): EntryBody => JSON.parse(signed.text).body;
+const copyOf = (one: Going): EntryCopy | null => {
+  const body = bodyOf(one);
+  return "captured" in body ? (body.captured?.copy ?? null) : null;
+};
+/** Whether another file of its document would be chosen now than was signed, or would have been since. What others sent
+ *  goes as it was sent. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+function hasLapsed(state: State, one: Going): boolean {
+  const { document, keeps } = one;
+  if (keeps.carried === null || document === null) return false;
+  if (["response", "statement"].includes(bodyOf(one).kind)) return false;
+  const stated = { document, copy: copyOf(one)?.copy ?? null, container: null };
+  return carriageLapsed(state.given.contents, [stated], keeps.asOf).length > 0;
+}
+
 /** What stands against a placing now that was judged as it was signed, or why it was stopped meanwhile: asked in the turn
  *  that acts on the answer. */
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
@@ -151,12 +170,12 @@ function standsAgainst(state: State, ctx: CallContext, one: Going): Why | null {
   if (one.filing !== null && !isAtOnce(one.place)) {
     const filing = filingHeld(state, one.filing);
     const isBarred = filing === null || barsPlace(one.place, barsWhilePlacing(state, ctx, filing));
-    return isBarred ? "filing_barred" : null;
+    return isBarred ? "filing_barred" : hasLapsed(state, one) ? "entry_differs" : null;
   }
   // Of an order its copy alone is judged, whatever stands against the filing it was brought by.
   const { document, keeps } = one;
   const isBarred = keeps.carried !== null && document !== null && documentBars(state, ctx, document, false).length > 0;
-  return isBarred ? "document_barred" : null;
+  return isBarred ? "document_barred" : hasLapsed(state, one) ? "entry_differs" : null;
 }
 /** Whether what never waits is under way on the same docket: it goes first, and this one stops as its number is taken, or
  *  goes on where that one was refused. */
@@ -207,7 +226,10 @@ async function carried(
 ): Promise<NotPlaced | null> {
   const [owed] = filesOwed(cleared);
   if (owed === undefined) return null;
-  const { publication, safety } = state.given;
+  const { publication, safety, contents } = state.given;
+  const copy = copyOf(one);
+  // A cleaned copy of a file with nothing to clean is that file.
+  const isMade = copy !== null && !(copy.as === "cleaned_copy" && copy.nothingToClean);
   const keepUpload = (upload: FileUpload | null) => {
     const its = upload === null ? null : JSON.stringify(upload);
     state.transact(null, (tx) =>
@@ -219,9 +241,14 @@ async function carried(
     const hasMoved = part > 0;
     if (part === PARTS_A_TURN) return later("files_unavailable", hasMoved);
     const range = { offset: upload?.size ?? 0, length: WHOLE_MAX };
-    const read = await readForUse(safety, ctx, one.document as Id<string>, owed.sha256, range);
+    const document = one.document as Id<string>;
+    const read = isMade
+      ? await readCopy(contents, ctx, document, owed.sha256, range)
+      : await readForUse(safety, ctx, document, owed.sha256, range);
     if (!read.ok) {
       if (read.code === "files_unavailable") return later(read.code, hasMoved);
+      // It was made anew, or can't be any more: the entry is signed again over what there is now.
+      if (read.code === "copy_unknown") return stopped("entry_differs");
       if (read.code === "file_absent") return stopped("file_not_carried");
       return stopped(one.filing !== null && !isAtOnce(one.place) ? "filing_barred" : "document_barred");
     }
@@ -442,11 +469,11 @@ async function place(
     if (now.value.text !== text) return refuse("entry_differs");
     const twice = sentBefore(state, digest, askedDigest);
     if (twice !== null) return accept(twice);
-    const { entry, filing, document, drafted, answers, refers, cause, carried: copy } = now.value;
+    const { entry, filing, document, drafted, answers, refers, cause, carried: copy, asOf } = now.value;
     const placing: C.PlacingId = must(allocateId(tx, PLACING_ID, state.year(), null), "a placing's id");
     const at = laterThanAll(state, entry.case);
     const deletion = asked.place === "deletion" ? { asked, seen } : null;
-    const keeps: Keeps = { answers, refers, cause, carried: copy, deletion };
+    const keeps: Keeps = { answers, refers, cause, carried: copy, asOf, deletion };
     const mark = drafted === null ? null : JSON.stringify(drafted);
     runIn(
       tx,

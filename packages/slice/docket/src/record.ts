@@ -2,13 +2,16 @@
 // published is anybody's.
 import { localDay } from "@civicsmith/found-civil-time";
 import { governingZone } from "@civicsmith/found-jurisdictions";
-import type { HeldDocument } from "@civicsmith/intake-capture";
 import { type Id, type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import { type Carried, CONTENT_PAGE_MAX, carry } from "@civicsmith/slice-content";
 import {
   docketEntryAt,
   docketOf,
   type EditionRef,
+  type EntryCapture,
+  type EntryCopy,
   type EntryDay,
   editionsOf,
   type PublishedEntry,
@@ -152,6 +155,49 @@ export function namedIn(state: State, ref: EditionRef, name: string): boolean {
 
 // ---- the copy an entry carries ----
 
-/** Which file an entry carries of a document: the capture itself, as the public entry's format says it is. `null` for a
- *  source cited and never captured. */
-export const copyToCarry = (document: HeldDocument): Sha256Hex | null => document.capture;
+/** What an entry carries of a document: the file as it was captured; a copy made of it, with its size; or none, by the
+ *  bar that says why. */
+export type ToCarry =
+  | { readonly is: "capture" }
+  | { readonly is: "copy"; readonly copy: EntryCopy; readonly bytes: number }
+  | { readonly is: "none"; readonly bar: C.PlacingBar };
+export type Copies = ReadonlyMap<string, ToCarry>;
+/** What an entry carries of each document that the team adds itself, by its id, as a published case would. Nothing else
+ *  chooses the file. Of a document missing here nothing can be told or carried. What others sent goes as they sent it,
+ *  and isn't asked. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:yq4kcs — Only the submitter redacts its own material
+export async function copyToCarry(state: State, ctx: CallContext, documents: readonly Id<string>[]): Promise<Copies> {
+  const found = new Map<string, ToCarry>();
+  const asked = [...new Set(documents)];
+  for (let from = 0; from < asked.length; from += CONTENT_PAGE_MAX) {
+    const some = asked.slice(from, from + CONTENT_PAGE_MAX);
+    // What is printed of anyone's home is the docket's own to ask (`PrintedDetails`), so nothing is to be covered here.
+    const given = await carry(state.given.contents, ctx, some, () => []);
+    for (const [i, one] of given.entries()) if (one !== null) found.set(some[i] as string, toCarry(one));
+  }
+  return found;
+}
+function toCarry(one: Carried): ToCarry {
+  switch (one.as) {
+    case "whole":
+      return { is: "capture" };
+    case "cleaned_copy":
+      return { is: "copy", copy: { as: one.as, copy: one.copy, nothingToClean: one.same }, bytes: one.bytes };
+    case "photo_copy": {
+      const { digest, bytes, pixels, covered } = one.copy;
+      return { is: "copy", copy: { as: one.as, copy: digest, pixels, covered }, bytes };
+    }
+    case "waiting":
+      return { is: "none", bar: "copy_being_made" };
+    case "unchecked":
+      return { is: "none", bar: "photo_unchecked" };
+    case "held":
+      return { is: "none", bar: "document_not_in_use" };
+    default:
+      return { is: "none", bar: "copy_impossible" };
+  }
+}
+/** The digest of the file an entry carries, `null` where it carries none. */
+export const fileCarried = (captured: EntryCapture | null): Sha256Hex | null =>
+  captured?.carried === true ? (captured.copy?.copy ?? captured.sha256) : null;

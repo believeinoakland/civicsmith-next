@@ -101,6 +101,7 @@ import type {
   EditionRef,
   EditionUnknown,
   EntryBody,
+  EntryCopy,
   EntryDay,
   EntryFrom,
   EntryRefusal,
@@ -686,7 +687,9 @@ export const fileFor: (
  *  sent to be shown; names a private person, or tells of anyone's home what is not to be shown, so that a receipt alone
  *  may be placed; gives its author's own home address, and they are still to be asked (`HomeDetails`); is a document the team adds in
  *  which nobody has looked for a home address or a person's telephone number, or in which one is still to be covered
- *  (`PrintedDetails`); has no copy in a public archive, or no
+ *  (`PrintedDetails`); is a document the team adds whose copy, which goes in place of the file a member supplied and of
+ *  every photo (`CopyTold`), can't go: it is a photo no member has checked for areas to cover, the copy is still being
+ *  made, or none can be made, so that another file of the same is the way on; has no copy in a public archive, or no
  *  summary, for a reaction; has nothing to say where it came from; or states nothing any more, since that was expunged.
  *  A letter or an email has no archive copy, and a response is listed without one. None of it holds back a court
  *  order, whose entry may go without its copy (`OrderAsked`). */
@@ -701,6 +704,7 @@ export const fileFor: (
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export type PlacingBar =
   | "document_not_in_use"
   | "document_limited"
@@ -711,6 +715,9 @@ export type PlacingBar =
   | "sender_not_asked"
   | "home_not_looked_for"
   | "home_to_cover"
+  | "photo_unchecked"
+  | "copy_being_made"
+  | "copy_impossible"
   | "archive_copy_missing"
   | "summary_missing"
   | "origin_missing"
@@ -1292,7 +1299,8 @@ export type CounselMatter = "counsel_matter";
 export type FilingBarred = "filing_barred";
 /** What the entry rests on, a document of its own, cannot be published whole: it is out of use, limited to projects,
  *  given by a person nothing allows showing, or one in which nobody has looked for a home address or a person's
- *  telephone number, or in which one is still to be covered (`PrintedDetails`). For a court order it is said only of a copy that is to be carried. */
+ *  telephone number, or in which one is still to be covered (`PrintedDetails`), or its copy without hidden details can't
+ *  go (`PlacingBar`'s `photo_unchecked`, `copy_being_made` and `copy_impossible`). For a court order it is said only of a copy that is to be carried. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 // canon:yz1ber — There are no confidential docket entries
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
@@ -1351,16 +1359,25 @@ export type PrepareRefused =
   | DayMalformed
   | TextMalformed;
 
-/** What an owner is told of the captured copy an entry carries, which goes as the file stands:
+/** What an owner is told of the copy an entry carries. What others sent, the subject's public statement too, goes as the
+ *  file stands. Of a document the team adds itself goes what a published case would carry (`slice/content`'s `carry`):
+ *  of one a member supplied a copy cleaned of its hidden details, of a photo a copy without the camera's, in which the
+ *  areas members marked are covered, and one this copy of Civicsmith fetched as it was captured. The entry says which
+ *  (`slice/publication`'s `EntryCopy`), and where that is another file than the original it states the original's
+ *  fingerprint sealed. The original stays with the team.
  *  - `signedIn`: it was fetched signed in, or whether it was can't be told, so that it may hold a key to that session;
- *  - `supplied`: someone brought the file, so that it may hold hidden details, such as who wrote it or where a photo was
- *    taken;
+ *  - `supplied`: someone brought the file and it goes as they brought it, so that it may hold hidden details, such as who
+ *    wrote it or where a photo was taken;
+ *  - `cleaned`: which copy goes in place of the file, `null` where the file itself does;
  *  - `printed`: what it prints of anyone's home, for a document of the team's own; `null` for what others sent. */
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:yq4kcs — Only the submitter redacts its own material
 export type CopyTold = {
   readonly signedIn: boolean;
   readonly supplied: boolean;
+  readonly cleaned: EntryCopy["as"] | null;
   readonly printed: PrintedDetails | null;
 };
 /** What an owner is told of an entry before they sign it: the editions it stamps; for an order, every edition of
@@ -1394,7 +1411,8 @@ export type EntryPrepared = {
   readonly statement: string;
   readonly told: EntryTold;
 };
-/** Takes what an owner asks, and answers the entry as it would be published today, writing nothing, or refuses. The
+/** Takes what an owner asks, and answers the entry as it would be published today, or refuses. It writes nothing, save that a document whose
+ *  fingerprint is to be sealed is given its secret the first time (`slice/content`'s `originalSeal`). The
  *  same asked again on the same day gives the same text while nothing is placed between. Admitted to an owner of the
  *  case's project, in their own session. */
 // canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
@@ -1418,7 +1436,7 @@ export type Signed<Asked extends EntryAsked> = {
   readonly signature: string;
 };
 /** The text is not what is prepared for what was asked, on its own day: what it rests on has changed, or it was
- *  altered. It is prepared and signed again. */
+ *  altered, or another copy of the document it carries would go now than was signed. It is prepared and signed again. */
 export type EntryDiffers = "entry_differs";
 
 /** Why a signed entry is not placed. */

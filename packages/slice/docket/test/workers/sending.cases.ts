@@ -163,7 +163,15 @@ export const Cases = casesObject({
     await placed(w, one, {
       kind: "court_order",
       shelf: "listed",
-      captured: { sha256: carried(w, "An order."), origin: "The court", grade: null, archived: null, carried: false },
+      captured: {
+        sha256: carried(w, "An order."),
+        sealed: false,
+        copy: null,
+        origin: "The court",
+        grade: null,
+        archived: null,
+        carried: false,
+      },
       order: { effect: "redact", parts: [at("chain[0].againstOffice.office"), at("people[0].name")] },
       says: "Two names are withheld.",
     });

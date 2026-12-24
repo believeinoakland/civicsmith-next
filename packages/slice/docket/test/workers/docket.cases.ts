@@ -80,7 +80,7 @@ export const Cases = casesObject({
     assert.deepEqual(told(), [{ is: "to_place" }, true]);
     assert.equal(filedAlready(state, states, { document: letter.document, own: null }), filed.value);
     // Members' readings bar nothing here; the letter's giver was never stated, which a response needs not.
-    assert.deepEqual(shownOf(state, ann, read()).bars, []);
+    assert.deepEqual(shownOf(state, ann, read(), new Map()).bars, []);
 
     const before = seenAs(read());
     const disclosure = { kind: "disclosure", shelf: "listed", says: "It came late.", captured: null } as const;
@@ -121,7 +121,7 @@ export const Cases = casesObject({
     assert.equal(filingSeen(state, dee, hidden.value), null);
     assert.deepEqual(page(dee), [[seen.value], false]);
     assert.deepEqual(page(bo), [[hidden.value], true]);
-    const { bars } = shownOf(state, bo, filingSeen(state, bo, hidden.value) ?? assert.fail("bo sees it"));
+    const { bars } = shownOf(state, bo, filingSeen(state, bo, hidden.value) ?? assert.fail("bo sees it"), new Map());
     assert.deepEqual(bars, ["document_limited"]);
     // One that rests on an open document keeps that document open.
     const project = { documents: [open.document], projects: [TIPS], reason: "It was given in confidence." };

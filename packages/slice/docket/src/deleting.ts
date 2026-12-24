@@ -31,6 +31,7 @@ import {
   editionAt,
   entriesOf,
   entryAt,
+  fileCarried,
   referred,
   shownFacts,
   textsIn,
@@ -90,7 +91,7 @@ function targetOf(
 }
 function carriedBy({ body }: DocketEntry): Sha256Hex | null {
   const captured = "captured" in body ? body.captured : null;
-  return captured?.carried === true ? captured.sha256 : null;
+  return fileCarried(captured);
 }
 
 /** What a deletion's entry says, for `prepare`, its ground judged; what it refers to; and the digests given as unlawful,

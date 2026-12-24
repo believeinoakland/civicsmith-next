@@ -70,6 +70,11 @@ export const docket = vocabulary<Met>()({
   home_not_looked_for: "Nobody has looked through its document yet for where a person lives or their phone number.",
   home_to_cover:
     "A home address or a person's phone number in its document still has to be covered. A copy with them covered can take its place.",
+  photo_unchecked:
+    "Nobody has checked its photo yet for what to cover. Mark the areas, or that there is nothing to cover, and a copy without the camera's details can go.",
+  copy_being_made: "A copy of its document without hidden details is still being made.",
+  copy_impossible:
+    "No copy of its document without hidden details can be made. Add the same document as another kind of file.",
   archive_copy_missing: "No public archive holds a copy of it yet.",
   summary_missing: "Nobody has written its summary yet.",
   origin_missing: "Nothing says where it came from.",

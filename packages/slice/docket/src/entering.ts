@@ -10,6 +10,7 @@ import { submissionOf } from "./door.ts";
 import {
   actOn,
   callerOf,
+  copiesOf,
   filedAlready,
   filedAs,
   fileIn,
@@ -156,13 +157,15 @@ export const filingsRun: Run<typeof C.filings> = async (state, ctx, asked) => {
   if (asked.case !== null && caseOf(state, asked.case) === null) return refuse("case_unknown");
   const page = filingsPaged(state, ctx, asked);
   if (!page.ok) return page;
-  return accept({ ...page.value, items: page.value.items.map((one) => shownOf(state, ctx, one)) });
+  const copies = await copiesOf(state, ctx, page.value.items);
+  return accept({ ...page.value, items: page.value.items.map((one) => shownOf(state, ctx, one, copies)) });
 };
 
 export const readFilingRun: Run<typeof C.readFiling> = async (state, ctx, { filing }) => {
   const one = filingSeen(state, ctx, filing);
   if (one === null) return refuse("filing_unknown");
-  return accept({ ...shownOf(state, ctx, one), history: historyOf(state, one) });
+  const copies = await copiesOf(state, ctx, [one]);
+  return accept({ ...shownOf(state, ctx, one, copies), history: historyOf(state, one) });
 };
 
 // ---- acts on a filing ----

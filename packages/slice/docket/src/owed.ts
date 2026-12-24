@@ -18,7 +18,7 @@ import {
   publishedCases,
 } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { barsOf, filingsSeen, owes, standsOf } from "./filing.ts";
+import { barsOf, copiesOf, filingsSeen, owes, standsOf } from "./filing.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
 import { type CaseHeld, caseOf, type Edition, editionOwed, entryAt, newestStanding } from "./record.ts";
 import { addTo, isSession, keep, orderAfter, owns, positionAt, type Run, State } from "./state.ts";
@@ -246,9 +246,11 @@ async function* dueOf(
     for (const one of [...filingsSeen(state, ctx, of.case)].reverse()) {
       if (one.n <= from) continue;
       const { filing, kind, at: since } = one;
-      if (owes(state, one))
-        yield [one.n, { ...base, since, owes: "filing", filing, kind, bars: barsOf(state, ctx, one) }];
-      else if (standsOf(state, one).is === "to_place") yield [one.n, { ...base, since, owes: "listing", filing, kind }];
+      if (owes(state, one)) {
+        const bars = barsOf(state, ctx, one, await copiesOf(state, ctx, [one]));
+        yield [one.n, { ...base, since, owes: "filing", filing, kind, bars }];
+      } else if (standsOf(state, one).is === "to_place")
+        yield [one.n, { ...base, since, owes: "listing", filing, kind }];
     }
   for (const { edition: newer, publishedAt: since } of of.editions)
     if (RANK + newer > from && editionOwed(state, of, newer))

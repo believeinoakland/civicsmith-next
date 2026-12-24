@@ -22,7 +22,7 @@ import type { EntryFrom } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { FILING_ID } from "./ids.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
-import { caseOf, dayOf, entryAt, namedIn, standingGiven } from "./record.ts";
+import { type Copies, caseOf, copyToCarry, dayOf, entryAt, namedIn, standingGiven } from "./record.ts";
 import { addTo, maybe, orderAfter, positionAt, type State } from "./state.ts";
 import { ACT, FILING, MOVED, NOTE, REASON, SESSION, STATED, UNDER_WAY } from "./tables.ts";
 import { accept, digestOf, limitOf, must, plain, refuse } from "./values.ts";
@@ -306,10 +306,26 @@ export const barsWhilePlacing = (state: State, ctx: CallContext, one: Held): rea
   ...(one.document === null ? [] : documentBars(state, ctx, one.document, one.kind === "response")),
   ...statedBars(one),
 ];
+/** The document of which `copyToCarry` chooses the file: one the team adds itself, never what others sent. */
+export const ownDocument = ({ states, document }: Held): Id<string> | null =>
+  states !== null && "printed" in states ? document : null;
+/** What `barsOf` has to know of the filings it is asked of. */
+export const copiesOf = (state: State, ctx: CallContext, filings: readonly Held[]): Promise<Copies> =>
+  copyToCarry(
+    state,
+    ctx,
+    filings.flatMap((one) => ownDocument(one) ?? []),
+  );
 /** All that keeps a filing the call sees from being placed whole. */
-export function barsOf(state: State, ctx: CallContext, one: Seen): readonly C.PlacingBar[] {
+export function barsOf(state: State, ctx: CallContext, one: Seen, copies: Copies): readonly C.PlacingBar[] {
   const { states, held, document } = one;
   const bars = [...barsWhilePlacing(state, ctx, one)];
+  const own = held === null ? null : ownDocument(one);
+  if (own !== null) {
+    const its = copies.get(own);
+    const bar = its === undefined ? "copy_impossible" : its.is === "none" ? its.bar : null;
+    if (bar !== null && !bars.includes(bar)) bars.push(bar);
+  }
   // `covered` is true of a redacted copy alone.
   if (states !== null && "printed" in states && states.printed?.is === "covered" && held?.redacted === null)
     bars.push("home_to_cover");
@@ -338,7 +354,7 @@ export function pressureOf(state: State, one: Held): C.Pressure | null {
   const { place, by, at, what } = mark;
   return { kind: what.kind, note: wordsAt(state, NOTE, one.filing, place), by, at };
 }
-export function shownOf(state: State, ctx: CallContext, one: Seen): C.FilingShown {
+export function shownOf(state: State, ctx: CallContext, one: Seen, copies: Copies): C.FilingShown {
   const gone =
     one.states !== null ? null : one.acts.findLast((act) => act.did === "expunged" && act.what.of === "filing");
   const removed =
@@ -356,7 +372,7 @@ export function shownOf(state: State, ctx: CallContext, one: Seen): C.FilingShow
     by: one.by,
     at: one.at,
     stands: standsOf(state, one),
-    bars: barsOf(state, ctx, one),
+    bars: barsOf(state, ctx, one, copies),
     owed: owes(state, one),
     pressure: pressureOf(state, one),
     project: one.project,

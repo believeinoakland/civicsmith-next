@@ -61,6 +61,14 @@ export const SCREEN_WORDS = {
     en: "Somebody brought this file, and it is published just as it is. It may hold hidden details, such as who wrote it or where a photo was taken.",
     protected: true,
   },
+  "screen.docket.copy-cleaned": {
+    en: "A copy of this document without its hidden details is published, and the entry says so. Your team keeps the original.",
+    protected: true,
+  },
+  "screen.docket.copy-photo": {
+    en: "A copy of this photo is published, without the camera's details and with the areas your team marked covered. The entry says so, and your team keeps the original.",
+    protected: true,
+  },
   "screen.docket.quoted-in-editions": {
     en: "Later editions repeat what this one says, and stay readable: {editions}",
     protected: true,

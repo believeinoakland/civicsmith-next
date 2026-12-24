@@ -1,0 +1,196 @@
+// The copy that goes in place of a file a member supplied, for a document the team adds to a docket itself.
+import assert from "node:assert/strict";
+import { limitToProjects } from "@civicsmith/intake-capture";
+import { recordGiver } from "@civicsmith/intake-sources";
+import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
+import { markPhoto } from "@civicsmith/slice-content";
+import { type EntryCapture, readPublishedFile } from "@civicsmith/slice-publication";
+import { casesObject } from "@civicsmith/workers-test/cases";
+import { MINUTE, TIPS, type World } from "@civicsmith/world";
+import { arrivedAt, bring } from "@civicsmith/world/intake-capture";
+import { publicationOf } from "@civicsmith/world/slice-publication";
+import {
+  beforeDeletion,
+  deleteForCause,
+  enterCourtOrder,
+  type FilingStated,
+  type OrderAsked,
+  placeEntry,
+  prepareEntry,
+  readFiling,
+} from "../../contract.ts";
+import type { State } from "../../src/state.ts";
+import { stillOpen } from "../../src/still.ts";
+import { aCase, files, inPublic, sent, signs, stands } from "./signing.ts";
+import { world } from "./world.ts";
+
+/** A small picture, whose file names who took it. */
+const PHOTO = Uint8Array.from(
+  atob(
+    [
+      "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",
+      "FhNITNlr1MEAAAAASUVORK5CYII=",
+    ].join(""),
+  ),
+  (one) => one.charCodeAt(0),
+);
+/** A file a member took from a public counter, so that nobody stands behind it. */
+async function takes(w: World, file: string | Uint8Array, name: string) {
+  const brought = await bring(w, file, { name });
+  const arrived = arrivedAt(w, brought.document);
+  await w.done("ann", recordGiver, {
+    document: brought.document,
+    arrived,
+    giver: "no_one",
+    reason: "It lay at the counter.",
+  });
+  await w.settle();
+  return brought;
+}
+const outcome = (of: string): FilingStated =>
+  ({
+    kind: "outcome",
+    case: of,
+    edition: 1,
+    reason: "It came.",
+    outcome: "success",
+    on: "2026-12-22",
+    says: "The lease was put to a vote.",
+    drafted: null,
+    origin: "The counter",
+    printed: { is: "none" },
+  }) as unknown as FilingStated;
+const capturedIn = (text: string): EntryCapture => JSON.parse(text).body.captured;
+const read = async (w: World, file: Sha256Hex) => {
+  const found = await readPublishedFile(publicationOf(w), file, { offset: 0, length: 100_000 });
+  return found.ok ? found.value.bytes : null;
+};
+/** Has the call that signed an entry cut off once its placing is written, before any of its file is carried. */
+function cutsOff(state: State): void {
+  const whole = state.transact;
+  state.transact = ((...args: Parameters<typeof whole>) => {
+    Reflect.deleteProperty(state, "transact");
+    whole.apply(state, args);
+    throw new Error("cut off");
+  }) as typeof whole;
+}
+
+export const Cases = casesObject({
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  "a photo goes as its copy once it is checked, the entry says so, and everything is still found by the photo and by the copy":
+    async (s, env) => {
+      const w = world(s, env);
+      const one = await aCase(w);
+      const photo = await takes(w, PHOTO, "photo.png");
+      const { document } = photo;
+      const filing = await files(w, outcome(one.case), document);
+      const asked = { place: "filing", filing } as const;
+      const bars = async () => (await w.done("ann", readFiling, { filing })).bars;
+      assert.deepEqual(await bars(), ["photo_unchecked"]);
+      assert.equal(await w.refused("ann", prepareEntry, asked), "filing_barred");
+      await w.done("bo", markPhoto, { document, areas: [] });
+      assert.deepEqual(await bars(), []);
+
+      const early = await signs(w, asked);
+      await w.done("bo", markPhoto, { document, areas: [{ box: [0, 0, 8, 8], shows: "person", reason: null }] });
+      assert.equal(await w.refused("ann", placeEntry, sent(early)), "entry_differs");
+      // The world's clock stands still, and what was marked in the same instant may be a change since.
+      await w.pass(MINUTE);
+      const signed = await signs(w, asked);
+      const { sealed, copy, sha256: stated } = capturedIn(signed.text);
+      const original = sha256(PHOTO);
+      assert.ok(copy?.as === "photo_copy" && copy.covered && sealed && stated !== original && copy.copy !== original);
+      assert.ok(!signed.text.includes(original));
+      const { signedIn, supplied, cleaned } = signed.prepared.told.copy ?? assert.fail("it carries a copy");
+      assert.deepEqual([signedIn, supplied, cleaned], [false, false, "photo_copy"]);
+
+      // The consumer carries it as the call that signed it would.
+      cutsOff(one.state);
+      await assert.rejects(w.done("ann", placeEntry, sent(signed)));
+      assert.deepEqual(inPublic(w, one.case), []);
+      await w.settle();
+      assert.deepEqual(await stands(w, filing), { is: "placed", entry: 1, takenBackBy: null });
+      const bytes = (await read(w, copy.copy)) ?? assert.fail("the copy is public");
+      assert.ok(!new TextDecoder("latin1").decode(bytes).includes("SECRET"));
+      assert.equal(await read(w, original), null);
+
+      const project = { documents: [document], projects: [TIPS], reason: "It was given in confidence." };
+      assert.equal(await w.refused("ann", limitToProjects, project), "rests_elsewhere");
+      const deletes = (unlawful: string) =>
+        ({
+          place: "deletion",
+          case: one.case,
+          what: { copyOf: 1 },
+          ground: { unlawful: [unlawful] },
+          reason: "It may not be held.",
+        }) as never;
+      assert.equal(await w.refused("ann", beforeDeletion, deletes(original)), "nothing_carried");
+      const { held, seen } = await w.done("ann", beforeDeletion, deletes(copy.copy));
+      assert.deepEqual(held, [document]);
+      await w.done("ann", deleteForCause, { ...sent(await signs(w, deletes(copy.copy))), seen });
+      const still = stillOpen(one.state, await w.as("ann"));
+      assert.deepEqual(
+        still.map((its) => its.about === "document" && its.document),
+        [document],
+      );
+    },
+
+  // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+  "an order goes without a copy that isn't ready, and tells no digest of it; a file with nothing to clean goes as it is":
+    async (s, env) => {
+      const w = world(s, env);
+      const one = await aCase(w);
+      const photo = await takes(w, PHOTO, "order.png");
+      const order: OrderAsked = {
+        place: "court_order",
+        case: one.case,
+        editions: 1,
+        document: photo.document,
+        origin: "The county court",
+        carries: true,
+        printed: { is: "none" },
+        order: { effect: "seal", parts: [{ part: "field", edition: 1, at: "title" }] },
+        says: "A court ordered part of it sealed.",
+        drafted: null,
+        filing: null,
+      };
+      assert.equal(await w.refused("ann", prepareEntry, order), "document_barred");
+      const signed = await signs(w, { ...order, carries: false });
+      const { sealed, copy, sha256: stated } = capturedIn(signed.text);
+      assert.deepEqual([sealed, copy, stated === sha256(PHOTO)], [true, null, false]);
+      await w.done("ann", enterCourtOrder, sent(signed));
+
+      const letter = await takes(w, "The vote was held.\n", "letter.txt");
+      const filing = await files(w, outcome(one.case), letter.document);
+      const listed = await signs(w, { place: "filing", filing });
+      const its = capturedIn(listed.text);
+      const digest = sha256(letter.bytes);
+      assert.deepEqual(
+        [its.sha256, its.sealed, its.copy],
+        [digest, false, { as: "cleaned_copy", copy: digest, nothingToClean: true }],
+      );
+      assert.equal((await w.done("ann", placeEntry, sent(listed))).state, "placed");
+      assert.deepEqual(await read(w, digest), letter.bytes);
+    },
+});
