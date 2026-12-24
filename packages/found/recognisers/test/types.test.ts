@@ -434,6 +434,34 @@ test("a label with no value takes no item's number for one", () => {
   assert.deepEqual(stretchesOf(["Subject:", "2.2", "(illegible)", "2.3", "PA-101"]), [["PA-101", null]]);
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a label's value is read past the end of a page, and no line of the page is taken for it", () => {
+  const head = ["Harbor Commission", "Agenda - FINAL"];
+  const top = [...head, ...head, ...head, "Subject: Docks", "2.1", "PA-101"];
+  const page = ["Page 1", "Town of Port Alder", "Harbor Commission", "Meeting Agenda - FINAL", "March 3, 2026"];
+  const office = "Office of the Town Recorder";
+  const adopt = "Recommendation: Adopt";
+  // What stands between the labels of the second item, and its subject and sender.
+  const cases: [readonly string[], string | null, string | null][] = [
+    [["Subject:", ...page, "Moorings", "From:", ...page, "Clerk", adopt], "Moorings", "Clerk"],
+    [["Subject:", "Town of Port Alder", "Moorings"], "Moorings", null],
+    // A head that no profile knows, told by its standing elsewhere too.
+    [["Draft for review", "Subject:", ...page, "Draft for review", "Moorings"], null, null],
+    [["Subject:", ...page, adopt], null, null],
+    // The office may be the sender or the page's; it is the sender where nothing else may be.
+    [["Subject: Moorings", "From:", office, adopt], "Moorings", office],
+    [["Subject: Moorings", "From:", office, ...page, adopt], "Moorings", office],
+    [["Subject: Moorings", "From:", "Town of Port Alder", ...page, "Clerk", adopt], "Moorings", null],
+  ];
+  for (const [between, subject, from] of cases) {
+    const said = between.join(" / ");
+    assert.deepEqual(subjects([...top, ...between, "2.2", "PA-102"])[1], ["PA-102", subject, from], said);
+    const words = [...top, ...between, "2.2", "PA-102"].map((l) => l.replace(/^(Meeting )?Agenda/, "Minutes"));
+    const { facts } = parse("meeting_minutes", words.join("\n"), PA).entities[1] ?? {};
+    assert.deepEqual([facts?.subject, facts?.from], [subject, from], `minutes: ${said}`);
+  }
+});
+
 test("a number a sentence breaks around is no item's, and one behind an item's number is", () => {
   assert.deepEqual(
     stretchesOf([

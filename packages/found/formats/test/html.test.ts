@@ -194,6 +194,50 @@ test("a tag too long to be read whole is told by its first characters, and is co
   assert.deepEqual(await unreadOf(`<p>a</p><img ${long}>`), []);
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("what a tag too long to be read whole leaves unsaid of its element costs no words, or is said to", async () => {
+  const long = `data-x="${"x".repeat(70_000)}"`;
+  const lost = async (page: string): Promise<readonly boolean[]> =>
+    (await read(page, "html")).last.unread.filter((u) => u.code === "tag-over-limit").map((u) => u.textLost);
+  // It may be the page's main content, though its class names furniture; and it marks none where it may be a menu.
+  for (const page of [
+    `<main><p>a</p><div class="sidebar" ${long} role="main"><p>Kept</p></div></main>`,
+    `<p>a</p><div class="sidebar">Kept</div><div ${long} role="navigation"><div role="main"></div></div>`,
+  ]) {
+    assert.deepEqual(await words(page), ["a", "Kept"]);
+    assert.deepEqual(await lost(page), [false]);
+  }
+  // A menu in a list's block would make it no list.
+  const listed = `<div><ul><li><a href="/1">One</a></li></ul><div ${long} role="navigation"><button>Go</button></div></div>`;
+  assert.ok((await words(`<p>a</p>${listed}`)).includes("One"));
+  // The article may be a menu's, and the page's words those outside it.
+  const menu = `<div ${long} role="navigation"><p>b</p><article>Card</article></div>`;
+  assert.deepEqual(await words(`<p>a</p>${menu}`), ["Card"]);
+  assert.deepEqual(await lost(`<p>a</p>${menu}`), [true]);
+  assert.deepEqual(await lost(`${menu}<p>a</p>`), [true]);
+  assert.deepEqual(await lost(`<nav>a</nav>${menu}`), [false]);
+});
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+test("a picture whose bytes stand past what is read of a long tag is said to be unread", async () => {
+  const pixel = "data:image/gif;base64,R0lGODlhAQABAAAAACw=";
+  // Within the characters a tag is read by, across their end, and across the ends of the windows a page is read in.
+  for (const size of [70_000, readBounds.reading.page_tag.standard - 30, WINDOW - 30, 2 * WINDOW - 30])
+    for (const [src, want] of [
+      ["data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAABk", ["picture-unread"]],
+      [pixel, []],
+      ["a.png", []],
+    ] as const) {
+      const { last } = await read(`<p>a<img alt="${"x".repeat(size)}" src="${src}"></p>`, "html");
+      assert.deepEqual(
+        last.unread.map((u) => u.code),
+        want,
+        `${size} ${src}`,
+      );
+    }
+});
+
 test("text a page hides is read as the rest, and not marked", async () => {
   const { units } = await read("<p hidden>a</p><p style='display:none'>b</p><p aria-hidden=true>c</p>", "html");
   assert.deepEqual(

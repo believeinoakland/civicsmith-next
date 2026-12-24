@@ -749,7 +749,8 @@ export type UnreadCode =
  * or stand in one other than as they were written. Its reader says it, who knows what it was reading, and one code may
  * be said either way, so nobody judges it by the code. `false` is said only where every word is given all the same. So
  * it is of a list's numbers, a symbol font's signs, words hidden or struck out, menus kept, a deck's order, the file's
- * properties, a web page's long tag, a tag or a quote that never ends and is read as text with all after it, and
+ * properties, a web page's long tag (but not where it holds the content the page marks, and may be of its navigation,
+ * while words that show stand outside both), a tag or a quote that never ends and is read as text with all after it, and
  * whatever was not read of a part that holds no words: its styles, its lists, its tables' names, those a workbook
  * defines, what its links lead to, who wrote a comment. Of a workbook's styles it is `true`, since a date is then given
  * as its number, and of the names of its sheets, which are shown.

@@ -6,7 +6,8 @@
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { Assessment, Change, ContentType, Entity, Signal, Stretch } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
-import { datedFurnitureLine, longDate, longDateLine } from "../dates.ts";
+import { awaitedValue, unmarked } from "../awaited.ts";
+import { datedFurnitureLine, longDate, longDateLine, MONTH_DAY_YEAR_LINE } from "../dates.ts";
 import { diffEntities, entity, furnitureRecurs, intactCount, readAgain } from "../entities.ts";
 import {
   allUses,
@@ -74,6 +75,12 @@ const printFurniture = (view: View): RegExp[] => [...usePatterns(view, W, "furni
 const furnitureOf = (view: View, print: readonly RegExp[]): ((l: string) => boolean) => {
   const local = vocabPatterns(view, "furniture");
   return (l) => print.some((re) => re.test(l)) || anyMatch(local, l);
+};
+/** Whether a line begins an item's recommendation, which stands after its subject and its sender, in the agenda and in the
+ *  minutes that repeat its blocks. */
+export const recommends = (view: View): ((l: string) => boolean) => {
+  const mark = useRegex(view, W, "recommendation_mark");
+  return (l) => mark?.exec(l)?.index === 0;
 };
 // A labeled line: its value on the line (group 1), or empty with the value on the next line.
 export const labelOf = (pats: readonly RegExp[], line: string): string | null => {
@@ -143,13 +150,22 @@ export const meetingAgenda: ContentType = counted({
     for (let i = 0; i < Math.min(L.length, 60); i++) {
       const l = L.get(i);
       if (!date && dateLine.test(l)) date = longDate(ctx.view, l);
-      if (!body && anyMatch(bodyEnds, l) && !anyMatch(memberTitles, l)) body = l.replace(/^[*\s]+/, "").trim() || null;
+      if (!body && anyMatch(bodyEnds, l) && !anyMatch(memberTitles, l)) body = unmarked(l) || null;
       if (date && body) break;
     }
     const filePats = fileLines(ctx.view);
-    const isFurniture = furnitureOf(ctx.view, printFurniture(ctx.view));
+    // A page's head may give the masthead and the day too, which are no item's words.
+    const masthead = usePatterns(ctx.view, W, "masthead");
+    const print = [...printFurniture(ctx.view), ...masthead, MONTH_DAY_YEAR_LINE];
+    const isFurniture = furnitureOf(ctx.view, print);
     const subjectLabel = usePatterns(ctx.view, W, "subject_label");
     const fromLabel = usePatterns(ctx.view, W, "from_label");
+    const valueBy = awaitedValue(L, {
+      page: (l) => anyMatch(print, l),
+      local: (l) => isFurniture(l) || unmarked(l) === body,
+      label: (l) => labelOf(subjectLabel, l) !== null || labelOf(fromLabel, l) !== null,
+      ends: recommends(ctx.view),
+    });
     const entities: Entity[] = [];
     const seen = new Map<string, Entity>();
     let block: Block = NOTHING;
@@ -187,8 +203,9 @@ export const meetingAgenda: ContentType = counted({
           const items = first === undefined ? new Map([...block.items, [rank, line]]) : block.items;
           block = { ...block, expect: null, items, passed: block.passed || (first ?? line) !== line };
         } else if (block.expect !== null) {
-          block = { ...block, [block.expect]: line, expect: null };
-          labeled = i;
+          const { value, awaited } = valueBy(block.expect, block[block.expect], line, above);
+          if (value === line) labeled = i;
+          block = { ...block, [block.expect]: value, expect: awaited ? block.expect : null };
         }
         continue;
       }

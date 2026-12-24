@@ -15,12 +15,13 @@ import { pageTitle } from "./title.ts";
 
 /** What of a page its reading does not hold, or holds unjudged. */
 // canon:8ghvb1 — Undetermined is a first-class answer
-const unreadIn = ({ decoded, unended, overlong, judged }: Plan): readonly Unread[] => [
+const unreadIn = ({ decoded, unended, overlong, untold, judged }: Plan): readonly Unread[] => [
   ...partlyDecoded(decoded),
   // What follows a tag that never ends is read as text; what follows a comment or a script that never ends is not.
   ...(unended === null ? [] : [unread("markup-unterminated", unended === "passed-over")]),
-  // An element whose last attributes are not read is kept, whatever they would have made of it.
-  ...(overlong > 0 ? [unread("tag-over-limit", false, { count: overlong })] : []),
+  // An element whose last attributes are not read is kept, whatever they would have made of it. But the content taken
+  // for the page's may stand in one that is its navigation.
+  ...(overlong > 0 ? [unread("tag-over-limit", untold, { count: overlong })] : []),
   ...(judged ? [] : [unread("furniture-kept", false)]),
 ];
 

@@ -7,6 +7,7 @@
 import type { View } from "@civicsmith/found-jurisdictions";
 import type { Assessment, Change, ContentType, Entity, Facts, Signal } from "../../../contract.ts";
 import { bySeverity, change, isMeaningful, worstSignificance } from "../../changes.ts";
+import { awaitedValue, unmarked } from "../awaited.ts";
 import { datedFurnitureLine, longDate, longDateLine, MONTH_DAY_YEAR_LINE } from "../dates.ts";
 import { diffEntities, entity, flatten, furnitureRecurs, intactCount, readAgain } from "../entities.ts";
 import {
@@ -21,7 +22,7 @@ import {
   wordsLacking,
 } from "../vocab.ts";
 import { counted, countLines, flatFirst, lineTable, scanFlatMany } from "../windows.ts";
-import { fileKey, labelOf, rankOf } from "./meeting-agenda.ts";
+import { fileKey, labelOf, rankOf, recommends } from "./meeting-agenda.ts";
 
 // The jurisdiction's minutes words: the masthead (line-anchored, with any qualifier the clerk appends, so that "There
 // Are No Minutes To Be Approved", an agenda's line, does not match), the outcome language (matched over the flattened
@@ -33,16 +34,18 @@ const NEEDS: WordNeeds = { keys: { minutes_words: allUses(W) }, language: true }
 const fileLines = (view: View): RegExp[] => vocabPatterns(view, "file_numbers", (re) => `^\\s*(${re})\\s*$`);
 // An item number starts at one: a `0` alone on a line is the tally under a `NO VOTE:` label.
 const ITEM_LINE = /^[1-9]\d*(?:\.\d+)*$/;
-// Page furniture skipped when scanning back for a heading; an unrecognized line is treated as substance. The print
-// furniture is the minutes' own, the masthead, and a dated line in the view's language.
-const furnitureOf = (view: View): ((l: string) => boolean) => {
+// The print furniture: the minutes' own, the masthead, and a dated line in the view's language.
+const printFurniture = (view: View): RegExp[] => {
   const masthead = useRegex(view, W, "masthead");
-  const print = [
+  return [
     ...usePatterns(view, W, "furniture"),
     ...(masthead ? [masthead] : []),
     datedFurnitureLine(view),
     MONTH_DAY_YEAR_LINE,
   ];
+};
+// Page furniture skipped when scanning back for a heading; an unrecognized line is treated as substance.
+const furnitureOf = (view: View, print: readonly RegExp[]): ((l: string) => boolean) => {
   const local = vocabPatterns(view, "furniture");
   return (l) => print.some((re) => re.test(l)) || anyMatch(local, l);
 };
@@ -109,7 +112,8 @@ export const meetingMinutes: ContentType = counted({
     const L = lineTable(raw);
     const locate = ctx.locate;
     const filePats = fileLines(ctx.view);
-    const isFurniture = furnitureOf(ctx.view);
+    const print = printFurniture(ctx.view);
+    const isFurniture = furnitureOf(ctx.view, print);
     const bodyEnds = vocabPatterns(ctx.view, "bodies", lineEnd);
     const memberTitles = vocabPatterns(ctx.view, "member_titles");
     const v = ctx.view;
@@ -155,7 +159,7 @@ export const meetingMinutes: ContentType = counted({
             break;
           }
         if (prev && !isFurniture(prev) && recursAt(prev)) continue;
-        body = l.replace(/^[*\s]+/, "").trim();
+        body = unmarked(l);
       }
     }
     const convened = clockOf(raw, useRegex(v, W, "convened"));
@@ -189,15 +193,25 @@ export const meetingMinutes: ContentType = counted({
     let pendingItem: string | null = null;
     // The last item number of each rank since the last matter. A bare one before a longer one is a page's.
     const numbered = new Map<number, string>();
-    let expect: string | null = null;
+    let expect: "subject" | "from" | null = null;
     const subjectLabel = usePatterns(v, W, "subject_label");
     const fromLabel = usePatterns(v, W, "from_label");
+    const valueBy = awaitedValue(L, {
+      page: (l) => anyMatch(print, l),
+      local: (l) => isFurniture(l) || unmarked(l) === body,
+      label: (l) => labelOf(subjectLabel, l) !== null || labelOf(fromLabel, l) !== null,
+      ends: recommends(v),
+    });
+    // The last line that was not empty.
+    let above = "";
+    let line = "";
     const motionRecord = usePatterns(v, W, "motion_record");
     const disposition = usePatterns(v, W, "disposition");
     const voteTally = usePatterns(v, W, "vote_tally", null, "g");
     for (let i = 0; i < L.length; i++) {
-      const line = L.get(i);
-      if (!line) continue;
+      if (!L.get(i)) continue;
+      above = line;
+      line = L.get(i);
       // The item number opens the block in the minutes, so it is carried forward rather than scanned back for.
       if (ITEM_LINE.test(line) && fileKey(filePats, line) === null) {
         // What was read under the item before is not this one's, where that one's number was not read.
@@ -213,19 +227,19 @@ export const meetingMinutes: ContentType = counted({
       if (subjectAt !== null || fromAt !== null) {
         const value = subjectAt ?? fromAt ?? "";
         const which = subjectAt !== null ? "subject" : "from";
-        if (value) {
-          if (which === "subject") pendingSubject = value;
-          else pendingFrom = value;
-          expect = null;
-        } else expect = which;
+        // A label with no value has none: the value of the one before it is another matter's.
+        if (which === "subject") pendingSubject = value || null;
+        else pendingFrom = value || null;
+        expect = value ? null : which;
         continue;
       }
       const key = fileKey(filePats, line);
       // A matter's number is never the value of a label that has none.
       if (expect && key === null) {
-        if (expect === "subject") pendingSubject = line;
-        else pendingFrom = line;
-        expect = null;
+        const { value, awaited } = valueBy(expect, expect === "subject" ? pendingSubject : pendingFrom, line, above);
+        if (expect === "subject") pendingSubject = value;
+        else pendingFrom = value;
+        if (!awaited) expect = null;
         continue;
       }
       if (key === null) continue;

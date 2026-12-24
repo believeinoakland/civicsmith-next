@@ -9,8 +9,8 @@ import { countWords, isVisible, paraPlace, stating } from "../units.ts";
 import { readable } from "./entities.ts";
 import type { Plan } from "./furniture.ts";
 import type { Links } from "./links.ts";
-import { headingOf, holdsPicture, isBlock, isCell, isRowPart } from "./names.ts";
-import { Scan, type Tokens, textEnd } from "./scan.ts";
+import { headingOf, holdsPicture, isBlock, isCell, isRowPart, showsPicture } from "./names.ts";
+import { type Rest, Scan, type Tokens, textEnd } from "./scan.ts";
 
 /** Where a paragraph begins, and what must be known there: the cells of the row begun, how many are open, the heading
  * it stands in, and what the page before it held. */
@@ -219,8 +219,8 @@ export class Paragraphs implements Tokens {
   gap(from: number): void {
     if (!this.isAside(from)) this.space = true;
   }
-  start(name: string, attributes: string, _closes: boolean, from: number, to: number): void {
-    const picture = holdsPicture(attributes);
+  start(name: string, attributes: string, _closes: boolean, from: number, to: number, rest: Rest | null): void {
+    const picture = rest === null ? holdsPicture(attributes) : rest.picture || showsPicture(attributes);
     const aside = this.isAside(from);
     if (this.links !== null) {
       const after = this.shown ? this.para + 1 : this.lastShown;
