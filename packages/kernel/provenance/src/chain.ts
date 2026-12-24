@@ -11,6 +11,7 @@ import {
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, parsePackageName } from "@civicsmith/kernel-store";
 import type {
+  AddressVaried,
   ContentAuthority,
   CopyLeftOut,
   CopyStated,
@@ -99,14 +100,19 @@ const undetermined = (otherOrigins: readonly string[], by: Actor, at: Instant): 
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
 // canon:vxq35y — A capture from the publisher and a capture through an archive are versions of one document
+const directionHeld = (directedBy: Fetch["directedBy"]): Fetch["directedBy"] => {
+  if (directedBy.directed === "none") return Object.freeze({ directed: "none" });
+  const { kind, act } = directedBy;
+  if (!("varied" in directedBy)) return Object.freeze({ directed: "act", kind, act });
+  const { from, changed } = directedBy.varied;
+  const each = Object.freeze(changed.map(({ was, now }) => Object.freeze({ was, now })));
+  return Object.freeze({ directed: "act", kind: "run", act, varied: Object.freeze({ from, changed: each }) });
+};
 const fetchHeld = ({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch): Fetch =>
   Object.freeze({
     retrievedFrom,
     onBehalfOf,
-    directedBy:
-      directedBy.directed === "none"
-        ? Object.freeze({ directed: "none" })
-        : Object.freeze({ directed: "act", kind: directedBy.kind, act: directedBy.act }),
+    directedBy: directionHeld(directedBy),
     signedInAs,
   });
 
@@ -439,10 +445,13 @@ const ownAct = (ctx: CallContext, member: Actor): boolean =>
 const couldBeMember = (ctx: CallContext, name: Actor): boolean =>
   named(name) && !parsePackageName(name).ok && (name !== ctx.caller || ctx.class === "interface");
 
+const soundVariation = ({ from, changed }: AddressVaried): boolean =>
+  soundAddress(from) && changed.length > 0 && changed.every(({ was, now }) => named(was) && named(now) && was !== now);
+
 // A fetch is some member's always. With no act behind it, it is that member's own call. Signed in anywhere, it is that
 // too, or a run's, which the system records in a call of its own; a sweep, something followed, an import or a
 // register's bringing in never signs in.
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 // canon:dn5xhj — A search or capture presents as the act of the member behind it, never as a fabricated party
 // canon:drdgpk — Supply your own source login so a refused capture can succeed
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
@@ -451,6 +460,7 @@ function soundFetch({ retrievedFrom, onBehalfOf, directedBy, signedInAs }: Fetch
   if (!soundAddress(retrievedFrom) || !couldBeMember(ctx, onBehalfOf)) return false;
   if (directedBy.directed === "act" && !named(directedBy.act)) return false;
   if (directedBy.directed === "none") return ownAct(ctx, onBehalfOf);
+  if ("varied" in directedBy && !(directedBy.kind === "run" && soundVariation(directedBy.varied))) return false;
   if (signedInAs === null) return true;
   if (directedBy.kind !== "request" && directedBy.kind !== "run") return false;
   return ownAct(ctx, onBehalfOf) || (directedBy.kind === "run" && ctx.class === "scheduler");

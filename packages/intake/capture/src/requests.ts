@@ -113,7 +113,7 @@ export const actOf = (row: Row): DirectingAct =>
       : { directed: "act", kind: "request", act: idOf(row.request) };
 
 /** The order a request is fetched under. In the call in which a member names the address no act directs it. */
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 export const orderFor = (row: Row, signIn: SignIn | null, thereAndThen: boolean): Order => ({
   address: String(row.address) as PublicAddress,
   directedBy: thereAndThen ? { directed: "none" } : actOf(row),

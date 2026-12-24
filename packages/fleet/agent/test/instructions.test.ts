@@ -55,7 +55,7 @@ test("what holds everywhere is told in every step: whose helper it is, and that 
 // canon:n2q6py — A run is a recorded object that keeps the conditions it was formed under
 test("the version is of these words: a word changed without a thought for it is seen here", () => {
   // A test of an AI is of one version. Write the new one here only once the change of words is meant.
-  assert.equal(INSTRUCTIONS_VERSION, "1-0ad4da1c07a1e580");
+  assert.equal(INSTRUCTIONS_VERSION, "1-048451fdabba303b");
 });
 
 test("the version is of every word that is told, and of the form each adapter tells a tool in", () => {

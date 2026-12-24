@@ -38,7 +38,7 @@ export function value<T, C extends string, D extends object>(outcome: Outcome<T,
   return outcome.value;
 }
 export const actor = (name: string): Actor => value(parseActor(name));
-export const words = (said: string): SearchWords => value(searchWords(said, []));
+export const words = (said: string): SearchWords => value(searchWords(said));
 export const LIMITS = keyholderLimits;
 export const MINUTE = 60_000;
 /** What no table may hold. */

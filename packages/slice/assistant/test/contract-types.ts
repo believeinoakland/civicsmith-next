@@ -171,7 +171,7 @@ export type Fences = [
   Yes<Same<WebSearched["look"], LookId>>,
   Yes<Takes<WebSearched["words"], null>>,
   Yes<Takes<readonly WebResult[], NonNullable<OwnSearch["results"]>>>,
-  // canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+  // canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
   Yes<Same<Extract<Codes<Contract["readWebPage"]>, AddressInConfidence>, AddressInConfidence>>,
   // canon:r5nsz0 — A run is driven and closed only by its principal
   Yes<Same<NatureOf<typeof stopRun>, "authored">>,

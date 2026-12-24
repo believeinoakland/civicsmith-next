@@ -20,6 +20,7 @@ import type {
 import type { Accepted, Branded, Id, Instant, Outcome, Refused, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, Op, OpNameTaken, OpNotOwned, PackageOps } from "@civicsmith/kernel-ops";
 import type {
+  AddressVaried,
   CaptureUnseen,
   CopyStated,
   DirectedByNone,
@@ -91,6 +92,7 @@ import {
 } from "./src/pace.ts";
 import { FETCH_READINGS as FETCH_READINGSImpl } from "./src/readings.ts";
 import { renderPage as renderPageImpl } from "./src/render.ts";
+import { addressVaried as addressVariedImpl } from "./src/series.ts";
 import { callService as callServiceImpl, declareService as declareServiceImpl } from "./src/services.ts";
 import {
   browserOwner as browserOwnerImpl,
@@ -307,6 +309,14 @@ export type DriveAddress =
 // canon:s8x8sk — A Google Drive link keeps the link as the address, and the capture is the OpenDocument export with its hop recorded
 export const readDriveAddress: (address: PublicAddress) => DriveAddress | null = readDriveAddressImpl;
 
+/** Takes an address that was found and one that is asked for, and returns how the second was made from the first, for a
+ *  receipt to say; or `null` where they are the same, or differ in anything but a date or a number of at most 4 figures.
+ *  The scheme, the host and the port are the same. One number is changed, or one date: in as many places as it stands
+ *  in, its month and day with its year or without, by the month's English name or in figures, and always written as it
+ *  was. Two years that name one budget are one date; two numbers never are. Pure. */
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+export const addressVaried: (found: PublicAddress, asked: PublicAddress) => AddressVaried | null = addressVariedImpl;
+
 // ---- whose act a fetch is, and what directed it ----
 
 /** What an act that directs fetches authorizes, as the package that keeps it answers now: the member it is done for;
@@ -322,6 +332,10 @@ export const readDriveAddress: (address: PublicAddress) => DriveAddress | null =
  *  says nothing of what the act named. Where the fetch is signed in, an address a redirect leads to is given without its
  *  query, which may hold the session's own key, unless it is the very address asked for.
  *
+ *  `variedFrom` is asked of a run alone, about an address it does not cover, in both schemes too: it answers the address
+ *  so found that this one was made from, within the few such tries a run has, else `null`. Fetch compares the two
+ *  itself (`addressVaried`) and refuses the address where more than a date or a short number was changed.
+ *
  *  `directsLogin` is asked of a run alone, at every order it is given for and before its member's page opens the place
  *  for it. It answers `true` only where the run's own member, in a session of theirs that is live at this instant, told
  *  the assistant to use that very sign-in in this run: the words were the member's, and no page or document's. Once
@@ -330,12 +344,13 @@ export const readDriveAddress: (address: PublicAddress) => DriveAddress | null =
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 // canon:q9qeww — Fetching follows from the research being a person's
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 // canon:vvbs2x — A sweep follows one hop from its listing pages, stays in scope, and only the instance fetches for it
 export type Mandate = {
   readonly member: Actor;
   readonly covers: (address: PublicAddress, reached: "asked" | "by_redirect") => boolean;
+  readonly variedFrom?: (address: PublicAddress, reached: "asked" | "by_redirect") => PublicAddress | null;
   readonly finishes: boolean;
   readonly directsLogin: (place: SourcePlace) => boolean;
 };
@@ -404,7 +419,7 @@ export type SignIn =
  *  call. A fetch is signed in only in a member's own call, under no act or under a request of that same member's; or in
  *  the assistant's, under its own run, at the place its member directed it to use (`Mandate.directsLogin`), and then
  *  only where that place states no charge. An address signed in to is fetched over https alone. */
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
 export type Order = {
   readonly address: PublicAddress;
@@ -421,7 +436,8 @@ export type FetchNotCallers = "fetch_not_callers";
 /** No act of that id, in force and seen by the call, directs a fetch; the cases are not told apart. */
 // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
 export type ActNotInForce = "act_not_in_force";
-/** The act does not name that address. */
+/** The act does not name that address; or it is a run's, made from an address it found by changing more than a date or a
+ *  short number. */
 // canon:dmsfv8 — A request's addresses and a sweep's source constraints are explicit allowlists of origins
 export type AddressNotCovered = "address_not_covered";
 /** Unattended fetching is paused, or whether it is cannot be told. */

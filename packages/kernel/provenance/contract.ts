@@ -167,13 +167,23 @@ export type DirectedByImport = "import";
 export type DirectedByRegister = "register";
 
 /** What kind of act directed a fetch. Each is held by the package that keeps such acts, not by provenance. */
-// canon:rrsk3k — A member's named address, or the assistant's request for an address it discovered, directs a fetch; nothing else does
+// canon:rrsk3k — A member's named address directs a fetch, and so does the assistant's request for one it found or varied only by a date or a short number; nothing else does
 export type DirectingActKind =
   DirectedByRequest | DirectedBySweep | DirectedByFollow | DirectedByRun | DirectedByImport | DirectedByRegister;
 
 /** The act that directed a fetch: its kind and its id. */
 // canon:y1p6hn — Each document a sweep brings in records the sweep that matched it and the actor that fetched it
 export type DirectingAct = { readonly directed: "act"; readonly kind: DirectingActKind; readonly act: Id<string> };
+/** How an address was made from one a run had found: the found one, whole; and what was changed, each thing with what
+ *  stood there and what stands there now. That it is a date or a short number, and few in a run, is held before the
+ *  fetch by `intake/fetch` and the run's owner; provenance refuses only what says no change. */
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
+export type AddressVaried = {
+  readonly from: string;
+  readonly changed: readonly { readonly was: string; readonly now: string }[];
+};
+/** An assistant's run directed the fetch, of an address it had not found but made from one it had. */
+export type DirectedByVariation = DirectingAct & { readonly kind: DirectedByRun; readonly varied: AddressVaried };
 /** No such act directed the fetch: the member it was made for asked for it there and then, in this very call. */
 export type DirectedByNone = { readonly directed: "none" };
 /** The team's standing intent, which a sweep in force carries out. */
@@ -220,7 +230,7 @@ export type SignedInAsTeam = "team";
  *  `onBehalfOf` is the member the fetch presented as: every fetch has one, an unattended one too. Provenance holds no
  *  list of members, so it refuses only a name it can tell is none (a package's, or a caller's of another class than the
  *  interface's); that it names a member of the team is the capturing component's to see to. `directedBy` is the act
- *  that directed it. `signedInAs` says whose account it was signed in under, or `null` when it was not signed in; the
+ *  that directed it, with how the address was made where a run varied one it had found. `signedInAs` says whose account it was signed in under, or `null` when it was not signed in; the
  *  public cannot repeat a fetch that was, and none is made unattended. One made under a run is the run's own fetch,
  *  recorded by the system: that its member told the run to use that login, in a session of theirs then live, is the
  *  capturing component's to see to, since provenance holds no run. Which kind of sign-in it was is all that is kept:
@@ -231,13 +241,14 @@ export type SignedInAsTeam = "team";
 export type Fetch = {
   readonly retrievedFrom: string;
   readonly onBehalfOf: Actor;
-  readonly directedBy: DirectingAct | DirectedByNone;
+  readonly directedBy: DirectingAct | DirectedByVariation | DirectedByNone;
   readonly signedInAs: SignedInAsMember | SignedInAsTeam | null;
 };
 
-/** A fetch as the caller may see it: what directed it is answered only to a caller who may see that act. */
+/** A fetch as the caller may see it: what directed it, and how a run made its address, is answered only to a caller who
+ *  may see that act. */
 export type FetchSeen = Omit<Fetch, "directedBy"> & {
-  readonly directedBy: DirectingAct | DirectedByNone | ActWithheld;
+  readonly directedBy: Fetch["directedBy"] | ActWithheld;
 };
 
 // ---- where received material came from ----
@@ -680,7 +691,8 @@ export const isCutBack: (address: string, kept: string) => boolean = isCutBackIm
  *  in each receipt of a file cut from it that was built from this arrival's receipt, at any depth, one cut back by itself
  *  before included, unless what that one was left is shorter still: in the locators of its hops, where a file's inner
  *  path still follows it, where an address that names no host stands whole as an origin's name, and as the address actually fetched, whatever that was, since where the longer
- *  led may hold the same words. All else a receipt states stays, its number too; or refuses, writing nothing. Every
+ *  led may hold the same words. What says from which address a run made the longer one goes too, since the two differ
+ *  by a date or a number alone. All else a receipt states stays, its number too; or refuses, writing nothing. Every
  *  other receipt keeps its address, another arrival of the same document or of the same bytes included: which arrivals
  *  a mark reaches is the caller's to say. One given that has no receipt, or whose receipt states no address, is passed
  *  over, and a second cut may cut further. A file whose container is gone is given itself. The address a page's part
