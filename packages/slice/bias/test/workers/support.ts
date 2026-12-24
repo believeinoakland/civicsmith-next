@@ -33,17 +33,16 @@ import {
   type SessionId,
   type Sight,
 } from "@civicsmith/kernel-ops";
+import { type NotCitable, registerPassageReader } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
   createRecord,
   declareBundleType,
   heldAndVisible,
-  type NotCitable,
   type Promoted,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
-  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,

@@ -1,6 +1,6 @@
 // A file a member brings, or pulls from the inbox: its parts, its filing, what it is limited to, and every refusal.
 import assert from "node:assert/strict";
-import { beginOwnBrowserFetch, OWN_BROWSER_COSTS } from "@civicsmith/intake-fetch";
+import { beginOwnBrowserFetch, OWN_BROWSER_COSTS } from "@civicsmith/intake-member-sign-ins";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import { hasFile } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";

@@ -1,7 +1,7 @@
 // Safe copies: a file rebuilt by an outside tool without the parts that act. One is asked for, made, scanned as a file
 // of its own before anyone is handed it, and scanned again each week.
 import type { OfferedToolId, Verdict } from "@civicsmith/fleet-file-scanner";
-import type { NotTheReceiver } from "@civicsmith/intake-capture";
+import type { NotTheReceiver } from "@civicsmith/intake-withholding";
 import type { NotASession } from "@civicsmith/kernel-authority";
 import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

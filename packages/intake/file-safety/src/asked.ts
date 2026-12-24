@@ -1,6 +1,6 @@
 // Which outside tools a member's ask would send a file to now, and why none would.
 import type { ToolKind } from "@civicsmith/fleet-file-scanner";
-import { type MayOpen, whoMayOpen } from "@civicsmith/intake-capture";
+import { type MayOpen, whoMayOpen } from "@civicsmith/intake-withholding";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { NoTool, ToolAsked, ToolsAsked } from "../contract.ts";
 import { type FileRow, ownSession } from "./files.ts";

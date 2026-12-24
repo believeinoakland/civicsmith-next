@@ -3,14 +3,13 @@
 
 import type { FormatKey } from "@civicsmith/found-formats";
 import { asksPassword } from "@civicsmith/found-html-capture";
+import { armAttestations, forgetDocument } from "@civicsmith/intake-attestations";
 import {
-  armAttestations,
   type BrowserFault,
   type Explained,
   type FetchRefusal,
   type FromArchive,
   fetchAddress,
-  forgetDocument,
   type NextStep,
   type Observed,
   type Order,

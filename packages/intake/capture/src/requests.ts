@@ -1,15 +1,14 @@
 // Requests to capture an address: their rows, what each authorizes, how each is told, and how they end.
 import {
   judgeOrder,
-  keepDocumentPlace,
   type Mandate,
   type Order,
   type OrderCode,
   type PublicAddress,
-  type SignedInThrough,
   type SignIn,
   type SourcePlace,
 } from "@civicsmith/intake-fetch";
+import { keepDocumentPlace, type SignedInThrough } from "@civicsmith/intake-member-sign-ins";
 import { type Id, type Instant, instantAt, type Outcome, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext, RunId } from "@civicsmith/kernel-ops";
 import type { DirectingAct } from "@civicsmith/kernel-provenance";

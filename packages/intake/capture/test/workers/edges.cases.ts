@@ -1,7 +1,7 @@
 // What a page, a request and a document say once something behind them stops, changes or goes: parts given up, an end
 // told once, a letter kept, a verdict not guessed, and nothing told by a position.
 import assert from "node:assert/strict";
-import { withdrawSourceLogin } from "@civicsmith/intake-fetch";
+import { withdrawSourceLogin } from "@civicsmith/intake-member-sign-ins";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { looksUnder } from "@civicsmith/slice-looks";

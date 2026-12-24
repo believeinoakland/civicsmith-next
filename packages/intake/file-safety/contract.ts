@@ -39,15 +39,9 @@ import type {
   ToolKind,
   VerdictTool,
 } from "@civicsmith/fleet-file-scanner";
-import type {
-  Capturing,
-  DocumentNotInUse,
-  FileAbsent,
-  MayOpen,
-  NotTheReceiver,
-  RawFiles,
-} from "@civicsmith/intake-capture";
+import type { Capturing, DocumentNotInUse, FileAbsent, RawFiles } from "@civicsmith/intake-capture";
 import type { ActiveMemberReader } from "@civicsmith/intake-fetch";
+import type { MayOpen, NotTheReceiver } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,

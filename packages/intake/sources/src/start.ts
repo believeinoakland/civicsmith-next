@@ -1,11 +1,7 @@
 // Starting sources: what it gives capture, the scheduler and the catalog of what is put before members, and the handler
 // of each op, whose guards are asked before it runs.
-import {
-  type DemandKindUnlisted,
-  type RegistrationRefused,
-  registerPaidReader,
-  type WordsMalformed,
-} from "@civicsmith/intake-capture";
+import { type RegistrationRefused, registerPaidReader, type WordsMalformed } from "@civicsmith/intake-capture";
+import { type DemandKindUnlisted } from "@civicsmith/intake-withholding";
 import type { CapabilityMissing, NotAnAdministrator, NotASession } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";

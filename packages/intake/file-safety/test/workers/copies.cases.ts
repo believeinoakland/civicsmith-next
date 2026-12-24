@@ -1,7 +1,7 @@
 // Safe copies: asking for one, making it, scanning it before it is handed over and again each week, and why there may
 // be none; and what derived files leave behind when their document goes.
 import assert from "node:assert/strict";
-import { expungeDocument, limitToProjects } from "@civicsmith/intake-capture";
+import { expungeDocument, limitToProjects } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

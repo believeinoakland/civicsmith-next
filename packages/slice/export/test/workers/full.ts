@@ -27,6 +27,7 @@ import {
   registerSightProducer,
   type SessionId,
 } from "@civicsmith/kernel-ops";
+import { registerPassageReader } from "@civicsmith/kernel-passages";
 import {
   bindRecordPackage,
   createRecord,
@@ -36,7 +37,6 @@ import {
   RECORD_PACKAGE,
   RECORD_READINGS,
   type RecordHold,
-  registerPassageReader,
   registerProjectReader,
   registerTeamReader,
   registerUseReader,
