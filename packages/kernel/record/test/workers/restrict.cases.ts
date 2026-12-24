@@ -349,56 +349,6 @@ export const Cases = casesObject({
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "what a package keeps rests outside where it rests on more than the documents, or where something outside cites it":
-    async (s) => {
-      const { w, terms } = await started(s);
-      const [document, limited, elsewhere] = [note(w), note(w), note(w)];
-      value(restrict(w, [limited]));
-      value(restrict(w, [elsewhere], { restrictedTo: [PROJECT_B] }, w.ctx.bo));
-      const asked: LimitAsked = { documents: [document], within: [PROJECT_A], projects: [PROJECT_A, PROJECT_B] };
-      const stands = documentOutside(w.notes, asked);
-      assert.deepEqual([document, limited, elsewhere, note(w), id("NOTE-2026-gone")].map(stands), [
-        "goes",
-        "hidden",
-        "apart",
-        "apart",
-        "apart",
-      ]);
-      const resting = (on: readonly StandsOutside[], kept = id("FACT-1")) =>
-        restingOutside(w.notes, asked, [{ id: kept, on }]);
-      for (const on of [["goes", "apart"], ["loses"], ["goes", "loses"]] as const)
-        assert.deepEqual(resting(on), ["FACT-1"], on.join());
-      for (const on of [[], ["apart"], ["hidden"], ["goes"], ["goes", "apart", "hidden"]] as const)
-        assert.deepEqual(resting(on), [], on.join());
-      // A fact that goes with its document, here one of the record's own bundles, rests on whoever cites it.
-      const [fact, unseen, within, cut] = [note(w), note(w), note(w), note(w)];
-      const open = note(w, { references: [cites(fact)] });
-      const byBo = caseIn(w, PROJECT_B, unseen);
-      caseIn(w, PROJECT_A, within);
-      termOf(w, terms, within, [PROJECT_A]);
-      note(w, { references: [cites(cut, "severed")] });
-      assert.deepEqual(
-        [fact, unseen, within, cut].map((one) => resting(["goes"], one)),
-        [[open], [byBo], [], []],
-      );
-      assert.deepEqual(resting(["goes", "hidden"], fact), [], "nobody outside sees it already");
-      const itself = { ...asked, documents: [document, open] };
-      assert.deepEqual(restingOutside(w.notes, itself, [{ id: fact, on: ["goes"] }]), [], "restricted with it");
-    },
-
-  "what is seen by several things stands as the least of them does": () => {
-    for (const [on, stands] of [
-      [[], "apart"],
-      [["apart", "apart"], "apart"],
-      [["apart", "hidden"], "hidden"],
-      [["apart", "goes"], "goes"],
-      [["loses", "hidden"], "goes"],
-      [["loses", "apart"], "loses"],
-    ] as const)
-      assert.equal(outsideTogether(on), stands, on.join());
-  },
-
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   // canon:8ghvb1 — Undetermined is a first-class answer
   "how anything stands is its own kind's reader's to say, a bundle's by its sight, and a row's untold with none":
     async (s) => {
@@ -427,5 +377,114 @@ export const Cases = casesObject({
       };
       assert.deepEqual(all(joined), ["goes", "apart", "goes", "goes"]);
       assert.throws(() => all({ ZZZ: () => () => "apart" }), TypeError);
+    },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "a bundle stands outside by its own sight, in whatever scope it is held": async (s) => {
+    const { w, terms } = await started(s);
+    const [document, open, released] = [note(w), note(w), note(w)];
+    const within = termOf(w, terms, open, [PROJECT_A]);
+    const wider = termOf(w, terms, open, [PROJECT_A, PROJECT_B], w.ctx.scheduler);
+    const elsewhere = termOf(w, terms, open, [PROJECT_B], w.ctx.bo);
+    value(restrict(w, [released]));
+    value(release(w, released));
+    const [theirs, others] = [caseIn(w, PROJECT_A, open), caseIn(w, PROJECT_B, open)];
+    const asked: LimitAsked = { documents: [document], within: [PROJECT_A], projects: [PROJECT_A, PROJECT_B] };
+    const stands = documentOutside(w.notes, asked);
+    const each = [document, within, theirs, others, open, wider, elsewhere, released, id("NOTE-2026-0099")];
+    assert.deepEqual(each.map(stands), [
+      "goes",
+      "hidden",
+      "hidden",
+      "apart",
+      "apart",
+      "apart",
+      "apart",
+      "apart",
+      "apart",
+    ]);
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what is seen by several things together stands as whoever needs them all is left": () => {
+    const each: readonly (readonly [readonly StandsOutside[], StandsOutside])[] = [
+      [[], "apart"],
+      [["apart", "apart"], "apart"],
+      [["apart", "loses"], "loses"],
+      [["apart", "hidden"], "hidden"],
+      [["apart", "goes"], "goes"],
+      [["loses", "goes"], "goes"],
+      // It rests on a document, and those outside see it no longer: neither `loses` nor `hidden` is true of it.
+      [["loses", "hidden"], "goes"],
+      [["hidden", "goes"], "goes"],
+    ];
+    for (const [on, stands] of each) assert.equal(outsideTogether(on), stands, on.join());
+  },
+
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  "what a package keeps rests outside where it draws on more than the documents, or where a bundle outside cites it":
+    async (s) => {
+      const { w, terms } = await started(s);
+      const FCT = value(declareIdKind("FCT", "sequential", null, false));
+      const facts = {
+        name: pkg("substrate-facts"),
+        scope: "meaning" as const,
+        tables: [],
+        idKinds: [FCT],
+        dependsOn: [],
+      };
+      const hold = value(bindRecordPackage(w.record, w.stores.meaning, facts, []));
+      value(registerRowKind(hold, FCT, () => true));
+      const fact = id("FCT-2026-0001");
+      const asked = (documents: readonly Id<string>[]): LimitAsked => ({
+        documents,
+        within: [PROJECT_A],
+        projects: [PROJECT_A, PROJECT_B],
+      });
+      const [document, other] = [note(w), note(w)];
+      const resting = (...on: readonly StandsOutside[]) => restingOutside(hold, asked([document]), [{ id: fact, on }]);
+      assert.deepEqual(
+        [resting("goes", "apart"), resting("goes", "loses"), resting("loses")],
+        [[fact], [fact], [fact]],
+        "kept on more than the documents",
+      );
+      assert.deepEqual(
+        [resting(), resting("apart"), resting("hidden", "apart"), resting("goes"), resting("goes", "hidden")],
+        [[], [], [], [], []],
+        "on none of them, or on nothing besides and cited by nothing",
+      );
+
+      caseIn(w, PROJECT_A, fact);
+      termOf(w, terms, fact, [PROJECT_A]);
+      caseIn(w, PROJECT_B, fact, "severed");
+      const beside = note(w, { references: [cites(fact)] });
+      const both = restingOutside(hold, asked([document, beside]), [{ id: fact, on: ["goes"] }]);
+      assert.deepEqual(both, [], "cited from those projects, by an edge severed, and by what is limited with it");
+
+      const theirs = caseIn(w, PROJECT_B, fact);
+      const wider = termOf(w, terms, fact, [PROJECT_A, PROJECT_B], w.ctx.scheduler);
+      const outside = [beside, theirs, wider].sort();
+      assert.deepEqual(resting("goes"), outside);
+      assert.deepEqual(resting("goes", "hidden"), outside, "what is hidden already counts for nothing");
+      assert.deepEqual(resting("hidden"), []);
+      const kept = [
+        { id: fact, on: ["goes"] },
+        { id: other, on: ["goes", "apart"] },
+      ] as const;
+      assert.deepEqual(restingOutside(hold, asked([document]), kept), [...outside, other].sort());
+
+      const written = inTx(w.notesStore, (tx) => {
+        const fresh = value(
+          promote(w.notes, tx, w.ctx.ann, {
+            target: { create: NOTE, year: 2026, slug: null },
+            writer: { writer: "authored" },
+            files: [inline("bundle.md", documentOf("note", { references: [cites(fact)] }))],
+            resolves: [],
+          }),
+        ) as Promoted;
+        return { ok: true as const, value: [fresh.bundle, resting("goes")] as const };
+      });
+      const [fresh, found] = value(written);
+      assert.ok(found.includes(fresh), "a citation of the caller's open transaction");
     },
 });
