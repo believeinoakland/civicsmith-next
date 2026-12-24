@@ -341,6 +341,10 @@ export const REFUSALS = {
     "This page has more parts or links than are kept, so no copy of it was made.",
     "Save the page yourself, or capture the documents it links to one by one.",
   ],
+  page_unreadable: [
+    "This page can't be read, so no copy of it was made and its links are not listed.",
+    "Open the page at its source, and capture it again if what is held looks damaged.",
+  ],
   part_malformed: [
     "A piece of the file arrived out of order or with the wrong size.",
     "Send the file again from the start.",

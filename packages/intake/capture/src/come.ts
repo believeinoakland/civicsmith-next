@@ -5,6 +5,7 @@ import { type Body, fetchAddress, type Served } from "@civicsmith/intake-fetch";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { addressOf, nameFrom } from "./address.ts";
+import { asksSave } from "./grade.ts";
 import { addToSpool, dropSpool, endSpool, giveUp, openSpoolIn, putWhole, UPLOAD_PART_BYTES } from "./keep.ts";
 import { kindFrom, LARGEST_FILE, limitFor } from "./kinds.ts";
 import { orderOf } from "./order.ts";
@@ -87,7 +88,10 @@ export const askAddress: Step = async (job, row) => {
   const { state, ctx } = job;
   const from = takenUp(state, row.served);
   if (row.served !== null && from === null) return startAnew(job);
-  const before = from === null ? validatorsOf(state, row) : null;
+  const known = from === null ? validatorsOf(state, row) : null;
+  // A save is owed over a receipt, which takes the bytes: a source that says they are unchanged gives none.
+  // canon:2vvmf0 — Wherever the source permits, the system requests two co-attestations at capture
+  const before = known !== null && asksSave(state, ctx, known.held.document, row.archive_save) ? null : known;
   const got = await fetchAddress(state.given.fetching, ctx, orderOf(row, job.signIn), {
     routes: "any",
     ...(row.archives === null ? {} : { archive: row.archives }),

@@ -121,6 +121,7 @@ const captureOf = starter("intake-capture", (w) => {
       systemKnown: (system) => ["records", "council"].includes(system),
       demandKnown: w.demandKnown,
       redactor: null,
+      largeArchives: null,
       forgetters: [FORGETS],
       resting: w.resting,
       clock: w.clock,

@@ -366,6 +366,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       systemKnown: () => false,
       demandKnown: (kind) => kind === "records_act_order",
       redactor: null,
+      largeArchives: null,
       forgetters: [],
       resting: [],
       clock,

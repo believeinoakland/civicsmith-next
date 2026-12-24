@@ -1,4 +1,4 @@
-// What hangs on the alarm: three consumers, each a list of steps. A step says when it next wants to run, asked afresh
+// What hangs on the alarm: four consumers, each a list of steps. A step says when it next wants to run, asked afresh
 // of its own rows each time, and does a bounded piece of what is due. One that fails stops no other: it is put off, a
 // little longer each time, so that its wake moves on and the scheduler doesn't hold the rest back with it.
 import { compareInstants, type Instant, instantAt, parseInstant } from "@civicsmith/kernel-grammar";
@@ -13,7 +13,7 @@ import { clearGone, nextGone } from "./expunge.ts";
 import { nextFolder, workFolders } from "./frontier.ts";
 import { documentId } from "./ids.ts";
 import { nextFiles, workFiles } from "./keep.ts";
-import { CLEARS, CONTINUES, DERIVES } from "./names.ts";
+import { CLEARS, CONTINUES, DERIVES, UNPACKS } from "./names.ts";
 import { nextLook, workLooks } from "./outcomes.ts";
 import { remove } from "./rows.ts";
 import { keep, State } from "./state.ts";
@@ -27,8 +27,9 @@ type Step = {
   readonly name: string;
   /** The instant from which it wants to run, or `null` while nothing of it is due. A row that can't move is not in it. */
   readonly next: (state: State, now: Instant) => Instant | null;
-  /** Does some of what is due, the longest waiting first, beginning nothing after `until`, in milliseconds by the clock,
-   *  and never more than a batch of its own, since the clock may stand still. Answers whether any row was ended. */
+  /** Does some of what is due, the longest waiting first, beginning nothing after `until`, in milliseconds by the clock
+   *  (but for the files of an archive that the archive worker cuts, `unpack.ts`), and never more than a batch of its
+   *  own, since the clock may stand still. Answers whether any row was ended. */
   readonly work: (state: State, ctx: CallContext, until: number) => Promise<boolean>;
 };
 
@@ -36,7 +37,6 @@ type Step = {
 const CONTINUE: readonly Step[] = [
   { name: "requests", next: nextRequest, work: workRequests },
   { name: "looks", next: nextLook, work: workLooks },
-  { name: "archives", next: nextArchive, work: workArchives },
   { name: "files", next: nextFiles, work: workFiles },
 ];
 const DERIVE: readonly Step[] = [
@@ -49,7 +49,10 @@ const CLEAR: readonly Step[] = [
   { name: "cleared", next: nextClear, work: clearFiles },
 ];
 
-/** How long one step begins new work for: with four, well within what an alarm may run. */
+/** Apart from the rest, since the archive worker may take minutes over one archive. */
+const UNPACK: readonly Step[] = [{ name: "archives", next: nextArchive, work: workArchives }];
+
+/** How long one step begins new work for: with three in a consumer, well within what an alarm may run. */
 const STEP_MS = 20_000;
 const MINUTE = 60_000;
 /** How long a step that failed is put off at most. */
@@ -116,6 +119,7 @@ export const consumers = (state: State): readonly ConsumerSpec[] => [
   consumer(state, CONTINUES, CONTINUE),
   consumer(state, DERIVES, DERIVE),
   consumer(state, CLEARS, CLEAR),
+  consumer(state, UNPACKS, UNPACK),
 ];
 
 /** Marks what waits on the use of these documents' files due. It arms nothing: the caller's own work, or the alarm's

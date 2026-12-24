@@ -14,6 +14,7 @@ type Met = Codes<
   | Capture.GapToA
   | At<Capture.Completeness, "rendered">
   | Capture.AddressCutBack
+  | Capture.PageUnreadable
   | At<Capture.AlreadyHeld, "outcome">
   | At<Capture.AlreadyHeld, "confirmed">
   | At<Capture.GoingOn, "outcome">
@@ -91,6 +92,7 @@ export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     settled_with_open_requests: "The page had settled, with some parts still loading.",
     timed_out: "The page never finished loading.",
     address_cut_back: "Its address was shortened, so it can't be asked for again.",
+    page_unreadable: "The page can't be read, so what belongs to it isn't known.",
     already_held: "Your team already holds it.",
     same_bytes: "The file is the same, byte for byte.",
     said_unchanged: "Its source says that it has not changed.",
@@ -108,6 +110,8 @@ export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     drive_not_a_document: "This is a folder on Google Drive, or no document.",
     drive_shell: "Google Drive showed its own page in place of the document.",
     browser_stopped: "Your team's browser stopped three times on this page, so it was given up.",
+    capture_stopped:
+      "Civicsmith stopped three times while working on this address, so it was given up. Its source may well have answered.",
     format_not_taken: "The file is of a kind that was not asked for.",
     working: "Under way",
     refused: "Nothing was brought in",
@@ -145,6 +149,8 @@ export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     special: "Something that is not a file",
     not_opened: "It has not been opened yet.",
     needs_memory: "It waits until there is room to open it.",
+    no_archive_worker: "It waits until your team's Civicsmith has the part that opens archives like this one.",
+    file_unsound: "The copy held is damaged. It is opened once somebody adds the same file again.",
     contemporaneous: "The version the page pointed at",
     superseded: "A later version than the page pointed at",
     undetermined: "Undetermined",

@@ -114,10 +114,12 @@ function goesOn(row: RequestRow, signs: boolean): boolean {
   if (row.state === "captured") return row.until_at !== null || row.claim_mark !== null;
   return row.state === "waiting" || row.state === "working";
 }
-/** Ends a request that calls were cut off at each time: what it asks for may be what ends them. */
+/** Ends a request that calls were cut off at each time: what it asks for may be what ends them. The source may have
+ *  answered each time, so nothing is said of it. */
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
 function giveUpOn(tx: Transaction, state: State, ctx: CallContext, row: RequestRow): void {
   if (row.document !== null) return finishParts(tx, state, row, "fetch_failed");
-  const refusal = notCaptured("source_failed");
+  const refusal = notCaptured("capture_stopped");
   recordLook(state, tx, ctx, row, { found: null, refusal, before: heldThere(state, row, signedIn(row)) });
   endRequest(tx, state, row.n, { state: "refused", refusal }, unattended(ctx, row));
 }
@@ -317,6 +319,7 @@ export function cutRequests(
   for (const row of rows.filter(whose)) {
     if (row.document !== null) {
       if (goesOn(row, true)) finishParts(tx, state, row, "address_cut_back");
+      else letLoadsGo(tx, state, row.request);
     } else if ((OPEN as readonly string[]).includes(row.state))
       endRequest(tx, state, row.n, { state: "withdrawn" }, false);
     // Where a refused redirect led, or where a login's page is, may hold the words that are cut.
@@ -337,6 +340,7 @@ export function cutRequests(
 export function dropRequestsOf(tx: Transaction, state: State, document: C.InformationId): void {
   for (const row of allOf(state, sql`SELECT * FROM ${REQUEST} WHERE document = ${document}`)) {
     finishParts(tx, state, row, "fetch_failed");
+    letLoadsGo(tx, state, row.request);
     if (row.end_n === null) remove(tx, REQUEST, { n: row.n });
     else update(tx, REQUEST, { n: row.n }, NOTHING_KEPT);
   }

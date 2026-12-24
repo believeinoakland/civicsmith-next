@@ -94,3 +94,17 @@ export const gzip = async (file: string | Uint8Array): Promise<Uint8Array> => {
   const packed = new Response(bytes(file)).body?.pipeThrough(new CompressionStream("gzip"));
   return new Uint8Array(await new Response(packed as ReadableStream).arrayBuffer());
 };
+
+/** A file in a Zstandard frame that says it needs a window of 128 MiB, which its reader needs once more than 32 MiB have
+ *  come out: blocks of one repeated byte are stored as that. */
+export function zstdOfWideWindow(file: Uint8Array): Uint8Array {
+  const most = 131_072;
+  const blocks: Uint8Array[] = [];
+  for (let at = 0; at < file.length; at += most) {
+    const block = file.subarray(at, at + most);
+    const isOne = block.every((byte) => byte === block[0]);
+    const head = block.length * 8 + (isOne ? 2 : 0) + (at + most >= file.length ? 1 : 0);
+    blocks.push(Uint8Array.of(head & 255, (head >>> 8) & 255, head >>> 16), isOne ? block.slice(0, 1) : block);
+  }
+  return joined(Uint8Array.of(0x28, 0xb5, 0x2f, 0xfd, 0x00, 0x88), ...blocks);
+}

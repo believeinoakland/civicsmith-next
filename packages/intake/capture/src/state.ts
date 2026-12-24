@@ -2,7 +2,7 @@
 // after it. It holds nothing read from storage, so nothing outlives a request. Beside it stand the helpers every
 // section uses: transactions, numbers, positions of a page, claims, and the arming of the alarm.
 import { armAttestations, type SignIn } from "@civicsmith/intake-fetch";
-import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ItemOutcome, OffendingItems, Op, WouldRefuse } from "@civicsmith/kernel-ops";
 import type { EdgeKind, MechanicalOperation } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
@@ -100,13 +100,20 @@ export class State {
     const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);
     return row === undefined ? null : String(row.value);
   }
-  /** The secret positions are sealed under, drawn where none is held: at the first page read, and in a copy put back. */
-  secret(): string {
+  /** The secret positions and marks are sealed under, drawn where none is held: at its first use, and in a copy put
+   *  back. `open` is the transaction the caller is in, where it is in one. */
+  secret(open: Transaction | null = null): string {
     const held = this.kept("secret");
     if (held !== null) return held;
     const made = `${this.word()}${this.word()}`;
-    this.transact(null, (tx) => accept(keep(tx, "secret", made)));
+    if (open === null) this.transact(null, (tx) => accept(keep(tx, "secret", made)));
+    else keep(open, "secret", made);
     return made;
+  }
+  /** A mark of a value, by which another is known to be the same. It is sealed, so that nobody who holds the mark alone,
+   *  as in an export, can try a guess at the value on it. */
+  sealed(tx: Transaction, value: unknown): Sha256Hex {
+    return sha256(`${this.secret(tx)}\nsealed\n${JSON.stringify(value)}`);
   }
 }
 

@@ -597,6 +597,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       systemKnown: () => true,
       demandKnown: () => true,
       redactor: null,
+      largeArchives: null,
       forgetters: [FILE_SAFETY_PACKAGE.name, ACQUISITION_PACKAGE.name, CONTENT_PACKAGE.name],
       resting: [INQUIRY_PACKAGE.name, CONTRADICTION_PACKAGE.name],
       clock,

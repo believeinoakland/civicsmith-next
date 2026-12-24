@@ -160,7 +160,9 @@ export const transportOf: typeof C.transportOf = (capturing, ctx, document) => {
   const state = State.of(capturing);
   const row = seenDoc(state, ctx, document);
   if (row === null) return refuse("document_unknown");
-  return accept(arrivalRows(state, row.document).flatMap((one) => (one.receipt ? (one.transport ?? []) : [])));
+  return accept(
+    arrivalRows(state, row.document).flatMap((one) => (one.receipt_at !== null ? (one.transport ?? []) : [])),
+  );
 };
 
 // canon:d5fzkw — Source and disclosure

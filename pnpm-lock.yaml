@@ -34,6 +34,9 @@ importers:
       '@civicsmith/fleet-ai-tester':
         specifier: workspace:*
         version: link:../../fleet/ai-tester
+      '@civicsmith/fleet-archive-worker':
+        specifier: workspace:*
+        version: link:../../fleet/archive-worker
       '@civicsmith/fleet-browser':
         specifier: workspace:*
         version: link:../../fleet/browser
@@ -1444,6 +1447,9 @@ importers:
 
   packages/intake/capture:
     dependencies:
+      '@civicsmith/fleet-archive-worker':
+        specifier: workspace:*
+        version: link:../../fleet/archive-worker
       '@civicsmith/found-formats':
         specifier: workspace:*
         version: link:../../found/formats
