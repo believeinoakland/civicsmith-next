@@ -1369,6 +1369,8 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **498** [How limiting a document, and a page from a member's own browser, are read where their contracts leave a choice](rulings/498.md). 24 December, a session, under Bob's delegation
 - **499** [How a team's own AI is asked by its key, and how a key in a provider's program is lent](rulings/499.md). 24 December, a session, under Bob's delegation
 - **500** [What counts as resting on a document about to be limited, where the substrate's contracts leave a choice](rulings/500.md). 24 December, a session, under Bob's delegation
+- **501** [A large package whose third reading still finds a serious fault gets one holder for each fact first, and is divided only if a reading after that finds one too](rulings/501.md). 24 December, the session, under 494; put to Bob
+- **517** [A large package is ready to merge after two whole readings, with everything found mended and the mends read until they are clean](rulings/517.md). 24 December, the session, under 494; put to Bob
 
 ### Leaning, not yet firm
 
