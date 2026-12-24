@@ -34,7 +34,7 @@ The worker stays reachable, and the builder asks it again as the work goes on.
 
 ## The trial
 
-First the template and the shared test setup, and one small try of whether a builder started from a workflow script can start workers of its own; if not, the session starts builders with the Agent tool, which can nest. Then `slice/docket`, written anew from its contract. Nobody on it reads the old code, which stays on `main` until the new replaces it.
+First the template and the shared test setup, and one small try of whether a builder started from a workflow script can start workers of its own. It can't, and no more can one that the Agent tool starts: the environment allows one layer of workers below a session. So the trial's builder has a session of its own (item 484). Then `slice/docket`, written anew from its contract. Nobody on it reads the old code, which stays on `main` until the new replaces it.
 
 **It passes** if no worker passed 500,000 tokens and two blind checkers, each with half of the contract (473), find no serious fault: nobody sees what they may not, nothing is lost or recorded wrongly, nobody is told something false, every promised act works. Every fault found is traced to the question, the answer or the code. **If it fails, everything stops and the plan is changed with Bob.**
 
