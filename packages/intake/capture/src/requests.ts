@@ -13,12 +13,12 @@ import type { ActReader, DirectingAct } from "@civicsmith/kernel-provenance";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { addressOf, normOf } from "./address.ts";
-import { endRequest, workRequest } from "./advance.ts";
+import { workRequest } from "./advance.ts";
 import { filesLeft } from "./archives.ts";
 import { CAPTURE_REQUEST_ID, requestId } from "./ids.ts";
-import { dropSpool, letGo } from "./keep.ts";
-import { closePlan, outstanding } from "./parts.ts";
-import { insert, remove, rowOf, update } from "./rows.ts";
+import { outstanding } from "./parts.ts";
+import { insert, rowOf, update } from "./rows.ts";
+import { endRequest, letLoadsGo, letServedGo, signedIn } from "./settle.ts";
 import {
   isActive,
   mayContribute,
@@ -31,7 +31,7 @@ import {
 } from "./sight.ts";
 import { runMember } from "./slots.ts";
 import { armAll, nextNumber, page, type Run, type Standing, State } from "./state.ts";
-import { LOAD, type NewRequest, REQUEST, type RequestRow } from "./tables.ts";
+import { type NewRequest, REQUEST, type RequestRow } from "./tables.ts";
 import { accept, limitOf, must, refuse } from "./values.ts";
 
 export { registerNamedRequests, registerRunReader } from "./slots.ts";
@@ -81,6 +81,8 @@ function purposeSeen(state: State, ctx: CallContext, row: RequestRow): boolean {
   const told = purposeTold(state, ctx, purposeOf(row));
   return told.question !== null || told.project !== null;
 }
+/** Whether the document it brought in was expunged, of which nothing stays but that the request ended. */
+const isGone = (row: RequestRow): boolean => row.address === "";
 /** Whether the request is the call's own: the member's whose it is now, or the run's. */
 const isOwn = (ctx: CallContext, row: RequestRow): boolean =>
   ctx.class === "interface"
@@ -88,6 +90,7 @@ const isOwn = (ctx: CallContext, row: RequestRow): boolean =>
     : ctx.class === "assistant" && row.run !== null && ctx.run?.id === row.run;
 // canon:5cnh6y — A hidden project's run output keeps its bytes shared and its attribution withheld
 function maySee(state: State, ctx: CallContext, row: RequestRow): boolean {
+  if (isGone(row)) return false;
   if (isOwn(ctx, row)) return true;
   if (ctx.class !== "interface") return false;
   if (row.run !== null) return runMember(state, ctx, row.run) !== null;
@@ -212,7 +215,15 @@ export const requestsUnder: typeof C.requestsUnder = (capturing, { kind, act }, 
             ORDER BY n DESC LIMIT ${most}`,
       ),
     );
-  return page(state, `under ${kind} ${act}`, after, limit, read, (row) => requestWhole(state, row), numberOf);
+  return page(
+    state,
+    `under ${kind} ${act}`,
+    after,
+    limit,
+    read,
+    (row) => (isGone(row) ? null : requestWhole(state, row)),
+    numberOf,
+  );
 };
 
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
@@ -273,12 +284,8 @@ const NAMED_HERE = { directed: "none" } as const;
 
 /** Lets go of what a request keeps while it is worked: what the source sent, and what a rendering loaded. */
 function letWorkGo(tx: Transaction, state: State, row: RequestRow): void {
-  const loads = state.rows(sql`SELECT * FROM ${LOAD} WHERE request = ${row.request}`).map((one) => rowOf(LOAD, one));
-  remove(tx, LOAD, { request: row.request });
-  const { served } = row;
-  if (served?.answer === "served" && served.spool !== null) dropSpool(tx, state, served.spool);
-  const sent = served?.answer === "served" ? served.digest : null;
-  letGo(tx, state, [...loads.flatMap(({ capture }) => capture ?? []), ...(sent === null ? [] : [sent])]);
+  letServedGo(tx, state, row);
+  letLoadsGo(tx, state, row.request);
 }
 /** How a request stands that begins anew, as nothing it was brought is in yet. */
 const ANEW = {
@@ -372,10 +379,10 @@ export const requestCaptureRun: Run<typeof C.requestCapture> = async (state, ctx
   const read = addressOf(address);
   if (!read.ok) return read;
   const before = madeByRun(state, run.id, read.value.norm);
-  // A document that is in, or came as it is, is what the run asked for; a page held as it came publicly gets the rest
-  // of it publicly too.
-  if (before !== null && (signIn === null || before.state === "captured"))
-    return accept(answered(state, ctx, before.request));
+  // A document that is in is what the run asked for, and a page held as it came publicly gets the rest of it publicly
+  // too. One that came signed in and is still to be filed is asked for no more: the alarm files it.
+  const isIn = before !== null && (before.state === "captured" || (before.state === "working" && signedIn(before)));
+  if (before !== null && (signIn === null || isIn)) return accept(answered(state, ctx, before.request));
   const directedBy = { directed: "act", kind: "run", act: run.id as string as Id<string> } as const;
   const order = judged(state, ctx, address, directedBy, signIn);
   if (!order.ok) return order;
@@ -447,7 +454,7 @@ export const retryRun: Run<typeof C.retryCaptureRequest> = async (state, ctx, { 
     if (anew === ANEW) letWorkGo(tx, state, row);
     const stands =
       signIn === null
-        ? ({ state: "waiting", until_at: state.instant() } as const)
+        ? ({ state: "waiting", until_at: state.instant(), there: false } as const)
         : ({ state: "needs_login", until_at: null } as const);
     update(tx, REQUEST, { n: row.n }, { ...goingOn(row), ...anew, ...stands });
     return accept(true);
@@ -469,14 +476,8 @@ export const withdrawRun: Run<typeof C.withdrawCaptureRequest> = async (state, c
   if ("code" in mine) return refuse(mine.code);
   const { row } = mine;
   state.transact(ctx, (tx) => {
-    if (row.document === null) endRequest(tx, state, row.n, { state: "withdrawn" }, false);
-    else {
-      // Its end was told as the document came in, and is not told again. The page says what it lacks.
-      closePlan(tx, state, row.document, "fetch_failed");
-      letWorkGo(tx, state, row);
-      const stands = { state: "withdrawn", until_at: null, browser: null, served: null } as const;
-      update(tx, REQUEST, { n: row.n }, { ...goingOn(row), ...stands });
-    }
+    // One whose document is in has ended with that. What is left of it is given up, and the page says what it lacks.
+    endRequest(tx, state, row.n, { state: "withdrawn" }, false);
     return accept(true);
   });
   await armAll(state);
@@ -505,7 +506,12 @@ export const takeOverRun: Run<typeof C.takeOverCaptureRequest> = async (state, c
     const stands = row.state === "working" ? "waiting" : row.state;
     const until_at = stands === "needs_login" ? null : dueAt(state, row);
     const { tries } = row;
-    update(tx, REQUEST, { n: row.n }, { ...goingOn(row), ...anew, tries, member: ctx.caller, state: stands, until_at });
+    update(
+      tx,
+      REQUEST,
+      { n: row.n },
+      { ...goingOn(row), ...anew, tries, there: false, member: ctx.caller, state: stands, until_at },
+    );
     return accept(true);
   });
   await armAll(state);

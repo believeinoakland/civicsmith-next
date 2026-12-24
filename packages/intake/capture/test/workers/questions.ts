@@ -24,6 +24,8 @@ const PACKAGE: PackageDeclaration<"meaning"> = {
   dependsOn: [packageName("kernel-record")],
 };
 
+/** Has the record know of questions, which it is told as everything starts: called right after the world is made. */
+export const holdQuestions = (w: World) => void w.holds(PACKAGE).record([TYPE]);
 /** Has a member open a question, which the whole team sees, or only the projects named, and which may cite documents. */
 export async function question(
   w: World,
