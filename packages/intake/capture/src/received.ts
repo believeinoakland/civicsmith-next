@@ -8,7 +8,7 @@ import type { ImportedEdition, PartOfRegister } from "@civicsmith/kernel-provena
 import { type Actor, askHold, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { expungeIn, mayExpunge } from "./expunge.ts";
-import { type FileRefused, type Filing, limitRefused, told } from "./filing.ts";
+import { type FileRefused, type Filing, leaveUntold, limitRefused, told } from "./filing.ts";
 import { gradeNote, importedLetter } from "./grade.ts";
 import { intended, isHeld, keepStream, letGo, outOfPieces, putWhole } from "./keep.ts";
 import { LARGEST_FILE, overLimit, sizedKindOf } from "./kinds.ts";
@@ -322,6 +322,9 @@ export const admitRegisterPart: typeof C.admitRegisterPart = async (capturing, c
       const row = open === undefined ? null : seenDoc(state, ctx, open);
       if (row === null || row.capture === null) return must<never>(answer, "a register's part");
       const { document, capture } = row;
+      const { fromDocument } = observed;
+      if (fromDocument !== null)
+        state.transact(ctx, (tx) => accept(leaveUntold(tx, state, document, fromDocument as C.InformationId)));
       const grade = gradeNote(state, ctx, document);
       return accept({ outcome: "already_held", document, arrival: null, capture, confirmed: "same_bytes", grade });
     }
@@ -410,9 +413,12 @@ export const giveWayToCopy: typeof C.giveWayToCopy = async (capturing, ctx, give
         });
         let copy: C.InformationId | undefined;
         if (filed.ok) copy = filed.value.document;
-        // The team holds the copy's bytes openly, so the copy is that document, and nothing is recorded there.
-        else if (filed.code === "held_openly") copy = filed.items?.[0];
-        else if (filed.code === "files_unavailable") return refuse(filed.code);
+        // The team holds the copy's bytes openly, so the copy is that document, whose readers are told nothing of this
+        // one.
+        else if (filed.code === "held_openly") {
+          copy = filed.items?.[0];
+          if (copy !== undefined) leaveUntold(tx, state, copy, original);
+        } else if (filed.code === "files_unavailable") return refuse(filed.code);
         if (copy === undefined || copy === original) return must<never>(refuse("copy_unfiled"), "a redacted copy");
         also(tx, copy);
         const gone = expungeIn(state, tx, ctx, { document: original, ground, reason: last.value.reason, hold });

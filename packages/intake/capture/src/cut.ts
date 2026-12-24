@@ -4,6 +4,7 @@
 import { planJson, readPlan } from "@civicsmith/found-html-capture";
 import { cutAddress, type PublicAddress, readPublicAddress, type Through } from "@civicsmith/intake-fetch";
 import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext } from "@civicsmith/kernel-ops";
 import { cutReceiptAddress, isCutBack, type ReceiptCut } from "@civicsmith/kernel-provenance";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import { cutLookAddress } from "@civicsmith/slice-looks";
@@ -12,11 +13,12 @@ import { nameFrom, normOf } from "./address.ts";
 import { cutRequests } from "./advance.ts";
 import { baseOf, cutPage } from "./companion.ts";
 import { cutBeside } from "./frontier.ts";
+import { signedIn } from "./life.ts";
 import { tellLinking } from "./links.ts";
 import { planHeld } from "./parts.ts";
 import { writePlan } from "./plan.ts";
 import { rowOf, update } from "./rows.ts";
-import { bringing, closeUnbrought, signedIn } from "./settle.ts";
+import { bringing, closeUnbrought, happened } from "./settle.ts";
 import { arrivalOf, docRow, ownSession, seenDoc } from "./sight.ts";
 import { runMember } from "./slots.ts";
 import { paidStanding } from "./standing.ts";
@@ -32,7 +34,6 @@ import {
   LOOK_OWED,
   PART,
   REDACTION,
-  REQUEST,
   type RequestRow,
   SUGGESTION,
   UPLOAD,
@@ -156,7 +157,7 @@ export const cutPaidAddress: typeof C.cutPaidAddress = (capturing, given, hold, 
     cutWords(tx, state, one, cut);
     cutPart(tx, state, one, cut);
     if (norm === null || !found.cut.some((arrival) => arrival.document === one && arrival.address !== null)) continue;
-    cutPlan(tx, state, one, found.cut);
+    cutPlan(tx, state, ctx, one, found.cut);
     tellLinking(tx, state, [norm]);
   }
   for (const one of new Set(found.cut.map((arrival) => arrival.document))) changed(tx, state, one);
@@ -211,7 +212,13 @@ function cutThrough(through: Through, address: PublicAddress): Through {
  *  still to come are given up, but not where a request of another address, at which the page stands whole, still brings
  *  them in. The plan then goes on as that of a page of that address, and whoever is at work by the longer one stops:
  *  what it has in hand would write that back. */
-function cutPlan(tx: Transaction, state: State, document: C.InformationId, arrivals: readonly ArrivalRow[]): void {
+function cutPlan(
+  tx: Transaction,
+  state: State,
+  ctx: CallContext,
+  document: C.InformationId,
+  arrivals: readonly ArrivalRow[],
+): void {
   const row = docRow(state, document);
   if (row?.page !== true) return;
   const held = closeUnbrought(tx, state, document, "address_cut_back", null) ? null : planHeld(state, document);
@@ -230,11 +237,8 @@ function cutPlan(tx: Transaction, state: State, document: C.InformationId, arriv
   const read = readPlan(cutIn(planJson(held.plan), { is, kept: baseOf(state, row) }));
   if (!read.ok) throw new TypeError("capture: a page's plan could not be read once an address was cut out of it");
   writePlan(tx, document, read.plan, true);
-  for (const { n, state: stands, claim_mark } of bringing(state, document))
-    if (claim_mark !== null) {
-      const until_at = stands === "captured" ? state.instant() : null;
-      update(tx, REQUEST, { n }, { claim_mark: null, claim_until: null, until_at });
-    }
+  for (const row of bringing(state, document))
+    if (row.claim_mark !== null) happened({ tx, state, ctx }, row, "page_cut", {});
 }
 /** The name a document took from the address, or from that of its archive, where the words of it were cut. */
 function cutNames(

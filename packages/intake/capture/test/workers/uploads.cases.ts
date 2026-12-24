@@ -25,6 +25,7 @@ import {
   admitImported,
   admitPulled,
   admitRegisterPart,
+  arrivalsUntold,
   beginUpload,
   CAPTURE_PACKAGE,
   digestsOf,
@@ -666,6 +667,7 @@ export const Cases = casesObject({
     const same = value((await admit(SCHEDULER, "name\nA. Lobbyist\n", taken)).answer);
     assert.partialDeepStrictEqual(same, { outcome: "already_held", document: open.document, arrival: null });
     assert.equal(arrivalRows(state, open.document).length, 1);
+    assert.deepEqual(arrivalsUntold(capturingOf(w), open.document), [source.document]);
 
     // One taken from an open document is a published thing that rests on it, and not a file that is limited with it.
     const shared = await bring(w, "name,street\nC. Person,2 Main\n");
@@ -734,5 +736,13 @@ export const Cases = casesObject({
     assert.deepEqual(await left(w), [0, 0, 1]);
     assert.deepEqual(w.keeps(CAPTURE_PACKAGE, "1 Main"), []);
     assert.deepEqual(w.keeps(CAPTURE_PACKAGE, sha256(bytes)), []);
+
+    // Where the team holds the copy's bytes openly the copy is that document, and that they came of this one too is kept.
+    const open = await bring(w, "name\nC. Person\n");
+    const limited = await bring(w, "name,street\nC. Person,2 Main\n", { limitedTo: [TIPS] });
+    w.here.hold = false;
+    const gave = await give({ document: limited.document }, "ann", "name\nC. Person\n");
+    assert.equal(value(await gave.answer).copy, open.document);
+    assert.deepEqual(arrivalsUntold(capturingOf(w), open.document), [limited.document]);
   },
 });

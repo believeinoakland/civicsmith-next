@@ -31,7 +31,7 @@ import { judge, promote } from "@civicsmith/kernel-record";
 import { type Actor, allocateId, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { normOf } from "./address.ts";
-import { archiveFiled } from "./archives.ts";
+import { archiveFiled, isTeamsCopy } from "./archives.ts";
 import { markDue } from "./derive.ts";
 import { giveFile } from "./feed.ts";
 import { asksSave, gradeNote, keepGradesFrom, keptGrade, keptGradeOfArrival, toldOfOriginal } from "./grade.ts";
@@ -57,7 +57,7 @@ import {
 } from "./sight.ts";
 import { fetchedPublicly } from "./standing.ts";
 import { changed, type Named, nextNumber, type State, writeAct } from "./state.ts";
-import { ARRIVAL, type ArrivalRow, DOCUMENT, type NewArrival, PURPOSE } from "./tables.ts";
+import { ARRIVAL, ARRIVAL_UNTOLD, type ArrivalRow, DOCUMENT, type NewArrival, PURPOSE } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
 
 export { giveFile } from "./feed.ts";
@@ -155,7 +155,12 @@ type Said = Pick<
   NewArrival,
   "came" | "route" | "from_document" | "address" | "signed_in" | "served_at" | "served_by" | "unprotected"
 > &
-  Partial<Pick<NewArrival, "grade_kept" | "through_arrival" | "through_address" | "through_by" | "through_signed">>;
+  Partial<
+    Pick<
+      NewArrival,
+      "grade_kept" | "from_copy" | "through_arrival" | "through_address" | "through_by" | "through_signed"
+    >
+  >;
 
 const addressIn = (locator: Locator): string | null => (locator.locator === "address" ? locator.address : null);
 /** Whether a document came signed in, for what is made from it: not where it ever came with nobody signed in, and `null`
@@ -246,6 +251,7 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
         signed_in: signedInOf(arrivals),
         unprotected: false,
         grade_kept: keptGrade(state, ctx, from),
+        from_copy: isTeamsCopy(state, from),
         through_address: own ? through.address : (through?.through_address ?? null),
         through_by: own ? through.by_actor : (through?.through_by ?? null),
         through_signed: own ? through.signed_in : (through?.through_signed ?? null),
@@ -686,6 +692,19 @@ function arrived(
     insert(tx, PURPOSE, { document, question: one.question, project: one.project, asker: one.asker, at: one.at });
   }
   return arrival;
+}
+
+/** Keeps, in the open transaction, that the bytes of an open document came of a limited one too. No arrival of it says so,
+ *  since its readers would be told of the other; one that came of that before it was opened says it already. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+export function leaveUntold(
+  tx: Transaction,
+  state: State,
+  document: C.InformationId,
+  from_document: C.InformationId,
+): void {
+  if (arrivalRows(state, document).some((one) => one.from_document === from_document)) return;
+  insert(tx, ARRIVAL_UNTOLD, { document, from_document }, "replace");
 }
 
 /** Records that the source said that what is held is unchanged, having served no bytes: an observation and no receipt.

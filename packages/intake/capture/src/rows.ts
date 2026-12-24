@@ -29,6 +29,11 @@ export type NewRow<S extends Columns> = Omit<RowOf<S>, Nullable<S>> & Partial<Pi
 /** A table with what is known of its rows. It is the store's own declaration, so a statement names it as it is. */
 export type Table<S extends Columns> = TableDeclaration & { readonly [columns]?: S };
 declare const columns: unique symbol;
+/** A table whose rows are written in one place alone: the writes below refuse it by its type, so that what goes around
+ *  that place doesn't compile. That place takes it as the plain `Table` it is. */
+export type Guarded = { readonly guarded: true };
+/** Any table but a guarded one. */
+type Open<S extends Columns> = Table<S> & { readonly guarded?: never };
 
 // ---- columns ----
 
@@ -121,7 +126,7 @@ export const rowOf = <S extends Columns>(table: Table<S>, row: Row): RowOf<S> =>
 /** Writes a new row. One that is held already under its key is a defect, unless `instead` says that this replaces it. */
 export function insert<S extends Columns>(
   tx: Transaction,
-  table: Table<S>,
+  table: Open<S>,
   row: NoInfer<NewRow<S>>,
   instead: "replace" | null = null,
 ): void {
@@ -139,7 +144,7 @@ export function insert<S extends Columns>(
 /** Changes the rows that hold exactly what `where` states, which is never nothing. */
 export function update<S extends Columns>(
   tx: Transaction,
-  table: Table<S>,
+  table: Open<S>,
   where: NoInfer<Partial<RowOf<S>>>,
   to: NoInfer<Partial<RowOf<S>>>,
 ): void {
@@ -148,7 +153,7 @@ export function update<S extends Columns>(
   statementOn(tx, table, "UPDATE ", " SET ", changes, where);
 }
 /** Removes the rows that hold exactly what `where` states, which is never nothing. */
-export const remove = <S extends Columns>(tx: Transaction, table: Table<S>, where: NoInfer<Partial<RowOf<S>>>): void =>
+export const remove = <S extends Columns>(tx: Transaction, table: Open<S>, where: NoInfer<Partial<RowOf<S>>>): void =>
   statementOn(tx, table, "DELETE FROM ", "", [], where);
 
 function statementOn<S extends Columns>(

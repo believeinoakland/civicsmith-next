@@ -112,6 +112,7 @@ export const capture = vocabulary<Met, typeof UNMET, typeof ELSEWHERE>()(
     browser_stopped: "Your team's browser stopped three times on this page, so it was given up.",
     capture_stopped:
       "Civicsmith stopped three times while working on this address, so it was given up. Its source may well have answered.",
+    capture_unfinished: "Nothing had come of it when it ended, and that says nothing of its source.",
     format_not_taken: "The file is of a kind that was not asked for.",
     working: "Under way",
     refused: "Nothing was brought in",

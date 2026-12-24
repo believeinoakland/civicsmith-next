@@ -3,10 +3,12 @@
 import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { abandonFile, deleteFile, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { CaptureRequestId } from "../contract.ts";
 import { dropSpool, fileRow, letGo, namesStill, RUN_CLAIM, releasePieces, storeOf, wait, waited } from "./keep.ts";
 import { remove, rowOf, runIn, update } from "./rows.ts";
+import { letLoadsGo } from "./settle.ts";
 import { claim, keep, release, type State } from "./state.ts";
-import { FILE, type FileRow, INTENT, KEPT, SPOOL } from "./tables.ts";
+import { FILE, type FileRow, INTENT, KEPT, LOAD, REQUEST, SPOOL } from "./tables.ts";
 import { accept } from "./values.ts";
 
 const DAY = 86_400_000;
@@ -85,6 +87,7 @@ function lookOver(tx: Transaction, state: State): void {
   const now = state.instant();
   const due = nextLooking(state, now);
   if (due === null || Date.parse(due) > state.now()) return;
+  dropLoads(tx, state);
   const [digestAt = "", storeAt = ""] = (state.kept(SWEEPING) ?? "").split(" ");
   const rows = state
     .rows(
@@ -98,6 +101,15 @@ function lookOver(tx: Transaction, state: State): void {
   if (last !== undefined) return keep(tx, SWEEPING, `${last.digest} ${last.store}`);
   runIn(tx, sql`DELETE FROM ${KEPT} WHERE name = ${SWEEPING}`);
   keep(tx, SWEPT, state.later(DAY));
+}
+
+/** Lets go of what pages loaded whose requests are gone. A purge of a page's document takes the request with it, and not
+ *  these, which name no document: they would hold the files, and the addresses, for good. */
+function dropLoads(tx: Transaction, state: State): void {
+  const left = state.rows(
+    sql`SELECT DISTINCT request FROM ${LOAD} WHERE request NOT IN (SELECT request FROM ${REQUEST}) LIMIT ${LOOKED}`,
+  );
+  for (const { request } of left) letLoadsGo(tx, state, request as CaptureRequestId);
 }
 
 /** Marks the next file that was let go and that nothing names, from when on nothing may; one that is named stays. */

@@ -18,7 +18,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { dropRequestsOf } from "./advance.ts";
-import { keepEntriesOf } from "./archives.ts";
+import { keepEntriesOf, keepWaysFrom } from "./archives.ts";
 import { clearDerived } from "./derive.ts";
 import { keepGradesFrom } from "./grade.ts";
 import { holdersOfBytes } from "./held.ts";
@@ -31,6 +31,8 @@ import { armAll, nextNumber, type Run, type Standing, State } from "./state.ts";
 import {
   ARCHIVE,
   ARRIVAL_GONE,
+  ARRIVAL_UNTOLD,
+  ARRIVAL_UNTOLD_APART,
   BESIDE,
   ENTRY_GONE,
   ENTRY_GONE_APART,
@@ -136,7 +138,9 @@ export function expungeIn(
   const [archive] = state.rows(sql`SELECT opening FROM ${ARCHIVE} WHERE document = ${document}`);
   // Before any mark, receipt or attestation that the grade rests on goes.
   keepGradesFrom(tx, state, ctx, document);
+  keepWaysFrom(tx, state, document);
   keepEntriesOf(tx, state, row, ground.ground === "confidential");
+  if (ground.ground === "confidential") keepUntoldApart(tx, state, document);
 
   for (const owner of forgetters) state.slots.forgetters.get(owner)?.(tx, document, ground, ctx.caller, hold);
   forgetDocument(fetching, tx, document);
@@ -157,7 +161,7 @@ export function expungeIn(
   clearDerived(tx, state, document);
   for (const table of TABLES) {
     // A request leaves its end to whoever waits for that, and nothing of the document's. What said that this one held
-    // bytes removed elsewhere goes without a tombstone, which would travel and say it still.
+    // bytes removed elsewhere, or came of a limited one, goes without a tombstone, which would travel and say it still.
     if (table.bundleColumn !== "document" || table === REQUEST || SILENT.includes(table)) continue;
     const gone = expunge(tx, table, { document }, ground, ctx.caller, hold);
     if (!gone.ok && gone.code !== "nothing_to_expunge") must(gone, `the expunging of a document's ${table.name}`);
@@ -203,8 +207,21 @@ export function expungeIn(
   });
 }
 
-/** What says that a document held bytes removed elsewhere. */
-const SILENT: readonly TableDeclaration[] = [STILL_HOLDER, ENTRY_GONE, ENTRY_GONE_APART];
+/** What says that a document held bytes removed elsewhere, or that they came of a limited one as well. */
+const SILENT: readonly TableDeclaration[] = [
+  STILL_HOLDER,
+  ENTRY_GONE,
+  ENTRY_GONE_APART,
+  ARRIVAL_UNTOLD,
+  ARRIVAL_UNTOLD_APART,
+];
+/** Has no copy tell that an open document's bytes came of this one too, which is removed as confidential. */
+// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+function keepUntoldApart(tx: Transaction, state: State, from_document: C.InformationId): void {
+  const rows = state.rows(sql`SELECT * FROM ${ARRIVAL_UNTOLD} WHERE from_document = ${from_document}`);
+  for (const row of rows) insert(tx, ARRIVAL_UNTOLD_APART, rowOf(ARRIVAL_UNTOLD, row));
+  remove(tx, ARRIVAL_UNTOLD, { from_document });
+}
 /** What an archive's index listed beside documents goes with the last document of that folder. */
 function dropFolder(tx: Transaction, state: State, folder: number): void {
   if (state.rows(sql`SELECT 1 AS held FROM ${IN_FOLDER} WHERE folder = ${folder} LIMIT 1`).length > 0) return;
