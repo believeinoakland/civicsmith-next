@@ -1,6 +1,8 @@
 # `slice/publication` split (126.3 KB, branch `claude/p11-docket`)
 
 > **Mended on reading all the drawings together, 24 December 2026.** `slice/public-docket` counted again: the slot is about eight answers and what is offered to `publication` about seven, some 13 KB with their usual length and not 6.5. That gives about **72 KB**, still under 75. It is cut from 401's code after `intake/capture`, and before the docket's pieces, not after them (`ORDER.md`): they then meet the new names once.
+>
+> **401's commit 4a843341 goes to `main` ahead of the split** (item 533; under way on 24 December, no pull request yet): `EntryCapture` gains `sealed` and `copy`, with the new `EntryCopy` and `CapturedAsSent`. This drawing was measured on a branch that has them, so its items and sizes stand: all three are in `public-docket`. On `main` the contract is 113.8 KB, and about 115.8 with that commit; the rest of the 126.3 is 401's.
 
 **In short**
 - Yes, into two: about 76 and 65 KB. It is the hardest cut of the four.
