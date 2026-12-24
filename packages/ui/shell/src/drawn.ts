@@ -2,7 +2,16 @@
 // drawn for this member and this width, and each explanation on one element.
 
 import { addressOf } from "@civicsmith/ui-assets";
-import { type Attribute, type Content, type Element, type Listener, type Phrase, several, type Tip } from "./view.ts";
+import {
+  type Attribute,
+  type Content,
+  type Element,
+  type Listener,
+  type Phrase,
+  type Sizes,
+  several,
+  type Tip,
+} from "./view.ts";
 
 /** An element as the page is to hold it. */
 export type Drawn = {
@@ -24,6 +33,7 @@ export type Drawing = {
   readonly age: (at: string) => string;
   /** The place this stands in, from the outermost: what tells its acts and folds from those of another. */
   readonly place: string;
+  readonly kept: Sizes["kept"];
   /** What an act, a field, a table or a name is drawn as, as things stand. */
   readonly made: (
     content: Extract<
@@ -50,6 +60,15 @@ function drawEach(contents: readonly Content[], drawing: Drawing, within: Within
 export function textOf(contents: readonly (Drawn | string)[]): string {
   return contents.map((one) => (typeof one === "string" ? one : textOf(one.children))).join("");
 }
+
+/** A letter that is as wide as it is tall, about two of the others; and one of the Latin letters, or a figure, a mark or a
+ *  space. Those of other scripts are a little wider. */
+const [SQUARE, LATIN] = [
+  /[\p{scx=Han}\p{scx=Hiragana}\p{scx=Katakana}\p{scx=Hangul}\p{Emoji_Presentation}\uff01-\uff60]/u,
+  /[\p{Script=Latin}\p{Script=Common}\p{Script=Inherited}]/u,
+];
+const lettersOf = (words: string): number =>
+  [...words].reduce((sum, one) => sum + (SQUARE.test(one) ? 2 : LATIN.test(one) ? 1 : 1.25), 0);
 
 function attributeOf(value: Attribute, drawing: Drawing): string | true | null {
   if (value === null || value === false) return null;
@@ -85,6 +104,10 @@ function drawOne(given: Content, drawing: Drawing, within: Within): readonly (Dr
     case "letters": {
       const letters = [...textOf(drawOne(content.of, drawing, { lines: [] }))];
       return [letters.length > content.most ? `${letters.slice(0, content.most - 1).join("")}…` : letters.join("")];
+    }
+    case "sized": {
+      const letters = (of: Content): number => lettersOf(textOf(drawOne(of, drawing, { lines: [] })));
+      return drawOne(content.draw({ letters, kept: drawing.kept }), drawing, within);
     }
     case "act":
     case "field":
@@ -155,6 +178,7 @@ export const wordsAlone = (say: Drawing["say"], figure: Drawing["figure"] = Stri
   moment: (at) => at,
   age: (at) => at,
   place: "",
+  kept: (_, work) => work(),
   folded: (element) => element,
   made: ({ is }) => {
     throw new Error(`a frame holds no ${is}`);

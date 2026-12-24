@@ -1,47 +1,48 @@
-// One picture that stands beside a document's text, read by the OCR worker at a member's request: its words, with a
-// chain of their own, or why it gave none.
+// One picture that stands beside a document's text, made a reading of its own from the OCR worker's one answer.
 
-import { convertedChain, readChain } from "@civicsmith/found-text-chain";
-import type { PictureGiven, PictureRead } from "../../contract.ts";
+import type { OcrWorkerRefused, PageProducer, PictureGiven, PictureRead } from "../../contract.ts";
+import { pictureChain } from "./chain.ts";
 import { ocrText } from "./ocr.ts";
-import { LEGIBLE_SHARE } from "./provenance.ts";
+import { isPartlyLegible } from "./provenance.ts";
 
-const refusedAs = {
+type NotRead = Extract<PictureRead, { readonly ok: false }>;
+
+/** A refusal of the worker's, by the code a page not read has. */
+export const refusedAs: { readonly [R in OcrWorkerRefused["refused"]]: NotRead["unread"] } = {
   "not-legible": "not-legible",
   "nothing-read": "nothing-read",
   "page-refused": "refused",
-} as const;
+};
 
-export function readPicture(answer: PictureGiven["answer"], given: Omit<PictureGiven, "answer">): PictureRead {
-  const nothing = (unread: Extract<PictureRead, { ok: false }>["unread"], refusal: string | null = null) =>
-    ({ ok: false, unread, refusal, producer: null }) as const;
-  if (!answer.ok) {
-    if ("refused" in answer) return nothing(refusedAs[answer.refused], answer.code);
-    return nothing("worker-failed", answer.code);
-  }
-  // An answer from outside may lack what its type promises.
+const notRead = (
+  unread: NotRead["unread"],
+  refusal: string | null,
+  producer: PageProducer | null = null,
+): PictureRead => ({ ok: false, unread, refusal, producer });
+
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+export function readPicture(
+  answer: PictureGiven["answer"],
+  { engine: first, confidenceFloor, conversion }: Omit<PictureGiven, "answer">,
+): PictureRead {
+  if (!answer.ok) return notRead("refused" in answer ? refusedAs[answer.refused] : "worker-failed", answer.code);
+  // An answer from outside may lack what its type promises, and an engine that does not say which it is is not
+  // believed, whatever it read.
   // canon:z4kz1j — Product packages are written in strict TypeScript
-  const { name, version }: { name: string; version: string } = answer.engine ?? { name: "", version: "" };
-  // The chain is the picture's alone: its pixels, then the engine, which nobody measured on pictures.
-  // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
-  // canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
-  const read = readChain([
-    { step: "pixels", cap: null },
-    { step: "ocr", engine: name, version, cap: null },
-  ]);
-  const made = read.ok && given.conversion !== null ? convertedChain(given.conversion, read.chain) : read;
   // canon:e9kdw0 — A chain, never a token
-  if (!made.ok) return nothing("worker-failed", made.code);
-  const producer = { tier: 3, program: "ocr-worker", build: answer.build, engine: name, version } as const;
-  const { engine } = given;
+  const { name, version }: typeof answer.engine = answer.engine ?? { name: "", version: "" };
+  const named = pictureChain({ name, version }, null);
+  if (!named.ok) return notRead("worker-failed", named.why.code);
+  const producer: PageProducer = { tier: 3, program: "ocr-worker", build: answer.build, engine: name, version };
   // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
-  if (engine !== null && (engine.name !== name || engine.version !== version))
-    return { ...nothing("engine-differs"), producer };
-  const { lines, text, unreadWords, empty } = ocrText(answer.lines, given.confidenceFloor);
+  if (first !== null && (first.name !== name || first.version !== version))
+    return notRead("engine-differs", null, producer);
+  const { lines, text, unreadWords, empty } = ocrText(answer.lines, confidenceFloor);
   // canon:r90enf — A region read below the floor is undetermined, and its text is discarded
-  if (empty) return { ...nothing(unreadWords > 0 ? "below-floor" : "nothing-read"), producer };
-  const { legibility: rated } = answer;
-  // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
-  const partlyLegible = rated !== null && rated.words > 0 && rated.read / rated.words < LEGIBLE_SHARE;
-  return { ok: true, text, lines, chain: made.chain, producer, partlyLegible };
+  if (empty) return notRead(unreadWords > 0 ? "below-floor" : "nothing-read", null, producer);
+  const headed = pictureChain({ name, version }, conversion);
+  // The engine's own steps stand, so what is refused is the conversion, which the document's chain already begins with.
+  if (!headed.ok) throw new Error(`a conversion that heads no chain: ${headed.why.code}`);
+  return { ok: true, text, lines, chain: headed.chain, producer, partlyLegible: isPartlyLegible(answer.legibility) };
 }

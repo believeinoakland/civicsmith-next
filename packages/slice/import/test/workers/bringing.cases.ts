@@ -194,7 +194,7 @@ export const Cases = casesObject({
     assert.ok(!w.asked.slice(asked).some((address) => address.includes("/files/")));
     const edition = { ...sound };
     theirs.editions[0] = edition;
-    edition.isWithheld = true;
+    edition.withheldBy = order as never;
     theirs.refresh();
     assert.equal(why(await w.bring(theirs.casePage())), "withheld_there");
     edition.deletedBy = order as never;

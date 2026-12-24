@@ -34,14 +34,14 @@ const COMMANDS = [
   "zcode",
   "cursor-agent",
   "dsh",
-  "junie",
   "kimi",
   "opencode",
   "poe-code",
   "poe-agent",
+  "droid",
+  "junie",
   "step",
   "mimo",
-  "droid",
   "oz",
 ];
 

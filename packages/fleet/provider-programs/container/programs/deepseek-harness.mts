@@ -1,174 +1,114 @@
-import { parsed } from "../../src/wire.ts";
-import {
-  type Adapter,
-  byLines,
-  fields,
-  type Heard,
-  type Run,
-  reasonOf,
-  shell,
-  together,
-  useApart,
-} from "../adapter.mts";
-import { freePort } from "../chat.mts";
+import { byAcp } from "../acp.mts";
+import { type Adapter, type Fields, fields, PAGE_MS, type Run, soon } from "../adapter.mts";
+import { asking, freePort } from "../chat.mts";
 
-const SIGN_IN_MS = 60_000;
+const CREDENTIALS = ".dsh/.credentials.yaml";
+/** The sign-in's name in the file of credentials, where the program keeps secrets of its own server's beside it. */
+const SIGN_IN = "deepseek-account-platform/default:";
 
-/** The rows of its answering profile that would offer the model a tool, wait for a person, or ask a model for more than
- *  the answer. */
-const OFF = [
-  "tool-bash",
-  "tool-jobs",
-  "tool-fs",
-  "tool-fs-search",
-  "tool-skill",
-  "tool-workflow",
-  "workflow-ptc",
-  "tool-agent-team",
-  "tool-subagent-control",
-  "tool-subagent",
-  "tool-subagent-fork",
-  "tool-todo",
-  "tool-goal",
-  "tool-web",
-  "web-search-deepseek",
-  "web-deepseek-api",
-  "mcp-resources",
-  "plan-mode",
-  "user-questions",
-  "session-title-llm",
-];
-/** Rows of the same that keep and use the sign-in; without them it knows only a key of its environment. */
-const ON = ["credentials", "authorization", "deepseek-account"];
-
-const patchOf = (model: string | null): string =>
-  JSON.stringify([
-    ...OFF.map((id) => ({ id, disabled: true })),
-    ...ON.map((id) => ({ id, disabled: false })),
-    { id: "agent-default-model", config: { provider: "deepseek-account", model: model ?? "deepseek-flash" } },
-  ]);
-
-/** Its local server, by which alone it signs a person in: to its own page's calls it answers what its account does. */
-async function serve(run: Run) {
-  const port = await freePort();
-  const origin = `http://127.0.0.1:${port}`;
-  const program = run.start({ argv: ["dsh", "--profile", "web", "--no-open", "--port", String(port)] }).listen();
-  const entry = await program.until(
-    (text) => text.match(/http:\/\/127\.0\.0\.1:\d+\/\S*token=\S+/)?.[0] ?? null,
-    SIGN_IN_MS,
+/** The parts of it that are tools, each of which its other parts do without. */
+const TOOLS =
+  "tool-bash tool-jobs tool-fs tool-fs-search tool-skill tool-agent-team tool-subagent-control tool-subagent tool-subagent-fork tool-workflow tool-todo tool-goal tool-web".split(
+    " ",
   );
-  if (entry === null) return null;
-  // The address it prints lets whoever opens it into the server, and into nothing else.
-  const { headers } = await fetch(entry, { redirect: "manual" });
-  const cookie = headers.getSetCookie().map((one) => one.split(";")[0]);
-  const call = async (method: string, args: object) => {
-    const response = await fetch(`${origin}/api/${method}`, {
-      method: "POST",
-      headers: { "content-type": "application/json", cookie: cookie.join("; "), origin },
-      body: JSON.stringify({ type: "client-request", rpcId: "1", method, payload: { args } }),
-    });
-    return fields(fields(fields(parsed(await response.text())).result).value);
+/** The model it takes itself where none is named, which it takes with a key alone unless it is told so. */
+const MODEL = "deepseek-flash";
+const patch = (model: string): string =>
+  [
+    `- id: acp\n  config:\n    provider: deepseek-account\n    model: ${JSON.stringify(model)}\n`,
+    ...TOOLS.map((id) => `- id: ${id}\n  disabled: true\n`),
+  ].join("");
+
+/** What it is told of whoever asks, as its own page tells it. */
+const CLIENT = { version: "1", locale: "en", timezoneOffsetSeconds: 0 };
+
+/** Its own local server, which alone signs in and out: what each of the account's calls answers; null when it is not up.
+ *  Its address has a key in it, which is the server's own and no provider's. */
+async function serve(
+  run: Run,
+): Promise<{ readonly origin: string; call(method: string, args?: object): Promise<Fields> } | null> {
+  const port = await freePort();
+  const program = run.start({ argv: ["dsh", "web", "--no-open", `--port=${port}`] }).listen();
+  const page = await program.until((text) => text.match(/http:\/\/\S+\?token=\S+/)?.[0] ?? null, PAGE_MS);
+  if (page === null) return null;
+  const { origin } = new URL(page);
+  const entered = await fetch(page, { redirect: "manual" });
+  await entered.body?.cancel();
+  const cookie = entered.headers.getSetCookie().map((c) => c.split(";")[0]);
+  return {
+    origin,
+    async call(method, args = {}) {
+      const { said } = await asking(`${origin}/api/account/${method}`, {
+        method: "POST",
+        headers: { cookie: cookie.join("; "), origin },
+        body: { type: "client-request", rpcId: "1", method: `account/${method}`, payload: { args } },
+      });
+      return fields(fields(said.result).value);
+    },
   };
-  return { origin, call };
 }
 
-/** Asks its server for the address the provider sent the member's browser to, so that it takes the code in it. The
- *  address is one of that server's or is not asked for, and is in no list of processes. */
-const BRING = [
-  "page=$(tr -d '\\r\\n')",
-  'case "$page" in *[\\"\\\\]*) exit 1;; "$1/oauth/callback?"*) ;; *) exit 1;; esac',
-  `printf 'url = "%s"\\n' "$page" | curl -q -s -o /dev/null --max-time 60 -K -`,
-].join("; ");
-
-const ENDED: Readonly<Record<string, "done" | "refused">> = {
-  succeeded: "done",
-  cancelled: "refused",
-  expired: "refused",
-  failed: "refused",
-};
+/** Has what the member brought go to the program's server as their browser would have brought it. Whatever address it is,
+ *  only what the provider added to it is sent, and to that server alone. */
+const BRINGS = `tr -cd '[:graph:]' | sed 's/^[^?]*?//; s/["\\\\]//g; s#.*#url = "'"$1"'/oauth/callback?&"#' | curl -q -s -f -o /dev/null --noproxy '*' -K -`;
 
 export const adapter: Adapter = {
   version: ["dsh", "--version"],
-  keeps: [".dsh/.credentials.yaml"],
+  keeps: [CREDENTIALS],
   env: { DSH_TELEMETRY_DISABLED: "1" },
 
   async signIn(run) {
     const server = await serve(run);
     if (server === null) return null;
-    const { origin, call } = server;
-    const attempt = async () => fields((await call("account/getState", {})).attempt);
-    await call("account/startSignIn", {
-      client: { version: "1.0.0", locale: "en", timezoneOffsetSeconds: 0 },
-      callbackOrigin: origin,
-      loginSource: "web",
-    });
-    for (const over = Date.now() + SIGN_IN_MS; Date.now() < over; await pause()) {
-      const { authorizeUrl, phase } = await attempt();
-      if (typeof phase === "string" && ENDED[phase] !== undefined) return null;
-      if (typeof authorizeUrl !== "string") continue;
-      return {
-        page: authorizeUrl,
-        codeToType: null,
-        async finish(typeCode) {
-          const bringing = run.start({ argv: shell(BRING, origin) });
-          if (!(await typeCode(bringing))) {
-            await bringing.kill();
-            return "waiting";
-          }
-          bringing.feed("");
-          if ((await bringing.exited) !== 0) return "refused";
-          for (const late = Date.now() + SIGN_IN_MS; Date.now() < late; await pause()) {
-            const ended = ENDED[String((await attempt()).phase)];
-            if (ended !== undefined) return ended;
-          }
-          return "refused";
-        },
-      };
+    await server.call("startSignIn", { client: CLIENT, callbackOrigin: server.origin, loginSource: "web" });
+    const attempt = async () => fields((await server.call("getState")).attempt);
+    for (const over = Date.now() + PAGE_MS; Date.now() < over; ) {
+      const { phase, authorizeUrl } = await attempt();
+      if (typeof authorizeUrl === "string") {
+        return {
+          page: authorizeUrl,
+          codeToType: null,
+          async finish(typeCode) {
+            const brings = run.start({ argv: ["/bin/sh", "-c", BRINGS, "sh", server.origin] });
+            if (!(await typeCode(brings))) return "waiting";
+            brings.feed("");
+            await brings.exited;
+            const ended = await soon(async () => {
+              const now = (await attempt()).phase;
+              return now === "succeeded"
+                ? "done"
+                : now === "exchanging" || now === "committing"
+                  ? "waiting"
+                  : "refused";
+            });
+            // It was given and is taken: there is nothing more to wait for.
+            return ended === "done" ? "done" : "refused";
+          },
+        };
+      }
+      if (phase !== "initializing") return null;
+      await new Promise((resolve) => setTimeout(resolve, 200));
     }
     return null;
   },
 
   async *answer(run, ask) {
-    const patch = await run.write("work/patch.yml", patchOf(ask.model));
-    const argv = ["dsh", "--profile", "headless", "--patch", patch, "--approval-policy", "never", "--json", "-"];
-    yield* byLines(run, { argv }, together(ask), ({ type, usage, reason, text, message }): readonly Heard[] => {
-      switch (type) {
-        case "tool_call":
-          return [{ kind: "tool" }];
-        case "status": {
-          const { inputTokens, cacheReadTokens, cacheWriteTokens, outputTokens } = fields(usage);
-          return inputTokens === undefined
-            ? []
-            : [useApart(inputTokens, cacheReadTokens, cacheWriteTokens, outputTokens)];
-        }
-        case "error":
-          return [{ kind: "failed", code: whyOf(String(message)) }];
-        case "final": {
-          const { kind } = fields(reason);
-          if (kind !== "completed" && kind !== "max-tokens") {
-            return [{ kind: "failed", code: whyOf(JSON.stringify(reason)) }];
-          }
-          // What it says before is cut at a length of its own; this is the answer whole.
-          return [
-            { kind: "text", text: String(text) },
-            { kind: "done", whole: kind === "completed" },
-          ];
-        }
-        default:
-          return [];
-      }
-    });
+    const file = await run.write("work/patch.yml", patch(ask.model ?? MODEL));
+    let said = false;
+    const command = { argv: ["dsh", "--profile", "acp", "--patch", file] };
+    for await (const heard of byAcp(run, command, { ...ask, model: null })) {
+      if (heard.kind === "text") said = true;
+      // When its provider refuses the sign-in, it takes that out of the file and says that the turn ended well.
+      const isEmpty = heard.kind === "done" && !said;
+      yield isEmpty ? { kind: "failed", code: await whyEmpty(run) } : heard;
+    }
   },
 
-  // It signs out only from its own page.
-  signOut: null,
+  async signOut(run) {
+    const server = await serve(run);
+    return server !== null && (await server.call("signOut", { client: CLIENT })).status === "signed-out";
+  },
 };
 
-const whyOf = (said: string) =>
-  /ACCOUNT_(?:SIGN_IN_REQUIRED|TOKEN_INVALID)/.test(said)
-    ? "signed-out"
-    : /MODEL_UNSUPPORTED|CLIENT_UPGRADE_REQUIRED/.test(said)
-      ? "model-refused"
-      : reasonOf(said);
-
-const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve, 200));
+const whyEmpty = async (run: Run): Promise<"signed-out" | "program-failed"> =>
+  (await run.holds(CREDENTIALS, SIGN_IN)) ? "program-failed" : "signed-out";

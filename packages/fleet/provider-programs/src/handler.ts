@@ -6,9 +6,15 @@ import { base64url, Hold } from "./hold.ts";
 import { programLimits, rowOf, rows } from "./programs.ts";
 import { isFields, PATHS, parsed, SIGN_IN } from "./wire.ts";
 
+/** What the client names of what is to be begun: a sign-in, or a key in place of one. */
+type Opening = { readonly program: string; readonly member: string } & (
+  | { readonly act: "open" }
+  | { readonly act: "open-key" }
+);
+
 /** What a request comes to in the object of one sign-in. */
 export type HoldRequest =
-  | { readonly act: "open" | "open-key"; readonly signIn: SignInId; readonly program: string; readonly member: string }
+  | (Opening & { readonly signIn: SignInId })
   | { readonly act: "forget"; readonly member: string }
   | ({ readonly member: string; readonly holder: string } & (
       | { readonly act: "finish" }
@@ -47,7 +53,7 @@ function askOf(v: unknown): Ask | null {
   return isText(model, modelBytes) && MODEL.test(model) ? { instructions, prompt, model } : null;
 }
 
-type Asked = HoldRequest | { readonly act: "open" | "open-key"; readonly program: string; readonly member: string };
+type Asked = Exclude<HoldRequest, Opening> | Opening;
 
 /** The request as it was made, or null when it is not in the contract's shape. */
 function requestOf(path: string, v: Readonly<Record<string, unknown>>): Asked | null {
@@ -102,7 +108,7 @@ export async function answerPrograms(deps: ProgramsDoorDeps, request: Request): 
   const asked = isFields(body) ? requestOf(pathname, body) : null;
   if (asked === null || !isFields(body)) return json({ ok: false, code: "request-malformed" });
   const { reach } = deps;
-  if ("program" in asked) {
+  if (asked.act === "open" || asked.act === "open-key") {
     if (reach === null) return json({ ok: false, code: "keyholder-missing" });
     const signIn = base64url(deps.random(16)) as SignInId;
     const { act, program, member } = asked;

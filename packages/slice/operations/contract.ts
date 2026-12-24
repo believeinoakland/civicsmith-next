@@ -1564,11 +1564,11 @@ export const expungeStandingWords: Op<
 /** A position in the feed of words expunged under a litigation hold. Positions only increase, and are no count. */
 export type StandingWordsPosition = Branded<number, "StandingWordsPosition">;
 /** Takes the handle, a position to read after (`null` for the start) and a limit, and returns the acts that expunged
- *  words here while a litigation hold stood, or could not be asked, in order, each once however many words it took, for
- *  the package that keeps the holds, which alone can tell the hold's placer and the administrators: that it was made, in
- *  which project (`null` for none), on what ground, by whom and when, and never of what. `next` is the position to
- *  read the next page after (the one given, when none is returned). It leaves with no export. Internal: it applies no
- *  sight. */
+ *  words here while a litigation hold stood, or could not be asked, in order, each once for each project it took words
+ *  of under one, however many words it took, for the package that keeps the holds, which alone can tell the hold's
+ *  placer and the administrators: that it was made, in which project (`null` for none), on what ground, by whom and
+ *  when, and never of what. `next` is the position to read the next page after (the one given, when none is returned).
+ *  It leaves with no export. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 export const standingWordsExpungedUnderHold: (
   operating: Operating,
@@ -1588,10 +1588,16 @@ export const standingWordsExpungedUnderHold: (
 
 // ---- the pause, and what is due ----
 
-/** That unattended fetching is paused: by which administrator, when and why, `null` for no reason, or once it is
- *  expunged. */
+/** That unattended fetching is paused: by which administrator, when and why, `null` for no reason; and, where the reason
+ *  was expunged (`expungeStandingWords`), on what ground, `reason` then being `null`; `null` where none was. */
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
-export type FetchingPaused = { readonly by: Actor; readonly at: Instant; readonly reason: string | null };
+// canon:d5kpaf — An expunging leaves a tombstone, never the content
+export type FetchingPaused = {
+  readonly by: Actor;
+  readonly at: Instant;
+  readonly reason: string | null;
+  readonly expunged: ExpungeGround["ground"] | null;
+};
 
 /** Unattended fetching stands so already. */
 export type FetchingStands = "fetching_stands";

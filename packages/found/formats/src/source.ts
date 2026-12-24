@@ -4,7 +4,6 @@
 import {
   type ByteInput,
   type RangeSource,
-  readContainer,
   readContainerByRanges,
   type Source,
 } from "@civicsmith/found-formats-container";
@@ -61,11 +60,6 @@ export function fileOf(source: Source): FileSource | null {
   };
 }
 
-/** The central directory of a file, read by ranges and never the whole file where it is not held, or null when the
- * source did not give its bytes. */
-// canon:pwc60v — A Worker has a 128 MB memory ceiling
-export async function containerOf(file: FileSource): Promise<ReturnType<typeof readContainer> | null> {
-  if (!(file.source instanceof Uint8Array)) return readContainerByRanges(file);
-  const bytes = await file.read(0, file.size);
-  return bytes === null ? null : readContainer(bytes);
-}
+/** The central directory of a file, read by ranges and never the whole file, or null when the source did not give its
+ * bytes. */
+export const containerOf = (file: FileSource): ReturnType<typeof readContainerByRanges> => readContainerByRanges(file);

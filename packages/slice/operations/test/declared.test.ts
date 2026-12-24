@@ -68,6 +68,16 @@ test("the acts whose fetches cannot be taken back outside the record say so", ()
   );
 });
 
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+test("expunging alone can never be undone, says so, and asks for the password", () => {
+  assert.deepEqual(
+    described
+      .filter(({ weight, asksPassword }) => weight?.neverUndone === true || asksPassword !== "never")
+      .map(({ name, weight, asksPassword }) => [String(name), weight, asksPassword]),
+    [["expunge_standing_words", { rung: "irreversible", neverUndone: true, effectOutside: false }, "always"]],
+  );
+});
+
 // canon:97q32s — A member authors every transition that binds
 test("setting an act going binds, and stopping it does not", () => {
   const moves = OPERATIONS_BUNDLES.map(({ name, schemas }) => [

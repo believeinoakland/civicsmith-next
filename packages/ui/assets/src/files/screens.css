@@ -2102,8 +2102,7 @@ div > .cs-part:last-child {
     grid-template-columns: minmax(0, 1fr);
   }
   :root:root .cs-rail,
-  :root:root .mk-hide-phone,
-  :root:root .mk-mastsearch span {
+  :root:root .mk-hide-phone {
     display: none;
   }
   :root:root .mk-mastsearch {
@@ -2420,9 +2419,22 @@ body {
 .cs-mast a.mk-grp:hover {
   text-decoration: underline;
 }
+.cs-mast .cs-kind {
+  font: 600 var(--t-sm) / 1 var(--f-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+.cs-dock > header {
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  column-gap: 4px;
+}
 .cs-dock > header .cs-btn {
   justify-content: center;
+  gap: 4px;
   min-width: 40px;
+  padding-inline: 4px;
+  font-size: var(--t-xs);
 }
 .cs button.cs-wizmark,
 .cs .mk-trailbtn {
@@ -2499,24 +2511,54 @@ body {
 .mk-rd b {
   margin-right: 5px;
 }
+/* Only a phone's head has two sides. */
+:is(.mk-mastlead, .mk-mastacts) {
+  display: contents;
+}
 @media (max-width: 760px) {
-  :root:root .cs-mast .mk-grp {
-    flex: 1 1 0;
-    overflow-wrap: break-word;
-  }
-  /* A name that is long, or has a long word, has the first line to itself, and what else the head holds the next. */
-  :root:root .cs-mast[data-long] {
+  /* The name has a line to itself where one of its words doesn't fit beside what else the head holds, or it is long. */
+  :root:root .cs-mast {
     flex-wrap: wrap;
     justify-content: flex-end;
-    row-gap: 0;
-    padding-block: 6px 0;
+    gap: 0 6px;
+  }
+  :root:root :is(.mk-mastlead, .mk-mastacts) {
+    display: flex;
+    align-items: center;
+    gap: inherit;
+    min-width: 0;
+  }
+  :root:root .mk-mastlead {
+    flex: 1 1 min-content;
+  }
+  :root:root .mk-mastacts {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  :root:root .mk-mastlead > :not(.mk-grp) {
+    flex: none;
+  }
+  :root:root .cs-mast .mk-grp {
+    flex: 1 1 auto;
+    overflow-wrap: break-word;
+  }
+  /* What the head holds has its word under its icon, as the tabs do. */
+  :root:root .mk-mastacts > .mk-mastsearch,
+  :root:root .mk-mastacts > .cs-btn {
+    flex: none;
+    flex-direction: column;
+    justify-content: center;
+    gap: 2px;
+    padding: 4px 2px;
+    font: 600 var(--t-xs) / 1.2 var(--f-sans);
+    white-space: nowrap;
+  }
+  :root:root .cs-mast[data-long] .mk-mastlead {
+    flex-basis: 100%;
   }
   :root:root .cs-mast[data-long] .mk-grp {
     font-size: var(--t-md);
-  }
-  :root:root .cs-mast[data-long] .spacer {
-    display: block;
-    flex: 1 0 100%;
+    overflow-wrap: anywhere;
   }
   :root:root .cs-mast .spacer {
     display: none;

@@ -92,7 +92,8 @@ export const NEWS = table(
   ]),
 );
 
-/** What was done to each act, `n` counting those of the one act. `detail` is what goes with it, as JSON. */
+/** What was done to each act, `n` counting those of the one act. `detail` is what goes with it, as JSON. An entry whose
+ *  reason was expunged stands under the same number without it, written later. */
 // canon:5sa174 — History is append-only; purge and expunging are its only sanctioned removals
 export const ENTRY = table(
   "entry",
@@ -105,7 +106,8 @@ export const ENTRY = table(
   ]),
 );
 
-/** Every pause of unattended fetching; the one with no `resumed_at` goes on. */
+/** Every pause of unattended fetching; the one with no `resumed_at` goes on. `expunged` is the ground its reason was
+ *  expunged on. */
 // canon:v5vcb4 — Only an administrator pauses or resumes unattended fetching, and while paused every look says so
 export const PAUSE = table(
   "pause",
@@ -113,9 +115,12 @@ export const PAUSE = table(
   ["n"],
   null,
   "exported",
-  created((t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT, resumed_by TEXT, resumed_at TEXT)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, by TEXT NOT NULL, at TEXT NOT NULL, reason TEXT, resumed_by TEXT, resumed_at TEXT)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN expunged TEXT`],
+  ),
 );
 
 /** The addresses at which a document the whole team could see was expunged, each as a digest alone, and when. */
@@ -229,6 +234,20 @@ export const DECLINED = table(
   ]),
 );
 
+/** Each act that expunged words here while a litigation hold stood, or could not be asked: never of what. It is this
+ *  copy's own, since who is told of it is. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export const UNDER_HOLD = table(
+  "under_hold",
+  "mutable",
+  ["position"],
+  "project",
+  "never",
+  created((t) => [
+    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY, project TEXT, ground TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
+  ]),
+);
+
 /** How far operations has read the feeds of the packages below, and the last position given in its own. */
 export const REACHED = table(
   "reached",
@@ -237,19 +256,6 @@ export const REACHED = table(
   null,
   "never",
   created((t) => [sql`CREATE TABLE ${t} (name TEXT PRIMARY KEY, value INTEGER NOT NULL)`]),
-);
-
-/** Each expunging that went on while a litigation hold stood, or could not be asked. It names nothing it was of but the
- *  project. */
-export const UNDER_HOLD = table(
-  "under_hold",
-  "mutable",
-  ["position"],
-  "project",
-  "never",
-  created((t) => [
-    sql`CREATE TABLE ${t} (position INTEGER PRIMARY KEY AUTOINCREMENT, project TEXT, ground TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL, hold TEXT NOT NULL)`,
-  ]),
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
@@ -267,6 +273,6 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   OPEN,
   PROPOSAL,
   DECLINED,
-  REACHED,
   UNDER_HOLD,
+  REACHED,
 ]);

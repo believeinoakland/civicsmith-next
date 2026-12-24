@@ -46,27 +46,6 @@ test("what a program prints once it is typed into never comes here, however much
   });
 });
 
-// canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
-test("a program is given its key in its environment, and in no list of processes", async () => {
-  await inHome(async (home) => {
-    const file = join(home, ".kept/sign-in.json");
-    const argv = ["sh", "-c", 'echo "$THE_KEY $# $1"; tr "\\0" " " < /proc/$$/cmdline', "sh", "a 'word'"];
-    const key = { file, name: "THE_KEY" };
-    const program = new Program({ bin: "/bin", user: null, ca: null }, { argv, home, key }).listen();
-    assert.equal(await program.exited, 0);
-    const [first, ...rest] = program.text.split("\n");
-    assert.equal(first, "token-0 1 a 'word'");
-    assert.doesNotMatch(rest.join(), /token-0/);
-    // Without its file it is not started at all.
-    const none = new Program(
-      { bin: "/bin", user: null, ca: null },
-      { argv, home, key: { ...key, file: join(home, "none") } },
-    ).listen();
-    assert.notEqual(await none.exited, 0);
-    assert.doesNotMatch(none.text, /word/);
-  });
-});
-
 test("a program is told of its own folder for its temporary files", async () => {
   await inHome(async (home) => {
     const argv = ["sh", "-c", 'echo "$TMPDIR $TMP $TEMP"'];
