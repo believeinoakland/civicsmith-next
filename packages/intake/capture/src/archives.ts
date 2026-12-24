@@ -61,7 +61,7 @@ export const archiveEntriesRun: Run<typeof C.archiveEntries> = async (
 };
 
 /** The entries of an archive that stand so, or all for `null`, after the one of an index, in the archive's order. */
-export const entryRows = (
+const entryRows = (
   state: State,
   document: string,
   is: EntryRow["state"] | null,

@@ -48,7 +48,7 @@ import { accept, must, refuse } from "./values.ts";
 export { giveFile } from "./feed.ts";
 
 /** One thing a file is captured for, and who asked. */
-export type AskedFor = C.Purpose & { readonly asker: Actor; readonly at: Instant };
+type AskedFor = C.Purpose & { readonly asker: Actor; readonly at: Instant };
 /** What is told of any arrival, with bytes or without. */
 type Arriving = {
   /** The member who brought it, or whom the fetch presented as; `null` where none stood behind it. */

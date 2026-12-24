@@ -5,7 +5,7 @@ import { type AddressCode, type PublicAddress, readPublicAddress } from "@civics
 import type { Outcome } from "@civicsmith/kernel-grammar";
 import { accept, lineOf } from "./values.ts";
 
-export type AddressRead = { readonly raw: string; readonly address: PublicAddress; readonly norm: string };
+type AddressRead = { readonly raw: string; readonly address: PublicAddress; readonly norm: string };
 
 /** An address from outside, as it was written, as it is asked and as it is compared; or why it is none. */
 // canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it

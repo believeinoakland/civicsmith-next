@@ -209,12 +209,11 @@ const account = {
   key_json: json<SigningKey>(),
 };
 export const ACCOUNT = table("account", account, { ...exported, ...onDocument, key: ["n"], by: [["document"]] });
-export type AccountRow = RowOf<typeof account>;
 
 // ---- requests ----
 
 /** What a request is being done, in order; `parts` is all that its document still waits for. */
-export type RequestStep = "fetch" | "keep" | "render" | "file" | "parts";
+type RequestStep = "fetch" | "keep" | "render" | "file" | "parts";
 /** What fetch answered, kept until it is filed: the bytes are in the store, named here by their digest or spool. */
 export type ServedKept =
   | {
@@ -238,10 +237,7 @@ export type ServedKept =
       readonly made: Fetch;
       readonly document: C.InformationId;
     };
-export type RenderedKept = Omit<
-  Rendered,
-  "document" | "asksPassword" | "engine" | "viewport" | "locale" | "timeZone"
-> & {
+type RenderedKept = Omit<Rendered, "document" | "asksPassword" | "engine" | "viewport" | "locale" | "timeZone"> & {
   readonly digest: Sha256Hex;
   readonly bytes: number;
 };
@@ -324,7 +320,6 @@ export type LoadRow = RowOf<typeof load>;
 const look_owed = { n: numbered(), look: json<LookGiven>(), by_actor: actors() };
 /** Looks to be recorded in the name of the member who tried, by a call that is none of theirs. */
 export const LOOK_OWED = table("look_owed", look_owed, never);
-export type LookOwedRow = RowOf<typeof look_owed>;
 
 // ---- a page's parts ----
 
@@ -360,7 +355,6 @@ export type NewPart = NewRow<typeof part>;
 const page_over = { document: primary(documents()), code: words<C.PartNotHeld>(), size: whole() };
 /** A page that names more than a page is read for, so that none of its parts was taken up. */
 export const PAGE_OVER = table("page_over", page_over, { ...exported, ...onDocument });
-export type PageOverRow = RowOf<typeof page_over>;
 
 const plan = {
   document: documents(),
@@ -377,7 +371,6 @@ export const PLAN = table("plan", plan, {
   also: "PRIMARY KEY (document, idx)",
   derivedFrom: ["document", "part"],
 });
-export type PlanRow = RowOf<typeof plan>;
 
 // ---- archives ----
 
@@ -432,7 +425,6 @@ export type EntryRow = RowOf<typeof entry>;
 const opening = { opening: primary(words()), files: whole(), unpacked: whole() };
 /** What one outermost archive and all inside it came to, by an id that names no document. */
 export const OPENING = table("opening", opening, exported);
-export type OpeningRow = RowOf<typeof opening>;
 
 // ---- the files, and what is known of each ----
 
@@ -440,7 +432,7 @@ export type OpeningRow = RowOf<typeof opening>;
 export type StoreWord = "captured" | "derived";
 /** `arriving`: named before its bytes are put. `pieces`: held as the parts it came in. `assembling`: being made one of
  *  them. `whole`: held, and known to be its digest's bytes. `unsound`: held, and not. `clearing`: being removed. */
-export type FileState = "arriving" | "pieces" | "assembling" | "whole" | "unsound" | "clearing";
+type FileState = "arriving" | "pieces" | "assembling" | "whole" | "unsound" | "clearing";
 const file = {
   digest: digests(),
   store: words<StoreWord>(),
@@ -471,7 +463,6 @@ export type FileRow = RowOf<typeof file>;
 const intent = { n: numbered(), digest: digests(), store: words<StoreWord>(), until_at: instants() };
 /** That a file is about to be named by a row, so that it isn't cleared meanwhile. */
 export const INTENT = table("intent", intent, { ...never, purge: "exempt", by: [["digest"], ["until_at"]] });
-export type IntentRow = RowOf<typeof intent>;
 
 const spool = {
   spool: primary(words()),
@@ -664,11 +655,9 @@ export const BESIDE = table("beside", beside, {
   also: "PRIMARY KEY (folder, address_norm)",
   by: [["address_norm"]],
 });
-export type BesideRow = RowOf<typeof beside>;
 /** `n`: the document's own number, by which the first of a folder is found. */
 const in_folder = { document: primary(documents()), folder: whole(), n: whole() };
 export const IN_FOLDER = table("in_folder", in_folder, { ...exported, ...onDocument, by: [["folder", "n"]] });
-export type InFolderRow = RowOf<typeof in_folder>;
 
 // ---- suggestions ----
 
@@ -744,7 +733,6 @@ export const COPY_REFUSED = table("copy_refused", copy_refused, {
   ...onDocument,
   also: "PRIMARY KEY (document, by_actor)",
 });
-export type CopyRefusedRow = RowOf<typeof copy_refused>;
 
 const copy_told = {
   document: primary(documents()),
@@ -755,7 +743,6 @@ const copy_told = {
 };
 /** What the readers of a redacted copy are told of it. */
 export const COPY_TOLD = table("copy_told", copy_told, { ...exported, ...onDocument, by: [["from_document"]] });
-export type CopyToldRow = RowOf<typeof copy_told>;
 
 // ---- what was removed ----
 
@@ -777,7 +764,6 @@ const still_held = { gone: primary(whole<C.CaptureFeedPosition>()), numbers: jso
 /** What still holds the bytes of one removed: provenance's numbers of the homes. A removal on the confidential ground
  *  is never here, since these travel; it stands in `GONE_APART` whole. */
 export const STILL_HELD = table("still_held", still_held, administrators);
-export type StillHeldRow = RowOf<typeof still_held>;
 const still_holder = { gone: whole<C.CaptureFeedPosition>(), document: documents() };
 /** The archives and pages that hold them, which are no homes. */
 export const STILL_HOLDER = table("still_holder", still_holder, {
@@ -786,7 +772,6 @@ export const STILL_HOLDER = table("still_holder", still_holder, {
   key: ["gone"],
   also: "PRIMARY KEY (gone, document)",
 });
-export type StillHolderRow = RowOf<typeof still_holder>;
 const gone_apart = {
   gone: primary(whole<C.CaptureFeedPosition>()),
   limited_to: orNone(json<readonly Id<string>[]>()),
@@ -804,7 +789,6 @@ export type GoneApartRow = RowOf<typeof gone_apart>;
 const changed = { document: primary(documents()), position: unique(whole<C.CaptureFeedPosition>()) };
 /** The documents of which something changed by no write to their bundle, each once, at its last change. */
 export const CHANGED = table("changed", changed, { ...exported, ...onDocument });
-export type ChangedRow = RowOf<typeof changed>;
 
 /** The tables whose rows are numbered here, and the feed of ended requests. */
 export type Numbered =

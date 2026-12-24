@@ -175,18 +175,14 @@ export function latestAct<K extends ActKind>(
 /** An opaque position: a number of the last thing answered, sealed, so that it tells no count of what was passed over. */
 const crossed = (secret: string, mark: string, n: number): number =>
   Number(BigInt(n) ^ BigInt(`0x${sha256(`${secret}\n${mark}`).slice(0, 12)}`));
-export function positionAt(state: State, list: string, n: number): string {
+function positionAt(state: State, list: string, n: number): string {
   const secret = state.secret();
   const mark = sha256(`${secret}\n${list}\n${n}`).slice(0, 16);
   return `${mark}${crossed(secret, mark, n).toString(16).padStart(12, "0")}`;
 }
 /** The number a position was made of, `null` for the start. One this list did not give is refused. */
 // canon:m3nb22 — A count is a disclosure
-export function orderAfter(
-  state: State,
-  list: string,
-  position: string | null,
-): Outcome<number | null, C.PositionMalformed> {
+function orderAfter(state: State, list: string, position: string | null): Outcome<number | null, C.PositionMalformed> {
   if (position === null) return accept(null);
   if (!/^[0-9a-f]{28}$/.test(position)) return refuse("position_malformed");
   const n = crossed(state.secret(), position.slice(0, 16), Number.parseInt(position.slice(16), 16));

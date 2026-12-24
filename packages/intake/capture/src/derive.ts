@@ -204,7 +204,7 @@ const addressesOf = (state: State, document: C.InformationId): readonly string[]
 /** How often a making is begun and never ended before it is given up: what stops the worker each time would else stop
  *  all the rest with it. */
 const TRIES = 3;
-export type Making = { readonly what: SweepWhat; readonly tries: number; readonly at: Instant };
+type Making = { readonly what: SweepWhat; readonly tries: number; readonly at: Instant };
 /** Counts a try before the work; `null`, and the row out of the way, once three never ended. */
 export function begin(state: State, document: C.InformationId, what: SweepWhat): Making | null {
   const begun = state.transact(null, (tx) => {

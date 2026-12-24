@@ -96,10 +96,8 @@ function reached(state: State, from: readonly Doc[], ...steps: readonly Step[]):
   }
   return [...seen].slice(new Set(from).size);
 }
-/** The held documents one was cut or made from, by every arrival and approval, at every remove, with no sight applied. */
-export const madeFrom = (state: State, document: Doc): readonly Doc[] => reached(state, [document], sources, originals);
 /** The held documents cut or made from one, by every arrival and approval, at every remove, with no sight applied. */
-export const madeInto = (state: State, document: Doc): readonly Doc[] => reached(state, [document], products, approved);
+const madeInto = (state: State, document: Doc): readonly Doc[] => reached(state, [document], products, approved);
 
 // ---- who holds it, and who may open it ----
 

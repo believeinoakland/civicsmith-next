@@ -54,7 +54,7 @@ export const RUN_CLAIM = 20 * MINUTE;
 /** Bytes that are held: their digest and size, and the spool whose pieces they still are, `null` once they are whole. */
 export type Kept = { readonly digest: Sha256Hex; readonly bytes: number; readonly spool: string | null };
 /** The spool is not there: it was dropped, or nothing was added to it for its whole term. */
-export type SpoolGone = "spool_gone";
+type SpoolGone = "spool_gone";
 
 export const storeOf = (state: State, store: StoreWord): FileStore =>
   store === "captured" ? state.given.files : state.given.derived;
@@ -179,7 +179,7 @@ const piecesOf = (state: State, spool: string): readonly PieceRow[] =>
 
 /** Begins a spool for bytes whose digest is known only at their end, and answers its id. `owner` is the id of what it
  *  is for. It is dropped when nothing was added to it for its term, a day unless stated. */
-export function openSpool(state: State, owner: string, term: number = DAY): string {
+function openSpool(state: State, owner: string, term: number = DAY): string {
   const spool = state.word();
   state.transact(null, (tx) => accept(openSpoolIn(tx, state, spool, owner, term)));
   return spool;

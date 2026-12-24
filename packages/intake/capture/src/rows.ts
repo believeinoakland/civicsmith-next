@@ -15,12 +15,12 @@ import {
 import { must } from "./values.ts";
 
 /** One column: how it is declared, and how its value is read and written. */
-export type Column<T> = {
+type Column<T> = {
   readonly says: string;
   read(value: SqlValue): T;
   write(value: T): SqlValue;
 };
-export type Columns = Readonly<Record<string, Column<unknown>>>;
+type Columns = Readonly<Record<string, Column<unknown>>>;
 /** A row as the package holds it, by its columns' names. */
 export type RowOf<S extends Columns> = { readonly [K in keyof S]: S[K] extends Column<infer T> ? T : never };
 type Nullable<S extends Columns> = { [K in keyof S]: null extends RowOf<S>[K] ? K : never }[keyof S];

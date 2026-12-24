@@ -23,7 +23,7 @@ import { dropUploads, nextUpload } from "./uploads.ts";
 import { accept, must } from "./values.ts";
 
 /** One step of a consumer's. */
-export type Step = {
+type Step = {
   readonly name: string;
   /** The instant from which it wants to run, or `null` while nothing of it is due. A row that can't move is not in it. */
   readonly next: (state: State, now: Instant) => Instant | null;
@@ -33,17 +33,17 @@ export type Step = {
 };
 
 /** Requests end before the packages that wait for them are run: a later phase reads what this one ended. */
-export const CONTINUE: readonly Step[] = [
+const CONTINUE: readonly Step[] = [
   { name: "requests", next: nextRequest, work: workRequests },
   { name: "looks", next: nextLook, work: workLooks },
   { name: "archives", next: nextArchive, work: workArchives },
   { name: "files", next: nextFiles, work: workFiles },
 ];
-export const DERIVE: readonly Step[] = [
+const DERIVE: readonly Step[] = [
   { name: "made", next: nextDue, work: workDue },
   { name: "folders", next: nextFolder, work: workFolders },
 ];
-export const CLEAR: readonly Step[] = [
+const CLEAR: readonly Step[] = [
   { name: "uploads", next: nextUpload, work: dropUploads },
   { name: "gone", next: nextGone, work: clearGone },
   { name: "cleared", next: nextClear, work: clearFiles },

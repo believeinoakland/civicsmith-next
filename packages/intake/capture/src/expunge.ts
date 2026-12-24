@@ -239,7 +239,7 @@ function notHomes(state: State, digest: Sha256Hex): readonly C.InformationId[] {
 }
 
 /** What is kept of one removal while something holds the bytes. */
-export type Remains = {
+type Remains = {
   /** The projects the removed document was limited to, `null` for one that was open; absent in a copy put back. */
   readonly apart: GoneApartRow | null;
   /** The documents that hold the bytes yet, and whether each is a home of them. */

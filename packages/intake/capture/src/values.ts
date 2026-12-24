@@ -64,7 +64,7 @@ export const setOf =
     list(check, most)(value) &&
     (value as readonly unknown[]).length > 0 &&
     new Set(value as []).size === (value as []).length;
-export const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
+const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 /** An object that holds exactly the fields named, and any of those that may be left out. */
 export const shape =
