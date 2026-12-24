@@ -1,12 +1,11 @@
 // How a request over HTTP becomes a call of ops or a file, and how the answer is told. The door knows no op but the
 // ones that open and end a session, whose secret it keeps from the page.
-import { joinSourceSignIn } from "@civicsmith/intake-fetch";
 import { openOriginal, safeCopyBytes, safeViewBytes, waitingViewBytes } from "@civicsmith/intake-file-safety";
+import { joinSourceSignIn } from "@civicsmith/intake-member-sign-ins";
 import { type CredentialUnknown, type ResolveCode, signIn, signOut } from "@civicsmith/kernel-credentials";
 import { canonicalJson, type Id, type JsonValue, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { readItems, readItemsAfter } from "@civicsmith/kernel-notice";
 import { admitCaller, type BrowserHint, type CallContext, describeOp, offered, serve } from "@civicsmith/kernel-ops";
-import { pictureOf, readCopy } from "@civicsmith/slice-content";
 import {
   openPublic,
   type PublicFile,
@@ -14,6 +13,7 @@ import {
   readPublicPath,
   writeFeed,
 } from "@civicsmith/slice-public-read";
+import { pictureOf, readCopy } from "@civicsmith/slice-renditions";
 import {
   beginRestoration,
   checkPage,

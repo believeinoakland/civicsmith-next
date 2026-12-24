@@ -2,7 +2,7 @@
 // page says, and deciding on what was proposed of it.
 
 import { foreignCodeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   act,
   called,

@@ -1,20 +1,16 @@
 import assert from "node:assert/strict";
+import { arrivalsOf, CAPTURE_PACKAGE, INFORMATION, startCapture } from "@civicsmith/intake-capture";
 import {
-  arrivalsOf,
   beginUpload,
-  CAPTURE_ITEMS,
-  CAPTURE_PACKAGE,
   captureAddress,
   type FileStated,
   finishUpload,
-  INFORMATION,
-  limitToProjects,
-  newerDocuments,
   putUploadPart,
-  startCapture,
-} from "@civicsmith/intake-capture";
+} from "@civicsmith/intake-gathering";
+import { newerDocuments } from "@civicsmith/intake-review";
+import { CAPTURE_ITEMS, limitToProjects } from "@civicsmith/intake-withholding";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
-import { registerNewerDocumentsReader } from "@civicsmith/kernel-record";
+import { registerNewerDocumentsReader } from "@civicsmith/kernel-passages";
 import { linksTo } from "@civicsmith/substrate-ties";
 import { fetchingOf, pagesOf } from "./intake-fetch.ts";
 import { provenanceOf } from "./kernel-provenance.ts";

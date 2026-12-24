@@ -2,7 +2,7 @@
 // how they were made; and what the member keeps asking, with what turned up.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   type Address,
   type Ask,

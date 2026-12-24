@@ -1,120 +1,104 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
 import type * as acquisition from "@civicsmith/intake-acquisition";
+import type * as attestations from "@civicsmith/intake-attestations";
 import type * as capture from "@civicsmith/intake-capture";
-import type * as fetching from "@civicsmith/intake-fetch";
+import type * as gathering from "@civicsmith/intake-gathering";
+import type * as interpretation from "@civicsmith/intake-interpretation";
+import type * as review from "@civicsmith/intake-review";
 import type * as sources from "@civicsmith/intake-sources";
+import type * as text from "@civicsmith/intake-text";
+import type * as withholding from "@civicsmith/intake-withholding";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as provenance from "@civicsmith/kernel-provenance";
-import type * as aiAccounts from "@civicsmith/slice-ai-accounts";
+import type * as aiUse from "@civicsmith/slice-ai-use";
+import type * as citing from "@civicsmith/slice-citing";
 import type * as content from "@civicsmith/slice-content";
 import type * as contradiction from "@civicsmith/slice-contradiction";
+import type * as contradictionActs from "@civicsmith/slice-contradiction-acts";
 import type * as find from "@civicsmith/slice-find";
 import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as operations from "@civicsmith/slice-operations";
+import type * as questionReading from "@civicsmith/slice-question-reading";
+import type * as renditions from "@civicsmith/slice-renditions";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as ties from "@civicsmith/substrate-ties";
 import { type OpRef, opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<
-  typeof acquisition,
-  | "acceptReading"
-  | "besideText"
-  | "compareCaptures"
-  | "declineReading"
-  | "documentsNaming"
-  | "interpretPart"
-  | "openReadingProposals"
-  | "pagesOf"
-  | "picturesOf"
-  | "readAgain"
-  | "readText"
-  | "readingsOf"
-  | "rereadCost"
-  | "textOf"
-  | "transcribePages"
-  | "transcriptionCost"
-  | "unreadOf"
+  typeof interpretation,
+  "acceptReading" | "compareCaptures" | "declineReading" | "documentsNaming" | "interpretPart" | "openReadingProposals"
 > &
+  Pick<typeof text, "besideText" | "pagesOf" | "picturesOf" | "readText" | "readingsOf" | "unreadOf"> &
+  Pick<typeof acquisition, "readAgain" | "rereadCost" | "textOf" | "transcribePages" | "transcriptionCost"> &
   Pick<
-    typeof capture,
+    typeof review,
     | "addCaptureAccount"
-    | "approveRedaction"
     | "captureAccounts"
     | "corroborateCopy"
     | "declareOrigin"
-    | "expungeDocument"
-    | "fileOnItsOwn"
     | "heldAt"
     | "heldDocument"
-    | "limitToProjects"
     | "linkVerdicts"
     | "linksOf"
-    | "observationsOf"
-    | "openToTeam"
-    | "partsOf"
-    | "passOverCandidates"
-    | "redactDocument"
-    | "redactionsOf"
     | "releaseDocuments"
     | "retireDocument"
     | "reviewForRelease"
   > &
-  Pick<typeof fetching, "archiveSaving" | "requestArchiveSave" | "requestTimestamp"> &
+  Pick<
+    typeof withholding,
+    | "approveRedaction"
+    | "expungeDocument"
+    | "limitToProjects"
+    | "openToTeam"
+    | "passOverCandidates"
+    | "redactDocument"
+    | "redactionsOf"
+  > &
+  Pick<typeof gathering, "fileOnItsOwn" | "partsOf"> &
+  Pick<typeof capture, "observationsOf"> &
+  Pick<typeof attestations, "archiveSaving" | "requestArchiveSave" | "requestTimestamp"> &
   Pick<typeof sources, "markPaidResult" | "recordGiver" | "sourcesOf"> &
   Pick<typeof authority, "projectStanding"> &
   Pick<typeof provenance, "determineAuthority"> &
-  Pick<typeof aiAccounts, "myAi"> &
+  Pick<typeof aiUse, "myAi"> &
   Pick<
     typeof content,
-    | "attestText"
-    | "contentOfDocument"
-    | "markCitable"
-    | "markPhoto"
-    | "newerCopiesOf"
-    | "photoMarks"
-    | "readContent"
-    | "translateContent"
-    | "typePart"
-    | "typingsOf"
-    | "withdrawMark"
+    "attestText" | "contentOfDocument" | "markCitable" | "newerCopiesOf" | "readContent" | "typePart" | "typingsOf"
   > &
+  Pick<typeof renditions, "markPhoto" | "photoMarks" | "translateContent" | "withdrawMark"> &
   Pick<
-    typeof contradiction,
+    typeof contradictionActs,
     | "askForRespects"
-    | "askToResolve"
-    | "candidateHistory"
     | "concludeCandidate"
-    | "conflictResponses"
     | "contradictionQuestion"
     | "dismissLead"
     | "exploreRespect"
     | "flagCandidate"
-    | "marksOn"
-    | "readCandidate"
     | "reopenCandidate"
-    | "respondToConflict"
     | "sayHowTheyDiffer"
     | "sayNoDifference"
     | "sayOneIsWrong"
     | "setAsideRecommendation"
     | "takeUpCandidate"
+  > &
+  Pick<
+    typeof contradiction,
+    | "askToResolve"
+    | "candidateHistory"
+    | "conflictResponses"
+    | "marksOn"
+    | "readCandidate"
+    | "respondToConflict"
     | "unseenConflicts"
   > &
   Pick<typeof find, "search"> &
   Pick<
-    typeof inquiry,
-    | "adoptNewerCopy"
-    | "citeLeg"
-    | "keepCited"
-    | "newerCopiesNoticed"
-    | "personsNamed"
-    | "questions"
-    | "readQuestion"
-    | "readVersion"
-    | "restingOn"
-    | "versionsOf"
+    typeof citing,
+    "adoptNewerCopy" | "citeLeg" | "keepCited" | "newerCopiesNoticed" | "readVersion" | "versionsOf"
   > &
+  Pick<typeof inquiry, "personsNamed"> &
+  Pick<typeof questionReading, "questions" | "readQuestion" | "restingOn"> &
   Pick<typeof operations, "checkNow" | "watchDocument" | "watches"> &
   Pick<typeof entities, "labelsOf" | "reportWrongResolution" | "resolutionsFor" | "subjectsNamed" | "testify"> &
   Pick<

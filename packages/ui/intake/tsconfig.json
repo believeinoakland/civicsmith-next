@@ -7,20 +7,74 @@
   },
   "include": ["contract.ts", "src"],
   "references": [
-    { "path": "../../edge/words" },
-    { "path": "../../intake/capture" },
-    { "path": "../../intake/fetch" },
-    { "path": "../../intake/file-safety" },
-    { "path": "../../intake/sources" },
-    { "path": "../../kernel/authority" },
-    { "path": "../../kernel/store" },
-    { "path": "../../slice/content" },
-    { "path": "../../slice/following" },
-    { "path": "../../slice/inquiry" },
-    { "path": "../../slice/looks" },
-    { "path": "../../slice/operations" },
-    { "path": "../../substrate/entities" },
-    { "path": "../../substrate/organisations" },
-    { "path": "../shell" }
+    {
+      "path": "../../edge/words"
+    },
+    {
+      "path": "../../intake/attestations"
+    },
+    {
+      "path": "../../intake/capture"
+    },
+    {
+      "path": "../../intake/fetch"
+    },
+    {
+      "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/inbox"
+    },
+    {
+      "path": "../../intake/member-sign-ins"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../intake/sources"
+    },
+    {
+      "path": "../../kernel/authority"
+    },
+    {
+      "path": "../../kernel/store"
+    },
+    {
+      "path": "../../slice/content"
+    },
+    {
+      "path": "../../slice/follow-readings"
+    },
+    {
+      "path": "../../slice/following"
+    },
+    {
+      "path": "../../slice/looks"
+    },
+    {
+      "path": "../../slice/operations"
+    },
+    {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/standing-acts"
+    },
+    {
+      "path": "../../slice/sweeps"
+    },
+    {
+      "path": "../../substrate/entities"
+    },
+    {
+      "path": "../../substrate/organisations"
+    },
+    {
+      "path": "../shell"
+    }
   ]
 }

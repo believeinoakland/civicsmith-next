@@ -1,46 +1,53 @@
 // The ops these screens ask and press, each named once, with its types from its owner's contract.
 
-import type * as capture from "@civicsmith/intake-capture";
-import type * as fetching from "@civicsmith/intake-fetch";
+import type * as attestations from "@civicsmith/intake-attestations";
 import type * as fileSafety from "@civicsmith/intake-file-safety";
+import type * as gathering from "@civicsmith/intake-gathering";
+import type * as inbox from "@civicsmith/intake-inbox";
+import type * as memberSignIns from "@civicsmith/intake-member-sign-ins";
+import type * as review from "@civicsmith/intake-review";
 import type * as sources from "@civicsmith/intake-sources";
 import type * as authority from "@civicsmith/kernel-authority";
 import type * as content from "@civicsmith/slice-content";
+import type * as followReadings from "@civicsmith/slice-follow-readings";
 import type * as following from "@civicsmith/slice-following";
-import type * as inquiry from "@civicsmith/slice-inquiry";
 import type * as looks from "@civicsmith/slice-looks";
 import type * as operations from "@civicsmith/slice-operations";
+import type * as questionReading from "@civicsmith/slice-question-reading";
+import type * as standingActs from "@civicsmith/slice-standing-acts";
+import type * as sweeps from "@civicsmith/slice-sweeps";
 import type * as entities from "@civicsmith/substrate-entities";
 import type * as organisations from "@civicsmith/substrate-organisations";
 import { opRef, type RefOf } from "@civicsmith/ui-shell";
 
 type Owned = Pick<
-  typeof capture,
+  typeof gathering,
   | "abandonUpload"
-  | "answerSuggestion"
   | "archiveEntries"
   | "askForCapture"
   | "beginUpload"
   | "captureAddress"
   | "captureRequests"
   | "finishUpload"
-  | "heldCaptures"
-  | "heldDocument"
-  | "heldSuggestions"
   | "openUploads"
   | "putUploadPart"
-  | "releaseDocuments"
-  | "restoreDocuments"
   | "retryCaptureRequest"
-  | "reviewForRelease"
-  | "setAsideDocuments"
   | "takeOverCaptureRequest"
   | "withdrawCaptureRequest"
 > &
   Pick<
-    typeof fetching,
-    "archiveSaving" | "forgetSavedPassword" | "giveUpTeamAccount" | "sourceLogins" | "withdrawSourceLogin"
+    typeof review,
+    | "answerSuggestion"
+    | "heldCaptures"
+    | "heldDocument"
+    | "heldSuggestions"
+    | "releaseDocuments"
+    | "restoreDocuments"
+    | "reviewForRelease"
+    | "setAsideDocuments"
   > &
+  Pick<typeof attestations, "archiveSaving"> &
+  Pick<typeof memberSignIns, "forgetSavedPassword" | "giveUpTeamAccount" | "sourceLogins" | "withdrawSourceLogin"> &
   Pick<
     typeof fileSafety,
     | "askDeeperCheck"
@@ -58,44 +65,29 @@ type Owned = Pick<
   > &
   Pick<typeof authority, "projectStanding"> &
   Pick<typeof content, "recordObservation"> &
-  Pick<typeof inquiry, "questions" | "readQuestion"> &
+  Pick<typeof questionReading, "questions" | "readQuestion"> &
   Pick<
     typeof operations,
     | "checkNow"
     | "watchDocument"
-    | "draftSweep"
-    | "dueSlate"
-    | "fetchingPauses"
     | "looksFor"
     | "namedRequests"
-    | "pauseFetching"
     | "plantRequest"
-    | "ratifySweep"
-    | "resumeFetching"
     | "resumeRequest"
     | "setFrequency"
     | "setWatchEnd"
-    | "stopAct"
-    | "sweepRuns"
-    | "sweeps"
-    | "takeOverAct"
     | "watches"
   > &
+  Pick<typeof sweeps, "draftSweep" | "dueSlate" | "ratifySweep" | "sweepRuns" | "sweeps"> &
+  Pick<typeof standingActs, "fetchingPauses" | "pauseFetching" | "resumeFetching" | "stopAct" | "takeOverAct"> &
   Pick<
     typeof sources,
     | "askConsent"
     | "consents"
     | "detailReads"
-    | "discardItems"
     | "expungeDetail"
-    | "expungeItem"
-    | "gatekeeper"
     | "givenBy"
-    | "inbox"
-    | "inboxItem"
-    | "knocksTurnedAway"
     | "mayBeShown"
-    | "pullItem"
     | "readConsentEvidence"
     | "readDetail"
     | "recordAnswer"
@@ -103,13 +95,24 @@ type Owned = Pick<
     | "recordDisclosure"
     | "recordShownGenuine"
     | "recordWithdrawal"
-    | "returnItem"
     | "sayKnowsSource"
-    | "setGatekeeper"
     | "source"
   > &
+  Pick<
+    typeof inbox,
+    | "discardItems"
+    | "expungeItem"
+    | "gatekeeper"
+    | "inbox"
+    | "inboxItem"
+    | "knocksTurnedAway"
+    | "pullItem"
+    | "returnItem"
+    | "setGatekeeper"
+  > &
   Pick<typeof looks, "listLeads" | "readLead" | "recordLead" | "recordLeadLook" | "shareLead"> &
-  Pick<typeof following, "follows" | "readFollowNow" | "stopFollow" | "takeOverFollow"> &
+  Pick<typeof following, "follows" | "stopFollow" | "takeOverFollow"> &
+  Pick<typeof followReadings, "readFollowNow"> &
   Pick<typeof entities, "entitiesByAlias"> &
   Pick<typeof organisations, "linkSourceToPerson">;
 

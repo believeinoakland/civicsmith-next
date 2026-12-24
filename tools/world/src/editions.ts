@@ -14,37 +14,37 @@ import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-b
 import {
   CASE_FORMAT,
   type CaseDocument,
-  type CaseLeg,
   CHECKS_VERSION,
-  type ChainFinding,
   chainFacts,
   lensFingerprint,
-  type Material,
   type Sentence,
   writeCaseDocument,
   writeFinding,
 } from "@civicsmith/slice-case-document";
+import { type CaseLeg, type ChainFinding, type Material } from "@civicsmith/slice-case-facts";
 import {
   appendDocketEntry,
-  type ClearedEdition,
   type ClearedEntry,
-  carryFile,
-  clearEdition,
   clearEntry,
   DOCKET_FORMAT,
   type DocketEntry,
-  drawCaseId,
   type EditionRef,
+  nextDocketEntry,
+  readyEntry,
+  verifyDocketEntry,
+  writeDocketEntry,
+} from "@civicsmith/slice-public-docket";
+import {
+  type ClearedEdition,
+  carryFile,
+  clearEdition,
+  drawCaseId,
   filesOwed,
   findingEdition,
-  nextDocketEntry,
   nextEdition,
   publishEdition,
   readyEdition,
-  readyEntry,
-  verifyDocketEntry,
   verifyEdition,
-  writeDocketEntry,
 } from "@civicsmith/slice-publication";
 import { digestOf, keyOf, sign } from "./keys.ts";
 import { paragraph } from "./slice-content.ts";

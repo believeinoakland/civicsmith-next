@@ -1,7 +1,8 @@
 // Archive: a captured archive, every file in it with how it stands, and what a member does with those that were filed.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { ArchiveEntry, archiveEntries, EntryState, HeldDocument } from "@civicsmith/intake-capture";
+import type { ArchiveEntry, archiveEntries, EntryState } from "@civicsmith/intake-gathering";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   type Ask,
   called,

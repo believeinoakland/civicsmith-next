@@ -1,8 +1,8 @@
+import { NORMS_WORK_KIND } from "@civicsmith/substrate-norm-binding";
 import {
   type KindRegistration,
   NORM_BUNDLE,
   NORMS_PACKAGE,
-  NORMS_WORK_KIND,
   openNorms,
   registerLayer,
   startNorms,

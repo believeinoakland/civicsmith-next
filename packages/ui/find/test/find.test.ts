@@ -1,17 +1,21 @@
 // What these screens say and offer, drawn from given readings. They need no browser.
 import assert from "node:assert/strict";
 import test from "node:test";
-import * as acquisition from "@civicsmith/intake-acquisition";
-import * as capture from "@civicsmith/intake-capture";
+import * as interpretation from "@civicsmith/intake-interpretation";
+import * as review from "@civicsmith/intake-review";
 import * as authority from "@civicsmith/kernel-authority";
 import * as instance from "@civicsmith/kernel-instance";
+import * as citing from "@civicsmith/slice-citing";
 import * as finding from "@civicsmith/slice-find";
 import * as following from "@civicsmith/slice-following";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as looks from "@civicsmith/slice-looks";
+import * as questionReading from "@civicsmith/slice-question-reading";
+import * as registerImports from "@civicsmith/slice-register-imports";
 import * as registering from "@civicsmith/slice-registers";
 import * as standing from "@civicsmith/slice-standing";
-import * as analysis from "@civicsmith/substrate-analysis";
+import * as watches from "@civicsmith/slice-watches";
+import * as datasets from "@civicsmith/substrate-datasets";
 import * as entities from "@civicsmith/substrate-entities";
 import * as money from "@civicsmith/substrate-money";
 import * as norms from "@civicsmith/substrate-norms";
@@ -69,8 +73,6 @@ function drawn<R, M>(screen: Screen<R, M>, { memory, readings = {}, subject = nu
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
   const ops = {
-    ...acquisition,
-    ...capture,
     ...authority,
     ...instance,
     ...finding,
@@ -79,7 +81,6 @@ test("each op is asked for by its own name", () => {
     ...looks,
     ...registering,
     ...standing,
-    ...analysis,
     ...entities,
     ...money,
     ...norms,
@@ -87,6 +88,13 @@ test("each op is asked for by its own name", () => {
     ...ties,
     ...time,
     ...traverse,
+    ...interpretation,
+    ...review,
+    ...watches,
+    ...citing,
+    ...questionReading,
+    ...registerImports,
+    ...datasets,
   };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
 });

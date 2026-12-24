@@ -2,22 +2,15 @@
 // for something to be gathered regularly.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { PageAs } from "@civicsmith/intake-capture";
-import type { ArchiveSaveChoice, ArchiveSaving } from "@civicsmith/intake-fetch";
+import type { ArchiveSaving } from "@civicsmith/intake-attestations";
+import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
+import type { PageAs } from "@civicsmith/intake-gathering";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
-import type { Follow, FollowingPage } from "@civicsmith/slice-following";
-import type {
-  DueAct,
-  Look,
-  NamedRequest,
-  OperationsPage,
-  PauseHeld,
-  RequestFields,
-  Sweep,
-  SweepFields,
-  SweepRun,
-  Watch,
-} from "@civicsmith/slice-operations";
+import type { FollowingPage } from "@civicsmith/slice-follow-readings";
+import type { Follow } from "@civicsmith/slice-following";
+import type { Look, NamedRequest, RequestFields, Watch } from "@civicsmith/slice-operations";
+import type { OperationsPage, PauseHeld } from "@civicsmith/slice-standing-acts";
+import type { DueAct, Sweep, SweepFields, SweepRun } from "@civicsmith/slice-sweeps";
 import {
   type Ask,
   act,

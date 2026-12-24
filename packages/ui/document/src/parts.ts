@@ -2,8 +2,9 @@
 // and the pages of a list.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { UnitShown } from "@civicsmith/intake-acquisition";
-import type { GradeNote, HeldDocument, HeldFrom } from "@civicsmith/intake-capture";
+import type { GradeNote, HeldFrom } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
+import type { UnitShown } from "@civicsmith/intake-text";
 import {
   type Ask,
   called,

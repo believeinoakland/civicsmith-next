@@ -1,7 +1,7 @@
 // What the screen Document reads and remembers, for the files that draw its parts.
 
-import type { HeldDocument } from "@civicsmith/intake-capture";
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { Ask, needs, Phrase, Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 import type { Placed, Turned, WithProjects } from "./parts.ts";
