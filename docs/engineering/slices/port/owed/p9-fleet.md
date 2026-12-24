@@ -13,6 +13,7 @@ Harvest map §6 item 483: faults 16, 20, 25 and 26 of [`faults-on-main.md`](../f
 
 - `fleet/browser`, `fleet/ai-tester`: their containers' programs changed, so both images are built again at the next release.
 - `found/ai-gate`: an item is one asking, told the words of one step (`look`, `compose` or `transcribe`). The words of `plan` and `mend` are in no test; their rules are those of `look` and `compose`.
+- `found/ai-gate`: `test/set.test.ts` asks that two secrets' sets share no item, which one draw in nine does by chance, for the invented places and sums are few. It holds at the items' version 4, and may fail when that is raised, not when the words change.
 
 ## Must act
 

@@ -59,6 +59,8 @@ function drawnAt(
 ): Drawn<SecretTooShort | SizeInvalid> {
   if (secret.length < SECRET_LEAST) return { ok: false, code: "secret_too_short" };
   if (!Number.isInteger(each) || each < 1 || each > EACH_MOST) return { ok: false, code: "size_invalid" };
+  // The items are of the first half alone: other words for an AI make another set, of the same items.
+  const [ofItems] = version.split(".");
   const items: Item[] = [];
   const expects: { [item: string]: readonly Expect[] } = {};
   for (const form of FORMS)
@@ -66,7 +68,7 @@ function drawnAt(
       const made = makeItem(
         form,
         at,
-        new Draws(sha256, `civicsmith-ai-gate/${version}\nitem\n${form.name}\n${at}\n${secret}`),
+        new Draws(sha256, `civicsmith-ai-gate/${ofItems}\nitem\n${form.name}\n${at}\n${secret}`),
         words,
       );
       items.push(made.item);
