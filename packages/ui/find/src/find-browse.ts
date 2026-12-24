@@ -97,7 +97,11 @@ const endOf = (item: Listed): View | null => {
 /** What is done with those picked: held together, however many; watched or flagged one at a time, since each is an act on
  *  one thing. */
 // canon:crnvxr — Find
-function onPicked({ remember }: FindView, items: readonly Listed[], picked: readonly string[]): View {
+export function onPicked(
+  { remember }: Pick<FindView, "remember">,
+  items: readonly Listed[],
+  picked: readonly string[],
+): View {
   const chosen = items.filter(({ id }) => picked.includes(id));
   const only = chosen.length === 1 ? chosen[0] : undefined;
   const named = only === undefined ? null : marked(only);
@@ -110,7 +114,9 @@ function onPicked({ remember }: FindView, items: readonly Listed[], picked: read
       then: ({ written: held }) => remember({ held, opened: null, let: null }),
     }),
     named === null || only?.marks?.watched ? null : watching(named, true),
-    chosen.length < 2 ? null : layout("small", said("screen.find.mark-one")),
+    chosen.length < 2 || !chosen.some((one) => marked(one) !== null)
+      ? null
+      : layout("small", said("screen.find.mark-one")),
     named === null || only?.marks?.flagged
       ? null
       : fold(

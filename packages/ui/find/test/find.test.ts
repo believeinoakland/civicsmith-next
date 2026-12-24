@@ -23,6 +23,7 @@ import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } 
 import { ask } from "../src/ask.ts";
 import { explore } from "../src/explore.ts";
 import { find } from "../src/find.ts";
+import { onPicked } from "../src/find-browse.ts";
 import { findIn } from "../src/find-in.ts";
 import { OPS } from "../src/ops.ts";
 import { withWords } from "../src/parts.ts";
@@ -240,6 +241,21 @@ test("where nobody looked is told from where somebody looked and found nothing",
   const nobody = ({ keys }: { readonly keys: readonly string[] }) =>
     keys.filter((key) => key === "mark.gap.nobody.name").length;
   assert.equal(nobody(none), nobody(absent) + 1);
+});
+
+// canon:crnvxr — Find
+test("watching and flagging are offered only for a kind that a mark can be set on", () => {
+  const listed = (kind: string) =>
+    ({ kind, id: kind, name: null, state: null, changed: null, awaitsReview: false, marks: null }) as never;
+  const picked = (...kinds: readonly string[]) => {
+    const view = onPicked({ remember: () => {} }, kinds.map(listed), kinds);
+    return { acts: actsIn(view), keys: keysIn(view) as readonly string[] };
+  };
+  const [document, question] = [picked("document"), picked("inquiry")];
+  assert.ok(document.acts.includes("mark_watched") && document.acts.includes("flag_second_look"));
+  assert.deepEqual(question.acts, ["hold_selection"]);
+  // Nor is a member sent to pick one of several, where none can be marked.
+  assert.ok(!picked("inquiry", "plan").keys.includes("screen.find.mark-one"));
 });
 
 const match = (key: string, kind: string, read: object) => ({

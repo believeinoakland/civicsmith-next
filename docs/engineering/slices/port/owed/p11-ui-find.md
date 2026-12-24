@@ -12,8 +12,8 @@
 - `ui/document`: lead to `/app/find-in/<document>/<within>`, as its drawing has it. A link there is all it takes.
 - `ui/projects`: lead to `/app/find-in/<project>`, and to `/app/find/<project>`, which begins with what the project is focused on.
 - `ui/subjects`, `ui/question`, `ui/projects`: open the kinds `entity`, `question`, `project`, `action`, `plan`, `observation`. Until then their names here are no links.
-- `slice/following`: watching and flagging several at once (`crnvxr` offers both on a picked set). Until then Find offers them for one item picked.
-- `slice/following`, with whoever keeps questions and actions: `registerMarkable` for the kinds `question` and `action`. Until then watching or flagging one is refused (`item_unknown`).
+- `slice/following`: watching and flagging several at once (`crnvxr` offers both on a picked set). Until then Find offers them for one item picked, a document, a subject or a follow.
+- `slice/inquiry`, `slice/action`, `slice/plans`: `registerMarkable` of `slice/following`, for the kinds `question`, `action` and `plan`. Until then a mark on one is refused (`item_unknown`), so Find offers neither watching nor flagging for them; once a kind is registered, `ui/find` adds it to `markedKind` (`src/parts.ts`).
 - `slice/inquiry`: citing several things in one act. Until then each document or passage of a held set is cited by a press of its own, under one choice of question and role.
 - Nobody's yet: when a member last looked, for "New since you last looked" (`r36beb`). Until then Find offers what changed in the last day, 7 days or 30 days.
 - `intake/capture`: who captured a document (as `p11-ui-document.md` has it): the drawing names them on each row.
