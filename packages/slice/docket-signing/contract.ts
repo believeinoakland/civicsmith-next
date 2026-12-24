@@ -572,7 +572,9 @@ export type CopyApart = { readonly of: InformationId; readonly copy: Information
  *    may show the original, though the entry carries a copy in which something may be left out, a redacted copy or a
  *    file cut from one too (`slice/docket`'s `PrintedDetails`, `covered`), or is an order that goes without its copy: the
  *    owner may say where it came from in other words, for a filing by `restateFiling`. It is `false` of a response, which
- *    goes as it was sent, of a reaction, whose entry links the original always, and where no document is stated. */
+ *    goes as it was sent; of a statement too, but for one fetched signed in, or of which that can't be told, since only
+ *    such a one may be a copy the team made (`slice/docket`'s `CopyNotFitting`); of a reaction, whose entry links the
+ *    original always; and where no document is stated. */
 // canon:w6sevv — A conflict with a hidden project that remains at publication is stated and highlighted, never naming it
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
@@ -1007,7 +1009,9 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  (`intake/capture`'s `documentsGone`), or where it, or an archive it was cut from that is such a document, is carried
  *  as an archive beside something else cut from that; whoever may act on that document is told by `intake/capture`
  *  (`CAPTURE_ITEMS`). Which documents the archives of an edition are is kept as `docket-late` hears of the edition, so
- *  the removal of one raises its own even where what was cut from it is gone; one gone before that raises none. A file
+ *  the removal of one raises its own even where what was cut from it is gone; one gone before that raises none. Nor does
+ *  one that brought the same archive in only after that, unless another document of the same bytes is held still, since
+ *  the record no longer says then which bytes it had, though the edition carries them. A file
  *  cut from an archive that the record gave up first raises one only where the file was published itself, since the
  *  record no longer says then that the archive held it, though the edition may carry the archive still. Where it can't be
  *  told what else holds the bytes, only what stated the document itself raises one.

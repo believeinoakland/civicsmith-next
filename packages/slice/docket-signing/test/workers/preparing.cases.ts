@@ -191,6 +191,11 @@ export const Cases = casesObject({
       assert.equal(letter, cut(left));
       const filing = await files(w, response(one.case, { origin }), letter);
       assert.equal(await points({ place: "filing", filing }), false);
+      const { inPlaceOf: _, ...said } = response(one.case, { kind: "statement", origin }) as never as {
+        inPlaceOf: null;
+      };
+      const statement = await files(w, said as never, letter);
+      assert.equal(await points({ place: "filing", filing: statement }), false);
     },
 
   // canon:q7x94s — When an objective or question names a person in no public role, the member is warned at the act, and decides

@@ -116,7 +116,8 @@ export const STILL = table("still", ["id"], (t) => [
   sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, about TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, document TEXT, removal TEXT NOT NULL, ground TEXT NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 /** Which documents of the record an edition carries as the archive that something in it was cut from: each that had those
- *  bytes as the consumer heard of the edition. A row stays once the document is gone, when nothing else says so. */
+ *  bytes as the consumer heard of the edition, and none that brought them in since. A row stays once the document is gone, when
+ *  nothing else says so. */
 export const ARCHIVE = table("archive", ["document", "case_id", "edition"], (t) => [
   sql`CREATE TABLE ${t} (document TEXT NOT NULL, case_id TEXT NOT NULL, edition INTEGER NOT NULL, PRIMARY KEY (document, case_id, edition))`,
 ]);

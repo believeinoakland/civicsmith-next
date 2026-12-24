@@ -292,14 +292,16 @@ function copyTold({ body, published = null, printed = null }: Says): C.EntryTold
   return { signedIn: file.signedIn, supplied: cleaned === null && file.supplied, cleaned, printed };
 }
 /** Whether where its document came from, as the entry gives it, may show the original though something may be left out of
- *  what goes, or nothing goes at all. A response goes as it was sent, whatever copy the team made has the same bytes; and
- *  a reaction links to its original always. */
+ *  what goes, or nothing goes at all. A response goes as it was sent, whatever copy the team made has the same bytes, and
+ *  so does a statement, but for one that may have been fetched signed in: `slice/docket` lets no other rest on a copy the
+ *  team made. A reaction links to its original always. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 // canon:yq4kcs — Only the submitter redacts its own material
-async function pointsToOriginal(state: State, ctx: CallContext, { entry, document }: Prepared): Promise<boolean> {
+async function pointsToOriginal(state: State, ctx: CallContext, { entry, document, told }: Prepared): Promise<boolean> {
   const { body } = entry;
   const captured = "captured" in body ? body.captured : null;
   if (captured === null || document === null || body.kind === "reaction" || body.kind === "response") return false;
+  if (body.kind === "statement" && told.copy?.signedIn !== true) return false;
   if (captured.archived === null && !WEB_ADDRESS.test(captured.origin)) return false;
   return !captured.carried || captured.sealed || mayLeaveOut(state, ctx, document);
 }
