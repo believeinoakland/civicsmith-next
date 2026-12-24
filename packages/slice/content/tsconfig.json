@@ -43,6 +43,18 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/gathering"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
+    },
+    {
       "path": "../../kernel/authority"
     },
     {
@@ -50,6 +62,9 @@
     },
     {
       "path": "../../kernel/ops"
+    },
+    {
+      "path": "../../kernel/passages"
     },
     {
       "path": "../../kernel/provenance"
@@ -70,13 +85,13 @@
       "path": "../../slice/basis"
     },
     {
-      "path": "../../slice/case-document"
-    },
-    {
       "path": "../../substrate/policies"
     },
     {
       "path": "../../substrate/ties"
+    },
+    {
+      "path": "../case-facts"
     }
   ]
 }

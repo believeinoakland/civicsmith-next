@@ -3,7 +3,8 @@
 
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { Op } from "@civicsmith/kernel-ops";
-import type { DisclosedContradiction, Material } from "@civicsmith/slice-case-document";
+import type { DisclosedContradiction } from "@civicsmith/slice-case-document";
+import type { Material } from "@civicsmith/slice-case-facts";
 import type { CopyContradiction, CopyEvidence, CopyMaterial, exportReviewCopy } from "../contract.ts";
 
 declare const disclosed: DisclosedContradiction;

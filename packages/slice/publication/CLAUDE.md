@@ -32,7 +32,7 @@ Two consumers: `case-files` writes the archives, and `deleted-editions` destroys
 
 ## Dependencies
 
-`slice/case-document`, `slice/basis`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/credentials`, `kernel/scheduler`, `found/signatures`; and, for types of the case document's own fields, `found/calc`, `found/civil-time` and `found/passages`. No third-party dependency.
+`slice/case-document`, `slice/case-facts`, `slice/case-judging`, `slice/basis`, `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/record`, `kernel/passages` (a type), `kernel/credentials`, `kernel/scheduler`, `found/signatures`; and, for types of the case document's own fields, `found/calc`, `found/civil-time` and `found/passages`. No third-party dependency.
 
 ## Where things are
 

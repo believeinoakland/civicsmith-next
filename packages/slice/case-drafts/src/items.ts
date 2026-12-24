@@ -1,6 +1,6 @@
 // What members are told: something a reader sent that waits in the inbox; and a shared copy whose evidence is no longer
 // shown, or that states a finding which has changed.
-import { discardItems, type InboxItem, inbox } from "@civicsmith/intake-sources";
+import { discardItems, type InboxItem, inbox } from "@civicsmith/intake-inbox";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import {
   type Addressee,

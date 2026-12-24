@@ -2,9 +2,9 @@
 // reading.
 import assert from "node:assert/strict";
 import type { Words } from "@civicsmith/found-query";
-import { limitToProjects } from "@civicsmith/intake-capture";
+import { limitToProjects } from "@civicsmith/intake-withholding";
 import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
-import { readPassage } from "@civicsmith/kernel-record";
+import { readPassage } from "@civicsmith/kernel-passages";
 import { addIdentifier, createEntity, resolve } from "@civicsmith/substrate-entities";
 import { chooseMention, connectionsOf, deriveThrough } from "@civicsmith/substrate-ties";
 import { casesObject } from "@civicsmith/workers-test/cases";

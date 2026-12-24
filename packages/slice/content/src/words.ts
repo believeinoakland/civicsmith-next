@@ -2,7 +2,7 @@
 // they are and with no more of them held at once than are kept.
 import type { UnitKind } from "@civicsmith/found-formats";
 import type { Extent } from "@civicsmith/found-passages";
-import type { PassagePart } from "@civicsmith/intake-acquisition";
+import type { PassagePart } from "@civicsmith/intake-text";
 import { type Sha256Hex, startSha256 } from "@civicsmith/kernel-grammar";
 import type { WordStretch } from "../contract.ts";
 import { isWider, keyOf } from "./places.ts";

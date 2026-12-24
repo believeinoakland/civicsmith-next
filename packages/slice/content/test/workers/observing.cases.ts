@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { agedFlags, cascadesSetOff, purgedBundle, readBundle, readFile, readPassage } from "@civicsmith/kernel-record";
+import { readPassage } from "@civicsmith/kernel-passages";
+import { agedFlags, cascadesSetOff, purgedBundle, readBundle, readFile } from "@civicsmith/kernel-record";
 import { newDraftId } from "@civicsmith/kernel-work";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

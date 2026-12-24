@@ -1,8 +1,9 @@
 // The evidence in a draft's copy: composed by the slot's composer for a member, kept only while the draft stands as it
 // was composed, taken away in the commit of every act that changes the draft, and asked at every read whether it may
 // still be shown.
-import { documentsGone } from "@civicsmith/intake-capture";
+
 import { attributionsChanged } from "@civicsmith/intake-sources";
+import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Instant, JsonValue } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";

@@ -28,6 +28,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
       "path": "../../kernel/record"
     },
     {
@@ -41,6 +44,12 @@
     },
     {
       "path": "../case-document"
+    },
+    {
+      "path": "../case-facts"
+    },
+    {
+      "path": "../case-judging"
     }
   ]
 }

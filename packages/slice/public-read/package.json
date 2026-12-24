@@ -21,7 +21,10 @@
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
+    "@civicsmith/slice-case-facts": "workspace:*",
+    "@civicsmith/slice-case-judging": "workspace:*",
     "@civicsmith/slice-network": "workspace:*",
+    "@civicsmith/slice-public-docket": "workspace:*",
     "@civicsmith/slice-publication": "workspace:*",
     "@civicsmith/slice-seal-format": "workspace:*",
     "@civicsmith/tool-case-checker": "workspace:*"

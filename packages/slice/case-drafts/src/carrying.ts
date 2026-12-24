@@ -4,7 +4,8 @@
 import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type { FindingRole, MachineDraft, RelatedWork } from "@civicsmith/slice-case-document";
-import { type EditionRef, publishedEdition } from "@civicsmith/slice-publication";
+import { type EditionRef } from "@civicsmith/slice-public-docket";
+import { publishedEdition } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { partsOf } from "./parts.ts";
 import type { Shelf } from "./state.ts";

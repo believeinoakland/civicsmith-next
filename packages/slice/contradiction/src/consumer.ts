@@ -6,13 +6,12 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import {
-  type BasisHeld,
-  basesHeld,
   type DrawingPosition,
   drawingsMovedAfter,
   type QuestionPosition,
   questionsChangedAfter,
 } from "@civicsmith/slice-inquiry";
+import { type BasisHeld, basesHeld } from "@civicsmith/slice-question-reading";
 import {
   type ResolutionFeedPosition,
   resolutionsChangedAfter,

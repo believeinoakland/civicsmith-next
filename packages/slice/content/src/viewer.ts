@@ -3,15 +3,10 @@
 
 import type { DocumentFacts, Extent } from "@civicsmith/found-passages";
 import { type CanonicalChain, type Chain, canonicalChain } from "@civicsmith/found-text-chain";
-import { citedFacts } from "@civicsmith/intake-acquisition";
-import {
-  type GradeNote,
-  type HeldDocument,
-  type HeldFrom,
-  heldDocuments,
-  INFORMATION_ID,
-} from "@civicsmith/intake-capture";
+import { type GradeNote, type HeldFrom, INFORMATION_ID } from "@civicsmith/intake-capture";
 import { type FileUse, useOf } from "@civicsmith/intake-file-safety";
+import { type HeldDocument, heldDocuments } from "@civicsmith/intake-review";
+import { citedFacts } from "@civicsmith/intake-text";
 import { type Id, type Outcome, parseId, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";

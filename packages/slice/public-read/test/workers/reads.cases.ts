@@ -11,7 +11,9 @@ import {
   verifySshsig,
 } from "@civicsmith/found-signatures";
 import { canonicalJson, type Id, type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
-import { checkCaseDocument, type Material, readCaseDocument } from "@civicsmith/slice-case-document";
+import { readCaseDocument } from "@civicsmith/slice-case-document";
+import { type Material } from "@civicsmith/slice-case-facts";
+import { checkCaseDocument } from "@civicsmith/slice-case-judging";
 import { caseFileOf, publishEdition, readyEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

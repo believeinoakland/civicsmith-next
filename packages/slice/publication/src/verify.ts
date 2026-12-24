@@ -18,7 +18,8 @@ import { type KeyAbsent, type KeyUnaccepted, keyStanding, type SigningKey } from
 import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, sql } from "@civicsmith/kernel-store";
-import { CASE_LIMITS, type CheckFault, checkCaseDocument, readCaseDocument } from "@civicsmith/slice-case-document";
+import { CASE_LIMITS, readCaseDocument } from "@civicsmith/slice-case-document";
+import { type CheckFault, checkCaseDocument } from "@civicsmith/slice-case-judging";
 import type * as Contract from "../contract.ts";
 import type { KeyNotAccepted, SignatureWhy, SignedEdition, SignedEntry } from "../contract.ts";
 import { evidenceFiles, findingText } from "./contents.ts";

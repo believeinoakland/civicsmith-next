@@ -2,7 +2,8 @@
 // stands under it.
 import { canonicalJson, type Id, type Instant, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { type CaseDocument, caseFilePath, readCaseFilePath } from "@civicsmith/slice-case-document";
+import { type CaseDocument } from "@civicsmith/slice-case-document";
+import { caseFilePath, readCaseFilePath } from "@civicsmith/slice-case-judging";
 import type { EditionRef, EditionStanding, OrderedPart, OrderRef, Stamp, Withholding } from "../contract.ts";
 import { figureFilesAt, findingText, givenFrom, inFindingText, namesAFinding, saidOfMaterial } from "./contents.ts";
 import { anyDeleted, deletedBy, deletionAt } from "./deletion.ts";

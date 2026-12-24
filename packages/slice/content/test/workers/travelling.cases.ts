@@ -1,10 +1,10 @@
 // Marks on photos, and how each document would travel in a published case: covered, cleaned, whole, or not at all.
 import assert from "node:assert/strict";
 import { decodePng, picturePixels } from "@civicsmith/found-images";
-import { recordUncaptured } from "@civicsmith/intake-capture";
 import { releaseHold, standingHolds } from "@civicsmith/intake-file-safety";
+import { recordUncaptured } from "@civicsmith/intake-gathering";
 import { sha256 } from "@civicsmith/kernel-grammar";
-import { pixelsDigest, startPixelsDigest } from "@civicsmith/slice-case-document";
+import { pixelsDigest, startPixelsDigest } from "@civicsmith/slice-case-facts";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type Carried,

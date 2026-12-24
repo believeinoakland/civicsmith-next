@@ -2,7 +2,7 @@
 // Bytes leave this package here and nowhere else.
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type Row, readFile, sql } from "@civicsmith/kernel-store";
-import { MANIFEST_PATH, type Manifest, readCaseFilePath } from "@civicsmith/slice-case-document";
+import { MANIFEST_PATH, type Manifest, readCaseFilePath } from "@civicsmith/slice-case-judging";
 import type * as Contract from "../contract.ts";
 import type { CaseArchives, EditionRef, EntryRef, FilePlace, OrderRef } from "../contract.ts";
 import { copyDeletedBy, deletedBy, destroyedBy } from "./deletion.ts";

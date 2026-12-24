@@ -2,17 +2,16 @@
 // case before it is prepared.
 import { canonicalJson, type Id, type Instant, type Outcome, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { allocateId, type IdsExhausted, recordId, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type CaseDocument, writeCompleteEdition } from "@civicsmith/slice-case-document";
 import {
-  type CaseDocument,
   type CaseFileEntry,
   caseFilePath,
   checkManifest,
   type Manifest,
   type ManifestFile,
   partDigest,
-  writeCompleteEdition,
   writeManifest,
-} from "@civicsmith/slice-case-document";
+} from "@civicsmith/slice-case-judging";
 import type * as Contract from "../contract.ts";
 import type { EditionRef, Move, PublishedLink, PublishedReceipt } from "../contract.ts";
 import { findingText, keysOf, namesOf, restsOf } from "./contents.ts";
