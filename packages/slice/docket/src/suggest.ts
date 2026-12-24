@@ -232,8 +232,10 @@ export const setResponseAsideRun: Run<typeof C.setResponseAside> = async (state,
     if (refused !== null) return refuse(refused);
     const open = openSeen(state, ctx, proposal);
     if (open === null) return refuse("suggestion_unknown");
-    const at = decide(state, tx, ctx, open, { uptake: "set_aside", ...(reason === null ? {} : { reason }) });
-    return accept({ proposal: open.proposal, by: ctx.caller, at, reason });
+    const words = reason === null ? null : state.words(reason, "reason");
+    if (words === null && reason !== null) return refuse("text_malformed");
+    const at = decide(state, tx, ctx, open, { uptake: "set_aside", ...(words === null ? {} : { reason: words }) });
+    return accept({ proposal: open.proposal, by: ctx.caller, at, reason: words });
   });
 
 // ---- who has standing ----

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { inbox, itemRecorded } from "@civicsmith/intake-sources";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { HOUR, member, project, SECOND, STRANGER, TIPS, type World } from "@civicsmith/world";
-import { placed, published } from "@civicsmith/world/editions";
+import { type About, carried, placed, published } from "@civicsmith/world/editions";
 import { bring } from "@civicsmith/world/intake-capture";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { docketDoor, sendToDocket, setClaimAside, standingOf, subjectsOf } from "../../contract.ts";
@@ -10,10 +10,11 @@ import { submissionOf, submissionsWaiting } from "../../src/door.ts";
 import { State } from "../../src/state.ts";
 import { docketOf, world } from "./world.ts";
 
-async function aCase(w: World) {
+async function aCase(w: World, names: Pick<About, "office" | "people"> = {}) {
   const paper = await bring(w, "The Board approved the lease.\n");
   const { question } = await concluded(w, "Was it put to a vote?", "It was not", paper.document as never);
-  return published(w, { project: TIPS, question, papers: [paper] });
+  const about = { project: TIPS, question, papers: [paper] };
+  return { ...(await published(w, { ...about, ...names })), about };
 }
 const letter = (of: string, over: object = {}) => ({
   case: of,
@@ -147,5 +148,31 @@ export const Cases = casesObject({
     );
     assert.equal(await w.refused("dee", standingOf, { case: one.case, after: "1", limit: 1 }), "position_malformed");
     assert.equal(await w.refused("dee", subjectsOf, { case: one.case, edition: 2 }), "edition_unknown");
+  },
+
+  "a name that an order withholds, or that only a deleted edition had, is told nobody": async (s, env) => {
+    const w = world(s, env);
+    const one = await aCase(w, { office: "Harbor Audit Office", people: ["Lee Park", "Kim Sol"] });
+    const named = async (edition: number) => [
+      (await w.done(STRANGER, docketDoor, { case: one.case })).subjects,
+      (await w.done("dee", subjectsOf, { case: one.case, edition })).subjects,
+    ];
+    const all = ["Harbor Audit Office", "Lee Park", "Kim Sol"];
+    assert.deepEqual(await named(1), [all, all]);
+    const at = (path: string) => ({ part: "field" as const, edition: 1, at: path });
+    await placed(w, one, {
+      kind: "court_order",
+      shelf: "listed",
+      captured: { sha256: carried(w, "An order."), origin: "The court", grade: null, archived: null, carried: false },
+      order: { effect: "redact", parts: [at("chain[0].againstOffice.office"), at("people[0].name")] },
+      says: "Two names are withheld.",
+    });
+    assert.deepEqual(await named(1), [["Kim Sol"], ["Kim Sol"]]);
+
+    const next = await published(w, { ...one.about, people: ["Ada Voss"] }, { of: one.case });
+    assert.deepEqual(await named(2), [["Ada Voss"], ["Ada Voss"]]);
+    const ground = { is: "unlawful_to_hold" } as const;
+    await placed(w, next, { kind: "deletion", shelf: "listed", ground, reason: "It may not be held." });
+    assert.deepEqual(await named(2), [[], []]);
   },
 });

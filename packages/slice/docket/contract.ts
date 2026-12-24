@@ -1037,7 +1037,7 @@ export const takeUpResponse: Op<
 export const setResponseAside: Op<
   SettingAside,
   ProposalSetAside,
-  ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown,
+  ArgumentsMalformed | NotASession | CapabilityMissing | SuggestionUnknown | TextMalformed,
   "authored"
 > = setResponseAsideImpl;
 

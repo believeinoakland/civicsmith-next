@@ -69,7 +69,8 @@ export type Paper = {
   readonly para?: number;
   readonly quoted?: string;
 };
-/** What a case is about: its project, its one question, and the papers its finding rests on. */
+/** What a case is about: its project, its one question, and the papers its finding rests on; and whom it names: the office
+ *  the finding is against, and persons, by default none. */
 export type About = {
   readonly project: Id<string>;
   readonly question: string;
@@ -77,6 +78,8 @@ export type About = {
   readonly words?: string;
   readonly version?: string;
   readonly claim?: string;
+  readonly office?: string;
+  readonly people?: readonly string[];
 };
 
 const ANA = { level: "name", name: "ana-ruiz" } as const;
@@ -135,7 +138,7 @@ const material = (w: World, { document, bytes }: Paper, at: string): Material =>
 const instantOf = (w: World) => instantAt(w.clock.now(), "second");
 
 function documentOf(w: World, of: Id<"CASE">, about: About): CaseDocument {
-  const { project, question, papers, version = "first", claim = CLAIM } = about;
+  const { project, question, papers, version = "first", claim = CLAIM, office, people = [] } = about;
   const at = instantOf(w);
   const { edition, previous } = nextEdition(publicationOf(w), of);
   const searched = {
@@ -153,7 +156,17 @@ function documentOf(w: World, of: Id<"CASE">, about: About): CaseDocument {
     question: about.words ?? "Was the harbor lease put to a vote?",
     version,
     claim,
-    againstOffice: null,
+    againstOffice:
+      office === undefined
+        ? null
+        : {
+            office,
+            criteria: { says: "It was to hold a vote.", legs: [0] },
+            condition: { says: "It held none.", legs: [0] },
+            cause: "not_established",
+            effect: null,
+            recommendation: null,
+          },
     falsifier: { stated: "Minutes that record a vote" },
     legs: papers.map(leg),
     grounds: [],
@@ -209,7 +222,7 @@ function documentOf(w: World, of: Id<"CASE">, about: About): CaseDocument {
     outcomes: [],
     lens: { sets: [], statements: [], fingerprint: lensFingerprint([]), pinsNotAdopted: [] },
     contradictions: [],
-    people: [],
+    people: people.map((name) => ({ name, basis: "act", cites: [{ to: "finding", finding: "lease" }] })),
     ties: [{ by: ANA, at, signs: true, ties: [] }],
     comments: [],
     thinking: [],
