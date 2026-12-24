@@ -2,7 +2,7 @@
 
 import { uprightRows } from "@civicsmith/found-images";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
-import { type PixelsDigest, startPixelsDigest } from "@civicsmith/slice-case-document";
+import { type PixelsDigest, startPixelsDigest } from "@civicsmith/slice-case-facts";
 import type { Judged } from "./progress.ts";
 
 /** What says that the bytes hold no whole picture. Anything else a decoder refuses is a picture it does not decode. */

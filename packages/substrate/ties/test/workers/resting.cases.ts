@@ -1,7 +1,7 @@
 // What of ties rests on a document that is about to be limited to some projects, as seen from outside them.
 import assert from "node:assert/strict";
 import type { Id } from "@civicsmith/kernel-grammar";
-import { type OutsideReader, standsOutside } from "@civicsmith/kernel-record";
+import { type OutsideReader, standsOutside } from "@civicsmith/kernel-passages";
 import { declareRelation, resolve } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

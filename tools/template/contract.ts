@@ -17,7 +17,8 @@ import type {
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
-import type { RecordHold, RestingReader } from "@civicsmith/kernel-record";
+import type { RestingReader } from "@civicsmith/kernel-passages";
+import type { RecordHold } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -33,7 +34,7 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
-import type { QuestionOpener } from "@civicsmith/slice-inquiry";
+import type { QuestionOpener } from "@civicsmith/slice-citing";
 import {
   askAboutNote as askAboutNoteImpl,
   expungeNote as expungeNoteImpl,

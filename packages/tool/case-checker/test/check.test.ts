@@ -3,7 +3,8 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { keyLine } from "@civicsmith/found-signatures";
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
-import { type CaseDocument, type CaseFileEntry, CHECKS, writeCaseDocument } from "@civicsmith/slice-case-document";
+import { type CaseDocument, writeCaseDocument } from "@civicsmith/slice-case-document";
+import { type CaseFileEntry, CHECKS } from "@civicsmith/slice-case-judging";
 import {
   type CaseCheck,
   CHECKER_VERSIONS,

@@ -6,7 +6,6 @@ import { type CellsRead, type CellsRefusal, readSheets } from "@civicsmith/found
 import type { JsonValue, Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   type CaseCalculation,
-  type CaseFileEntry,
   calculationKey,
   calculationResults,
   evaluationOptions,
@@ -14,7 +13,8 @@ import {
   readCalculationInput,
   type WorkbookBinding,
   type WorkbookCalculation,
-} from "@civicsmith/slice-case-document";
+} from "@civicsmith/slice-case-facts";
+import { type CaseFileEntry } from "@civicsmith/slice-case-judging";
 import type { CalculationParts } from "../contract.ts";
 import { addressOf, type Rect, rectOf } from "./cells.ts";
 import { fromUtf8 } from "./platform.ts";

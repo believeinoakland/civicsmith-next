@@ -1,6 +1,7 @@
 // An opened week beside the case it was opened for.
 
-import { type CaseDocument, recordsNamed } from "@civicsmith/slice-case-document";
+import { type CaseDocument } from "@civicsmith/slice-case-document";
+import { recordsNamed } from "@civicsmith/slice-case-judging";
 import { checkOpening, type Opening } from "@civicsmith/slice-seal-format";
 import type { SealCheck, SealLimits } from "../contract.ts";
 

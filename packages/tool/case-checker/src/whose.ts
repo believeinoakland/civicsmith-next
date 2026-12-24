@@ -1,7 +1,9 @@
 // What each thing of a case is of: a finding, a calculation, or the case as a whole; and what is said of each.
 
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { CaseCalculation, CaseDocument, CaseFileEntry, CaseLeg } from "@civicsmith/slice-case-document";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
+import type { CaseCalculation, CaseLeg } from "@civicsmith/slice-case-facts";
+import type { CaseFileEntry } from "@civicsmith/slice-case-judging";
 import type { Difference, Missing, SignedThing, Unconfirmed } from "../contract.ts";
 
 /** What stands against one thing: a finding, a calculation, or the case as a whole. */
