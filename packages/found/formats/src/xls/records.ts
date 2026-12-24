@@ -34,7 +34,6 @@ export const ID = {
   crn: 0x005a,
   obj: 0x005d,
   colInfo: 0x007d,
-  sheetHeader: 0x008f,
   imData: 0x007f,
   boundSheet: 0x0085,
   mulRk: 0x00bd,
@@ -71,17 +70,7 @@ export const ID = {
   end: 0x1034,
   brai: 0x1051,
   siIndex: 0x1065,
-  window1: 0x003d,
-  // The name of a sheet in an Excel 4 workbook's list, whose own number is that of a later record in another form.
-  olderSheet: 0x10085,
 } as const;
-
-/** Gives each record of an older file, once it is plain, in the form it is read in here; `plainAs` is the number under
- * which a cipher knows it. */
-export interface Turn {
-  plainAs(id: number): number;
-  turn(id: number, data: Uint8Array): readonly [number, Uint8Array];
-}
 
 /** What a thing kept of a record costs in memory beside the bytes it is kept from: its object, and its own array. */
 export const KEPT = 256;
@@ -105,23 +94,16 @@ export class Records {
   private readonly end: number;
   /** Set where the stream says that what follows is encrypted. */
   cipher: Cipher | null;
-  private readonly older: Turn | null;
   private held: Uint8Array = EMPTY;
   // The stream's offset where what is held begins, and how far into it the walk has come.
   private base: number;
   private at = 0;
 
-  constructor(stream: Stream, start: number, end: number, cipher: Cipher | null, older: Turn | null = null) {
+  constructor(stream: Stream, start: number, end: number, cipher: Cipher | null) {
     this.stream = stream;
     this.base = start;
     this.end = Math.min(end, stream.size);
     this.cipher = cipher;
-    this.older = older;
-  }
-
-  /** Where the record in hand ends in the stream. */
-  get to(): number {
-    return this.base + this.at;
   }
 
   /** Whether a whole record is in hand. */
@@ -132,13 +114,11 @@ export class Records {
   next(): boolean {
     if (!this.whole) return false;
     const { held, at } = this;
-    const id = u16(held, at);
+    this.id = u16(held, at);
     this.from = this.base + at;
     this.at = at + 4 + u16(held, at + 2);
     const data = held.subarray(at + 4, this.at);
-    const { cipher, older } = this;
-    const plain = cipher === null ? data : cipher.plain(older?.plainAs(id) ?? id, data, this.from + 4);
-    [this.id, this.data] = older === null ? [id, plain] : older.turn(id, plain);
+    this.data = this.cipher === null ? data : this.cipher.plain(this.id, data, this.from + 4);
     return true;
   }
 
