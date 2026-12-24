@@ -170,13 +170,12 @@ function drawn(view: ExploreView, { paths, hubs, truncated }: Walked): View | nu
       const last = trail.at(-1);
       if (last === undefined) return;
       const goes = trail.length > rest.length + 1;
-      const kept = trail.map(passed);
-      remember({
-        ...WALKED_ANEW,
-        trail,
-        kept,
-        steps: goes ? { ...memory.steps, [last]: wayTo(last) } : memory.steps,
-      });
+      const way = goes ? wayTo(last) : [];
+      const steps = goes ? { ...memory.steps, [last]: way } : memory.steps;
+      // What the chain built so far passes keeps its name, though the next walk may not come by it.
+      const passes = trail.slice(1).flatMap((key) => steps[key] ?? []);
+      const kept = [...new Set([...trail, ...passes.map(({ reaches }) => asText(reaches))])].map(passed);
+      remember({ ...WALKED_ANEW, trail, kept, steps });
     },
   });
 }
