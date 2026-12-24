@@ -7,6 +7,10 @@
 // The case document, its fixed words and its limits are `slice/case-document`'s; what a finding rests on, documents and
 // calculations included, is stated in the types of `slice/case-facts`.
 //
+// The checks and the case file are versioned by two constants of `slice/case-document`, which change with them: a check
+// added, removed or changed here is a new `CHECKS_VERSION`, and a changed path, or a change to what the manifest or a
+// part holds, a new `CASE_FORMAT`; but for a version still open, as `ChecksVersion` and `CaseFormat` say there.
+//
 // No instant of a case goes unjudged. `MomentPath` of `slice/case-document` is every place at which a case states when
 // something was, and `hour_told` answers for each whether the instant there is judged: a field added to a case that holds
 // an instant does not compile here until it is given that answer.
@@ -495,8 +499,8 @@ export type RecordCheck =
   // canon:rhyyaf — Everything the team sends or publishes carries its public identity and its declared stake
   | "stake_misstated"
   /** What the case states of a register's row is not what the record holds: the register, its cells, the columns left
-   *  out, its file, whether the address it was served from is gone among it, its line, whether it stands or a later version of it is held, or the limit on its use, one left out
-   *  among them. */
+   *  out, its file, the address the file was served from or that it is gone, its line, whether it stands or a later
+   *  version of it is held, or the limit on its use, one left out among them. */
   // canon:p454x5 — A row from the federal campaign finance register carries a notice of the law's limit on its use, and nothing made from it sells or solicits
   // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
   | "extract_misstated"

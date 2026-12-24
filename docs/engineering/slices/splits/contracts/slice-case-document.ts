@@ -95,7 +95,8 @@ export type ChecksVersion = "civicsmith-checks/1";
 export declare const CHECKS_VERSION: ChecksVersion;
 
 /** The most a reader takes in before it refuses, so another team's file cannot exhaust it: a case document's bytes, a
- *  manifest's files, and the depth its data nests. A case is never cut to fit: one past a bound is not published. */
+ *  manifest's files, and the depth its data nests, which is `DATA_NESTING` of `slice/case-facts`. A case is never cut to
+ *  fit: one past a bound is not published. */
 // canon:m6fqwb — A large case file is split into fingerprinted parts, never trimmed
 export declare const CASE_LIMITS: {
   readonly documentBytes: number;

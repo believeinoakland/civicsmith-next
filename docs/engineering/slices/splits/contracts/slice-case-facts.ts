@@ -3,8 +3,8 @@
 // and the bytes of its inputs; and what was searched, what happened and what was done. Pure: no storage, no clock, no
 // network. It stands in the text an owner signs, and is versioned with it (`CASE_FORMAT`).
 //
-// The document that states these facts is `slice/case-document`'s, with `writeFinding` and `chainFacts`. The checks
-// named here, such as `hour_told`, are `slice/case-judging`'s.
+// The document that states these facts is `slice/case-document`'s, with `CASE_FORMAT`, `readCaseDocument`,
+// `writeFinding` and `chainFacts`. The checks named here, such as `hour_told`, are `slice/case-judging`'s.
 
 import type {
   EvaluateOptions,
@@ -883,8 +883,7 @@ export type CalculationInputMalformed = "calculation_input_malformed";
 // canon:r1qrnb — The stranger's checker recomputes recipes and bindings, and stays one self-contained file
 export declare const readCalculationInput: (text: string) => Outcome<TableInput | Figure, CalculationInputMalformed>;
 
-/** Takes a value from outside and returns whether it is a figure the engine reads, with nothing stated that it would not
- *  read. Never throws. */
+/** Takes a value from outside and returns whether it is a figure the engine reads, stating no more. Never throws. */
 export declare const isFigure: (value: unknown) => value is Figure;
 
 /** Takes what a recipe's evaluation answered and returns it as a case states it, so that a stranger who evaluates the
@@ -1075,9 +1074,9 @@ export type WorkbookCalculation = AnyCalculation & {
 // canon:s6dgdk — Checks other parts assign to publication run with these
 export type CaseCalculation = RecipeCalculation | WorkbookCalculation;
 
-/** Takes a value from outside and the path it stands at in its document, and returns the path of the first field that is
- *  not a `CaseCalculation`'s, or `null` where it is one. A field no calculation has is one such. The path is written as
- *  `case_malformed` gives one. Never throws. */
+/** Takes a value from outside and the path it stands at, and returns the path of the first field that is not a
+ *  `CaseCalculation`'s, or `null` where it is one. A field no calculation has is one such. The path goes on from the one
+ *  given: names joined by periods, a place in a list in brackets, from zero. Never throws. */
 // canon:jqkcph — A calculation is one record object, with recipes and workbooks as its two engines
 export declare const calculationMalformedAt: (value: unknown, at: string) => string | null;
 
