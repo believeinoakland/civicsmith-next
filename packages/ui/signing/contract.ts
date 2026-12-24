@@ -91,10 +91,10 @@ export const keptKey: (
   member: Actor,
 ) => Outcome<MemberKey | null, DeviceKeepsNothing | KeptKeyUnreadable> = keptKeyImpl;
 
-/** Keeps a key on this device for a member, sealed as it is, until it is removed: signing out leaves it. One already kept
- *  just so is accepted. So a screen
+/** Keeps a key on this device for a member, sealed as it is, until it is removed: signing out leaves it. So a screen
  *  keeps one only where the member said to, and doesn't offer it on a computer others use, where the key's file serves
- *  each time. The browser may still lose what it keeps, as when its data is cleared; the file is what is left then. */
+ *  each time. One already kept just so is accepted. The browser may still lose what it keeps, as when its data is
+ *  cleared; the file is what is left then. */
 export const keepKey: (
   browser: KeyBrowser,
   member: Actor,
