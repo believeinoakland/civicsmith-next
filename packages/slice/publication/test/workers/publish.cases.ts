@@ -536,6 +536,47 @@ export const Cases = casesObject({
       assert.ok(await hasFile(w.files, MINUTES));
     },
 
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "while one of two overlapping drops of a file may still take it, no act that carries it is committed": async (
+    state,
+    env,
+  ) => {
+    // The first delete is held back until it is let through.
+    const letThrough = Promise.withResolvers<void>();
+    const reached = Promise.withResolvers<void>();
+    let deletes = 0;
+    const bucket = new Proxy(env.FILES, {
+      get(target, name) {
+        const member = Reflect.get(target, name);
+        if (typeof member !== "function") return member;
+        return async (...args: unknown[]) => {
+          if (name === "delete" && ++deletes === 1) {
+            reached.resolve();
+            await letThrough.promise;
+          }
+          return Reflect.apply(member, target, args);
+        };
+      },
+    });
+    const w = await world(state, env, bucket);
+    const cleared = value(await clearing(w, caseOf(newCase(w))));
+    await carry(w, cleared);
+    const first = dropCarried(w.publication, MINUTES);
+    await reached.promise;
+    assert.equal(value(await dropCarried(w.publication, MINUTES)), "dropped");
+    // The second has ended and the first may still land, however long it takes: an act that carries the file anew is kept back.
+    w.clock.advance(60 * 60_000);
+    await carry(w, cleared);
+    const ready = value(await readyEdition(w.publication, w.ctx, cleared));
+    refused(publishEdition(w.publication, ready), "file_being_destroyed", { file: MINUTES });
+    letThrough.resolve();
+    value(await first);
+    assert.equal(await hasFile(w.files, MINUTES), false);
+    refused(publishEdition(w.publication, ready), "file_being_destroyed");
+    await publish(w, caseOf(newCase(w)));
+    assert.ok(await hasFile(w.files, MINUTES));
+  },
+
   // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
   // canon:z2ae71 — A publication quotes no more of a copyrighted standard than the passages a finding relies on
   "the original of a photo, or of a document with something covered, and what travels as a fingerprint are owed by no act, refused if brought, and unknown after":

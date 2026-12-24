@@ -38,5 +38,5 @@ Two consumers: `case-files` writes the archives, and `deleted-editions` destroys
 
 - `src/crossing.ts`: the values an act passes through; `verify.ts`, `carry.ts`, `publish.ts` and `docket.ts` make them in turn. `src/judge.ts` holds every refusal of a verified act, asked at clearing and again in the commit.
 - `src/orders.ts`: what a part of a court order reaches (`reachOf`, once, when the order is placed) and what stands now. `src/words.ts` says which fields hold words somebody wrote; a field added to the case document does not compile until it is judged there.
-- `src/deletion.ts`: whether an edition is deleted, asked first by every read, and the consumer that destroys it. While one is being destroyed, no act that carries a file of it is committed.
+- `src/deletion.ts`: whether an edition is deleted, asked first by every read, and the consumer that destroys it. While one is being destroyed, no act that carries a file of it is committed. Every removal of a published file goes through `remove`, which keeps such acts back for as long as that removal may still take the file.
 - `src/case-files.ts` and `src/zip.ts`: the consumer and the archive's bytes.
