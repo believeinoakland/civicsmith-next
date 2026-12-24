@@ -1338,6 +1338,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **467** [Three choices made as the open notices of the lower tiers were settled](rulings/467.md). 23 December, a session, under Bob's delegation
 - **468** [Bob is told of a mark on the list of AIs by the list's own acts](rulings/468.md). 24 December, a session, under Bob's delegation
 - **469** [Whoever changes a contract says which packages must act on it, and contract notices go to those alone](rulings/469.md). 24 December, Bob
+- **470** [Large `ci` runs over four machines, no reruns for a contract's comments, shorter reading, no waiting workers](rulings/470.md). 24 December, Bob
 
 ### Leaning, not yet firm
 

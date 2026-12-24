@@ -58,10 +58,19 @@ function storeAt(
   send: typeof fetch,
 ): Store {
   const refused = (answer: Response): Error => new Error(`it answered ${answer.status}`);
+  // A connection that stood idle while a suite ran may be closed at the other end as it is used again. Asking or keeping
+  // twice does no harm, so a request that never got an answer is made once more within its time.
+  const ask = async (hash: string, signal: AbortSignal, more: RequestInit = {}): Promise<Response> => {
+    const request = { ...more, headers: await headers(), signal };
+    return send(address(hash), request).catch((error: unknown) => {
+      if (signal.aborted) throw error;
+      return send(address(hash), request);
+    });
+  };
   return {
     name,
     async read(hash) {
-      const answer = await send(address(hash), { headers: await headers(), signal: AbortSignal.timeout(READ_MS) });
+      const answer = await ask(hash, AbortSignal.timeout(READ_MS));
       if (answer.ok) return new Uint8Array(await answer.arrayBuffer());
       await answer.body?.cancel();
       if (answer.status === 404) return null;
@@ -71,12 +80,12 @@ function storeAt(
       if (body.byteLength > MOST_BYTES) throw new Error(`a pass of ${body.byteLength} bytes is more than it takes`);
       const signal = AbortSignal.timeout(WRITE_MS);
       if (overwrites) {
-        const there = await send(address(hash), { headers: await headers(), signal });
+        const there = await ask(hash, signal);
         await there.body?.cancel();
         if (there.ok) return;
         if (there.status !== 404) throw refused(there);
       }
-      const answer = await send(address(hash), { method: "PUT", headers: await headers(), body, signal });
+      const answer = await ask(hash, signal, { method: "PUT", body });
       await answer.body?.cancel();
       if (!answer.ok) throw refused(answer);
     },

@@ -22,6 +22,8 @@ export type Relay = {
   readonly counts: { readonly kept: number; readonly failures: number; readonly withheld: number };
   /** The hashes answered from this machine's own passes. */
   readonly fromMachine: ReadonlySet<string>;
+  /** Whether either cache holds a pass under the hash, which this machine then keeps for the run to find. */
+  readonly holds: (hash: string) => Promise<boolean>;
   /** Why the shared cache last failed or was left alone, or null. */
   readonly trouble: () => string | null;
   readonly stop: () => Promise<void>;
@@ -52,6 +54,7 @@ export async function startRelay(
   const token = randomUUID();
   const counts = { kept: 0, failures: 0, withheld: 0 };
   const fromMachine = new Set<string>();
+  const fetched = new Set<string>();
   let inARow = 0;
   let waited = 0;
   let trouble: string | null = null;
@@ -67,7 +70,9 @@ export async function startRelay(
     } catch (error) {
       inARow += 1;
       counts.failures += 1;
-      trouble = error instanceof Error ? error.message : String(error);
+      const { message, cause } = error instanceof Error ? error : { message: String(error), cause: undefined };
+      const { code } = (cause ?? {}) as { code?: unknown };
+      trouble = code === undefined ? message : `${message}, ${String(code)}`;
       return null;
     } finally {
       waited += Math.max(0, now() - asked - USUAL_MS);
@@ -79,7 +84,7 @@ export async function startRelay(
     if (barred(hash)) return null;
     const own = await machine.read(hash);
     if (own !== null) {
-      fromMachine.add(hash);
+      if (!fetched.has(hash)) fromMachine.add(hash);
       return own;
     }
     const found = await attempt((store) => store.read(hash));
@@ -127,6 +132,11 @@ export async function startRelay(
     },
     counts,
     fromMachine,
+    holds: async (hash) => {
+      const found = await find(hash);
+      if (found !== null && !fromMachine.has(hash)) fetched.add(hash);
+      return found !== null;
+    },
     trouble: () => trouble,
     stop: () =>
       new Promise((resolve) => {
