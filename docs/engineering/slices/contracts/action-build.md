@@ -267,3 +267,4 @@ About **345 KB and 90 KB** of source, 200 and 55 KB of tests, estimated from the
 - **`slice/litigation-holds` is one package** with pressure in it, and a mark of pressure on a reply stays in `slice/action`: this corrects item 483's line.
 - **No one list of removals in `kernel/store` now:** the feeds gain `over`. *Tradeoff:* the same field in some 11 contracts.
 - The changes beneath (C3, C8, C11, C14) go into one contract round, once the open pull requests on those packages have merged.
+- **Asked of `slice/action` since this page was written:** `movedAfter` on the record of actions, for `slice/case-preparation` (its C5 (b)); `courseOf`, an attached action's entries and dates answered at once, and `OutwardActSource` as `{ read, movedAfter }`, for `slice/escalation` (its C6 and C7). All three are taken in.
