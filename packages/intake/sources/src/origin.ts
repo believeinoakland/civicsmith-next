@@ -26,13 +26,13 @@ export type Behind = {
   readonly item: Row | null;
 };
 
-/** Whether a document leads to another only by a redacted copy the team made, so that whoever sent the one never sent
- *  the other; `null` where that can't be told. */
+/** Whether a document leads to another only as what the team's redacted copy was made from, so that whoever sent the one
+ *  never sent the other; `null` where that can't be told. */
 export type ByCopy = boolean | null;
 
 /** What a document stands on: every document it was made from, at any depth, and the arrivals of those, or its own;
  *  whether that is all, nothing on the way there having been expunged; and for it and each of those, whether it leads to
- *  the document by a redacted copy alone. */
+ *  the document only as what a redacted copy was made from. */
 export type Origin = {
   readonly origins: readonly string[];
   readonly byCopy: ReadonlyMap<string, ByCopy>;
@@ -100,6 +100,10 @@ const madeOf = (
 /** How sure it is that a way goes by a redacted copy: one that surely doesn't is worth more than any that may. */
 const sureness = (byCopy: ByCopy): number => (byCopy === false ? 0 : byCopy === null ? 1 : 2);
 
+/** Whether files are known to have been cut or kept from a document, one expunged since included. */
+const heldFiles = (state: SourcesState, document: string): boolean =>
+  state.row(sql`SELECT 1 FROM ${MADE_FROM} WHERE origin = ${document} AND redacted = 0 LIMIT 1`) !== null;
+
 /** What a document stands on. `untold` has it follow as well each document from which the bytes came though no arrival
  *  says so: only for an answer that tells of none the call may not see, since such a one is limited. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
@@ -113,12 +117,19 @@ export function originOf(state: SourcesState, document: string, { untold = false
     if (known !== undefined && sureness(known) <= sureness(byCopy)) return;
     ways.set(one, byCopy);
     const isNew = known === undefined;
-    const further = (step: ByCopy): ByCopy => (sureness(step) > sureness(byCopy) ? step : byCopy);
+    // What held files may have held the document's own bytes among them, beside what a copy was made from or in it: a
+    // file the copy left as it was, or one a member brought as the copy. Capture says so of no document limited
+    // otherwise, so past a copy it can't be told.
+    const heldIn: ByCopy = byCopy === false ? false : null;
+    const further = (origin: string, isRedacted: boolean): ByCopy => {
+      if (!isRedacted) return heldIn;
+      return (one === document || byCopy === true) && !heldFiles(state, origin) ? true : null;
+    };
     if (untold)
       for (const other of arrivalsUntold(state.given.capturing, one as Id<string>)) {
         // One that is gone was an archive that held these bytes, or the original that a redacted copy took the place of.
         const isHeld = arrivalsOf(state.given.capturing, other).length > 0;
-        follow(other, null, further(isHeld ? false : null));
+        follow(other, null, isHeld ? heldIn : null);
       }
     const held = arrivalsOf(state.given.capturing, one as Id<string>);
     if (held.length === 0) {
@@ -138,11 +149,11 @@ export function originOf(state: SourcesState, document: string, { untold = false
           throughInbox: false,
           item: null,
         });
-      for (const made of madeOf(state, one)) follow(made.origin, from, further(made.byCopy));
+      for (const made of madeOf(state, one)) follow(made.origin, from, further(made.origin, made.byCopy));
       return;
     }
     for (const arrival of held)
-      if (arrival.from !== null) follow(arrival.from, arrival.at, further(arrival.came === "redacted"));
+      if (arrival.from !== null) follow(arrival.from, arrival.at, further(arrival.from, arrival.came === "redacted"));
       else if (isNew) arrivals.push(behindOf(state, one, arrival));
   };
   follow(document, null, false);

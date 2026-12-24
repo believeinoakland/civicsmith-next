@@ -376,11 +376,12 @@ export const Cases = casesObject({
       return [all.map(({ of, gave, fromCopy }) => [of, gave, fromCopy]), isWhole];
     };
     const open = (fromCopy: boolean) => [letter, "person", fromCopy];
-    for (const [document, fromCopy] of [
-      [letter, false],
-      [copy, true],
+    // The archive may have held the copy's own bytes too, beside the letter.
+    for (const [document, fromCopy, archived] of [
+      [letter, false, false],
+      [copy, true, null],
     ] as const) {
-      assert.deepEqual(await told(document, "bo"), [[open(fromCopy), [whole, "person", fromCopy]], true]);
+      assert.deepEqual(await told(document, "bo"), [[open(fromCopy), [whole, "person", archived]], true]);
       assert.deepEqual(await told(document, "cy"), [[open(fromCopy)], false]);
     }
     const names = (await arrivals(w, letter)).map(({ arrival }) => arrival);
@@ -395,42 +396,49 @@ export const Cases = casesObject({
 
   // canon:d5fzkw — Source and disclosure
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
-  "what an original came by is told as behind the team's redacted copy, but for a file that stood in it whole": async (
-    state,
-    env,
-  ) => {
-    const w = await world(state, env);
-    const [one, two] = [await person(w, "one"), await person(w, "two")];
-    const rest = ["two.txt", "the rest"] as const;
-    const original = await from(w, await w.bring("ann", archive("one.txt", "a letter", rest)), one, "ann");
-    await w.settle();
-    const covered = archive("one.txt", "a let", rest);
-    const copy = await w.redacted("ann", original, covered);
-    const [cut = "", stood = ""] = await cutFrom(w, "ann", copy);
-    w.clock.advance(MINUTE);
-    const told = async () => {
-      const found = [];
-      for (const document of [copy, cut, stood])
-        found.push((await arrivals(w, document)).map(({ of, fromCopy }) => [of, fromCopy]));
-      return found;
-    };
-    const behind = [original, true];
-    assert.deepEqual(await told(), [[behind], [behind], [[original, false]]]);
-    // Somebody sends the covered archive itself: that is a sending of it, and of each file in it.
-    assert.equal(await w.bring("bo", covered), copy);
-    await from(w, copy, two, "bo");
-    const sent = [copy, false];
-    assert.deepEqual(await told(), [
-      [behind, sent],
-      [behind, sent],
-      [[original, false], sent],
-    ]);
-    await expunged(w, copy);
-    assert.deepEqual(
-      (await arrivals(w, cut)).map(({ of, fromCopy }) => [of, fromCopy]),
-      [behind, sent],
-    );
-  },
+  "what an original archive came by is never told as surely behind the team's redacted copy, nor denied of a file that stood in it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [one, two] = [await person(w, "one"), await person(w, "two")];
+      const rest = ["two.txt", "the rest"] as const;
+      const original = await from(w, await w.bring("ann", archive("one.txt", "a letter", rest)), one, "ann");
+      await w.settle();
+      const covered = archive("one.txt", "a let", rest);
+      const copy = await w.redacted("ann", original, covered);
+      const [cut = "", stood = ""] = await cutFrom(w, "ann", copy);
+      w.clock.advance(MINUTE);
+      const told = async () => {
+        const found = [];
+        for (const document of [copy, cut, stood])
+          found.push((await arrivals(w, document)).map(({ of, fromCopy }) => [of, fromCopy]));
+        return found;
+      };
+      // Of a file cut from the copy, nothing says whether the archive that was sent held it so.
+      const behind = [original, null];
+      assert.deepEqual(await told(), [[behind], [behind], [[original, false]]]);
+      // Somebody sends the covered archive itself: that is a sending of it, and of each file in it.
+      assert.equal(await w.bring("bo", covered), copy);
+      await from(w, copy, two, "bo");
+      const sent = [copy, false];
+      assert.deepEqual(await told(), [
+        [behind, sent],
+        [behind, sent],
+        [[original, false], sent],
+      ]);
+      await expunged(w, copy);
+      assert.deepEqual(
+        (await arrivals(w, cut)).map(({ of, fromCopy }) => [of, fromCopy]),
+        [behind, sent],
+      );
+      // A file that stood unchanged in a limited archive has no arrival but the open copy's, and was sent all the same.
+      const more = ["two.txt", "more of it"] as const;
+      const limited = await w.bring("ann", archive("one.txt", "a memo", more), { limitedTo: [TIPS] });
+      await w.settle();
+      const opened = await w.redacted("ann", limited, archive("one.txt", "a me", more));
+      const [, unchanged = ""] = await cutFrom(w, "ann", opened);
+      const { arrivals: only, whole } = await given(w, unchanged);
+      assert.deepEqual([only.map(({ of, fromCopy }) => [of, fromCopy]), whole], [[[limited, null]], true]);
+    },
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   "once an archive is expunged its known givers answer still, and that there may be others is said": async (

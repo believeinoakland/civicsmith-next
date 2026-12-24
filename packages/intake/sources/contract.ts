@@ -1598,16 +1598,21 @@ export const withdrawalsWaiting: (sources: Sources, documents: readonly Id<strin
  *  another; when it came into the record, no two arrivals of one document at the same instant; when it reached the team,
  *  which for what came through the inbox is when the item came, `null` where that isn't known, as of what was pulled
  *  before the team's copy was put back (rule: a copy put back), and else the same instant; whether it came through the
- *  inbox; whether the caller brought it in; whether it leads to the document asked of only by a redacted copy the team
- *  made; and whether a source is stated for it, or a member has still to say.
+ *  inbox; whether the caller brought it in; whether it leads to the document asked of only as what the team's redacted copy
+ *  was made from; and whether a source is stated for it, or a member has still to say.
  *
- *  `fromCopy` is `true` where the document is a redacted copy, or was cut from one, that was made of what came by this
- *  arrival or of a file in it, and nothing else says that the document's own bytes came by it: they were sent by nobody
- *  then, and this arrival is never taken for how they were. It is `false` where they came by it, as for a file that
- *  stood in the archive that was sent, whatever copies hold it too; and for an arrival of the copy itself, which
- *  somebody sent. So it is asked of this arrival, where capture's field of that name (`Arrived.fromCopy`) is of the
- *  cutting. It is `null` where it can't be told: what this is an arrival of is expunged, and it is known no longer
- *  whether the document's bytes stood in it or were a redacted copy of it. */
+ *  `fromCopy` is `true` where the document is itself a redacted copy of what came by this arrival, and no file is known to
+ *  have been cut from that: its bytes were sent by nobody then, and this arrival is never taken for how they were. An
+ *  archive that was not opened is not told here from what holds no file. It is `false` where the document's bytes are
+ *  known to have come by it, as for a file that stood in an archive that was sent, whatever copies hold it too; and for
+ *  an arrival of the copy itself, which somebody sent. So it is asked of this arrival, where capture's field of that name
+ *  (`Arrived.fromCopy`) is of the cutting.
+ *
+ *  It is `null` where neither can be told, though `whole` be true and what this is an arrival of be held. So it is where
+ *  a redacted copy lies between and files were cut on the way: a file of the team's copy of an archive may have stood
+ *  unchanged in the archive that was sent, or been covered, and the copy of a file may have been sent beside it. And so
+ *  it is where a document in which the bytes came untold (`arrivalsUntold` of `intake/capture`) is expunged, be it the
+ *  one this is an arrival of or one between: it may have held them, or been the original of a redacted copy. */
 // canon:d5fzkw — Source and disclosure
 // canon:d69vjg — Bytes the record already holds produce no new document; the upload is a second sighting
 export type ArrivalGiven = {
