@@ -3,6 +3,7 @@
 24 December 2026. Branch `claude/p9-docket`, with `origin/main` merged in. Nobody read the old code. Beside this page: the questions and answers (`01` to `08`), the shared design (`design.md`), the reading against the canon (`canon-findings.md`). What others must do: `../p9-docket.md`.
 
 ## What isn't met
+As it stands after the mends (`MENDED.md`); the rest of this page is as the builder wrote it.
 - **The entry doesn't say that something is covered, or why an address is left visible.** The public entry's format has no place for it; the owner can say so in the entry's words. Owed by `slice/publication`.
 - **A response whose sender's withdrawal was recorded can still be listed,** and its owner isn't told: no call says so. Owed by `intake/sources`; what then becomes of the response is a question for Bob (`MENDED.md`).
 - **An expunged document whose bytes an edition carries only under another document's id** can't be found: no contract gives its digest any more. Owed by `intake/capture`. Nor can the original of a cleaned workbook copy, for `held`.

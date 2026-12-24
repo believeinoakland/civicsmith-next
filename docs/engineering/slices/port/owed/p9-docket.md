@@ -6,6 +6,7 @@
 
 - `slice/docket`: a document that the team adds itself goes to a docket as the copy a published case would carry (`qjf9jf3er`, answered "As recommended." on 24 December 2026): one a member supplied cleaned of its hidden details, a photo without the camera's; the entry says so. What outsiders send goes as they sent it.
 - `slice/docket`: "A home address in a document the team adds to a docket itself". Whoever files or places one says what it prints (`PrintedDetails`); until somebody has looked, and while something is still to be covered, it can't be placed, and a court order goes without its copy.
+- `slice/docket`: what was put or carried of the file of a placing that stopped is dropped, by `docket-placing` (`dropCarried`; `OWED.md` names it for `slice/case-signing` too, which this doesn't touch).
 
 ## Owed by others
 
