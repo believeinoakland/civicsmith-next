@@ -380,7 +380,7 @@ test("a directory known in part, and names that cannot be read whole, are stated
   const lost = rec(0x0017, [9, 1, 1], X.latin("D"));
   const old = X.xls({
     biff5: true,
-    before: [rec(0x0042, u16(864))],
+    before: [rec(0x0042, u16(1361))],
     sheets: [{ name: "S\xcf", records: [num(0, 0, 1), rec(0x0017, [4, 1, 1], X.latin("Dx\xcf"))] }],
     after: [name, lost],
   });
@@ -622,7 +622,7 @@ test("pictures and embedded files are known by their hash, a metafile by what it
 
 // ---- the older form ----
 
-test("of a workbook of Excel 5 or 95 the notes are read, and the shapes that may hold words are stated", async () => {
+test("of a workbook of Excel 5 or 95 the notes, the pictures and the links are read as its records hold them", async () => {
   const long1 = "First part, ";
   const picture = noise(9000);
   const records = [
@@ -630,7 +630,6 @@ test("of a workbook of Excel 5 or 95 the notes are read, and the shapes that may
     num(16_383, 0, 1),
     rec(0x001c, u16(0, 1, 23), X.latin(long1)),
     rec(0x001c, u16(0xffff, 0, 11), X.latin("second part")),
-    rec(0x005d, u32(1), u16(6, 1), new Uint8Array(40)),
     // A picture's record holds its own anchor: its flags, then the column and the row of its corner, each with how far.
     rec(0x005d, u32(1), u16(8, 2, 0, 3, 100, 5, 20), new Uint8Array(30)),
     rec(0x005d, u32(1), u16(8, 3, 0, 300, 0, 5, 0), new Uint8Array(30)),
@@ -646,7 +645,6 @@ test("of a workbook of Excel 5 or 95 the notes are read, and the shapes that may
     ["header", "S header", "Café"],
   ]);
   assert.deepEqual(read.unread, [
-    unreadOf("part-not-opened", { part: "Book/S", count: 1 }),
     unreadOf("picture-unread", { part: "Book/S", at: cellAt("S", "D6") }),
     unreadOf("picture-unread", { part: "Book/S" }),
   ]);
@@ -659,6 +657,144 @@ test("of a workbook of Excel 5 or 95 the notes are read, and the shapes that may
   assert.deepEqual(active, [{ kind: "external", link }]);
   const lost = await structureOf(book(image[0] ?? X.EOF), "xls");
   assert.deepEqual(lost.imagesWhy, { code: "media-part-unreadable", name: "Book", cause: "member-truncated" });
+});
+
+const CP1252 = rec(0x0042, u16(1252));
+/** An Excel 5 workbook of one sheet. */
+const five = (records: readonly Uint8Array[], codePage = CP1252): Uint8Array =>
+  X.xls({ biff5: true, before: [codePage], sheets: [{ name: "S", records }] });
+
+test("the words of an Excel 5 sheet's boxes and controls are read, hidden with the group they are in", async () => {
+  const control = (passed: number, ...rest: readonly Uint8Array[]): Uint8Array => cat(new Uint8Array(passed), ...rest);
+  const read = await whole(
+    five([
+      X.obj5(6, 1, [3, 2], X.boxed5("A box\rof words", "Text 1"), { named: 6 }),
+      X.obj5(2, 2, [0, 0], new Uint8Array(10)),
+      // A check box, its macro and its cell each after their lengths.
+      X.obj5(
+        11,
+        3,
+        [4, 0],
+        control(42, u16(3), Uint8Array.of(1, 2, 3), u16(1), Uint8Array.of(9), u16(5), X.latin("Agree")),
+      ),
+      // Two lists that drop down, of which one may be written in.
+      ...[1, 0].map((edited) =>
+        X.obj5(20, 4 + edited, [5, 0], control(76, u16(0, 0, 0, 1, 1, 0, 0, edited, 8, 0, 5), X.latin("Typed"))),
+      ),
+      // A hidden group, which ends before the object numbered 9.
+      X.obj5(0, 7, [6, 0], u16(0, 0, 9, 0), { hidden: true }),
+      X.obj5(7, 8, [6, 0], X.boxed5("In the group")),
+      X.obj5(6, 9, [7, 0], X.boxed5("After it")),
+      X.obj5(6, 10, [8, 0], X.boxed5("Cut", "", 4)),
+    ]),
+    "xls",
+  );
+  assert.deepEqual(
+    read.units.map((u) => [u.kind, u.text, u.anchor?.ref, u.hidden]),
+    [
+      ["text-box", "A box\nof words", "S!C4", false],
+      ["text-box", "Agree", "S!A5", false],
+      ["text-box", "Typed", "S!A6", false],
+      ["text-box", "In the group", "S!A7", true],
+      ["text-box", "After it", "S!A8", false],
+    ],
+  );
+  assert.deepEqual(read.unread, [unreadOf("part-malformed", { part: "Book/S", count: 1 })]);
+});
+
+const image5 = (form: number, by: number, ...bytes: readonly number[]): Uint8Array =>
+  rec(0x007f, u16(form, by), u32(bytes.length), bytes);
+
+test("a chart in an Excel 5 sheet stands where its object does, with the boxes and the pictures in it", async () => {
+  const chart = [X.bof(0x20, 0x0500), X.obj5(6, 1, [0, 0], X.boxed5("In the chart")), image5(9, 1, 1, 2), X.EOF];
+  const bytes = five([X.obj5(5, 1, [3, 2], new Uint8Array(28), { hidden: true }), ...chart]);
+  const read = await whole(bytes, "xls");
+  assert.deepEqual(
+    read.units.map((u) => [u.kind, u.text, u.anchor?.ref, u.hidden]),
+    [["graphic-text", "In the chart", "S!C4", true]],
+  );
+  assert.deepEqual(read.unread, [unreadOf("picture-unread", { part: "Book/S", at: cellAt("S", "C4") })]);
+  assert.equal((await structureOf(bytes, "xls")).images?.length, 1);
+});
+
+// canon:vkfdk1 — What the envelope adds
+test("a hidden box in a chart is a text box said to be hidden, and none of the chart's words", async () => {
+  const boxes5 = [
+    ...[X.obj5(6, 1, [0, 0], X.boxed5("Shown")), X.obj5(6, 2, [0, 0], X.boxed5("Unseen"), { hidden: true })],
+  ];
+  const [first, own = new Uint8Array(0)] = shape(1, BOX, 0, 0);
+  const hides = art(0x13, 0xf00b, 6, u16(0x03bf), u32(0x20002));
+  const gone = [rec(0x00ec, art(0xf, 0xf004, hides.length), hides), own, ...worded("Unseen")];
+  for (const bytes of [
+    five([X.obj5(5, 1, [3, 2], new Uint8Array(28)), X.bof(0x20, 0x0500), ...boxes5, X.EOF]),
+    X.xls({
+      sheets: [
+        {
+          name: "S",
+          records: [...shape(1, 5, 3, 2), X.bof(0x20), ...[first ?? own, own, ...worded("Shown"), ...gone], X.EOF],
+        },
+      ],
+    }),
+  ]) {
+    const { units, unread } = await whole(bytes, "xls");
+    assert.deepEqual(
+      units.map((u) => [u.kind, u.text, u.anchor?.ref, u.hidden]),
+      [
+        ["text-box", "Unseen", "S!C4", true],
+        ["graphic-text", "Shown", "S!C4", false],
+      ],
+    );
+    assert.deepEqual(unread, []);
+  }
+});
+
+test("an Excel 5 sheet's pictures are listed in whatever form, and the one behind its cells is at none of them", async () => {
+  const behind = cat(new Uint8Array(26), X.short5("__BkgndObj"), [0]);
+  const bytes = five([
+    X.obj5(8, 1, [3, 2], behind, { hidden: true, named: 10 }),
+    image5(9, 1, 1),
+    ...[
+      [2, 1],
+      [2, 2],
+      [14, 1],
+    ].flatMap(([form = 0, by = 0], i) => [X.obj5(8, 2, [i, 0], new Uint8Array(26)), image5(form, by, 2, i)]),
+  ]);
+  assert.deepEqual((await whole(bytes, "xls")).unread, [
+    ...["A1", "A2", "A3"].map((cell) => unreadOf("picture-unread", { part: "Book/S", at: cellAt("S", cell) })),
+    unreadOf("picture-unread", { part: "Book/S", count: 1 }),
+  ]);
+  assert.deepEqual(
+    (await structureOf(bytes, "xls")).images?.map((i) => i.mime),
+    ["image/bmp", "image/wmf", "image/x-pict", "application/octet-stream"],
+  );
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a note is as long as it says, and one cut short or in a page that is not read is given as far as it is", async () => {
+  const note5 = (row: number, length: number, text: string): Uint8Array =>
+    rec(0x001c, u16(row, 0, length), X.latin(text));
+  const notes = [note5(0, 5000, "only this"), note5(1, 3, "abcXYZ"), note5(2, 4, "caf\xe9")];
+  const read = await whole(five([rec(0x0014, X.short5("&Lcaf\xe9")), ...notes], rec(0x0042, u16(1361))), "xls");
+  assert.deepEqual(
+    read.units.map((u) => u.text),
+    ["only this", "abc", "caf\uFFFD", "caf\uFFFD"],
+  );
+  assert.deepEqual(read.unread, [
+    unreadOf("part-partly-decoded", { part: "Book/S", count: 2 }),
+    unreadOf("part-malformed", { part: "Book/S", count: 1 }),
+  ]);
+});
+
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+test("a workbook of Excel 5 says how its text was decoded, and whether that is assumed", async () => {
+  const font = rec(0x0031, new Uint8Array(12), [204, 0], X.short5("Arial"));
+  const encodingOf = async (before: readonly Uint8Array[]) =>
+    (await opened(X.xls({ biff5: true, before, sheets: [{ name: "S" }] }), "xls")).head.encoding;
+  const read = { replaced: 0, disagree: null };
+  assert.deepEqual(await encodingOf([rec(0x0042, u16(437)), font]), { encoding: "ibm437", assumed: false, ...read });
+  assert.deepEqual(await encodingOf([]), { encoding: "windows-1252", assumed: true, ...read });
+  assert.deepEqual(await encodingOf([font]), { encoding: "windows-1251", assumed: true, ...read });
+  assert.equal((await opened(X.xls({ sheets: [{ name: "S" }] }), "xls")).head.encoding, null);
 });
 
 // ---- detection and refusals ----

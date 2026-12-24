@@ -5,7 +5,7 @@
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { TextView, Window } from "../text/view.ts";
 import { begunIn } from "./entities.ts";
-import { HEAD_CONTENT, HEAD_RAW, isVoid, RAW } from "./names.ts";
+import { HEAD_CONTENT, HEAD_RAW, isLink, isVoid, RAW } from "./names.ts";
 
 /** What a scan tells. Places are units of the file, `to` the first after the token. A text longer than a window comes
  * in parts, each ended after white space where it holds any, and in no reference or template token of fewer than `AHEAD`
@@ -23,8 +23,8 @@ const NAME_CHARS = 256;
 const AHEAD = 1024;
 const NAME = new RegExp(`[A-Za-z][A-Za-z0-9:-]{0,${NAME_CHARS - 1}}`, "y");
 const QUOTE_OR_END = /[>"']/g;
-// What of a tag is read, so that a picture written in one is not held.
-const TAG: number = readBounds.reading.page_tag.standard;
+/** What of a tag is read, so that a picture written in one is not held. */
+export const TAG: number = readBounds.reading.page_tag.standard;
 
 const rawEnd = (name: string): RegExp => new RegExp(`</${name}[ \\t\\n\\f\\r\\v]*>`, "gi");
 
@@ -53,8 +53,8 @@ export class Scan {
   literal: number | null = null;
   /** Whether a comment, or an element whose content is no text, never ends. */
   unended = false;
-  /** The tags longer than what is read of one, those that hold nothing left out: what an element is, its last attributes
-   * may have said. */
+  /** The tags longer than what is read of one, those that hold nothing left out but for links: what an element is, or
+   * where it leads, its last attributes may have said. */
   overlong = 0;
   private readonly tokens: Tokens;
   private readonly seeksHead: boolean;
@@ -196,7 +196,7 @@ export class Scan {
       this.inHead = true;
     } else if (is === "start") {
       const closes = !closed && !isVoid(name);
-      if (closes && to - from > TAG) this.overlong++;
+      if ((closes || isLink(name)) && to - from > TAG) this.overlong++;
       this.tokens.start(name, attributes, closes, from, to);
     } else if (is === "end") this.tokens.end(name, from, to);
     else this.tokens.gap(from, to);

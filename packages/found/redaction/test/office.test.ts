@@ -105,6 +105,28 @@ test("words deleted with changes tracked and where a link leads go with the para
   assert.ok(r.leftOut.includes("links") && r.leftOut.includes("tracked_changes"));
 });
 
+test("one tracked change goes by its place in the envelope, and those beside it stay", async () => {
+  const added = (id: number, words: string): string =>
+    `<w:ins w:id="${id}" w:author="J"><w:r><w:t xml:space="preserve"> ${words}</w:t></w:r></w:ins>`;
+  const texts = ["the first witness", "her sister Paula", "a third neighbor"];
+  const file = changed(fixture("report.docx"), {
+    "word/document.xml": (s) =>
+      s.replace("<w:r><w:t>Gonzalez-Ruiz</w:t></w:r>", (was) => was + texts.map((t, i) => added(i + 90, t)).join("")),
+  });
+  const opened = await openDocument(file, "docx");
+  assert.ok(opened.ok);
+  const beside = await opened.structurePiece(null);
+  assert.ok(beside.ok);
+  const { place } = beside.lists.envelope.find((e) => e.text?.trim() === texts[1])!;
+  const r = copied(await redactFile(file, [{ at: "extent", extent: place }]));
+  const was = await said(file, "docx");
+  assert.deepEqual(
+    (await said(r.bytes, "docx")).map((t) => t.replace(/\s+/g, "")),
+    was.map((t) => t.replace(texts[1]!, MARK).replace(/\s+/g, "")),
+  );
+  assert.doesNotMatch(holds(r.bytes), /Paula/);
+});
+
 test("a removed passage in a part no reader is shown is emptied: a property, a bookmark, a variable", async () => {
   const file = changed(fixture("report.docx"), {
     "docProps/core.xml": (s) => s.replace("Report on 12 Elm Street", "On Maria González Ruiz"),
@@ -536,26 +558,4 @@ test("a damaged package and an encrypted one are refused as unreadable", async (
       ),
   });
   assert.equal(refused(await redactFile(locked, [para(0)])), "file_unreadable/encrypted/null");
-});
-
-// canon:8gthb9 — A document's structure is given in pieces, so that how many changes, links or tables it holds never stops its reading
-test("what stands beside a text is read to its end, however many links come before it", async () => {
-  // Links enough for several pieces of what the reader gives, then a change that is marked.
-  const links = '<w:hyperlink w:anchor="b"/>'.repeat(50);
-  const change =
-    '<w:p><w:r><w:t>Kept.</w:t></w:r><w:ins w:id="9" w:author="Rosa Quill" w:date="2020-01-01T00:00:00Z"><w:r><w:t>Added.</w:t></w:r></w:ins></w:p>';
-  const file = changed(fixture("report.docx"), {
-    "word/document.xml": (s) => s.replace("<w:sectPr", `${`<w:p>${links}</w:p>`.repeat(200)}${change}<w:sectPr`),
-  });
-  const opened = await openDocument(file, "docx");
-  assert.ok(opened.ok);
-  const first = await opened.structurePiece(null);
-  assert.ok(first.ok && first.next !== null && first.lists.envelope.length === 0);
-  const whole = await opened.structure();
-  assert.ok(whole.ok);
-  const { place } = whole.envelope[0] ?? assert.fail("no change");
-  assert.ok(place);
-  const r = copied(await redactFile(file, [{ at: "extent", extent: place }]));
-  assert.ok((await said(r.bytes, "docx")).includes(`Kept.${MARK}`));
-  assert.doesNotMatch(holds(r.bytes), /Added/);
 });

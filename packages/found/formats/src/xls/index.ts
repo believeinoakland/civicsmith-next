@@ -43,8 +43,9 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   const book = await bookOf(ole, breathe);
   if (!("sheets" in book)) return book;
   const sheets = book.sheets.filter((s) => s.kind !== "module");
+  const absent = book.elsewhere.map((name) => `${book.part}/${name}`);
   // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-  if (sheets.length === 0) return malformed(book.part);
+  if (sheets.length === 0) return absent[0] === undefined ? malformed(book.part) : lacking(absent[0]);
   const properties = await readSummary(ole);
   if (!properties.ok) return properties;
   const objects = objectsOf(ole);
@@ -52,12 +53,18 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   const opening: Unread[] = [];
   if (ole.partial) opening.push(unread("part-malformed", { part: "directory" }));
   if (book.cut) opening.push(unread("markup-unterminated", { part: book.part }));
-  const rough = book.rough + book.outside.rough;
-  if (rough > 0) opening.push(unread("part-partly-decoded", { part: book.part, count: rough }));
+  if (book.rough > 0) opening.push(unread("part-partly-decoded", { part: book.part, count: book.rough }));
   // canon:8ghvb1 — Undetermined is a first-class answer
   for (const part of [...objects.map((o) => pathOf(o.storage)), ...copiesOf(ole)])
     opening.push(unread("part-not-opened", { part }));
-  const { copied, lost: linksLost } = book.outside;
+  addTo(
+    opening,
+    stating(
+      "part-not-opened",
+      absent.map((part) => ({ part })),
+    ),
+  );
+  const { copied, lost: linksLost } = book.links.outside;
   if (copied > 0) opening.push(unread("part-not-opened", { part: book.part, count: copied }));
   if (linksLost > 0) opening.push(unread("part-malformed", { part: book.part, count: linksLost }));
 
@@ -336,7 +343,10 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
       ...sheets.flatMap((s): ActivePart[] => (s.kind === "macro" ? [{ kind: "macro-sheet", part: s.part }] : [])),
       ...code.map((macros): ActivePart => ({ kind: "macros", part: macros.parts[0] ?? "", macros })),
       ...objects.map(({ storage, kind }): ActivePart => ({ kind, part: pathOf(storage) })),
-      ...reached(book.outside.targets, book.part),
+      ...reached(book.links.outside.targets, book.part),
+      ...book.elsewhere.map(
+        (target): ActivePart => ({ kind: "external", link: { part: book.part, type: null, target } }),
+      ),
       ...links5,
     ];
     for (const { storage, kind } of objects) {
@@ -385,6 +395,14 @@ export async function openXls({ ole, breathe }: CompoundFile): Promise<OfficeOpe
   };
 }
 
+/** The refusal of a workbook all of whose sheets stand in files of their own, by the first. */
+const lacking = (part: string): DocumentRefusal => ({
+  ok: false,
+  code: "part-unreadable",
+  part,
+  detail: "part-absent",
+});
+
 const FIRST: BesideAt = { of: "items", from: 0 };
 const stateOf = ({ of, from }: BesideAt): readonly CursorState[] => [of, from];
 /** Where a state says a stretch of what stands beside a sheet's cells begins, null for one that says no such place. */
@@ -405,7 +423,8 @@ const cellOf = (sheet: string, at: At | null): Extent | null =>
 /** What of a sheet's shapes, notes and links was not read. */
 function unreadBeside(beside: Beside, name: string, part: string): Unread[] {
   const notes: Unread[] = [];
-  const { copied, lost, rough } = beside.outside;
+  const { copied, lost } = beside.outside;
+  const rough = beside.rough + beside.outside.rough;
   const unopened = beside.unopened + copied;
   if (unopened > 0) notes.push(unread("part-not-opened", { part, count: unopened }));
   if (rough > 0) notes.push(unread("part-partly-decoded", { part, count: rough }));

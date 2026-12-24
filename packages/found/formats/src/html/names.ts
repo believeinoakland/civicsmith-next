@@ -1,5 +1,7 @@
-// What an element's name and attributes say of it: whether it ends a paragraph, and whether it is the page's furniture
-// or its content.
+// What an element's name and attributes say of it: whether it ends a paragraph, whether it is the page's furniture or its
+// content, and where it leads.
+
+import { decodeAddress } from "./entities.ts";
 
 const BLOCK = new Set(
   (
@@ -22,6 +24,15 @@ const stem = (name: string): string => /^[a-z0-9]*/.exec(name)?.[0] ?? "";
 export const isBlock = (name: string): boolean => BLOCK.has(stem(name));
 export const isCell = (name: string): boolean => stem(name) === "td" || stem(name) === "th";
 export const isRowPart = (name: string): boolean => /^(?:table|tr|thead|tbody|tfoot)$/.test(name);
+
+/** A cell or another part of a table that a link left open in one ends with, whether it begins or ends there. */
+export const isTablePart = (name: string): boolean => /^(?:td|th|tr|thead|tbody|tfoot|caption)$/.test(name);
+const HOLDER = new Set("table button object marquee applet".split(" "));
+/** What a link left open in it ends with: its own end alone. */
+export const isHolder = (name: string): boolean => HOLDER.has(name);
+
+/** What leads elsewhere where it has an address. */
+export const isLink = (name: string): boolean => name === "a" || name === "area";
 
 /** A heading's level by its element, or 0. */
 export const headingOf = (name: string): number => (/^h[1-6]$/.test(name) ? Number(name[1]) : 0);
@@ -84,6 +95,23 @@ const patterns: Readonly<Record<"role" | "class" | "id" | "aria-modal" | "href",
 function attribute(attributes: string, name: keyof typeof patterns): string {
   const found = patterns[name].exec(attributes);
   return found?.[1] ?? found?.[2] ?? found?.[3] ?? "";
+}
+
+// An attribute and its value, by the marks it stands in or by none. A tag read in part may end inside one.
+const ATTRIBUTE =
+  /[ \t\n\f\r/=]*([^ \t\n\f\r/=>]+)(?:[ \t\n\f\r]*=[ \t\n\f\r]*(?:"([^"]*)"?|'([^']*)'?|([^ \t\n\f\r>]*)))?/y;
+
+/** The address of a link as its tag gives it, less the white space around it; null for a tag that gives none, or that was
+ * read in part (`cut`) and ends in it or before it. Every attribute is read in turn, since another's value may hold what
+ * looks like an address. */
+export function hrefOf(attributes: string, cut: boolean): string | null {
+  ATTRIBUTE.lastIndex = 0;
+  for (let one = ATTRIBUTE.exec(attributes); one !== null; one = ATTRIBUTE.exec(attributes)) {
+    if (one[1]?.toLowerCase() !== "href") continue;
+    if (cut && ATTRIBUTE.lastIndex === attributes.length) return null;
+    return decodeAddress(one[2] ?? one[3] ?? one[4] ?? "").trim();
+  }
+  return null;
 }
 
 const roleOf = (attributes: string): string =>

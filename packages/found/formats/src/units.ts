@@ -479,15 +479,16 @@ export const symbolsUnread = (part: string | null, count: number, at: Extent | n
 export const numbersUnread = (part: string, count: number, at: Extent | null = null): readonly Unread[] =>
   count === 0 ? [] : [unread("list-numbers-unread", { part, at, count })];
 
-/** The texts that hold hidden words among others, each at its place. */
+/** The texts that hold hidden words among others, each at its place; with `code`, those that hold what it says. */
 // canon:vkfdk1 — What the envelope adds
 export const hiddenKept = (
   part: string | null,
   count: number,
   at: (index: number) => Extent | null,
+  code: Unread["code"] = "hidden-words-kept",
 ): readonly Unread[] =>
   stating(
-    "hidden-words-kept",
+    code,
     Array.from({ length: Math.min(count, STATED) }, (_, k) => {
       const place = at(k);
       return { part: place?.kind === "doc-part" ? place.part : part, at: place };
@@ -495,14 +496,15 @@ export const hiddenKept = (
     count,
   );
 
-/** The paragraphs of a body that hide some of their words: as many places as are stated one by one, and their count. */
+/** The paragraphs of a body that hide some of their words, or of which another code is said: as many places as are stated
+ * one by one, and their count. */
 export class Parted {
   count = 0;
   private readonly paras: number[] = [];
   add(para: number): void {
     if (this.count++ < STATED) this.paras.push(para);
   }
-  stated(part: string): readonly Unread[] {
-    return hiddenKept(part, this.count, (k) => paraPlace(this.paras[k] ?? 0));
+  stated(part: string, code?: Unread["code"]): readonly Unread[] {
+    return hiddenKept(part, this.count, (k) => paraPlace(this.paras[k] ?? 0), code);
   }
 }

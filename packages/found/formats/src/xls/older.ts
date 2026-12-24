@@ -1,222 +1,344 @@
-// A sheet of Excel 2, 3 or 4, given record by record as Excel 5 writes one, so that nothing after this knows more than
-// two forms. Before Excel 5 a file is one sheet, everything a workbook states standing among the sheet's own records;
-// Excel 4 also wrote workbooks, whose sheets each stand in the stream behind a record of their name.
+// Excel 2, 3 and 4 (BIFF2 to BIFF4). Their files are no compound files: a sheet is a stream of records from the first
+// byte, holding for itself what a later workbook keeps for all its sheets, and an Excel 4 workbook is such sheets one
+// after another among records of its own. Their records are given in the form of Excel 5's as they pass, so the readers
+// there are read them; a formula's tokens stay as they were written, and `formula.ts` is told who wrote them.
 //
-// The forms are those of "OpenOffice.org's Documentation of the Microsoft Excel File Format" (Daniel Rentz, revision
-// 1.42, openoffice.org/sc/excelfileformat.pdf; EFF below, by its sections), checked against what xlrd 2.0.1 and
-// LibreOffice's import read.
+// Not read as one: a file whose first record has Excel 5's number and an older version, which other programs wrote.
 
-import { u16 } from "./records.ts";
+import { type Cipher, cipherOf } from "./cipher.ts";
+import { ID, joined, KIND, Records, type Stream, u16 } from "./records.ts";
 
-/** The forms of a workbook's stream, by the Excel that first wrote each; 8 is Excel 97's. */
-export type Version = 2 | 3 | 4 | 5 | 8;
-/** One before Excel 5's. */
-export type Former = 2 | 3 | 4;
+export type OlderVersion = 2 | 3 | 4;
 
-/** What a stream is, as its first record says. `workspace` is Excel 4's workbook of several sheets. */
-export type Opened = { readonly version: Version; readonly kind: number };
+/** The kind of substream that is an Excel 4 workbook's own. In Excel 3 it is a list of other files, which holds nothing. */
+export const WORKBOOK = 0x0100;
 
-/** What each kind of stream is, by its first record (EFF 5.8). */
-const KINDS: ReadonlySet<number> = new Set([0x0005, 0x0006, 0x0010, 0x0020, 0x0040, 0x0100]);
-export const WORKSPACE = 0x0100;
-const GLOBALS = 0x0005;
+/** The ids these versions write and Excel 5 does not, or not in this form. */
+const OLD = {
+  blank: 0x0001,
+  integer: 0x0002,
+  number: 0x0003,
+  label: 0x0004,
+  boolErr: 0x0005,
+  formula: 0x0006,
+  string: 0x0007,
+  row: 0x0008,
+  name: 0x0018,
+  format: 0x001e,
+  array: 0x0021,
+  externName: 0x0023,
+  columnWidth: 0x0024,
+  rowHeight: 0x0025,
+  table: 0x0036,
+  table2: 0x0037,
+  xf: 0x0043,
+  xfOfNext: 0x0044,
+  formula3: 0x0206,
+  name3: 0x0218,
+  externName3: 0x0223,
+  xf3: 0x0243,
+  formula4: 0x0406,
+  xf4: 0x0443,
+} as const;
 
-/** The first records, by the version each is of; the last one's states its own. */
-const FIRSTS: ReadonlyMap<number, Version | null> = new Map([
-  [0x0009, 2],
-  [0x0209, 3],
-  [0x0409, 4],
-  [0x0809, null],
+/** The records of an Excel 4 workbook that stand for its sheets: the name of each it lists; and, before each it holds,
+ * the length of what follows and the name again. What says where the first of these stands is not asked: the records
+ * are walked, and a place that lies leads nowhere. */
+export const SHEET_LISTED = 0x0085;
+export const SHEET_FOLLOWS = 0x008f;
+export const WINDOW = 0x003d;
+
+const BOFS: ReadonlyMap<number, { readonly version: OlderVersion; readonly length: number }> = new Map([
+  [0x0009, { version: 2, length: 4 }],
+  [0x0209, { version: 3, length: 6 }],
+  [0x0409, { version: 4, length: 6 }],
 ]);
-/** What the last one states; some programs write it before a sheet of an older form (EFF 5.8.2). */
-const STATED: ReadonlyMap<number, Version> = new Map([
-  [0x0200, 2],
-  [0x0300, 3],
-  [0x0400, 4],
-  [0x0000, 5],
-  [0x0500, 5],
-  [0x0600, 8],
-]);
 
-/** The records that begin a stream, which are never encrypted. */
-export const FIRST_RECORDS: ReadonlySet<number> = new Set(FIRSTS.keys());
+// ---- which file is one ----
 
-/** What a stream's first bytes say it is, or null where they begin no workbook. */
-export function openedAs(head: Uint8Array): Opened | null {
-  const id = u16(head, 0);
-  const length = u16(head, 2);
-  if (!FIRSTS.has(id) || head.length < 8 || length < 4 || length > 16) return null;
-  const version = FIRSTS.get(id) ?? STATED.get(u16(head, 4));
-  const kind = u16(head, 6);
-  if (version === undefined || !KINDS.has(kind)) return null;
-  // Before Excel 5 no stream begins with a workbook's own part, nor holds a module.
-  return isFormer(version) && kind < 0x0010 ? null : { version, kind };
-}
-
-/** Whether a file that is no compound file begins as a workbook's stream, which one of any version may stand in by
- * itself (EFF 2.3.1). */
-export const opensWorkbook = (head: Uint8Array): boolean => openedAs(head) !== null;
-
-export const isFormer = (version: Version): version is Former => version < 5;
-
-/** A style's number that is no style's but, less this, a format's: a cell of Excel 2 may name its format itself. */
-export const OWN_FORMAT = 0x8000;
-
-const NONE = new Uint8Array(0);
-/** An id no record has, for one that says something else here than its number does in Excel 5. */
-const PASSED = 0xffff;
-
-const two = (n: number): readonly number[] => [n & 0xff, (n >>> 8) & 0xff];
-
-function made(...parts: readonly (Uint8Array | readonly number[])[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
-  let at = 0;
-  for (const part of parts) {
-    out.set(part, at);
-    at += part.length;
-  }
-  return out;
-}
-
-const double = (n: number): Uint8Array => {
-  const out = new Uint8Array(8);
-  new DataView(out.buffer).setFloat64(0, n, true);
-  return out;
+const span = (first: number, last: number): number[] => Array.from({ length: last - first + 1 }, (_, i) => first + i);
+const ANY = [0x0a, ...span(0x0c, 0x17), ...span(0x19, 0x1d), 0x22, ...span(0x26, 0x2b), 0x2f, 0x3d, 0x40, 0x41, 0x42];
+const IN_3_AND_4 = [
+  ...[0x56, 0x59, 0x5a, 0x5b, 0x5c, 0x5d, 0x5e, 0x5f, 0x63, 0x7d, 0x80, 0x81, 0x82, 0x83, 0x84, 0x86, 0x8c, 0x8d],
+  ...[0x92, 0x200, 0x201, 0x203, 0x204, 0x205, 0x208, 0x20b, 0x218, 0x221, 0x223, 0x225, 0x231, 0x23e, 0x27e, 0x293],
+];
+/** What each version writes after its first record. */
+const WRITTEN: Readonly<Record<OlderVersion, ReadonlySet<number>>> = {
+  2: new Set([...ANY, ...span(0x00, 0x08), 0x0b, 0x18, ...span(0x1e, 0x25), 0x31, 0x32, 0x3e, 0x43, 0x44, 0x45, 0x55]),
+  3: new Set([...ANY, ...IN_3_AND_4, 0x1e, 0x55, 0x206, 0x243]),
+  4: new Set([...ANY, ...IN_3_AND_4, 0x55, 0x85, 0x8e, 0x8f, 0x99, 0xa0, 0xa1, 0xab, 0x406, 0x41e, 0x443]),
 };
+/** The most bytes of a record of these versions. */
+const RECORD_BYTES = 2080;
 
-/** A text's own bytes behind a count of two bytes, from one behind a count of one. */
-const longer = (b: Uint8Array, at: number): Uint8Array =>
-  at < b.length ? made([b[at] ?? 0, 0], b.subarray(at + 1)) : NONE;
+const kindHeld = (kind: number, version: OlderVersion): boolean =>
+  kind === KIND.sheet || kind === KIND.chart || kind === KIND.macro || (kind === WORKBOOK && version === 4);
 
-/** Gives the records of one walk of a sheet of an older form. A record too short for what it is stays too short, and is
- * then known as one that is cut. */
-export class Older {
-  readonly version: Former;
-  /** How many styles the sheet states; 0 while they are not known. */
-  private readonly styles: number;
-  private style = 0;
+/** The version of Excel that wrote a stream that begins so, or null for none of 2 to 4. Two numbers of few bits are
+ * little to go by, so the first record's number, length, version and kind must agree, and the second must be one that
+ * version writes. The version's own field is not used by any reader, and programs write its number, their own or none. */
+export function olderVersion(head: Uint8Array): OlderVersion | null {
+  const bof = BOFS.get(u16(head, 0));
+  if (bof === undefined || u16(head, 2) !== bof.length || head.length < bof.length + 8) return null;
+  const { version } = bof;
+  const major = head[5] ?? 0;
+  if ((major !== 0 && major !== version) || !kindHeld(u16(head, 6), version)) return null;
+  const next = 4 + bof.length;
+  const id = u16(head, next);
+  const drawn = u16(head, 6) === KIND.chart && id > 0x1000 && id < 0x1100;
+  return (WRITTEN[version].has(id) || drawn) && u16(head, next + 2) <= RECORD_BYTES ? version : null;
+}
+
+/** Whether a file that begins so is Excel 2's, 3's or 4's. */
+export function beginsAsOlderExcel(head: Uint8Array): boolean {
+  return olderVersion(head) !== null;
+}
+
+// ---- its records in Excel 5's form ----
+
+const NOTHING = new Uint8Array(0);
+const zeros = (n: number): Uint8Array => new Uint8Array(n);
+const words = (...all: readonly number[]): Uint8Array =>
+  Uint8Array.from(all.flatMap((n) => [n & 0xff, (n >> 8) & 0xff]));
+
+/** A cell's record whose bytes end before its value does: too short to be read as one, so that it is counted lost. */
+const short = (data: Uint8Array): Uint8Array => data.subarray(0, 4);
+/** The number that says that a cell's style is in the record before it, and one that no style has. */
+const STYLE_BEFORE = 0x3f;
+const NO_STYLE = 0xffff;
+
+/** The records of a file of Excel 2, 3 or 4, each in the form Excel 5 gives it; one that says nothing the readers ask
+ * has no number. The records of an Excel 4 workbook's list of sheets pass as they are. */
+export class OlderRecords extends Records {
+  private version: OlderVersion = 2;
+  // Whether a cell of Excel 2 holds its format itself, as it does where the file lists no styles.
+  private readonly plain: boolean;
+  // How many formats were met, whose places in the list are their numbers; and how deep in charts the walk is.
   private formats = 0;
+  private depth = 0;
+  private style = NO_STYLE;
 
-  constructor(version: Former, styles: number) {
-    this.version = version;
-    this.styles = styles;
+  constructor(stream: Stream, start: number, end: number, cipher: Cipher | null, plain = false) {
+    super(stream, start, end, cipher);
+    this.plain = plain;
   }
 
-  /** A record as Excel 5 writes it. `from` is where the record's bytes end in the stream. */
-  give(id: number, b: Uint8Array, end: number): readonly [id: number, data: Uint8Array] {
-    // Excel 2's cells and texts have the numbers of the later ones less 0x200, and forms of their own (EFF 5.3).
+  override next(): boolean {
+    if (!super.next()) return false;
+    this.turn();
+    return true;
+  }
+
+  private give(id: number, ...parts: readonly Uint8Array[]): void {
+    this.id = id;
+    this.data = parts.length === 1 ? (parts[0] ?? NOTHING) : joined(parts);
+  }
+
+  private turn(): void {
+    const { id, data, version } = this;
+    const bof = BOFS.get(id);
+    if (bof !== undefined) {
+      this.version = bof.version;
+      this.depth++;
+      return this.give(ID.bof, words(bof.version << 8, u16(data, 2)));
+    }
+    // A chart's own records have the numbers they have in Excel 5. Two are not given: the link of a series, whose form is
+    // not described, and the series, since without it nothing tells its name from another word of the chart.
+    if (id >= 0x1000) return id === CHART_LINK || id === ID.series ? this.give(NONE, NOTHING) : undefined;
     switch (id) {
-      case 0x0009:
-      case 0x0209:
-      case 0x0409: {
-        const kind = u16(b, 2);
-        return [0x0809, made([0, 5], two(kind === WORKSPACE ? GLOBALS : kind))];
+      case ID.eof:
+        this.depth--;
+        return;
+      case ID.filePass:
+        this.cipher = olderCipher(data);
+        this.locked ||= this.cipher === null;
+        return this.give(NONE, NOTHING);
+      case ID.header:
+      case ID.footer:
+      case ID.note:
+      case ID.date1904:
+      case ID.continue:
+      case ID.codePage:
+      case ID.crn:
+      case ID.colInfo:
+      case ID.imData:
+      case ID.number:
+      case ID.label:
+      case ID.boolErr:
+      case ID.string:
+      case ID.row:
+      case ID.array:
+      case ID.defaultRowHeight:
+      case ID.table:
+      case ID.rk:
+      case SHEET_LISTED:
+      case SHEET_FOLLOWS:
+      case WINDOW:
+        if (id === ID.array) this.give(id, data.subarray(0, 8), zeros(4), data.subarray(8));
+        return;
+      // The cells of Excel 2, which Excel 3 and 4 are read with too, as other programs read them.
+      case OLD.integer:
+        if (data.length < 9) return this.give(ID.rk, short(data));
+        // As a number packed into four bytes: a whole one, four times what it is and a mark.
+        return this.give(ID.rk, this.place(data), Uint8Array.from(packedWhole(u16(data, 7))));
+      case OLD.number:
+        return this.give(ID.number, data.length < 15 ? short(data) : joined([this.place(data), data.subarray(7, 15)]));
+      case OLD.label:
+        if (data.length < 8) return this.give(ID.label, short(data));
+        return this.give(ID.label, this.place(data), words(data[7] ?? 0), data.subarray(8));
+      case OLD.boolErr:
+        return this.give(ID.boolErr, data.length < 9 ? short(data) : joined([this.place(data), data.subarray(7, 9)]));
+      case OLD.string:
+        return this.give(ID.string, words(data[0] ?? 0), data.subarray(1));
+      case OLD.formula3:
+      case OLD.formula4:
+        if (id !== (version === 3 ? OLD.formula3 : OLD.formula4)) return this.give(NONE, NOTHING);
+        return this.give(
+          ID.formula,
+          ...(data.length < 18 ? [short(data)] : [data.subarray(0, 16), zeros(4), data.subarray(16)]),
+        );
+      case OLD.name3: {
+        // Its flags, its key and its two lengths, then the name; Excel 5 has eight bytes between.
+        return this.give(ID.lbl, data.subarray(0, 6), zeros(8), data.subarray(6));
       }
-      case 0x0001:
-        return [0x0201, this.cell(b)];
-      case 0x0002:
-        return [
-          0x0203,
-          b.length < 9 ? this.cell(b.subarray(0, 7)) : made(this.cell(b.subarray(0, 7)), double(u16(b, 7))),
-        ];
-      case 0x0003:
-        return [0x0203, this.cell(b)];
-      case 0x0004:
-        return [0x0204, made(this.cell(b.subarray(0, 7)), longer(b, 7))];
-      case 0x0005:
-        return [0x0205, this.cell(b)];
-      case 0x0006: {
-        const head = this.cell(b.subarray(0, 7));
-        if (b.length < 17) return [0x0006, made(head, b.subarray(7))];
-        return [0x0006, made(head, b.subarray(7, 15), [b[15] ?? 0, 0, 0, 0, 0, 0, b[16] ?? 0, 0], b.subarray(17))];
-      }
-      case 0x0206:
-      case 0x0406:
-        return [0x0006, b.length < 18 ? b : made(b.subarray(0, 16), [0, 0, 0, 0], b.subarray(16))];
-      case 0x0007:
-        return [0x0207, longer(b, 0)];
-      case 0x0008: {
-        // Nothing says that a row is hidden, but one of no height is not shown.
-        const height = u16(b, 6);
-        return [0x0208, made(b.subarray(0, 12), [height === 0 && b.length >= 8 ? 0x20 : 0, 0, 0, 0])];
-      }
-      case 0x0024: {
-        // Nor a column.
-        const hidden = b.length >= 4 && u16(b, 2) === 0;
-        return [0x007d, made([b[0] ?? 0, 0, b[1] ?? 0, 0], b.subarray(2, 4), [0, 0, hidden ? 1 : 0, 0, 0, 0])];
-      }
-      case 0x0025:
-        return [0x0225, made([b.length >= 2 && u16(b, 0) === 0 ? 2 : 0, 0], b.subarray(0, 2))];
-      case 0x0018: {
-        const [length = 0, size = 0] = b.subarray(3, 5);
-        return [0x0018, b.length < 5 ? NONE : named([0, 0], length, [size, 0], b.subarray(5))];
-      }
-      case 0x0218:
-        return [0x0018, b.length < 6 ? NONE : named(b.subarray(0, 2), b[3] ?? 0, b.subarray(4, 6), b.subarray(6))];
-      case 0x001e:
-        return [0x041e, made(two(this.formats++), b)];
-      case 0x041e:
-        return [0x041e, made(two(this.formats++), b.subarray(2))];
-      case 0x0017:
-        return [id, ownSheet(b)];
-      case 0x0021:
-        return [
-          0x0221,
-          b.length < 8 ? b : made(b.subarray(0, 6), [b[6] ?? 0, 0, 0, 0, 0, 0, b[7] ?? 0, 0], b.subarray(8)),
-        ];
-      case 0x0221:
-        return [id, b.length < 10 ? b : made(b.subarray(0, 8), [0, 0, 0, 0], b.subarray(8))];
-      case 0x0036: {
-        const across = (b[7] ?? 0) !== 0 ? 4 : 0;
-        return [0x0236, made(b.subarray(0, 6), [across, 0], b.subarray(8, 12), [0, 0, 0, 0])];
-      }
-      case 0x0037:
-        return [0x0236, made(b.subarray(0, 6), [8, 0], b.subarray(8))];
-      case 0x0023:
-        return [id, made([0, 0, 0, 0, 0, 0], b)];
-      case 0x0223:
-        return [0x0023, made(b.subarray(0, 2), [0, 0, 0, 0], b.subarray(2))];
-      case 0x0043:
-        return [0x00e0, b.length < 4 ? NONE : Uint8Array.of(b[0] ?? 0, 0, (b[2] ?? 0) & 0x3f, 0)];
-      case 0x0243:
-      case 0x0443:
-        return [0x00e0, b.length < 4 ? NONE : Uint8Array.of(b[0] ?? 0, 0, b[1] ?? 0, 0)];
-      case 0x0044:
-        // It is of every cell after it until another comes, as xlrd found of real files.
-        this.style = u16(b, 0);
-        return [PASSED, NONE];
-      case 0x008f:
-        // The name of the sheet whose stream follows, as the workbook of Excel 5 lists one (EFF 10.4).
-        return [0x0085, b.length < 5 ? NONE : made(two(end), two(Math.floor(end / 0x10000)), [0, 0], b.subarray(4))];
-      case 0x0085:
-        // Excel 4 lists its sheets' names by these too, and nothing else of them.
-        return [PASSED, NONE];
+      case OLD.externName3:
+        return this.give(ID.externName, data.subarray(0, 2), zeros(4), data.subarray(2));
+      case OLD.xf3:
+      case OLD.xf4:
+        return this.give(ID.xf, words(0, data[1] ?? 0));
+      case ID.externSheet:
+        return this.give(ID.externSheet, sheetNamed(data));
+      case OLD.format:
+      case ID.format:
+        if (this.depth > 1 || (id === ID.format) !== (version === 4)) return this.give(NONE, NOTHING);
+        return this.give(ID.format, words(this.formats++), data.subarray(version === 4 ? 2 : 0));
+      case ID.obj:
+        return this.give(ID.obj, version === 2 ? NOTHING : drawn(data, version));
       default:
-        return [id, b];
+        return version === 2 ? this.second() : this.give(NONE, NOTHING);
     }
   }
 
-  /** A cell of Excel 2: its place, three bytes of its look, and the rest. The look names a style, or that another record
-   * names it, and repeats the style's format (EFF 2.5.13). */
-  private cell(b: Uint8Array): Uint8Array {
-    if (b.length < 7) return b.subarray(0, Math.min(b.length, 5));
-    const own = (b[4] ?? 0) & 0x3f;
-    const style = own === 0x3f ? this.style : own;
-    const named = style < this.styles ? style : OWN_FORMAT | ((b[5] ?? 0) & 0x3f);
-    return made(b.subarray(0, 4), two(named), b.subarray(7));
+  /** The records Excel 2 alone writes so. */
+  private second(): void {
+    const { id, data } = this;
+    switch (id) {
+      case OLD.formula:
+        if (data.length < 17) return this.give(ID.formula, short(data));
+        return this.give(
+          ID.formula,
+          this.place(data),
+          data.subarray(7, 15),
+          words(data[15] ?? 0, 0, 0, data[16] ?? 0),
+          data.subarray(17),
+        );
+      case OLD.array:
+        return this.give(ID.array, data.subarray(0, 6), words(data[6] ?? 0, 0, 0, data[7] ?? 0), data.subarray(8));
+      case OLD.table:
+        // Whether its values stand in the row above it, or in the column beside it.
+        return this.give(ID.table, data.subarray(0, 6), words(data[7] === 1 ? 4 : 0), data.subarray(8, 12), zeros(4));
+      case OLD.table2:
+        return this.give(ID.table, data.subarray(0, 6), words(8), data.subarray(8));
+      case OLD.name: {
+        const [length = 0, size = 0] = data.subarray(3, 5);
+        const end = 5 + length + size;
+        // The formula's size stands once more after it. None of these names is one a program marks as its own: such a
+        // name is written whole, in the program's language.
+        return this.give(
+          ID.lbl,
+          Uint8Array.of(0, 0, data[2] ?? 0, length),
+          words(size),
+          zeros(8),
+          data.subarray(5, end),
+          data.subarray(end + 1),
+        );
+      }
+      case OLD.externName:
+        return this.give(ID.externName, zeros(6), data);
+      case OLD.xf:
+        return this.give(ID.xf, ...(data.length < 3 ? [NOTHING] : [words(0, (data[2] ?? 0) & 0x3f)]));
+      case OLD.xfOfNext:
+        this.style = u16(data, 0);
+        return this.give(NONE, NOTHING);
+      // No record of Excel 2 says that a row or a column is hidden. One of no height or no width shows nothing, which is
+      // all that hiding did then; so it is read, though no description states it.
+      case OLD.row:
+        if (data.length < 8) return this.give(NONE, NOTHING);
+        return this.give(ID.row, data.subarray(0, 8), zeros(4), words(u16(data, 6) === 0 ? 0x20 : 0, 0));
+      case OLD.rowHeight:
+        return this.give(ID.defaultRowHeight, words(data.length >= 2 && u16(data, 0) === 0 ? 2 : 0, u16(data, 0)));
+      case OLD.columnWidth: {
+        const [first = 0, last = 0] = data;
+        return this.give(
+          ID.colInfo,
+          words(first, last, u16(data, 2), 0, data.length >= 4 && u16(data, 2) === 0 ? 1 : 0, 0),
+        );
+      }
+      default:
+        return this.give(NONE, NOTHING);
+    }
+  }
+
+  /** The row, the column and the style of a cell of Excel 2, whose three bytes hold its style's number, or that it stands
+   * before it; or, in a file that lists no styles, its format's. */
+  private place(data: Uint8Array): Uint8Array {
+    const own = (data[4] ?? 0) & STYLE_BEFORE;
+    const style = this.plain ? (data[5] ?? 0) & STYLE_BEFORE : own === STYLE_BEFORE ? this.style : own;
+    return Uint8Array.of(data[0] ?? 0, data[1] ?? 0, data[2] ?? 0, data[3] ?? 0, style & 0xff, style >> 8);
   }
 }
 
-/** A name the sheet defines (EFF 5.33), of no sheet in particular. */
-const named = (
-  flags: Uint8Array | readonly number[],
-  length: number,
-  size: Uint8Array | readonly number[],
-  rest: Uint8Array,
-): Uint8Array => made(flags, [0, length], size, [0, 0, 0, 0, 0, 0, 0, 0], rest);
+/** The number of no record. */
+const NONE = 0xffff;
+const CHART_LINK = 0x1004;
 
-/** A sheet of Excel 4's own workbook is linked to as a file of a name of its own (EFF 2.5.9); in Excel 5 it is one of
- * the workbook's sheets. */
-function ownSheet(b: Uint8Array): Uint8Array {
-  return b[1] === 1 && b[2] === 9 ? made([Math.max(0, (b[0] ?? 0) - 2), 3], b.subarray(3)) : b;
+const packedWhole = (n: number): number[] => {
+  const rk = n * 4 + 2;
+  return [rk & 0xff, (rk >> 8) & 0xff, (rk >> 16) & 0xff, 0];
+};
+
+/** The cipher of these versions, which is Excel 5's: all but the first record of a sheet or a chart is encrypted, a
+ * workbook's list of sheets wholly. */
+function olderCipher(filePass: Uint8Array): Cipher | null {
+  const cipher = cipherOf(filePass, false);
+  return (
+    cipher && {
+      plain: (id, data, at) => (BOFS.has(id) ? data : cipher.plain(id === SHEET_LISTED ? NONE : id, data, at)),
+    }
+  );
 }
+
+const ENCODED = 0x01;
+const OWN_SHEET = 0x03;
+const IN_WORKBOOK = 0x09;
+
+/** What a link leads to. An Excel 4 workbook writes one of its own sheets in a way of its own; Excel 5 by a mark that its
+ * length leaves out. */
+function sheetNamed(data: Uint8Array): Uint8Array {
+  if (data[1] !== ENCODED || data[2] !== IN_WORKBOOK) return data;
+  // Whether the length counts the first mark, the record's own tells.
+  const count = data[0] ?? 0;
+  const name = data.subarray(3, 1 + count + (data.length > count + 1 ? 1 : 0));
+  return data.length <= count ? data : joined([Uint8Array.of(name.length, OWN_SHEET), name]);
+}
+
+const TEXT_BOX = 6;
+const BUTTON = 7;
+/** The last type these versions have. */
+const POLYGON = 9;
+
+/** A drawn object. After its anchor and the length of its macro Excel 5 has its name's, which is none here. What a text
+ * box and a button say of their words is shorter, and nothing stands between that and the macro. */
+function drawn(data: Uint8Array, version: OlderVersion): Uint8Array {
+  const type = u16(data, 4);
+  // What another type would hold, nothing says.
+  if (type > POLYGON) return data.subarray(0, HEAD_OF_OBJECT);
+  const start = [data.subarray(0, HEAD_OF_OBJECT), zeros(4)];
+  if (type !== TEXT_BOX && type !== BUTTON) return joined([...start, data.subarray(HEAD_OF_OBJECT)]);
+  if (data.length < 62) return data.subarray(0, HEAD_OF_OBJECT);
+  const macro = 62 + u16(data, 26);
+  // Excel 3 begins the words at an even place.
+  const text = macro + (version === 3 ? macro % 2 : 0);
+  return joined([...start, data.subarray(30, 54), zeros(12), data.subarray(62, macro), data.subarray(text)]);
+}
+const HEAD_OF_OBJECT = 30;
