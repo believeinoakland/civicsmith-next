@@ -222,6 +222,7 @@ export function atItsHead({ readings: { text } }: DocumentView, held: HeldDocume
 // canon:88x0zb — Show what matters at this level, named, signaled and with its consequences
 function states(view: DocumentView, held: HeldDocument, text: Text | null): readonly RowParts[] {
   const { document, state: stands, setAside, heldFrom, limitedTo, uncaptured, redacted, page, grade: note } = held;
+  const limits = view.readings.limits.is === "read" ? view.readings.limits.value.each : [];
   const toFile = link(screenAddress(INTAKE.file, { subject: document }), said("screen.document.about-the-file"));
   return [
     ...(heldFrom === null
@@ -289,7 +290,7 @@ function states(view: DocumentView, held: HeldDocument, text: Text | null): read
               space,
               limitedTo.length === 0
                 ? said("screen.document.limited-nobody-named")
-                : joined(limitedTo.map(projectNamed)),
+                : joined(limitedTo.map((one) => projectNamed(one, limits))),
             ),
             says: said("screen.document.limited-says"),
           },

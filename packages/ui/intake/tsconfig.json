@@ -12,6 +12,7 @@
     { "path": "../../intake/fetch" },
     { "path": "../../intake/file-safety" },
     { "path": "../../intake/sources" },
+    { "path": "../../kernel/authority" },
     { "path": "../../kernel/store" },
     { "path": "../../slice/content" },
     { "path": "../../slice/following" },

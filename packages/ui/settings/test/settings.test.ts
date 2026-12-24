@@ -16,11 +16,12 @@ import * as understanding from "@civicsmith/slice-understanding";
 import * as entities from "@civicsmith/substrate-entities";
 import * as organisations from "@civicsmith/substrate-organisations";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
-import { KEY_ADVICE, KEY_KINDS } from "@civicsmith/ui-signing";
+import { KEY_ADVICE, KEY_KINDS, type KeyBrowser, keyFileOf, makeKey, SIGNING_WORDS } from "@civicsmith/ui-signing";
 import { account } from "../src/account.ts";
 import { bias } from "../src/bias.ts";
 import { begun, drafted, editing } from "../src/bias-writing.ts";
 import { identity } from "../src/identity.ts";
+import { openedKey } from "../src/keys.ts";
 import { members } from "../src/members.ts";
 import { notes } from "../src/notes.ts";
 import { OPS } from "../src/ops.ts";
@@ -200,6 +201,17 @@ test("a new key is offered to be kept in a member's own browser, and on a shared
   assert.ok(own.says("screen.account.key-keep") > 0);
   assert.equal(shared.says("screen.account.key-keep"), 0);
   for (const { says } of [own, shared]) assert.equal(says("screen.account.key-file-says"), 1);
+});
+
+test("a key's file from another browser is taken only with the passphrase that opens it", async () => {
+  const browser = globalThis as unknown as KeyBrowser;
+  const made = await makeKey(browser, { kind: "personal", passphrase: "several plain words" });
+  assert.ok(made.ok && made.value.kind === "personal");
+  const file = keyFileOf(browser, made.value);
+  const opened = (passphrase: string) => openedKey(browser, file, passphrase);
+  assert.deepEqual(await opened("several plain word"), { why: SIGNING_WORDS.passphrase_wrong });
+  assert.deepEqual(await opened(""), { why: "screen.document.key-passphrase-needed" });
+  assert.deepEqual(await opened("several plain words"), { key: made.value });
 });
 
 test("what removing a kept key can end is told by its kind before it is removed, and a personal key's file is at hand", () => {

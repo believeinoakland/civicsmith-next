@@ -1,6 +1,7 @@
 // Leads: something a member was told and may look into, who looked and what they found, and sharing it with a project.
 
 import { codeWord } from "@civicsmith/edge-words";
+import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import type { Lead, LeadLook, LookState, listLeads, readLead } from "@civicsmith/slice-looks";
 import {
   type Arguments,
@@ -37,11 +38,27 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, documentAt, isProject, orNull, pageAt, projectAt, type Turned, turning } from "./parts.ts";
+import {
+  AT,
+  documentAt,
+  isProject,
+  orNull,
+  pageAt,
+  projectNamed,
+  standingOf,
+  type Turned,
+  turning,
+  type WithProjects,
+  withProjects,
+} from "./parts.ts";
 import { clockTyped, instantOf } from "./when.ts";
 
 type AnswerOf<O> = RefOf<O> extends OpRef<infer _A, infer T, infer _C, infer _N> ? T : never;
-type Reads = { readonly leads: AnswerOf<typeof listLeads>; readonly lead: AnswerOf<typeof readLead> };
+type Reads = {
+  readonly leads: AnswerOf<typeof listLeads>;
+  readonly lead: WithProjects<AnswerOf<typeof readLead>>;
+  readonly project: ProjectStanding;
+};
 type Points = "nothing" | "address" | "record";
 type Memory = {
   readonly recorded: number;
@@ -167,7 +184,7 @@ function pointsTo({ look: { result } }: LeadLook): View | null {
 
 function story(view: Leads): View {
   const { readings, memory, remember, me } = view;
-  return state(readings.lead, ({ lead, looks: { items, next } }) =>
+  return state(readings.lead, ({ lead, looks: { items, next }, standings }) =>
     together(
       layout(
         "sheet",
@@ -197,7 +214,7 @@ function story(view: Leads): View {
           row({
             key: project,
             mark: withIcon("project"),
-            words: [said("screen.leads.shared-with"), space, projectAt(project)],
+            words: [said("screen.leads.shared-with"), space, projectNamed(project, standings)],
             beneath: [moment(at), reason === null ? expunged : written(reason)],
           }),
         ),
@@ -314,7 +331,11 @@ function sharing(view: Leads, { lead, by, sharedWith }: Lead): View | null {
       project === null
         ? paragraph(said("screen.leads.share-from"))
         : together(
-            paragraph(said("screen.leads.share-with"), space, projectAt(project, "screen.add.the-project")),
+            paragraph(
+              said("screen.leads.share-with"),
+              space,
+              projectNamed(project, [view.readings.project], "screen.add.the-project"),
+            ),
             layout(
               "acts",
               act(OPS.shareLead, {
@@ -341,11 +362,17 @@ export const leads: Screen<Reads, Memory> = {
   place: "add",
   opens: ["lead"],
   memory: { recorded: 0, found: null, points: "nothing", turned: [], turnedLooks: [] },
-  asks: ({ subject }, memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
+  asks: ({ subject, within }, memory): { readonly [K in keyof Reads]: Ask<Reads[K]> } => {
     const asked: { [K in keyof Reads]?: Ask<Reads[K]> } =
       subject === null || isProject(subject)
         ? { leads: look(OPS.listLeads, { after: pageAt(memory.turned), limit: PAGE }) }
-        : { lead: look(OPS.readLead, { lead: subject, after: pageAt(memory.turnedLooks), limit: PAGE }) };
+        : {
+            lead: withProjects(
+              look(OPS.readLead, { lead: subject, after: pageAt(memory.turnedLooks), limit: PAGE }),
+              ({ lead }) => lead.sharedWith.map(({ project }) => project),
+            ),
+            ...(within !== null && { project: standingOf(within) }),
+          };
     return asked as { readonly [K in keyof Reads]: Ask<Reads[K]> };
   },
   draw: (view) => {

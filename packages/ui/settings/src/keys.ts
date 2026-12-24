@@ -45,6 +45,7 @@ import {
   readKeyFile,
   removeKey,
   SIGNING_WORDS,
+  signWith,
 } from "@civicsmith/ui-signing";
 import { OPS } from "./ops.ts";
 import { done, line, space } from "./parts.ts";
@@ -203,8 +204,26 @@ function keepHere(view: Keys, member: Actor, key: MemberKey): void {
 const mayKeep = ({ device, memory: { kept } }: Keys): boolean =>
   device.own && (kept.is === "read" ? kept.held === null : kept.is === "refused" && kept.there);
 
-/** Keeping a personal key here that was made in another browser, from its file. A damaged file is found out now; its
- *  passphrase is asked for only where something is signed, since no press but an act's is told one. */
+/** What a member's signatures on their own statements are declared to be for (`NS_RATIFY` of `found/signatures`). Nothing
+ *  is signed here: a key is only tried. */
+const NAMESPACE = "bio-ratify" as const;
+
+/** A member's key from its file, once its passphrase was seen to open it; else why it may not be kept. */
+export async function openedKey(
+  browser: KeyBrowser,
+  file: File | null,
+  passphrase: string,
+): Promise<{ readonly key: MemberKey } | { readonly why: Phrase }> {
+  if (file === null) return { why: "screen.account.key-file-needed" };
+  if (passphrase === "") return { why: "screen.document.key-passphrase-needed" };
+  const read = await readKeyFile(file);
+  if (!read.ok) return { why: SIGNING_WORDS[read.code] };
+  const tried = await signWith(browser, read.value, { kind: "personal", passphrase }, NAMESPACE as never, []);
+  return tried.ok ? { key: read.value } : { why: SIGNING_WORDS[tried.code] };
+}
+
+/** Keeping a personal key here that was made in another browser, from its file. A damaged file, and a passphrase that
+ *  doesn't open the key, are found out before it is kept, and not when something is first signed. */
 const fromFile = (view: Keys, member: Actor): View | null =>
   !mayKeep(view)
     ? null
@@ -214,17 +233,22 @@ const fromFile = (view: Keys, member: Actor): View | null =>
         form(
           layout("note", said("screen.account.key-from-file-says")),
           field({ name: "key-file", label: "screen.account.key-file", takes: { file: ".json,application/json" } }),
+          field({
+            name: "key-file-passphrase",
+            label: "screen.account.key-file-passphrase",
+            help: "screen.account.key-file-passphrase-help",
+            takes: "password",
+            autocomplete: "off",
+          }),
           press({
             label: "screen.account.key-keep",
             means: "screen.account.key-keep-means",
             tone: "primary",
-            does: async ({ file }) => {
-              const chosen = file("key-file");
-              if (chosen === null)
-                return view.remember({ told: { words: "screen.account.key-file-needed", good: false } });
-              const read = await readKeyFile(chosen);
-              if (!read.ok) return pressed(view, read, "screen.account.key-kept");
-              keepHere(view, member, read.value);
+            secret: "key-file-passphrase",
+            does: async ({ file, typed }) => {
+              const came = await openedKey(window, file("key-file"), typed("key-file-passphrase"));
+              if ("why" in came) return view.remember({ told: { words: came.why, good: false } });
+              keepHere(view, member, came.key);
             },
           }),
         ),

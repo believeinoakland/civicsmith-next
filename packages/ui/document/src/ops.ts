@@ -4,6 +4,7 @@ import type * as acquisition from "@civicsmith/intake-acquisition";
 import type * as capture from "@civicsmith/intake-capture";
 import type * as fetching from "@civicsmith/intake-fetch";
 import type * as sources from "@civicsmith/intake-sources";
+import type * as authority from "@civicsmith/kernel-authority";
 import type * as provenance from "@civicsmith/kernel-provenance";
 import type * as aiAccounts from "@civicsmith/slice-ai-accounts";
 import type * as content from "@civicsmith/slice-content";
@@ -61,6 +62,7 @@ type Owned = Pick<
   > &
   Pick<typeof fetching, "archiveSaving" | "requestArchiveSave" | "requestTimestamp"> &
   Pick<typeof sources, "markPaidResult" | "recordGiver" | "sourcesOf"> &
+  Pick<typeof authority, "projectStanding"> &
   Pick<typeof provenance, "determineAuthority"> &
   Pick<typeof aiAccounts, "myAi"> &
   Pick<
@@ -187,6 +189,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   photoMarks: opRef("photo_marks"),
   picturesOf: opRef("pictures_of"),
   placeInTheme: opRef("place_in_theme"),
+  projectStanding: opRef("project_standing"),
   questions: opRef("questions"),
   readAgain: opRef("read_again"),
   readCandidate: opRef("read_candidate"),

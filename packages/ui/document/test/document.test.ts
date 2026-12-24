@@ -7,6 +7,7 @@ import * as acquisition from "@civicsmith/intake-acquisition";
 import * as capture from "@civicsmith/intake-capture";
 import * as fetching from "@civicsmith/intake-fetch";
 import * as sources from "@civicsmith/intake-sources";
+import * as authority from "@civicsmith/kernel-authority";
 import * as provenance from "@civicsmith/kernel-provenance";
 import * as aiAccounts from "@civicsmith/slice-ai-accounts";
 import * as content from "@civicsmith/slice-content";
@@ -121,13 +122,14 @@ const unit = (page: number, text: string, over: object = {}) => ({
   ...over,
 });
 const words = (...items: readonly object[]) => yes({ items, next: null, stillReading: false, releases: [] });
-const page = (...items: readonly unknown[]) => ({ items, next: null });
+const page = (...items: readonly unknown[]) => ({ items, next: null, standings: [] });
 
 // canon:rzqj80 — Every use of another package names an item of its contract
 test("each op is asked for by its own name", () => {
   const ops = {
     // It has a function by the name of an op of capture's, which has to stand over it.
     ...provenance,
+    ...authority,
     ...acquisition,
     ...capture,
     ...fetching,
@@ -488,6 +490,24 @@ test("a document held out of use says why and shows no words, and one kept to pr
     assert.ok(keys.includes(`screen.document.${key}`), key);
 });
 
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+test("a project is called by its name where the member sees it, and nothing leads to one they don't", () => {
+  const watch = { watch: "WATCH-1", project: "PROJ-1", running: { runs: true }, last: null };
+  const seen = yes({ project: "PROJ-1", name: "Harbor lease" });
+  const shown = (standing: Reading<never>) =>
+    drawn(document, {
+      readings: {
+        document: holding({ limitedTo: ["PROJ-1"] }, yes(page())),
+        limits: yes({ given: HELD, each: [standing] }),
+        watches: yes({ ...page(watch), standings: [standing] }),
+      },
+    }).text;
+  // Once in what it is limited to, and once in who watches it.
+  assert.equal(shown(seen).split('"PROJ-1"').length, 3);
+  assert.ok(shown(seen).includes('"Harbor lease"'));
+  assert.ok(!shown(refused("project_absent")).includes('"PROJ-1"'));
+});
+
 // canon:gkan9r — A resolution records its kind, in three families: dissolved, corrected, genuine
 test("the respects offered, and the text of a signed account, are their owners'", () => {
   assert.deepEqual(RESPECTS_OFFERED, contradiction.RESPECTS);
@@ -525,6 +545,7 @@ const CANDIDATE = {
   facts: [],
   waitsFor: [],
   asking: [],
+  standings: [],
 };
 /** The names of the ops a contradiction offers as it stands. */
 const offered = (over: object) => drawn(tension, { readings: { candidate: yes({ ...CANDIDATE, ...over }) } }).acts;

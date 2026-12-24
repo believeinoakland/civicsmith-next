@@ -12,11 +12,13 @@ import {
   form,
   grade,
   layout,
+  link,
   list,
   press,
   type RowParts,
   row,
   said,
+  screenAddress,
   section,
   state,
   tag,
@@ -29,7 +31,18 @@ import {
 import { contradicts, quoteOf } from "./citing.ts";
 import { WHOLE_DOCUMENT } from "./mending.ts";
 import { OPS } from "./ops.ts";
-import { documentAt, documentNamed, isProject, line, onceEach, placeOf, space, turning, valueOf } from "./parts.ts";
+import {
+  documentAt,
+  documentNamed,
+  FIND,
+  isProject,
+  line,
+  onceEach,
+  placeOf,
+  space,
+  turning,
+  valueOf,
+} from "./parts.ts";
 import { chosenFor, finder } from "./picking.ts";
 import { type DocumentView, NAMES, type Reads, turnedIn, turner } from "./seen.ts";
 
@@ -353,6 +366,10 @@ export function itNames(view: DocumentView, document: string): View {
       }),
       contradicts(view),
       layout("note", said("screen.document.names-grades")),
+      layout(
+        "acts",
+        link(screenAddress(FIND.explore, { subject: document }), said("screen.explore.title"), { as: "button" }),
+      ),
     ),
     { means: "screen.document.names-means" },
   );

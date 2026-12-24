@@ -15,6 +15,7 @@
     "@civicsmith/intake-fetch": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/intake-sources": "workspace:*",
+    "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-following": "workspace:*",

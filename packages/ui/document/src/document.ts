@@ -8,6 +8,7 @@ import {
   heading,
   identifier,
   layout,
+  link,
   look,
   moment,
   needs,
@@ -18,6 +19,7 @@ import {
   state,
   together,
   type View,
+  withIcon,
   written,
 } from "@civicsmith/ui-shell";
 import { passagesMarked, questionsIn, whatCitesIt } from "./cited.ts";
@@ -27,7 +29,7 @@ import { rereadAsked } from "./mending.ts";
 import { isMatch, itNames, namedIds, namedIn } from "./naming.ts";
 import { citations, legsAsked } from "./newer.ts";
 import { OPS } from "./ops.ts";
-import { AT, isProject, namedAs, pageAt, space } from "./parts.ts";
+import { AT, FIND, isProject, namedAs, pageAt, space, standingOf, withProjects } from "./parts.ts";
 import { documentsFound, subjectsFound, themesFound } from "./picking.ts";
 import { isBeside, readFrom, readIt, UNITS } from "./reading.ts";
 import { fingerprint, recordOfCopy } from "./record.ts";
@@ -60,6 +62,7 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
         ? []
         : [look(OPS.heldAt, { at: { address }, after: pageAt(turnedIn(memory, "versions")), limit: PAGE })],
     ),
+    limits: each(look(OPS.heldDocument, { document }), ({ limitedTo }) => (limitedTo ?? []).map(standingOf)),
     // What is being read lands piece by piece, and others may ask for it to be read again.
     // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member
     text: refreshed(look(OPS.textOf, { document })),
@@ -124,14 +127,17 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     ),
     // Why a copy was refused, and that one can be used, come after the asking.
     redactions: refreshed(look(OPS.redactionsOf, { document })),
-    watches: look(OPS.watches, {
-      which: "all",
-      project: null,
-      address: null,
-      document,
-      after: null,
-      limit: ASKED_ABOUT,
-    }),
+    watches: withProjects(
+      look(OPS.watches, {
+        which: "all",
+        project: null,
+        address: null,
+        document,
+        after: null,
+        limit: ASKED_ABOUT,
+      }),
+      ({ items }) => items.map(({ project }) => project),
+    ),
     saving: look(OPS.archiveSaving, {}),
     needs: needs({ kind: "document", id: document }),
     photo: look(OPS.photoMarks, { document }),
@@ -194,6 +200,16 @@ function headed({ readings: { document, text } }: DocumentView): View {
   );
 }
 
+/** The way to looking through it, for whatever the member came from. */
+// canon:a91wgz — Document
+const findInIt = ({ address: { subject, within } }: DocumentView): View =>
+  layout(
+    "acts",
+    link(screenAddress(FIND.findIn, { subject, within }), withIcon("search", said("screen.find-in.title")), {
+      as: "button",
+    }),
+  );
+
 // canon:a91wgz — Document
 export const document: Screen<Reads, Memory> = {
   id: "document",
@@ -233,6 +249,7 @@ export const document: Screen<Reads, Memory> = {
           atItsHead(view, held),
           howItStands(view, held),
           senderWrote(held),
+          findInIt(view),
           readIt(view, held),
           versions(view, held),
           citations(view),

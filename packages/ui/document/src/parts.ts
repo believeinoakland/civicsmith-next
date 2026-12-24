@@ -5,22 +5,28 @@ import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import type { UnitShown } from "@civicsmith/intake-acquisition";
 import type { GradeNote, HeldDocument, HeldFrom } from "@civicsmith/intake-capture";
 import {
+  type Ask,
   called,
+  each,
   grade,
   identifier,
   layout,
   link,
   list,
+  look,
   type Phrase,
   paragraph,
   press,
+  type Reading,
   said,
   screenAddress,
+  taken,
   thing,
   together,
   undetermined,
   type View,
 } from "@civicsmith/ui-shell";
+import { type Answer, OPS } from "./ops.ts";
 
 /** The address parts of each screen. */
 export const AT = {
@@ -33,7 +39,12 @@ export const INTAKE = {
   file: ["app", "file", ":subject", ":within"],
   archive: ["app", "archive", ":subject"],
   held: ["app", "held", ":subject"],
-  watched: ["app", "watched"],
+  watched: ["app", "watched", ":subject"],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+/** The addresses of `ui/find`'s screens that a document leads to (its contract states them). */
+export const FIND = {
+  findIn: ["app", "find-in", ":subject", ":within"],
+  explore: ["app", "explore", ":subject"],
 } as const satisfies Readonly<Record<string, readonly string[]>>;
 
 /** The way to another file held with a document, by its digest: a part of a page, or a redacted copy not yet approved.
@@ -91,6 +102,29 @@ export function turning(name: string, turned: Turned, next: string | null, turn:
   );
 }
 
+// ---- a project ----
+
+/** Where the member stands in each project that something names: it gives the name of one they see, and refuses any other
+ *  as though there were none. */
+export type Standings = readonly (Reading<Answer<"projectStanding">> | undefined)[];
+export type WithProjects<T> = T & { readonly standings: Standings };
+export const standingOf = (project: string) => look(OPS.projectStanding, { project });
+/** Asks the same, and with it where the member stands in every project that the answer names by its id. */
+export const withProjects = <T>(ask: Ask<T>, named: (answer: T) => readonly (string | null)[]): Ask<WithProjects<T>> =>
+  taken(
+    each(ask, (answer) => [...new Set(named(answer))].filter((one) => one !== null).map(standingOf)),
+    ({ given, each: standings }) => ({ ...given, standings }),
+  );
+/** A project by its name, which leads to its page. One whose name the member isn't given is told by `words` alone, so that
+ *  nothing says whether there is one they may not see. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+export function projectNamed(id: string, standings: Standings, words: Phrase = "screen.held.a-project"): View {
+  const held = standings.find((one) => one?.is === "read" && String(one.value.project) === id);
+  if (held?.is !== "read") return said(words);
+  const name = called(held.value.name);
+  return thing({ kind: "project", id, name, card: [name, said("screen.add.project-card")] });
+}
+
 // ---- a document ----
 
 type Naming = Pick<HeldDocument, "name" | "address" | "uncaptured">;
@@ -114,7 +148,7 @@ export const documentAt = (document: string, words: Phrase = "screen.intake.open
 
 const KIBIBYTE = 1_024;
 /** What states something, by its id: a document, a question or a project by the way to it, anything else by its id. */
-export function statedBy(id: string, words: Phrase = "screen.document.a-document"): View {
+export function statedBy(id: string, words: Phrase, standings: Standings): View {
   if (id.startsWith("INFO-")) return documentAt(id, words);
   if (id.startsWith("INQ-"))
     return thing({
@@ -123,11 +157,8 @@ export function statedBy(id: string, words: Phrase = "screen.document.a-document
       name: said("screen.document.a-question"),
       card: [said("screen.document.question-card")],
     });
-  return isProject(id) ? projectNamed(id) : identifier(id);
+  return isProject(id) ? projectNamed(id, standings) : identifier(id);
 }
-/** A project, of which no op tells the name. */
-export const projectNamed = (id: string): View =>
-  thing({ kind: "project", id, name: said("screen.held.a-project"), card: [said("screen.add.project-card")] });
 
 /** A size as people read one. */
 export function sizeOf(bytes: number): View {

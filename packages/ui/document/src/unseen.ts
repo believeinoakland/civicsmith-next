@@ -26,7 +26,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import type { Candidate, Conflict, TensionView } from "./contradiction.ts";
-import { sideShown } from "./contradiction.ts";
+import { sideShown, standingsIn } from "./contradiction.ts";
 import { OPS } from "./ops.ts";
 import { line, projectNamed, sentences, space, turning } from "./parts.ts";
 
@@ -72,13 +72,17 @@ export function betweenProjects(
   ended: boolean,
 ): View {
   const { memory, remember, readings, me } = view;
+  const standings = standingsIn(view);
   if (one.asked === null) return together();
   return together(
     one.named.length === 0
       ? layout("small", said("screen.contradiction.not-yet-named"))
       : section(
           "screen.contradiction.projects",
-          layout("sheet", ...one.named.map((id) => row({ key: id, mark: withIcon("group"), words: projectNamed(id) }))),
+          layout(
+            "sheet",
+            ...one.named.map((id) => row({ key: id, mark: withIcon("group"), words: projectNamed(id, standings) })),
+          ),
         ),
     section(
       "screen.contradiction.responses",
@@ -94,7 +98,7 @@ export function betweenProjects(
                     mark: withIcon("testimony"),
                     words: text === null ? expunged : written(text),
                     beneath: [
-                      from === project ? said("screen.contradiction.your-project") : projectNamed(from),
+                      from === project ? said("screen.contradiction.your-project") : projectNamed(from, standings),
                       by === null ? null : called(by),
                       cover === null ? null : said({ key: "screen.contradiction.under-cover", values: { cover } }),
                       reach === null ? null : said({ key: "screen.contradiction.reach-at", values: { reach } }),

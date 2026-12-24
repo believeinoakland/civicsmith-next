@@ -40,7 +40,7 @@ import {
 import { pageKept, savedToo } from "./address.ts";
 import { addressList, foundWords, lookRow, pausedNow, turnOf } from "./found.ts";
 import { OPS } from "./ops.ts";
-import { documentAt, orNull, projectAt, turning } from "./parts.ts";
+import { documentAt, orNull, projectNamed, type Standings, turning } from "./parts.ts";
 import type { Watching } from "./watched.ts";
 
 const space = called(" ");
@@ -64,8 +64,8 @@ export function often(schedule: Schedule): View {
 
 /** Who a thing is fetched as, and whether they are here still. */
 const behind = ({ member, since }: Watch["behind"]): View => together(called(member), called(", "), moment(since));
-const forWhom = (project: string | null): View =>
-  project === null ? said("screen.watched.for-team") : projectAt(project);
+const forWhom = (project: string | null, standings: Standings): View =>
+  project === null ? said("screen.watched.for-team") : projectNamed(project, standings);
 
 const orphaned = ({ running }: Pick<Watch, "running">): boolean =>
   !running.runs && running.why.some((why) => why === "member_gone" || why === "browser_unread");
@@ -188,7 +188,7 @@ const lastDay = ({ watch }: Watch): View =>
     ),
   );
 
-export function watchShown(view: Watching, watch: Watch): View {
+export function watchShown(view: Watching, watch: Watch, standings: Standings): View {
   const { address, against, project, basis, schedule, running, until, last, lastReached, failing } = watch;
   const on = watch.watch;
   return together(
@@ -204,7 +204,7 @@ export function watchShown(view: Watching, watch: Watch): View {
         ],
         ["screen.watched.last-reached", lastReached === null ? said("screen.watched.never") : moment(lastReached)],
         ["screen.watched.last-day", until === null ? said("screen.watched.no-end") : day(until.day)],
-        ["screen.watched.for", forWhom(project)],
+        ["screen.watched.for", forWhom(project, standings)],
         ["screen.watched.under", behind(watch.behind)],
         ["screen.watched.came-by", op(basis)],
         ["screen.add.page", pageKept(watch.page)],
@@ -238,7 +238,7 @@ export function watchShown(view: Watching, watch: Watch): View {
 
 // ---- a named request ----
 
-export function requestShown(view: Watching, request: NamedRequest): View {
+export function requestShown(view: Watching, request: NamedRequest, standings: Standings): View {
   const { fields, project, running, against, last } = request;
   const on = request.request;
   return together(
@@ -255,7 +255,7 @@ export function requestShown(view: Watching, request: NamedRequest): View {
           last === null ? said("screen.watched.never") : [moment(last.at), called(". "), foundWords(last)],
         ],
         ["screen.watched.held", against === null ? said("screen.watched.not-held") : documentAt(against)],
-        ["screen.watched.for", forWhom(project)],
+        ["screen.watched.for", forWhom(project, standings)],
         ["screen.watched.under", behind(request.behind)],
         ["screen.add.page", pageKept(fields.page)],
         ["screen.add.save", savedToo(view.readings.saving, fields.archiveSave)],
@@ -373,7 +373,7 @@ const sweepFields = ({ fields }: Pick<Sweep, "fields">): Parameters<typeof facts
 ];
 
 // canon:s58bp3 — A member who may write its record adds or changes an unratified sweep, and only a project owner ratifies one
-export function sweepShown(view: Watching, sweep: Sweep): View {
+export function sweepShown(view: Watching, sweep: Sweep, standings: Standings): View {
   const { readings, memory, remember } = view;
   const { fields, project, state: stands, ratified, takenOut, running, waiting, version } = sweep;
   const on = sweep.sweep;
@@ -389,7 +389,7 @@ export function sweepShown(view: Watching, sweep: Sweep): View {
         ...sweepFields(sweep),
         ["screen.watched.turn", turnOf(running).map((one) => (one === null ? null : [one, space]))],
         ["screen.watched.waiting", waiting === null ? op("backlog_unread") : called(String(waiting))],
-        ["screen.watched.for", projectAt(project)],
+        ["screen.watched.for", projectNamed(project, standings)],
         ["screen.watched.under", behind(sweep.behind)],
         ["screen.add.save", savedToo(readings.saving, fields.archiveSave)],
       ]),

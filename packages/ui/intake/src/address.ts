@@ -10,6 +10,7 @@ import {
   form,
   type Given,
   layout,
+  link,
   type Missing,
   type Phrase,
   press,
@@ -27,7 +28,7 @@ import { type Adding, another, forWhich, named, openedFrom, purposeOf, weighing 
 import { broughtIn, broughtNothing, goingOn } from "./came.ts";
 import { lookRow, pausedNow } from "./found.ts";
 import { OPS } from "./ops.ts";
-import { AT, waysOn } from "./parts.ts";
+import { AT, FIND, waysOn } from "./parts.ts";
 
 const PAGES: readonly { readonly value: PageAs; readonly words: Phrase }[] = [
   { value: "as_served", words: "screen.add.page-sent" },
@@ -127,7 +128,8 @@ function asking(view: Adding): View {
           return "missing" in now ? now : { ...now, signIn: null };
         },
         first: async (args) => {
-          remember({ asked: args.address, came: null, watch: null, looked: null });
+          const { question, project } = args.purpose;
+          remember({ asked: args.address, purpose: question ?? project, came: null, watch: null, looked: null });
           return args;
         },
         label: "screen.add.capture",
@@ -176,14 +178,31 @@ function watching({ address, memory, remember }: Adding, document: string): View
   );
 }
 
+/** The way to finding the passage that answers, for what the document was captured for. */
+const toCite = (document: string, within: string | null): View =>
+  layout(
+    "sheet",
+    row({
+      mark: withIcon("search"),
+      words: said("screen.add.cite-from-it"),
+      end: link(screenAddress(FIND.findIn, { subject: document, within }), said("screen.add.to-cite")),
+    }),
+  );
+
 function outcome(view: Adding): View | null {
-  const { came, asked } = view.memory;
+  const { came, asked, purpose } = view.memory;
   if (came === null) return null;
   const about = layout("small", said("screen.add.asked-for"), called(" "), strong(called(asked)));
   switch (came.outcome) {
     case "captured":
     case "already_held":
-      return together(about, broughtIn(came), watching(view, came.document), another(view));
+      return together(
+        about,
+        broughtIn(came),
+        toCite(came.document, purpose),
+        watching(view, came.document),
+        another(view),
+      );
     case "going_on":
       return together(about, goingOn(came), another(view));
     case "not_captured":

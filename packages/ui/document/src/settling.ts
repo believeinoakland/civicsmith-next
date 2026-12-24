@@ -31,7 +31,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { passageField, passageIn, quoteOf } from "./citing.ts";
-import type { Candidate, TensionView } from "./contradiction.ts";
+import { type Candidate, standingsIn, type TensionView } from "./contradiction.ts";
 import { OPS } from "./ops.ts";
 import { asText, isProject, line, projectNamed, sentences, space, statedBy, turning } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
@@ -549,7 +549,9 @@ const legsShowing = (view: TensionView, one: Candidate): View =>
                   paragraph(
                     line(
                       said({ key: "screen.contradiction.reason-number", values: { number: at + 1 } }),
-                      "document" in target ? statedBy(asText(target.document)) : null,
+                      "document" in target
+                        ? statedBy(asText(target.document), "screen.document.a-document", standingsIn(view))
+                        : null,
                       note === null ? null : written(quoteOf(note)),
                     ),
                   ),
@@ -782,7 +784,7 @@ export function acts(view: TensionView, one: Candidate): View {
     ...projects.map((each) =>
       subsection(
         "screen.contradiction.for-project",
-        paragraph(projectNamed(each.project)),
+        paragraph(projectNamed(each.project, standingsIn(view))),
         asking(view, candidate, each.project, each),
         // What the projects said to each other is read for the one this was opened from.
         each.project === view.address.within ? betweenProjects(view, candidate, each.project, each, !undecided) : null,
