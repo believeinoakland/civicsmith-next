@@ -90,12 +90,12 @@ export const Cases = casesObject({
       const reason = "It names somebody in no public role.";
       for (const over of [{ namesPrivatePerson: true }, { homeDetails: "not_to_show" }] as const) {
         const from = { who: "other", name: `Sender ${Object.keys(over)[0]}` };
-        const filing = await files(w, response(one.case, { ...over, from }), letter.document);
+        const filing = await files(w, response(one.case, { ...over, from }), letter.document, "not_told");
         assert.equal(await refused(w, { place: "filing", filing }), "filing_barred");
         const { text } = await prepares(w, { place: "receipt", filing, reason });
         assert.doesNotMatch(text, /sha256|A letter to the team/);
       }
-      const unasked = await files(w, response(one.case, { homeDetails: "own_unasked" }), letter.document);
+      const unasked = await files(w, response(one.case, { homeDetails: "own_unasked" }), letter.document, "not_told");
       assert.equal(await refused(w, { place: "filing", filing: unasked }), "filing_barred");
       assert.equal(await refused(w, { place: "receipt", filing: unasked, reason }), "receipt_not_fitting");
 

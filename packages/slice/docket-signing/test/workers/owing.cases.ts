@@ -173,7 +173,8 @@ export const Cases = casesObject({
 
     const filing = await files(w, response(one.case), one.paper.document);
     // A reply from anyone else is an owner's to choose, and not owed.
-    await files(w, response(one.case, { from: { who: "other", name: "A neighbor" } }), one.paper.document);
+    const neighbors = response(one.case, { from: { who: "other", name: "A neighbor" } });
+    await files(w, neighbors, one.paper.document, "not_told");
     const other = await concluded(w, "Who voted?", "The Board voted in May", one.paper.document);
     const candidate = await conflict(w, claimOf(question), claimOf(other.question));
     const second = await published(w, one.about, { of: one.case });

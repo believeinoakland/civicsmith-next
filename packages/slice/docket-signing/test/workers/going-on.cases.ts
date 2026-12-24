@@ -182,7 +182,7 @@ export const Cases = casesObject({
   "a withdrawal waits for no other placing, whose signer signs again; an order too large to carry goes without its copy":
     async (s, env) => {
       const w = world(s, env);
-      const page = await capture(w, "https://example.org/order", new TextDecoder().decode(LARGE));
+      const page = await capture(w, "https://example.org/order", `${new TextDecoder().decode(LARGE)}So ordered.\n`);
       const { last, filing, letter, ...one } = await goingOn(w);
       const order = {
         place: "court_order",

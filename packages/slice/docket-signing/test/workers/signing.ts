@@ -43,7 +43,8 @@ export const response = (of: string, over: object = {}): FilingStated =>
     homeDetails: "none",
     ...over,
   }) as unknown as FilingStated;
-/** Files as a member who joined nothing, and who can't tell which arrival a document that came twice is of. */
+/** Files as a member who joined nothing; `not_told` where the document came more than once, or more than one filing rests
+ *  on it, and they can't tell which arrival this one came by. */
 export async function files(
   w: World,
   states: FilingStated,
