@@ -26,6 +26,7 @@ import type { JsonValue, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
 import type { FilesUnavailable } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
+import { missingOf } from "../body.ts";
 import { contactsIn } from "../contacts.ts";
 import { documentRow, readingLong } from "../documents.ts";
 import { type ContentRow, contentStanding } from "../names.ts";
@@ -36,16 +37,7 @@ import { FALLBACK } from "./built-in.ts";
 import { jurisdictionOf, kindsOf, sourceOf } from "./judging.ts";
 import { cleaner, type Facts, type Judged, type Kind } from "./kind.ts";
 import { readBy } from "./reading.ts";
-import {
-  digestsOf,
-  type FileRead,
-  fileOf,
-  markupOf,
-  type Origin,
-  originOf,
-  pageRecords,
-  undecodedOn,
-} from "./source.ts";
+import { digestsOf, type FileRead, fileOf, markupOf, type Origin, originOf, pageRecords } from "./source.ts";
 
 type Refused =
   | DocumentUnknown
@@ -429,14 +421,13 @@ function shown(state: State, sides: Sides, type: string | null, said: Said): C.C
     readersDiffer: before.text !== null && after.text !== null && readersOf(state, before) !== readersOf(state, after),
   };
 }
-/** The pages whose text differs, by their numbers; `null` where the documents have none, or where a page of either was
- *  not read, or not all of it, so that nobody can say. */
+/** The pages whose text differs, by their numbers; `null` where the documents have none, or where any of either's own text
+ *  is missing, a page nobody could count among it, so that nobody can say. */
 function pagesDiffering(state: State, { before, after }: Sides): readonly number[] | null {
   if (before.text === null || after.text === null) return null;
   const [was, now] = [pageRecords(state, before.text), pageRecords(state, after.text)];
   if (was.length === 0 || now.length === 0) return null;
-  const isUnread = [...was, ...now].some((one) => one.unread !== null || one.partlyLegible || undecodedOn(one) > 0);
-  if (isUnread) return null;
+  if (missingOf(state, before.text).others || missingOf(state, after.text).others) return null;
   const texts = new Map(was.map(({ page, textSha256 }) => [page, textSha256]));
   const differ = now.filter(({ page, textSha256 }) => !texts.has(page) || texts.get(page) !== textSha256);
   const last = now.at(-1)?.page ?? -1;

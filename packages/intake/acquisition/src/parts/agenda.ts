@@ -261,15 +261,17 @@ function unreadIn(job: Job, text: Text): readonly Stretch[] {
 }
 /** The agenda's items, each with the stretch of the text that is its own and no other's. An item is read at the line that
  *  carries its number, and its subject stands before that; so it begins at its subject, and goes on to the next one's.
- *  Where the subject of the next isn't found, what stands between the two may be of either, and is neither's; nor does a
- *  stretch go on over text that nobody read, which may hold another item, or over where another item
- *  may stand: one whose own line can't be told, which has no stretch at all, or one read there once more. Of a web page
+ *  Where the words of its subject stand more than once before its number, as in a recommendation, nothing says which of
+ *  them opens it: the one before ends at the first, and it begins at the last. Where the subject of the next isn't found,
+ *  what stands between the two may be of either, and is neither's; nor does a stretch go on over text that nobody read,
+ *  which may hold another item, or over where another item may stand: one whose own line can't be told, which has no
+ *  stretch at all, or one read there once more. Of a web page
  *  nothing says where the last item ends and what the site puts under every page begins, so it ends with the line of its
  *  number. */
 function itemsOf(job: Job, text: Text): Items {
   const { state, text: of } = job;
   const run = contentRow(state, of)?.run ?? 0;
-  const read: { place: Extent; key: Stretch; subject: number | null; label: number | null }[] = [];
+  const read: { place: Extent; key: Stretch; subject: unknown; label: string | null }[] = [];
   // Where an item may stand besides its own line, with that line, `null` for one that has none.
   const elsewhere: (Stretch & { readonly by: Stretch | null })[] = [];
   for (let after = -1; ; ) {
@@ -290,9 +292,7 @@ function itemsOf(job: Job, text: Text): Items {
             by: at,
           });
       if (at === null) continue;
-      const before = (words: unknown): number | null =>
-        typeof words !== "string" ? null : lastBefore(text, at, words, place.kind !== "pdf-page");
-      read.push({ place, key: at, subject: before(facts.subject), label: before(label) });
+      read.push({ place, key: at, subject: facts.subject, label });
     }
     const last = rows.at(-1);
     if (last === undefined || rows.length < ACQUISITION_PAGE_MAX) break;
@@ -300,19 +300,26 @@ function itemsOf(job: Job, text: Text): Items {
   }
   read.sort((a, b) => a.key.from - b.key.from);
   const unread = unreadIn(job, text);
-  const [first] = read;
-  const from = Math.min(first?.subject ?? 0, ...unread.map((gap) => gap.from));
+  // Where the subject of each stands between the number before it and its own, and, where it doesn't, its label.
+  const opens = read.map(({ place, key, subject, label }, i) => {
+    const between = (words: unknown) =>
+      typeof words !== "string"
+        ? null
+        : standsBetween(text, read[i - 1]?.key.to ?? 0, key, words, place.kind !== "pdf-page");
+    const found = between(subject);
+    return { subject: found, since: (found ?? between(label))?.last ?? key.from };
+  });
+  const from = Math.min(opens[0]?.subject?.first ?? 0, ...unread.map((gap) => gap.from));
   const isWeb = formatOf(state, of) === "html";
-  const each = read.map(({ place, key, subject, label }, i) => {
-    const previous = read[i - 1]?.key.to ?? 0;
-    const since = [subject, label].find((at) => at !== null && at >= previous) ?? key.from;
+  const each = read.map(({ place, key }, i) => {
+    const since = opens[i]?.since ?? key.from;
     const next = read[i + 1];
+    const opening = opens[i + 1]?.subject?.first ?? null;
     // Only a subject opens an item: other words of it found before its number may stand after some that are its own too.
     const others = elsewhere.filter(({ by }) => by !== key);
     const mayComeFirst = others.some((one) => one.to > key.to && one.from < (next?.key.from ?? one.to));
-    const isNextKnown = next !== undefined && next.subject !== null && next.subject >= key.to && !mayComeFirst;
     const isOpen = next === undefined && !isWeb && !mayComeFirst;
-    const to = isOpen ? Number.POSITIVE_INFINITY : isNextKnown ? (next.subject ?? key.to) : key.to;
+    const to = isOpen ? Number.POSITIVE_INFINITY : mayComeFirst ? key.to : Math.max(key.to, opening ?? key.to);
     const holds = { from: since, to };
     for (const gap of [...unread, ...others]) {
       if (gap.to >= key.to && gap.from < holds.to) holds.to = Math.max(key.to, gap.from);
@@ -322,22 +329,38 @@ function itemsOf(job: Job, text: Text): Items {
   });
   return { each, from };
 }
-/** Where words last stand before a line's end, or, on a page, before the number itself; of a paragraph, its beginning. */
-function lastBefore(text: Text, at: Stretch, said: string, byLine: boolean): number | null {
+/** Where words stand after one place and before another: the first of them and the last. They are looked for over the ends
+ *  of paragraphs and pages, since a title may run over several; before a line's end, or, on a page, before the number
+ *  itself. What begins in a paragraph is told to begin where that does. */
+function standsBetween(
+  text: Text,
+  after: number,
+  at: Stretch,
+  said: string,
+  byLine: boolean,
+): { readonly first: number; readonly last: number } | null {
   const words = closed(said);
-  if (words === "") return null;
-  const own = Math.floor(at.from / UNIT);
-  for (let unit = own; unit >= 0 && unit > own - LOOKED_BACK; unit -= 1) {
-    const { text: held, close } = text[unit] ?? { text: "", close: "" };
-    const until =
-      unit === own && !byLine ? closed(held.slice(0, at.from - unit * UNIT)).length : Number.POSITIVE_INFINITY;
-    const found = close.lastIndexOf(words, until);
-    if (found >= 0) return byLine ? unit * UNIT : unit * UNIT + placeOf(held, found);
+  const [start, own] = [Math.floor(after / UNIT), Math.floor(at.from / UNIT)];
+  if (words === "" || own < start) return null;
+  const closedTo = (unit: number, place: number): number =>
+    closed((text[unit]?.text ?? "").slice(0, place - unit * UNIT)).length;
+  const begins: number[] = [];
+  let all = "";
+  for (let unit = start; unit <= own; unit += 1) {
+    begins.push(all.length);
+    all += text[unit]?.close ?? "";
   }
-  return null;
+  const from = closedTo(start, after);
+  const until = byLine ? all.length : (begins.at(-1) ?? 0) + closedTo(own, at.from);
+  const [first, last] = [all.indexOf(words, from), all.lastIndexOf(words, until)];
+  if (first < 0 || first > until || last < from) return null;
+  const placeIn = (found: number): number => {
+    const nth = begins.findLastIndex((begin) => begin <= found);
+    const unit = start + nth;
+    return byLine ? unit * UNIT : unit * UNIT + placeOf(text[unit]?.text ?? "", found - (begins[nth] ?? 0));
+  };
+  return { first: placeIn(first), last: placeIn(last) };
 }
-/** How many paragraphs or pages before its number an item's subject is looked for in. */
-const LOOKED_BACK = 100;
 /** Where in the text a link stands: in its paragraph, or among its words where those stand there once; for one that stands
  *  after a paragraph, from that one to the end of the next, since it may be of either. */
 function stretchOf(text: Text, { at, isAfter, words }: Link): Stretch | null {

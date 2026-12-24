@@ -50,7 +50,7 @@ import { standingNow } from "./land.ts";
 import { restUnread, unasked } from "./pages.ts";
 import { boxesAll } from "./pdf.ts";
 import { landing, type Run } from "./run.ts";
-import { dropLadder, type Found, saveLadder } from "./saved.ts";
+import { dropLadder, type Found, putLadder, saveLadder } from "./saved.ts";
 
 /** What the end is told of: the machine's own account, or, of a reading that stopped without one, what had landed. */
 export type Finish = Pick<FinishedReading, "stated" | "chain" | "tier" | "counters" | "totals" | "facts" | "cut"> & {
@@ -65,7 +65,12 @@ export type Ends = Pick<Run, "state" | "ctx" | "held" | "row" | "request"> & { l
 export async function endReading(run: Ends, done: Finish, isForGood = false): Promise<void> {
   const { state, ctx, held, row, ladder } = run;
   const { input } = ladder;
-  if (done.stated !== null) return endWithout(run, done.stated, done);
+  if (done.stated !== null) {
+    const back = failedBeside(run, done.stated);
+    if (back === "stopped") return;
+    if (back === null) return endWithout(run, done.stated, done);
+    return endReading(back.run, stoppedAt(back.run, back.code), isForGood);
+  }
   const isPages = input.lands === "pages";
   if (isPages && documentRow(state, held.document)?.reading !== ladder.reading)
     return endWithout(run, whyNothing(run), done);
@@ -96,6 +101,31 @@ function whyNothing({ ladder }: Ends): StatedWhy {
   return isCutOff || failed === "reader-ended"
     ? { why: "reader-ended" }
     : { why: "reader-failed", code: failed ?? "nothing-read" };
+}
+
+/** Turns a first reading that was begun again, and failed for good before anything of it landed, back to the text that
+ *  stands from before its saved state was lost, which then ends as one stopped there; `null` where none does, or where
+ *  the document was refused whole and not only failed at, and `stopped` where nothing may land. */
+// canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+function failedBeside(run: Ends, why: StatedWhy): { readonly run: Ends; readonly code: string } | "stopped" | null {
+  if (why.why !== "reader-failed" && why.why !== "reader-ended") return null;
+  const { state, held, ladder } = run;
+  const { document } = held;
+  if (ladder.input.lands !== "first") return null;
+  const code = why.why === "reader-ended" ? why.why : why.code;
+  const back = landing(run, null, (tx) => {
+    const row = documentRow(state, document);
+    if (row === null || row.body === null || row.reading === null || row.body === ladder.body) return "none";
+    const { reading, body } = row;
+    changeReading(state, tx, ladder.reading, { stands: "failed", body: null });
+    const { input, carried, progress } = ladder;
+    const began = readingRow(state, reading)?.began ?? ladder.began;
+    const stands = { document, reading, body, began, input: { ...input, held: null }, progress };
+    // A turn after this one, where its kind's reader is to be tried again, ends it too and begins nothing.
+    return putLadder(state, tx, { ...stands, carried: { ...carried, failed: code, stopped: code } }, null);
+  });
+  if (back === null) return "stopped";
+  return back === "none" ? null : { run: { ...run, ladder: back }, code };
 }
 
 // ---- what only the end gives the body ----
@@ -389,7 +419,7 @@ export function stoppedAt({ state, row, ladder }: Ends, code: string): Finish {
   const soFar = readingRow(state, reading);
   const counts = soFar?.counts ?? { written: 0, skipped: 0, owed: 0, failed: 0 };
   const isPages = input.lands === "pages";
-  const hasLanded = !isPages && input.lands === "first" && (ladder.landed >= 0 || ladder.batch > 0);
+  const hasLanded = input.lands === "first" && documentRow(state, row.document)?.body === body;
   const tiers = producersOf(state, of).flatMap(({ tier }) => tier ?? []);
   return {
     stated: isPages || hasLanded ? null : why,

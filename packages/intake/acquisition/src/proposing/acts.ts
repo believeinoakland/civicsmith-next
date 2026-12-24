@@ -19,12 +19,13 @@ import {
   purposeSeen,
   sessionRefused,
   standing,
+  textHeld,
   textInUse,
 } from "../standing.ts";
 import { asJson, type State } from "../state.ts";
 import { accept, MEASUREMENT_TEXT_MAX, must, REASON_MAX, refuse, wordsOf } from "../values.ts";
 import { gradeOf } from "./earned.ts";
-import { type Judged, judgeNames, judgeProposed } from "./judged.ts";
+import { type Judged, judgeNames, judgeProposed, notThere } from "./judged.ts";
 import { documentsThatName } from "./naming.ts";
 import {
   askedRow,
@@ -86,8 +87,8 @@ function take(
   if (content.document !== sent.document || content.proposes.of !== sent.proposes.of)
     return refuse("arguments_malformed");
   if (offersGrade(content)) return refuse("grade_offered");
-  const held = textInUse(state, ctx, row.document);
-  if (!held.ok) return refuse("quote_not_there");
+  const held = textHeld(state, document.value.document);
+  if (!held.ok) return held;
   // What a member edited or wrote is theirs, and is held to no program's measurement.
   const judged = judgeProposed(
     state,
@@ -96,9 +97,10 @@ function take(
     content.proposes,
     uptake === "as_proposed" ? sent.machine : null,
   );
-  if (!judged.ok) return (judged.code === "text_waiting" ? refuse("quote_not_there") : judged) as never;
+  if (!judged.ok) return judged;
   const says = judged.value;
-  if (uptake !== "own_words" && isOfAnotherText(state, held.value, row, sent, says)) return refuse("quote_not_there");
+  if (uptake !== "own_words" && isOfAnotherText(state, held.value, row, sent, says))
+    return refuse(notThere(state, held.value));
   const from = { proposal: row.proposal, uptake };
   decide(state, tx, row.proposal, ctx.caller, { uptake });
   if (says.of === "parts") {

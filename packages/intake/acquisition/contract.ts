@@ -22,11 +22,12 @@ import type { PdfWorker } from "@civicsmith/fleet-pdf-worker";
 import type {
   CellKind,
   CellUndeterminedCode,
+  DeclaredAgrees,
+  DetectedBy,
   Dialect,
   DocumentProperties,
   DocumentTotals,
   FormatKey,
-  Detection as FormatTold,
   ListNumber,
   TextEncodingRead,
   UnitKind,
@@ -297,7 +298,8 @@ export type RegistrationRefused = "registration_refused";
  *  on where it stood, or, where that state no longer reads, from its start. `text-asked` does what a member asked for:
  *  a reading again, a picture's reading, a page's transcription, a part's interpretation. It is a consumer of its own,
  *  so that what somebody waits for is not held up by a long backlog of first readings; and of what one member asked
- *  for, one picture or page is read at a time, so that a report full of pictures holds up no other request.
+ *  for, one picture or page is read at a time, so that a report full of pictures holds up no other request. That agendas
+ *  are looked through again for a file that came in later is `text-reading`'s.
  *  `text-calibration` finds the engines whose probe is owed; it runs none and records none.
  *
  *  A worker is given a file only by `objectForUse`, asked again for every call. A PDF larger than is read inline
@@ -429,7 +431,7 @@ export type AlwaysRead = "profile" | "text" | "content";
  *  document's own dates drawn out, for a part a finding cites or a member asked for, and never for one only opened.
  *  `agenda_files`: which of an agenda's files belong to which of its items, read from where their links stand: on a
  *  page, or, of an office file or a web page, in which paragraph. A link that two items may hold, or that stands between
- *  two, is tied to neither; nor is one that stands after the line that carries the number of a web page's last item,
+ *  two, is tied to neither, as one that stands between two places that repeat an item's subject before its number; nor is one that stands after the line that carries the number of a web page's last item,
  *  since nothing says where that item ends. */
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
 // canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
@@ -468,7 +470,8 @@ export const WHAT_IS_READ: {
 //                 after a change of this program           new piece lands, and goes in that same step, but for
 //                                                          what an engine read of its pages
 //   reading       the last piece lands, or its reader      read
-//                 fails for good after a piece landed
+//                 fails for good after a piece landed,
+//                 one of before its state was lost too
 //   reading       its reader refuses it whole              not_read, and pieces landed are removed
 //   read          a member asks for it again               read, with `again` beside it
 //   read          the saved state of a reading again no    read, `again` begun from its start; the reading held stands
@@ -482,8 +485,9 @@ export const WHAT_IS_READ: {
 // limit, damage, or a step that failed for good. A document cited and not captured is `no_capture`, and stays it.
 
 /** How far a reading has come: of its pages, its bytes or the pictures asked for, how many are read, `null` in all
- *  until that is known; and about when it ends, `null` until enough has been read to measure by. The instant is an
- *  estimate, always worded "about", never a promise. */
+ *  until that is known; and about when it ends, `null` until enough has been read to measure by, and while it stands
+ *  still (`stalled`). The instant is an estimate, always worded "about", never a promise: of a first or a whole reading it
+ *  goes by how long what was read took, so where the pages left are scans it may move back. */
 // canon:gfggbf — A reading promises no finishing time: it shows its progress, an estimate marked "about", and a notice when it finishes or stops
 export type Progress = {
   readonly of: "pages" | "bytes" | "pictures" | null;
@@ -591,7 +595,7 @@ export type ReadingId = Branded<string, "ReadingId">;
 /** What the record believes a document is, on each axis, each judgment with its recognizer, version, confidence and
  *  signals: a dated opinion, never authoritative over the bytes. `stack`: how a web page was built, `null` for what
  *  is no page. `format`: what the bytes are, how that was told and whether the declared type agrees, `unread` naming
- *  a type with no reader. `kind`: what kind of document it is, the others it also is, how it is watched for change,
+ *  a type with no reader; all `null` where what they are could not be told. `kind`: what kind of document it is, the others it also is, how it is watched for change,
  *  and why where nothing recognized it, or no text could be judged. */
 // canon:hgs6js — Profile
 // canon:0bp6a8 — Every classification records its recognizer, version, confidence, signals and time, on the capture
@@ -604,9 +608,12 @@ export type ReadingId = Branded<string, "ReadingId">;
 export type DocumentProfile = {
   readonly at: Instant;
   readonly stack: AsData<ProfileRecord> | null;
-  readonly format: Omit<Extract<FormatTold, { readonly ok: true }>, "ok" | "format"> & {
+  readonly format: {
     readonly format: FormatKey | null;
     readonly unread: UnreadFormat | null;
+    readonly variant: string | null;
+    readonly by: DetectedBy | null;
+    readonly declared: DeclaredAgrees | null;
   };
   readonly kind: {
     readonly type: string | null;
@@ -1195,7 +1202,8 @@ export const besideText: Op<
  *  and cannot tell whose. A telephone number is left out of every thing; a street, of a thing that is a person or a
  *  line that may name one, as of a directory, a roster, a chart or a register; whoever's it is. Its label and facts
  *  then lack those words, a key that holds one is `null` and never cut, and its fact `leftOut` says which of the two
- *  was left out. The document's text keeps them, and a street is told only by the words of the active profiles'
+ *  was left out. A line of any other kind of document, as an agenda, minutes or a report, keeps its street
+ *  though it names a person beside it: what it is about may be that place, and nothing tells it from a home. The document's text keeps them, and a street is told only by the words of the active profiles'
  *  language. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 // canon:mjz0md — An entity in a reading carries a key stable across fetches, a kind, a label and named facts
@@ -1544,7 +1552,9 @@ export type CellShown = {
  *  answers its cells row by row, empty ones left out, with the row to read on from, `null` after the last. One answer
  *  to a member holds at most `limit.reading.answer_cells` of `found/runtime-limits`. A row is never divided: one that
  *  holds more than an answer does is given whole and alone, and a narrower range of it is asked for as a part. The cells are read from the
- *  captured file each time and never stored, and no row is taken for a header. Admitted to a member's session and to
+ *  captured file each time and never stored, and no row is taken for a header. Of a sheet or a delimited file larger than
+ *  `limit.table.bytes` none can be read, nor of a delimited file of more cells than `limit.table.cells`, whatever range is
+ *  asked for (`cells_unreadable`, and `over-limit` for the part), though its text is read whole. Admitted to a member's session and to
  *  the assistant. */
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
 // canon:b29evm — In a CSV, row 1 is row 1, and a header is a reading, never assumed
@@ -2113,7 +2123,8 @@ export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal and does what it proposes, the uptake kept: names, a table or a cleaned text
  *  become the member's stated reading, names being then resolved as an interpreted part's are; and parts are
  *  interpreted as though the member had asked (`interpretPart`). It answers what it made. A document read again since
- *  keeps the proposal only where its words stand where they stood. Admitted to a session of a member who holds
+ *  keeps the proposal only where its words stand where they stood; while its text cannot be judged it is refused with why
+ *  (`NoText`), and the proposal waits. Admitted to a session of a member who holds
  *  contribute, at the reversible rung. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:ex1kd2 — A machine-proposed reading carries an AI step, and its grade is computed: B or C, never A
@@ -2126,6 +2137,7 @@ export const acceptReading: Op<
   | CapabilityMissing
   | ProposalUnknown
   | DocumentNotInUse
+  | NoText
   | PlaceRefused
   | ContentRefused
   | PurposeUnknown,
@@ -2195,7 +2207,8 @@ export const statedReadings: Op<
 /** What changed between two documents of one address, by layers, each settling the question where it can: the verdict;
  *  whether it is meaningful, `null` where nothing may be claimed; how significant; the changes, each of the one catalog
  *  with its details; what connects; what was confirmed unchanged, a change elsewhere notwithstanding; the kind of
- *  document; the pages whose text differs, `null` where the documents have none or that cannot be said; why; where the
+ *  document; the pages whose text differs, `null` where the documents have none or that cannot be said, as where any of
+ *  either's own text is missing; why; where the
  *  reasoning stopped, and its trail. Two readings made by different readers are said to be so (`readersDiffer`), since
  *  a difference may then be the readers'. A change that rests, or may rest, on words a machine read from a picture says
  *  so in its detail (`machineRead: true`), and so does what was confirmed. What `Named` leaves out is in none of this;
@@ -2643,7 +2656,8 @@ export type CannotRegrade = "cannot_regrade";
  *  the documents the caller may see rest on the one it took the place of, where it is worse. It changes no chain, cap
  *  or grade given before, in either direction; what is read from then on carries it. It answers the engine's signals
  *  given up to the instant it was made, and none given later, since it measured the engine as it was before them; and
- *  it turns its measuring on where it was off. Admitted to a session of a member who holds contribute, at the
+ *  it turns its measuring on where it was off. Where it was on, it stays on for the version and by the probe it was turned
+ *  on with, so that a measurement of another version leaves that one owed; `measureEngine` turns it to another. Admitted to a session of a member who holds contribute, at the
  *  reasoned rung, the decision being the reason: provisional, while which capability it needs is open. */
 // canon:hgaf6r — A calibration names the engine and version, is dated, records who measured it, and carries its probe inputs and scores
 // canon:hbnqn7 — Recording a calibration re-grades nothing, in either direction

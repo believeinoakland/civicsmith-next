@@ -1,5 +1,6 @@
 // What `text-asked` does of parts: each kind of a part that is owed, one after another; the names of stated readings; and
-// telling who holds a thing that no reading gives it any longer.
+// telling who holds a thing that no reading gives it any longer. And what `text-reading` does: agendas looked through
+// again for a file that came in.
 //
 // Everything here is done in the scheduler's call and nothing in a member's, whose name would else stand on the dates and
 // the looks, and tell who opened the part.
@@ -42,10 +43,8 @@ const KINDS: Readonly<Record<C.InterpretKind, (job: Job) => Promise<Went>>> = {
   dates: giveDates,
   agenda_files: giveFiles,
 };
-/** A part's work whose `about` begins so is an agenda to be looked through again, for its canonical place. */
-const AGAIN = "again ";
-/** And one that begins so, of any document, has every agenda looked through again for that document's sake, from the one
- *  named on. */
+/** An `agenda`'s work whose `about` begins so, of any document, has every agenda looked through again for that document's
+ *  sake, from the one named on. */
 const AGENDAS = "agendas ";
 
 /** Begins a turn: what it may do now, or `null` where the row has been moved. All but a part's cells wait for the first
@@ -104,7 +103,6 @@ function gone(job: Job, tx: Transaction, kind: C.InterpretKind): void {
 
 /** The kind a turn failed at was the first that was owed. The others are still done, by a row begun anew. */
 function endOfPart(state: State, ctx: CallContext, held: Held, code: string): void {
-  if (held.about.startsWith(AGAIN) || held.about.startsWith(AGENDAS)) return finished(state, held);
   begin(state, ctx, held, state.now(), (tx, turn, isEnded) => {
     const next = nextOf(state, held)(tx, turn, isEnded);
     if (next === null) return null;
@@ -126,7 +124,7 @@ const finished = (state: State, held: Held): void =>
 /** A document came into use, or came back. An agenda that links to it was interpreted before, it may be, and no address
  *  is kept by which to know: so those agendas are looked through again, in turns, that have links with no file yet. */
 export function fileCame(state: State, tx: Transaction, document: Id<string>): void {
-  if (agendasAfter(state, "", 1).length > 0) owe(state, tx, { document, kind: "part", about: AGENDAS });
+  if (agendasAfter(state, "", 1).length > 0) owe(state, tx, { document, kind: "agenda", about: AGENDAS });
 }
 const AGENDAS_AT_ONCE = 20;
 /** The parts of agendas whose files were given and that link to more than they gave, or some of whose links could not be
@@ -147,10 +145,10 @@ function oweAgendas(state: State, ctx: CallContext, held: Held): void {
     }
     const agendas = agendasAfter(state, held.about.slice(AGENDAS.length), AGENDAS_AT_ONCE);
     for (const { document, part } of agendas)
-      if (document !== held.document) owe(state, tx, { document, kind: "part", about: `${AGAIN}${part}` });
+      if (document !== held.document) owe(state, tx, { document, kind: "agenda", about: part });
     const last = agendas.at(-1);
     if (last !== undefined && agendas.length === AGENDAS_AT_ONCE)
-      owe(state, tx, { document: held.document, kind: "part", about: `${AGENDAS}${last.document} ${last.part}` });
+      owe(state, tx, { document: held.document, kind: "agenda", about: `${AGENDAS}${last.document} ${last.part}` });
     finish(state, tx, held);
     return accept(true);
   });
@@ -159,7 +157,7 @@ function oweAgendas(state: State, ctx: CallContext, held: Held): void {
 const GAVE_SOME: ReadonlySet<string> = new Set(["links-unread", GIVEN_IN_PART]);
 async function lookAgain(state: State, ctx: CallContext, held: Held, until: number): Promise<void> {
   const job = begin(state, ctx, held, until, (tx, turn): Job | null => {
-    const part = partRow(state, held.document, held.about.slice(AGAIN.length));
+    const part = partRow(state, held.document, held.about);
     const files = part === null ? undefined : kindsHeld(state, part).find(({ kind }) => kind === "agenda_files");
     // One that waits is given all its files anew, this one among them.
     const stands = files?.state;
@@ -172,12 +170,15 @@ async function lookAgain(state: State, ctx: CallContext, held: Held, until: numb
   land(job, null, (tx) => finish(state, tx, held));
 }
 
+/** Nobody waits for it: it is what came in that has it done, and it holds up no member's request. */
+const agenda: Worker = {
+  turn: async (state, ctx, held, until) =>
+    held.about.startsWith(AGENDAS) ? oweAgendas(state, ctx, held) : lookAgain(state, ctx, held, until),
+  end: async (state, _ctx, held) => finished(state, held),
+};
+
 const part: Worker = {
-  turn: async (state, ctx, held, until) => {
-    if (held.about.startsWith(AGENDAS)) return oweAgendas(state, ctx, held);
-    if (held.about.startsWith(AGAIN)) return lookAgain(state, ctx, held, until);
-    return interpret(state, ctx, held, until);
-  },
+  turn: interpret,
   end: async (state, ctx, held, code) => endOfPart(state, ctx, held, code),
 };
 
@@ -276,4 +277,4 @@ const stale: Worker = {
   end: async (state, _ctx, held) => finished(state, held),
 };
 
-export const partsWorkers: Pick<Workers, "part" | "stated" | "stale"> = { part, stated, stale };
+export const partsWorkers: Pick<Workers, "agenda" | "part" | "stated" | "stale"> = { agenda, part, stated, stale };

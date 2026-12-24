@@ -40,7 +40,8 @@ const isEmpty = (value: JsonValue): boolean => {
 };
 const isLetter = (value: string | null): value is CapLetter | null => value === null || /^[ABC]$/.test(value);
 
-/** Has an engine's measuring on at this version and by this probe. Where it was on at this version it stays on from then. */
+/** Has an engine's measuring on at this version and by this probe, whatever it was on for before. Where it was on at this
+ *  version it stays on from then. */
 function turnOn(state: State, tx: Transaction, engine: string, version: string, probe: string): void {
   runIn(
     tx,
@@ -100,7 +101,8 @@ export const calibratingHandlers: Handlers<typeof CALIBRATING_OPS> = {
         tx,
         sql`UPDATE ${SIGNAL} SET answered_by = ${calibration} WHERE engine = ${engine} AND answered_by IS NULL AND at <= ${inMilliseconds(at.value)}`,
       );
-      turnOn(state, tx, engine, version, probe);
+      // What the team turned it on for stays owed until that is measured.
+      if (!isMeasured(state, engine)) turnOn(state, tx, engine, version, probe);
       runIn(tx, sql`UPDATE ${ENGINE} SET owed_since = NULL WHERE engine = ${engine}`);
       return accept({ replaced: drift === "worse" ? before : null });
     });

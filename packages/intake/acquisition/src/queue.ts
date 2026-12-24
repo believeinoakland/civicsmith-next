@@ -31,18 +31,30 @@ export type Lane = "reading" | "asked";
  *  `first`: its first reading; nothing. `clearing`: rows that no longer stand; `body:<n>`, or `names:<body>:<run>`.
  *  `leaving`: it proved to be a register's kept file, so its text goes; nothing.
  *  `bytes`: whether its stored bytes are those captured is to be judged; nothing.
+ *  `agenda`: an agenda whose files were given is to be looked through again for one that came into use; its part's
+ *  canonical place, or, of the document that came, `parts/`' own word for every such agenda from one on.
  *  `again`: a request to read all of it or some pages; `pictures`: one for pictures; `transcription`: one for a model;
  *  each the one request the document has; nothing.
- *  `part`: a part to be interpreted; its canonical place, or one of `parts/`' own words before it, for an agenda whose
- *  files are looked through again. `stated`: names of a stated reading to be resolved; its id.
+ *  `part`: a part to be interpreted; its canonical place. `stated`: names of a stated reading to be resolved; its id.
  *  `stale`: what no reading gives any longer is to be told to who holds it; nothing. */
 export type TaskKind =
-  "first" | "clearing" | "leaving" | "bytes" | "again" | "pictures" | "transcription" | "part" | "stated" | "stale";
+  | "first"
+  | "clearing"
+  | "leaving"
+  | "bytes"
+  | "agenda"
+  | "again"
+  | "pictures"
+  | "transcription"
+  | "part"
+  | "stated"
+  | "stale";
 const LANE_OF: Readonly<Record<TaskKind, Lane>> = {
   first: "reading",
   clearing: "reading",
   leaving: "reading",
   bytes: "reading",
+  agenda: "reading",
   again: "asked",
   pictures: "asked",
   transcription: "asked",

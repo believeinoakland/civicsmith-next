@@ -64,6 +64,8 @@ export type Carried = {
   readonly isCutOff: boolean;
   /** What only the end gives the body is in it. */
   readonly isClosed: boolean;
+  /** The code by which the reading was given up, where only its end is left. */
+  readonly stopped: string | null;
 };
 const NOTHING: Carried = {
   digestChecked: [],
@@ -88,6 +90,7 @@ const NOTHING: Carried = {
   isSpent: false,
   isCutOff: false,
   isClosed: false,
+  stopped: null,
 };
 
 /** `landed` is -1 before the first piece. `isSaved`: the machine's state is the one stored. */

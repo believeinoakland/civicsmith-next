@@ -7,6 +7,7 @@
 ## Owed by others
 - `slice/looks`: the log keeps the words of each name looked up (`ReferenceSubject.reference`), and expunging the document doesn't reach them, nor are they withheld while it is out of use; a forgetter there.
 - `found/formats`: which of several pictures stands where in an office file; until then all their places are listed as unread till every one has words, and the words of one are said to be hidden only where every place that shows a picture is.
+- `found/formats`: `readCells` reads a delimited file only whole, so of one with more cells than `limit.table.cells` not even a small range can be read, and of a sheet or delimited file over `limit.table.bytes` none, though both are within the published limits; a range of a delimited file, and a source read by parts, would mend it.
 - `found/formats-pdf`: a link's words where its font states no widths or no `/ToUnicode`; without them links on a page of several items are tied to none.
 - `slice/assistant`: `registerTranscriber`; whoever keeps objectives: `registerWorkOrder`. Nothing fills either yet.
 - `slice/inquiry`: after a copy is put back, hand its citations over again (`interpretCited`), or dates still owed then are never drawn.
@@ -22,6 +23,9 @@
 - `intake/acquisition`: what a member had an engine read of a picture beside the text, or a model of a page, is given up with the rest once stored bytes were altered, though an engine's reading of a file held to its digest was sound; it is asked for again.
 - `intake/acquisition`: a web agenda's links after the line of its last item's number are tied to nothing and told as `links-unread`, since nothing says where that item ends; most web agendas read so.
 - `intake/acquisition`: an item of a PDF agenda whose number stands twice on its page is given no file; and the item before such a one, or before one read again further on, only what stands by its number. The part of a PDF or an office file says `done` all the same.
+- `intake/acquisition`: a link at a subject whose words stand again before its item's number, as in a recommendation, is tied to no item.
+- `intake/acquisition`: a file that comes in has every interpreted agenda with links not yet held opened again, since no address is kept to compare; it is done in `text-reading`, so it holds up no member's request, only first readings.
+- `intake/acquisition`: a street stays in what is taken from an agenda, minutes or a report, though the line names a person beside it (`Named` says so); it may be a planning matter's place or somebody's home (`vkn739`), and nothing tells which.
 - `intake/acquisition`: after a copy put back in the midst of pages read again, what the kind's reader named is still from before those pages.
 
 ## For the canon
@@ -43,6 +47,8 @@
 - `intake/acquisition` `TextState`, `TextShown`, `textStatesOf`, `startAcquisition` -> `slice/find`, `slice/content`: a document that was `read` may go `held` (`file_altered`) with no change in file safety's feed, and then `waiting`, its text read from its start: ask `textStatesOf` at each use, and don't take a document once read to stay so.
 - `intake/acquisition` `UnreadItem`, `UnitShown`, `BesideItem`, `besideText` -> none: `deleted-words-untold` leaves a document whole and is listed, as `hidden-words-untold` is, both with words in `edge/words`; a web page's links are said not to be looked for, as before; a web page with a tag too long to judge, and a deck with more links than are held, are whole now, the code still listed; `unreadOf` lists every place of an office file's pictures until all are read; every shape is the same.
 - `intake/acquisition` `contentOf`, `transcribePages`, `readText`, `WorkOrder` -> none: words that say what was done already (when the longest facts are left out; a page another model answered for); units, pictures and what is unread stand in their place though no text stands there; and all that is due is weighed.
+- `intake/acquisition` `acceptReading` -> none: it also refuses with `NoText` where the document's text cannot be judged now, which had been told as `quote_not_there`; `edge/words` has the codes.
+- `intake/acquisition` `DocumentProfile`, `Progress`, `ChangeShown`, `recordCalibration` -> none: `by` and `declared` of a format nobody could tell are said to be `null`, as they were; no time is estimated while a reading stands still; `pages` is `null` where any text of either is missing; and a measurement of another version leaves the one owed as it is.
 - `intake/acquisition` `cellsIn`, `ASSISTANT_READS`, `RestsOnWorse`, `CalibratedEngine` -> none: words alone.
 - `found/formats-pdf` `pageSource` -> none: it also answers who made the text layer, and how many pages an encrypted file has.
 - `intake/acquisition` * -> none: no other package need change for the rest.

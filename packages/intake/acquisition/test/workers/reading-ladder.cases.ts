@@ -10,6 +10,7 @@ import {
   ACQUISITION_PACKAGE,
   besideText,
   citedFacts,
+  compareCaptures,
   contentOf,
   picturesOf,
   readingsOf,
@@ -406,6 +407,8 @@ export const Cases = casesObject({
     const waiting = await shown(w, document);
     assert.equal(waiting.state.text, "reading");
     assert.equal(waiting.state.text === "reading" && waiting.state.stalled?.code, "worker-unreachable");
+    // Two of three pages are unread and the next try is minutes away, so nobody can say when it ends.
+    assert.deepEqual(waiting.state.text === "reading" && [waiting.state.progress.about], [null]);
     assert.deepEqual(searchedIn(w.told, document), [AGENDA, "3"]);
 
     w.fleet.ocr = (request) => {
@@ -580,6 +583,44 @@ export const Cases = casesObject({
     assert.notEqual(textIn(w, document).body, body);
     assert.deepEqual(heldBodies(w, document), [textIn(w, document).body]);
     assert.equal((await past(w, document)).length, 1);
+  },
+
+  // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+  "a reading begun again that fails before anything new lands ends with the text that stands": async (it, env) => {
+    const w = world(it, env, { ocr: () => UNREACHABLE });
+    const document = await came(w, MIXED, PDF);
+    const { reading, body } = textIn(w, document);
+    const texts = await textsOf(w, document);
+    stateOf(w).transact(null, (tx) => {
+      runIn(tx, sql`UPDATE ${LADDER_PART} SET value = '{}' WHERE document = ${document} AND name LIKE 'state:%'`);
+      return accept(true);
+    });
+    const { objects } = await env.FILES.list();
+    for (const { key } of objects) await env.FILES.delete(key);
+    await w.pass(HOUR);
+    const { state } = await shown(w, document);
+    assert.deepEqual([state.text, state.text === "read" && state.complete], ["read", "partial"]);
+    assert.deepEqual([textIn(w, document).reading, textIn(w, document).body], [reading, body]);
+    assert.deepEqual(await textsOf(w, document), texts);
+    assert.deepEqual(searchedIn(w.told, document), texts);
+    assert.deepEqual(
+      (await missing(w, document)).flatMap((one) => (one.of === "rest" ? [one.code] : [])),
+      ["files_unavailable"],
+    );
+    assert.equal(ladderRow(stateOf(w), document), null);
+  },
+
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "pages that a damaged file has lost are not told as pages that differ": async (it, env) => {
+    const w = world(it, env);
+    const whole = pdf([{ lines: [AGENDA] }, { lines: ["Two"] }, { lines: ["Three"] }]);
+    const lost = new TextDecoder().decode(whole).replace(/(Kids \[\d+ 0 R) \d+ 0 R \d+ 0 R/, "$1 90 0 R 91 0 R");
+    const arrival = { came: "given", from: "a clerk", where: { address: "https://port.example/minutes" } } as const;
+    const [before, after] = [await came(w, whole, PDF, { arrival }), await came(w, lost, PDF, { arrival })];
+    const { state } = await shown(w, after);
+    assert.equal(state.text === "read" && state.complete, "partial");
+    const { verdict, pages } = await w.done("ann", compareCaptures, { before, after });
+    assert.deepEqual([verdict, pages], ["changed", null]);
   },
 
   "read again whole, the new text takes the old one's place at its end with what was read of its pictures": async (

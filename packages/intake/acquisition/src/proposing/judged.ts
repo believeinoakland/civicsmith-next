@@ -26,7 +26,7 @@ import {
 
 /** Words not found in a text of which more is to come are not said to be missing. */
 type NotThere = "quote_not_there" | C.TextWaiting;
-const notThere = (state: State, held: HeldText): NotThere =>
+export const notThere = (state: State, held: HeldText): NotThere =>
   firstEnded(state, held.document) ? "quote_not_there" : "text_waiting";
 
 // ---- names ----

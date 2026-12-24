@@ -50,8 +50,9 @@ const textOf = (row: DocumentRow): HeldText | null =>
     ? null
     : { document: row.document, row, body: row.body, reading: row.reading };
 
-/** The reading a turn goes on with. `ended` says that the machine has nothing to be asked, by a code, or by `null` where
- *  every page asked for was done before the state was lost; `null` that nothing may land. */
+/** The reading a turn goes on with. `ended` says that the machine has nothing to be asked, by a code, that of one given
+ *  up among them, or by `null` where every page asked for was done before the state was lost; `null` that nothing may
+ *  land. */
 export function runOf(
   state: State,
   ctx: CallContext,
@@ -64,6 +65,7 @@ export function runOf(
   // Out of sight or without its bytes meanwhile: what is due then is told by asking anew.
   if (declared === null) return leave(state, ctx, held);
   const found = savedOf(state, held.document, row.capture);
+  if (found !== null && found.carried.stopped !== null) return { ended: found.carried.stopped };
   const { machine } = found ?? {};
   const ladder =
     found !== null && machine !== null && machine !== undefined

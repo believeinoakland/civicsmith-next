@@ -20,10 +20,11 @@ import {
   stateReading,
   withdrawStated,
 } from "../../contract.ts";
+import { documentRow, writeStands } from "../../src/documents.ts";
 import { statedNames } from "../../src/proposing/index.ts";
 import { isOwed } from "../../src/queue.ts";
 import { State } from "../../src/state.ts";
-import { PASSED_MAX } from "../../src/values.ts";
+import { accept, PASSED_MAX } from "../../src/values.ts";
 import { came, landed, type Own, paragraph, place, world } from "./world.ts";
 
 const WORDS = "Resolution 24-113 was moved by Dana Ávila.";
@@ -197,7 +198,16 @@ export const Cases = casesObject({
     for (const proposal of [gone, cleaned])
       assert.equal(await w.refused("ann", acceptReading, { proposal, taken: asProposed }), "quote_not_there");
     const edited = { ...names(document, named({ label: "The resolution" })), machine };
-    const taken = await w.done("ann", acceptReading, { proposal: kept, taken: { uptake: "edited", content: edited } });
+    // While the document waits to be read from its start nobody can judge the words, and the proposal waits too.
+    const own = State.of(w.acquiring);
+    const { state: stands, reading, body } = documentRow(own, document) ?? assert.fail("the document is held");
+    const put = (now: Parameters<typeof writeStands>[2]) =>
+      own.transact(null, (tx) => accept(writeStands(tx, document, now)));
+    put({ state: "waiting", reading: null, body: null });
+    const whileWaiting = { proposal: kept, taken: { uptake: "edited", content: edited } } as const;
+    assert.equal(await w.refused("ann", acceptReading, whileWaiting), "text_waiting");
+    put({ state: stands, reading, body });
+    const taken = await w.done("ann", acceptReading, whileWaiting);
     assert.ok(taken.taken === "stated" && taken.reading.holds.of === "names");
     assert.deepEqual(taken.reading.holds.names[0]?.stands, { on: "member" });
     const page = await w.done("bo", statedReadings, { document, after: null, limit: 10 });

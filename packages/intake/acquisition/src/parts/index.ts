@@ -19,17 +19,17 @@ export const partsHandlers: Handlers<typeof PARTS_OPS> = {
   proposedParts,
   cellsIn,
 };
-/** Whether the row of a member's request is held, and its document and all it was for are seen: the record's resolver of
- *  `PART_ASK_ID`. */
 /** Asks for parts to be interpreted as a member's own act, in the act's transaction, each place judged already
  *  (`placeIn`) and the purpose seen; and answers each as the member may see it. Two of one canonical place are one. The
  *  act awaits `arm` after it. */
+/** Whether the row of a member's request is held, and its document and all it was for are seen: the record's resolver of
+ *  `PART_ASK_ID`. */
 export { askForParts, partAskSeen } from "./asked.ts";
 /** Whether a name a document's reading gives, or a member stated of it, was resolved to an entity here: whether any of
  *  the references it is given by (`referencesOf`) was, as exactly that was given. */
 export { isResolved } from "./given.ts";
 export { partsLeft, partsWait } from "./held.ts";
-/** `part`: what a part still owes of its kinds, or an agenda to be looked through again. `stated`: the names of a stated
+/** `part`: what a part still owes of its kinds. `agenda`: an agenda to be looked through again. `stated`: the names of a stated
  *  reading (`statedNames`), given to entities as a part's are. `stale`: what nothing gives any longer, told to who holds
  *  it. */
 export { fileCame, partsWorkers } from "./work.ts";

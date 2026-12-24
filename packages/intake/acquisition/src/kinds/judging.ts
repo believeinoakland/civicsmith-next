@@ -206,7 +206,7 @@ const unbroken = (type: ContentType, onBreak: () => void): ContentType => ({
 
 const formatTold = (detection: FormatTold | null): FormatHeld => {
   if (detection === null || !detection.ok)
-    return { format: null, unread: null, variant: null, by: null, declared: null } as unknown as FormatHeld;
+    return { format: null, unread: null, variant: null, by: null, declared: null };
   const { ok: _, ...told } = detection;
   return { unread: null, ...told } as FormatHeld;
 };

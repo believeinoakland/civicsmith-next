@@ -122,6 +122,10 @@ export const Cases = casesObject({
     await w.pass(DAY);
     const next = await w.done("ann", measureEngine, { engine: "eye", version: "2", probe: "ten agendas" });
     assert.deepEqual([next?.owedSince, next?.nextDue], [due(0), due(0)]);
+    // Nor does one of another version take the place of what is owed.
+    await w.done("ann", recordCalibration, measured(w));
+    const [still] = (await w.done("ann", calibrations, { engine: null, after: null, limit: 1 })).engines;
+    assert.deepEqual([still?.version, still?.owedSince], ["2", due(0)]);
     const off = { engine: "eye", version: "1", probe: null };
     assert.equal(await w.done("ann", measureEngine, off), null);
     assert.equal(nextOwed(own), null);

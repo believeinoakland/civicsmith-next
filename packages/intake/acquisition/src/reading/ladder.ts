@@ -2,7 +2,7 @@
 // a model, each driven step by step, landed and ended alike.
 import { nextStep, type ReadingStep } from "@civicsmith/found-reading";
 import type { CallContext } from "@civicsmith/kernel-ops";
-import { ENDED_BY_PLATFORM, type Held, type Worker, type Workers } from "../queue.ts";
+import type { Held, Worker, Workers } from "../queue.ts";
 import type { State } from "../state.ts";
 import { SECOND } from "../values.ts";
 import { goesOn, ladderFor, owedOf, runOf } from "./begin.ts";
@@ -44,24 +44,24 @@ const worker: Worker = {
     if (owed === null) return;
     const run = runOf(state, ctx, held, until, owed);
     if (run === null) return;
-    if ("ended" in run) return stop(state, ctx, held, run.ended);
+    if ("ended" in run) return stop(state, ctx, held, run.ended, false);
     try {
       await drive(run);
     } finally {
       letGo(run);
     }
   },
-  end: (state, ctx, held, code) => stop(state, ctx, held, code),
+  end: (state, ctx, held, code) => stop(state, ctx, held, code, true),
 };
 /** Ends a reading that can't go on, by the code given; `null` where everything asked for was done. One whose machine has
- *  nothing more to ask, as where only what comes after its last piece failed, ends as it would have. */
-async function stop(state: State, ctx: CallContext, held: Held, code: string | null): Promise<void> {
+ *  nothing more to ask, as where only what comes after its last piece failed, ends as it would have. `isThrown`: its
+ *  turn threw as often as it may. */
+async function stop(state: State, ctx: CallContext, held: Held, code: string | null, isThrown: boolean): Promise<void> {
   const owed = owedOf(state, ctx, held);
   if (owed === null) return;
   const found = ladderFor(state, ctx, held, owed);
   if (found === null) return;
   const { machine, carried } = found;
-  const isThrown = code === ENDED_BY_PLATFORM;
   const isSpent = carried.isSpent || isThrown;
   const at = { ...owed, state, ctx, held };
   const step = machine === null ? null : nextStep(machine);

@@ -706,6 +706,44 @@ export const Cases = casesObject({
     },
 
   // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
+  "a link at a subject that its item's recommendation repeats is given to neither that item nor the one before": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const address = (name: string) => `https://port.example/${name}.pdf`;
+    const link = (text: string, name: string) => ({ text, to: address(name) });
+    // The second title runs over two paragraphs where it stands first.
+    const lines = [
+      ...["Subject: Paving", "26-0001", link("View Report", "paving"), link("Subject: Lease of", "lease"), "the Shed"],
+      ...["Recommendation: Approve the Lease of the Shed", "26-0002", link("View Report", "shed")],
+    ];
+    const files = new Map<string, string>();
+    for (const name of ["paving", "lease", "shed"]) {
+      const arrival = { came: "given", from: "a clerk", where: { address: address(name) } } as const;
+      files.set(await came(w, `The ${name}.\n`, "text/plain", { arrival }), name);
+    }
+    const agenda = await came(w, docxOf(lines), DOCX);
+    const names = [
+      named("legislation", "26-0001", "Paving", 1, { subject: "Paving" }),
+      named("legislation", "26-0002", "Lease of the Shed", 6, { subject: "Lease of the Shed" }),
+    ];
+    const texts = lines.map((line) => (typeof line === "string" ? line : line.text));
+    read(w, agenda, texts, { type: "meeting_agenda", names }, "docx");
+    await w.done("ann", openPart, { document: agenda, part: WHOLE });
+    await w.settle();
+    assert.deepEqual(
+      givenOf(w, agenda, "agenda_files")
+        .map(({ value: one }) => [files.get(one.file), one.basis.extent.para])
+        .sort(),
+      [
+        ["paving", 1],
+        ["shed", 6],
+      ],
+    );
+  },
+
+  // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
   // canon:07z5wt — Site furniture is a classification on a link, never a deletion
   "a web agenda's files are tied to the items they stand at, and what may be another's or the site's to none": async (
     state,

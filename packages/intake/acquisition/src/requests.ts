@@ -4,7 +4,7 @@ import type { OcrWorkerRefused, StepFailed } from "@civicsmith/found-reading";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { owe, type TaskKind } from "./queue.ts";
+import { owe, stalledOf, type TaskKind } from "./queue.ts";
 import { asJson, jsonIn, numberIn, orNull, runIn, type State, textIn } from "./state.ts";
 import { LADDER, REQUEST, REQUEST_ITEM, SPEED } from "./tables.ts";
 import { SECOND } from "./values.ts";
@@ -133,8 +133,12 @@ export function ladderRow(state: State, document: string): LadderRow | null {
   };
 }
 /** How far a document's reading, or its request, has come, and about when it ends: by what was read since it began, or,
- *  for a request's pages and pictures, by what this copy measured of others. */
+ *  for a request's pages and pictures, by what this copy measured of others. While it stands still nothing says when. */
 export function progressOf(state: State, document: string): C.Progress {
+  const come = comeSoFar(state, document);
+  return stalledOf(state, document, workOf(state, document)) === null ? come : { ...come, about: null };
+}
+function comeSoFar(state: State, document: string): C.Progress {
   const items = requestItems(state, document);
   if (items.length > 0) {
     const read = items.filter(({ gave }) => gave !== null).length;
