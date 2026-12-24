@@ -87,6 +87,7 @@ import {
   undetermined as undeterminedImpl,
   whereItStands as whereItStandsImpl,
 } from "./src/kit/marks.ts";
+import { compared as comparedImpl, pageText as pageTextImpl } from "./src/kit/reading.ts";
 import {
   empty as emptyImpl,
   loading as loadingImpl,
@@ -117,6 +118,7 @@ import { actsIn as actsInImpl, keysIn as keysInImpl } from "./src/look-into.ts";
 import { pageHtml as pageHtmlImpl } from "./src/page.ts";
 import {
   dataAt as dataAtImpl,
+  each as eachImpl,
   fileAddress as fileAddressImpl,
   look as lookImpl,
   misnamed as misnamedImpl,
@@ -172,7 +174,9 @@ export const forWidth: (wide: View, phone: View) => View = forWidthImpl;
  *  around what stands on it, for words, fields or marks one under another; `cards` and one `card`;
  *  `columns`, two side by side; `doors`, ways to start, each a `link` drawn as a door; `links`, the ways on from a screen,
  *  a line for each, its icon before its words; `note`, a quiet line; `panel`, a sheet of its own for what somebody fills in
- *  beside something else; `parts`, the numbered parts of a long task; `passage`, words quoted from a document; `sheet`, a
+ *  beside something else; `outside`, addresses beyond the team's record, one under another, each a `stack` of its name,
+ *  the address and what is known of it; `pagebar`, which page of a document is shown, in `strong` words, with the ways to
+ *  the others and to its file; `parts`, the numbered parts of a long task; `passage`, words quoted from a document; `sheet`, a
  *  surface that rows alone lie on; `small`, a line of small print; `stack`, parts one under another; `tiles`; `top`, a link at the
  *  right above a page's head; `usage`, a table with its `days` and `meter` beside it; `versions`, an `event` under
  *  another; and `welcome`. */
@@ -187,6 +191,8 @@ export type LayoutName =
   | "doors"
   | "links"
   | "note"
+  | "outside"
+  | "pagebar"
   | "panel"
   | "parts"
   | "passage"
@@ -609,6 +615,45 @@ export type GraphShown = {
 // canon:rv0aqz — What reads at a glance on a dashboard
 export const graph: (given: GraphShown) => View = graphImpl;
 
+// ---- the words of a document ----
+
+/** One passage of a document's text: its key among the others; its words, in the lines they came in; whether it is a
+ *  heading; and what is said of it alone, over it. */
+export type PassageShown = {
+  readonly key: string;
+  readonly text: string;
+  readonly heading?: boolean;
+  readonly over?: ViewPart;
+};
+/** A page of a document, or a stretch of one with no pages: its passages in order. Where one can be chosen, `choosing` is
+ *  which is chosen now; what is called as the member chooses one, by a click on it, by selecting words in it, or by Enter
+ *  on it, with the words they selected, or `null` for none, and with `null` for the passage as they let go of the chosen
+ *  one; and what stands beneath the chosen one, such as the act on it. */
+export type PageText = {
+  readonly passages: readonly PassageShown[];
+  readonly choosing?: {
+    readonly chosen: string | null;
+    readonly choose: (passage: string | null, words: string | null) => void;
+    readonly beneath: ViewPart;
+  };
+};
+/** Draws it. Who read it, where a machine did, is said around it (`madeBy`) or over a passage. */
+// canon:a91wgz — Document
+export const pageText: (given: PageText) => View = pageTextImpl;
+
+/** A stretch of words: whether the other side lacks it (`added`), or the other side has something in its place
+ *  (`removed`); where nothing is said, the two agree. */
+export type Stretch = { readonly text: string; readonly is?: "added" | "removed" };
+/** One side of two that are read beside each other: what it is, when and by whom it came, and its passages. */
+export type SideShown = {
+  readonly title: Phrase;
+  readonly when: ViewPart;
+  readonly passages: readonly { readonly key: string; readonly words: readonly Stretch[] }[];
+};
+/** Two sides beside each other, on a phone one under the other. What differs is marked by more than its color. */
+// canon:02fp31 — See the versions the record holds of one address
+export const compared: (one: SideShown, other: SideShown) => View = comparedImpl;
+
 // ---- asking the program ----
 
 type Wire<T> = T extends string
@@ -674,6 +719,14 @@ export const dataAt: <T extends JsonValue>(address: string) => Ask<T> = dataAtIm
 /** Takes an ask and a function, and asks the same, its answer given through the function. The function is the one of the
  *  latest drawing, so it may turn on the screen's memory; it is called as often as the screen is drawn. */
 export const taken: <T, U>(ask: Ask<T>, through: (answer: T) => U) => Ask<U> = takenImpl;
+/** Takes an ask, and what to ask of its answer, and answers both: `given`, the answer; and `each`, the reading of every ask
+ *  made of it, in their order, each one waiting, refused or read by itself. It is for an answer that names things by their
+ *  ids alone, such as the questions that rest on a document. It is for what a screen `asks`, and not for its desk
+ *  (`ScreenDesk`), where it throws. */
+export const each: <T, U>(
+  ask: Ask<T>,
+  then: (answer: T) => readonly Ask<U>[],
+) => Ask<{ readonly given: T; readonly each: readonly Reading<U>[] }> = eachImpl;
 /** Takes an ask and has it asked again every 45 seconds while the screen is before the member, so that what others do
  *  shows; never while the member is typing. */
 // canon:y353p0 — Alive means live: what changes shows promptly, unless the update would disrupt the member

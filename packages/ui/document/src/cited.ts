@@ -1,0 +1,204 @@
+// What rests on a document: the questions that cite it, by their words; and the passages of it that can be cited, each
+// with what conflicts with it wherever it is shown.
+
+import { codeWord } from "@civicsmith/edge-words";
+import type { Reading } from "@civicsmith/ui-shell";
+import {
+  called,
+  empty,
+  expunged,
+  grade,
+  layout,
+  origin,
+  paragraph,
+  type RowParts,
+  row,
+  said,
+  section,
+  state,
+  subsection,
+  tag,
+  tension,
+  thing,
+  together,
+  turnedAway,
+  undetermined,
+  type View,
+  type ViewPart,
+  withIcon,
+  written,
+} from "@civicsmith/ui-shell";
+import { heldWhy, joined, placeOf, sentences, space, turning } from "./parts.ts";
+import { type DocumentView, type Pieces, type Resting, turnedIn, turner } from "./seen.ts";
+
+// ---- questions ----
+
+type Leg = Resting["given"]["items"][number];
+type Question = Resting["each"][number];
+/** The questions a page of legs is of, each once, in the order they come: what is asked of that page. */
+export const questionsIn = (legs: readonly Leg[]): readonly string[] => [
+  ...new Set(legs.map(({ question }) => question)),
+];
+
+/** One question, with everything of it that rests here. */
+function questionRow(id: string, legs: readonly Leg[], read: Question | undefined): RowParts {
+  const words = read?.is === "read" ? read.value.words : null;
+  const live = legs.filter((leg) => leg.live);
+  const roles = [...new Set((live.length === 0 ? legs : live).map(({ role }) => role))];
+  return {
+    key: `question-${id}`,
+    mark: withIcon("question"),
+    words: thing({
+      kind: "question",
+      id,
+      name: words === null ? said("screen.document.a-question") : written(words),
+      card: [said("screen.document.question-card")],
+    }),
+    beneath: [
+      joined(roles.map((role) => said(codeWord("contradiction", role)))),
+      live.length > 0 ? null : said("screen.document.no-longer-rests"),
+      read?.is === "read" && read.value.published ? tag("screen.document.published-finding") : null,
+    ],
+  };
+}
+
+/** What rests on the document, as far as the member may see it. */
+// canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+export function whatCitesIt(view: DocumentView): View {
+  return section(
+    "screen.document.cited-by",
+    state(view.readings.resting, ({ given: { items, next }, each }) => {
+      const turned = turnedIn(view.memory, "resting");
+      return together(
+        items.length === 0
+          ? empty("screen.document.cited-by-none")
+          : layout(
+              "sheet",
+              ...questionsIn(items).map((id, at) =>
+                row(
+                  questionRow(
+                    id,
+                    items.filter(({ question }) => question === id),
+                    each[at],
+                  ),
+                ),
+              ),
+            ),
+        turning("resting", turned, next, turner(view, "resting")),
+        layout("note", said("screen.document.cited-by-says")),
+      );
+    }),
+    { means: "screen.document.cited-by-means" },
+  );
+}
+
+// ---- passages, and what is said beside them ----
+
+type Piece = Pieces["given"]["items"][number];
+type Mark = NonNullable<Extract<Pieces["each"][number], { is: "read" }>["value"][number]>["marks"][number];
+
+/** What is said beside a passage because of what it conflicts with, and the way to see both sides. */
+// canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
+// canon:2v9g0g — "In tension": a claim that conflicts with another in the team's record, opened to see both sides
+export function markShown(mark: Mark): View {
+  const word = said(
+    mark.mark === "explained"
+      ? codeWord("contradiction", "explained")
+      : codeWord("contradiction.side-mark.mark", mark.mark),
+  );
+  const both = thing({
+    kind: "contradiction",
+    id: mark.candidate,
+    name: said("screen.document.see-both"),
+    card: [said("screen.document.contradiction-card")],
+  });
+  switch (mark.mark) {
+    // The other side is not this member's to see, so there is no way to both.
+    case "unseen":
+    case "found_wrong_unseen":
+      return tension(word);
+    case "stale":
+      return sentences(
+        word,
+        said({ key: "screen.document.member-wrote", values: { member: mark.by } }),
+        mark.reason === null ? expunged : written(mark.reason),
+        both,
+      );
+    case "explained":
+    case "qualified":
+      return sentences(
+        word,
+        mark.difference === null || mark.difference.words === null ? null : written(mark.difference.words),
+        mark.said === null ? null : written(mark.said),
+        both,
+      );
+    default:
+      return together(tension(word), space, both);
+  }
+}
+
+function pieceRow(piece: Piece, marks: readonly Mark[], more: boolean): RowParts {
+  const { address, place, madeBy, stale, current, typed, wordsWider, useLimit, heldFrom, standing, hidden } = piece;
+  const says: ViewPart[] = [
+    ...marks.map(markShown),
+    more ? said("screen.document.more-marks") : null,
+    wordsWider ? said("screen.document.words-wider") : null,
+    useLimit === null
+      ? null
+      : together(said("screen.document.use-limit"), space, called(useLimit.law), space, written(useLimit.words)),
+  ].filter((one) => one !== null);
+  return {
+    key: `piece-${address}`,
+    mark: madeBy === "assistant" ? origin({ by: "machine" }) : withIcon("capture"),
+    words: placeOf(place),
+    beneath: [
+      standing.mayClaim === null
+        ? null
+        : grade({
+            scale: standing.axis === "testimony" ? "testimony" : "capture",
+            letter: standing.mayClaim,
+            short: true,
+          }),
+      typed ? said("screen.document.typed") : null,
+      stale && !current ? tag("screen.document.read-otherwise-since", { as: "attention" }) : null,
+      hidden ? said("screen.document.hidden") : null,
+      heldFrom === null ? null : heldWhy(heldFrom),
+    ],
+    ...(says.length > 0 && { says: layout("stack", ...says.map((one) => paragraph(one))) }),
+  };
+}
+
+/** Every passage of it that somebody marked to be cited: that one was is part of the shared record, and for what is
+ *  told to nobody. */
+export function passagesMarked(view: DocumentView): View {
+  return subsection(
+    "screen.document.passages",
+    state(view.readings.pieces, ({ given: { items, next }, each: [read] }) => {
+      const turned = turnedIn(view.memory, "pieces");
+      return together(
+        items.length === 0
+          ? empty("screen.document.passages-none")
+          : layout(
+              "sheet",
+              ...items.map((piece, at) => {
+                const side = read?.is === "read" ? read.value[at] : undefined;
+                return row(pieceRow(piece, side?.marks ?? [], side?.more ?? false));
+              }),
+            ),
+        // Marks that could not be read are not said to be none.
+        // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+        marksUnread(read),
+        turning("pieces", turned, next, turner(view, "pieces")),
+        layout("note", said("screen.document.passages-say")),
+      );
+    }),
+  );
+}
+const marksUnread = (read: Reading<unknown> | undefined): View | null =>
+  read === undefined || read.is === "read"
+    ? null
+    : read.is === "refused"
+      ? turnedAway(said("screen.document.marks-unread"))
+      : read.is === "unreached"
+        ? undetermined(said("screen.document.marks-unread-because"))
+        : null;

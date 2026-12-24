@@ -9,6 +9,7 @@
   "references": [
     { "path": "../../kernel/instance" },
     { "path": "../../slice/public-read" },
+    { "path": "../document" },
     { "path": "../entry" },
     { "path": "../intake" },
     { "path": "../shell" }

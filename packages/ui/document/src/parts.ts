@@ -1,0 +1,149 @@
+// What these screens share: their addresses, what a document is called and why it has its grade, places in a document,
+// and the pages of a list.
+
+import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
+import type { GradeNote, HeldDocument, HeldFrom } from "@civicsmith/intake-capture";
+import {
+  called,
+  grade,
+  identifier,
+  layout,
+  type Phrase,
+  paragraph,
+  press,
+  said,
+  thing,
+  together,
+  undetermined,
+  type View,
+} from "@civicsmith/ui-shell";
+
+/** The address parts of each screen. */
+export const AT = {
+  document: ["app", "document", ":subject", ":within"],
+  contradiction: ["app", "contradiction", ":subject", ":within"],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+/** The addresses of `ui/intake`'s screens that a document leads to (its contract states them). */
+export const INTAKE = {
+  file: ["app", "file", ":subject"],
+  archive: ["app", "archive", ":subject"],
+  held: ["app", "held", ":subject"],
+  watched: ["app", "watched"],
+} as const satisfies Readonly<Record<string, readonly string[]>>;
+
+/** Whether an id that an address carries is a project's (`PROJ` of `kernel/authority`). */
+export const isProject = (id: string): boolean => id.startsWith("PROJ-");
+
+export const space = called(" ");
+/** Several said one after another, a separator between each two. */
+export const joined = (all: readonly View[], by = ", "): View =>
+  together(...all.flatMap((one, at) => (at === 0 ? [one] : [called(by), one])));
+/** Sentences one after another. */
+export const sentences = (...all: readonly (View | null)[]): View =>
+  joined(
+    all.filter((one) => one !== null),
+    " ",
+  );
+/** Small facts of one line, as a row's `beneath` sets them apart. */
+export const line = (...all: readonly (View | null)[]): View =>
+  joined(
+    all.filter((one) => one !== null),
+    " · ",
+  );
+
+// ---- pages of a list ----
+
+/** The positions a member has turned to in a list, the last being the page before them; none for its first page. */
+export type Turned = readonly string[];
+export const pageAt = (turned: Turned): string | null => turned.at(-1) ?? null;
+/** The ways to the next page of a list and back, where there is one. `name` tells the list from another here. */
+export function turning(name: string, turned: Turned, next: string | null, turn: (to: Turned) => void): View | null {
+  if (next === null && turned.length === 0) return null;
+  const way = (label: Phrase, icon: "back" | "next", to: Turned): View =>
+    press({ key: name, label, means: "screen.intake.page-means", icon, tone: "quiet", does: () => turn(to) });
+  return layout(
+    "acts",
+    turned.length === 0 ? null : way("screen.intake.page-back", "back", turned.slice(0, -1)),
+    next === null ? null : way("screen.intake.page-next", "next", [...turned, next]),
+  );
+}
+
+// ---- a document ----
+
+type Naming = Pick<HeldDocument, "name" | "address" | "uncaptured">;
+/** What a document is called, as text: the name it came with, else its address, else how a source not captured is
+ *  described; empty where it has none of these. */
+export const namedAs = ({ name, address, uncaptured }: Naming): string => name?.trim() || address || uncaptured || "";
+/** A document by its name, which leads to its page. */
+export const documentNamed = (held: HeldDocument): View => {
+  const name = namedAs(held);
+  const shown = name === "" ? said("screen.intake.no-name") : called(name);
+  return thing({
+    kind: "document",
+    id: held.document,
+    name: shown,
+    card: [shown, ...(held.address === null ? [] : [identifier(held.address)]), said("screen.intake.document-card")],
+  });
+};
+/** A document of which only the id is known here. */
+export const documentAt = (document: string, words: Phrase = "screen.intake.open-it"): View =>
+  thing({ kind: "document", id: document, name: said(words), card: [said("screen.intake.document-card")] });
+
+const KIBIBYTE = 1_024;
+/** A size as people read one. */
+export function sizeOf(bytes: number): View {
+  if (bytes < KIBIBYTE) return said({ key: "screen.intake.size-small", values: { size: bytes } });
+  const [size, key] =
+    bytes < KIBIBYTE ** 2
+      ? ([bytes / KIBIBYTE, "screen.intake.size-kb"] as const)
+      : bytes < KIBIBYTE ** 3
+        ? ([bytes / KIBIBYTE ** 2, "screen.intake.size-mb"] as const)
+        : ([bytes / KIBIBYTE ** 3, "screen.intake.size-gb"] as const);
+  return said({ key, values: { size: size < 10 ? Math.round(size * 10) / 10 : Math.round(size) } });
+}
+
+/** Why a capture has its grade, a sentence for each thing it rests on. */
+// canon:a91wgz — Document
+export const whyGrade = (note: GradeNote): readonly View[] => [
+  together(said("screen.intake.grade-is"), space, said(codeWord("capture", note.rests)), called(".")),
+  ...(note.by === null ? [] : [said({ key: "screen.intake.grade-by", values: { member: note.by } })]),
+  ...(note.unprotected ? [said("screen.intake.grade-unprotected")] : []),
+  ...(note.lowered ? [said("screen.intake.grade-lowered")] : []),
+  said(note.coAttested ? "screen.intake.attested" : "screen.intake.not-attested"),
+  ...(note.owed.length === 0
+    ? []
+    : [
+        together(
+          said("screen.intake.grade-owed"),
+          space,
+          joined(note.owed.map((one) => said(codeWord("capture", one)))),
+          called("."),
+        ),
+      ]),
+  said(codeWord("capture", note.gap)),
+];
+/** A capture's grade, and why it is that one. */
+export const gradeOf = (note: GradeNote): View =>
+  grade({ scale: "capture", letter: note.letter, because: whyGrade(note).map((one) => paragraph(one)) });
+
+/** Why a document or a file is out of use now. */
+export const heldWhy = (why: HeldFrom): View => {
+  const word =
+    foreignCodeWord("@civicsmith/intake-file-safety" as never, why) ??
+    foreignCodeWord("@civicsmith/kernel-record" as never, why);
+  return word === null ? undetermined(said("screen.document.held-unworded")) : said(word);
+};
+
+// ---- a place in a document ----
+
+/** A place as the ops answer one: its kind, how a person reads it, and its page where it has one, counted from zero. */
+export type Placed = { readonly kind: string; readonly ref: string; readonly page?: number };
+/** The page a place stands on, from zero, or `null` where its document has none. */
+export const pageOf = (place: Placed): number | null => place.page ?? null;
+/** A place as it is said: a page by its number, any other as its reader names it. */
+export const placeOf = (place: Placed): View => {
+  const page = pageOf(place);
+  if (place.kind === "document") return said("screen.document.whole");
+  return page === null ? called(place.ref) : said({ key: "screen.document.page", values: { page: page + 1 } });
+};

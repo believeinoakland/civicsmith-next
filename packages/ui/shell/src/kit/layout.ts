@@ -28,6 +28,8 @@ const CLASSES: Readonly<Record<LayoutName, string>> = {
   doors: "mk-doors",
   links: "mk-links",
   note: "mk-note",
+  outside: "mk-outlinks",
+  pagebar: "mk-pagebar",
   panel: "mk-signin",
   parts: "mk-parts",
   passage: "mk-passage rec",

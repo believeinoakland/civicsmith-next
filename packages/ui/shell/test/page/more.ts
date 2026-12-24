@@ -9,6 +9,7 @@ import {
   called,
   dataAt,
   defineScreen,
+  each,
   field,
   fold,
   form,
@@ -19,10 +20,12 @@ import {
   look,
   type OpRef,
   opRef,
+  pageText,
   paragraph,
   part,
   rows as pickable,
   press,
+  type Reading,
   row,
   said,
   searchBox,
@@ -356,10 +359,43 @@ const kit = defineScreen<Nothing, Kept>({
     ),
 });
 
+const named = ref<{ readonly id: number }, Made, "look">("named");
+/** Each thing an answer names, asked for by itself; and a passage of text that is chosen. */
+const reading = defineScreen<
+  { readonly things: { readonly given: readonly number[]; readonly each: readonly Reading<Made>[] } },
+  { readonly chosen: string | null; readonly words: string | null }
+>({
+  ...usual,
+  id: "reading",
+  at: ["app", "reading"],
+  memory: { chosen: null, words: null },
+  asks: () => ({ things: each(look(numbers, {}), (all) => all.map((id) => look(named, { id }))) }),
+  draw: ({ readings, memory, remember }) =>
+    together(
+      heading("screen.shell.path", "screen.shell.path"),
+      state(readings.things, ({ given, each: names }) =>
+        paragraph(called(given.map((id, at) => `${id} ${nameIn(names[at])}`).join())),
+      ),
+      pageText({
+        passages: [
+          { key: "a", text: "The first passage." },
+          { key: "b", text: "The second passage." },
+        ],
+        choosing: {
+          chosen: memory.chosen,
+          choose: (chosen, words) => remember({ chosen, words }),
+          beneath: called(`Chosen ${memory.chosen}: ${memory.words}`),
+        },
+      }),
+    ),
+});
+const nameIn = (one: Reading<Made> | undefined): string => (one?.is === "read" ? one.value.name : String(one?.is));
+
 export const MORE: readonly AnyScreen[] = [
   kit,
   handed,
   pressing,
+  reading,
   heavy,
   alike,
   writing,

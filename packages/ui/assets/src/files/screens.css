@@ -1644,6 +1644,38 @@ img.mk-thumb {
   margin: 0;
   max-width: 68ch;
 }
+/* The words of a document, which stand in a stack: their lines as they came, each passage apart from the next. */
+.mk-pagetext > p {
+  margin: 0 0 10px;
+  max-width: 68ch;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mk-pagetext > p[tabindex] {
+  cursor: text;
+}
+.mk-pagetext > .mk-over {
+  font-size: var(--t-sm);
+  color: var(--c-muted);
+}
+.mk-pagetext > .mk-stack {
+  margin: 0 0 10px;
+  font-size: var(--t-md);
+}
+.mk-compare > div {
+  min-width: 0;
+}
+.mk-compare > div > p {
+  margin: 8px 0 0;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.mk-compare del {
+  color: var(--c-muted);
+}
+.mk-pagebar b {
+  color: var(--c-ink);
+}
 .cs-choice > .help {
   font-size: var(--t-sm);
   color: var(--c-muted);

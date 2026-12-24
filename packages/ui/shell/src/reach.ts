@@ -13,11 +13,14 @@ type Request =
   | { readonly to: "needs"; readonly target: { readonly kind: string; readonly id: string } }
   | { readonly to: "data"; readonly address: string };
 
-/** An ask as it is held: the request; what is made of its answer; and whether it is asked again as time passes. */
+type Through = readonly ((answer: never) => unknown)[];
+/** An ask as it is held: the request; what is made of its answer; whether it is asked again as time passes; and what is
+ *  asked of its answer in turn, with what is made of the two together. */
 export type HeldAsk = {
   readonly request: Request;
-  readonly through: readonly ((answer: never) => unknown)[];
+  readonly through: Through;
   readonly live: boolean;
+  readonly each?: { readonly then: (answer: never) => readonly Ask<unknown>[]; readonly through: Through };
 };
 
 const asking = (request: Request): never => ({ request, through: [], live: false }) as unknown as never;
@@ -29,8 +32,19 @@ export const needs = (target: { readonly kind: string; readonly id: string }): A
   asking({ to: "needs", target });
 export const dataAt = <T extends JsonValue>(address: string): Ask<T> => asking({ to: "data", address });
 export const taken = <T, U>(ask: Ask<T>, through: (answer: T) => U): Ask<U> => {
-  const { request, live, through: before } = held(ask);
-  return { request, live, through: [...before, through] } as unknown as Ask<U>;
+  const { each: made, ...given } = held(ask);
+  const taking: HeldAsk =
+    made === undefined
+      ? { ...given, through: [...given.through, through] }
+      : { ...given, each: { ...made, through: [...made.through, through] } };
+  return taking as unknown as Ask<U>;
+};
+export const each = <T, U>(
+  ask: Ask<T>,
+  then: (answer: T) => readonly Ask<U>[],
+): Ask<{ readonly given: T; readonly each: readonly Reading<U>[] }> => {
+  if (held(ask).each !== undefined) throw new Error("what is asked of an answer is asked of it once");
+  return { ...held(ask), each: { then, through: [] } } as unknown as ReturnType<typeof each<T, U>>;
 };
 export const refreshed = <T>(ask: Ask<T>): Ask<T> => ({ ...held(ask), live: true }) as unknown as Ask<T>;
 
@@ -173,12 +187,27 @@ export function program(fetching: typeof fetch): Program {
   };
 }
 
-/** Takes what came of an ask and returns it as a screen has it. */
-export function readingOf(ask: HeldAsk, came: Came, offered: ReadonlyMap<string, OpDescription>): Reading<unknown> {
+const made = (through: Through, answer: unknown): unknown =>
+  through.reduce<unknown>((value, one) => one(value as never), answer);
+
+const nothingMore = (): never => {
+  throw new Error("only what a screen asks may ask something of its answer");
+};
+
+/** Takes what came of an ask and returns it as a screen has it; `asking` reads each ask made of an answer. */
+export function readingOf(
+  ask: HeldAsk,
+  came: Came,
+  offered: ReadonlyMap<string, OpDescription>,
+  asking: (ask: Ask<unknown>) => Reading<unknown> = nothingMore,
+): Reading<unknown> {
   if (came.is === "unreached") return came;
   if (came.is === "refused") {
     const op = ask.request.to === "op" ? (offered.get(ask.request.op) ?? null) : null;
     return { is: "refused", refusal: came.refusal, op };
   }
-  return { is: "read", value: ask.through.reduce<unknown>((value, through) => through(value as never), came.value) };
+  const given = made(ask.through, came.value);
+  if (ask.each === undefined) return { is: "read", value: given };
+  const { then, through } = ask.each;
+  return { is: "read", value: made(through, { given, each: then(given as never).map(asking) }) };
 }

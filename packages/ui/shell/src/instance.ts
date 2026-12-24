@@ -48,6 +48,8 @@ export type Surroundings = {
 
 const WAITING: Reading<never> = { is: "waiting" };
 const NEEDS = "needs ";
+/** Before the name of what is asked of an answer. */
+const EACH = "each ";
 
 export class Instance {
   readonly screen: HeldScreen;
@@ -154,7 +156,11 @@ export class Instance {
     asked.ask = ask;
     asked.drawn = this.#drawing;
     // Made of the answer at each drawing, since what the screen makes of it may turn on its memory.
-    return asked.came === null ? WAITING : readingOf(ask, asked.came, this.#at.offers() ?? new Map());
+    return asked.came === null
+      ? WAITING
+      : readingOf(ask, asked.came, this.#at.offers() ?? new Map(), (one) =>
+          this.#reading(`${EACH}${name} ${sameAs(held(one))}`, one),
+        );
   }
 
   async #ask(asked: Asked): Promise<void> {
@@ -177,7 +183,9 @@ export class Instance {
       if (which === "live" && !asked.ask.live) continue;
       if (which === "unanswered" && !asked.owed) continue;
       // What an object's acts need is asked as they are drawn: those no longer drawn are let go.
-      if (name.startsWith(NEEDS) && asked.drawn !== this.#drawing) this.#asked.delete(name);
+      // What a screen asks is read just before it is drawn, and so counts as of the drawing before.
+      const last = name.startsWith(NEEDS) ? this.#drawing : name.startsWith(EACH) ? this.#drawing - 1 : asked.drawn;
+      if (asked.drawn < last) this.#asked.delete(name);
       else void this.#ask(asked);
     }
   }
