@@ -96,8 +96,8 @@ export const PAGE = table(
   { key: ["document", "body", "page"] },
 );
 /** What was not read. `pictures` is said of an item that tells of pictures, `others` of one that tells of anything else,
- *  and `unopened` of one of those that tells of a page or a part nobody opened, or that was lost; an item may tell of
- *  pictures and of others, and one that tells of neither means no text missing. `anywhere` is said of a loss that no place
+ *  and `unopened` of one that tells of a page or a part nobody opened, or that was lost; an item may tell of pictures and
+ *  of others, and one that tells of neither means no text missing. `anywhere` is said of a loss that no place
  *  is known of. */
 export const UNREAD = table(
   "unread",

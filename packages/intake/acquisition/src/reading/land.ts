@@ -11,6 +11,7 @@ import {
   type ReadingProvenance,
   type Tier,
 } from "@civicsmith/found-reading";
+import { glyphs } from "@civicsmith/found-recognisers";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import {
@@ -23,6 +24,7 @@ import {
   putBeside,
   putLines,
   putPage,
+  putPageUnread,
   putUnread,
 } from "../body.ts";
 import { judgeComplete } from "../coverage.ts";
@@ -58,12 +60,18 @@ import { landing, type Run } from "./run.ts";
 import { readied, saveLadder } from "./saved.ts";
 import { keepState, moveTo, returnable, settleStep } from "./steps.ts";
 
-/** One thing a piece lands. `rows` and `bytes` are about what it takes; `page` the page it replaces. */
-type Lands = { readonly rows: number; readonly bytes: number; readonly page?: LandsPage } & (
-  | { readonly unit: NewUnit }
-  | { readonly put: (tx: Transaction) => void }
-);
+/** One thing a piece lands. `rows` and `bytes` are about what it takes; `page` the page it replaces; `of` the page it is
+ *  part of. */
+type Lands = {
+  readonly rows: number;
+  readonly bytes: number;
+  readonly page?: LandsPage;
+  readonly of?: PageWhole;
+} & ({ readonly unit: NewUnit } | { readonly put: (tx: Transaction) => void });
 type LandsPage = { readonly page: number; readonly hasNewText: boolean; readonly producers: PageRecord["producers"] };
+
+/** A page as it stands once all of it has landed, with the pictures shown beside its text. */
+type PageWhole = { readonly row: PageRow; readonly pictures: readonly PictureRow[] };
 
 /** Lands the piece the reading is at, and answers whether the turn may go on. What of it landed before a stop is not
  *  landed again: it is laid out the same way each time, and the row says how many batches have. */
@@ -84,7 +92,7 @@ export async function land(run: Run, piece: ReadingPiece): Promise<boolean> {
     const isLast = batch === batches.length - 1;
     const kept = landing(run, returnable(run), (tx) => {
       const { ladder } = run;
-      putBatch(run, tx, piece, batches[batch] ?? [], batch === 0, isLast);
+      putBatch(run, tx, piece, batches, batch);
       if (batch === 0 && first !== null) {
         const of = { document: row.document, body: ladder.body };
         const { head, title, pageCount, notes } = first;
@@ -298,13 +306,8 @@ function pageLands(run: Run, of: BodyOf, piece: ReadingPiece, one: PageIn): read
   };
   const pictures = picturesBeside(record, ladder.carried.inline, state.given.ocr !== null);
   const hasNewText = !isCopied && record.unread === null && pageHas(row) === "machine";
-  const put = (tx: Transaction): void => {
-    putPage(state, tx, of, row);
-    putLines(tx, of, { page }, lines);
-    const stands = pictures.map((picture) => pictureNamed(state, of, picture.picture));
-    putUnread(tx, of, itemsOf(record, stands.filter((picture) => picture?.words != null).length));
-  };
-  return [
+  const put = (tx: Transaction): void => putLines(tx, of, { page }, lines);
+  const lands: readonly Lands[] = [
     { rows: 1, bytes: sizeOf(record) + sizeOf(lines), page: { page, hasNewText, producers: record.producers }, put },
     ...units.map((unit) => ({ unit, rows: 1, bytes: bytesIn(unit.text) })),
     ...some(pictures, (tx, these: readonly PictureRow[]) => {
@@ -312,6 +315,41 @@ function pageLands(run: Run, of: BodyOf, piece: ReadingPiece, one: PageIn): read
       for (const picture of these) if (pictureNamed(state, of, picture.picture) === null) putPicture(tx, of, picture);
     }),
   ];
+  const whole: PageWhole = { row, pictures };
+  return lands.map((land) => ({ ...land, of: whole }));
+}
+/** Has a page stand as what of it has landed, in the same commit: with all of it, by its account; with less, as unread, so
+ *  that no commit leaves one told as read whose text is there in part, wherever the reading stops. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+function putPageLanded(
+  state: State,
+  tx: Transaction,
+  of: BodyOf,
+  { row, pictures }: PageWhole,
+  isWhole: boolean,
+): void {
+  const now = isWhole ? row : asLanded(state, of, row);
+  const { record } = now;
+  putPage(state, tx, of, now);
+  const read = pictures.filter(({ picture }) => pictureNamed(state, of, picture)?.words != null);
+  putPageUnread(tx, of, record.page, itemsOf(record, read.length));
+}
+/** A page's row with as much of its text as has landed. One that is unread anyway stays so for its own reason. */
+function asLanded(state: State, of: BodyOf, { record, ...row }: PageRow): PageRow {
+  const units = [...unitsInRegion(state, of, `page:${record.page}`)];
+  const text = units.map((unit) => unit.text).join("");
+  return {
+    ...row,
+    units: units.length,
+    words: units.reduce((sum, { words }) => sum + words, 0),
+    record: {
+      ...record,
+      chars: text.length,
+      glyphs: glyphs(text),
+      textSha256: null,
+      unread: record.unread ?? "reader-ended",
+    },
+  };
 }
 
 // ---- a batch ----
@@ -328,10 +366,12 @@ function putBatch(
   run: Run,
   tx: Transaction,
   piece: ReadingPiece,
-  batch: readonly Lands[],
-  isFirst: boolean,
-  isLast: boolean,
+  batches: readonly (readonly Lands[])[],
+  n: number,
 ): void {
+  const batch = batches[n] ?? [];
+  const isFirst = n === 0;
+  const isLast = n === batches.length - 1;
   const { state, ladder, row } = run;
   const { document } = row;
   const { input, body, reading } = ladder;
@@ -358,6 +398,8 @@ function putBatch(
   // Until a page read again gives text, what lands is of the reading that stands.
   const under = isPages ? (documentRow(state, document)?.reading ?? reading) : reading;
   landAll(state, tx, { ...of, reading: under }, batch);
+  const goesOn = batches[n + 1]?.[0]?.of;
+  for (const page of new Set(batch.flatMap((one) => one.of ?? []))) putPageLanded(state, tx, of, page, page !== goesOn);
   if (under === reading && (isFirst || before !== null)) putChain(state, tx, document, reading, piece.chain);
   if (under === reading) {
     const words = batch.reduce((sum, one) => sum + ("unit" in one ? one.unit.words : 0), 0);

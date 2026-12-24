@@ -758,7 +758,8 @@ export const textStatesOf: (
 // ---- what was not read ----
 
 /** Why something of a document that was read is not in its text, or is there in part: a page, with the ladder's code,
- *  its worker's own code for a refusal, and whether a later reading may read it (`owed`); a page read in part, with how
+ *  its worker's own code for a refusal, and whether a later reading may read it (`owed`), a page of whose words only some
+ *  have landed among them (`reader-ended`), also while the reading goes on; a page read in part, with how
  *  many of its pictures stand unread, whether its pictures could not be listed, so that nobody can tell whether it
  *  shows one (`picturesUndetermined`), and whether under four-fifths of its words were legible or some characters could
  *  not be decoded; a part, by its reader's code, a picture in a document without pages among them; or the rest of a

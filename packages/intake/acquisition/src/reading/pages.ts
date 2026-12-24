@@ -11,7 +11,7 @@ import type { Extent, Rect } from "@civicsmith/found-passages";
 import { type PageRecord, unreadStands } from "@civicsmith/found-reading";
 import type { ForeignCode } from "@civicsmith/kernel-ops";
 import type * as C from "../../contract.ts";
-import { partItem, type UnreadRow } from "../body.ts";
+import { isHalfTranscribed, partItem, type UnreadRow } from "../body.ts";
 import { type PictureRow, pictureName } from "../pictures.ts";
 import { asJson } from "../state.ts";
 import { LAST_SEQ } from "../units.ts";
@@ -53,7 +53,8 @@ export function itemsOf(record: PageRecord, read: number): readonly NewUnread[] 
   if (unread !== null || noPdfWorker) {
     const why = noPdfWorker && (unread === null || unread === "undecoded") ? "no-pdf-worker" : unread;
     if (why !== null) {
-      const owed = noPdfWorker || (unread !== null && unreadStands[unread] === "owed");
+      // One whose words landed in part was read before, so an engine may read it again.
+      const owed = noPdfWorker || isHalfTranscribed(record) || (unread !== null && unreadStands[unread] === "owed");
       items.push({ of: "page", page, why, refusal: record.refusal as ForeignCode | null, owed });
     }
   }

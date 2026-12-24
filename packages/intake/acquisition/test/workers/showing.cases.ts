@@ -18,6 +18,7 @@ import {
   readText,
   registerTranscriber,
   rereadCost,
+  textOf,
   textReader,
   transcribePages,
   transcriptionCost,
@@ -228,7 +229,8 @@ export const Cases = casesObject({
     assert.deepEqual(facts.value.facts.pageImages?.get(0), [[10, 10, 90, 90]]);
   },
 
-  "links that a reader could not hold are not told as looked for in all of the document": async (state, env) => {
+  // canon:2j973e — A container's extents have three states, and are never zero
+  "what a part that was not read may hold is not told as looked for, though no text is missing": async (state, env) => {
     const w = world(state, env);
     const document = await came(w, "one", "text/plain");
     landed(w, document, [paragraph(0, "one")]);
@@ -238,15 +240,30 @@ export const Cases = casesObject({
         document: document as never,
         body: documentRow(held, document)?.body ?? assert.fail("nothing landed"),
       };
-      putAbout(held, tx, of, { lookedFor: ["image", "link"] });
-      const dropped = { code: "links-unread", textLost: false, part: "slide1.xml", at: null, detail: null } as const;
-      const item = { of: "part", ...dropped, count: null } as never;
-      putUnread(tx, of, [{ seq: 0, item, overLimit: false, isAnywhere: false }]);
+      putAbout(held, tx, of, { lookedFor: ["name", "link"] });
       return accept(true);
     });
-    const looked = async (what: "image" | "link") =>
-      (await w.done("ann", besideText, { document, what, after: null, limit: 1 })).lookedFor;
-    assert.deepEqual([await looked("image"), await looked("link")], [true, false]);
+    const lacks = (code: string, part: string) =>
+      held.transact(null, (tx) => {
+        const of = { document: document as never, body: documentRow(held, document)?.body ?? 0 };
+        const item = { of: "part", code, textLost: false, part, at: null, detail: null, count: null } as never;
+        putUnread(tx, of, [{ seq: 0, item, overLimit: false, isAnywhere: false }]);
+        judgeComplete(held, tx, document);
+        return accept(true);
+      });
+    const looked = async () => {
+      const each = (["name", "link"] as const).map((what) =>
+        w.done("ann", besideText, { document, what, after: null, limit: 1 }),
+      );
+      return (await Promise.all(each)).map(({ lookedFor }) => lookedFor);
+    };
+    // More links than are held leaves only these untold; a part that holds a table's name, any of it.
+    lacks("links-unread", "slide1.xml");
+    assert.deepEqual(await looked(), [true, false]);
+    lacks("part-unreadable", "xl/tables/table1.xml");
+    assert.deepEqual(await looked(), [false, false]);
+    const { state: stands } = await w.done("ann", textOf, { document });
+    assert.equal(stands.text === "read" && stands.complete, "whole");
   },
 
   "a passage longer than one answer is counted and not given": async (state, env) => {

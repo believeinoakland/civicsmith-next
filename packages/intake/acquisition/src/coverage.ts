@@ -10,7 +10,7 @@
 import { type Extent, extentRelation, type Rect } from "@civicsmith/found-passages";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { halfLanded, type Missing, missingOf, missingRows, PARTS, pageRow, tellsOf, type UnreadRow } from "./body.ts";
+import { type Missing, missingOf, missingRows, PARTS, pageRow, tellsOf, type UnreadRow } from "./body.ts";
 import { documentRow, writeComplete } from "./documents.ts";
 import { contentRow } from "./names.ts";
 import { pictureAt, picturesOn } from "./pictures.ts";
@@ -37,13 +37,13 @@ export type Coverage = {
   readonly gaps: () => "anywhere" | readonly Gap[];
 };
 
-/** What is missing at a place of a body. While the document is read for the first time, or a page there is half landed, what
- *  has not landed may stand anywhere in it; `hasLanded` is said by who knows that all of the body has. */
+/** What is missing at a place of a body. While the document is read for the first time, what has not landed may stand
+ *  anywhere in it, besides what is listed as unread; `hasLanded` is said by who knows that all of the body has. */
 export function coverageAt(
   state: State,
   of: BodyOf,
   place: Extent,
-  hasLanded: boolean = allLanded(state, of, place),
+  hasLanded: boolean = firstEnded(state, of.document),
 ): Coverage {
   if (place.kind === "image") return ofPicture(state, of, place);
   const isWhole = place.kind === "document";
@@ -55,10 +55,10 @@ export function coverageAt(
       : missingRows(state, of, { page })
           .filter((row) => isTouched(state, of, at, row))
           .flatMap((row) => within(state, of, place, row) ?? []);
-  let missing = NOTHING;
-  if (!hasLanded) missing = { ...NOTHING, others: true, unopened: true };
-  else if (isWhole) missing = missingOf(state, of);
-  else for (const row of rows()) missing = withRow(missing, row);
+  const listed = isWhole
+    ? missingOf(state, of)
+    : rows().reduce((all, { item, overLimit }) => withBoth(all, { ...tellsOf(item), overLimit }), NOTHING);
+  const missing = hasLanded ? listed : withBoth(listed, { ...NOTHING, others: true, unopened: true });
   const isLacking = missing.pictures || missing.others;
   const content = contentRow(state, of)?.content ?? null;
   const told = content?.through ?? null;
@@ -91,19 +91,12 @@ export function coverageAt(
   };
 }
 const NOTHING: Missing = { pictures: false, others: false, unopened: false, overLimit: false };
-const withRow = (before: Missing, { item, overLimit }: UnreadRow): Missing => {
-  const { pictures, others, unopened } = tellsOf(item);
-  return {
-    pictures: before.pictures || pictures,
-    others: before.others || others,
-    unopened: before.unopened || unopened,
-    overLimit: before.overLimit || overLimit,
-  };
-};
-/** Whether all has landed that may bear on a place: the document's first reading has ended, and no page there is half
- *  landed. */
-const allLanded = (state: State, of: BodyOf, place: Extent): boolean =>
-  firstEnded(state, of.document) && halfLanded(state, of, pageOf(place)).length === 0;
+const withBoth = (one: Missing, other: Missing): Missing => ({
+  pictures: one.pictures || other.pictures,
+  others: one.others || other.others,
+  unopened: one.unopened || other.unopened,
+  overLimit: one.overLimit || other.overLimit,
+});
 /** The words of a picture beside the text, which are at its own place alone and are given to no reader. */
 function ofPicture(state: State, of: BodyOf, place: Extent): Coverage {
   const words = pictureAt(state, of, place)?.words ?? null;
@@ -253,7 +246,7 @@ export function judgeComplete(state: State, tx: Transaction, document: string): 
   const row = documentRow(state, document);
   if (row === null || row.body === null) return;
   const of: BodyOf = { document: row.document, body: row.body };
-  const { read, missing } = coverageAt(state, of, WHOLE, halfLanded(state, of, null).length === 0);
+  const { read, missing } = coverageAt(state, of, WHOLE, true);
   const { pictures, others, overLimit } = missing;
   const hasUnits = state.row(sql`SELECT 1 FROM ${UNIT} WHERE document = ${document} AND body = ${row.body} LIMIT 1`);
   writeComplete(tx, document, {

@@ -3,7 +3,6 @@
 import type { Dialect, DocumentProperties, DocumentTotals, TextEncodingRead, Unread } from "@civicsmith/found-formats";
 import type { Extent } from "@civicsmith/found-passages";
 import type { OcrLine, PageRecord } from "@civicsmith/found-reading";
-import { glyphs } from "@civicsmith/found-recognisers";
 import type { AsData } from "@civicsmith/intake-file-safety";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
@@ -25,7 +24,7 @@ import {
   textIn,
 } from "./state.ts";
 import { BESIDE, CONTENT, LINE, LONG, NAME, PAGE, PICTURE, UNIT, UNREAD } from "./tables.ts";
-import { type BodyOf, dropUnits, FIRST_SEQ, LAST_SEQ, readByMachine, unitsInRegion } from "./units.ts";
+import { type BodyOf, dropUnits, FIRST_SEQ, LAST_SEQ, readByMachine } from "./units.ts";
 
 // ---- the document as a whole ----
 
@@ -81,9 +80,10 @@ const pageIn = (state: State, row: Row): PageRow => ({
   digestChecked: orNull(row.digest_checked, flagIn),
 });
 /** What text a page has: its own, a machine's, or none. One that shows only its page number beside a picture nobody read
- *  has none, and one whose picture was read has a machine's. Whether a page is a picture to be read, `found/reading`
+ *  has none, and one whose picture was read has a machine's, though only some of its words landed. Whether a page is a picture to be read, `found/reading`
  *  judges as a reading begins. */
 export function pageHas({ record }: PageRow): "own" | "machine" | "none" {
+  if (isHalfTranscribed(record)) return "machine";
   if (record.unread !== null || record.glyphs === 0) return "none";
   return readByMachine(record.producers) ? "machine" : "own";
 }
@@ -97,14 +97,10 @@ export function pageRow(state: State, { document, body }: BodyOf, page: number):
   const row = state.row(sql`SELECT * FROM ${PAGE} WHERE document = ${document} AND body = ${body} AND page = ${page}`);
   return row === null ? null : pageIn(state, row);
 }
-/** The pages whose row landed and not all of their text, of the page given alone, `null` for any: each lands in batches
- *  where it is long, and a reading may stop between two. */
-export const halfLanded = (state: State, { document, body }: BodyOf, page: number | null): readonly PageRow[] =>
-  state
-    .rows(
-      sql`SELECT * FROM ${PAGE} p WHERE document = ${document} AND body = ${body} AND page = coalesce(${page}, page) AND units > (SELECT count(*) FROM ${UNIT} u WHERE u.document = p.document AND u.body = p.body AND u.page = p.page AND u.beside = 0)`,
-    )
-    .map((row) => pageIn(state, row));
+/** Whether a page is one an engine or a model read whose words have not all landed: of any other that is unread for that
+ *  reason, neither gave the words there are. */
+export const isHalfTranscribed = ({ unread, producers }: PageRecord): boolean =>
+  unread === "reader-ended" && producers.length > 0 && readByMachine(producers);
 /** Writes a page's row, in place of the one before. */
 export function putPage(state: State, tx: Transaction, { document, body }: BodyOf, one: PageRow): void {
   const { page } = one.record;
@@ -211,31 +207,35 @@ const OPENED: Readonly<Record<Extract<C.UnreadItem, { readonly of: "page" }>["wh
   encrypted: false,
 };
 /** Of what a reader states of a part, by its code: `isApart`, that the part was not read at all, so that no text that was
- *  read is of it; and `isLooked`, that what the document holds beside its text was looked for there all the same, the words
- *  alone being missing. A code that says neither for certain has neither. */
-export const PARTS: Readonly<Record<Unread["code"], { readonly isApart: boolean; readonly isLooked: boolean }>> = {
-  "part-unreadable": { isApart: true, isLooked: false },
-  "part-undecodable": { isApart: true, isLooked: false },
-  "part-malformed": { isApart: false, isLooked: false },
-  "part-partly-decoded": { isApart: false, isLooked: true },
+ *  read is of it; and `misses`, what the document may hold there beside its text that nobody looked for: nothing, the words
+ *  alone being missing; `links` alone, where no text is missing for it (`textLost`), and else anything; or anything,
+ *  text missing or none, since a part without words may hold the names and links of others. */
+export const PARTS: Readonly<
+  Record<Unread["code"], { readonly isApart: boolean; readonly misses: "nothing" | "links" | "anything" }>
+> = {
+  "part-unreadable": { isApart: true, misses: "anything" },
+  "part-undecodable": { isApart: true, misses: "anything" },
+  "part-malformed": { isApart: false, misses: "anything" },
+  "part-partly-decoded": { isApart: false, misses: "nothing" },
   // Another program's object is a document of its own, whatever it holds.
-  "part-not-opened": { isApart: true, isLooked: true },
-  "list-numbers-unread": { isApart: false, isLooked: true },
-  "symbols-unread": { isApart: false, isLooked: true },
-  "hidden-words-kept": { isApart: false, isLooked: true },
-  "hidden-words-untold": { isApart: false, isLooked: true },
-  "deleted-words-untold": { isApart: false, isLooked: true },
-  "tag-over-limit": { isApart: false, isLooked: false },
-  "markup-unterminated": { isApart: false, isLooked: false },
-  "furniture-kept": { isApart: false, isLooked: true },
-  "picture-unread": { isApart: false, isLooked: true },
-  "slide-order-unread": { isApart: false, isLooked: true },
-  "links-unread": { isApart: false, isLooked: false },
-  "properties-unread": { isApart: false, isLooked: true },
-  "cells-undetermined": { isApart: false, isLooked: true },
+  "part-not-opened": { isApart: true, misses: "nothing" },
+  "list-numbers-unread": { isApart: false, misses: "nothing" },
+  "symbols-unread": { isApart: false, misses: "nothing" },
+  "hidden-words-kept": { isApart: false, misses: "nothing" },
+  "hidden-words-untold": { isApart: false, misses: "nothing" },
+  "deleted-words-untold": { isApart: false, misses: "nothing" },
+  "tag-over-limit": { isApart: false, misses: "links" },
+  "markup-unterminated": { isApart: false, misses: "anything" },
+  "furniture-kept": { isApart: false, misses: "nothing" },
+  "picture-unread": { isApart: false, misses: "nothing" },
+  "slide-order-unread": { isApart: false, misses: "nothing" },
+  "links-unread": { isApart: false, misses: "links" },
+  "properties-unread": { isApart: false, misses: "nothing" },
+  "cells-undetermined": { isApart: false, misses: "nothing" },
 };
-/** What an item tells of: pictures nobody read; anything else that is missing; and, of that, a page or a part that nobody
- *  opened, or that was lost. One that loses no text tells of none of them. */
+/** What an item tells of: pictures nobody read; anything else of the text that is missing; and a page or a part that
+ *  nobody opened, or that was lost, so that what the document holds beside its text was not looked for there. One that
+ *  loses no text tells of the last alone, where a part that holds no words was not read. */
 export type Tells = { readonly pictures: boolean; readonly others: boolean; readonly unopened: boolean };
 export function tellsOf(item: C.UnreadItem): Tells {
   switch (item.of) {
@@ -251,8 +251,9 @@ export function tellsOf(item: C.UnreadItem): Tells {
     }
     case "part": {
       const isPicture = item.code === "picture-unread";
-      const others = item.textLost && !isPicture;
-      return { pictures: item.textLost && isPicture, others, unopened: others && !PARTS[item.code].isLooked };
+      const { misses } = PARTS[item.code];
+      const unopened = misses === "anything" || (misses === "links" && item.textLost);
+      return { pictures: item.textLost && isPicture, others: item.textLost && !isPicture, unopened };
     }
     case "rest":
       return { pictures: false, others: true, unopened: true };
@@ -271,22 +272,13 @@ export function putUnread(tx: Transaction, { document, body }: BodyOf, items: re
     );
   }
 }
-/** Has a page stand as one whose reader was ended, with as much of its text as landed. */
-export function putHalfLanded(state: State, tx: Transaction, of: BodyOf, { record, ...row }: PageRow): void {
-  const { document, body } = of;
-  const { page } = record;
-  const units = [...unitsInRegion(state, of, `page:${page}`)];
-  const text = units.map((unit) => unit.text).join("");
-  putPage(state, tx, of, {
-    ...{ ...row, units: units.length, words: units.reduce((sum, { words }) => sum + words, 0), ownText: null },
-    record: { ...record, chars: text.length, glyphs: glyphs(text), textSha256: null, unread: "reader-ended" },
-  });
-  runIn(tx, sql`DELETE FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND page = ${page}`);
-  const item = { of: "page", page, why: "reader-ended", refusal: null, owed: false } as const;
-  putUnread(tx, of, [{ seq: page, item, overLimit: false, isAnywhere: false }]);
+/** Lands what was not read of a page, in place of what was said of it before. */
+export function putPageUnread(tx: Transaction, of: BodyOf, page: number, items: readonly Omit<UnreadRow, "n">[]): void {
+  runIn(tx, sql`DELETE FROM ${UNREAD} WHERE document = ${of.document} AND body = ${of.body} AND page = ${page}`);
+  putUnread(tx, of, items);
 }
-/** What is missing: pictures nobody read; anything of the document's own text; whether that is, or is among it, a page or a
- *  part nobody opened, or that was lost; and whether any of it all is over a limit of its reader's. */
+/** What is missing: pictures nobody read; anything of the document's own text; whether a page or a part
+ *  was not opened, or was lost; and whether any of it all is over a limit of its reader's. */
 export type Missing = Tells & { readonly overLimit: boolean };
 /** All that is missing of a body's text. `coverage.ts` alone asks it. */
 export function missingOf(state: State, { document, body }: BodyOf): Missing {

@@ -222,8 +222,8 @@ export const lists: Pick<Handlers<typeof SHOWING_OPS>, Lists> = {
       ({ at, item }) => ({ order: [at], item }),
     );
     if (!page.ok) return page;
-    // What stands on a page or in a part that nobody opened was looked for by none, and a reader may state of links alone
-    // that not all of them are held.
+    // What stands on a page or in a part that nobody opened was looked for by none, whether or not text is missing there,
+    // and a reader may state of links alone that not all of them are held.
     const { unopened } = coverageAt(state, held.value, WHOLE).missing;
     const isPart = unopened || (what === "link" && isUnreadFor(state, held.value, "links-unread"));
     return accept({ ...page.value, properties, lookedFor: lookedFor.includes(what) && !isPart });
