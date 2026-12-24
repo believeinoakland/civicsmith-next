@@ -269,6 +269,9 @@
       "path": "packages/slice/publication/test"
     },
     {
+      "path": "packages/slice/public-docket"
+    },
+    {
       "path": "packages/slice/seal-format/test"
     },
     {
@@ -294,6 +297,12 @@
     },
     {
       "path": "packages/slice/import/test"
+    },
+    {
+      "path": "packages/slice/import-arrivals"
+    },
+    {
+      "path": "packages/slice/import-lens"
     },
     {
       "path": "packages/slice/operations/test"
@@ -333,6 +342,9 @@
     },
     {
       "path": "packages/slice/case-drafts/test"
+    },
+    {
+      "path": "packages/slice/review-copies"
     },
     {
       "path": "packages/slice/contradiction/test"

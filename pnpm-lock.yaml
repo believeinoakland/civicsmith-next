@@ -805,12 +805,21 @@ importers:
       '@civicsmith/slice-follow-readings':
         specifier: workspace:*
         version: link:../../slice/follow-readings
+      '@civicsmith/slice-import-arrivals':
+        specifier: workspace:*
+        version: link:../../slice/import-arrivals
+      '@civicsmith/slice-import-lens':
+        specifier: workspace:*
+        version: link:../../slice/import-lens
       '@civicsmith/slice-plans':
         specifier: workspace:*
         version: link:../../slice/plans
       '@civicsmith/slice-projects':
         specifier: workspace:*
         version: link:../../slice/projects
+      '@civicsmith/slice-public-docket':
+        specifier: workspace:*
+        version: link:../../slice/public-docket
       '@civicsmith/slice-question-reading':
         specifier: workspace:*
         version: link:../../slice/question-reading
@@ -823,6 +832,9 @@ importers:
       '@civicsmith/slice-renditions':
         specifier: workspace:*
         version: link:../../slice/renditions
+      '@civicsmith/slice-review-copies':
+        specifier: workspace:*
+        version: link:../../slice/review-copies
       '@civicsmith/slice-standing-acts':
         specifier: workspace:*
         version: link:../../slice/standing-acts
@@ -4007,6 +4019,26 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/slice/import-arrivals:
+    dependencies:
+      '@civicsmith/slice-import':
+        specifier: workspace:*
+        version: link:../import
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/import-lens:
+    dependencies:
+      '@civicsmith/slice-import':
+        specifier: workspace:*
+        version: link:../import
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/slice/inquiry:
     dependencies:
       '@civicsmith/found-civil-time':
@@ -4520,6 +4552,16 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/slice/public-docket:
+    dependencies:
+      '@civicsmith/slice-publication':
+        specifier: workspace:*
+        version: link:../publication
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/slice/public-read:
     dependencies:
       '@civicsmith/found-images':
@@ -4922,6 +4964,16 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/slice/review-copies:
+    dependencies:
+      '@civicsmith/slice-case-drafts':
+        specifier: workspace:*
+        version: link:../case-drafts
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
