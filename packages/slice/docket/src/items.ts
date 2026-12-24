@@ -1,5 +1,5 @@
 // What members are told. An item is derived at each reading, under the caller's own sight.
-import { expungeDocument, heldDocuments } from "@civicsmith/intake-capture";
+import { expungeDocument, type HolderTold, heldDocuments } from "@civicsmith/intake-capture";
 import { discardItems } from "@civicsmith/intake-sources";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import {
@@ -60,6 +60,7 @@ const DOCKET_OWES = must(
       "contradiction_found",
       "late_disclosure",
       "listing_chosen",
+      "not_looked_for",
     ],
     class: "to_do",
     resolves: [placeEntry, enterCourtOrder, declineFiling],
@@ -154,8 +155,7 @@ const byId = <T>(all: readonly T[], idOf: (one: T) => string, from: number) =>
 /** A published case as an item names it: its title as it is shown now. */
 function subjectOf(state: State, of: CaseHeld): Item["subject"] {
   const facts = shownFacts(state, { case: of.case, edition: of.newest.edition });
-  const title = isObject(facts) && typeof facts.title === "string" ? facts.title : null;
-  return { kind: "case", id: of.case, title };
+  return { kind: "case", id: of.case, title: isObject(facts) ? titled(facts.title) : null };
 }
 const heldCase = (state: State, id: string): CaseHeld => {
   const of = caseOf(state, id);
@@ -166,6 +166,19 @@ const toOwners = (project: Id<string>) => ({
   case: { kind: "project", id: project } as const,
   addressed: [{ to: "owners", project }] as const,
 });
+/** Whom an item about a document of the record goes to, naming only the projects the call sees; `null` where none is left
+ *  to name. The reader of items withholds the whole page for one that names another. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
+function toHolder({ sight }: CallContext, tell: HolderTold): Item["addressed"] | null {
+  if (tell === "administrators") return [{ to: "administrators" }];
+  if ("member" in tell) return [{ to: "member", member: tell.member }];
+  const [first, ...others] = tell.ownersOf
+    .filter((project) => sight.projects === "all" || sight.projects.includes(project))
+    .map((project) => ({ to: "owners", project }) as const);
+  return first === undefined ? null : [first, ...others];
+}
+/** A title as an item states one: never blank. */
+const titled = (title: unknown): string | null => (typeof title === "string" && title.trim() !== "" ? title : null);
 const PLAIN = { instances: [], door: null, options: [], deadline: null } as const;
 
 // ---- what was sent, and what is owed ----
@@ -241,9 +254,16 @@ function saidOf(
       const values = { ...late.values, edition, what: String(late.code) };
       return [digestOf([one.case, edition, late.key]), "late_disclosure", values, []];
     }
+    case "untold": {
+      const { edition, untold } = one;
+      const [contradictions, other_disclosures] = [untold.has("contradictions"), untold.has("other_disclosures")];
+      const values = { edition, contradictions, other_disclosures };
+      return [`${one.case} not_looked_for`, "not_looked_for", values, []];
+    }
   }
 }
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:8ghvb1 — Undetermined is a first-class answer
 const due: Part = async (state, ctx, after, limit) => {
   const page = await duePaged(state, ctx, { case: null, after, limit }, () => true);
   if (!page.ok) return page;
@@ -404,9 +424,8 @@ const held = numbered("still held", function* (state, ctx, from) {
     if (one.about !== "document" || one.ground === "lawful_demand") continue;
     const document = heldDocuments(state.given.capturing, ctx, [one.document])[0] ?? null;
     if (document === null) continue;
-    const { tell } = one;
-    const owners = typeof tell === "object" && "ownersOf" in tell ? tell.ownersOf : [];
-    const [first, ...others] = owners.map((project) => ({ to: "owners", project }) as const);
+    const addressed = toHolder(ctx, one.tell);
+    if (addressed === null) continue;
     const says = {
       code: one.ground === "court_order" ? "ordered_still_held" : "unlawful_still_held",
       values: { day: one.day },
@@ -418,19 +437,14 @@ const held = numbered("still held", function* (state, ctx, from) {
         ...PLAIN,
         kind: STILL_HELD,
         key: one.id,
-        subject: { ...on, title: document.name },
+        subject: { ...on, title: titled(document.name) },
         case: null,
         summary: says,
         detail: says,
         basis: { rests: [on], derivation: null },
         options: [{ op: expungeDocument, on }],
         raised: { at: one.at },
-        addressed:
-          typeof tell === "object" && "member" in tell
-            ? [{ to: "member", member: tell.member }]
-            : first === undefined
-              ? [{ to: "administrators" }]
-              : [first, ...others],
+        addressed,
       },
     ];
   }

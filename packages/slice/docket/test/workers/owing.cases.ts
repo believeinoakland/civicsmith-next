@@ -1,10 +1,12 @@
 import assert from "node:assert/strict";
 import type { Item, ItemsRead } from "@civicsmith/kernel-notice";
+import { publishedEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DUES, project, SECOND, TIPS, type World } from "@civicsmith/world";
+import { DUES, project, SECOND, TIPS, value, type World } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
 import { conflict } from "@civicsmith/world/slice-contradiction";
 import { concluded, draws } from "@civicsmith/world/slice-inquiry";
+import { publicationOf } from "@civicsmith/world/slice-publication";
 import {
   DOCKET_PACKAGE,
   docketOwes,
@@ -15,7 +17,7 @@ import {
 } from "../../contract.ts";
 import { producer } from "../../src/items.ts";
 import { undisclosed } from "../../src/owed.ts";
-import { aCase, places, signs } from "./signing.ts";
+import { aCase, itemsOf, nothingLate, places, signs } from "./signing.ts";
 import { docketOf, world } from "./world.ts";
 
 const OWNED = {
@@ -43,6 +45,7 @@ export const Cases = casesObject({
   ) => {
     const w = world(s, env, OWNED);
     const one = await aCase(w);
+    nothingLate(w);
     const { question } = one.about;
     const hidden = async (words: string, claim: string) => {
       const other = await concluded(w, words, claim, one.paper.document);
@@ -107,6 +110,12 @@ export const Cases = casesObject({
     assert.ok(registerLateDisclosures(docketOf(w), async () => given).ok);
     assert.equal(registerLateDisclosures(docketOf(w), async () => []).ok, false);
     assert.deepEqual((await w.done("ann", docketOwes, all)).untold, ["other_disclosures"]);
+    const unread = async (who: string) =>
+      (await itemsOf(w, who, "docket-2")).map(({ summary, raised }) => [summary.code, summary.values, raised.at]);
+    const { publishedAt } = value(publishedEdition(publicationOf(w), { case: one.case as never, edition: 1 }));
+    const values = { edition: 1, contradictions: false, other_disclosures: true };
+    const said = [["not_looked_for", values, publishedAt]];
+    assert.deepEqual([await unread("ann"), await unread("bo"), await unread("cy")], [said, said, []]);
     const ann = await w.as("ann");
     // What can't be told now refuses nothing.
     await signs(w, disclosure(one.case, { late: "a tie" }));

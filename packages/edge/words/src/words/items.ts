@@ -445,6 +445,7 @@ export const ITEMS = {
       contradiction_found: "A contradiction was found since this case was signed, and has to be disclosed.",
       late_disclosure: "Something else has come up since this case was signed, and has to be disclosed.",
       listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
+      not_looked_for: "Not everything could be looked for. This case may have more to disclose than is listed here.",
     },
   },
   docket_placing_stopped: {

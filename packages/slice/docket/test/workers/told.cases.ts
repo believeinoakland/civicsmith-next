@@ -15,6 +15,7 @@ import { citationsMoved, DOCKET_PACKAGE, publishedLane, sendToDocket } from "../
 import { runIn, State } from "../../src/state.ts";
 import { UNDER_WAY } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
+import { nothingLate } from "./signing.ts";
 import { docketOf, world } from "./world.ts";
 
 const PAGE = "https://port.example.org/minutes";
@@ -149,6 +150,7 @@ export const Cases = casesObject({
     const paper = await bring(w, "The Board approved the lease.\n");
     const { question } = await concluded(w, "Was it put to a vote?", "It was not", paper.document);
     const one = await published(w, { project: TIPS, question, papers: [paper] });
+    nothingLate(w);
     const sent = {
       case: one.case,
       edition: 1,

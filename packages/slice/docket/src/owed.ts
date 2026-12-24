@@ -27,7 +27,8 @@ import { CONFLICT, PLACED } from "./tables.ts";
 import { accept, digestOf, limitOf, must, plain, refuse } from "./values.ts";
 
 type Untold = "contradictions" | "other_disclosures";
-/** What is an owner's to do on a public docket: what it owes, and a filing that a member chose to have there. */
+/** What is an owner's to do on a public docket: what it owes, a filing that a member chose to have there, and, once for a
+ *  case, what could not be looked for. */
 export type Due =
   | C.Owed
   | {
@@ -36,6 +37,13 @@ export type Due =
       readonly owes: "listing";
       readonly filing: C.FilingId;
       readonly kind: C.FilingKind;
+    }
+  | {
+      readonly case: Id<"CASE">;
+      readonly since: Instant;
+      readonly owes: "untold";
+      readonly edition: number;
+      readonly untold: ReadonlySet<Untold>;
     };
 
 const later = (a: Instant, b: Instant): Instant => (Date.parse(a) >= Date.parse(b) ? a : b);
@@ -228,7 +236,8 @@ export async function answerable(
 
 // ---- all of it, in an order that stays ----
 
-// Within a case: its filings, its editions, its findings' conflicts, and the rest. Each has a number in that order.
+// Within a case: its filings, its editions, its findings' conflicts, the rest, and what could not be looked for. Each has
+// a number in that order.
 const RANK = 2 ** 44;
 const OF_FINDING = 2 ** 30;
 type Numbered = readonly [n: number, due: Due];
@@ -261,11 +270,19 @@ async function* dueOf(
   const { edition, publishedAt } = now.edition;
   const closings = closingsOf(state, of.case);
   const heard = hearing(state);
+  const untoldHere = new Set<Untold>();
+  const passed: ChainFinding[] = [];
   for (const [i, finding] of findingsOf(now).entries()) {
     const first = 2 * RANK + i * OF_FINDING;
-    if (first + OF_FINDING <= from) continue;
+    if (first + OF_FINDING <= from) {
+      passed.push(finding);
+      continue;
+    }
     const { found, whole } = await conflictsOf(state, ctx, of.project, finding);
-    if (!whole) untold.add("contradictions");
+    if (!whole) {
+      untold.add("contradictions");
+      untoldHere.add("contradictions");
+    }
     const since = (one: ToDisclose) => later(publishedAt, heard(one.candidate) ?? publishedAt);
     const told = new Map<CandidateId | null, Due>();
     for (const one of undisclosed(now, finding, found, closings, heard)) {
@@ -288,7 +305,10 @@ async function* dueOf(
     yield* inOrder([...told].map(([candidate, due]) => [first + markOf(candidate, 30), due]));
   }
   const given = await lateOf(state, ctx, of, now);
-  if (given === null) untold.add("other_disclosures");
+  if (given === null) {
+    untold.add("other_disclosures");
+    untoldHere.add("other_disclosures");
+  }
   const late = (given ?? []).filter(({ key }) => !isLateAnswered(closings, key));
   yield* inOrder(
     late.map((one) => [
@@ -296,6 +316,14 @@ async function* dueOf(
       { ...base, since: one.since, owes: "late", edition, late: one },
     ]),
   );
+  if (from >= 4 * RANK) return;
+  // Those an earlier page went through are asked again, so that it is the same wherever a page began.
+  for (const finding of passed) {
+    if (untoldHere.has("contradictions")) break;
+    if (!(await conflictsOf(state, ctx, of.project, finding)).whole) untoldHere.add("contradictions");
+  }
+  if (untoldHere.size > 0)
+    yield [4 * RANK, { ...base, since: publishedAt, owes: "untold", edition, untold: untoldHere }];
   function* inOrder(all: readonly Numbered[]) {
     yield* [...all].sort(([a], [b]) => a - b).filter(([n]) => n > from);
   }
@@ -357,7 +385,7 @@ export const docketOwesRun: Run<typeof C.docketOwes> = async (state, ctx, { case
     if (!owns(state, ctx.caller, of.project)) return refuse("not_an_owner");
   }
   const page = { case: asked, after, limit: limitOf(limit, DOCKET_PAGE_MAX) };
-  const read = await duePaged(state, ctx, page, ({ owes: what }) => what !== "listing");
+  const read = await duePaged(state, ctx, page, ({ owes: what }) => what !== "listing" && what !== "untold");
   return read as Outcome<
     { items: readonly C.Owed[]; next: string | null; untold: readonly Untold[] },
     C.PositionMalformed

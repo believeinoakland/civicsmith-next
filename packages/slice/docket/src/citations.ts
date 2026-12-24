@@ -295,7 +295,8 @@ const isTold = (state: State, { ref, cited, newer }: Pair): boolean =>
     sql`SELECT 1 FROM ${CITED_TOLD} WHERE case_id = ${ref.case} AND passage = ${cited.address} AND newer = ${newer}`,
   ).length > 0;
 const isUnread = (survives: Stands): boolean =>
-  survives.grade === "undetermined" && ["there_unread", "there_being_read", "not_in_use"].includes(survives.why);
+  survives.grade === "undetermined" &&
+  ["there_held", "there_unread", "there_being_read", "not_in_use"].includes(survives.why);
 
 /** Compares a pair, and keeps that it was told of where it is to be: once for a case, whichever edition quotes it. One
  *  that can't be compared yet is looked at again in a day. `beside` is written with it. */

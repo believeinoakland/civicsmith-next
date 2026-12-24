@@ -18,6 +18,7 @@ import {
   placeEntry,
   prepareEntry,
   readFiling,
+  registerLateDisclosures,
   type WithdrawalAsked,
 } from "../../contract.ts";
 import { State } from "../../src/state.ts";
@@ -69,6 +70,8 @@ export const places = async (w: World, asked: ListingAsked, by = "ann"): Promise
 /** The items of one kind that the docket puts before a member. */
 export const itemsOf = async (w: World, who: string, kind: string) =>
   (await w.items(who, DOCKET_PACKAGE)).filter((one) => one.kind.id === kind);
+/** Has something say that nothing else came up since a case was signed, so that all is looked for. */
+export const nothingLate = (w: World) => value(registerLateDisclosures(docketOf(w), async () => []));
 export const withdrawal = (of: string): WithdrawalAsked => ({
   place: "withdrawal",
   case: of,

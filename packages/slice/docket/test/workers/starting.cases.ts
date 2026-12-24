@@ -3,7 +3,7 @@ import { expungeDocument } from "@civicsmith/intake-capture";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { publishedEdition } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { aiIn, DUES, TIPS, type World } from "@civicsmith/world";
+import { aiIn, DUES, MINE, TIPS, type World } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { digestOf as fileDigest } from "@civicsmith/world/keys";
@@ -69,7 +69,7 @@ export const Cases = casesObject({
       const w = world(s, env);
       const { about, paper: good, state } = await aCase(w);
       const bad = await bring(w, "A file nobody may hold.\n");
-      await limit(w, bad.document, [DUES]);
+      await limit(w, bad.document, [DUES, MINE]);
       const one = await published(w, { ...about, papers: [good, bad] });
       await published(w, { ...about, papers: [good] }, { of: one.case });
       const other = await inDues(w, [bad]);
@@ -131,6 +131,12 @@ export const Cases = casesObject({
       const next = await tellsAndSigns(w, deletion(other.case, { edition: 1 }, { unlawful: files }));
       await w.done("ann", deleteForCause, next.act);
       assert.equal(publishedOf(await open(w, "ann")).length, 2);
+      // Once its holder has left it is the owners' of each project it is limited to, of which a member learns only theirs.
+      assert.deepEqual(documentsOf(await open(w, "cy")), [bad.document, bad.document]);
+      (w.here.members.get("ann") ?? assert.fail("she is a member")).active = false;
+      const theirs = await open(w, "cy");
+      assert.deepEqual(documentsOf(theirs), [bad.document, bad.document]);
+      for (const { addressed } of theirs) assert.deepEqual(addressed, [{ to: "owners", project: DUES }]);
     },
 
   "a deletion cut off after its entry is public is finished by the consumer, with all that is owed after it": async (

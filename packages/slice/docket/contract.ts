@@ -1698,8 +1698,10 @@ export const citationsMoved: Op<
 export type SubmissionWaitsCode = "claimed_response_waits" | "submission_waits";
 /** What an item about the public docket says is to be done: list a response, a statement, a newer edition or a
  *  disclosure the docket owes; enter a court order; disclose a contradiction or something else found since; or decide
- *  on an outcome, or on something a member chose for the public docket. */
+ *  on an outcome, or on something a member chose for the public docket. The last says that not all could be looked for,
+ *  so that more may have to be disclosed. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+// canon:8ghvb1 — Undetermined is a first-class answer
 export type DocketOwesCode =
   | "response_owed"
   | "statement_owed"
@@ -1708,7 +1710,8 @@ export type DocketOwesCode =
   | "order_to_enter"
   | "contradiction_found"
   | "late_disclosure"
-  | "listing_chosen";
+  | "listing_chosen"
+  | "not_looked_for";
 /** What an item about a placing that stopped says: that the entry is to be prepared and signed again. */
 export type PlacingStoppedCode = "sign_again";
 /** What an item about a published case's cited passage says. The first three say how it stands in the newer copy: there
@@ -1743,6 +1746,11 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  to the owners. It leaves by `placeEntry`, `enterCourtOrder` or `declineFiling`, as fits, and by itself once it is no
  *  longer owed.
  *
+ *  Of the same kind, one To-do for each case, to the owners, while something could not be looked for that its newest
+ *  standing edition may have to disclose: which, as `docketOwes` names it in `untold`; raised as of when that edition
+ *  was published. It leads to `placeEntry`, for a disclosure an owner knows of all the same, and leaves by itself alone,
+ *  once all is looked for.
+ *
  *  A To-do for each placing that stopped, to who signed it and the owners; it leaves by an act that places the same, or
  *  by the general "resolve".
  *
@@ -1756,11 +1764,14 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  the other case, or who acted. It offers `beforeDeletion`, but for a lawful demand, which is no ground to delete what
  *  is published; it leaves by `deleteForCause` or by the general "resolve", since the edition may rightly stay. Each
  *  removal raises its own, one of the same ground too and though an earlier one was resolved. On the confidential ground
- *  nothing is said: what was published is public.
+ *  nothing is said: what was published is public. Where what the record gave up is published only as another document of
+ *  the same bytes, which the record still holds, none is raised until that one is given up too; whoever may act on it is
+ *  told by `intake/capture` (`CAPTURE_ITEMS`).
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its
  *  published copy was made from, for each deletion of one here, to whoever `intake/capture`'s `holdersOf` says is told, and
- *  seen only by who may see the document. It names the ground and the day, and offers `intake/capture`'s
+ *  seen only by who may see the document. Where those are projects' owners it names to each caller only the projects they
+ *  see, and isn't shown to one who sees none of them. It names the ground and the day, and offers `intake/capture`'s
  *  `expungeDocument`; it leaves by the general "resolve", and by itself once the document is gone. */
 // canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
