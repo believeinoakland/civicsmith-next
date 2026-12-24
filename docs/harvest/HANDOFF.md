@@ -8,8 +8,8 @@ As of 24 December 2026, written by Port #13 for Port #14. **This is one page, re
 
 - **Every package whose contract passes 100 KB is split before the first installation** (528, 529): 26 packages into 69 pieces, in 14 waves. The drawings, the waves and what becomes of each held pull request are in [`splits/ORDER.md`](../engineering/slices/splits/ORDER.md). Capture, acquisition and the docket are written anew, `intake/sources` is moved (530).
 - **Wave 1 has landed**, but for one branch ("Running"). The 29 new names are in (432, 434, 436 to 440), each only passing its items on from the old package; so are their 56 users (441 to 451, 453, 456) and the readers of files (457, which holds 398, 404 and 411). No worker was compacted.
-- **Known faults of `main`** are listed in [`faults-now.md`](../engineering/slices/port/faults-now.md): 47 in packages with code, of which 37 are left. What can be mended at once is, in the open job or one beside it; a notice is for what can't be (533). Nine wait for the job that splits or changes their package (532); those in packages written anew go to that job (531); the other ten are mended (455, 457 to 460).
-- **Open notices:** Arch raises one for each other known flaw, now that wave 1 is in. Of ruling 487's (a member's document goes on a public docket as a cleaned copy, and the entry says so) `slice/publication`'s is met (461); `slice/docket`'s (`n0hpsbvde`) waits for the job that writes it anew. During the port, work may land past a notice on a flaw it doesn't touch and that can't be mended at once (533).
+- **Known faults of `main`** are listed in [`faults-now.md`](../engineering/slices/port/faults-now.md): in packages with code 35 hold, 10 are mended and 2 were none; and 60 in the contracts of packages without code. What can be mended at once is, in the open job or one beside it; a notice is for what can't be (533). Of the 35, nine wait for the job that splits or changes their package (532); the others are in packages written anew, and go to that job (531).
+- **Open notices:** 87 were raised on 24 December, one for each item with a known flaw (531). Eight items have none yet, seven of `slice/filings` and `slice/action` `RemovedUnderHold`: they are raised once `claude/w1-405` is in, since `edge/words` takes them. During the port, work may land past a notice on a flaw it doesn't touch and that can't be mended at once (533).
 
 ## Running
 
@@ -22,7 +22,7 @@ As of 24 December 2026, written by Port #13 for Port #14. **This is one page, re
 
 ## Queued, in this order
 
-1. **The notices of every fault still on `main`,** by the list in `faults-now.md`, before wave 2 (531): Arch raises them. No fault on the list is left that must be mended before wave 2.
+1. **The eight notices still to be raised,** once `claude/w1-405` is in (Arch raises them). Nothing is left to mend before wave 2.
 2. **Wave 2, which waits for Bob's word:** `record`, `authority` and `case-document`, moved, each family's contracts first. Then waves 3 to 14, by `ORDER.md`; a family's contract job takes in what the `*-build.md` designs in `docs/engineering/slices/contracts/` ask of it.
 3. **Not in the waves:** what the designs ask of `substrate/money`, `substrate/obligations`, `slice/steps` and `slice/guides`; and the six packages without code under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`. Before a first case is signed: a copy older than its last publishing.
 4. **The other screens** (493), in the order of [`e-ui-port.md`](../engineering/slices/port/e-ui-port.md): `ui/question`, `ui/subjects`, `ui/published`, the code of `ui/feed`, then those whose packages are written.
@@ -50,6 +50,7 @@ He can't look a question up by its key: name it by what it asks. All were decide
 
 - **Built, or being built, so:** which AI account packages are written anew (`qfaxh2a1r`; best answered before `ai-accounts` is split, in wave 3); the address a document came from stays in the log of looks after it is expunged (`q2dh28qmq`).
 - **For the packages written anew or split:** which arrival a response belongs to (`qqq4wz4tw`); a response whose sender nobody recorded (`qjmn2740s`); a court's order judged by document (`qw3xp18ne`); streets left out of what agendas name (`q7d14h1n7`); an older file of a register refused (`q85w3kpdt`); who may remove all of a follow (`qny0exanm`).
+- **For the screens:** which notes about a document's text a member sees when nothing is missing from it (`q3nxh09s0`).
 - **Nothing built:** how near in time an archive's copy must be (`q9hz3kaad`); a sheet's name in a place looked at (`q7n0rvg5d`); that a copy put back has lost withdrawals (`qrsq7qgqv`); a judgment whose rule didn't apply (`q6nvarze9`); a hold keeps the threat that prompted it (`qnyhe57s7`); an escalation that ends for no breach (`qtf3kk4sw`); when a plan's phase starts (`qc5c2wp2h`); the assistant's work of a member who left the project (`qwxyq8vv6`).
 - **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes; whether clearing one's own standing question for good asks the password (462 says yes); where he sees the marks against AIs on the published list; whether one reading for what can't be undone is made across all packages before a first team.
 
@@ -63,7 +64,7 @@ In [`workflows/README.md`](../engineering/substrate/workflows/README.md), "The s
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 535, given out by Arch |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 541, given out by Arch |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md), and the pages in `port/owed/` not yet taken in |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How a package is built; how units are run, and the scripts that merge and move imports | [`BUILDERS.md`](../engineering/substrate/workflows/BUILDERS.md); [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
