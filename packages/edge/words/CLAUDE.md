@@ -36,6 +36,7 @@ Everything a person reads is data in `src/words/`. Edit it there by hand; nothin
 - **A new type, or an op's answer, that writes codes**, exported or not: `test/bound.test.ts` fails until the type is named in its package's `Met` (`AnswerOf` names an op's answer), listed in `test/read.ts` with whose words it has, or in `test/unmet-types.ts` with why nobody meets it. That the code's text has words somewhere is not enough.
 - **A package that declares a refusal another package declares too**: the same test fails until its comment has been read, and the package is added in `test/read.ts` or given words of its own in `OWNERS_REFUSALS`.
 - **A package given its code**: the same test fails until its acts, items, types and refusals are worded. Every package is a dependency here, so `ci` runs this test on that pull request: the words come with the code.
+- **A package that only passes on another's items**: the codes' lists take each item from it, and stay in the file of the package that still declares them until its code moves.
 - **An edge package** (`app`, `dist`, `e2e`, `ui`) is not worded here and is no dependency: it asks this package for words, and binds its own codes to them itself, as sentences of a screen.
 
 ## How a word is written

@@ -1,6 +1,7 @@
 // The words of `slice/contradiction`'s codes.
 
 import type * as Contradiction from "@civicsmith/slice-contradiction";
+import type * as ContradictionActs from "@civicsmith/slice-contradiction-acts";
 import { type At, type Codes, type Elsewhere, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
@@ -8,9 +9,9 @@ type Met = Codes<
   | Contradiction.PairingKey
   | Contradiction.SideRole
   | At<Contradiction.Unstated, "undetermined">
-  | At<Contradiction.JudgedNoConflict, "label">
-  | At<Contradiction.JudgedNoConflict, "by">
-  | At<Contradiction.KeyReport, "none">
+  | At<ContradictionActs.JudgedNoConflict, "label">
+  | At<ContradictionActs.JudgedNoConflict, "by">
+  | At<ContradictionActs.KeyReport, "none">
   | Contradiction.JudgmentLabel
   | At<Contradiction.Raised, "by">
   | At<Contradiction.Raised, "label">
@@ -23,8 +24,8 @@ type Met = Codes<
   | Contradiction.NormsReconciledBy
   | Contradiction.DismissedAs
   | Contradiction.NoneShown
-  | At<Contradiction.TurnedOut, "kind">
-  | At<Contradiction.TurnedOut, "error">
+  | At<ContradictionActs.TurnedOut, "kind">
+  | At<ContradictionActs.TurnedOut, "error">
   | At<Contradiction.UnseenConflict, "standing">
 >;
 

@@ -1,12 +1,13 @@
 // The words of `substrate/time`'s codes.
 
+import type * as Calendar from "@civicsmith/substrate-calendar";
 import type * as Time from "@civicsmith/substrate-time";
 import { type At, type Codes, vocabulary } from "../../bind.ts";
 
 /** The codes a person meets in this package's answers, and may choose among in what they ask. */
 type Met = Codes<
   | Time.DatedFactKind
-  | At<Time.NothingOwed, "nothingOwed">
+  | At<Calendar.NothingOwed, "nothingOwed">
   | Time.Lane
   | Time.EventKind
   | Time.EventStatus
@@ -14,15 +15,15 @@ type Met = Codes<
   | Time.CascadeLimit
   | Time.EventRelationKind
   | At<Time.Sequence, "order">
-  | At<Time.Stage, "nature">
-  | Time.StageHolds
-  | At<Time.StageTiming, "due">
-  | At<Time.StageTiming, "unit">
-  | Time.StageRequired
-  | Time.StageUndetermined
-  | At<Time.Decision, "decision">
-  | At<Time.Decision, "version">
-  | At<Time.LocalFactAct, "act">
+  | At<Calendar.Stage, "nature">
+  | Calendar.StageHolds
+  | At<Calendar.StageTiming, "due">
+  | At<Calendar.StageTiming, "unit">
+  | Calendar.StageRequired
+  | Calendar.StageUndetermined
+  | At<Calendar.Decision, "decision">
+  | At<Calendar.Decision, "version">
+  | At<Calendar.LocalFactAct, "act">
 >;
 
 export const time = vocabulary<Met>()({
@@ -108,7 +109,7 @@ export const time = vocabulary<Met>()({
 });
 
 export const timeStageReadingState = vocabulary<
-  Codes<At<Time.StageReading, "state">>,
+  Codes<At<Calendar.StageReading, "state">>,
   Record<never, never>,
   { time: readonly ["undetermined"] }
 >()(
