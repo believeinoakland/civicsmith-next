@@ -62,6 +62,9 @@ export const READ_AS: Readonly<
   "found/recognisers": {
     recognisers: ["ByteVerdict", "Identification", "StackHandler"],
   },
+  "found/signatures": {
+    credentials: ["KeyKind"],
+  },
   "found/text-chain": {
     "text-chain": ["UndeterminedRegion"],
   },
@@ -340,6 +343,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   key_malformed: ["kernel/credentials"],
   kind_unknown: ["slice/find", "substrate/contracts", "substrate/entities"],
   kind_unregistered: ["substrate/norms", "substrate/traverse"],
+  language_malformed: ["kernel/authority", "kernel/instance", "slice/content"],
   leg_unknown: ["slice/inquiry", "slice/understanding"],
   letter_malformed: ["intake/acquisition"],
   level_unknown: ["slice/looks", "slice/steps"],

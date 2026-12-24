@@ -22,7 +22,6 @@ export const agent = vocabulary<Met, typeof UNMET>()({
   pages: "Pages read in your team's documents",
   web: "Searches and pages of the open web",
   captures: "Captures asked for",
-  people: "People it gathered something about",
   proposals: "Proposals made",
   plan: "Working out what to look for, and where",
   look: "Searching and reading",

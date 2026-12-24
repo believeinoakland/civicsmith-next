@@ -1,6 +1,6 @@
 // Which screen an address opens, and the address a screen has.
 
-import type { Address, AnyScreen, Landmark, Place } from "../contract.ts";
+import type { Address, AnyScreen, HandedLink, Landmark, Place } from "../contract.ts";
 import { type HeldScreen, heldScreen } from "./screen.ts";
 
 const SUBJECT = ":subject";
@@ -19,6 +19,26 @@ export const screenAddress = (at: readonly string[], about: Partial<Address> = {
   return `/${parts.join("/")}`;
 };
 
+export const HANDED: Readonly<Record<HandedLink, readonly string[]>> = {
+  invitation: ["join"],
+  join_link: ["join", "team"],
+  password_reset: ["new-password"],
+  claim: ["setup"],
+};
+export const handedAddress = (kind: HandedLink, secret: string): string =>
+  `${screenAddress(HANDED[kind])}#${encodeURIComponent(secret)}`;
+
+/** The secret a link's address carries after its `#`, or none. */
+export function secretIn(hash: string): string | null {
+  const text = hash.replace(/^#/, "").slice(0, PART_MOST);
+  if (text === "") return null;
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return text;
+  }
+}
+
 const decoded = (part: string): string | null => {
   try {
     const text = decodeURIComponent(part);
@@ -30,7 +50,11 @@ const decoded = (part: string): string | null => {
 
 function matched(at: readonly string[], parts: readonly string[]): Address | null {
   if (parts.length > at.length) return null;
-  const about: { subject: string | null; within: string | null } = { subject: null, within: null };
+  const about: { subject: string | null; within: string | null; secret: null } = {
+    subject: null,
+    within: null,
+    secret: null,
+  };
   for (const [index, one] of at.entries()) {
     const given = parts[index];
     const named = one === SUBJECT || one === WITHIN;

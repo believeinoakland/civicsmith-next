@@ -157,5 +157,12 @@ const ADDRESS = /https?:\/\/[^\s"'<>)\]]+/g;
 export const addressesIn = (text: string): string[] =>
   (text.match(ADDRESS) ?? []).map((address) => without(address, ".,;:"));
 
+/** An address with its short numbers left out, its host whole: two that are alike here are of one series, so the one may
+ *  be made from the other. A date in the addresses of an item is written in figures alone. */
+export const seriesOf = (address: string): string => {
+  const [host = ""] = /^https?:\/\/[^/?#]+/.exec(address) ?? [];
+  return host + address.slice(host.length).replace(/(?<!\d)\d{1,4}(?!\d)/g, "0");
+};
+
 /** The mark that stands for what cannot be read on a page. */
 export const UNREADABLE = "[illegible]";

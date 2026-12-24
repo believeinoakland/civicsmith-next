@@ -247,25 +247,21 @@ export const removeSearchKey: Op<
 
 // ---- a search ----
 
-/** The most a search's words may be. It is short, so that what goes to an engine is keywords and never a member's
- *  question as they wrote it, and is within what every engine takes. */
-export const SEARCH_WORDS: { readonly characters: 200; readonly words: 20 } = SEARCH_WORDSImpl;
+/** The most a search's words may be: the least that any engine takes. */
+export const SEARCH_WORDS: { readonly characters: 600; readonly words: 75 } = SEARCH_WORDSImpl;
 /** Words that may go to an engine. Made only by `searchWords`. */
 export type SearchWords = Branded<string, "SearchWords">;
-/** The words are blank, over `SEARCH_WORDS`, hold what is no text, are put as a question, or are a member's own. */
-export type WordsNotKeywords = "words_not_keywords";
-/** Takes words, and all that a member wrote of what is asked, and returns the words as a search's, with each run of
- *  spaces made one, or refuses them. They are the member's own where, marks, spaces and capitals aside, they are a
- *  whole sentence of theirs of 4 words or more, or stand together in what they wrote and are 6 or more: a name or a few
- *  keywords of theirs may be searched for as they wrote them. A question put in other words is not told from keywords
- *  here, but by the mark of a question. */
+/** The words are over `SEARCH_WORDS`. */
+export type WordsTooLong = "words_too_long";
+/** Takes words, and returns them as a search's, with each run of spaces made one; or refuses them where they are too
+ *  long, or are blank or hold what is no text (`arguments_malformed`). A question may be searched for, an exact phrase,
+ *  and a member's own words. */
 // canon:e0k0v5 — The assistant searches the web with its AI's own search, or with Exa unless an administrator or the member chooses another
-export const searchWords: (words: string, asked: readonly string[]) => Outcome<SearchWords, WordsNotKeywords> =
-  searchWordsImpl;
+export const searchWords: (words: string) => Outcome<SearchWords, ArgumentsMalformed | WordsTooLong> = searchWordsImpl;
 
 /** One result, as the engine gave it, word for word: its address, title and words, a title or words it gave none of
  *  being empty. */
-// canon:rf0e22 — The assistant may request a capture of any public address it discovered while working the question
+// canon:rf0e22 — The assistant may request a capture of a public address it found while working the question, or of one that differs from it only by a date or a short number
 export type WebResult = { readonly address: string; readonly title: string; readonly says: string };
 
 /** What pays for the engine is used up: the credit in the team's hosting account, or its account with the service. An

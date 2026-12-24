@@ -325,7 +325,7 @@ export type TeamKeys = {
 };
 
 /** Takes the team's keys and its slug, or `null` where it cannot be told, and returns them as the text a reader gives
- *  the checker: one key a line, as `readPublishedKeys` reads it. A line that opens with `#` comes first, with the slug
+ *  the checker: one key a line, each a whole key line that says its kind, as `readPublishedKeys` reads it. A line that opens with `#` comes first, with the slug
  *  and what `owners` says, and another above each key whose revocation cannot be told, saying so. Pure. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 export const writePublishedKeys: (team: TeamSlug | null, keys: TeamKeys) => string = writePublishedKeysImpl;
@@ -819,7 +819,8 @@ export type FindingOpening = {
 };
 
 /** One signature a reader can check by itself with ordinary tools: what it is over, the exact statement signed, the
- *  namespace, and the armored signature, or `null` where an order withholds it or the text it is over. The key is the
+ *  namespace, and the armored signature, followed where one signature covers several statements by the lines that make
+ *  it this one's (`stateTogether` of `found/signatures`), or `null` where an order withholds it or the text it is over. The key is the
  *  edition's. */
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 // canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence

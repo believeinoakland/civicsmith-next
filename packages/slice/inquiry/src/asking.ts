@@ -625,7 +625,6 @@ export const rewordRun = (
     return accept({ question: question.id, seen: seenAs(state, made.value) });
   });
 
-// canon:h4q6j7 — The member's question bounds what the assistant looks into, for a person as for any other party
 export const tieRun = (
   state: InquiryState,
   ctx: CallContext,

@@ -4,7 +4,8 @@
 - notices kept in the canon database and shown in the viewer (item 140);
 - one builder per package, all of the package's open notices in one change, a lower tier's notices before those they cause above it, a flaw raised as a notice, a notice carrying its own diff (item 199);
 - every tier stable before the next, so notices exist before the port (item 200); since 23 December a unit is held only by the notices on its own packages and on the items it uses of others (item 440);
-- notices for entries a merge newly cites, with no halt of the merge (items 184, 191).
+- notices for entries a merge newly cites, with no halt of the merge (items 184, 191);
+- a contract notice only to the packages that the change's author says must act (item 469, 24 December 2026).
 
 `INDEXING-RESEARCH.md` §5 gives the triggers.
 
@@ -52,7 +53,7 @@ What does not:
 
 **By a session**, with `canon notice <package> <subject> <file> --kind flaw|contract`. The file holds the evidence, or the contract item's before and after. A `contract` notice names the user packages; `canon uses <package>` lists them.
 
-**By CI after a merge** (part 2, below). This covers entries the merge newly cites that changed after its branch left `main` (item 184), and contract items the merge changed (to their users, from the uses index).
+**By CI after a merge** (part 2, below). This covers entries the merge newly cites that changed after its branch left `main` (item 184), and contract items the merge changed (to the packages its author says must act).
 
 ## What a builder reads
 
@@ -95,11 +96,19 @@ The extraction pins TypeScript 5.9 for the `canon` tool alone. TypeScript 7's pa
 **After a merge** (items 184, 191). On every push to `main`, CI publishes the merged packages' citations and uses, then runs `canon merged --base <before> --head <after>`. The merge is never halted. For each package the merge touched, it compares the two commits.
 
 - *Entries newly cited.* The entries the package cites after the merge and did not cite before. A package that had no code before cites everything anew, its `CLAUDE.md`'s keys included: its builder read those entries when the branch began. For each such entry that changed in substance after the branch left `main`, the package gets a `requirement` notice. Its sources are those changes, and its diff runs from the entry as the branch saw it. The branch left `main` where the merge commit's parents meet.
-- *Contract items changed.* The items `contract.ts` exports, each with its doc comment and declaration. A line comment, a citation among them, is not part of an item, so a retitled citation is no contract change. For each item changed or removed, each package that uses it gets a `contract` notice. Its subject is the item's name with its package (`found/signatures.sign`), and its detail holds the item before and after. An item added has no users yet.
+- *Contract items changed.* The items `contract.ts` exports, each with its doc comment and declaration. A line comment, a citation among them, is not part of an item, so a retitled citation is no contract change. For the items changed or removed, the packages that the author names get a `contract` notice ("Who must act", below). Its subject is the items' names with their package (`found/signatures.sign`), and its detail holds the author's words, and each item before and after. An item added has no users yet.
 
 The rules of part 1 hold here too: only packages with code get notices, and there is one open notice per package and subject. A change or merge that a notice on the same package and subject already lists is not raised again, so a rerun of CI raises nothing new.
 
 CI needs two repository secrets: `CANON_URL`, the canon's address, and `CANON_TOKEN`, its session key. Without them, the step says so and does nothing.
+
+**Who must act** (item 469, built 24 December 2026). Until then every user of a changed item got a notice. One merge changed 47 items that others use and so raised 296, none of which asked for a change of code. Now the author says who must act, once, in the unit's page of what is owed, and the merge reads it from its own commits (`tools/canon/README.md`, "Who must act on a contract change").
+
+- *Nothing stated.* The contract's own package gets one notice, whatever the number of items and users. It isn't lost, since it holds that package's next unit, and it isn't sent to everybody. No pull request is refused for it.
+- *Stated wrongly.* The author may miss a package. The type checks in `ci` find most changes of shape before the merge. A promise changed only in a comment is found by whoever reads or meets it, who raises the notice then with `canon notice ... --kind contract --packages`.
+- *Why the page,* and not a commit's message or the pull request's description: it can be mended by a later commit, it is read with the change, and the merge needs nothing but the repository to read it.
+
+The command works all this out and raises the notices as a session does, so the Worker has no part in it.
 
 ## Not built
 

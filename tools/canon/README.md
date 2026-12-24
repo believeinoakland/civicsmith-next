@@ -16,7 +16,7 @@ No `VAR=` or `export` before it, no `cd … &&`, pipe, redirect or alias: any of
 
 ```
 node tools/canon/cli/canon.mjs ls                      # the top branches
-node tools/canon/cli/canon.mjs show k7m2qx             # an entry with its context
+node tools/canon/cli/canon.mjs show k7m2qx,sb2bzx      # entries, each group's path and preamble once; --under, --full
 node tools/canon/cli/canon.mjs why k7m2qx              # its reasons, upward
 node tools/canon/cli/canon.mjs find signs edition      # full-text search
 node tools/canon/cli/canon.mjs from strength.md R40    # entries recorded as coming from an old id
@@ -115,10 +115,22 @@ node tools/canon/cli/canon.mjs sync-cites --since <sha>      # the packages chan
 node tools/canon/cli/canon.mjs stale packages/kernel/ops     # citations whose title is no longer the entry's (item 190)
 node tools/canon/cli/canon.mjs stale packages/kernel/ops --local   # the same, for this checkout's unmerged code
 node tools/canon/cli/canon.mjs uses packages/found/signatures      # who uses the package's contract items, and where; name an item for it alone
-node tools/canon/cli/canon.mjs merged --base <sha> --head <sha>    # after a merge to main (CI): the notices it missed (item 184)
+node tools/canon/cli/canon.mjs merged --base <sha> --head <sha>    # after a merge to main (CI): the notices it missed (item 184), and those on contract changes
+node tools/canon/cli/canon.mjs merged --dry-run                     # on a branch, once committed: the contract items it changed, who uses each, and the notices its merge would raise
 ```
 
-A package is named by its key, its name (`kernel/record`) or its folder; one the canon does not have is refused. `sync-cites --since` replaces only the packages sent (item 139). Both forms send whole packages in parts of about 1 MiB, since D1 refuses a batch above 32 MiB; a part that fails is tried three times, and then the command says what failed and which `--from <package>` takes the sending up again. `ci` sends every package only when `cli/extract.mjs` or the pinned TypeScript changed; after a change to how `packageOf` in `cli/canon.mjs` names a file's package, run `sync-cites` by hand. `merged` raises a requirement notice for each entry a package newly cites that changed after the branch left `main`, and a contract notice on each package that uses a contract item the merge changed or removed. Writing the code behind an item is no change to it: `export declare const X: T;` and `export const X: T = XImpl;` are the same item where its type and its comment are (item 440). A changed comment is a change. `ci` runs both on every push to `main`, with the repository secrets `CANON_URL` and `CANON_TOKEN`. `canon cites <key>` still searches the whole checkout with `git grep`.
+A package is named by its key, its name (`kernel/record`) or its folder; one the canon does not have is refused. `sync-cites --since` replaces only the packages sent (item 139). Both forms send whole packages in parts of about 1 MiB, since D1 refuses a batch above 32 MiB; a part that fails is tried three times, and then the command says what failed and which `--from <package>` takes the sending up again. `ci` sends every package only when `cli/extract.mjs` or the pinned TypeScript changed; after a change to how `packageOf` in `cli/canon.mjs` names a file's package, run `sync-cites` by hand. `merged` raises a requirement notice for each entry a package newly cites that changed after the branch left `main`, and contract notices as the next section says. Writing the code behind an item is no change to it: `export declare const X: T;` and `export const X: T = XImpl;` are the same item where its type and its comment are (item 440). A changed comment is a change. `ci` runs both on every push to `main`, with the repository secrets `CANON_URL` and `CANON_TOKEN`. `canon cites <key>` still searches the whole checkout with `git grep`.
+
+### Who must act on a contract change
+
+Whoever changes a contract says in the same pull request which packages must act on it, and `merged` raises contract notices to those alone (`cli/stated.mjs`; harvest map §6 item 469). The lines stand under `## Must act` in the unit's page in `docs/engineering/slices/port/owed/`, whose `README.md` gives their form.
+
+- **A line that names packages** raises one notice to each, with the line's own words and the items' before and after, however many items the line has.
+- **A line to `none`** raises nothing.
+- **An item that others use and no line covers,** or a line that can't be read (a package misspelt, say), raises one notice for the whole contract to the contract's own package. It names those items with their users, and holds that package's next unit until somebody has decided who must act. An item that no other package uses needs no line.
+- **A statement that proves wrong:** whoever finds a package it missed raises the notice then, by `canon notice <package> <item> <file> --kind contract --packages <the package missed>`. Type checks find most changes of shape; a promise that changed only in a comment is found by reading.
+
+Only the lines a merge brings are read: one that stood in the page before says nothing of a later change. A rerun raises nothing new.
 
 **Dependency: TypeScript 5.9 (`typescript@5.9.3`, pinned), for this tool only.** The repository's packages use TypeScript 7, whose npm package offers only the new compiler's API, which runs the native compiler as a separate process and has no in-process parser. The extraction needs only a parse of each file, which TypeScript 5.9's JavaScript API gives in-process, with no build step. The commands that extract (`sync-cites`, `stale --local`, `merged`, `coverage`, `outline`, `item`, `notices --below`) find it once `pnpm install` has run at the root, which gives the build cache the same version, or `npm ci` here; `npm test` needs `npm ci`. Every other command needs nothing installed. Revisit when TypeScript 7's API offers a parse in-process.
 

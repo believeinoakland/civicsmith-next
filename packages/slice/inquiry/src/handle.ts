@@ -9,7 +9,6 @@ import { wholeRestriction } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Author, type BasisVersion, compositionDigest, type Leg } from "@civicsmith/slice-basis";
 import type { CitedReader } from "@civicsmith/slice-content";
-import type { EntityId } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";
 import { type Finding, groundsShown, originsShown, resolveChain } from "./chain.ts";
 import { hiddenIn, hunchesIn } from "./citing.ts";
@@ -293,17 +292,6 @@ export const personsNamedIn = async (
   subjects: readonly C.SubjectAsked[],
 ) => personsIn(InquiryState.of(inquiries), ctx, text, subjects);
 
-// canon:h4q6j7 — The member's question bounds what the assistant looks into, for a person as for any other party
-// canon:02pqdd — The system gathers about a person only within a member's question, as about any other party
-export function personTied(inquiries: C.Inquiries, ctx: CallContext, id: Id<string>, person: EntityId): boolean {
-  const question = readQuestion(InquiryState.of(inquiries), ctx, id);
-  // One the machine tied as it surfaced the question names no member.
-  return (
-    question?.extras.about.some(
-      ({ subject, by }) => "entity" in subject && subject.entity === person && (by !== null || isTaken(question)),
-    ) ?? false
-  );
-}
 /** Whether a member's act asked a question the machine raised, its subjects with it. */
 const isTaken = ({ extras }: Question): boolean => extras.takenUp !== null;
 

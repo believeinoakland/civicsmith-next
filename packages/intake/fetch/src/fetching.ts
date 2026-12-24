@@ -30,7 +30,7 @@ import { readDriveAddress, servesDrive } from "./drive.ts";
 import { bodyOf, failed, mediaTypeOf, type Reached, reach, reachSignedIn, refusalOf } from "./exchange.ts";
 import { headerOf } from "./headers.ts";
 import { copyAt, rawCopy } from "./memento.ts";
-import { covers, madeOf, type Ready, readied } from "./order.ts";
+import { covers, madeOf, names, type Ready, readied } from "./order.ts";
 import { accept, refuse } from "./outcome.ts";
 import { nextAsking } from "./pace.ts";
 import { textOf } from "./platform.ts";
@@ -227,7 +227,7 @@ function otherRoutes(state: FetchState, ready: Ready, bounds: FetchBounds): read
   return known
     .filter((address) => {
       const key = keyOf(address);
-      if (seen.has(key) || heldOwn(state, hostOf(address)) || !covers(ready, address, "asked")) return false;
+      if (seen.has(key) || heldOwn(state, hostOf(address)) || !names(ready, address)) return false;
       seen.add(key);
       return true;
     })

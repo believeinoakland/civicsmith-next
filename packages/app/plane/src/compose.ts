@@ -93,7 +93,9 @@ import { type Id } from "@civicsmith/kernel-grammar";
 import {
   INSTANCE_PACKAGE,
   installInstance,
+  PLACE_ITEMS,
   profilesReader,
+  registerPlaceItems,
   startInstance,
   teamDescriptionReader,
   teamFiscalYearReader,
@@ -471,6 +473,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       holdsItself: false,
     }),
   );
+  kept(registerPlaceItems(instance, itemsOf(INSTANCE_PACKAGE, PLACE_ITEMS)));
   kept(registerAccessItems(members, itemsOf(AUTHORITY_PACKAGE, ACCESS_ITEMS)));
   kept(registerSecurityItems(credentials.root, itemsOf(CREDENTIALS_PACKAGE, SECURITY_ITEMS)));
 

@@ -323,10 +323,16 @@
       "path": "packages/ui/assets/test"
     },
     {
+      "path": "packages/ui/entry/test"
+    },
+    {
       "path": "packages/ui/feed/test"
     },
     {
       "path": "packages/ui/shell/test"
+    },
+    {
+      "path": "packages/ui/signing/test"
     }
   ]
 }

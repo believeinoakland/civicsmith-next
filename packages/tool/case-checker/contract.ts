@@ -238,7 +238,7 @@ export type PublishedKey = { readonly key: SshPublicKey; readonly revoked: boole
 export type PublishedKeysMalformed = "published_keys_malformed";
 
 /** Takes the text of a team's published keys and returns them, or refuses it whole, so that a page saved by mistake or
- *  a damaged list never counts against a case. The form is one key a line, bare or as a whole key line, with `revoked`
+ *  a damaged list never counts against a case. The form is one key a line, of either kind, bare or as a whole key line, with `revoked`
  *  and a space before one since revoked; an empty line, or one that opens with `#`, is passed over. Never throws. */
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case

@@ -270,7 +270,10 @@ export declare const whatToSign: Op<
 
 // ---- signing, and publishing ----
 
-/** What an owner signed: each statement of `Statements`, with its armored signature in the statement's place. */
+/** What an owner signed: each statement of `Statements`, with its own signature in the statement's place, armored, by a
+ *  key of either kind. A personal key signs each by itself. Where a device asks its owner at every signature, it signs
+ *  once what `stateTogether` of `found/signatures` makes of them all, and each one's signature is that one followed by
+ *  its text of `after`; so one confirmation is enough for either kind, and each stays checkable by itself. */
 // canon:g3tgmx — Publication takes two kinds of signature: the case document's, then each finding's
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 export type Signatures = {
