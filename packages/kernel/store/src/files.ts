@@ -342,6 +342,15 @@ export const deleteFile = async (
 ): Promise<Outcome<boolean, FilesStand | FilesUnavailable>> =>
   FilesState.of(files).kind === "published" ? refuse("files_stand") : removed(files, digest);
 
+// canon:2fvj3r — Expunging
+export async function deleteUnnamedFile(
+  files: FileStore,
+  digest: Sha256Hex,
+): Promise<Outcome<boolean, FilesUnavailable>> {
+  if (FilesState.of(files).kind !== "published") throw new TypeError("only a published file is deleted as unnamed");
+  return removed(files, digest);
+}
+
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 export async function deletePublishedFile(
   files: FileStore,

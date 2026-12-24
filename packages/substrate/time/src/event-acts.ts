@@ -708,7 +708,7 @@ export async function splitEventRun(
     );
     runIn(
       tx,
-      sql`INSERT INTO ${STATED} (event, part, value, attestation, put_off_from, author, made_at) SELECT ${id}, part, value, attestation, put_off_from, author, made_at FROM ${STATED} WHERE event = ${event} ORDER BY seq`,
+      sql`INSERT INTO ${STATED} (event, part, value, attestation, put_off_from, by_row, author, made_at) SELECT ${id}, part, value, attestation, put_off_from, by_row, author, made_at FROM ${STATED} WHERE event = ${event} ORDER BY seq`,
     );
     runIn(tx, sql`UPDATE ${ATTESTATION} SET event = ${id} WHERE id IN (SELECT value FROM json_each(${list}))`);
     runIn(tx, sql`UPDATE ${PARTICIPANT} SET event = ${id} WHERE attestation IN (SELECT value FROM json_each(${list}))`);
@@ -864,10 +864,12 @@ export async function aliasActRun(
   state: TimeState,
   ctx: CallContext,
   given: unknown,
-): Answer<Event, "arguments_malformed" | "not_a_member" | "event_unknown" | "act_aliased"> {
+): Answer<Event, "arguments_malformed" | "not_a_member" | "text_malformed" | "event_unknown" | "act_aliased"> {
   const args = parseAliasAct(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
   const act = idText(args.value.act);
   if (act === null) return refuse("arguments_malformed");
   const event = seenStanding(state, ctx, args.value.event);
@@ -880,6 +882,7 @@ export async function aliasActRun(
         tx,
         sql`INSERT INTO ${ALIAS} (act, event, author, made_at) VALUES (${act}, ${event}, ${ctx.caller}, ${state.now()})`,
       );
+      logChange(state, tx, ctx, event, "act_aliased", act, reason);
       return accept(true);
     });
     if (!done.ok) return done;

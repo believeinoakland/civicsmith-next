@@ -13,10 +13,18 @@ import {
 } from "@civicsmith/slice-seal-format";
 import type { WorkCounted } from "../contract.ts";
 import { fromHex, toHex } from "./bytes.ts";
-import { type Feed, feedsFor, firstUngathered, keepProjects, oldestUngathered } from "./feeds.ts";
+import {
+  type Feed,
+  feedsFor,
+  firstUngathered,
+  keepProjects,
+  oldestUngathered,
+  oldestUnsealed,
+  rowsGathered,
+} from "./feeds.ts";
 import { askFocus, type Budget, gather } from "./gather.ts";
 import { add, change, DAY, earliest, type Kernel, lastEnded, type Mark, setMark, text } from "./kernel.ts";
-import { GATHERED, LINES, MARKS, PROJECTS, WEEKS } from "./tables.ts";
+import { GATHERED, LINES, MARKS, PROJECTS, ROW_LINES, ROWS_GATHERED, WEEKS } from "./tables.ts";
 
 /** How long a week waits for an owner that cannot say a record's focus, from the first asking. */
 const FOCUS_WAIT = 3 * DAY;
@@ -88,19 +96,22 @@ function sealProject(kernel: Kernel, week: SealWeek, project: Id<string>, budget
   const digests = new Map<number, Sha256Hex>();
   const lines = kernel
     .rows(
-      sql`SELECT DISTINCT record, kind FROM ${GATHERED} WHERE week = ${week} AND EXISTS (SELECT 1 FROM json_each(projects) WHERE value = ${project}) ORDER BY record, kind`,
+      sql`SELECT DISTINCT record, kind, 0 AS is_row FROM ${GATHERED} WHERE week = ${week} AND EXISTS (SELECT 1 FROM json_each(projects) WHERE value = ${project}) UNION ALL SELECT record, 'itself', 1 FROM ${ROWS_GATHERED} WHERE week = ${week} AND project = ${project} ORDER BY record, kind`,
     )
     .map((row) => {
       const work = { record: text(row, "record") as Id<string>, as: text(row, "kind") as WorkCounted };
       const salt = draws.digest();
       const place = draws.place(digests);
       digests.set(place, workDigest({ ...work, salt }));
-      return { ...work, salt, place };
+      return { ...work, salt, place, isRow: row.is_row === 1 };
     });
   const { root, beside } = treeOf(digests, draws);
   kernel.write((tx) => {
-    for (const { record, as: kind, salt, place } of lines)
-      add(tx, LINES, { week, project, record, kind, salt, place, beside: fromHex(beside.get(place) as string) });
+    for (const { record, as: kind, salt, place, isRow } of lines) {
+      const line = { week, project, record, salt, place, beside: fromHex(beside.get(place) as string) };
+      if (isRow) add(tx, ROW_LINES, line);
+      else add(tx, LINES, { ...line, kind });
+    }
     change(
       tx,
       sql`INSERT INTO ${PROJECTS} (project, week, root, salt) VALUES (${project}, ${week}, ${root}, ${draws.digest()})`,
@@ -130,12 +141,18 @@ function close(kernel: Kernel, week: SealWeek, team: string | null, leftOut: boo
         sql`UPDATE ${PROJECTS} SET place = ${place}, beside = ${fromHex(beside.get(place) as string)} WHERE project = ${project} AND week = ${week}`,
       );
     change(tx, sql`DELETE FROM ${GATHERED} WHERE week = ${week}`);
+    // A copy may have come with the rows of a week closed while it was being made.
+    change(tx, sql`DELETE FROM ${ROWS_GATHERED} WHERE week <= ${week}`);
     change(
       tx,
       sql`DELETE FROM ${MARKS} WHERE mark = 'gathering' OR (mark LIKE 'focus_asked %' AND mark <= ${focusAsked(week)})`,
     );
-    // A later week gathered while this one waited is no longer found in the feeds.
-    change(tx, sql`INSERT INTO ${MARKS} (mark, value) SELECT 'gathering', week FROM ${GATHERED} ORDER BY week LIMIT 1`);
+    // A later week gathered while this one waited is no longer found in the feeds. One not ended yet, whose rows alone an
+    // export had gathered, is found by them.
+    change(
+      tx,
+      sql`INSERT INTO ${MARKS} (mark, value) SELECT 'gathering', week FROM (SELECT week FROM ${GATHERED} UNION SELECT week FROM ${ROWS_GATHERED}) WHERE week <= ${lastEnded(kernel)} ORDER BY week LIMIT 1`,
+    );
     if (leftOut) setMark(tx, "left_out", week);
     setMark(tx, "closed", week);
     if (projects.length > 0) add(tx, WEEKS, { week, team, root, sealed_at: kernel.now() });
@@ -186,7 +203,7 @@ export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
     const feeds = feedsFor(kernel, projects);
     const gathering = kernel.mark("gathering") as SealWeek | null;
     if (projects === null) {
-      const oldest = gathering ?? oldestUngathered(kernel, feeds, closed);
+      const oldest = gathering ?? oldestUnsealed(kernel, feeds, closed);
       if (oldest === null && closed !== null && closed >= last) {
         kernel.proceed("seal");
         return did;
@@ -199,7 +216,7 @@ export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
       kernel.putOff("seal", week[0] ?? last, "projects_unread");
       return did;
     }
-    const oldest = gathering ?? oldestUngathered(kernel, feeds);
+    const oldest = gathering ?? oldestUnsealed(kernel, feeds);
     keepProjects(kernel, projects);
     if (kernel.wait("seal")?.why === "projects_unread") kernel.proceed("seal");
     if (oldest === null) {
@@ -231,9 +248,10 @@ export function sealWeeks(kernel: Kernel, budget: Budget): boolean {
 
     const owed = kernel
       .rows(
-        sql`SELECT DISTINCT named.value AS project FROM ${GATHERED} g, json_each(g.projects) named WHERE g.week = ${week} AND NOT EXISTS (SELECT 1 FROM ${PROJECTS} p WHERE p.week = g.week AND p.project = named.value) ORDER BY project`,
+        sql`SELECT project FROM (SELECT named.value AS project FROM ${GATHERED} g, json_each(g.projects) named WHERE g.week = ${week} UNION SELECT project FROM ${ROWS_GATHERED} WHERE week = ${week}) AS worked WHERE NOT EXISTS (SELECT 1 FROM ${PROJECTS} p WHERE p.week = ${week} AND p.project = worked.project) ORDER BY project`,
       )
-      .map((row) => text(row, "project") as Id<string>);
+      .map((row) => text(row, "project") as Id<string>)
+      .filter((project) => held.has(project));
     const sealed = kernel.one(sql`SELECT 1 FROM ${PROJECTS} WHERE week = ${week} LIMIT 1`) !== null;
     const team = kernel.start.team();
     // canon:km2fmf — The team's slug is public, written once, and its identity in everything signed
@@ -270,7 +288,9 @@ export function sealWake(kernel: Kernel): Instant | null {
   const closed = kernel.closed();
   const settled = closed !== null && closed >= last;
   const projects = kernel.start.projects();
-  let wake: Instant | null = projects === null ? (settled ? present : kernel.now()) : null;
+  const rows = rowsGathered(kernel);
+  if (rows !== null && rows <= last) return weekSpan(rows).until;
+  let wake: Instant | null = projects === null ? (settled ? present : kernel.now()) : rows === null ? null : present;
   const feeds = feedsFor(kernel, projects);
   // canon:aqe6nw — What a consumer costs a team
   for (const feed of feeds) {

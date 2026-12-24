@@ -1,6 +1,31 @@
 # Running units
 
-**First read [`BUILDERS.md`](BUILDERS.md):** Bob's plan of 24 December against compaction (item 483). It governs where this page differs.
+How a package is built stands in [`BUILDERS.md`](BUILDERS.md). This page is for the session that coordinates: which way a unit goes, how it is run, and what has been learned.
+
+## The route
+
+Whoever launches a unit applies this (Bob, harvest map §6 items 486, 488 and 489):
+
+1. **A package to be written, new or anew, whose `contract.ts` passes 100,000 bytes goes to a session at once.** A small mend to a package that large goes by the workflow.
+2. **Every other unit goes by the workflow,** and lands by itself.
+3. **If it returns `failed: 'COMPACTED'`,** nothing it made is used: its branch is left alone, its pull request, if any, closed, and a session does the work anew from `main`, on a new branch, without the old code. `UNCHECKED` is a failure too: its text says what to do. Where a session built the package and only its check, mending or landing was compacted, that step alone is done again, from the session's last commit.
+4. **If the session is compacted, the package is split.**
+5. **A unit changes at most five packages;** a wider change is divided. Two of the 13 compacted jobs changed many packages at once.
+
+**To start a session:** `mcp__claude-code-remote__create_session` with this repository as `source_url`, the `title` "Build <package>", `environment_id` left out, and this prompt, filled in:
+
+> Read docs/engineering/substrate/workflows/session.md on main and follow it. Package: packages/<tier>/<name>. Branch: claude/<new name>. Scratch folder: /tmp/<short>. Report to: <your session id>.
+
+**When it says DONE** and that nobody was compacted, bring its account over, have it checked in halves and landed by `units.js`:
+
+```
+git fetch origin <branch> && git worktree add --no-track -b <branch> <wt> origin/<branch> && cd <wt> && pnpm install
+mkdir -p <scratch>/<short> && cp <package>/left.md <scratch>/<short>/ && git rm -q <package>/left.md && git commit -m "<package>: the builder's account goes to the pull request"
+```
+
+Then a unit with `check: 'halves'`, its two `halves`, `from: 'check'`, `wt` and `branch`. After STOPPED start a fresh session with the same prompt; after STUCK, settle what it names first.
+
+## Running a workflow
 
 `units.js` runs chains of units, each landed by its own pull request. A unit says which it is:
 
@@ -8,32 +33,48 @@
 - **`check: 'halves'`,** for the same where the package is large (below): two blind checkers, and two fixers in line where they find more than 30 faults.
 - **`check: 'none'`,** for a tool, a small fix or notices: one worker builds and lands.
 
-Arguments used so far are in `../../slices/workflows/`; those from before 23 December say no `check`, so give one, and `then` is gone: run what comes after as a workflow of its own. `level.js` is history: it isn't kept in step.
+Arguments used so far are in `../../slices/workflows/`; those from before 23 December say no `check`, so give one. `level.js` is history: it isn't kept in step.
 
 **What the prompts hold every worker to** (Bob, harvest map §6 items 439, 440 and 447): every test, check, measurement and deployment is worth its cost, by something necessary that nothing else gives; a test that has passed isn't run again without cause; a measurement is proposed to him first; the program is walked only when everything is built and every notice settled. A test is written only when it proves something nothing else proves (canon `2nzkzj`), and a lacking test is no finding of the blind check. No worker writes a build or check report: findings pass to the fixer through the workflow, and what lasts is the pull request's description, the unit's page of what is owed, and a ruling where something was decided. The coordinator takes the ruling's text from the description.
 
-To run one: put your scratchpad path, commit trailer and session link in a copy of the arguments, make the worktree of each chain's first unit from `origin/main` (`git worktree add --no-track -b`, then `pnpm install`), write the script with `python3 mk.py units.js <args.json> <out.js> <name> "<description>"`, and run Workflow with `scriptPath` set to it. `mk.py` sets the name and description only for `level.js`; with `units.js` they stay as written there.
+To run one: put your scratchpad path, commit trailer and session link in a copy of the arguments, make the worktree of each chain's first unit from `origin/main` (`git worktree add --no-track -b`, then `pnpm install`), write the script with `python3 mk.py units.js <args.json> <out.js> <name> "<description>"`, and run Workflow with `scriptPath` set to it. To try a change to the script, run it dry with stand-ins for `agent` and `parallel`.
+
+**After every worker a short step reads its transcript** with `tools/checks/src/compacted.ts` and finds it by a mark in the worker's prompt, which `mk.py` makes the run's own. Pushes that mend a pull request and auto-merge are that step's, so nothing lands unread; no worker turns auto-merge on.
 
 **What `read` names:** what the unit needs and its contract doesn't say, by the section. The package's rows of what is owed, its contract, its canon entries and the items it uses are in the prompt already. Old port and verify reports are history: `OWED.md` points to the part that still matters. For a package of screens: `contracts/ui-shell.md` ("The form every screen package keeps"), its own section of `survey/j-interface.md`, `port/e-words-port.md` ("How a slice still to be built adds its own"), rulings 431, 455 and 471, and its screens' entries.
 
 ## A large package
 
-A package is large when its `contract.ts` passes 75,000 bytes (harvest map §6 items 472 and 473): its canon entries and what it uses of others grow with it. Of the writers measured, those of contracts of 79,000 to 149,000 bytes ended at 836,000 to over 940,000 tokens, and three were compacted. Nothing between 4,000 and 79,000 was measured, so look at a smaller one that uses many packages. A `ui/` package's contract says little of its size: it keeps one writer and one checker (`ui/entry` ended at 673,000).
+A package is large when its `contract.ts` passes 75,000 bytes (harvest map §6 items 472 and 473); past 100,000 it goes to a session ("The route"). A smaller one that uses many packages may be large too. A `ui/` package's contract says little of its size: it keeps one writer and one checker (`ui/entry` ended at 673,000 tokens, so divide its like).
 
 - **Checked in halves:** `check: 'halves'` with `halves`, two texts that name sections of `contract.ts` by their section lines, never by line number (one checker stopped short where a number fell between two), about equal in bytes and in canon entries, every section in exactly one. The first also checks what crosses them.
-- **Written in parts:** `parts`, likewise: two, or three where the contract passes 110,000 bytes or the package uses 30 others or more. The writers follow each other on one branch, each leaving `left.md`.
-- **A checker that was compacted doesn't count.** The script sees only what the checker says of itself, and then divides its half again, once; what a checker left goes to another. The coordinator looks at the checkers' largest contexts when the run ends: one near the window that said nothing has its half checked again. A unit that returns `failed: 'verify'` still has a part unchecked.
+- **Written in parts:** `parts`, likewise: two. The writers follow each other on one branch, each leaving `left.md`.
+- **What a checker left goes to another.** A unit that returns `failed: 'verify'` still has a part unchecked.
 - **Already written:** `from: 'check'` starts at the check, with the builder's account in `left.md`.
 
 ## Waiting
 
 No worker waits for `ci`, another unit, a notice or a merge: a worker that sleeps holds its whole context, and pays for it again whenever the cache lapses. It pushes, leaves `left.md` in its scratch folder, and ends. The session starts a fresh one when it can go on:
 
-- **A pull request with auto-merge on:** run `bash merged.sh <pull request> <ids of the notices it met>` in the background, with the longest timeout. It costs nothing while it waits, merges where auto-merge doesn't fire, and closes the notices. After "CI FAILED" or "CONFLICT", run the unit again with `from: 'mend'` and `pr`, then `merged.sh` again.
+- **A unit that returned `landed` with a pull request:** run `bash merged.sh <pull request> <ids of the notices it met>` in the background, with the longest timeout. It costs nothing while it waits, merges where auto-merge doesn't fire, and closes the notices. After "CI FAILED" or "CONFLICT", run the unit again with `from: 'mend'` and `pr`, then `merged.sh` again.
 - **"WAITS TO LAND":** once what it names has merged, run the unit with `from: 'land'`.
 - **"WAITS":** likewise with `from: 'build'` (and `part`, the number it names, or the last if it names none, where the writing is divided), and after it the rest of its chain, which stopped there.
 
 These runs take the same arguments, cut to the units that go on.
+
+## The session that coordinates
+
+How Bob works with it, and what he has asked of it:
+
+- He is an experienced architect. Say plainly what is wrong and what it costs, give a view, push back. Plain words, short reports, no list of keys. He edits no file and types no command: give exact clicks. Say what was checked and what was only produced.
+- **He wants to be told of failures and changes of plan, plainly,** and watches how long steps run. Look at a step that has run for an hour before he does, and tell him why.
+- He decides what is built, and when (313). Put nothing off. Only what he typed is his: look at the canon, his rulings and the old log before asking him (208, 243), and raise what is his by the root `CLAUDE.md`, "Questions for Bob". **While he is away** (494, from 24 December until he is back) follow your own recommendation, and in the same step raise a question in the viewer: the issue, the options, what was decided and why, how to undo it, and last "Do you agree, Bob?"
+- **Building keeps its momentum** (488): it goes on while flaws in the process are found and mended.
+- **Keep your own session small.** Use workers wherever that is reasonable, on Opus at medium effort, for whole jobs. Send them paths; a worker or a building session returns at most 10 lines, and only when done, stuck or stopped; the rest is in files. Start few units, each sized so that its chain ends well before half your context, and replace yourself at about half (391; `docs/harvest/NEXT-SESSION-PROMPT.md`). Only one porting session works at a time.
+- **Settle the open notices on a unit's packages, and on the items they use of others, before you start it** (`canon notices --below`), or it can't merge.
+- **Waves can overlap:** writing needs contracts alone, and the machine is idle while workers write.
+- Technical questions are yours (208, 243, 309): each is an item of harvest map §6, numbered by the discussion session first. What a unit decided is in its pull request's description, worded for one.
+- **What a rule of process says stands here, in BUILDERS.md or in a skill,** and handoffs carry only state (488).
 
 ## Lessons
 
@@ -53,7 +94,6 @@ These runs take the same arguments, cut to the units that go on.
 - `NODE_OPTIONS` on this machine raises Node's memory and hides failures that a small heap would show: the command above runs tests without it.
 - When merging main turns a test's "undetermined" into an answer, read the change below before suspecting the unit.
 - **A worker once sent requests under a browser's name after a site refused it** (V12 in `s-place-data-port.md`), so the prompt now forbids it.
-- Two sessions number §6 items: ask the discussion session for the number first.
 - **Pull requests land one at a time,** the one the most packages rest on first, and `main` stands still meanwhile. On 23 December several landed side by side: each merge put the others in conflict or behind, and each then went through `ci` again, for hours.
 - **Nobody cancels a run,** which loses the tasks under way.
 - **A test that depends on a random gap, the order of random ids or a clock is mended at its cause,** with the bad draw held fixed to show it. Running it again until it passes only hands it to the next unit.

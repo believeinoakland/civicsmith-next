@@ -21,6 +21,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type {
   ActAuthorityKind,
+  EntityReader,
   FrontierChannel,
   FrontierSource,
   JoinedReader,
@@ -43,6 +44,7 @@ export class LooksState {
   readonly acts = new Map<ActAuthorityKind, ActReader>();
   readonly sources = new Map<`${SearchLevel} ${FrontierChannel}`, FrontierSource>();
   readonly repairs = new Map<SearchLevel, RepairReader>();
+  entities: EntityReader | null = null;
 
   constructor(given: LooksStart) {
     this.store = given.store;

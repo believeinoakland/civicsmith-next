@@ -56,7 +56,13 @@ export const Cases = casesObject({
     const council = await entity(w, "body", "Harbor Council");
     await minutesFlow(w);
     const meeting = await event(w, "meeting", "2026-12-15");
-    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: council,
+      stage: "meeting",
+      item: meeting.id,
+      reason: "It is so.",
+    });
     await fireOnce(w);
     assert.deepEqual(value(overdueRaised(w.time, w.ctx.ann, null, 10)).items, [], "not yet overdue on 21 December");
     w.clock.set(Date.UTC(2026, 11, 26, 3, 0));
@@ -105,7 +111,13 @@ export const Cases = casesObject({
       concerns: [],
       within: null,
     });
-    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: council,
+      stage: "meeting",
+      item: meeting.id,
+      reason: "It is so.",
+    });
     await fireOnce(w);
     const seen = value(overdueRaised(w.time, w.ctx.ann, null, 10));
     assert.deepEqual(
@@ -135,7 +147,13 @@ export const Cases = casesObject({
           : testimony("I was there.", "2026-12-01");
         const told = { where: null, concerns: [], within: null, attestation };
         const meeting = await wrote(w, holdEvent, { kind: "meeting", status: "scheduled", ...told });
-        await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+        await wrote(w, placeInStage, {
+          progression: "meetings",
+          entity: council,
+          stage: "meeting",
+          item: meeting.id,
+          reason: "It is so.",
+        });
         councils.push(council);
       }
       await fireOnce(w);
@@ -158,7 +176,13 @@ export const Cases = casesObject({
     const council = await entity(w, "body", "Harbor Council");
     await minutesFlow(w);
     const meeting = await event(w, "meeting", "2026-12-01");
-    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: council,
+      stage: "meeting",
+      item: meeting.id,
+      reason: "It is so.",
+    });
     await fireOnce(w);
     const { next } = value(overdueRaised(w.time, w.ctx.bo, null, 10));
     assert.notEqual(next, null);
@@ -187,7 +211,13 @@ export const Cases = casesObject({
       const meeting = await wrote(w, holdEvent, { ...told, attestation: { datedFact: fact.id, passage: null } });
       await wrote(w, attest, { event: meeting.id, attestation: testimony("I was there.") });
       assert.equal(value(await act(w, readEvent, { event: meeting.id }, w.ctx.bo)).when, null);
-      await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+      await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "meeting",
+        item: meeting.id,
+        reason: "It is so.",
+      });
       await fireOnce(w);
       const { items, next } = value(overdueRaised(w.time, w.ctx.ann, null, 10));
       assert.equal(items.length, 1);
@@ -210,7 +240,13 @@ export const Cases = casesObject({
     const told = { kind: "meeting", status: "scheduled", where: null, concerns: [], within: null };
     const hidden = await wrote(w, holdEvent, { ...told, attestation: { datedFact: fact.id, passage: null } });
     const open = await event(w, "meeting", "2026-12-01");
-    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: open.id });
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: council,
+      stage: "meeting",
+      item: open.id,
+      reason: "It is so.",
+    });
     await fireOnce(w);
     const [row] = value(read(heldApart(s), sql`SELECT derivation, day FROM ${RAISED}`));
     assert.ok(row);
@@ -254,7 +290,13 @@ export const Cases = casesObject({
     const council = await entity(w, "body", "Harbor Council");
     await minutesFlow(w);
     const meeting = await event(w, "meeting", "2026-12-01");
-    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: council,
+      stage: "meeting",
+      item: meeting.id,
+      reason: "It is so.",
+    });
     await fireOnce(w);
     const before = value(overdueRaised(w.time, w.ctx.bo, null, 10));
     assert.ok(!(await fireOnce(w)).ran.includes("overdue-scan" as never), "nothing is due again that day");
@@ -277,7 +319,13 @@ export const Cases = casesObject({
       const council = await entity(w, "body", "Harbor Council");
       await minutesFlow(w);
       const meeting = await event(w, "meeting", "2026-12-01");
-      await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+      await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "meeting",
+        item: meeting.id,
+        reason: "It is so.",
+      });
       await fireOnce(w);
       const days = () =>
         value(overdueRaised(w.time, w.ctx.ann, null, 10)).items.map((item) => item.derivation.fromWhen.value);
@@ -323,7 +371,13 @@ export const Cases = casesObject({
         concerns: [],
         within: null,
       });
-      await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+      await wrote(w, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "meeting",
+        item: meeting.id,
+        reason: "It is so.",
+      });
       await fireOnce(w);
       const days = (ctx = w.ctx.ann) =>
         value(overdueRaised(w.time, ctx, null, 10)).items.map((item) => item.derivation.fromWhen.value);
@@ -345,7 +399,13 @@ export const Cases = casesObject({
     const council = await entity(w, "body", "Harbor Council");
     await minutesFlow(w, { due: "after", amount: 5, unit: "business_days" });
     const meeting = await event(w, "meeting", "2026-10-31");
-    await wrote(w, placeInStage, { progression: "meetings", entity: council, stage: "meeting", item: meeting.id });
+    await wrote(w, placeInStage, {
+      progression: "meetings",
+      entity: council,
+      stage: "meeting",
+      item: meeting.id,
+      reason: "It is so.",
+    });
     await fireOnce(w);
     const raised = () =>
       value(overdueRaised(w.time, w.ctx.ann, null, 10)).items.map(({ derivation }) => [

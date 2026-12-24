@@ -67,6 +67,7 @@ import {
   projectReader,
   registerAccessItems,
   registerConfidentialReader,
+  registerDemandKinds,
   registerKeepAway,
   registerMemberSecrets,
   registerPauseReader,
@@ -117,6 +118,7 @@ import {
   type OutsideReader,
   openProjector,
   readPassage,
+  registerEveryProjectReader,
   registerNewerDocumentsReader,
   registerPassageReader,
   registerProjectReader as registerRecordProjects,
@@ -147,8 +149,11 @@ import {
 import {
   CASE_DRAFTS_ITEMS,
   CASE_DRAFTS_PACKAGE,
+  type CaseDrafts,
   DRAFTING_WORK,
+  type DraftFeedPosition,
   draftsResting,
+  draftsWorkedAfter,
   startCaseDrafts,
 } from "@civicsmith/slice-case-drafts";
 import {
@@ -177,7 +182,13 @@ import {
   RESPONSE_WORK,
   startDocket,
 } from "@civicsmith/slice-docket";
-import { EXPORT_PACKAGE, registerLeftOut, registerOwnerReadings, startExport } from "@civicsmith/slice-export";
+import {
+  EXPORT_PACKAGE,
+  registerBeforeExport,
+  registerLeftOut,
+  registerOwnerReadings,
+  startExport,
+} from "@civicsmith/slice-export";
 import { FIND_PACKAGE, registerMarks, registerTeamText, startFind, type TeamText } from "@civicsmith/slice-find";
 import {
   FOLLOW_BUNDLE,
@@ -214,8 +225,8 @@ import {
   startInquiry,
   VERSION_WORK,
 } from "@civicsmith/slice-inquiry";
-import { LOOKS_PACKAGE, leadsLeftOut, startLooks } from "@civicsmith/slice-looks";
-import { NETWORK_PACKAGE, startNetwork } from "@civicsmith/slice-network";
+import { LOOKS_PACKAGE, leadsLeftOut, registerEntityReader, startLooks } from "@civicsmith/slice-looks";
+import { gatherWorked, NETWORK_PACKAGE, type RowsWorked, startNetwork } from "@civicsmith/slice-network";
 import {
   actsResting,
   OPERATIONS_BUNDLES,
@@ -269,7 +280,10 @@ import {
   STEP_WORK,
   STEPS_ITEMS,
   STEPS_PACKAGE,
+  type StepPosition,
+  type Steps,
   startSteps,
+  stepsChangedAfter,
   restingReader as stepsResting,
   stepTimeline,
 } from "@civicsmith/slice-steps";
@@ -298,6 +312,7 @@ import {
   ENTITIES_PACKAGE,
   entitiesResting,
   entityOf,
+  entitySeen,
   registerPassageJudge,
   startEntities,
 } from "@civicsmith/substrate-entities";
@@ -400,6 +415,25 @@ function later<A extends readonly unknown[], T>(what: () => ((...given: A) => T)
   };
 }
 
+/** What was done on steps, and on a project's drafts, as whoever counts the weeks of work reads it. */
+const stepsWorked =
+  (steps: Steps): RowsWorked =>
+  (after, limit) =>
+    stepsChangedAfter(steps, after as StepPosition | null, limit).changes.map(({ step, ...done }) => ({
+      ...done,
+      row: step,
+    }));
+const draftsWorked =
+  (drafts: CaseDrafts, project: Id<string>): RowsWorked =>
+  (after, limit) =>
+    draftsWorkedAfter(drafts, project, after as DraftFeedPosition | null, limit).worked.map((one) => ({
+      position: one.position,
+      row: one.draft,
+      project,
+      at: one.at,
+      byMember: true,
+    }));
+
 /** The fewest characters of the key outside secrets are sealed under. `kernel/credentials` starts with a shorter one and
  *  refuses each secret as it is given, long after the installation that lost the key. */
 const SEAL_KEY_LEAST = 32;
@@ -497,6 +531,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     },
   };
   const { everyProject, jurisdiction } = common;
+  kept(registerEveryProjectReader(record, everyProject));
 
   // ---- what the head keeps for the assistant and for searches ----
 
@@ -560,6 +595,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       clock,
     ),
   );
+  kept(registerEntityReader(looks, (ctx, entity) => entitySeen(entities, ctx, entity)));
   kept(
     registerPassageJudge(
       entities,
@@ -812,11 +848,17 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       projects: owners,
     }),
   );
+  let stepsMade: Steps | null = null;
+  let draftsMade: CaseDrafts | null = null;
   const network = kept(
     startNetwork({
       ...holds(NETWORK_PACKAGE),
       record: recordOf(NETWORK_PACKAGE),
       projector: kept(openProjector(record, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
+      worked: {
+        steps: later(() => (stepsMade === null ? undefined : stepsWorked(stepsMade))),
+        drafts: (project) => later(() => (draftsMade === null ? undefined : draftsWorked(draftsMade, project))),
+      },
       publication,
       projects: everyProject,
       team,
@@ -886,8 +928,10 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       inquiries,
       capturing,
       looks,
+      entities,
     }),
   );
+  stepsMade = steps;
   const intake = { fetching, capturing, safety, acquiring, provenance, looks };
   const operating = kept(
     startOperations({
@@ -1017,6 +1061,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       projects: everyProject,
     }),
   );
+  draftsMade = drafts;
   const guides = kept(
     startGuides({
       ...holds(GUIDES_PACKAGE),
@@ -1029,6 +1074,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
 
   // ---- the slots: what one package makes for another ----
 
+  kept(registerDemandKinds(members, profiles.demandKnown));
   kept(registerConfidentialReader(members, heldInConfidence(capturing)));
   kept(registerPauseReader(members, "sweep", operationsBehind(operating, "sweep")));
   kept(
@@ -1191,6 +1237,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     }),
   );
   kept(registerLeftOut(exporting, leadsLeftOut(looks)));
+  kept(registerBeforeExport(exporting, () => gatherWorked(network)));
   for (const readings of READINGS) {
     kept(registerOwnerReadings(exporting, readings));
     kept(registerRestoredReadings(restoring, readings));

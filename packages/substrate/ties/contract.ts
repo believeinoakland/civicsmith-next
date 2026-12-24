@@ -466,7 +466,7 @@ export type BoundMalformed = "bound_malformed";
  *  changed. A pair with a document not released for use is never made: held already, it stays as it was; otherwise it
  *  is left out, and the consumer, which asks again each hour whether the document is released, makes it once it is.
  *  With the pair rule turned off, it derives nothing. A derivation never runs through a declared relation or a
- *  theme. */
+ *  theme. It carries no rung, on the ground of machinery. */
 // canon:zzsjev — Two captured documents that resolve to the same entity are connected
 // canon:3hshqg — Pairwise derivation is bounded at 500 pairs by default and 5,000 at most
 // canon:0s66kg — Whether pairs stop being materialized above some number of documents is left to measurement
@@ -535,7 +535,7 @@ export type MentionUnknown = "mention_unknown";
  *  connection's own pair is never rewritten, and its grade on that end becomes the chosen mention's as it stands at each
  *  read. Once a later reading of the document no longer gives the mention there, the choice has lapsed: the machine's
  *  mention counts again, no other is taken for the one chosen, and `connectionFrom` says so. Given there again by a
- *  reading after, the choice answers again. */
+ *  reading after, the choice answers again. Rung: reversible, by choosing again. */
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 // canon:jxdmhc — A choice whose place a later reading no longer finds lapses, and never slides to another occurrence
 // canon:gkmjxa — The machine's pair of mentions is the strongest-graded; which mention is on point is a member's choice
@@ -613,7 +613,7 @@ export type TextsUnreadable = "texts_unreadable";
  *  (the system each end's capture belongs to read first from a member's declaration, else from a host the profiles
  *  measure as naming one origin), holds the judgment, and, where it is `shared`, records a connection at B, asserted by
  *  the system, citing each end's document. A caller's referent reading is labeled the caller's; in the fund space it is
- *  used only where the fund's names differ. */
+ *  used only where the fund's names differ. It carries no rung, on the ground of an observation. */
 // canon:r5ex3z — Grade is improvable
 // canon:fdx1z9 — An explicit link or an explicit textual reference is not a hunch, but an earned connection of grade A or B
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
@@ -636,7 +636,7 @@ export type PassageUnknown = "passage_unknown";
  *  passage of a held document that states it, and records the member's attached source: an evidenced connection
  *  between the relation's two entities, graded in its own right at C (a member's reading that a captured passage
  *  states the relation is correspondence, not an identifier matched at both ends), which a walk takes in the declared
- *  hop's place. The same passage attached again answers the source held. */
+ *  hop's place. The same passage attached again answers the source held. Rung: reversible, by `withdrawStepSource`. */
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 // canon:4c74gj — A connection's grade states how it was established, and nothing else
 export const attachStepSource: Op<
@@ -670,7 +670,8 @@ export type FileMembership = { readonly item: DocumentId; readonly file: Documen
 /** Takes memberships the slice that reads documents inferred from positional text, and holds each as a connection at
  *  C, asserted by the system, labeled machine work and graded as inferred, never as the publisher's own link; each is
  *  derived again when either document is read again. Its two documents, and the basis' own, are released for use. The
- *  scheduler is admitted, since that slice reads what a member asked for in the background. */
+ *  scheduler is admitted, since that slice reads what a member asked for in the background. It carries no rung, on the
+ *  ground of machinery. */
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 export const recordFileMemberships: Op<
   { readonly memberships: readonly unknown[] },
@@ -682,7 +683,8 @@ export const recordFileMemberships: Op<
 /** Takes memberships as they were recorded (at most as many as `recordFileMemberships` takes), and marks as stale those
  *  that a new reading of the document their basis lies in no longer gives, saying how many it marked: one not held, one
  *  the call may not see whole, or marked already, is passed over. Each still stands and is walked, with its judgments,
- *  and shows the mark until it is recorded again. Called, as that is, by the slice that reads documents. */
+ *  and shows the mark until it is recorded again. Called, as that is, by the slice that reads documents. It carries no
+ *  rung, on the ground of machinery. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const markFileMembershipsStale: Op<
   { readonly memberships: readonly unknown[] },
@@ -814,7 +816,7 @@ export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposed placement and places its content as the member's act, the uptake kept: the hunch
  *  becomes the membership or, where the member's content names another target, ends, taken up. A membership standing at
- *  that target already is answered as it is. */
+ *  that target already is answered as it is. Rung: reversible, by `withdrawFromTheme`. */
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const acceptThemeProposal: Op<

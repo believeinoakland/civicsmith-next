@@ -155,7 +155,7 @@ export const Cases = casesObject({
     );
     assert.deepEqual(book.grade.grade, { scale: "capture", letter: null });
     refusedWith(await act(w, exportCalculation, { calculation: id }), "export_refused");
-    const accepted = await wrote(w, acceptCalculation, { calculation: id });
+    const accepted = await wrote(w, acceptCalculation, { calculation: id, reason: "It is so." });
     assert.equal(accepted.calculation, id);
   },
 

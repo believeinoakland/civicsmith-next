@@ -80,7 +80,7 @@ const flow = (w: World, required: string, over: { key?: string; timing?: object 
 };
 
 const place = (w: World, body: string, stage: string, item: string, progression = "meetings") =>
-  wrote(w, placeInStage, { progression, entity: body, stage, item });
+  wrote(w, placeInStage, { progression, entity: body, stage, item, reason: "It is so." });
 
 const met = async (w: World, body: string, day: string, progression = "meetings") => {
   const meeting = await event(w, "meeting", day);

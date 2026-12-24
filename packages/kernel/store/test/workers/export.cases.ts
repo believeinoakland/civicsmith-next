@@ -160,6 +160,7 @@ export const Cases = casesObject({
       exportClass: "administrators_only",
       rows: [{ id: "n1", body: "x", bundle: null }],
       next: null,
+      moves: 0,
     });
     refusedWith(exportRows(exporter, "corpus", APP, "elsewhere", null, 10), "table_unknown");
     refusedWith(exportRows(exporter, "corpus", pkg("app-other"), "audit", null, 10), "table_unknown");
@@ -280,6 +281,33 @@ export const Cases = casesObject({
     },
 
   // canon:p3qz7g — Exported rows travel in pages, each fingerprinted, fetched, checked and resumed alone
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "a table's pages tell that a row was removed or took another key while they were read, and not that one was added or changed in its place":
+    (state) => {
+      const store = storeOver(state);
+      const table = made("facts", (t) => sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, said TEXT)`);
+      const handle = bind(store, [table]);
+      const exporter = exporterOf(store);
+      for (const id of ["a", "b", "c", "d"]) write(handle, sql`INSERT INTO ${table} (id, said) VALUES (${id}, 'x')`);
+      const first = value(exportRows(exporter, "corpus", APP, "facts", null, 2));
+      const moves = () => value(exportRows(exporter, "corpus", APP, "facts", first.next, 2)).moves;
+      write(handle, sql`INSERT INTO ${table} (id, said) VALUES ('a2', 'x')`);
+      write(
+        handle,
+        sql`INSERT INTO ${table} (id, said) VALUES ('d', 'y') ON CONFLICT (id) DO UPDATE SET id = 'd', said = 'y'`,
+      );
+      assert.equal(moves(), first.moves);
+      const seen = [first.moves];
+      for (const move of [
+        sql`UPDATE ${table} SET id = 'a1' WHERE id = 'c'`,
+        sql`DELETE FROM ${table} WHERE id = 'a1'`,
+      ]) {
+        write(handle, move);
+        assert.ok(Number(moves()) > Number(seen.at(-1)));
+        seen.push(moves());
+      }
+    },
+
   "a page is bounded by its bytes and by a thousand rows; a row past the bound travels alone": (state) => {
     const store = storeOver(state);
     const notes = notesTable();

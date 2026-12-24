@@ -101,7 +101,13 @@ export const ATTESTATION = table(
     sql`CREATE INDEX ${t}_by_event ON ${t} (event, seq)`,
     sql`CREATE INDEX ${t}_by_source ON ${t} (system, source_key)`,
     sql`CREATE INDEX ${t}_by_dated_fact ON ${t} (dated_fact)`,
-  ]),
+  ]).concat({
+    step: 2,
+    statements: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN in_team_zone INTEGER NOT NULL DEFAULT 0`,
+      sql`UPDATE ${t} SET in_team_zone = 1 WHERE form = 'source_row' AND precision <> 'edtf' AND zone <> 'UTC'`,
+    ],
+  }),
 );
 
 /** Every choice of an event's governing attestation, in the order made, with its reason; the latest still on the
@@ -152,11 +158,12 @@ export const CONCERN = table(
   }),
 );
 
-/** Every statement of an event's status or where, numbered in the order made: which of the two (`status` or `place`),
- *  its value (as JSON, `null` for a where not known), the attestation stating it, whose sight it keeps, who recorded it
- *  and when. The latest a call may see is what it reads. A source's row states one status, brought to what it now
- *  states. A status that puts the event off keeps what gave the day it was put off from (`PutOffFrom`, as JSON), `null`
- *  where it held none; one made before that was kept takes what gives the event's day as this step runs. */
+/** Every statement of an event's status or where, numbered in the order made: which of the two (`status` or
+ *  `place`), its value (as JSON, `null` for a where not known), the attestation stating it, whose sight it keeps,
+ *  who recorded it and when. The latest a call may see is what it reads. A source's row states one status and one
+ *  place (`by_row`), brought to what it now states; what a member states citing the row is their own. A status that
+ *  puts the event off keeps what gave the day it was put off from (`PutOffFrom`, as JSON), `null` where it held
+ *  none; one made before that was kept takes what gives the event's day as this step runs. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export const STATED = table(
@@ -168,13 +175,21 @@ export const STATED = table(
   created((t) => [
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, event TEXT NOT NULL, part TEXT NOT NULL, value TEXT NOT NULL, attestation TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_event ON ${t} (event, part, seq)`,
-  ]).concat({
-    step: 2,
-    statements: (t) => [
-      sql`ALTER TABLE ${t} ADD COLUMN put_off_from TEXT`,
-      sql`UPDATE ${t} SET put_off_from = (SELECT json_object('by', a.id, 'row', CASE a.form WHEN 'source_row' THEN json(w.value) END) FROM ${WHEN} w JOIN ${ATTESTATION} a ON a.id = w.governing WHERE w.event = ${t}.event) WHERE part = 'status' AND value IN ('"postponed"', '"rescheduled"')`,
-    ],
-  }),
+  ])
+    .concat({
+      step: 2,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN put_off_from TEXT`,
+        sql`UPDATE ${t} SET put_off_from = (SELECT json_object('by', a.id, 'row', CASE a.form WHEN 'source_row' THEN json(w.value) END) FROM ${WHEN} w JOIN ${ATTESTATION} a ON a.id = w.governing WHERE w.event = ${t}.event) WHERE part = 'status' AND value IN ('"postponed"', '"rescheduled"')`,
+      ],
+    })
+    .concat({
+      step: 3,
+      statements: (t) => [
+        sql`ALTER TABLE ${t} ADD COLUMN by_row INTEGER NOT NULL DEFAULT 0`,
+        sql`UPDATE ${t} SET by_row = 1 WHERE attestation IN (SELECT id FROM ${ATTESTATION} WHERE form = 'source_row') AND seq = (SELECT MIN(o.seq) FROM ${t} o WHERE o.event = ${t}.event AND o.part = ${t}.part AND o.attestation = ${t}.attestation)`,
+      ],
+    }),
 );
 
 /** Every participant: its id, event, entity, role, the attestation stating it, a vote's value, who added it and when,
@@ -271,7 +286,7 @@ export const PLACEMENT = table(
     sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, progression TEXT NOT NULL, entity TEXT NOT NULL, stage TEXT NOT NULL, item TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL, UNIQUE (progression, entity, stage, item))`,
     sql`CREATE INDEX ${t}_by_item ON ${t} (item)`,
     sql`CREATE INDEX ${t}_by_entity ON ${t} (entity, progression)`,
-  ]),
+  ]).concat({ step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`] }),
 );
 
 /** Every exception document that discharges a stage's skip, with the bound its passage went unchecked at, or `null`,
@@ -347,10 +362,11 @@ export const PROPOSAL = table(
 );
 
 /** Every stage the overdue scan raised, once each: by its instance and stage, and by what it was counted from and to
- *  (`counted`, as JSON: the item, its when, and the due day), so that one held on another day is raised anew though the
- *  same day is due. With it is the attestation that gave that when (`governing`; `null` where it was timed from a
- *  document, or raised before this was held and its event given another when since). Its id is drawn at random and says nothing of its place among them; one raised before this table had ids
- *  has none until the scan's next run gives it one, since a migration is given no randomness and no ledger of ids. */
+ *  (`counted`, as JSON: the item, its when, and the due day), so that one held on another day is raised anew though
+ *  the same day is due. With it is the attestation that gave that when (`governing`; `null` where it was timed from
+ *  a document, or raised before this was held and its event given another when since). Its id is drawn at random and
+ *  says nothing of its place among them; one raised before this table had ids has none until the scan's next run
+ *  gives it one, since a migration is given no randomness and no ledger of ids. */
 // canon:dcw5xt — An id carries no count and is never issued again
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
 // canon:3xddsj — Periodic work runs on the one scheduler alarm, and what it marks is idempotent

@@ -9,7 +9,7 @@ import {
   type LookNature,
   type Op,
   type ProposeNature,
-  type RungOrGround,
+  type Weight,
 } from "@civicsmith/kernel-ops";
 import {
   type MeaningScope,
@@ -157,13 +157,18 @@ export function parser<A>(
   };
 }
 
-/** The weight every authored op of ties publishes: none has an assigned rung, so each is reasoned. */
+/** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-const WEIGHT: RungOrGround & { readonly neverUndone: boolean; readonly effectOutside: boolean } = {
-  rung: "reasoned",
-  neverUndone: false,
-  effectOutside: false,
-};
+const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
+/** An act that another act of this package, or the same one again, takes back. */
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
+/** An act that records what was observed, and that no act takes back. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
+/** An act by which a decided one lands, and no decision of its own. */
+// canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
+const MACHINERY: Weight = { rung: null, ground: "machinery", neverUndone: false, effectOutside: false };
 
 /** A member's acts admit the operator's class too, so that the act itself refuses it as no member (`not_a_member`);
  *  the assistant is fenced from every authored op by ops before the act runs. */
@@ -172,6 +177,7 @@ const MEMBER_ACT: readonly CallerClass[] = ["interface", "operator"];
 function authoredOp<A, T extends JsonValue, C extends string>(
   name: string,
   parse: (input: unknown) => Outcome<A, C>,
+  weight: Weight = REASONED,
   classes: readonly CallerClass[] = MEMBER_ACT,
 ): Op<A, T, C, AuthoredNature> {
   return must(
@@ -183,7 +189,7 @@ function authoredOp<A, T extends JsonValue, C extends string>(
       target: null,
       dryRun: false,
       nature: "authored",
-      weight: WEIGHT,
+      weight,
       parse,
     }),
     `the op ${name}`,
@@ -303,7 +309,7 @@ export const withdrawConnection: Op<
 
 // canon:zzsjev — Two captured documents that resolve to the same entity are connected
 export const deriveThrough: Op<DeriveArgs, Derived, ArgumentsMalformed | BoundMalformed | ForeignCode, "authored"> =
-  authoredOp("derive_connections_through", parseDerive, ["interface", "operator"]);
+  authoredOp("derive_connections_through", parseDerive, MACHINERY, ["interface", "operator"]);
 
 // canon:9rb81p — A connection keeps the reference that determined it on each side
 export const chooseMention: Op<
@@ -311,7 +317,7 @@ export const chooseMention: Op<
   Connection,
   ArgumentsMalformed | CitationRefused | NotAMember | ConnectionUnknown | MentionUnknown,
   "authored"
-> = authoredOp("choose_mention", parseChoose);
+> = authoredOp("choose_mention", parseChoose, REVERSIBLE);
 
 // canon:w669qr — A connection records who asserted it: the source, the system on a member-editable rule, or a member
 export const systemRules: Op<Record<string, never>, readonly SystemRule[], ArgumentsMalformed, "look"> = lookOp(
@@ -333,7 +339,7 @@ export const judgeSharedIdentifier: Op<
   SharedJudged,
   ArgumentsMalformed | EndUnknown | DocumentNotInUse | EndNotInSpace | ValueNotCaptured | TextUnread | TextsUnreadable,
   "authored"
-> = authoredOp("judge_shared_identifier", parseJudgeShared, ["interface"]);
+> = authoredOp("judge_shared_identifier", parseJudgeShared, OBSERVATION, ["interface"]);
 
 // canon:tehk02 — A declared relation without a source carries no grade and resolves no reference
 export const attachStepSource: Op<
@@ -341,7 +347,7 @@ export const attachStepSource: Op<
   Connection,
   ArgumentsMalformed | CitationRefused | NotAMember | RelationUnknown | PassageUnknown,
   "authored"
-> = authoredOp("attach_step_source", parseAttach);
+> = authoredOp("attach_step_source", parseAttach, REVERSIBLE);
 
 export const withdrawStepSource: Op<
   WithdrawArgs,
@@ -358,7 +364,7 @@ export const recordFileMemberships: Op<
   readonly Connection[],
   ArgumentsMalformed | CitationRefused | EndUnknown,
   "authored"
-> = authoredOp("record_file_memberships", parseFileMemberships, ["interface", "scheduler"]);
+> = authoredOp("record_file_memberships", parseFileMemberships, MACHINERY, ["interface", "scheduler"]);
 
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const markFileMembershipsStale: Op<
@@ -366,7 +372,7 @@ export const markFileMembershipsStale: Op<
   { readonly marked: number },
   ArgumentsMalformed,
   "authored"
-> = authoredOp("mark_file_memberships_stale", parseFileMemberships, ["interface", "scheduler"]);
+> = authoredOp("mark_file_memberships_stale", parseFileMemberships, MACHINERY, ["interface", "scheduler"]);
 
 // canon:ypddrk — An agenda item's membership in a file derived from positional text is labeled machine work and graded as inferred
 export const judgeFileMembership: Op<
@@ -421,7 +427,7 @@ export const acceptThemeProposal: Op<
   Placement,
   ArgumentsMalformed | CitationRefused | NotAMember | ThemeUnknown | PassageUnknown | ProposalUnknown | ForeignCode,
   "authored"
-> = authoredOp("accept_theme_proposal", parseAcceptance<ThemeProposal>);
+> = authoredOp("accept_theme_proposal", parseAcceptance<ThemeProposal>, REVERSIBLE);
 
 // canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
 export const setAsideThemeProposal: Op<

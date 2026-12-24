@@ -36,7 +36,7 @@ import { judgeCited } from "./citing.ts";
 import { PRODUCED_BY, parseReport, parseResolve, parseTestify } from "./declare.ts";
 import { heldSpaces, identifierHolders } from "./identifiers.ts";
 import { accept, must, refuse } from "./outcome.ts";
-import { entityIdOf, heldEntity } from "./registry.ts";
+import { entityIdOf, heldEntity, holdNamed } from "./registry.ts";
 import { documentId, fold, memberText, PROSE_MAX, reference, referenceKey } from "./shapes.ts";
 import { EntitiesState, heldBound, runIn, text, uncheckedOf } from "./state.ts";
 import { ALIAS, CHANGE, DISPUTE, LAST_POSITION, REFERENCE, RESOLUTION, STALE } from "./tables.ts";
@@ -209,6 +209,7 @@ function hold(
     tx,
     sql`INSERT INTO ${RESOLUTION} (document, ref_key, entity, method, rank, author, matched, basis, made_at, testifier) VALUES (${made.document}, ${made.refKey}, ${made.entity}, ${made.method}, ${rank}, ${made.author}, ${made.matched}, ${made.basis}, ${state.now()}, ${testifier})`,
   );
+  holdNamed(tx, [made.entity]);
   changed(state, tx, made.entity);
 }
 

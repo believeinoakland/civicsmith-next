@@ -137,10 +137,10 @@ type Facet = {
   readonly kind: string;
   readonly description: string;
   readonly caption: CitedPassage | null;
-  readonly reason: string | null;
+  readonly reason: string;
 };
 
-/** The facet's fields from outside, judged: the member, the texts (a correction's reason among them), the proceeding entity, the forum, the kind and the
+/** The facet's fields from outside, judged: the member, the texts (the reason among them), the proceeding entity, the forum, the kind and the
  *  caption, in that order. */
 function judgedFacet(
   state: JudgmentsState,
@@ -152,16 +152,14 @@ function judgedFacet(
     readonly kind: string;
     readonly description: string;
     readonly caption: unknown;
-    /** A correction's reason; a registration gives none. */
-    readonly reason?: string;
+    readonly reason: string;
   },
 ): Outcome<Facet, FacetCodes> {
   if (!isMember(ctx)) return refuse("not_a_member");
   const number = memberText(given.number, NUMBER_MAX);
   const description = memberText(given.description, DESCRIPTION_MAX);
-  const reason = given.reason === undefined ? null : memberText(given.reason, REASON_MAX);
-  if (number === null || description === null || (given.reason !== undefined && reason === null))
-    return refuse("text_malformed");
+  const reason = memberText(given.reason, REASON_MAX);
+  if (number === null || description === null || reason === null) return refuse("text_malformed");
   const caption = given.caption === null ? null : passage(given.caption);
   if (given.caption !== null && caption === null) return refuse("arguments_malformed");
   const proceeding = entityOf(state.given.entities, ctx, given.proceeding);

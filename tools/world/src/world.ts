@@ -43,6 +43,7 @@ import {
   createRecord,
   RECORD_PACKAGE,
   type RecordHold,
+  registerEveryProjectReader,
   registerProjectReader,
   registerTeamReader,
 } from "@civicsmith/kernel-record";
@@ -342,6 +343,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
   const record = createRecord(clock, randomness);
   value(registerTeamReader(record, () => team));
   value(registerProjectReader(record, authority.owners));
+  value(registerEveryProjectReader(record, authority.everyProject));
   const catalog = createItemCatalog();
   const work = createWork(randomness);
   /** What packages asked to be done, in the order asked. */

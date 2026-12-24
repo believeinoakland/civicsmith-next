@@ -264,9 +264,12 @@ export const CHECK_VERSION = table(
   "administrators_only",
   "append-only",
   ["check_id", "version"],
-  created((t) => [
-    sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL, condition TEXT NOT NULL, denominator TEXT NOT NULL, shipped INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (check_id TEXT NOT NULL, version INTEGER NOT NULL, name TEXT NOT NULL, condition TEXT NOT NULL, denominator TEXT NOT NULL, shipped INTEGER NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`],
+  ),
 );
 
 /** Every switch of a check for a project, in the order made; the latest for a project governs. */

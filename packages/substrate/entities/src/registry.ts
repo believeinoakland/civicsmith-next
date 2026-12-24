@@ -22,7 +22,7 @@ import { ENTITY_ID, ENTITY_KINDS, PRODUCED_BY, parseAlias, parseCreateEntity, pa
 import { accept, must, refuse } from "./outcome.ts";
 import { ALIASES_MAX, citedIfSeen, fold, memberText, NAME_MAX, PROSE_MAX } from "./shapes.ts";
 import { type EntitiesState, runIn, text, uncheckedOf } from "./state.ts";
-import { ALIAS, ENTITY, IDENTIFIER } from "./tables.ts";
+import { ALIAS, ENTITY, IDENTIFIER, NAMED } from "./tables.ts";
 
 type Answer<T, C extends string> = Promise<Outcome<T, C, OffendingItems>>;
 
@@ -42,6 +42,13 @@ export function holds(state: EntitiesState, id: EntityId, tx: Transaction | null
 export function heldEntity(state: EntitiesState, value: unknown, tx: Transaction | null = null): EntityId | null {
   const id = entityIdOf(value);
   return id !== null && holds(state, id, tx) ? id : null;
+}
+
+/** Holds that a document named the entities. */
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export function holdNamed(tx: Transaction, entities: readonly EntityId[]): void {
+  for (const entity of entities)
+    runIn(tx, sql`INSERT INTO ${NAMED} (entity) VALUES (${entity}) ON CONFLICT DO NOTHING`);
 }
 
 const parsed = (value: unknown): JsonValue => JSON.parse(text(value)) as JsonValue;

@@ -12,9 +12,10 @@ What fills a session is command output, notices and documents, not talk with Bob
 - **Batch.** One pull request holds everything recorded in an hour or so. Each one brings several long notices.
 - **Allow network hosts in one request**, at most 20: each answer prints the whole list.
 - **Limit every command's output.** Never print an entry list, a session list or a long file whole; the older map items are long too (`wc -c` first).
+- **Don't subscribe to a pull request that holds documents alone:** each brings three long notices. Turn on auto-merge, and look at main when it matters.
 - **Say a thing to Bob once.** Don't repeat what waits for him after each notice. When a status hasn't changed, say what did.
 - **The port state page:** a fresh worker each time, told what moved since the last version.
-- **Offer Bob a refresh at 40%**, with nothing unpushed. Write a prompt of a page at most, pointing here.
+- **Offer Bob a refresh at 40%** (the size is in the session's own transcript), with nothing unpushed. While he is away, start the successor yourself at 50%, up to session depth 6 (490). Write a prompt of a page at most, pointing here.
 
 ## Working with Bob
 
@@ -23,6 +24,7 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Judge every provider and engine by one test: which of its words forbid what Civicsmith does? Where they are silent, say so and don't count it. Offer no reading the words don't carry. Test before recommending.
 - Quote him only from where his words are recorded. Date both sides of a contradiction: the later governs.
 - He decides what is built first (item 313). Technical questions, and what his words already settle, are the session's (items 208, 243).
+- **While he is away** (494, from 24 December until he is back) follow your own recommendation, and in the same step raise a question in the viewer: the issue, the options, what was decided and why, how to undo it, and last "Do you agree, Bob?"
 - Whoever finds a question that is his raises it in the viewer (item 379), and the session that raised it records the answer. One question to an entry, with the options, their costs and a recommendation; chat gives its id and a line. When he revises a question's text with you, put the new text up after each round (`ask --also`, then close the old one, saying that he didn't answer it). Before mentioning a question to him, check that he hasn't answered it.
 
 ## Recording
@@ -39,7 +41,10 @@ What fills a session is command output, notices and documents, not talk with Bob
 - Public documents stay shared; a project is only a focus. What can't be determined is "undetermined".
 - Only its maker withdraws a connection, source or placement (304). Any contributing member may take out a team's reading guide (348).
 - Tests, checks, measurements and walks: each must be worth its cost, and none is added that he hasn't asked for (440, 447). A passed test runs again only when its package's code, or a contract item it uses, changes; a pass never expires by age (449). The times in ordinary runs' logs may be read.
-- The order of work: notices, new packages with the first screens, the trial installation and its walks, the full installation, the walk with AI (421, 457 to 459).
+- The order of work: the rebuilds (482), then new packages with the screens, the trial installation and its walks, the full installation, the walk with AI (421, 457 to 459).
+- **Compaction** is what makes a package untrustworthy (482): a compacted builder's work is thrown out. Bob has said nothing against builders that came near the limit and weren't compacted; never say that he did. How packages are built stands in `docs/engineering/substrate/workflows/BUILDERS.md` (483, 486, 488), and the evidence beside it in `evidence/`.
+- A package written anew behind the same contract is nobody else's business, and the contracts are presumed right.
+- Known faults aren't accepted (481). Report one as what it is, and never as routine.
 - Only the law limits what a case uses; donor documents travel whole (399). No phone numbers are kept, and of a home address only town, ZIP code and neighborhood (400). A home address or phone number printed in a published document is covered; an address may be left visible with a reason (417).
 - A person is looked into like any other party; the caution is in the reporting. The 23 rules every AI is told are approved (461). Not decided: a watch on a person (`008bcy`).
 - A personal key with a passphrase is the ordinary way to sign; a device is advised once, never required (450, 460).

@@ -33,7 +33,7 @@ import {
   verifiedEdition,
   verifiedEntry,
 } from "./crossing.ts";
-import { destroyedSoFar } from "./deletion.ts";
+import { removalsOf } from "./deletion.ts";
 import { askDrawn, judgeEdition, judgeEntry } from "./judge.ts";
 import { Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -131,13 +131,16 @@ async function sizesOf(
 export const readyEdition: typeof Contract.readyEdition = async (publication, ctx, edition) => {
   const kernel = Kernel.of(publication);
   const { act, signedAct }: Crossing<EditionAct> = clearedEdition(kernel, edition);
-  const destroyed = destroyedSoFar(kernel);
+  const removals = removalsOf(
+    kernel,
+    act.owed.map((one) => one.sha256),
+  );
   const sizes = await sizesOf(kernel, act.owed);
   if (!sizes.ok) return sizes;
   const standing = await keyAccepted(kernel, ctx, act.signer, act.key);
   if (!standing.ok) return standing;
   return accept(
-    new Crossing(kernel, "ready", act, { signedAct, sizes: sizes.value, destroyed }) as unknown as ReadyEdition,
+    new Crossing(kernel, "ready", act, { signedAct, sizes: sizes.value, removals }) as unknown as ReadyEdition,
   );
 };
 
@@ -145,12 +148,15 @@ export const readyEdition: typeof Contract.readyEdition = async (publication, ct
 export const readyEntry: typeof Contract.readyEntry = async (publication, ctx, entry) => {
   const kernel = Kernel.of(publication);
   const { act, delivered }: Crossing<EntryAct> = clearedEntry(kernel, entry);
-  const destroyed = destroyedSoFar(kernel);
+  const removals = removalsOf(
+    kernel,
+    act.owed.map((one) => one.sha256),
+  );
   const sizes = await sizesOf(kernel, act.owed);
   if (!sizes.ok) return sizes;
   const standing = await keyAccepted(kernel, ctx, act.signer, act.key);
   if (!standing.ok) return standing;
   return accept(
-    new Crossing(kernel, "ready", act, { delivered, sizes: sizes.value, destroyed }) as unknown as ReadyEntry,
+    new Crossing(kernel, "ready", act, { delivered, sizes: sizes.value, removals }) as unknown as ReadyEntry,
   );
 };

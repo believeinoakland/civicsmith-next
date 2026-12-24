@@ -54,6 +54,7 @@ import {
   entitiesNamed as entitiesNamedImpl,
   entityKinds as entityKindsImpl,
   entityOf as entityOfImpl,
+  entitySeen as entitySeenImpl,
   mentionAt as mentionAtImpl,
   mentionsOf as mentionsOfImpl,
   reachedFrom as reachedFromImpl,
@@ -292,7 +293,9 @@ export type AliasHeld = "alias_held";
 /** The entity holds no standing alias of that text. */
 export type AliasAbsent = "alias_absent";
 
-/** Takes a kind, a label and its first aliases, and registers the entity, as the caller's act. */
+/** Takes a kind, a label and its first aliases, and registers the entity, as the caller's act. It says that there is
+ *  such a thing, under the names it is known by, and nothing about it. It carries no rung, on the ground of an
+ *  observation. */
 // canon:dsh6w2 — An entity has an identity, references that resolve to it, and a grade on each resolution
 // canon:ftqxt0 — A contract is registered as an entity, with aliases and scheme identifiers
 export const createEntity: Op<
@@ -302,7 +305,7 @@ export const createEntity: Op<
   "authored"
 > = createEntityImpl;
 
-/** Takes an entity and an alias, and adds the alias, as the caller's act. */
+/** Takes an entity and an alias, and adds the alias, as the caller's act. Rung: reversible, by `withdrawAlias`. */
 // canon:phsvyt — Alias
 // canon:me5rsg — Registry entries carry aliases and authored, justified relations
 export const addAlias: Op<
@@ -402,7 +405,8 @@ export type IdentifierAbsent = "identifier_absent";
 
 /** Takes an entity, a space, a value as written, the period it holds over (or `null`) and the passage it was read
  *  from (or `null`), recognizes the value in the space's forms and holds its normal form, as the caller's act. A later
- *  import that carries it resolves to the entity at grade A. Other dimensions write identifiers through this op. */
+ *  import that carries it resolves to the entity at grade A. Other dimensions write identifiers through this op. Rung:
+ *  reversible, by `withdrawIdentifier`. */
 export const addIdentifier: Op<
   {
     readonly entity: string;
@@ -488,7 +492,7 @@ export type ReferencesOver = "references_over";
  *  registry and the active profiles' identifier spaces, and holds every resolution, raising an earlier one only where
  *  the new method is stronger. Called by the slice that reads documents, on a member's request or act, or from the
  *  scheduler, where that slice reads what a member asked for in the background; resolving is not extraction of a fact,
- *  and not a bias-bearing judgment. */
+ *  and not a bias-bearing judgment. It carries no rung, on the ground of machinery. */
 // canon:9h9mg8 — From readings to entities
 // canon:8wq9qp — The recognizer states how it resolved a reference, and earns A, B or C accordingly
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
@@ -503,7 +507,7 @@ export const resolve: Op<
  *  reading of it no longer gives, saying how many it marked: one not held, or marked already, is passed over. Nothing
  *  is removed: each resolution still resolves, with its grade, and shows the mark until `resolve` or `testify` is given
  *  the reference again. Called, as `resolve` is, by the slice that reads documents. It cites nothing new, so a document
- *  no longer in use does not refuse it. */
+ *  no longer in use does not refuse it. It carries no rung, on the ground of machinery. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const markReferencesStale: Op<
   { readonly document: string; readonly references: readonly unknown[] },
@@ -664,6 +668,17 @@ export const entityOf: (
   ctx: CallContext,
   id: unknown,
 ) => Outcome<Entity, ArgumentsMalformed | EntityUnknown> = entityOfImpl;
+
+/** Takes the handle, the call's context and an id from outside, and answers whether the registry holds the entity and
+ *  the call may see a document it could have come from: one that names it, by a reference resolved to it by whatever
+ *  method, one a scheme identifier of it was read from, or one a relation of it cites, withdrawn since or not. It is
+ *  for a row that would tell that somebody looked into the entity, which is withheld where this is `false`: where every
+ *  such document is hidden from the call or was purged. One hidden document more changes no answer for an entity that a
+ *  document the call may see names too. The registry itself is everybody's, so every other read here still answers the
+ *  entity. One held on a member's word alone, which no document ever named, has none to be fenced by and is seen by
+ *  every call: the registry keeps no document or project that an entity was registered from. */
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export const entitySeen: (entities: Entities, ctx: CallContext, id: unknown) => boolean = entitySeenImpl;
 
 /** Takes the handle, the call's context and up to 1,000 texts, and answers every entity one of whose standing aliases
  *  folds as one of them, each once, in id order, as `entitiesByAlias` finds them for one; within the act that asks.

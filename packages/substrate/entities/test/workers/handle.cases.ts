@@ -12,11 +12,13 @@ import { bindOpsPackage, createOps } from "@civicsmith/kernel-ops";
 import { bindPackage, openStore, parseStoreName } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
+  addIdentifier,
   declareRelation,
   ENTITIES_PACKAGE,
   entitiesNamed,
   entityKinds,
   entityOf,
+  entitySeen,
   markReferencesStale,
   mentionAt,
   mentionsOf,
@@ -28,15 +30,18 @@ import {
 } from "../../contract.ts";
 import {
   act,
+  doc,
   entity,
   HARBOR,
   id,
   jurisdiction,
+  onPage,
   pkg,
   ref,
   refusedWith,
   testClock,
   value,
+  type World,
   whole,
   world,
 } from "./support.ts";
@@ -304,6 +309,38 @@ export const Cases = casesObject({
     );
     refusedWith(entityOf(w.entities, w.ctx.ann, 3), "arguments_malformed");
     refusedWith(entityOf(w.entities, w.ctx.ann, "ENT-2026-0404"), "entity_unknown");
+  },
+
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  "an entity is seen where a document it could have come from is, and one on a member's word alone by all": async (
+    s,
+  ) => {
+    const w = await world(s);
+    const [named, numbered, told] = [
+      await entity(w, "person", "Pat Lee"),
+      await entity(w, "body", "Council"),
+      await entity(w, "body", "Harbor Board"),
+    ];
+    for (const document of [D1, D2]) value(await act(w, resolve, { document, references: [ref(document, "Pat Lee")] }));
+    const identifier = { entity: numbered, space: "vendor", value: "V-000012", valid: null, basis: onPage(D2, 1) };
+    value(await act(w, addIdentifier, identifier));
+    const seen = (ctx: World["ctx"]["ann"]) =>
+      [named, numbered, told, "ENT-2026-0404"].map((one) => entitySeen(w.entities, ctx, one));
+    assert.deepEqual(seen(w.ctx.bo), [true, true, true, false]);
+    w.hidden.add(D2);
+    assert.deepEqual(seen(w.ctx.bo), [true, false, true, false]);
+    assert.deepEqual(seen(w.ctx.ann), [true, true, true, false]);
+  },
+
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  "an entity only a hidden document named stays unseen once that document is purged": async (s) => {
+    const w = await world(s);
+    const named = await entity(w, "person", "Pat Lee");
+    value(await act(w, resolve, { document: D1, references: [ref(D1, "Pat Lee")] }));
+    w.hidden.add(D1);
+    assert.equal(entitySeen(w.entities, w.ctx.bo, named), false);
+    await w.purgeDocument(doc(D1));
+    assert.equal(entitySeen(w.entities, w.ctx.bo, named), false);
   },
 
   // canon:fxhp1g — A connection through an entity takes the weaker end's letter, with each end's grade beside it

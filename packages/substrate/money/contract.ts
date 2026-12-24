@@ -640,7 +640,7 @@ export type InquiryUnseen = "inquiry_unseen";
  *  exact signed figure, no hypothesis and no obligation concerned: a fact is a row, which the record's gate does not
  *  judge. What the source rests on must be in use: the passage's document, the document a table was read from, or
  *  whichever of these a source fact rests on. A passage must lie inside its document; where the record cannot tell,
- *  the fact is recorded and its source says so (`HeldPassage`). */
+ *  the fact is recorded and its source says so (`HeldPassage`). Rung: reversible, by `withdrawFact`. */
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:s1c80z — Every amount names its kind, phase or stage, basis, currency and period
 // canon:gcc1fk — Each money fact cites exactly one source
@@ -703,7 +703,8 @@ export const withdrawFact: Op<
 > = withdrawFactImpl;
 
 /** Takes a typed fact, and records the caller's attestation that the figure is as its source prints it, raising its
- *  grade as any attestation raises a typing. Only a member other than the one who typed it attests. */
+ *  grade as any attestation raises a typing. Only a member other than the one who typed it attests. It carries no rung,
+ *  on the ground of an observation. */
 // canon:gf8az9 — Until reading figures from PDFs is measured and passed, a PDF figure enters as a member's typed transcription, and a second member's attestation raises its grade
 export const attestFigure: Op<
   { readonly fact: string },
@@ -749,7 +750,8 @@ export type RowsOver = "rows_over";
 /** Takes a table, the binding a member adopted for it and its rows (at most 500), and writes a fact from each row whose
  *  payer and payee each resolve through an identifier, citing its row, attributed to the machine and marked
  *  machine-written; a row already written is listed with its held fact. Called by `substrate/analysis` at a member's
- *  request, never on its own; reading a financial document writes nothing by itself. */
+ *  request, never on its own; reading a financial document writes nothing by itself. It carries no rung, on the ground
+ *  of machinery. */
 // canon:5zrebd — The machine may write a fact from a table a member bound, with identifiers at both ends
 // canon:pww726 — A ledger stays a captured table, and becomes money facts only at a member's request
 // canon:eme5kh — A check over unread rows is a calculation, and writes money facts only when a member asks
@@ -994,9 +996,10 @@ export type SetAct = {
 };
 
 /** A set as read at a moment: its id, purpose and label; what it concerns (for an attribution, its one contract); the
- *  project it names as its focus, shown only to who may see the project; who made it and when; the facts it includes,
- *  each read "attributed by a member" with its reason for an attribution; every act, oldest first; and the
- *  machine's proposed inclusions, labeled, not yet decided, each with the proposal `acceptMoneyProposal` takes up. */
+ *  project it names as its focus, shown only to who may see the project; who made it, when and why (`null` for one made
+ *  before a reason was asked); the facts it includes, each read "attributed by a member" with its reason for an
+ *  attribution; every act, oldest first; and the machine's proposed inclusions, labeled, not yet decided, each with the
+ *  proposal `acceptMoneyProposal` takes up. */
 // canon:7gkfw3 — A trail is a record of the team that may name a project as its focus
 // canon:b93jzv — Where no identifier joins a payment to a contract, a member may attribute it, and the read says so
 // canon:te25x3 — An attribution concerns exactly one contract
@@ -1009,6 +1012,7 @@ export type MoneySet = {
   readonly focus: Id<string> | null;
   readonly by: Actor;
   readonly at: Instant;
+  readonly reason: string | null;
   readonly included: readonly SetAct[];
   readonly acts: readonly SetAct[];
   readonly proposed: readonly {
@@ -1025,12 +1029,18 @@ export type NotAContract = "not_a_contract";
 /** The fact's latest act in the set is already the one asked. */
 export type ActStanding = "act_standing";
 
-/** Takes a purpose, a label, what it concerns (an attribution's one contract; `null` for a trail) and a project as its
- *  focus (or `null`), and creates the set, as the caller's act. */
+/** Takes a purpose, a label, what it concerns (an attribution's one contract; `null` for a trail), a project as its
+ *  focus (or `null`) and a reason, and creates the set, as the caller's act, the reason kept with it. Rung: reasoned. */
 // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
 // canon:te25x3 — An attribution concerns exactly one contract
 export const createSet: Op<
-  { readonly purpose: string; readonly label: string; readonly concerns: string | null; readonly focus: string | null },
+  {
+    readonly purpose: string;
+    readonly label: string;
+    readonly concerns: string | null;
+    readonly focus: string | null;
+    readonly reason: string;
+  },
   { readonly set: MoneySetId },
   ArgumentsMalformed | NotAMember | TextMalformed | VocabularyUnknown | NotAContract | EntityUnknown,
   "authored"
@@ -1129,8 +1139,9 @@ export const followFlow: Op<
 export type FundTypeAbsent = "fund_type_absent";
 
 /** Takes a fund (an entity of kind `fund`), a type and the passage that states it (or `null` for the member's own
- *  word), and sets the fund's type in money's own table, as the caller's act; the latest act governs, every earlier
- *  one kept. */
+ *  word), and sets the fund's type in money's own table, as the caller's act; the latest act governs, every earlier one
+ *  kept. It records what the passage, or the member, says the type is. It carries no rung, on the ground of an
+ *  observation. */
 // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
 export const setFundType: Op<
   { readonly fund: string; readonly type: string; readonly basis: unknown },
@@ -1213,7 +1224,8 @@ export type AmountCheck =
 export type ParameterUnknown = "parameter_unknown";
 
 /** Takes a check, a parameter's name and value, its citation, and the contract it is stated for (or `null` for every
- *  contract), and states it, as the caller's act; the latest governs. */
+ *  contract), and states it, as the caller's act; the latest governs. It records what the source cited says. It carries
+ *  no rung, on the ground of an observation. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 export const stateCheckParameter: Op<
   {
@@ -1343,7 +1355,8 @@ export const defineDetector: Op<
 
 /** Takes a detector, a project and on or off, and switches the detector for that project, as the caller's act, kept as
  *  a row keyed by the project; the latest act governs, and with no act a detector is on. Admitted to a joined
- *  participant holding contribute, by the caller's own position in the project and never by their sight of it. */
+ *  participant holding contribute, by the caller's own position in the project and never by their sight of it. Rung:
+ *  reversible, by switching it again. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 // canon:wj61f9 — Detectors run on their own in every project; a member taking part may switch one off
 export const switchDetector: Op<
@@ -1354,7 +1367,8 @@ export const switchDetector: Op<
 > = switchDetectorImpl;
 
 /** Takes a detector's version, a named gold set and the false-alarm rate measured on it, and records the version's
- *  gate, as an administrator's act; a later measurement governs, the earlier kept. */
+ *  gate, as an administrator's act; a later measurement governs, the earlier kept. It carries no rung, on the ground of
+ *  an observation. */
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
 export const recordDetectorGate: Op<
   { readonly detector: string; readonly version: number; readonly goldSet: string; readonly falseAlarmRate: number },
@@ -1389,8 +1403,8 @@ export const detectorResults: Op<
 // ---- what the assistant proposes ----
 
 /** What the assistant proposes in money, labeled as its own until a member keeps it: a fact read from a passage, or a
- *  fact's inclusion in a trail (never an attribution) with the reason proposed for it, which the member who takes it
- *  up, as proposed or edited, makes their own. Never a sweep over every budget book. */
+ *  fact's inclusion in a trail (never an attribution) with the reason proposed for it; the member who takes it up
+ *  gives their own. Never a sweep over every budget book. */
 // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:g27nkw — The machine may propose trail inclusions, labeled
@@ -1439,10 +1453,11 @@ export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept: a fact
  *  through `recordFact`, an inclusion through `actInSet`, each refusing as that act does, after `kernel/work`'s
- *  `judgeUptake`. */
+ *  `judgeUptake`. The member gives their own reason, which is kept with the uptake and is the inclusion's reason in
+ *  place of the one proposed. Rung: reasoned, the heaviest of the acts it performs. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const acceptMoneyProposal: Op<
-  Acceptance<MoneyProposal>,
+  Acceptance<MoneyProposal> & { readonly reason: string },
   { readonly made: MoneyFactId | null },
   | ArgumentsMalformed
   | NotAMember

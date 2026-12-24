@@ -22,6 +22,7 @@ import type {
   Capability,
   CapabilityMissing,
   ConfidentialReader,
+  DemandKindReader,
   KeepAwayReader,
   MemberSecrets,
   NotAnAdministrator,
@@ -90,6 +91,8 @@ export class Authority {
   confidential: ConfidentialReader | null = null;
   /** Told of each stake declared, once registered. */
   stakes: StakeWatcher | null = null;
+  /** Whether an active profile lists a kind of lawful demand, once registered; until then none is known. */
+  demandKnown: DemandKindReader | null = null;
   /** The handles an enrollment or the claim holds while the seam keeps its password, so no other request in the same
    *  object can choose them meanwhile. Each is released when its request ends; nothing stays between requests. */
   private readonly pending = new Set<string>();

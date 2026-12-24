@@ -30,6 +30,8 @@ export class Kernel {
   readonly #brand = true;
   readonly start: PublicationStart;
   readonly part: CasePart;
+  /** How many removals of each file ended since this record started, for the acts it made ready, which end with it. */
+  readonly removed: Map<string, number> = new Map();
 
   constructor(start: PublicationStart, part: CasePart) {
     this.part = part;

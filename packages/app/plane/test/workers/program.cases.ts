@@ -385,6 +385,13 @@ export const Cases = casesObject({
         ),
         ["text/html", "nosniff", "DENY", "no-referrer"],
       );
+      // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
+      const give = await worker.fetch(new Request(`${HOME}/give?tool=1`), installed);
+      assert.deepEqual(
+        [headers, give.headers].map((of) => of.get("cross-origin-opener-policy")),
+        ["same-origin", "unsafe-none"],
+        "the page the browser tool opens keeps its link to it",
+      );
       assert.match(headers.get("strict-transport-security") ?? "", /^max-age=\d{8,}$/u);
 
       // canon:p762cz — Logs carry codes, keys, ids and measured numbers only

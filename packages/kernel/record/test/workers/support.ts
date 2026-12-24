@@ -56,12 +56,14 @@ import {
   openProjector,
   type Projector,
   type ProjectorPlace,
+  type Promoted,
   type Promotion,
   projectedChanges,
   promote,
   RECORD_PACKAGE,
   type RecordHold,
   type RecordKernel,
+  registerEveryProjectReader,
   registerTeamReader,
 } from "../../contract.ts";
 
@@ -262,11 +264,12 @@ export type World = {
   readonly ctx: Contexts;
 };
 
-/** The record bound in every scope with notes and cases, the team `oakland-team` recorded, the kind `cites`, and the
+/** The record bound in every scope with notes and cases, the team `oakland-team` recorded, both projects read unless
+ *  asked otherwise, the kind `cites`, and the
  *  projector open on what the cases write in, unless a case opens its own. */
 export async function world(
   state: DurableObjectState,
-  options: { readonly reader?: boolean; readonly projector?: false } = {},
+  options: { readonly reader?: boolean; readonly everyProject?: false; readonly projector?: false } = {},
 ): Promise<World> {
   const clock = testClock();
   const store = value(
@@ -284,6 +287,7 @@ export async function world(
       : value(openProjector(record, pkg("slice-find"), ["corpus", "meaning", "project"]));
   const team = { current: "oakland-team" as TeamSlug | null };
   if (options.reader !== false) value(registerTeamReader(record, () => team.current));
+  if (options.everyProject !== false) value(registerEveryProjectReader(record, () => [PROJECT_A, PROJECT_B]));
   const notes = value(bindRecordPackage(record, stores.corpus, NOTES(), [NOTE_TYPE]));
   const casesHold = value(bindRecordPackage(record, stores.project, CASES(), [CASE_TYPE]));
   return {
@@ -403,3 +407,16 @@ export function writeNote(
 export const cites = (target: string, status = "confirmed") => ({ kind: "cites", target, status, note: "rests on it" });
 
 export const CLASSES: readonly CallerClass[] = ["interface", "assistant", "scheduler", "operator"];
+
+/** Writes a case under a project that cites something, as the operator, who sees every project. */
+export const citingCase = (w: World, project: Id<string>, target: Id<string>, status = "confirmed"): Promoted =>
+  value(
+    inTx(caseStore(w, project), (tx) =>
+      promote(onProject(w.casesHold, project), tx, w.ctx.operator, {
+        target: { create: "case" as ObjectTypeName, year: 2026, slug: null },
+        writer: { writer: "authored" },
+        files: [inline("bundle.md", documentOf("case", { references: [cites(target, status)] }))],
+        resolves: [],
+      }),
+    ),
+  ) as Promoted;

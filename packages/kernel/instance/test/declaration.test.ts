@@ -117,16 +117,17 @@ test("recording the team, internal and with no way back, is published at the ter
   assert.equal(describeOp(recordTeam).weight?.rung, "terminal");
 });
 
-// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-test("choosing profiles and setting the zone, the fiscal year, the default bar or who the team is, whose rungs no entry assigns, are published as reasoned", () => {
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+// canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
+test("a setting that is set again by the same act and takes no reason is published as reversible; the default bar, which takes one, as reasoned", () => {
   for (const description of [
     describeOp(chooseProfiles),
     describeOp(setTeamZone),
     describeOp(setTeamFiscalYear),
     describeOp(setTeamDescription),
-    describeOp(setTeamDefaultBar),
   ])
-    assert.equal(description.weight?.rung, "reasoned", description.name);
+    assert.equal(description.weight?.rung, "reversible", description.name);
+  assert.equal(describeOp(setTeamDefaultBar).weight?.rung, "reasoned");
 });
 
 // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows

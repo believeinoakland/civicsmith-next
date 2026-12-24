@@ -335,3 +335,7 @@ export function world(
     joined,
   };
 }
+
+/** What a look answered, without the names of the words beside each act, which are drawn at random. */
+export const unnamed = (answer: unknown): unknown =>
+  JSON.parse(JSON.stringify(answer, (key, held) => (key === "words" || key === "answerWords" ? undefined : held)));

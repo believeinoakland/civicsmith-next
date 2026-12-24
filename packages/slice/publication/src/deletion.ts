@@ -16,6 +16,7 @@ import {
   acquireClaim,
   askHold,
   deletePublishedFile,
+  deleteUnnamedFile,
   type ExpungeGround,
   expunge,
   type HoldAnswer,
@@ -24,8 +25,9 @@ import {
   sql,
   type Transaction,
 } from "@civicsmith/kernel-store";
+import type * as Contract from "../contract.ts";
 import type { DeletionGround, DocketEntry, EditionRef, EntryBody, EntryRef } from "../contract.ts";
-import { add, change, inJson, type Kernel, keyAsActor, text, textOrNull, whole } from "./kernel.ts";
+import { add, change, inJson, Kernel, keyAsActor, text, textOrNull, whole } from "./kernel.ts";
 import { accept, must } from "./outcome.ts";
 import {
   ARCHIVES,
@@ -34,6 +36,7 @@ import {
   DESTROYED,
   DESTROYING,
   DESTROYING_COPIES,
+  DROPPING,
   EDITIONS,
   ENTRIES,
   FILES,
@@ -87,8 +90,9 @@ export function deletionAt(
   return { ...body, date };
 }
 
-/** The first of some files that an edition, or an entry as its copy, deleted and not yet destroyed carried, or `null`. While one is, no act that
- *  carries it is committed, so nothing standing comes to need a file that is about to go. */
+/** The first of some files that an edition, or an entry as its copy, deleted and not yet destroyed carried, or that a
+ *  removal may still take, or `null`. While one is, no act that carries it is committed, so nothing standing comes to
+ *  need a file that is about to go. */
 export function beingDestroyed(kernel: Kernel, files: readonly Sha256Hex[]): Sha256Hex | null {
   for (const json of inJson([...new Set(files)])) {
     const row = kernel.one(
@@ -97,21 +101,138 @@ export function beingDestroyed(kernel: Kernel, files: readonly Sha256Hex[]): Sha
     const copy = kernel.one(
       sql`SELECT n.captured_sha256 FROM ${ENTRIES} d JOIN ${ENTRIES} n ON n.case_id = d.case_id AND n.entry = d.target WHERE d.kind = 'copy_deletion' AND NOT EXISTS (SELECT 1 FROM ${COPIES_DESTROYED} x WHERE x.case_id = d.case_id AND x.entry = d.entry) AND n.captured_sha256 IN (SELECT value FROM json_each(${json})) LIMIT 1`,
     );
-    const going = row === null ? copy && text(copy, "captured_sha256") : text(row, "sha256");
+    const dropped = kernel.one(
+      sql`SELECT sha256 FROM ${DROPPING} WHERE (until IS NULL OR until > ${kernel.now()}) AND sha256 IN (SELECT value FROM json_each(${json})) LIMIT 1`,
+    );
+    const going =
+      row !== null
+        ? text(row, "sha256")
+        : copy !== null
+          ? text(copy, "captured_sha256")
+          : dropped && text(dropped, "sha256");
     if (going !== null) return going as Sha256Hex;
   }
   return null;
 }
 
-/** How many editions and copies were destroyed so far. An act made ready before the last of them may count on a file gone
- *  since. */
-export const destroyedSoFar = (kernel: Kernel): number =>
-  whole(
-    kernel.one(sql`SELECT (SELECT count(*) FROM ${DESTROYED}) + (SELECT count(*) FROM ${COPIES_DESTROYED}) AS n`) ?? {
-      n: 0,
-    },
-    "n",
+/** How many removals of each file ended so far, in the order given, those among them that ended as their time ran out.
+ *  An act made ready before one of them may count on a file gone since. */
+export function removalsOf(kernel: Kernel, files: readonly Sha256Hex[]): readonly number[] {
+  const landed = new Map<string, number>();
+  for (const json of inJson([...new Set(files)]))
+    for (const row of kernel.rows(
+      sql`SELECT sha256, count(*) AS n FROM ${DROPPING} WHERE until <= ${kernel.now()} AND sha256 IN (SELECT value FROM json_each(${json})) GROUP BY sha256`,
+    ))
+      landed.set(text(row, "sha256"), whole(row, "n"));
+  return files.map((file) => (kernel.removed.get(file) ?? 0) + (landed.get(file) ?? 0));
+}
+
+/** The first of some files a removal of which ended since `before` was read of them, or `null`. */
+export function removedSince(kernel: Kernel, files: readonly Sha256Hex[], before: readonly number[]): Sha256Hex | null {
+  const now = removalsOf(kernel, files);
+  return files.find((_, i) => now[i] !== before[i]) ?? null;
+}
+
+// ---- removing a file ----
+
+/** How long after the store failed, or after the instance that asked it stopped, a removal it was asked for may still take
+ *  the file. The store names no such time; this is far longer than a request to it lives. */
+const LANDING_MILLISECONDS = 15 * 60_000;
+
+const countRemoved = (kernel: Kernel, sha256: string): void =>
+  void kernel.removed.set(sha256, (kernel.removed.get(sha256) ?? 0) + 1);
+
+/** Forgets the removals whose time ran out, each counted as ended. */
+function endLanded(kernel: Kernel): void {
+  const now = kernel.now();
+  const landed = kernel.rows(sql`SELECT sha256 FROM ${DROPPING} WHERE until <= ${now}`);
+  if (landed.length === 0) return;
+  must(
+    kernel.write(SYSTEM, (tx): Outcome<true, never> => {
+      change(tx, sql`DELETE FROM ${DROPPING} WHERE until <= ${now}`);
+      return accept(true);
+    }),
+    "the removals whose time ran out",
   );
+  for (const row of landed) countRemoved(kernel, text(row, "sha256"));
+}
+
+/** Gives each removal that an instance before this one was waiting for its time to land, counted from now, since that
+ *  instance may have asked the store until it stopped. Run once, as the published record starts. */
+// canon:5mwm51 — Recovery from interruption, and overlapping runs
+export function takeUpRemovals(kernel: Kernel): void {
+  endLanded(kernel);
+  if (kernel.one(sql`SELECT 1 AS held FROM ${DROPPING} WHERE until IS NULL LIMIT 1`) === null) return;
+  must(
+    kernel.write(SYSTEM, (tx): Outcome<true, never> => {
+      change(tx, sql`UPDATE ${DROPPING} SET until = ${later(kernel, LANDING_MILLISECONDS)} WHERE until IS NULL`);
+      return accept(true);
+    }),
+    "the removals a stopped instance left",
+  );
+}
+
+/** Asks the store to remove a file, unless it is needed, and returns its answer, or `null` where it is needed. That it is
+ *  not is seen in the commit that says it is going, after which no act that carries it is committed until this removal,
+ *  and every other of the same file, can no longer take it: each has a row of its own, which ends as the store says the
+ *  file is gone, or where it fails, once the time to land has passed. */
+// canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+async function remove<C extends string>(
+  kernel: Kernel,
+  sha256: Sha256Hex,
+  isNeeded: () => boolean,
+  ask: () => Promise<Outcome<boolean, C>>,
+): Promise<Outcome<boolean, C> | null> {
+  endLanded(kernel);
+  const row = must(
+    kernel.write(SYSTEM, (tx): Outcome<number | null, never> => {
+      if (isNeeded()) return accept(null);
+      const { n } = kernel.one(sql`SELECT coalesce(max(n), 0) + 1 AS n FROM ${DROPPING}`) ?? { n: 1 };
+      change(tx, sql`INSERT INTO ${DROPPING} (n, sha256, until) VALUES (${Number(n)}, ${sha256}, NULL)`);
+      return accept(Number(n));
+    }),
+    "that a file is going",
+  );
+  if (row === null) return null;
+  const gone = await ask();
+  must(
+    kernel.write(SYSTEM, (tx): Outcome<true, never> => {
+      change(
+        tx,
+        gone.ok
+          ? sql`DELETE FROM ${DROPPING} WHERE n = ${row}`
+          : sql`UPDATE ${DROPPING} SET until = ${later(kernel, LANDING_MILLISECONDS)} WHERE n = ${row}`,
+      );
+      return accept(true);
+    }),
+    "what became of a file that was going",
+  );
+  if (gone.ok) countRemoved(kernel, sha256);
+  return gone;
+}
+
+// ---- a file nothing names ----
+
+/** Whether anything ever committed names a file: an edition, an archive of one, made or under way, or an entry; deleted
+ *  since or not. */
+const isNamed = (kernel: Kernel, sha256: Sha256Hex): boolean =>
+  kernel.one(
+    sql`SELECT 1 AS held FROM ${FILES} WHERE sha256 = ${sha256} UNION SELECT 1 FROM ${ARCHIVES} WHERE sha256 = ${sha256} UNION SELECT 1 FROM ${ARCHIVING} WHERE json_extract(step, '$.sha256') = ${sha256} UNION SELECT 1 FROM ${ENTRIES} WHERE captured_sha256 = ${sha256} LIMIT 1`,
+  ) !== null;
+
+// canon:2fvj3r — Expunging
+// canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+export const dropCarried: typeof Contract.dropCarried = async (publication, sha256) => {
+  const kernel = Kernel.of(publication);
+  const gone = await remove(
+    kernel,
+    sha256,
+    () => isNamed(kernel, sha256),
+    () => deleteUnnamedFile(kernel.start.files, sha256),
+  );
+  if (gone === null) return accept("named");
+  return gone.ok ? accept(gone.value ? "dropped" : "not_held") : gone;
+};
 
 /** Forgets what an edition's text gives again, in the commit that deletes it. */
 export function forgetText(tx: Transaction, { case: of, edition }: EditionRef): void {
@@ -252,6 +373,18 @@ function noteHold(
   });
 }
 
+/** Removes a file that something deleted for cause carried, unless something standing carries it, and returns whether
+ *  nothing is left to remove. */
+async function removePublished(kernel: Kernel, sha256: Sha256Hex, ground: ReturnType<typeof groundOf>) {
+  const gone = await remove(
+    kernel,
+    sha256,
+    () => isCarried(kernel, sha256),
+    () => deletePublishedFile(kernel.start.files, sha256, ground),
+  );
+  return gone === null || gone.ok;
+}
+
 /** Destroys what a deleted edition held, as far as the run's share goes, and returns whether all of it is gone, whether
  *  the store failed, and the last file destroyed. */
 async function destroy(
@@ -295,8 +428,7 @@ async function destroy(
   const files = filesLeft(kernel, ref, after, FILES_A_RUN);
   for (const digest of files) {
     if (spent()) return { done: false, failed: false, after: reached };
-    if (!(await deletePublishedFile(kernel.start.files, digest, ground)).ok)
-      return { done: false, failed: true, after: reached };
+    if (!(await removePublished(kernel, digest, ground))) return { done: false, failed: true, after: reached };
     reached = digest;
   }
   return { done: files.length < FILES_A_RUN, failed: false, after: reached };
@@ -351,8 +483,7 @@ const isCarried = (kernel: Kernel, sha256: Sha256Hex): boolean =>
 async function destroyCopies(kernel: Kernel): Promise<boolean> {
   let ended = false;
   for (const { by, sha256, failures } of copiesOwed(kernel, kernel.now())) {
-    const isGone =
-      isCarried(kernel, sha256) || (await deletePublishedFile(kernel.start.files, sha256, groundOf(kernel, by))).ok;
+    const isGone = await removePublished(kernel, sha256, groundOf(kernel, by));
     ended ||= isGone;
     must(
       kernel.write(SYSTEM, (tx): Outcome<true, never> => {

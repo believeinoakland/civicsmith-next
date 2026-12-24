@@ -5,7 +5,7 @@ import { registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKindOf } from "@civicsmith/kernel-store";
 import type { Publication, PublicationStart, RegistrationRefused } from "../contract.ts";
 import { caseFiles } from "./case-files.ts";
-import { deletedEditions } from "./deletion.ts";
+import { deletedEditions, takeUpRemovals } from "./deletion.ts";
 import { type CasePart, Kernel } from "./kernel.ts";
 import { newestOf } from "./orders.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -30,5 +30,6 @@ export function startWith(start: PublicationStart, part: CasePart): Started {
     if (!registered.ok)
       return refuse("registration_refused", { kernel: "kernel-scheduler", kernelCode: registered.code });
   }
+  takeUpRemovals(kernel);
   return accept(kernel as unknown as Publication);
 }

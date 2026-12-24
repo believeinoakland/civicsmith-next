@@ -1,6 +1,6 @@
 // What a week's seal lists, when it is made, and that it is made once: seen through the weeks a case would open.
 import assert from "node:assert/strict";
-import type { Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome, TeamSlug } from "@civicsmith/kernel-grammar";
 import { projectedChanges } from "@civicsmith/kernel-record";
 import { fire, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import {
@@ -17,8 +17,8 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { type Case, casesObject } from "@civicsmith/workers-test/cases";
-import { armWeeklySeal, NETWORK_PACKAGE, sealHealth, startNetwork } from "../../contract.ts";
-import { GATHERED, LINES, PRODUCED_BY, SYSTEM } from "../../src/tables.ts";
+import { armWeeklySeal, gatherWorked, NETWORK_PACKAGE, sealHealth, startNetwork } from "../../contract.ts";
+import { GATHERED, LINES, PRODUCED_BY, ROW_LINES, SYSTEM } from "../../src/tables.ts";
 import {
   type Answering,
   bound,
@@ -26,6 +26,7 @@ import {
   create,
   DAY,
   DREDGING,
+  dropDerived,
   HIDDEN,
   HOUR,
   health,
@@ -93,6 +94,84 @@ export const Cases = casesObject({
       for (const one of [severed, unworked, byAssistant, byScheduler, tidied]) assert.deepEqual(weeksOf(w, one.id), []);
       assert.deepEqual(weeksOf(w, cited.id, DREDGING), [], "another project did not work on it");
     },
+
+  // canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+  // canon:t3ek38 — Each counted week is sealed with an independent timestamp, opened when the project publishes
+  "a week of nothing but work on steps or drafts wakes the copy and is sealed, and a purge of the project clears its lines":
+    async (state, env) => {
+      const w = await world(state, env);
+      value(registerHoldCheck(w.store, async () => false));
+      const at = () => new Date(w.now.at).toISOString() as Instant;
+      const [mine, runs, nowhere, later] = ["STEP-1", "STEP-2", "STEP-3", "STEP-4"].map((one) => id(one));
+      assert.ok(mine && runs && nowhere && later);
+      let position = 0;
+      const step = (row: typeof mine, project: typeof LEASE | null, byMember = true) =>
+        w.now.steps.push({ position: ++position, row, project, at: at(), byMember });
+      step(runs, LEASE, false);
+      step(nowhere, null);
+      step(mine, LEASE);
+      step(mine, LEASE);
+      w.now.drafts.push({ position: 1, row: id("CDRA-1"), project: DREDGING, at: at(), byMember: true });
+      assert.equal(await armWeeklySeal(w.network), new Date(MONDAY + WEEK).toISOString());
+      await mondayAfter(w, 1);
+      step(later, LEASE);
+      await run(w);
+      const lines = () =>
+        value(read(w.given.store, sql`SELECT week, project, record FROM ${ROW_LINES} ORDER BY record`)).map((one) => [
+          one.week,
+          one.project,
+          one.record,
+        ]);
+      const draft = [W50, DREDGING, "CDRA-1"];
+      assert.deepEqual(lines(), [draft, [W50, LEASE, mine]]);
+      assert.equal(w.now.asked.length, 1, "the week has its timestamp");
+      assert.deepEqual(weeksOf(w, mine), [], "nobody is told of a line nothing can open");
+      await mondayAfter(w, 2);
+      await run(w);
+      assert.deepEqual(lines(), [draft, [W50, LEASE, mine], ["2026-W51", LEASE, later]]);
+      value(await purge(w.store, value(parseStoreName(w.storeName)), { form: "bundle", bundle: LEASE }));
+      assert.deepEqual(lines(), [draft]);
+    },
+
+  // canon:j69h1r — An export carries every declared table by its export class, naming what travels without rows
+  "work on rows gathered as an export begins is sealed with its week in the copy, once, and here too": async (
+    state,
+    env,
+  ) => {
+    let w = await world(state, env);
+    const [before, after] = [id("STEP-1"), id("STEP-2")];
+    const step = (position: number, row: typeof before) =>
+      w.now.steps.push({
+        position,
+        row,
+        project: LEASE,
+        at: new Date(w.now.at).toISOString() as Instant,
+        byMember: true,
+      });
+    const lines = () =>
+      value(read(w.given.store, sql`SELECT week, record FROM ${ROW_LINES} ORDER BY record`)).map((one) => [
+        one.week,
+        one.record,
+      ]);
+    step(1, before);
+    gatherWorked(w.network);
+    await armWeeklySeal(w.network);
+    await run(w);
+    assert.deepEqual(lines(), [], "the week is not over");
+    // The copy put back: its feeds of rows come back empty.
+    dropDerived(w);
+    w.now.steps.length = 0;
+    w = await world(state, env, w);
+    assert.equal(await armWeeklySeal(w.network), new Date(MONDAY + WEEK).toISOString());
+    step(2, after);
+    await mondayAfter(w, 1);
+    await run(w);
+    assert.deepEqual(lines(), [
+      [W50, before],
+      [W50, after],
+    ]);
+    assert.equal(await armWeeklySeal(w.network), null);
+  },
 
   "a comment, a change of state and a kept branch count, and cite nothing": async (state, env) => {
     const w = await world(state, env);

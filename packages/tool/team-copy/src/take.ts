@@ -170,10 +170,12 @@ class Taker {
         await this.#remove(placeName(place));
         this.#session.say("program.destroyed", { what: placeText(place) });
       }
-    for (const { pages, done, removed, scope, owner, table } of tables) {
+    const moved = tables.filter((one) => one.moved && !one.removed).length;
+    if (moved > 0) this.#session.say("program.taking_again", { count: moved });
+    for (const { pages, done, removed, moved: isMoved, scope, owner, table } of tables) {
       const place = { scope, owner, table };
       if (removed) this.#session.say("program.destroyed", { what: placeText(place) });
-      if (!(await this.#pages(place, { pages, done }, removed || torn.has(placeName(place))))) return false;
+      if (!(await this.#pages(place, { pages, done }, removed || isMoved || torn.has(placeName(place))))) return false;
     }
     for (const { pages, done, stale, scope } of markers) {
       const place = { scope, owner: null, table: null };

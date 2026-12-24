@@ -652,6 +652,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: [
       "ClaimSecretEmpty",
       "ConfidentialReaderRegistered",
+      "DemandKindsRegistered",
       "KeepAwayRegistered",
       "PauseReaderRegistered",
       "SecretsRegistered",
@@ -1200,7 +1201,13 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
       "NotIndexed",
       "PrivateLeads",
     ],
-    starting: ["AuthorityRegistered", "ChannelMisplaced", "FrontierSourceRegistered", "RepairReaderRegistered"],
+    starting: [
+      "AuthorityRegistered",
+      "EntityReaderRegistered",
+      "ChannelMisplaced",
+      "FrontierSourceRegistered",
+      "RepairReaderRegistered",
+    ],
     names: ["FrontierPart"],
   },
   "slice/network": {
@@ -1231,6 +1238,7 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     between_packages: [
       "AlreadyDeleted",
       "AlreadyWithdrawn",
+      "CarriedDropped",
       "CaseChecksFailed",
       "CaseNotDrawn",
       "CaseOtherProject",

@@ -1,6 +1,6 @@
 // Instance's ops as declared: who each admits, what it weighs, and the parser its arguments enter by from the door.
 import type { Outcome, TeamSlug, TeamSlugMalformed } from "@civicsmith/kernel-grammar";
-import { type CallerClass, declareOp, type ModelUse, type Op, shapes } from "@civicsmith/kernel-ops";
+import { type CallerClass, declareOp, type ModelUse, type Op, shapes, type Weight } from "@civicsmith/kernel-ops";
 import type {
   ArgumentsMalformed,
   BarMalformed,
@@ -35,6 +35,11 @@ const ALL_BUT_STRANGER: readonly CallerClass[] = ["interface", "assistant", "sch
 // the handler.
 // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
 export const SESSION: readonly CallerClass[] = ["interface"];
+
+// Each setting is taken back by the same act, given the earlier value.
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+// canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
+export const SETTING: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
 
 // What a look that takes no arguments tells a model.
 export const tells = (purpose: string): ModelUse => ({ purpose, args: shapes.record("Nothing.", {}) });
@@ -181,8 +186,7 @@ export const chooseProfiles: Op<
     classes: SESSION,
     nature: "authored",
     // No entry assigns this act a rung.
-    // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-    weight: { rung: "reasoned", neverUndone: false, effectOutside: false },
+    weight: SETTING,
     applies: "one",
     target: null,
     dryRun: false,
@@ -224,8 +228,7 @@ export const setTeamZone: Op<
     classes: SESSION,
     nature: "authored",
     // No entry assigns this act a rung.
-    // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-    weight: { rung: "reasoned", neverUndone: false, effectOutside: false },
+    weight: SETTING,
     applies: "one",
     target: null,
     dryRun: false,
@@ -267,8 +270,7 @@ export const setTeamFiscalYear: Op<
     classes: SESSION,
     nature: "authored",
     // No entry assigns this act a rung.
-    // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-    weight: { rung: "reasoned", neverUndone: false, effectOutside: false },
+    weight: SETTING,
     applies: "one",
     target: null,
     dryRun: false,
@@ -359,8 +361,7 @@ export const setTeamDescription: Op<
     classes: SESSION,
     nature: "authored",
     // No entry assigns this act a rung.
-    // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-    weight: { rung: "reasoned", neverUndone: false, effectOutside: false },
+    weight: SETTING,
     applies: "one",
     target: null,
     dryRun: false,

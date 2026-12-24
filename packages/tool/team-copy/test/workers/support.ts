@@ -349,6 +349,7 @@ const KEYS: Readonly<Record<TeamCopyWordKey, true>> = {
   "remark.absent_at_source": true,
   "remark.size_misstated": true,
   "remark.table_unexpected": true,
+  "remark.table_unsettled": true,
   "unchecked.fingerprint_unknown": true,
   "unchecked.tables_unknown": true,
   "refused.unreachable": true,

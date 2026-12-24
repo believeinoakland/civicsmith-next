@@ -59,7 +59,7 @@ export const Cases = casesObject({
   ) => {
     const w = await world(s);
     const made = await entity(w);
-    const answer = value(await act(w, recordContract, { contract: made, kind: "grant" }));
+    const answer = value(await act(w, recordContract, { contract: made, kind: "grant", reason: "It is so." }));
     const expected: ContractRecord = {
       contract: made,
       kind: "grant",
@@ -189,7 +189,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const made = await entity(w);
     w.clock.advance(365 * 24 * 60 * 60 * 1000);
-    value(await act(w, recordContract, { contract: made, kind: "grant" }));
+    value(await act(w, recordContract, { contract: made, kind: "grant", reason: "It is so." }));
     const rows = read(w.own, sql`SELECT bundle FROM ${CONTRACT} WHERE entity = ${made}`);
     assert.ok(rows.ok);
     assert.match(made, /^ENT-2026-/);
@@ -200,17 +200,38 @@ export const Cases = casesObject({
     async (s) => {
       const w = await world(s);
       const made = await entity(w);
-      refusedWith(await act(w, recordContract, { contract: made }), "arguments_malformed");
-      refusedWith(await act(w, recordContract, { contract: made, kind: 4 }), "arguments_malformed");
-      refusedWith(await act(w, recordContract, { contract: made, kind: "grant", x: 1 }), "arguments_malformed");
-      refusedWith(await act(w, recordContract, { contract: "ENT-2026-9999", kind: "grant" }), "not_a_contract");
-      refusedWith(await act(w, recordContract, { contract: "not an id", kind: "grant" }), "not_a_contract");
+      refusedWith(await act(w, recordContract, { contract: made, reason: "It is so." }), "arguments_malformed");
+      refusedWith(
+        await act(w, recordContract, { contract: made, kind: 4, reason: "It is so." }),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, recordContract, { contract: made, kind: "grant", x: 1, reason: "It is so." }),
+        "arguments_malformed",
+      );
+      refusedWith(
+        await act(w, recordContract, { contract: "ENT-2026-9999", kind: "grant", reason: "It is so." }),
+        "not_a_contract",
+      );
+      refusedWith(
+        await act(w, recordContract, { contract: "not an id", kind: "grant", reason: "It is so." }),
+        "not_a_contract",
+      );
       const fund = await entity(w, "fund", "A fund");
-      refusedWith(await act(w, recordContract, { contract: fund, kind: "grant" }), "not_a_contract");
-      refusedWith(await act(w, recordContract, { contract: made, kind: "purchase_order" }), "kind_unknown");
+      refusedWith(
+        await act(w, recordContract, { contract: fund, kind: "grant", reason: "It is so." }),
+        "not_a_contract",
+      );
+      refusedWith(
+        await act(w, recordContract, { contract: made, kind: "purchase_order", reason: "It is so." }),
+        "kind_unknown",
+      );
       refusedWith(await act(w, readContract, { contract: made }), "record_absent", "nothing was written");
-      value(await act(w, recordContract, { contract: made, kind: "grant" }));
-      refusedWith(await act(w, recordContract, { contract: made, kind: "franchise" }), "record_held");
+      value(await act(w, recordContract, { contract: made, kind: "grant", reason: "It is so." }));
+      refusedWith(
+        await act(w, recordContract, { contract: made, kind: "franchise", reason: "It is so." }),
+        "record_held",
+      );
       assert.equal(value(await act(w, readContract, { contract: made })).kind, "grant");
     },
 
@@ -258,7 +279,7 @@ export const Cases = casesObject({
     const w = await world(s);
     const made = await contract(w);
     refusedWith(
-      await act(w, recordContract, { contract: await entity(w), kind: "grant" }, w.ctx.assistant),
+      await act(w, recordContract, { contract: await entity(w), kind: "grant", reason: "It is so." }, w.ctx.assistant),
       "assistant_fenced",
     );
     refusedWith(await act(w, setKind, { contract: made, kind: "grant" }, w.ctx.assistant), "assistant_fenced");

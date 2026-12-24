@@ -150,8 +150,12 @@ function standAt(
   activateMeasures(state, tx, held.set, standsAt === "adopted" ? content : null);
 }
 
-/** Where a proposal taken up made the set, and how. */
-export type TakenUp = { readonly proposal: WorkProposalId; readonly uptake: "edited" | "own_words" };
+/** Where a proposal taken up made the set, how, and why. */
+export type TakenUp = {
+  readonly proposal: WorkProposalId;
+  readonly uptake: "edited" | "own_words";
+  readonly reason: string;
+};
 
 /** Creates a set of content already judged, in the transaction given. */
 export function createSet(
@@ -546,6 +550,7 @@ function entryOf(state: BiasState, set: BiasSetId, row: Readonly<Record<string, 
       uptake: text(row.uptake) as "edited" | "own_words",
       by,
       at,
+      reason,
     };
   if (entry === "moved") {
     const from = text(row.from_state) as SetState;

@@ -673,7 +673,8 @@ export type DateMalformed = "date_malformed";
  *  records the line, as the caller's act; its grade is earned from its basis and the ends' resolutions, never given.
  *  A passage must lie in a document in use and inside it; where the record cannot tell whether it is inside, the line
  *  is recorded and its basis says so (`HeldPassage`), as every act below that takes a passage does.
- *  The machine never writes one through this op. A member's declared tie is not recorded here. */
+ *  The machine never writes one through this op. A member's declared tie is not recorded here. Rung: reversible, by
+ *  `withdrawLine`. */
 // canon:j2dt1n — A line is an evidentiary claim about the world, dated, cited and given a two-part grade
 // canon:3pk6ph — A line's grade: who asserts it, and how each end resolved
 // canon:dq4rvd — A holder is one person entity across every role, never text on an office
@@ -756,7 +757,7 @@ export type SourceRowRefusal =
  *  The days of a period are compared as the source writes them, whatever zone the caller reads them in. A line a member
  *  withdrew stays withdrawn while its row states the same, and is listed as `held`; a row that then states otherwise is
  *  written as a new line. Rows two of which carry one system and key are refused (`arguments_malformed`), since neither
- *  is the later. Pushed down by the slice that reads the source. */
+ *  is the later. Pushed down by the slice that reads the source. It carries no rung, on the ground of machinery. */
 // canon:gadwf3 — The machine writes lines by itself only where an identifier backs the row
 export const importSourceLines: Op<
   { readonly rows: readonly unknown[] },
@@ -770,8 +771,9 @@ export const importSourceLines: Op<
   "authored"
 > = importSourceLinesImpl;
 
-/** Takes an organisation (an entity of kind institution, body or movement), a sector and the passage that states it
- *  (or `null` for a member's word), and sets its sector, as the caller's act. */
+/** Takes an organisation (an entity of kind institution, body or movement), a sector and the passage that states it (or
+ *  `null` for a member's word), and sets its sector, as the caller's act. It records what the passage, or the member,
+ *  says the sector is. It carries no rung, on the ground of an observation. */
 // canon:kk7x03 — Every organization carries a sector from a closed list
 export const setSector: Op<
   { readonly entity: string; readonly sector: string; readonly basis: unknown },
@@ -807,7 +809,7 @@ export type SeededOffice = {
  *  office entity in `substrate/entities` and its `SeededOffice` row; idempotent: each entry is claimed before its
  *  entity is created, so two calls never create one twice, and a call stopped partway is completed by the next. The
  *  entity's creation refuses as `createEntity` does. Admitted to an administrator's session, at setup and after a
- *  profile changes. */
+ *  profile changes. It carries no rung, on the ground of machinery. */
 // canon:qq5zxc — At setup, each office a profile names is created as a machine-written office entity
 // canon:r4ymb1 — An office is an entity distinct from its holder
 export const seedOffices: Op<
@@ -1077,7 +1079,8 @@ export type TieAttestation = {
 
 /** Takes a work product and the entities it names (its subjects and the vendors named in its money facts), and records
  *  the caller's attestation that they hold no undeclared tie to any, as their own act; answers it with their declared
- *  ties to those entities, to be disclosed. */
+ *  ties to those entities, to be disclosed. A later attestation for the same work product takes the place of the
+ *  caller's earlier one. It records what the member says. It carries no rung, on the ground of an observation. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 export const attestTies: Op<
   { readonly work: string; readonly entities: readonly string[] },
@@ -1134,8 +1137,9 @@ export type DisclosedTie = {
 /** Takes one of the caller's standing declared ties, a project whose sight the call holds and that concerns the tied
  *  entity (among its entities, or the payee of a money fact it holds), and an attribution, and discloses the tie to
  *  that project's participants at that attribution, as the caller's own act in their own session, before the project
- *  publishes. Nobody else discloses a member's tie, an administrator included; the machine and the assistant never
- *  do. Without this act the tie keeps its narrow sight. */
+ *  publishes. Nobody else discloses a member's tie, an administrator included; the machine and the assistant never do.
+ *  Without this act the tie keeps its narrow sight. No act takes a disclosure back, and what was read can't be called
+ *  back. Rung: terminal. */
 // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
 // canon:0acjgk — Each member declares their own ties; nobody declares another's
 // canon:ttfbje — A member's ties are seen by that member and by administrators
@@ -1373,7 +1377,8 @@ export type FactUnknown = "fact_unknown";
 
 /** Takes a person, a kind, the value as the document states it, a validity and the passage it cites, and records the
  *  fact, as the caller's act. There is no free-text biography. Of a home address its town, postal code and neighborhood
- *  are facts of their own, each citing the passage, which `localityReader` of `found/jurisdictions` can tell. */
+ *  are facts of their own, each citing the passage, which `localityReader` of `found/jurisdictions` can tell. Rung:
+ *  reversible, by `withdrawPersonFact`. */
 // canon:n9s455 — Person facts are dated names, birth, death, locality down to the neighborhood, and a contact other than a phone number
 // canon:t27rzp — No free-text biography and no second home for one fact; a gift is never also a line
 export const recordPersonFact: Op<
@@ -1494,7 +1499,8 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  expunges its disclosures and what the machine noticed of it. None of these belongs to one bundle, so the hold asked
  *  is any in place: while one is, or it cannot be told, the confidential ground is refused, and the other three
  *  proceed with that recorded on the tombstone, from which the package that keeps the holds tells those owed word of it
- *  (`kernel/store`'s `expunge`): this act tells no one. A correction is a withdrawal, not this. */
+ *  (`kernel/store`'s `expunge`): this act tells no one. A correction is a withdrawal, not this. Rung: terminal, and
+ *  never undone. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1668,11 +1674,18 @@ export type PositionsUnreadable = "positions_unreadable";
 export type GateMalformed = "gate_malformed";
 
 /** Takes a check's id (or `null` for a new one), a name, a condition and a denominator, and defines the check, or its
- *  next version, as the caller's act. */
+ *  next version, as the caller's act. The caller gives their reason, which is kept with the version. A new version is
+ *  shown once its own gate is recorded, so no act takes it back. Rung: reasoned. */
 // canon:7a88x9 — A member may add checks, switch any off per project, and decides which "Noticed" items to pursue
 // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
 export const defineCheck: Op<
-  { readonly check: string | null; readonly name: string; readonly condition: unknown; readonly denominator: string },
+  {
+    readonly check: string | null;
+    readonly name: string;
+    readonly condition: unknown;
+    readonly denominator: string;
+    readonly reason: string;
+  },
   { readonly check: CheckId; readonly version: number },
   | ArgumentsMalformed
   | NotAMember
@@ -1687,7 +1700,8 @@ export const defineCheck: Op<
 
 /** Takes a check, a project and on or off, and switches the check for that project, as the caller's act, kept as a row
  *  keyed by the project; the latest act governs, and with no act a check is on. Admitted to a joined participant
- *  holding contribute, by the caller's own position in the project and never by their sight of it. */
+ *  holding contribute, by the caller's own position in the project and never by their sight of it. Rung: reversible, by
+ *  switching it again. */
 // canon:tzr9r5 — A joined participant who holds contribute switches a detector, pattern or interest check off or on for a project
 // canon:7a88x9 — A member may add checks, switch any off per project, and decides which "Noticed" items to pursue
 export const switchCheck: Op<
@@ -1698,7 +1712,8 @@ export const switchCheck: Op<
 > = switchCheckImpl;
 
 /** Takes a check's version, a named known set and the false-alarm rate measured on it, and records the version's
- *  gate, as an administrator's act; a later measurement governs, the earlier kept. */
+ *  gate, as an administrator's act; a later measurement governs, the earlier kept. It carries no rung, on the ground of
+ *  an observation. */
 // canon:1y88pg — No check is shown before its false-alarm rate is measured on a known set
 export const recordCheckGate: Op<
   { readonly check: string; readonly version: number; readonly goldSet: string; readonly falseAlarmRate: number },
@@ -1777,7 +1792,8 @@ export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept, after
  *  `kernel/work`'s `judgeUptake`: a person through `substrate/entities`' `createEntity`, a line through `recordLine`,
  *  each refusing as that act does; a match becomes an identity claim only with the member's basis and grade, in
- *  `claimIdentity`, so accepting it makes nothing. */
+ *  `claimIdentity`, so accepting it makes nothing. It weighs as the heaviest of the acts it performs, `createEntity`,
+ *  though a line can be withdrawn by `withdrawLine`: it carries no rung, on the ground of an observation. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const acceptOrganisationsProposal: Op<
   Acceptance<OrganisationsProposal>,

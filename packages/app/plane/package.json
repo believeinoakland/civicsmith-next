@@ -78,6 +78,7 @@
     "@civicsmith/substrate-ties": "workspace:*",
     "@civicsmith/substrate-time": "workspace:*",
     "@civicsmith/substrate-traverse": "workspace:*",
+    "@civicsmith/tool-browser-capture": "workspace:*",
     "@civicsmith/tool-team-copy": "workspace:*"
   },
   "devDependencies": {

@@ -1352,6 +1352,16 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **481** [Code with known faults isn't accepted: five slices are thrown out, and a way of building that works comes before another try](rulings/481.md). 24 December, Bob
 - **482** [What a compacted builder wrote isn't trusted, and nothing is rewritten before there is a plan for keeping builders from compaction](rulings/482.md). 24 December, Bob
 - **483** [How packages are built so that no builder is compacted, tried first on `slice/docket`](rulings/483.md). 24 December, Bob
+- **484** [The docket trial's builder has a session of its own](rulings/484.md). 24 December, Bob
+- **485** [What each weight of an act means, where the canon's words leave a choice](rulings/485.md). 24 December, a session, under Bob's delegation
+- **486** [The workflow stays the standard build; a compaction ends it and a dedicated session builds anew; a contract over 100 KB goes to a session at once](rulings/486.md). 24 December, Bob; once the trial of 483 passes
+- **487** [A member's document on a case's public docket goes as a cleaned copy, and the entry says so](rulings/487.md). 24 December, Bob
+- **488** [Building is described in the repository and not in handoffs, keeps its momentum, and the rebuilds may start](rulings/488.md). 24 December, Bob
+- **489** [Three limits on how packages are built stand: five packages a unit, 100 KB for writing only, and only the compacted step done again](rulings/489.md). 24 December, Bob
+- **490** [While Bob is away the porting and the discussion sessions go on with the whole plan, and each refreshes itself at half its context](rulings/490.md). 24 December, Bob
+- **492** [The docket trial didn't pass; its faults are mended and checked again, and the large packages go on by session, with a stop](rulings/492.md). 24 December, Bob
+- **493** [The entry screens look right, and the other screens go on](rulings/493.md). 24 December, Bob
+- **494** [While Bob is away a session follows its own recommendation, and asks him afterward whether he agrees](rulings/494.md). 24 December, Bob
 
 ### Leaning, not yet firm
 
