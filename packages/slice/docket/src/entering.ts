@@ -9,7 +9,6 @@ import { arrivalChosen, arrivalsHere, type Came } from "./arrival.ts";
 import { isRestsHeld, isStated } from "./declare.ts";
 import { submissionOf } from "./door.ts";
 import {
-  arrivalsTaken,
   filedAlready,
   filedAs,
   fileIn,
@@ -18,6 +17,7 @@ import {
   type Keyless,
   keylessOf,
   NOT_KEYLESS,
+  othersOn,
   seenOf,
   statedJudged,
 } from "./filing.ts";
@@ -56,8 +56,8 @@ function arrivalFor(
   named: C.CameNamed | null,
 ): ReturnType<typeof arrivalChosen> {
   if (states.kind !== "response" || document === null) return accept(null);
-  const taken = arrivalsTaken(state, states, document);
-  return arrivalChosen(state, ctx, { document, received: states.received, named, taken });
+  const others = othersOn(state, states, document);
+  return arrivalChosen(state, ctx, { document, received: states.received, named, others });
 }
 /** The arrival what is to be filed came by, once nothing else stands in the way of filing it on that document: `by` is
  *  the arrival itself, for what an item brought, or the one a member names. */

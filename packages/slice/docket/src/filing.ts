@@ -24,7 +24,7 @@ import {
 } from "@civicsmith/kernel-store";
 import type { EntryDay, EntryFrom } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { type Came, withdrawnBySender } from "./arrival.ts";
+import { type Came, isAsSent, type Other, senderAsked } from "./arrival.ts";
 import { FILING_ID } from "./ids.ts";
 import { cameBy, caseOf, dayOf, entryAt, grantsOf, namedIn } from "./record.ts";
 import { addTo, maybe, type State } from "./state.ts";
@@ -252,7 +252,7 @@ export const seenAs = ({ filing, acts, going, takenBackBy }: Held): C.FilingSeen
 
 /** Whether a response's sender withdrew it, by a withdrawal that a member recorded and that stands. */
 export const isWithdrawn = (state: State, ctx: CallContext, one: Held): boolean =>
-  withdrawnBySender(state, ctx, { ...one, received: one.kept.received }) === "stands";
+  senderAsked(state, ctx, { ...one, received: one.kept.received }).closes;
 
 // ---- what may be stated ----
 
@@ -360,12 +360,6 @@ function mayStandFor(
   return its.length > 0 ? held.length > 0 && held.every(isFit) : held.some(isFit);
 }
 
-/** Whether a document came by an arrival, itself or as part of what it was cut from, and not as a copy the team made. */
-const cameWith = (state: State, document: Id<string>, arrival: Id<string>): boolean =>
-  arrivalsOf(state.given.capturing, document).some(
-    (one) =>
-      one.came !== "redacted" && (one.arrival === arrival || (one.from !== null && cameWith(state, one.from, arrival))),
-  );
 /** Whether a filing would rest on a redacted copy that the team made, which its kind doesn't admit. Bytes that somebody
  *  sent are what they sent, though the team made a copy with the same: so it goes by the arrival the filing came by, and
  *  while that isn't chosen yet, by whether the bytes came in any other way than as a copy. */
@@ -382,8 +376,7 @@ export function isUnfitCopy(
   const [held = null] = document === null ? [] : heldDocuments(capturing, ctx, [document]);
   if (held === null || held.redacted === null) return false;
   if (mayStandFor(state, ctx, kind, held, { own, keyless })) return false;
-  if (came === "not_chosen") return arrivalsOf(capturing, held.document).every((one) => one.came === "redacted");
-  return came === null || came === "not_told" || !cameWith(state, held.document, came.arrival);
+  return !isAsSent(state, held.document, came);
 }
 
 /** Judges what a filing would state, its form alone, and answers it as it is kept, with the case's project. It asks at
@@ -476,16 +469,17 @@ const filingsOn = (state: State, of: string, document: string): readonly Held[] 
     sql`SELECT * FROM ${FILING} WHERE case_id = ${of} AND filing IN (SELECT filing FROM ${ACT} WHERE document = ${document}) ORDER BY write_order`,
   );
 
-/** The arrivals by which other filings of a document on an edition came, but for those taken back. One by which another
+/** The other filings of a document on an edition, but for those taken back, each with the arrival it came by. Of what a
+ *  member filed from the record none is kept but of a response, so by which it came isn't told. One by which another
  *  document came, cut from the same archive, may have brought this one too. */
-export const arrivalsTaken = (
+export const othersOn = (
   state: State,
   { case: of, edition }: Pick<States, "case" | "edition">,
   document: string,
-): readonly (Came | null)[] =>
+): readonly Other[] =>
   filingsOn(state, of, document)
     .filter(({ kept, ended }) => kept.edition === edition && ended?.did !== "taken_back")
-    .map(({ came }) => came);
+    .map(({ kind, came, at }) => ({ came: came === null && kind !== "response" ? "not_told" : came, at }));
 
 /** The filing that has the same document on that edition already, or had it before a redacted copy took its place, as the
  *  same kind and from the same, and that nobody took back; `null` for none. For a filing that is held already (`own`),
@@ -504,9 +498,7 @@ export function filedAlready(
   if (document === null) return null;
   const received = "received" in states ? states.received : null;
   const isAnew =
-    came === "not_asked" ||
-    (came !== "not_told" &&
-      withdrawnBySender(state, ctx, { kind: states.kind, filedOn: document, came, received }) !== "stands");
+    came === "not_asked" || senderAsked(state, ctx, { kind: states.kind, filedOn: document, came, received }).isAnew;
   const rested = new Set([document, ...(own?.acts ?? []).flatMap((act) => act.document ?? [])]);
   const same = [...rested]
     .flatMap((one) => filingsOn(state, states.case, one))

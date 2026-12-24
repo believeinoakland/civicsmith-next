@@ -25,7 +25,10 @@
 // arrivals that may have reached the team on the day the response came or since and that no other filing of the same
 // document on that edition, but one taken back, came by. When one did isn't always known (`ArrivalShown.reached`): such
 // a one may have on any day up to the one it came into the record on, and is never taken for the only one.
-// Every arrival counts, one that a member says no person gave too, since who gave one may be stated otherwise later.
+// Every arrival counts, one that a member says no person gave too, since who gave one may be stated otherwise later. And
+// of a filing it may not be known by which it came: the member couldn't tell; no person can have given it, and there are
+// several such; or it is no response and was filed from the record, so that none is kept. It may then have come by any that
+// was there as it was filed.
 // Where that leaves none, though there be but one arrival, or leaves several, or where there may be others behind those
 // the member is told of, it isn't guessed: the filing is refused (`ArrivalUnclear`), and the member says which, or that
 // they can't tell. Where they are told of none and there may be some, that is kept as not told, with nothing to ask. An
@@ -34,7 +37,8 @@
 // withdrew a response goes by that arrival and no other, by the day the filing says it came: neither another person's
 // withdrawal, nor another sending of the same bytes, nor the end of the document changes it. For what came through the
 // inbox the instant it came counts; for what a member brought in, a withdrawal of the very day the response came is of
-// it, unless it was made before the document was brought in, that day too. In a team's copy put back it isn't known
+// it, unless it was made before the document was brought in, that day too; of one that a member names though it was brought
+// in before that day, every withdrawal since counts. In a team's copy put back it isn't known
 // at what instant something came through the inbox, and a withdrawal of the very day the response came, or later, counts.
 // Whether they withdrew can't be told while
 // nobody has said who gave that arrival (`intake/sources`' `recordGiver`), as is usual of what a member uploads, nor

@@ -9,7 +9,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Carried, CONTENT_PAGE_MAX, carriageLapsed, carry, originalSeal } from "@civicsmith/slice-content";
 import { type EntryCapture, type EntryCopy, orderOver, unlawfulOver } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { withdrawnBySender } from "./arrival.ts";
+import { senderAsked } from "./arrival.ts";
 import { filingHeld, filingSeen, type Seen } from "./filing.ts";
 import { cameBy } from "./record.ts";
 import { State } from "./state.ts";
@@ -140,9 +140,8 @@ function ownBars(
 function filingBars(state: State, ctx: CallContext, one: Seen, its: ToCarry | undefined): readonly C.PlacingBar[] {
   const { states, held, document, kind } = one;
   const bars = document === null ? [] : documentBars(state, ctx, document, kind === "response");
-  const withdrawn = senderAsked(state, ctx, one);
-  if (withdrawn === "stands") bars.push("sender_withdrew");
-  if (withdrawn === "waits" || withdrawn === "refused") bars.push("source_protected");
+  const { bar } = senderOf(state, ctx, one);
+  if (bar !== null) bars.push(bar);
   // What bars it for what it states would tell of that. Its document is gone, which bars it whatever it states.
   if (!one.isTold) return bars;
   if (kind === "reaction" && archivedAt(state, ctx, held) === null) bars.push("archive_copy_missing");
@@ -157,15 +156,14 @@ function filingBars(state: State, ctx: CallContext, one: Seen, its: ToCarry | un
   if (document !== null && states.origin === null && (held?.address ?? null) === null) bars.push("origin_missing");
   return [...new Set(bars)];
 }
-const senderAsked = (state: State, ctx: CallContext, one: Seen) =>
-  withdrawnBySender(state, ctx, { ...one, received: one.kept.received });
+const senderOf = (state: State, ctx: CallContext, one: Seen) =>
+  senderAsked(state, ctx, { ...one, received: one.kept.received });
 
 /** What a member is told keeps a filing from being placed. */
 export const barsOf = (state: State, ctx: CallContext, one: Seen, copies: Copies): readonly C.PlacingBar[] =>
   filingBars(state, ctx, one, copies.get(ownDocument(one) ?? ""));
 /** Whether it can't be told whether a response's sender withdrew it. */
-export const isSenderUntold = (state: State, ctx: CallContext, one: Seen): boolean =>
-  senderAsked(state, ctx, one) === "unstated";
+export const isSenderUntold = (state: State, ctx: CallContext, one: Seen): boolean => senderOf(state, ctx, one).untold;
 
 // ---- weighed, and judged ----
 

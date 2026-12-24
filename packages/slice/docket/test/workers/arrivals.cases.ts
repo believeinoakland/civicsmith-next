@@ -1,10 +1,21 @@
 // By which arrival a response came: chosen where it is certain, asked where it isn't, and what a withdrawal of its
 // giver's does to the same sent again.
 import assert from "node:assert/strict";
-import { arrivalsOf } from "@civicsmith/intake-capture";
-import { inboxItem, knock, pullItem, recordGiver, recordWithdrawal } from "@civicsmith/intake-sources";
+import { localDay } from "@civicsmith/found-civil-time";
+import { archiveEntries, arrivalsOf, expungeDocument } from "@civicsmith/intake-capture";
+import {
+  answerAsSource,
+  inboxItem,
+  knock,
+  pullItem,
+  recordConsent,
+  recordDisclosure,
+  recordGiver,
+  recordWithdrawal,
+} from "@civicsmith/intake-sources";
+import { instantAt } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { DAY, MINUTE, STRANGER, type World } from "@civicsmith/world";
+import { bytesOf, DAY, HOUR, MINUTE, STRANGER, type World } from "@civicsmith/world";
 import { bring, capture, capturingOf } from "@civicsmith/world/intake-capture";
 import {
   arrivalsToName,
@@ -12,12 +23,14 @@ import {
   declineFiling,
   fileToDocket,
   readFiling,
+  restateFiling,
   sendToDocket,
   takeBackFiling,
 } from "../../contract.ts";
+import { ARRIVAL_TABLE } from "../../src/arrival.ts";
 import { filingHeld } from "../../src/filing.ts";
 import { State } from "../../src/state.ts";
-import { aCase, docketOf, NEIGHBOR, response, STATED, world } from "./world.ts";
+import { aCase, docketOf, NEIGHBOR, redacted, response, STATED, world } from "./world.ts";
 
 const today = (w: World) => new Date(w.clock.now()).toISOString().slice(0, 10);
 const asked = (of: string, document: string, came: CameNamed | null = null, over: object = {}) => ({
@@ -58,7 +71,427 @@ const forgetsItems = ({ storage: { sql } }: DurableObjectState) => {
   for (const { name } of items) sql.exec(`DELETE FROM "${String(name)}"`);
 };
 
+const iso = (milliseconds: number) => new Date(milliseconds).toISOString();
+/** The day it is where the team is. */
+const teamsDay = (w: World) => String(localDay(instantAt(w.clock.now(), "second"), "America/Halifax"));
+const from = (name: string) => ({ from: { who: "other", name } });
+const kept = { purpose: { question: null, project: null }, limitedTo: null };
+/** The most recent arrival of a document, by which a member names it, and as a filing keeps it. */
+const newestOf = (w: World, document: string, isInbox = false) => {
+  const { arrival, at } = arrivals(w, document).at(-1) ?? assert.fail("it arrived");
+  return { name: { of: document, at }, came: { arrival, broughtAt: isInbox ? null : at } };
+};
+/** States who gave the arrival a document came by last. */
+const gives = (w: World, document: string, giver: unknown) => {
+  const arrived = newestOf(w, document).name.at;
+  return w.done("ann", recordGiver, { document, arrived, giver, reason: "I was there." } as never);
+};
+const takesBack = async (w: World, source: unknown, given = iso(w.clock.now())) => {
+  const evidence = { words: "They wrote to us.", cites: null };
+  await w.done("dee", recordWithdrawal, { source, of: "everything", given, evidence } as never);
+  w.clock.advance(MINUTE);
+};
+/** Brings in an archive of one file, a text, and answers both documents. */
+const archived = async (w: World, text: string) => {
+  const zipped = new Response(new Blob([bytesOf(text)]).stream().pipeThrough(new CompressionStream("gzip")));
+  const { document: archive } = await bring(w, new Uint8Array(await zipped.arrayBuffer()), { name: "letter.txt.gz" });
+  await w.settle();
+  const asked = { document: archive, state: null, after: null, limit: 1 };
+  const [entry] = (await w.done("ann", archiveEntries, asked)).entries.items;
+  assert.ok(entry !== undefined && "document" in entry.state && entry.state.document !== null);
+  w.clock.advance(MINUTE);
+  return { archive, document: entry.state.document as string };
+};
+const expunges = async (w: World, document: string) => {
+  const removal = { document, ground: { ground: "confidential" }, reason: "They asked." };
+  await w.done("ann", expungeDocument, removal as never);
+  await w.settle();
+};
+
+/** What became of a response as it is filed from a document: what is kept of how it came, or why it was refused. */
+const filedBy = async (w: World, of: string, document: string, came: CameNamed | null, over: object) => {
+  const done = await w.ask("ann", fileToDocket, asked(of, document, came, over));
+  return done.ok ? { filing: done.value.filing, kept: cameOf(w, done.value.filing) } : { kept: done.code };
+};
+/** A letter that arrived in one way: the document it is, and the arrival as `Came` has it, `null` for nobody's. */
+type Letter = { readonly document: string; readonly name: CameNamed; readonly came: unknown };
+/** The ways in which a letter may arrive, each in two steps, so that days may go by between them: it reaches the team; and
+ *  it is in the record. */
+const WAYS = {
+  given: async (w, text) => {
+    const { document } = await bring(w, text);
+    return async () => ({ document, ...newestOf(w, document) });
+  },
+  given_by_someone: async (w, text) => {
+    const { document } = await bring(w, text);
+    await gives(w, document, "someone_new");
+    return async () => ({ document, ...newestOf(w, document) });
+  },
+  given_by_no_one: async (w, text) => {
+    const { document } = await bring(w, text);
+    await gives(w, document, "no_one");
+    return async () => ({ document, ...newestOf(w, document) });
+  },
+  in_an_archive: async (w, text) => {
+    const { archive, document } = await archived(w, text);
+    return async () => ({ document, ...newestOf(w, archive) });
+  },
+  fetched: async (w, text) => {
+    const { document } = await capture(w, `https://port.example.org/${text.replace(/\W/g, "")}`, text);
+    return async () => ({ document, name: newestOf(w, document).name, came: null });
+  },
+  knocked: async (w, text) => {
+    w.clock.advance(HOUR);
+    const { receipt } = await w.done(STRANGER, knock, {
+      material: { text },
+      note: null,
+      contact: null,
+      secret: null,
+    });
+    return async () => {
+      const pulls = { item: receipt, stated: { ...STATED, ...kept }, reason: "It answers the case." };
+      const { filed } = await w.done("ann", pullItem, pulls as never);
+      const { document } = filed as { document: string };
+      return { document, ...newestOf(w, document, true) };
+    };
+  },
+  sent: async (w, text, of) => {
+    w.clock.advance(HOUR);
+    const sent = { case: of, edition: 1, as: "other", name: "A sender", handed: { text }, contact: null };
+    const { receipt: item } = await w.done(STRANGER, sendToDocket, sent as never);
+    return async () => {
+      const rests = { item, stated: STATED };
+      const states = response(of, { ...from("A sender"), received: teamsDay(w) });
+      const { filing } = await w.done("ann", fileToDocket, { states, rests });
+      const { seen, document } = await w.done("ann", readFiling, { filing });
+      await w.done("ann", takeBackFiling, { filing, seen, reason: "It is no response." });
+      const its = document ?? assert.fail("it rests on one");
+      return { document: its, ...newestOf(w, its, true) };
+    };
+  },
+} as const satisfies Record<string, (w: World, text: string, of: string) => Promise<() => Promise<Letter>>>;
+type Way = keyof typeof WAYS;
+const enter = async (w: World, of: string, way: Way, text: string): Promise<Letter> => (await WAYS[way](w, text, of))();
+
+type Fits = typeof ARRIVAL_TABLE.fits;
+/** One arrival whose row of `fits` is known, and the text it brought. */
+type Arrived = {
+  readonly text: string;
+  readonly reached: keyof Fits;
+  readonly taken: keyof Fits["since"];
+  readonly letter: Letter;
+};
+/** Has a letter arrive in a way for each of what another filing may have done with it: what is answered enters them in the
+ *  record. */
+const arrive = async (w: World, of: string, way: Way, reached: keyof Fits, more = "") => {
+  const waiting: (() => Promise<Arrived>)[] = [];
+  for (const taken of ["no", "perhaps", "yes"] as const) {
+    // Which of the arrivals that nobody gave a filing came by is never kept.
+    if (way === "fetched" && taken === "yes") continue;
+    const text = `Our letter, ${way}, ${reached}, ${taken}${more}`;
+    const enters = await WAYS[way](w, text, of);
+    waiting.push(async () => ({ text, reached, taken, letter: await enters() }));
+  }
+  return async () => {
+    const all: Arrived[] = [];
+    for (const enters of waiting) all.push(await enters());
+    return all;
+  };
+};
+const walkFits = async (w: World, of: string, received: string, all: readonly Arrived[]) => {
+  for (const { text, reached, taken, letter } of all) {
+    const { document, name, came } = letter;
+    w.clock.advance(MINUTE);
+    const files = (who: string, its: CameNamed | null) => filedBy(w, of, document, its, { ...from(who), received });
+    if (taken === "perhaps" && text.includes("given_by_someone")) {
+      // By which arrival what is no response came isn't kept.
+      const { inPlaceOf: _, homeDetails: __, ...outside } = response(of, { ...from("Somebody else"), received });
+      const states = { ...outside, kind: "reaction", summary: null } as never;
+      await w.done("ann", fileToDocket, { states, rests: { document, came: null } });
+    } else if (taken !== "no") {
+      const other = await files("Somebody else", taken === "yes" || came === null ? name : "not_told");
+      assert.ok("filing" in other, `${text}: ${other.kept}`);
+    }
+    const fit = ARRIVAL_TABLE.fits[reached][taken];
+    assert.deepEqual((await files("The sender", null)).kept, fit === "fits" ? came : "arrival_unclear", text);
+    if (fit === "fits") continue;
+    // Beside another that fits, one that may is asked about, and one that is out is not.
+    await brings(w, text);
+    const beside = fit === "out" ? newestOf(w, document).came : "arrival_unclear";
+    assert.deepEqual((await files("The sender", null)).kept, beside, text);
+  }
+};
+
+/** What a response is filed on, whether another arrival is named, and what `it` is then. */
+type Asking = { readonly document: string; readonly came: CameNamed | null; readonly it?: unknown };
+/** For each row of `chosen`, a document whose arrivals are so. */
+const CHOICES: Record<keyof typeof ARRIVAL_TABLE.chosen, (w: World, of: string, text: string) => Promise<Asking>> = {
+  none_told: async (w, _of, text) => {
+    const { archive, document } = await archived(w, text);
+    await expunges(w, archive);
+    return { document, came: null };
+  },
+  some_untold: async (w, _of, text) => {
+    const { archive, document } = await archived(w, text);
+    await expunges(w, archive);
+    await brings(w, text);
+    return { document, came: null };
+  },
+  none_fits: async (w, of, text) => {
+    const document = await brings(w, text);
+    const others = await filedBy(w, of, document, newestOf(w, document).name, from("Somebody else"));
+    assert.ok("filing" in others);
+    return { document, came: null };
+  },
+  in_doubt: async (w, of, text) => {
+    const document = await brings(w, text);
+    assert.ok("filing" in (await filedBy(w, of, document, "not_told", from("Somebody else"))));
+    w.clock.advance(MINUTE);
+    await capture(w, "https://port.example.org/doubt", text);
+    return { document, came: null };
+  },
+  nobodys: async (w, _of, text) => {
+    await capture(w, "https://port.example.org/one", text);
+    w.clock.advance(MINUTE);
+    return { document: (await capture(w, "https://port.example.org/another", text)).document, came: null };
+  },
+  one: async (w, _of, text) => {
+    const document = await brings(w, text);
+    return { document, came: null, it: newestOf(w, document).came };
+  },
+  several: async (w, _of, text) => {
+    await capture(w, "https://port.example.org/several", text);
+    return { document: await brings(w, text), came: null };
+  },
+  named: async (w, _of, text) => {
+    const document = await brings(w, text);
+    const { name, came } = newestOf(w, document);
+    await brings(w, text);
+    return { document, came: name, it: came };
+  },
+  named_nobodys: async (w, _of, text) => {
+    const { document } = await capture(w, "https://port.example.org/named", text);
+    const { name } = newestOf(w, document);
+    await brings(w, text);
+    return { document, came: name };
+  },
+  named_unknown: async (w, _of, text) => {
+    const document = await brings(w, text);
+    return { document, came: { of: document, at: "2026-12-01T00:00:00.000Z" } };
+  },
+  cannot_tell: async (w, _of, text) => ({ document: await brings(w, text), came: "not_told" }),
+};
+
+/** For each row of `rests`, the arrival a response to a copy's bytes is named to have come by, `copy` being a document the
+ *  team made by covering something in `original`. */
+const RESTS: Record<
+  keyof typeof ARRIVAL_TABLE.rests,
+  (w: World, copy: string, original: string, text: string) => Promise<readonly CameNamed[]>
+> = {
+  own: async (w, copy, _original, text) => {
+    await brings(w, text);
+    return [newestOf(w, copy).name];
+  },
+  cut_from: async (w, copy, _original, text) => {
+    const { archive, document } = await archived(w, text);
+    assert.equal(document, copy);
+    const { name } = newestOf(w, archive);
+    // Its name still tells of the archive once that is expunged, where somebody was stated to have given it.
+    await gives(w, archive, "someone_new");
+    await expunges(w, archive);
+    return [name];
+  },
+  original: async (w, _copy, original) => [newestOf(w, original).name],
+  none: async (w, copy, _original, text) => {
+    await capture(w, "https://port.example.org/covered", text);
+    return [newestOf(w, copy).name];
+  },
+  not_told: async () => ["not_told"],
+};
+
+/** For each row of `sender`, an arrival of a document of these words for which it is so, and what makes it so once
+ *  something is filed by it. */
+const SENDERS: Record<
+  keyof typeof ARRIVAL_TABLE.sender,
+  (w: World, text: string) => Promise<{ readonly came: CameNamed; readonly after?: () => Promise<unknown> }>
+> = {
+  stands: async (w, text) => {
+    const document = await brings(w, text);
+    const { source } = await gives(w, document, "someone_new");
+    return { came: newestOf(w, document).name, after: () => takesBack(w, source) };
+  },
+  waits: async (w, text) => {
+    const secret = "a secret of their own, long enough";
+    const { receipt } = await w.done(STRANGER, knock, {
+      material: { text },
+      note: null,
+      contact: null,
+      secret: { own: secret },
+    });
+    const pulls = { item: receipt, stated: { ...STATED, ...kept }, reason: "It answers the case." };
+    const { filed } = await w.done("ann", pullItem, pulls as never);
+    const { name } = newestOf(w, (filed as { document: string }).document);
+    return { came: name, after: () => w.done(STRANGER, answerAsSource, { secret, ask: null, answer: "withdraw" }) };
+  },
+  ended: async (w, text) => {
+    const document = await brings(w, text);
+    const { source } = await gives(w, document, "someone_new");
+    const after = async () => {
+      await takesBack(w, source);
+      const evidence = { words: "They wrote to us.", cites: null };
+      const revealed = { kind: "name", value: "The sender" };
+      const open = { publicAt: null, readers: ["ann"], supersedes: null, confirms: null };
+      const says = { source, revealed, revealing: { how: "source" }, knownTo: "member", evidence, ...open };
+      const { entry } = await w.done("ann", recordDisclosure, says as never);
+      const to = { detail: { entry }, audience: "public" };
+      await w.done("ann", recordConsent, { source, to, given: iso(w.clock.now()), evidence } as never);
+    };
+    return { came: newestOf(w, document).name, after };
+  },
+  none: async (w, text) => {
+    const { document } = await capture(w, "https://port.example.org/nobodys", text);
+    return { came: newestOf(w, document).name };
+  },
+  unstated: async (w, text) => ({ came: newestOf(w, await brings(w, text)).name }),
+  not_told: async () => ({ came: "not_told" }),
+  refused: async (w, text) => {
+    const { archive } = await archived(w, text);
+    return { came: newestOf(w, archive).name, after: () => w.purge(archive as never) };
+  },
+};
+const walkSenders = async (w: World, of: string, received: string) => {
+  for (const row of Object.keys(SENDERS) as (keyof typeof SENDERS)[]) {
+    const text = `Our letter, whose sender is ${row}`;
+    const { bar, closes, untold, isAnew } = ARRIVAL_TABLE.sender[row];
+    // One of the sender's that waits to be closed as withdrawn, and one of somebody else's by the arrival of this row.
+    const document = await brings(w, text);
+    const first = newestOf(w, document).name;
+    assert.ok("filing" in (await filedBy(w, of, document, first, { ...from("The sender"), received })), row);
+    const { source } = await gives(w, document, "someone_new");
+    await takesBack(w, source);
+    const { came, after } = await SENDERS[row](w, text);
+    w.clock.advance(MINUTE);
+    const its = await filedBy(w, of, document, came, { ...from("Somebody else"), received });
+    assert.ok("filing" in its, `${row}: ${its.kept}`);
+    const filing = String(its.filing);
+    await after?.();
+    const read = () => w.done("ann", readFiling, { filing });
+    const { bars, senderUntold, seen } = await read();
+    const told = bars.filter((one) => one === "sender_withdrew" || one === "source_protected");
+    assert.deepEqual([told, senderUntold], [bar === null ? [] : [bar], untold], row);
+    // Stated to be from the same sender, it is one of theirs sent again, or the same one.
+    const states = response(of, { ...from("The sender"), received });
+    const again = await w.ask("ann", restateFiling, {
+      filing,
+      seen,
+      states,
+      why: "It is theirs.",
+      copy: null,
+    } as never);
+    assert.equal(again.ok ? "restated" : again.code, isAnew ? "restated" : "filed_already", row);
+    const closing = { filing, seen: (await read()).seen, because: "withdrawn", reason: "They took it back." };
+    assert.equal((await w.ask("ann", declineFiling, closing as never)).ok, closes, row);
+  }
+};
+
+/** For each row of `counts`, on which day beside the one it is said to have come a letter is brought in. */
+const COUNTS: Record<keyof typeof ARRIVAL_TABLE.counts, -1 | 0 | 1> = {
+  earlier: -1,
+  that_day: 0,
+  through_inbox: 0,
+  later: 1,
+};
+/** Has each letter filed as having come on one day, and its giver take it back, first before the instant from which that
+ *  counts and then after. It has the team's copy put back. */
+const walkCounts = async (w: World, of: string, putsBack: () => void) => {
+  const rows = Object.entries(COUNTS) as [keyof typeof COUNTS, number][];
+  const letters = new Map<string, Letter>();
+  const bringsOf = async (which: number) => {
+    for (const [row, day] of rows)
+      if (day === which)
+        letters.set(row, await enter(w, of, row === "through_inbox" ? "knocked" : "given", `Counted, ${row}`));
+  };
+  await bringsOf(-1);
+  await w.pass(DAY);
+  await bringsOf(0);
+  const received = teamsDay(w);
+  await w.pass(DAY);
+  await bringsOf(1);
+  putsBack();
+  for (const [row] of rows) {
+    const { document, name } = letters.get(row) ?? assert.fail(row);
+    const done = await filedBy(w, of, document, name, { ...from("The sender"), received });
+    assert.ok("filing" in done, `${row}: ${done.kept}`);
+    const filing = String(done.filing);
+    const { source } = await gives(w, document, "someone_new");
+    // The team's zone is four hours behind in winter.
+    const since = ARRIVAL_TABLE.counts[row] === "the_day" ? `${received}T04:00:00.000Z` : (name as { at: string }).at;
+    for (const [counts, given] of [
+      [false, Date.parse(since) - 1000],
+      [true, Date.parse(since) + 1000],
+    ] as const) {
+      await takesBack(w, source, iso(given));
+      const { bars } = await w.done("ann", readFiling, { filing });
+      assert.equal(bars.includes("sender_withdrew"), counts, `${row}, ${counts}`);
+    }
+  }
+};
+
 export const Cases = casesObject({
+  // canon:jp8djv — A withdrawal waiting in the inbox holds publication
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  // canon:yq4kcs — Only the submitter redacts its own material
+  "by which arrival a response came, and what its sender's withdrawal does, is in every case as the table of arrivals has it":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of } = await aCase(w);
+      const ways = Object.keys(WAYS) as Way[];
+      const inbox = ["knocked", "sent"] as const;
+
+      const before: Arrived[] = [];
+      for (const way of ways) before.push(...(await (await arrive(w, of, way, "before"))()));
+      const early: Arrived[] = [];
+      for (const way of inbox) early.push(...(await (await arrive(w, of, way, "before", ", put back"))()));
+      // These reached the team before that day, and enter the record on it.
+      const slow: (() => Promise<readonly Arrived[]>)[] = [];
+      for (const way of inbox) slow.push(await arrive(w, of, way, "before", ", long ago"));
+      await w.pass(2 * DAY);
+      const received = teamsDay(w);
+      for (const enters of slow) before.push(...(await enters()));
+      await walkFits(w, of, received, before);
+      for (const way of ways) await walkFits(w, of, received, await (await arrive(w, of, way, "since"))());
+      // When an item came that is said to be no one's isn't known.
+      const nobodys = await (await arrive(w, of, "sent", "unknown"))();
+      for (const { letter } of nobodys) await gives(w, letter.document, "no_one");
+      await walkFits(w, of, received, nobodys);
+
+      for (const row of Object.keys(CHOICES) as (keyof typeof CHOICES)[]) {
+        const { document, came, it } = await CHOICES[row](w, of, `Our letter, ${row}`);
+        const { kept } = await filedBy(w, of, document, came, from("The sender"));
+        const chosen = ARRIVAL_TABLE.chosen[row];
+        assert.deepEqual(kept, chosen === "it" ? it : chosen === "none" ? null : chosen, row);
+      }
+
+      for (const row of Object.keys(RESTS) as (keyof typeof RESTS)[]) {
+        const original = await brings(w, `We live at 4 Shore Road, ${row}.`);
+        const text = `We live at [covered], ${row}.`;
+        const copy = await redacted(w, original as never, text);
+        // By some way or other the bytes came from outside too, or nobody would be asked.
+        if (row === "original" || row === "not_told") await brings(w, text);
+        for (const came of await RESTS[row](w, copy, original, text)) {
+          const { kept } = await filedBy(w, of, copy, came, from("The sender"));
+          assert.equal(kept === "copy_not_fitting", !ARRIVAL_TABLE.rests[row], `${row}: ${JSON.stringify(kept)}`);
+        }
+      }
+
+      await walkSenders(w, of, received);
+
+      // What came through the inbox before the team's copy was put back.
+      for (const way of inbox) early.push(...(await (await arrive(w, of, way, "unknown", ", put back"))()));
+      await walkCounts(w, of, () => forgetsItems(s));
+      await walkFits(w, of, received, early);
+    },
+
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
   "a member is asked which arrival a response came by only where more than one fits, and may say that they can't tell":
     async (s, env) => {
