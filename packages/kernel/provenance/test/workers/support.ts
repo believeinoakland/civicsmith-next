@@ -4,12 +4,10 @@
 // its register row and its receipt in one transaction.
 import assert from "node:assert/strict";
 import {
-  canonicalJson,
   declareIdKind,
   type Heading,
   type Id,
   type IdKind,
-  type Instant,
   type ObjectTypeName,
   type Outcome,
   type Sha256Hex,
@@ -462,41 +460,4 @@ export function damaged(w: World, table: string, row: Row): void {
   const declared = PROVENANCE_PACKAGE.tables.find((one) => one.name === table);
   if (declared === undefined) throw new Error(`provenance declares no table ${table}`);
   value(transact(w.provenanceStore, attribution(), (tx) => append(tx, declared, row)));
-}
-
-/** A receipt from Ann's own browser as a release wrote it before it was asked whether the address was unprotected, or
- *  what the browser stated of its copy: the only one of the bytes, at a new document. Returns the source it holds. */
-export function earlyFromBrowser(w: World, seq: number, bytes: Sha256Hex, address: string) {
-  const at = "2026-12-20T08:00:00.000Z" as Instant;
-  const document = value(
-    inTx(w.intakeStore, (tx) => {
-      const made = createDocument(w, tx, [large("capture.bin", bytes)]);
-      const registered = registerBytes(w.provenance, tx, w.ctx.ann, bytes, made.bundle, []);
-      return registered.ok ? { ok: true as const, value: made.bundle } : registered;
-    }),
-  );
-  const source = { source: "own_browser", began: at, means: "saved_file", signedInAs: null } as const;
-  const asserts = { sha256: bytes, locator: { locator: "address", address }, at };
-  const evidence = canonicalJson({ kind: "own_browser", means: "saved_file" });
-  damaged(w, "receipts", {
-    seq,
-    capture: bytes,
-    document,
-    project: null,
-    restricted_to: null,
-    route: "own_browser",
-    fetched: 0,
-    fetch: null,
-    source: canonicalJson(source),
-    hops: canonicalJson([{ who: "ann", asserts, evidence, binding: "stated" }]),
-    at,
-    by_actor: "ann",
-    class: "interface",
-    evidence: "document",
-    authority: canonicalJson({ status: "undetermined", otherOrigins: [], by: "ann", at }),
-    authority_status: "undetermined",
-    address,
-    depth: 0,
-  });
-  return { document, at, source };
 }

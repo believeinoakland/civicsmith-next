@@ -73,13 +73,13 @@ export const Cases = casesObject({
   // canon:129dhy — A personal site or a platform behind a login is used only by a member's own act, signed in legitimately, as a journalist uses it
   "nothing is asked of a source where only a reading is made for a member who is away": async (state) => {
     const w = await begun(state);
-    for (const kind of ["request", "run", "sweep", "follow", "import"] as const) stand(w, kind, "ACT-1", "ann");
+    for (const kind of ["request", "run", "sweep", "follow"] as const) stand(w, kind, "ACT-1", "ann");
     const away = await w.as("away");
     keepBrowser(w.fetching, away);
     await refused(w, "scheduler", under("sweep", "ACT-1"), "browser_unread");
     keepBrowser(w.fetching, await w.as("ann"));
     await refused(w, "away", named(), "fetch_not_callers");
-    for (const kind of ["request", "run", "sweep", "follow", "import"] as const)
+    for (const kind of ["request", "run", "sweep", "follow"] as const)
       await refused(w, "away", under(kind, "ACT-1"), "fetch_not_callers");
     refusedWith(await archiveRows(w.fetching, away, under("sweep", "ACT-1"), at(START)), "fetch_not_callers");
     assert.deepEqual(w.net.sent, []);
@@ -175,16 +175,11 @@ export const Cases = casesObject({
       keepBrowser(w.fetching, await w.as("ann"));
       stand(w, "sweep", "SWP-1", "ann");
       stand(w, "request", "REQ-1", "ann", "https://", { finishes: true });
-      // Another team's case being brought in finishes what a member asked for, and a watch on its docket does not.
-      stand(w, "import", "BRING-1", "ann", "https://", { finishes: true });
-      stand(w, "import", "WATCH-1", "ann");
       for (const gate of [false, null]) {
         w.here.gate = gate;
         await refused(w, "scheduler", under("sweep", "SWP-1"), "unattended_paused");
-        await refused(w, "scheduler", under("import", "WATCH-1"), "unattended_paused");
       }
       assert.equal((await presented(w, "scheduler", under("request", "REQ-1"))).member, "ann");
-      assert.equal((await presented(w, "scheduler", under("import", "BRING-1"))).member, "ann");
       assert.equal((await presented(w, "bo", under("sweep", "SWP-1"))).member, "ann");
       refusedWith(
         registerUnattendedGate(w.fetching, () => true),

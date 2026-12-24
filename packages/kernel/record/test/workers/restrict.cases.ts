@@ -9,11 +9,8 @@ import {
   bindRecordPackage,
   bundleHistory,
   changesAfter,
-  documentOutside,
   focusOf,
-  type LimitAsked,
   onProject,
-  outsideTogether,
   type Promoted,
   promote,
   RECORD_PACKAGE,
@@ -26,9 +23,7 @@ import {
   registerRestrictionJudge,
   registerRowKind,
   releaseRestriction,
-  restingOutside,
   restrictBundles,
-  type StandsOutside,
   standsOutside,
   wholeRestriction,
 } from "../../contract.ts";
@@ -346,56 +341,6 @@ export const Cases = casesObject({
     );
     const w = await world(s);
     assert.deepEqual([wholeRestriction(w.notes, kept), wholeRestriction(w.notes, opened)], [[PROJECT_A], null]);
-  },
-
-  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-  "what a package keeps rests outside where it rests on more than the documents, or where something outside cites it":
-    async (s) => {
-      const { w, terms } = await started(s);
-      const [document, limited, elsewhere] = [note(w), note(w), note(w)];
-      value(restrict(w, [limited]));
-      value(restrict(w, [elsewhere], { restrictedTo: [PROJECT_B] }, w.ctx.bo));
-      const asked: LimitAsked = { documents: [document], within: [PROJECT_A], projects: [PROJECT_A, PROJECT_B] };
-      const stands = documentOutside(w.notes, asked);
-      assert.deepEqual([document, limited, elsewhere, note(w), id("NOTE-2026-gone")].map(stands), [
-        "goes",
-        "hidden",
-        "apart",
-        "apart",
-        "apart",
-      ]);
-      const resting = (on: readonly StandsOutside[], kept = id("FACT-1")) =>
-        restingOutside(w.notes, asked, [{ id: kept, on }]);
-      for (const on of [["goes", "apart"], ["loses"], ["goes", "loses"]] as const)
-        assert.deepEqual(resting(on), ["FACT-1"], on.join());
-      for (const on of [[], ["apart"], ["hidden"], ["goes"], ["goes", "apart", "hidden"]] as const)
-        assert.deepEqual(resting(on), [], on.join());
-      // A fact that goes with its document, here one of the record's own bundles, rests on whoever cites it.
-      const [fact, unseen, within, cut] = [note(w), note(w), note(w), note(w)];
-      const open = note(w, { references: [cites(fact)] });
-      const byBo = caseIn(w, PROJECT_B, unseen);
-      caseIn(w, PROJECT_A, within);
-      termOf(w, terms, within, [PROJECT_A]);
-      note(w, { references: [cites(cut, "severed")] });
-      assert.deepEqual(
-        [fact, unseen, within, cut].map((one) => resting(["goes"], one)),
-        [[open], [byBo], [], []],
-      );
-      assert.deepEqual(resting(["goes", "hidden"], fact), [], "nobody outside sees it already");
-      const itself = { ...asked, documents: [document, open] };
-      assert.deepEqual(restingOutside(w.notes, itself, [{ id: fact, on: ["goes"] }]), [], "restricted with it");
-    },
-
-  "what is seen by several things stands as the least of them does": () => {
-    for (const [on, stands] of [
-      [[], "apart"],
-      [["apart", "apart"], "apart"],
-      [["apart", "hidden"], "hidden"],
-      [["apart", "goes"], "goes"],
-      [["loses", "hidden"], "goes"],
-      [["loses", "apart"], "loses"],
-    ] as const)
-      assert.equal(outsideTogether(on), stands, on.join());
   },
 
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later

@@ -5,8 +5,6 @@ import type { CallContext, Sight } from "@civicsmith/kernel-ops";
 import type { Transaction } from "@civicsmith/kernel-store";
 import type {
   BundleUnknown,
-  KeptOnDocuments,
-  LimitAsked,
   OutsideReader,
   ProjectsUnreadable,
   ReasonMissing,
@@ -23,20 +21,16 @@ import type {
   RestrictionNotAllowed,
   RestrictionNotProject,
   RestrictionUnseen,
-  StandsOutside,
   TypeNotOwned,
 } from "../contract.ts";
-import { citingAny, edgesInProjects, edgesTo, type HeldEdge, TEAM_WIDE } from "./edges.ts";
+import { edgesInProjects, edgesTo, type HeldEdge } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
-import { wholeRestriction } from "./reads.ts";
 import { rowKindOf } from "./row-kinds.ts";
 import { type Reach, restrictionOf, restrictionTurn, shownTo, turnEntry, visible } from "./rows.ts";
 import { RESTRICTIONS } from "./tables.ts";
 import { isOneSentence } from "./words.ts";
 import { AUTHORED, add, feed, type Live, liveOf, projectsAsked, writeReach } from "./write.ts";
-
-const isOf = (ids: readonly Id<string>[], one: string): boolean => ids.some((id) => id === one);
 
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export function registerRestrictionJudge(
@@ -82,17 +76,14 @@ function citedOutside(
   within: readonly Id<string>[],
   projects: readonly Id<string>[],
 ): readonly HeldEdge[] {
+  const isWithin = (project: string): boolean => within.some((one) => one === project);
   return bundles
     .flatMap((bundle) => citing(kernel, reach, bundle, projects))
     .filter(({ derived }) => !bundles.includes(derived.from))
-    .filter(isSeenBeyond(within));
+    .filter(({ project, restrictedTo }) =>
+      project === null ? !(restrictedTo?.every(isWithin) ?? false) : !isWithin(project),
+    );
 }
-
-/** Whether somebody sees a holder who sees none of the projects named. */
-const isSeenBeyond =
-  (within: readonly Id<string>[]) =>
-  ({ project, restrictedTo }: Pick<HeldEdge, "project" | "restrictedTo">): boolean =>
-    project === null ? !(restrictedTo?.every((one) => isOf(within, one)) ?? false) : !isOf(within, project);
 
 /** The holders of those edges that the caller sees, each once. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -187,17 +178,6 @@ function restrictOne(
   });
 }
 
-// ---- what other packages keep that rests on what is to be restricted ----
-
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-export const documentOutside =
-  (given: RecordHold, { documents, within }: LimitAsked): ((bundle: Id<string>) => StandsOutside) =>
-  (bundle) => {
-    if (isOf(documents, bundle)) return "goes";
-    const held = wholeRestriction(given, bundle);
-    return held?.every((project) => isOf(within, project)) ? "hidden" : "apart";
-  };
-
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const standsOutside =
   (given: RecordHold, rows: Readonly<Record<string, OutsideReader>>): OutsideReader =>
@@ -218,40 +198,3 @@ export const standsOutside =
       return reader(id);
     };
   };
-
-export function outsideTogether(on: readonly StandsOutside[]): StandsOutside {
-  if (!on.includes("goes") && !on.includes("loses")) return on.includes("hidden") ? "hidden" : "apart";
-  return on.includes("goes") || on.includes("hidden") ? "goes" : "loses";
-}
-
-// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-// canon:qa6me6 — An edge is written on the object that depends on its target
-export function restingOutside(
-  given: RecordHold,
-  { documents, within, projects }: LimitAsked,
-  kept: readonly KeptOnDocuments[],
-): readonly Id<string>[] {
-  const { kernel } = Hold.of(given);
-  const found = new Set<Id<string>>();
-  const going: Id<string>[] = [];
-  for (const { id, on } of kept) {
-    const isTouched = on.includes("goes") || on.includes("loses");
-    if (!isTouched || on.includes("hidden")) continue;
-    if (on.includes("loses") || on.includes("apart")) found.add(id);
-    else going.push(id);
-  }
-  if (going.length === 0) return [...found];
-  // What goes with the documents is nobody's loss but whoever's, outside, still cites it.
-  const teamWide = TEAM_WIDE.map((scope) => ({ store: kernel.handleOn(scope, null), scope, project: null }));
-  const ofProjects = projects.map((project) => ({
-    store: kernel.handleOn("project", project),
-    scope: "project" as const,
-    project,
-  }));
-  for (const { store, scope, project } of [...teamWide, ...ofProjects]) {
-    if (store === null) continue;
-    const holders = citingAny({ store, scope, project, tx: null }, going).filter(isSeenBeyond(within));
-    for (const { from } of holders) if (!isOf(documents, from)) found.add(from);
-  }
-  return [...found];
-}

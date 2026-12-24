@@ -6,7 +6,6 @@ import {
   beginOwnBrowserFetch,
   fetchAddress,
   type HandOverTicket,
-  judgeOwnBrowserAddress,
   OWN_BROWSER_COSTS,
   type OwnBrowserCost,
   type PublicAddress,
@@ -37,47 +36,9 @@ export const Cases = casesObject({
       began: at(START),
       means: "saved_file",
       signedInAs: "member",
-      unprotected: false,
-      copy: null,
     });
     refusedWith(await take(w, begun.ticket), "hand_over_absent");
     assert.deepEqual(w.net.sent, [], "Civicsmith asks the source nothing");
-  },
-
-  // canon:f79d4s — Fetches are of public hosts, over https wherever the site offers it
-  "an address over http is said to be unprotected before, as it is begun and as it is handed over, with what the browser stated":
-    async (state) => {
-      const w = await world(state);
-      const old = PAGE.replace("https:", "http:");
-      const judged = async (address: string) => w.ask(await w.as("ann"), judgeOwnBrowserAddress, { address });
-      assert.deepEqual(value(await judged(old)), { address: old, unprotected: true });
-      assert.deepEqual(value(await judged(PAGE)), { address: PAGE, unprotected: false });
-      const begun = value(await begin(w, "ann", old)).written;
-      assert.deepEqual([begun.address, begun.unprotected], [old, true]);
-      const copy = { copy: "as_shown", takenAt: at(START), left: [{ what: "scripts", count: 3 }] } as const;
-      const ctx = await w.as("ann");
-      const handed = value(w.inTx((tx) => takeHandOver(w.fetching, tx, ctx, begun.ticket, "browser_tool", null, copy)));
-      assert.deepEqual([handed.address, handed.unprotected, handed.copy], [old, true, copy]);
-      assert.deepEqual(w.net.sent, [], "Civicsmith asks the source nothing");
-    },
-
-  "whether an address would be taken is asked without beginning, and meets the code that beginning would": async (
-    state,
-  ) => {
-    const w = await world(state);
-    for (const address of ["ftp://records.example.gov/x", "https://10.0.0.1/x", 7, "https://team.example.org/x"]) {
-      const begun = await begin(w, "ann", address);
-      const judged = await w.ask(await w.as("ann"), judgeOwnBrowserAddress, { address: address as string });
-      assert.ok(!begun.ok && !judged.ok);
-      assert.equal(judged.code, begun.code);
-    }
-    refusedWith(await w.ask(await w.as("run"), judgeOwnBrowserAddress, { address: PAGE }), "class_refused");
-    value(await w.ask(await w.as("ann"), judgeOwnBrowserAddress, { address: PAGE }));
-    const tables = [...state.storage.sql.exec("SELECT name FROM sqlite_master WHERE name LIKE '%hand_over'")];
-    assert.deepEqual(
-      tables.flatMap(({ name }) => [...state.storage.sql.exec(`SELECT * FROM "${String(name)}"`)]),
-      [],
-    );
   },
 
   "a ticket is taken by the member who began it, within the hour, and by no one else": async (state) => {

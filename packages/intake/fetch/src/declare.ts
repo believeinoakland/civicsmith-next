@@ -196,12 +196,6 @@ export const beginOwnBrowserFetch: typeof C.beginOwnBrowserFetch = authoredOp({
   }),
 });
 
-export const judgeOwnBrowserAddress: typeof C.judgeOwnBrowserAddress = lookOp({
-  name: "judge_own_browser_address",
-  classes: SESSION,
-  parse: parser({ address: () => true }),
-});
-
 export const archiveSaving: typeof C.archiveSaving = lookOp({
   name: "archive_saving",
   classes: ["interface", "assistant"],
