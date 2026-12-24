@@ -10,13 +10,13 @@
       "path": "../../found/civil-time"
     },
     {
-      "path": "../../intake/acquisition"
-    },
-    {
       "path": "../../intake/capture"
     },
     {
       "path": "../../intake/file-safety"
+    },
+    {
+      "path": "../../intake/interpretation"
     },
     {
       "path": "../../kernel/authority"
@@ -61,9 +61,6 @@
       "path": "../../slice/find"
     },
     {
-      "path": "../../slice/import"
-    },
-    {
       "path": "../../slice/inquiry"
     },
     {
@@ -76,13 +73,13 @@
       "path": "../../slice/publication"
     },
     {
-      "path": "../../slice/registers"
-    },
-    {
       "path": "../../slice/steps"
     },
     {
       "path": "../../slice/understanding"
+    },
+    {
+      "path": "../../substrate/calendar"
     },
     {
       "path": "../../substrate/entities"
@@ -95,6 +92,21 @@
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../citing"
+    },
+    {
+      "path": "../import-lens"
+    },
+    {
+      "path": "../question-reading"
+    },
+    {
+      "path": "../register-imports"
+    },
+    {
+      "path": "../standing-acts"
     }
   ]
 }
