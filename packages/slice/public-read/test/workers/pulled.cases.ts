@@ -2,6 +2,7 @@
 // refused by why.
 import assert from "node:assert/strict";
 import { canonicalJson, type JsonValue } from "@civicsmith/kernel-grammar";
+import { CASE_LIMITS } from "@civicsmith/slice-case-document";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   PUBLIC_CASE_LIMITS,
@@ -149,6 +150,20 @@ export const Cases = casesObject({
       refused(readPulledPage(first, nested(PUBLIC_CASE_LIMITS.depth + 1)), "public_page_too_large", { at: null });
       refused(readPulledPage(first, nested(PUBLIC_CASE_LIMITS.depth)), "public_page_malformed", { at: null });
     },
+
+  // canon:2xm2c4 — The docket travels by pull only; nothing is pushed and Civicsmith sends no email
+  "a case's page is read with a value withheld at the deepest place a case document may nest": async (state, env) => {
+    const w = await world(state, env);
+    const asked = { at: "case", case: await published(w), edition: 1 } as const;
+    const given = await page(w, asked);
+    const [withheld] = given.edition.standing.withheld;
+    assert.ok(given.edition.document.shown === "in_part" && withheld !== undefined);
+    // No field of the format is known to stand so deep, so the facts are made to.
+    const lists = CASE_LIMITS.nesting - 1;
+    const facts = `{"deep":${"[".repeat(lists)}${text(withheld)}${"]".repeat(lists)}}`;
+    const deepest = changed(text(given), ["edition", "document", "facts"], JSON.parse(facts) as JsonValue);
+    assert.equal(text(value(readPulledPage(asked, deepest))), canonicalJson(JSON.parse(deepest) as JsonValue));
+  },
 
   // canon:72gswq — A citing copy that cannot reach a publisher's docket says so, never that nothing changed
   "a page of another kind, case, position or format is refused as that, and never read as an empty docket": async (
