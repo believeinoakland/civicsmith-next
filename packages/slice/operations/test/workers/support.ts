@@ -284,10 +284,20 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     serves: new Map<string, "objective_gap" | "aspiration">(),
     zone: "America/Los_Angeles" as string | null,
     hold: false as boolean | null,
+    /** What one bundle, or the `whole` store, is answered instead. */
+    holds: new Map<string, boolean | null>(),
+    /** What happens while a hold is asked. */
+    asked: null as (() => Promise<void>) | null,
     /** Whether the file scanner answers. */
     scanning: true,
   };
-  value(registerHoldCheck(store, async () => here.hold));
+  value(
+    registerHoldCheck(store, async (target) => {
+      await here.asked?.();
+      const own = here.holds.get(target.form === "whole" ? target.form : target.bundle);
+      return own === undefined ? here.hold : own;
+    }),
+  );
   const credentials = value(
     startCredentials(
       bound(CREDENTIALS_PACKAGE),
@@ -675,7 +685,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     owners: owners as never,
     custody: () => ({ administrators: [actor("ada")], founder: null }),
     activeMember,
-    demandKnown: (kind) => kind === "official_contact",
+    demandKnown: (kind) => kind === "subpoena",
     zone: () => here.zone,
     clock,
   };

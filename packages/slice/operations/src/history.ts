@@ -28,18 +28,22 @@ const entryOf = (row: Row): ActEntry =>
     ...json<object>(row.detail),
   }) as unknown as ActEntry;
 
+/** More entries than one act's history comes to. An entry's place counts its act's in front, so that no two acts share
+ *  one: the place of an entry met in one act would else tell its number, and so what was passed over, in another. */
+// canon:m3nb22 — A count is a disclosure
+const ENTRIES = 2 ** 24;
+
 export async function actHistory(
   state: OperationsState,
   ctx: CallContext,
   { act, after, limit }: { readonly act: string; readonly after: string | null; readonly limit: number },
 ): Promise<Outcome<OperationsPage<ActEntry>, ActUnknown | PositionMalformed>> {
-  if (seenAct(state, ctx, act) === null) return refuse("act_unknown");
-  // A place names the entry last read. One whose reason was expunged since stands at another.
-  const order = after === null ? null : state.orderOf(after);
-  const last = state.row(sql`SELECT n FROM ${ENTRY} WHERE act = ${act} AND write_order = ${order}`);
-  if (after !== null && last === null) return refuse("position_malformed");
-  const from = last === null ? Number.MAX_SAFE_INTEGER : Number(last.n);
-  const rows = state.rows(sql`SELECT * FROM ${ENTRY} WHERE act = ${act} AND n < ${from} ORDER BY n DESC`);
+  const seen = seenAct(state, ctx, act);
+  if (seen === null) return refuse("act_unknown");
+  const start = Number(seen.seq) * ENTRIES;
+  const place = after === null ? start + ENTRIES : state.orderOf(after);
+  if (place === null || place <= start || place > start + ENTRIES) return refuse("position_malformed");
+  const rows = state.rows(sql`SELECT * FROM ${ENTRY} WHERE act = ${act} AND n < ${place - start} ORDER BY n DESC`);
   const page = pageOf(
     rows,
     limit,
@@ -48,7 +52,8 @@ export async function actHistory(
       // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
       return entry.did === "version_taken" && !seesDocument(state, ctx, entry.document) ? null : entry;
     },
-    (row) => state.shown(Number(row.write_order)),
+    // An entry keeps its number when its reason is expunged, so a position given before that still holds.
+    (row) => state.shown(start + Number(row.n)),
   );
   return accept({ ...page, paused: pauseNow(state) });
 }

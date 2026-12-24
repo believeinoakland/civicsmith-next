@@ -20,6 +20,7 @@ import {
 } from "@civicsmith/found-text-chain";
 import type { ReadPart } from "../../contract.ts";
 
+type Composed = { readonly ok: true; readonly chain: Chain };
 type Refused = { readonly ok: false; readonly why: StepRefused | StepMisplaced | ChainStrengthens };
 
 /** The steps, named as stored, as a chain. */
@@ -32,6 +33,17 @@ function chainOf(stored: readonly unknown[]): Chain | StepRefused {
 }
 
 const isChain = (value: Chain | StepRefused): value is Chain => !("ok" in value);
+
+/** A chain with its document's conversion put before it, if there was one. */
+// canon:0eq63q — A conversion step sits ahead of every step that read the converted bytes, and while it is unmeasured the cap is undetermined
+function headed(conversion: Step | null, chain: Chain): Composed | Refused {
+  if (conversion === null) return { ok: true, chain };
+  const converted = convertedChain(conversion, chain);
+  if (converted.ok) return { ok: true, chain: converted.chain };
+  if (converted.code === "chain_empty" || converted.code === "chain_collapsed")
+    return { ok: false, why: { ok: false, code: "step_shape", index: 0 } };
+  return { ok: false, why: converted };
+}
 
 /** An OCR product named by the file's own metadata, as its step. The file writes one string for the product and any
  *  version of it, which stays whole in `engine`; a step must name a version, so its version is stated as unstated. */
@@ -275,10 +287,20 @@ export function composeChain(
   const whole = all.length > 1 || only === undefined || only.pages.length === readers.size;
   const made = chainOf([...(whole ? storedSteps(merged) : stamped(merged, only.pages)), ...checks]);
   if (!isChain(made)) return { ok: false, why: made };
-  if (head === null) return { ok: true, chain: made };
-  const converted = convertedChain(head, made);
-  if (converted.ok) return { ok: true, chain: converted.chain };
-  if (converted.code === "chain_empty" || converted.code === "chain_collapsed")
-    return { ok: false, why: { ok: false, code: "step_shape", index: 0 } };
-  return { ok: false, why: converted };
+  return headed(head, made);
+}
+
+/** The chain of one picture beside a document's text, as an engine read it: its pixels, then the engine, with no letter,
+ *  since the engine was measured on pages. */
+// canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
+// canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
+export function pictureChain(
+  { name, version }: { readonly name: string; readonly version: string },
+  conversion: Step | null,
+): Composed | Refused {
+  const made = chainOf([
+    { step: "pixels", cap: null },
+    { step: "ocr", engine: name, version, cap: null },
+  ]);
+  return isChain(made) ? headed(conversion, made) : { ok: false, why: made };
 }
