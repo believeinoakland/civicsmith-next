@@ -1,5 +1,7 @@
 # Splitting `slice/operations`
 
+> **Mended on reading all the drawings together, 24 December 2026.** `slice/projects` fills `registerProjectStanding` in `standing-acts`; `slice/register-imports`, `slice/import` and the pieces of `slice/following` name `standing-acts` themselves, so nothing need be passed on (`ORDER.md`). Forgetters are registered with `intake/withholding`.
+
 **In short.** Yes, into three. Drawn from the newer version on `origin/claude/p10-capture` (130 KB). `slice/standing-acts` holds what every standing act has in common, whatever it fetches: about 54 KB. `slice/operations` keeps what looks at an address: watches and named requests: about 69 KB. `slice/sweeps` runs sweeps and takes proposals: about 35 KB.
 
 **Worst cost.** One table holds all acts today, and so it stays, in the lowest package. The two above write it only through that package's contract, and tell it by a slot what their own kind of act supplies. That slot is the one new thing that must be thought out.

@@ -1,5 +1,7 @@
 # How `kernel/authority` is split
 
+> **Mended on reading all the drawings together, 24 December 2026.** Every op's name is held once in the program, so the op for a member's words is not called `expungeWords` (README, "Names").
+
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (117,969 bytes), item by item, by script. The whole contract was read, and the source for which act touches which table.*
 
 **In short**
@@ -56,7 +58,7 @@ An earlier study called this split "clean on paper; nearly every package uses it
 - With the items passed on (2.7 KB of lines, counted above), the 42 packages that name authority in their contract or source keep their imports. 27 of them name `ContributeReader`, and 31 `NotASession`: without that, nearly all would move.
 - `app/plane` starts and binds two packages, and takes 12 of the items it uses today from the one and 14 from the other. `edge/words` divides its codes.
 - Those that need only members may later name it alone: `intake/fetch`, `intake/file-safety`, `slice/web-search`, `ui/shell`. `kernel/credentials` needs both, for `projectStanding`.
-- Passing on another package's items is allowed by the canon's words, though no contract does it by such lines today.
+- Passing on another package's items is allowed by the canon's words, and `slice/registers` does it for four types today.
 
 ## Order, and what isn't known
 

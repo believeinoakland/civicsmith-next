@@ -1,5 +1,7 @@
 # Splitting `slice/case-preparation`
 
+> **Mended on reading all the drawings together, 24 December 2026.** The packages beneath are named by their pieces. What of a person is covered, and the copies that travel, are asked of `slice/renditions`; `RecordCheck` and the checks of the document of `slice/case-judging`; orders of `slice/public-docket`.
+
 **In short.** Yes, it can be cut: into three. `slice/case-evidence` (what a draft's case rests on and how each thing in it may be told), about 54 KB; `slice/case-checks` (composing the case and judging it), about 65 KB; `slice/case-preparation` (the case prepared and held), about 44 KB. Today it is 116 KB, and about 125 with the mends its design already asks for.
 
 The earlier "no natural seam" was right about the old code, where evidence and composing called each other. It isn't forced by the contract: evidence called upward to ask *what the case reaches*, and that can be answered from the draft and its findings, with no composed case. Put that fact in the lowest piece and every call runs one way.
@@ -55,7 +57,7 @@ All three live in the project's scope. "Assigned" is measured from the contract,
 
 ## Facts with one holder
 
-By the design's numbers. **`case-evidence`:** what the case reaches (F2), which document it is and how stated (F3), who gave it (F4), when (F5), credit (F6), what is covered (F7), what confirms it (F8). **`case-checks`:** what is said of a conflict (F9) and of another team's work (F10), the table of checks (F13), acknowledgments (T7). **`case-preparation`:** which case and edition (F12), where a prepared case stands (F14), its text. Asked of `slice/publication`: orders (F11). In each piece for its own: who may act (F1), whose words (F15).
+By the design's numbers. **`case-evidence`:** what the case reaches (F2), which document it is and how stated (F3), who gave it (F4), when (F5), credit (F6), what is covered (F7), what confirms it (F8). **`case-checks`:** what is said of a conflict (F9) and of another team's work (F10), the table of checks (F13), acknowledgments (T7). **`case-preparation`:** which case and edition (F12), where a prepared case stands (F14), its text. Asked of `slice/public-docket`: orders (F11). In each piece for its own: who may act (F1), whose words (F15).
 
 The design feared this line because F2, F3 and F6 "would stand on" it. They stand wholly below it: each has one holder and is asked for whole, as `slice/docket`'s `mayPublish` is.
 
@@ -71,7 +73,7 @@ The design feared this line because F2, F3 and F6 "would stand on" it. They stan
 
 ## Order, and what is not known
 
-**Order:** `case-evidence`, `case-checks`, `case-preparation`. Beneath them first, as the design lists: inquiry, project-stances, sources, content, contradiction, publication, docket-signing, registers. `case-signing` last.
+**Order:** `case-evidence`, `case-checks`, `case-preparation`. Beneath them first, as the design lists: question-reading, project-stances, reevaluation, sources, content and renditions, contradiction, case-drafts and review-copies, case-judging, public-docket and publication, docket-signing, registers. `case-signing` last.
 
 **Not known**
 - Which five names evidence once took from composing: that code is no longer on any branch I could find. I tested the line against every op and refusal in the contract instead, and found the four places above.

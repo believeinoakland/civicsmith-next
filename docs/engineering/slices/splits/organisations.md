@@ -1,5 +1,7 @@
 # How `substrate/organisations` is split
 
+> **Mended on reading all the drawings together, 24 December 2026.** **The trim doesn't last.** `kernel/passages` takes one import out of `kernel/record`, which adds 53 bytes, and 99,975 becomes 100,028. The cut to `substrate/interest-checks` is therefore made in this round (`ORDER.md`, wave 4), and the trim is dropped.
+
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (100,116 bytes), item by item, by script. The whole contract was read, and which source file reads which table.*
 
 **In short**

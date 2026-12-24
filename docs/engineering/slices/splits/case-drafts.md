@@ -1,5 +1,7 @@
 # `slice/case-drafts` split (112.9 KB, `main`)
 
+> **Mended on reading all the drawings together, 24 December 2026.** Drawn against `slice/case-preparation` undivided. By `case-preparation.md` the composer is `slice/case-checks`'. Litigation holds are read from `slice/litigation-holds`. A reader's words reach `review-copies` through `intake/inbox`.
+
 **In short**
 - Yes, into two: about 65 and 62 KB.
 - `slice/case-drafts` keeps the draft and its words, with the assistant's proposals for them. `slice/review-copies` takes the copy: the evidence in it, who outside may read it, and what readers say.
@@ -29,7 +31,7 @@ New promises of `case-drafts` (3 KB): the draft whole, for a member and for a re
 4. whether a comment is one of this draft's;
 5. whether a caller may see what a cite names (it asks the composer).
 
-The composer's slot (`registerDraftComposer`) moves to `review-copies`; `slice/case-preparation` fills it there. `slice/action`'s reader of litigation holds stays with the draft.
+The composer's slot (`registerDraftComposer`) moves to `review-copies`; `slice/case-checks` fills it there. `slice/action`'s reader of litigation holds stays with the draft.
 
 Two things need no slot. An acknowledgment is of the statement at one stamp, so it lapses by itself when the stamp changes. A link ends by itself once its edition is published. Both are worked out so today.
 
@@ -59,7 +61,7 @@ Two consumers in place of one: `review-copies` keeps the evidence, and `case-dra
 
 By script, over the imports on `main` (7 packages, 9 files of source, 1 of tests; 5 and 1 change):
 
-- `slice/case-preparation`: the composer, `draftFor`, `statementFacts`, 3 types, from `review-copies`; `nameDraft` from `case-drafts`. It has a contract and no code yet;
+- the pieces of `slice/case-preparation`, which has a contract and no code yet: `case-checks` fills the composer and asks `draftFor` and `statementFacts` of `review-copies`; `case-evidence` asks `draftFor`; `case-preparation` calls `nameDraft` and `draftWasPublished` of `case-drafts`;
 - `slice/filings`: `Leaves`, `CreditNotYours`, from `review-copies`;
 - `app/plane`: starts both; the items from `review-copies`;
 - `edge/words`: its file of codes becomes two;

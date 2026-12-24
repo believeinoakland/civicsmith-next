@@ -1,5 +1,7 @@
 # `slice/docket` and `slice/docket-signing`: is the line right?
 
+> **Mended on reading all the drawings together, 24 December 2026.** Fact 2 moves in this round: which entry ended a grant goes to `slice/public-docket`, and `grantEnded` goes. The docket names four more packages in its imports (217 bytes).
+
 Read from `claude/p11-docket` (b7a0c4d6) and `claude/p11-docket-signing` (6dda7509), 24 December 2026.
 
 **In short.** The line is right. Leave both as they are now. Dividing the docket again would bring it to about 82 KB, not 75, so it would still need two checkers. But it is near the limit and growing: 87.1 KB at 07:48 today, 95.4 at 14:28, about 1 KB for each mend. **If it passes 98 KB, or a mend is coming that would add 3 or more, take out `slice/docket-inbox` (below) first.**

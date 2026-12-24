@@ -1,5 +1,7 @@
 # Splitting `intake/fetch`
 
+> **Mended on reading all the drawings together, 24 December 2026.** `ArchiveSaveChoice` stays in `intake/fetch`, as the drawing itself preferred, which spares two users. In `intake/capture`'s split, `capture` and `withholding` use `attestations`, `gathering` uses `member-sign-ins`. Its new promises, counted again at the usual length, bring `intake/fetch` to about 93 KB.
+
 **In short.** Yes, into three. Drawn from the newer version on `origin/claude/p10-capture` (129 KB). `intake/fetch` keeps every request to an outside host: about 89 KB. `intake/member-sign-ins`, above it, keeps members' own sign-ins at a source and copies from their own browser: about 27 KB. `intake/attestations`, above both, keeps timestamps, archive saves and the team's signature: about 31 KB.
 
 **Worst cost.** A signed-in fetch is judged and made below, with a sign-in kept above. So `fetch` asks by a slot: may this member use this place, open it, it was used, it asks again. Until the slot is filled nothing is fetched signed in, which is the safe side.
@@ -53,7 +55,7 @@ All live in the corpus.
 | User | Then |
 |---|---|
 | `intake/capture` | 50 names from `fetch`, 6 from `attestations`, 11 from `member-sign-ins` (8 files, 4 tests) |
-| `slice/following`, `slice/operations` | `ArchiveSaveChoice` alone moves (3 files) |
+| `slice/following`, `slice/operations` | nothing: `ArchiveSaveChoice` stays in `fetch` |
 | `slice/docket`, `slice/network` | attestations (1 file; 2 files and 2 tests) |
 | `tool/browser-capture`, `ui/entry` | a member's own browser, from `member-sign-ins` (2 files; 1) |
 | `ui/intake` | sign-ins, and whether saves are on |
@@ -61,7 +63,7 @@ All live in the corpus.
 | `slice/import`, `registers`, `public-read`, `assistant`, `web-search`, `case-preparation`, `intake/file-safety`, `acquisition`, and ten packages by their tests alone | `fetch`, unchanged |
 | `app/plane`, `edge/words` | all three |
 
-If `ArchiveSaveChoice` stayed in `fetch`, `following` and `operations` would not change at all. It is one type of 0.4 KB; I would leave it there unless the canon objects.
+`ArchiveSaveChoice` stays in `fetch`, so `following` and `operations` do not change at all. It is one type of 0.4 KB.
 
 ## Which cut disturbs fewest
 
@@ -89,7 +91,7 @@ Bytes, comments and citations included. Checked by script: 204 items, none missi
 - `member-sign-ins`: opening words 0.9, imports 1.9, binding 4.0, forgetting the places of a document 0.6, cutting an address in its hand-overs 0.3
 - `attestations`: opening words 0.9, imports 1.5, binding 4.0, cutting an address in its receipts 0.4
 
-### `intake/fetch`: 137 items, 80088 bytes assigned, about 89 KB in all
+### `intake/fetch`: 138 items, 80475 bytes assigned, about 89 KB in all
 
 - what fetch is given (6101): `TimestampAddress` 733, `OutgoingRequest` 302, `Header` 122, `IncomingAnswer` 325, `Unanswered` 339, `Network` 645, `ActiveMemberReader` 405, `MemberContributesReader` 562, `OwnHostsReader` 401, `FetchSettings` 765, `FetchStart` 1502
 - binding (3483): `FETCH_PACKAGE` 953, `FETCH_READINGS` 339, `Fetching` 144, `ConsumerUnregistered` 159, `startFetch` 1888
@@ -105,6 +107,7 @@ Bytes, comments and citations included. Checked by script: 204 items, none missi
 - reachability (4951): `AttemptOutcome` 773, `Reachability` 711, `reachabilityOf` 866, `FallbackFigures` 419, `fallbackFigures` 322, `AttemptPosition` 135, `Attempt` 1231, `attemptsAfter` 494
 - what web archives hold (3785): `ArchiveRow` 1183, `archiveRows` 1095, `archiveFolder` 825, `cutAddress` 682
 - a member's own sign-ins (92): `HostMalformed` 92
+- timestamps and archive saves (387): `ArchiveSaveChoice` 387
 - requests in a service's own protocol (3455): `Service` 243, `declareService` 1171, `NotOwnHost` 113, `ServiceOtherHost` 103, `ServiceHeaderRefused` 246, `ServiceAnswer` 392, `callService` 1187
 
 ### `intake/member-sign-ins`: 30 items, 18834 bytes assigned, about 27 KB in all
@@ -113,8 +116,8 @@ Bytes, comments and citations included. Checked by script: 204 items, none missi
 - a fetch in a member's own browser (6723): `OwnBrowserCost` 744, `OWN_BROWSER_COSTS` 270, `HandOverTicket` 344, `CostsUnshown` 89, `OwnBrowserAddress` 457, `judgeOwnBrowserAddress` 611, `beginOwnBrowserFetch` 1445, `HandOverMeans` 340, `HandOver` 1224, `HandOverAbsent` 157, `takeHandOver` 1042
 - timestamps and archive saves (1011): `SignedInThrough` 274, `keepDocumentPlace` 737
 
-### `intake/attestations`: 37 items, 24244 bytes assigned, about 31 KB in all
+### `intake/attestations`: 36 items, 23857 bytes assigned, about 31 KB in all
 
 - whether captures ask a public archive (1787): `ArchiveSaving` 428, `archiveSaving` 536, `setArchiveSaving` 823
-- timestamps and archive saves (20765): `AttestFailure` 554, `Asked` 653, `ArrivalStamped` 381, `TimestampHeld` 875, `ArchiveCopyHeld` 410, `AttestationFailed` 403, `AttestationPaced` 636, `AttestationAttempt` 126, `ArchiveSaveChoice` 387, `NoArchiveSave` 1428, `TeamSignature` 780, `TeamReceipt` 435, `TeamStatement` 183, `Attestations` 2172, `ArrivalStated` 655, `oweAttestations` 3010, `oweDayEndTimestamp` 1045, `armAttestations` 571, `forgetDocument` 991, `attestationsOf` 525, `TokenUnknown` 85, `timestampToken` 638, `retryAttestations` 1115, `requestTimestamp` 611, `NotArchivable` 254, `requestArchiveSave` 767, `timestampMade` 1075
+- timestamps and archive saves (20378): `AttestFailure` 554, `Asked` 653, `ArrivalStamped` 381, `TimestampHeld` 875, `ArchiveCopyHeld` 410, `AttestationFailed` 403, `AttestationPaced` 636, `AttestationAttempt` 126, `NoArchiveSave` 1428, `TeamSignature` 780, `TeamReceipt` 435, `TeamStatement` 183, `Attestations` 2172, `ArrivalStated` 655, `oweAttestations` 3010, `oweDayEndTimestamp` 1045, `armAttestations` 571, `forgetDocument` 991, `attestationsOf` 525, `TokenUnknown` 85, `timestampToken` 638, `retryAttestations` 1115, `requestTimestamp` 611, `NotArchivable` 254, `requestArchiveSave` 767, `timestampMade` 1075
 - the team's own signature (1692): `TEAM_NAMESPACE` 225, `StatementKind` 276, `StatementKindMalformed` 131, `parseStatementKind` 203, `SigningKeyMissing` 117, `signStatement` 364, `teamKeys` 376

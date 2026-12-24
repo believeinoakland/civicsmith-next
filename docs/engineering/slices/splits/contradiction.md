@@ -1,5 +1,7 @@
 # Splitting `slice/contradiction`
 
+> **Mended on reading all the drawings together, 24 December 2026.** `restingOn` is an item of `slice/question-reading` already, so the promise here is called `questionsOnSide`; it asks that one and keeps nothing. The upper piece opens and concludes questions through `slice/citing`. What used it in `slice/docket` is now in `slice/docket-signing`.
+
 **In short.** Yes, into two. It was judged one thing, "one candidate, from pairing to decision". The candidate is one thing; what is done to it is not. `slice/contradiction` keeps the candidate: what it is, how it stands, what is shown and marked, and the projects that hold a side: about 78 KB. `slice/contradiction-acts`, above it, finds pairs, has them judged, and is where members decide: about 54 KB. Today 118 KB.
 
 **Worst cost.** The lower package must promise two writes that are private today: raising a candidate and keeping an act on one. The upper one decides whether an act is allowed; the lower keeps it and says how the candidate then stands.
@@ -23,7 +25,7 @@ Both live in the meaning scope. The seam is in the source already: every act of 
 - `candidateToActOn(ctx, id)`: the candidate, its standing, whether each side is held, for a refusal.
 - `holdRecommendation(tx, …)` and what is open on a candidate. The rows stay below, since a candidate shows them and its history tells who sees them.
 - `takenUpAs(tx, …)`: the question, and which leg each side is.
-- `restingOn(side)`: which questions rest on a side. The lower package needs it to say which projects hold one; pairing asks it.
+- `questionsOnSide(side)`: which questions rest on a side. The lower package needs it to say which projects hold one; pairing asks it.
 
 **No cycle, and no slot.** Nothing below asks the upper package anything. The four kinds of item for leads and duties move up, because an item offers acts by name and those acts are there. The item on an unseen conflict offers `askToResolve`, which is below; it may be raised in either.
 
@@ -47,7 +49,7 @@ Both live in the meaning scope. The seam is in the source already: every act of 
 | User | Then |
 |---|---|
 | `slice/case-preparation`, `slice/determinations`, `slice/understanding` | `contradiction`, unchanged |
-| `slice/docket` | source unchanged; 2 test files take acts from the upper |
+| `slice/docket-signing` | source unchanged; 2 test files take acts from the upper |
 | `slice/assistant` | `MeasuredReader`, `registerMeasured` from the upper (1 file, 1 test) |
 | `ui/document` | 12 acts from the upper; 7 reads and askings from the lower (1 file names a moved type) |
 | `intake/capture` (given readers at the root) | `contradiction`, unchanged |
