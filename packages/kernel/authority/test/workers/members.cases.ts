@@ -25,6 +25,7 @@ import {
   deactivateMember,
   declareExpertise,
   type ExpertiseLabel,
+  endorseAdministrator,
   enroll,
   type InvitationId,
   installClaim,
@@ -34,12 +35,15 @@ import {
   memberFacts,
   membersWithExpertise,
   ownFacts,
+  ownSettings,
   type Remark,
   reactivateMember,
+  readInvitation,
   recordHostingHolder,
   registerMemberSecrets,
   roster,
   setCapabilities,
+  setOwnSettings,
   setPairingPublished,
   startAuthority,
   withdrawConfirmation,
@@ -399,12 +403,67 @@ export const Cases = casesObject({
         "invitation_unusable",
       );
       refusedWith(await w.act(undefined, checkHandle, { invitation, handle: "ann" }), "invitation_unusable");
+      refusedWith(await w.act(undefined, readInvitation, { invitation }), "invitation_unusable");
     }
     refusedWith(
       await w.act("session:fay", withdrawInvitation, { invitation: lapsing.invitation }),
       "invitation_absent",
       "a lapsed invitation is no longer open",
     );
+  },
+
+  // canon:cvq9k8 — Your invitation
+  // canon:f726xp — A used or leaked invitation link reveals nothing
+  "a live invitation tells whoever holds its link what it offers and names nobody, and once used it tells nothing":
+    async (state) => {
+      const w = world(state);
+      await w.founded();
+      const made = await w.done("session:fay", inviteMember, { cover: cover("Green"), capabilities: ["publish"] });
+      const invitation = made.secret;
+      const expiresAt = new Date(w.clock.now() + 7 * DAY).toISOString();
+      const offer = { capabilities: ["publish"], administrator: false, expiresAt };
+      assert.deepEqual(await w.look(undefined, readInvitation, { invitation }), offer);
+      assert.deepEqual(await w.look(undefined, readInvitation, { invitation }), offer, "reading it spends nothing");
+      await w.done(undefined, enroll, { invitation, handle: "ann", password: PASSWORD });
+      refusedWith(await w.act(undefined, readInvitation, { invitation }), "invitation_unusable");
+
+      const second = await w.done("session:fay", endorseAdministrator, { candidate: { cover: cover("Blue") } });
+      assert.ok(second.invitation !== null);
+      assert.deepEqual(await w.look(undefined, readInvitation, { invitation: second.invitation.secret }), {
+        capabilities: ["contribute", "publish", "create_projects"],
+        administrator: true,
+        expiresAt,
+      });
+    },
+
+  // canon:5eypw9 — Your account
+  // canon:4v1g1z — Sounds are each member's own choice and are off to start
+  "a member's settings are their own: kept one by one, and never read or set for another": async (state) => {
+    const w = world(state);
+    await w.founded();
+    await w.member("ann");
+    const start = { language: null, pace: "promptly", theme: "device", sounds: false };
+    assert.deepEqual(await w.look("session:ann", ownSettings, {}), start);
+    await w.done("session:ann", setOwnSettings, { language: "ZH-hant" });
+    await w.done("session:ann", setOwnSettings, { sounds: true, pace: "longer" });
+    const kept = { language: "zh-Hant", pace: "longer", theme: "device", sounds: true };
+    assert.deepEqual(await w.done("session:ann", setOwnSettings, { theme: "dark" }), { ...kept, theme: "dark" });
+    // A member named in the request is not asked: the settings are always the caller's.
+    const forged = { op: "set_own_settings", args: { member: "ann", language: "de" }, credential: "session:fay" };
+    assert.equal((await w.door(forged)).ok, true);
+    assert.deepEqual(await w.look("session:fay", ownSettings, {}), { ...start, language: "de" });
+    for (const [args, code] of [
+      [{}, "arguments_malformed"],
+      [{ theme: "blue" }, "arguments_malformed"],
+      [{ theme: "light", sounds: "on" }, "arguments_malformed"],
+      [{ theme: "light", language: "en US" }, "language_malformed"],
+      [{ language: "" }, "language_malformed"],
+    ] as const)
+      refusedWith(await w.door({ op: "set_own_settings", args, credential: "session:ann" }), code);
+    refusedWith(await w.act("bare:ann", ownSettings, {}), "not_a_session");
+    refusedWith(await w.act("ai:ann", ownSettings, {}), "class_refused");
+    await w.done("session:ann", setOwnSettings, { language: null });
+    assert.deepEqual(await w.look("session:ann", ownSettings, {}), { ...kept, language: null, theme: "dark" });
   },
 
   "an invitation is made by an administrator's session or the operator, recorded as the operator's": async (state) => {

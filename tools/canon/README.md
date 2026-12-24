@@ -16,7 +16,7 @@ No `VAR=` or `export` before it, no `cd … &&`, pipe, redirect or alias: any of
 
 ```
 node tools/canon/cli/canon.mjs ls                      # the top branches
-node tools/canon/cli/canon.mjs show k7m2qx             # an entry with its context
+node tools/canon/cli/canon.mjs show k7m2qx,sb2bzx      # entries, each group's path and preamble once; --under, --full
 node tools/canon/cli/canon.mjs why k7m2qx              # its reasons, upward
 node tools/canon/cli/canon.mjs find signs edition      # full-text search
 node tools/canon/cli/canon.mjs from strength.md R40    # entries recorded as coming from an old id

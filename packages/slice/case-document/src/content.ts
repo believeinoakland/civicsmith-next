@@ -7,7 +7,7 @@
 import type { Figure, Undetermined } from "@civicsmith/found-calc";
 import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Extent, Rect } from "@civicsmith/found-passages";
-import type { SshPublicKey } from "@civicsmith/found-signatures";
+import { keyLine, type SshPublicKey } from "@civicsmith/found-signatures";
 import { canonicalJson, type JsonValue, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import {
   type AppliedStatement,
@@ -1932,7 +1932,7 @@ const SECTIONS: Readonly<Record<EditionSection, (teller: Teller, keys: readonly 
         say("label.check_grades"),
         say("label.check_program", { address: doc.team.address }),
       ]),
-      ...listed(keys.map((key) => say("label.key", { key }))),
+      ...listed(keys.map((key) => say("label.key", { line: keyLine(key) }))),
       paragraph(say("check.what_it_shows")),
     ],
   };

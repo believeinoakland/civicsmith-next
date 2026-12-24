@@ -198,6 +198,10 @@ export const ACTS = {
     "Switch the link for joining on or off",
     "Anybody who has the link can join, up to the number a day you set.",
   ],
+  set_own_settings: [
+    "Change how Civicsmith looks and speaks to you",
+    "It holds on every device where you are signed in, and for you alone.",
+  ],
   set_pairing_published: [
     "Set whether handle and name are shown together",
     "Published cases may say which name belongs to this handle, or may not, as you choose. Where a member and an administrator choose differently, the member's own choice holds.",
@@ -259,6 +263,19 @@ export const ACTS = {
     "Choose the places your team works in",
     "Their laws, offices and calendars are used from now on. Earlier choices are kept.",
   ],
+  name_wanted_place: [
+    "Save the place you want",
+    "Only your team's administrators see it. They are told when an update brings that place's rules.",
+  ],
+  set_court_notice: [
+    "Choose whether members are told what a court can reach",
+    "If they are, each member is told once on joining, and once at their first act of each kind that isn't public.",
+  ],
+  set_team_languages: [
+    "Set the languages your members read",
+    "New members are offered these first. Each member may still choose another.",
+  ],
+  told_of_court: ["I have read this", "You are not told this again here."],
   set_team_default_bar: ["Set your team's usual bar", "New projects begin with it. Bars already set in projects stay."],
   set_team_description: [
     "Describe your team",

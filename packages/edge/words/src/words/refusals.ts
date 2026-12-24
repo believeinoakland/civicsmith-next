@@ -788,7 +788,7 @@ export const REFUSALS = {
     "Use another key; two members never share one.",
   ],
   key_malformed: [
-    "That is not a public signing key of the kind Civicsmith uses (ssh-ed25519).",
+    "That is not a public signing key of a kind Civicsmith uses: a personal key (ssh-ed25519), or one that a device or a security key made.",
     "Copy the whole public key, on one line, and enter it again.",
   ],
   member_not_active: ["That member is not active on your team.", "Choose an active member."],
@@ -845,6 +845,23 @@ export const REFUSALS = {
   fiscal_year_malformed: [
     "The first day of the fiscal year can't be read, or it isn't said which year it is named after.",
     "Give its first month and day, and whether it is named after the year it begins or ends in.",
+  ],
+  court_notice_off: [
+    "Your team no longer tells its members this, so there is nothing to record.",
+    "You can go on with what you were doing.",
+  ],
+  language_repeated: ["One of the languages is named twice.", "Name each once."],
+  languages_over: [
+    "More languages are named than your team can list.",
+    "Take some away. A member may still choose any.",
+  ],
+  occasion_malformed: [
+    "It can't be told what you were about to do when you were shown this.",
+    "Go on with what you were doing. You may be shown it again.",
+  ],
+  place_name_malformed: [
+    "The name of the place is empty, too long, or more than one line.",
+    "Write its name on one line, in 200 characters or fewer.",
   ],
   profile_repeated: ["One of the places is named twice.", "Name each once."],
   profile_unknown: ["Civicsmith has no profile for one of those places.", "Choose from the places offered."],
