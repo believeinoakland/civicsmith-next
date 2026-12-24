@@ -115,8 +115,9 @@ declare const TextEncoder: new () => { encode(text: string): Uint8Array };
 const encoder = new TextEncoder();
 const DATASETS: ReadonlySet<string | null> = new Set(["delimited", "xlsx", "xls", "ods"]);
 /** The digests of a body's text whole, however long: `own`, of its rows where it is a table (each sheet's name, then a
- *  line a row with its number), else of its own words, `null` where there are none; and `all`, of every unit it holds,
- *  the envelope's and pictures' words too, with what each is; and whether a machine read any of its own words. */
+ *  line a row with its number), else of its own words, `null` where there are none; `pictures`, of what an engine read
+ *  in the pictures beside them, `null` where none was read; and `all`, of every unit it holds, the envelope's too, with
+ *  what each is; and whether a machine read any of its own words. */
 // canon:djfzcv — Structured content travels as a normalized dataset with that dataset's content hash
 export function digestsOf(
   state: State,
@@ -124,19 +125,27 @@ export function digestsOf(
   format: FormatKey | null,
 ): {
   readonly own: { readonly of: "text" | "dataset"; readonly digest: Sha256Hex } | null;
+  readonly pictures: Sha256Hex | null;
   readonly all: Sha256Hex;
   readonly machineRead: boolean;
 } {
   const isDataset = DATASETS.has(format);
   const own = startSha256();
+  const pictures = startSha256();
   const all = startSha256();
   let sheet: string | null = null;
   let last: number | null = null;
   let hasOwn = false;
+  let hasPictures = false;
   let machineRead = false;
   const feed = (text: string) => void own.update(encoder.encode(text));
   for (const one of unitsWalked(state, of)) {
-    all.update(encoder.encode(`${one.kind} ${one.hidden} ${one.text.length}\n${one.text}\n`));
+    const said = encoder.encode(`${one.kind} ${one.hidden} ${one.text.length}\n${one.text}\n`);
+    all.update(said);
+    if (one.kind === "picture-words") {
+      pictures.update(said);
+      hasPictures = true;
+    }
     machineRead ||= isOwn(one) && one.machineRead;
     if (!isOwn(one) || (isDataset && one.kind !== "sheet-rows")) continue;
     hasOwn = true;
@@ -154,7 +163,7 @@ export function digestsOf(
     [last] = one.order;
   }
   const told = hasOwn ? ({ of: isDataset ? "dataset" : "text", digest: own.digest() } as const) : null;
-  return { own: told, all: all.digest(), machineRead };
+  return { own: told, pictures: hasPictures ? pictures.digest() : null, all: all.digest(), machineRead };
 }
 
 /** Whether more of a text is undetermined than was decoded, so that reading it would misrepresent it. */

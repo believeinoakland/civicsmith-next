@@ -25,6 +25,7 @@ import { asJson, jsonIn, numberIn, runIn, type State, textIn } from "../state.ts
 import { GIVEN, GIVEN_BY, PART, PART_KIND, PART_REASON } from "../tables.ts";
 import { pageOf, seqOf } from "../units.ts";
 import { must, WHAT_IS_READ } from "../values.ts";
+import { staleOf } from "./given.ts";
 
 /** A part as it is held: its canonical place, by which it is one, and its place as it was first given. */
 export type PartRow = { readonly document: Id<string>; readonly part: string; readonly place: Extent };
@@ -222,6 +223,16 @@ export function wantAnew(state: State, tx: Transaction, one: PartRow): void {
   }
   for (const reason of reasonsOf(state, one)) setDated(tx, reason, "owed");
   owe(state, tx, { document: one.document, kind: "part", about: one.part });
+}
+/** The document proved to be a public register's kept file, of which nothing is read: no part gives anything of it any
+ *  longer. The parts stand, with what each was asked for, and wait. What members stated of it is theirs, and stays. */
+export function partsLeft(state: State, tx: Transaction, document: Id<string>): void {
+  for (const one of partsOf(state, document)) {
+    for (const { kind } of kindsHeld(state, one)) setKind(tx, one, kind, { stands: "waiting" }, null);
+    for (const reason of reasonsOf(state, one)) setDated(tx, reason, "owed");
+  }
+  runIn(tx, sql`DELETE FROM ${GIVEN_BY} WHERE document = ${document} AND substr(giver, 1, 5) = 'part:'`);
+  if (staleOf(state, document, 1).length > 0) owe(state, tx, { document, kind: "stale" });
 }
 /** The kinds of a part that are still owed, in the order they are done; its dates also where they are done and one more
  *  reason asks for them. */

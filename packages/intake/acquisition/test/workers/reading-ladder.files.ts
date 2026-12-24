@@ -78,31 +78,64 @@ const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>';
 const OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
 const PACKAGE = "http://schemas.openxmlformats.org/package/2006";
 const relations = (...links: readonly (readonly [id: string, type: string, target: string])[]): string =>
-  `${XML}<Relationships xmlns="${PACKAGE}/relationships">${links.map(([id, type, target]) => `<Relationship Id="${id}" Type="${OFFICE}/${type}" Target="${target}"/>`).join("")}</Relationships>`;
+  `${XML}<Relationships xmlns="${PACKAGE}/relationships">${links.map(([id, type, target]) => `<Relationship Id="${id}" Type="${OFFICE}/${type}" Target="${target}"${target.startsWith("https:") ? ' TargetMode="External"' : ""}/>`).join("")}</Relationships>`;
 const types = (part: string, type: string): string =>
   `${XML}<Types xmlns="${PACKAGE}/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Override PartName="/${part}" ContentType="application/vnd.openxmlformats-officedocument.${type}+xml"/></Types>`;
 export const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
-/** A word-processing document of these paragraphs, a picture in the last where one is asked for. */
-export function docx(paragraphs: readonly string[], withPicture = false): Uint8Array {
-  const drawing =
-    '<w:r><w:drawing><wp:inline><wp:extent cx="914400" cy="914400"/><wp:docPr id="1" name="Seal"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="Seal"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="rId1"/></pic:blipFill><pic:spPr/></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>';
+/** A word-processing document of these paragraphs, the pictures asked for in the last of them, one in each: `held` in the
+ *  file, no two alike, or `linked`, which only leads to one. */
+export function docx(paragraphs: readonly string[], pictures: readonly ("held" | "linked")[] = []): Uint8Array {
+  const drawing = (i: number): string =>
+    `<w:r><w:drawing><wp:inline><wp:extent cx="914400" cy="914400"/><wp:docPr id="1" name="Seal"/><a:graphic><a:graphicData uri="http://schemas.openxmlformats.org/drawingml/2006/picture"><pic:pic><pic:nvPicPr><pic:cNvPr id="1" name="Seal"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:${pictures[i] === "held" ? "embed" : "link"}="rId${i + 1}"/></pic:blipFill><pic:spPr/></pic:pic></a:graphicData></a:graphic></wp:inline></w:drawing></w:r>`;
+  const first = paragraphs.length - pictures.length;
   const body = paragraphs
-    .map(
-      (text, i) =>
-        `<w:p><w:r><w:t>${text}</w:t></w:r>${withPicture && i === paragraphs.length - 1 ? drawing : ""}</w:p>`,
-    )
+    .map((text, i) => `<w:p><w:r><w:t>${text}</w:t></w:r>${i >= first ? drawing(i - first) : ""}</w:p>`)
     .join("");
   const names = `xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main" xmlns:r="${OFFICE}" xmlns:wp="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing" xmlns:a="http://schemas.openxmlformats.org/drawingml/2006/main" xmlns:pic="http://schemas.openxmlformats.org/drawingml/2006/picture"`;
   return zip([
     ["[Content_Types].xml", types("word/document.xml", "wordprocessingml.document.main")],
     ["_rels/.rels", relations(["rId1", "officeDocument", "word/document.xml"])],
     ["word/document.xml", `${XML}<w:document ${names}><w:body>${body}</w:body></w:document>`],
-    ...(withPicture
-      ? ([
-          ["word/_rels/document.xml.rels", relations(["rId1", "image", "media/image1.png"])],
-          ["word/media/image1.png", PNG],
-        ] as const)
-      : []),
+    [
+      "word/_rels/document.xml.rels",
+      relations(
+        ...pictures.map((is, i) => {
+          const target = is === "held" ? `media/image${i + 1}.png` : `https://city.example.org/${i + 1}.png`;
+          return [`rId${i + 1}`, "image", target] as const;
+        }),
+      ),
+    ],
+    ...pictures.flatMap((is, i) =>
+      is === "held" ? [[`word/media/image${i + 1}.png`, joined([PNG, Uint8Array.of(i)])] as const] : [],
+    ),
+  ]);
+}
+
+export const XLSX = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
+/** A workbook of a sheet `Budget`, whose second row and whose columns from the second to the third are hidden, and of a
+ *  hidden sheet `Notes`, whose one cell holds the figure given. */
+export function workbook(figure: number): Uint8Array {
+  const main = "http://schemas.openxmlformats.org/spreadsheetml/2006/main";
+  const sheet = (body: string) => `${XML}<worksheet xmlns="${main}">${body}</worksheet>`;
+  const row = (at: number, value: number, more = "") => `<row r="${at}"${more}><c r="A${at}"><v>${value}</v></c></row>`;
+  return zip([
+    ["[Content_Types].xml", types("xl/workbook.xml", "spreadsheetml.sheet.main")],
+    ["_rels/.rels", relations(["rId1", "officeDocument", "xl/workbook.xml"])],
+    [
+      "xl/workbook.xml",
+      `${XML}<workbook xmlns="${main}" xmlns:r="${OFFICE}"><sheets><sheet name="Budget" sheetId="1" r:id="rId1"/><sheet name="Notes" sheetId="2" state="hidden" r:id="rId2"/></sheets></workbook>`,
+    ],
+    [
+      "xl/_rels/workbook.xml.rels",
+      relations(["rId1", "worksheet", "worksheets/sheet1.xml"], ["rId2", "worksheet", "worksheets/sheet2.xml"]),
+    ],
+    [
+      "xl/worksheets/sheet1.xml",
+      sheet(
+        `<cols><col min="2" max="3" hidden="1"/></cols><sheetData>${row(1, 10)}${row(2, 20, ' hidden="1"')}</sheetData>`,
+      ),
+    ],
+    ["xl/worksheets/sheet2.xml", sheet(`<sheetData>${row(1, figure)}</sheetData>`)],
   ]);
 }
 

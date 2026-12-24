@@ -63,18 +63,16 @@ export function itemsOf(record: PageRecord, read: number): readonly NewUnread[] 
   const undecoded = marks.some(({ reason }) => !NO_CHARACTER.has(reason));
   if (unread === null && (unreadPictures > 0 || picturesUndetermined || partlyLegible || undecoded))
     items.push({ of: "page_in_part", page, unreadPictures, picturesUndetermined, partlyLegible, undecoded });
-  return items.map((item) => ({ seq: page, item, picture: null, overLimit }));
+  return items.map((item) => ({ seq: page, item, overLimit }));
 }
 /** A part its reader couldn't read, whose place in the document whoever lands it works out. */
 export const partUnread = (one: Unread): Omit<NewUnread, "seq"> => ({
   item: partItem(one),
-  picture: null,
   overLimit: OVER_A_LIMIT.has(one.code) || OVER_A_LIMIT.has(one.detail ?? ""),
 });
 export const restUnread = (code: string): NewUnread => ({
   seq: LAST,
   item: { of: "rest", code: code as ForeignCode },
-  picture: null,
   overLimit: OVER_A_LIMIT.has(code),
 });
 /** The notes of a PDF's reader that say text may be lost, which no page's account does. */

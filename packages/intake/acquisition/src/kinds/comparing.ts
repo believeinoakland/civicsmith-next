@@ -259,7 +259,8 @@ async function pagesAssessed(
   const trail = told.trail.map(({ layer, note, ...detail }) => step(layer, note, detailOf(detail)));
   if (told.typeWhy === "substance_changed_undescribed") {
     const reached = trail.filter(({ layer }) => layer === "stack" || layer === "bytes" || layer === "noteworthy");
-    return describedNow(state, ctx, { before, after }, reached, false);
+    const rests = { machineRead: false, isLacking: lacksText(before) || lacksText(after) };
+    return describedNow(state, ctx, { before, after }, reached, rests);
   }
   const { verdict, meaningful, why, stoppedAt, connections, confirmation, typeWhy = null } = told;
   const { kind, ...confirmed } = confirmation ?? { kind: null };
@@ -290,14 +291,12 @@ async function wordsAssessed(
   const [was, now] = [before, after].map((one) => digestsOf(state, one.text, formatOf(one)));
   if (was === undefined || now === undefined) return null;
   const machineRead = was.machineRead || now.machineRead || [before, after].some((one) => isMachineLayer(state, one));
-  if (was.own?.digest !== now.own?.digest || was.own?.of !== now.own?.of)
-    return describedNow(
-      state,
-      ctx,
-      { before, after },
-      [...trail, step("noteworthy", "substance_differs")],
-      machineRead,
-    );
+  if (was.own?.digest !== now.own?.digest || was.own?.of !== now.own?.of) {
+    // No reader of a kind is given what an engine read in the pictures of both, so a difference there is told by none.
+    const isUntold = was.pictures !== null && now.pictures !== null && was.pictures !== now.pictures;
+    const rests = { machineRead, isLacking: isUntold || lacksText(before) || lacksText(after) };
+    return describedNow(state, ctx, { before, after }, [...trail, step("noteworthy", "substance_differs")], rests);
+  }
   // Alike in its own words is the same document only where nothing is missing of either, and nothing else they hold, as
   // a comment or the words of a picture, differs.
   const isSame = now.own !== null && was.all === now.all && !lacksText(before) && !lacksText(after);
@@ -316,14 +315,14 @@ const isMachineLayer = (state: State, { text }: ReadSide): boolean =>
 
 /** Two documents whose substance differs: what of it changed, by the reader of their kind, or that it differs and no
  *  more. A kind is asked only where both are of it and both were read by its reader whole: else what was only not read
- *  would be told as gone. */
+ *  would be told as gone. `isLacking`: either may hold a change that the reader of their kind isn't given. */
 // canon:602wa6 — A list whose entries cannot be read falls back to a substance check and says it is degraded
 async function describedNow(
   state: State,
   ctx: CallContext,
   { before, after }: Read,
   trail: readonly Step[],
-  machineRead: boolean,
+  { machineRead, isLacking }: { readonly machineRead: boolean; readonly isLacking: boolean },
 ): Promise<Said | "unreachable" | null> {
   const [was, now] = [before.content?.content, after.content?.content];
   const isWhole = [was, now].every((one) => one?.why === null && one.ofPart === false);
@@ -361,10 +360,7 @@ async function describedNow(
     const undecided = undetermined("reader_undecided", "meaning", [...identified, step("meaning", "reader_undecided")]);
     return { ...undecided, typeWhy: "rows_unread", machineRead };
   }
-  return judgedSaid(judged, identified, lacksText(before) || lacksText(after), {
-    machineRead,
-    mayName: kind.mayName,
-  });
+  return judgedSaid(judged, identified, isLacking, { machineRead, mayName: kind.mayName });
 }
 const differing = (trail: readonly Step[], why: Step, machineRead: boolean): Said => {
   const changes = [change("substance_changed")];
@@ -380,7 +376,6 @@ function judgedSaid(
   isLacking: boolean,
   by: Pick<Said, "machineRead" | "mayName">,
 ): Said {
-  // Whatever is missing of either may hold the change that nothing else shows.
   const meaningful = judged.meaningful === false && isLacking ? null : judged.meaningful;
   const undecided = judged.meaningful === null;
   const { changes, confirmed } = judged;

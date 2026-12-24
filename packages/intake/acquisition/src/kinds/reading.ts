@@ -39,11 +39,6 @@ export type KindRead = {
   readonly bound: { readonly bound: C.TextLookBound; readonly limit: number } | null;
 };
 
-/** A document's file could not be got for now: the step failed, and is tried again. */
-const unreachable = (): never => {
-  throw new Error("acquisition: a document's file could not be read for its kind");
-};
-
 /** Runs a kind's reader. Whatever it throws, the document's text stands, and only its content was not read. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
 export async function readBy(state: State, kind: Kind, source: Source): Promise<Read> {
@@ -73,8 +68,8 @@ function whyUnread(state: State, { profile, broke }: JudgedKind): C.ContentUnrea
  *  own under the body's next run, each asking `mayLand` as every landing does. It alone writes `ofPart`: the body has
  *  text missing that is no picture's (`missingOf`, `others`), or is more than the reader takes. `null` where the claim or
  *  the use was lost, and the reading stops where it stands: nothing is moved here, and whoever called stands down, naming
- *  the step (`standDown`). It throws where the document's file can't be got for now, which is a try that failed. It may be
- *  run again after a stop, and then comes to the same.
+ *  the step (`standDown`). `unreachable` where the document's file can't be got for now: the try failed, and another may
+ *  pass. It may be run again after a stop, and then comes to the same.
  *  `reading/` calls it once the last piece landed, as a step with tries of its own, before the transaction that ends
  *  the reading; `end` says that the step was spent, and gives the reader as failed without running it. */
 export async function readKind(
@@ -83,7 +78,7 @@ export async function readKind(
   held: Held,
   of: BodyOf,
   end: boolean,
-): Promise<KindRead | null> {
+): Promise<KindRead | "unreachable" | null> {
   const before = contentRow(state, of);
   if (!mayLand(state, ctx, held).may) return null;
   const run = (before?.run ?? 0) + 1;
@@ -103,8 +98,7 @@ export async function readKind(
   }
 
   const source = await sourceOf(state, ctx, of, profile.format.format);
-  if (source === null) return null;
-  if (source === "unreachable") return unreachable();
+  if (source === null || source === "unreachable") return source;
   const judged = await judge(state, source, profile.format);
   const { kind, madeBy } = judged;
   const read: Read = kind === null ? { ok: false, why: whyUnread(state, judged) } : await readBy(state, kind, source);

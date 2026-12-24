@@ -147,14 +147,17 @@ function namesFound(state: State, tx: Transaction, document: string, after: numb
     findable(tx, { document: row.document, source: "read", rowOf: `${of.body}:${run}`, at, newest, key, label });
   return { at: "names", document, after: last.at };
 }
-/** One stated reading of the document, whose names are few. */
+/** One stated reading of the document, whose names are few: they are found again, and owed to be resolved, which is done
+ *  once the document is in use and its first reading has ended. */
 function statedFound(state: State, tx: Transaction, document: string, after: number): At {
   const one = state.row(
     sql`SELECT n, stated, at FROM ${STATED} WHERE document = ${document} AND withdrawn_at IS NULL AND n > ${after} ORDER BY n LIMIT 1`,
   );
   if (one === null) return { at: "document", after: document };
   const stated = String(one.stated);
-  for (const name of state.rows(sql`SELECT at, key, label FROM ${STATED_NAME} WHERE stated = ${stated} ORDER BY at`))
+  const names = state.rows(sql`SELECT at, key, label FROM ${STATED_NAME} WHERE stated = ${stated} ORDER BY at`);
+  if (names.length > 0) owe(state, tx, { document: document as Id<string>, kind: "stated", about: stated });
+  for (const name of names)
     findable(tx, {
       document: document as Id<string>,
       source: "stated",

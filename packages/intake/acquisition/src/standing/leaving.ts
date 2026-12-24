@@ -8,6 +8,7 @@ import { clearSome } from "../body.ts";
 import { documentRow, writeComplete, writeStands } from "../documents.ts";
 import { putEnded } from "../endings.ts";
 import { clearNames, contentRow, runsHeld } from "../names.ts";
+import { partsLeft } from "../parts/index.ts";
 import {
   disown,
   finish,
@@ -28,17 +29,12 @@ import {
   CONTENT,
   FOUND_BY,
   FOUND_WORD,
-  GIVEN,
-  GIVEN_BY,
   LADDER,
   LADDER_PART,
   LINE,
   LONG,
   NAME,
   PAGE,
-  PART,
-  PART_KIND,
-  PART_REASON,
   PICTURE,
   PICTURE_TRY,
   READING,
@@ -104,7 +100,7 @@ function clearBatch(state: State, tx: Transaction, { document, about }: Held): b
 
 const HELD_OF_TEXT = [
   ...[READING, PAGE, UNREAD, BESIDE, LINE, PICTURE, PICTURE_TRY, CONTENT, NAME, RESTS_ON],
-  ...[LADDER, LADDER_PART, PART, PART_KIND, PART_REASON, TOLD],
+  ...[LADDER, LADDER_PART, TOLD],
 ];
 /** Has nothing go on with a register's kept file, and its text searched and read no more: from here it stands as one of
  *  which nothing was read. What members stated of it is theirs, and stays. */
@@ -112,12 +108,7 @@ function giveUp(state: State, tx: Transaction, document: Id<string>): void {
   const row = documentRow(state, document);
   if (row === null) return;
   searched(state, tx, document, null);
-  if (row.reading !== null) {
-    putEnded(state, tx, { document, reading: null, before: row.reading, at: state.instant() });
-    // Once: whoever tells the holders may itself find a register's file, and owe this again.
-    if (state.row(sql`SELECT 1 FROM ${GIVEN} WHERE document = ${document} AND state <> 'gone' LIMIT 1`) !== null)
-      owe(state, tx, { document, kind: "stale" });
-  }
+  if (row.reading !== null) putEnded(state, tx, { document, reading: null, before: row.reading, at: state.instant() });
   writeStands(tx, document, { state: "waiting", reading: null, body: null });
   writeComplete(tx, document, null);
   dropRequest(tx, document);
@@ -125,7 +116,7 @@ function giveUp(state: State, tx: Transaction, document: Id<string>): void {
   for (const { kind, about } of owed)
     if (kind !== "leaving" && kind !== "stated" && kind !== "stale")
       disown(state, tx, document, String(kind) as TaskKind, String(about));
-  runIn(tx, sql`DELETE FROM ${GIVEN_BY} WHERE document = ${document} AND substr(giver, 1, 5) = 'part:'`);
+  partsLeft(state, tx, document);
 }
 function takeText(state: State, tx: Transaction, document: Id<string>): boolean {
   const units = state.rows(sql`SELECT unit FROM ${UNIT} WHERE document = ${document} LIMIT ${BATCH_UNITS}`);

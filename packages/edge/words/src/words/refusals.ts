@@ -259,10 +259,13 @@ export const REFUSALS = {
   ],
   stated_unknown: ["There is no such reading of yours.", "Go back to the document to see the readings you stated."],
   text_not_read: [
-    "This document's text could not be read at all; the document says why.",
+    "This document's text could not be read at all, or it is a public register and is searched with the registers; the document says which.",
     "Read the original, or type the passage you need yourself.",
   ],
-  text_waiting: ["Nothing of this document has been read yet.", "Ask again once its reading has begun."],
+  text_waiting: [
+    "This document has not been read yet, or not far enough for this.",
+    "Ask again once more of it has been read; the document says how far it has come.",
+  ],
   words_unreadable: [
     "The words of the question or project can't be read just now.",
     "Try again in a few minutes. If it keeps happening, tell an administrator of your team.",

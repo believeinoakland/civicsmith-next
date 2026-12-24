@@ -42,7 +42,7 @@ const UNREAD = "links-unread";
 async function linksOf(job: Job): Promise<Outcome<Links, string>> {
   const { state, ctx, text } = job;
   const format = formatOf(state, text);
-  // No reader gives where on a web page a link stands.
+  // No reader gives where on a web page a link stands, nor whether the words it is listed by show there.
   if (format === "html") return refuse(UNREAD);
   if (format === null || format === "jpeg" || format === "png" || format === "zip")
     return accept({ links: [], isPart: false });
@@ -99,6 +99,7 @@ async function linksOfPdf(file: File): Promise<Outcome<Links, string>> {
       if (partition !== "deferred" || source === null) continue;
       const page = { kind: "pdf-page", ref: `p. ${source.page + 1}`, page: source.page } as const;
       const at: Extent = source.rect === null ? page : { ...page, rect: source.rect };
+      // Words of which some could not be told may stand elsewhere, as another link's, and say nothing.
       links.push({ url: target.url, at, words: anchor.why === null ? anchor.text : null });
     }
     from += Math.max(pages.count, 1);
@@ -119,13 +120,26 @@ type Stretch = { readonly from: number; readonly to: number };
 /** Offsets of one unit stand between its number times this and the next's: a unit's text is far shorter. */
 const UNIT = 2 ** 24;
 type Items = readonly { readonly place: Extent; readonly holds: Stretch }[];
-type Text = readonly Pick<UnitRow, "place" | "text">[];
+/** A unit's text, with the same without its spaces, by which words are looked for: a line's end that falls among them, or
+ *  a space that one reader of a page puts between two runs and another doesn't, tells no two texts apart. */
+type Text = readonly (Pick<UnitRow, "place" | "text"> & { readonly close: string })[];
+const closed = (text: string): string => text.replace(/\s+/gu, "");
+/** Where in a text the character stands that is the nth of those that are no space. */
+function placeOf(text: string, nth: number): number {
+  let seen = -1;
+  for (let i = 0; i < text.length; i += 1) {
+    if (!/\s/u.test(text.charAt(i))) seen += 1;
+    if (seen === nth) return i;
+  }
+  return text.length;
+}
 /** Where words stand in a unit, where they do once. */
-function onceIn(text: Text, unit: number, words: string): Stretch | null {
-  const held = text[unit]?.text ?? "";
-  const at = held.indexOf(words);
-  if (words === "" || at < 0 || held.indexOf(words, at + 1) >= 0) return null;
-  return { from: unit * UNIT + at, to: unit * UNIT + at + words.length };
+function onceIn(text: Text, unit: number, said: string): Stretch | null {
+  const { text: held, close } = text[unit] ?? { text: "", close: "" };
+  const words = closed(said);
+  const at = close.indexOf(words);
+  if (words === "" || at < 0 || close.indexOf(words, at + 1) >= 0) return null;
+  return { from: unit * UNIT + placeOf(held, at), to: unit * UNIT + placeOf(held, at + words.length - 1) + 1 };
 }
 /** The units a place covers, or lies in. */
 const unitsOf = (text: Text, place: Extent): readonly number[] =>
@@ -168,13 +182,16 @@ function itemsOf(job: Job, text: Text): Items {
   });
 }
 /** Where words last stand before a line's end, or, on a page, before the number itself; of a paragraph, its beginning. */
-function lastBefore(text: Text, at: Stretch, words: string, byLine: boolean): number | null {
+function lastBefore(text: Text, at: Stretch, said: string, byLine: boolean): number | null {
+  const words = closed(said);
   if (words === "") return null;
   const own = Math.floor(at.from / UNIT);
   for (let unit = own; unit >= 0 && unit > own - LOOKED_BACK; unit -= 1) {
-    const until = unit === own && !byLine ? at.from - unit * UNIT : Number.POSITIVE_INFINITY;
-    const found = (text[unit]?.text ?? "").lastIndexOf(words, until);
-    if (found >= 0) return byLine ? unit * UNIT : unit * UNIT + found;
+    const { text: held, close } = text[unit] ?? { text: "", close: "" };
+    const until =
+      unit === own && !byLine ? closed(held.slice(0, at.from - unit * UNIT)).length : Number.POSITIVE_INFINITY;
+    const found = close.lastIndexOf(words, until);
+    if (found >= 0) return byLine ? unit * UNIT : unit * UNIT + placeOf(held, found);
   }
   return null;
 }
@@ -206,7 +223,7 @@ async function filesIn(job: Job): Promise<Outcome<Files, string>> {
   if (links.length === 0) return accept({ found, things: [], isPart: read.value.isPart });
   const words: Text = [...textAt(state, text, WHOLE)]
     .filter(({ unit }) => unit.says === "document")
-    .map(({ unit }) => ({ place: unit.place, text: unit.text }));
+    .map(({ unit }) => ({ place: unit.place, text: unit.text, close: closed(unit.text) }));
   const items = itemsOf(job, words);
   const things = new Map<string, Thing>();
   for (const { link, address } of linked) {
@@ -288,8 +305,8 @@ export async function giveFiles(job: Job): Promise<Went> {
       givesOnly(state, tx, part, "agenda_files", giver, []);
       settle(job, tx, "agenda_files", notDone("no_text"));
     });
-  // Which items there are is the reader's to say.
-  const why = contentRow(state, text)?.content?.why;
+  // Which items there are is the reader's to say, and it is given none of the words of a picture beside the text.
+  const why = part.place.kind === "image" ? "no_reader" : contentRow(state, text)?.content?.why;
   if (why !== null) return land(job, null, (tx) => settle(job, tx, "agenda_files", notDone(why ?? "no_reader")));
   const files = await give(job, (code) => (tx) => settle(job, tx, "agenda_files", notDone(code)));
   if (files === "stop") return "stop";

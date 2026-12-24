@@ -12,8 +12,8 @@ import { markDatedFactsStale, recordDatedFacts } from "@civicsmith/substrate-tim
 import type * as C from "../../contract.ts";
 import { mayLand, standDown } from "../landing.ts";
 import { placeIn } from "../places.ts";
-import { finish, type Held, isOurs, owe, passTry, putOff, type Worker, type Workers } from "../queue.ts";
-import { firstEnded, textHeld } from "../standing.ts";
+import { failTry, finish, goOn, type Held, isOurs, owe, passTry, putOff, type Worker, type Workers } from "../queue.ts";
+import { firstEnded, standing, textHeld } from "../standing.ts";
 import type { State } from "../state.ts";
 import { GIVEN_BY, PART_KIND } from "../tables.ts";
 import { accept } from "../values.ts";
@@ -32,7 +32,7 @@ import {
   partsOf,
   reasonsOf,
 } from "./held.ts";
-import { failed, type Job, land, leave, notDone, settle, type Turn, tryStep, type Went } from "./job.ts";
+import { type Job, land, leave, notDone, settle, type Turn, tryStep, type Went } from "./job.ts";
 import { giveNames, giveStated } from "./named.ts";
 import { AT_ONCE } from "./sending.ts";
 
@@ -193,9 +193,10 @@ const stated: Worker = {
 // ---- what is given no longer ----
 
 type Stale = GivenRow & { readonly kind: GivenKind };
+type Telling = Pick<Turn, "state" | "ctx" | "held">;
 const STEP = "stale";
 /** Tells a batch of things, all of one kind, to who holds them; answers its refusal's code, or `null`. */
-async function tell(turn: Turn, kind: GivenKind, things: readonly Stale[]): Promise<string | null> {
+async function tell(turn: Telling, kind: GivenKind, things: readonly Stale[]): Promise<string | null> {
   const { state, ctx, held } = turn;
   const { ops } = state.given;
   const { document } = held;
@@ -215,40 +216,56 @@ async function tell(turn: Turn, kind: GivenKind, things: readonly Stale[]): Prom
 }
 /** The ids of dates whose giving was cut off before it was answered: giving a date again answers the one that is held. One
  *  that is refused was never taken. */
-async function idsOf({ state, ctx, held }: Turn, dates: readonly Stale[]): Promise<readonly string[]> {
+async function idsOf({ state, ctx, held }: Telling, dates: readonly Stale[]): Promise<readonly string[]> {
+  if (dates.length === 0) return [];
   const { document } = held;
-  const [reason] = partsOf(state, document).flatMap((one) => reasonsOf(state, one));
-  if (dates.length === 0 || reason === undefined) return [];
   const facts = dates.map(({ value }) => value);
-  const again = await call(state.given.ops, ctx, recordDatedFacts, { document, requestedBy: reason.id, facts });
-  return again.ok ? again.value.written.map(({ id }) => id) : [];
+  // One reason may stand no longer; another does then.
+  for (const { id: requestedBy } of partsOf(state, document).flatMap((one) => reasonsOf(state, one))) {
+    const again = await call(state.given.ops, ctx, recordDatedFacts, { document, requestedBy, facts });
+    if (again.ok) return again.value.written.map(({ id }) => id);
+  }
+  return [];
 }
+/** Writes in a turn of telling, where the claim is still its own. Nothing of the document's text is landed or told, so it
+ *  asks neither for its use nor whether it has any text: what a file withdrawn, or a register's, gave is told too. */
+const write = <T>({ state, held }: Telling, does: (tx: Transaction) => T | null): T | null =>
+  state.transact(null, (tx) => accept(isOurs(state, held) ? does(tx) : null)).value;
 const stale: Worker = {
   turn: async (state, ctx, held, until) => {
+    const turn: Telling = { state, ctx, held };
     for (;;) {
-      const next = begin(state, ctx, held, until, (tx, turn) => {
+      const next = write(turn, (tx) => {
         const [first, ...others] = staleOf(state, held.document, AT_ONCE);
-        if (first !== undefined)
-          return { turn, kind: first.kind, things: [first, ...others.filter(({ kind }) => kind === first.kind)] };
-        finish(state, tx, held);
+        if (first === undefined) {
+          finish(state, tx, held);
+          return null;
+        }
+        const things = [first, ...others.filter(({ kind }) => kind === first.kind)];
+        // Such a date is found by giving it again, which is refused while the document is held.
+        const isLost = first.kind === "dates" && things.some(({ answered }) => answered === null);
+        if (!isLost || standing(state, ctx, held.document).is !== "held") return { kind: first.kind, things };
+        putOff(state, tx, held, null);
         return null;
       });
       if (next === null) return;
-      const { turn, kind, things } = next;
+      const { kind, things } = next;
       const go = tryStep(turn, STEP);
       if (go === "stop") return;
       // What could not be told stays as it was, and is told once anything is given no longer again.
       const wrong = go === "go" ? await tell(turn, kind, things) : go.spent;
-      if (wrong !== null) {
-        const giveUp = (tx: Transaction): void => finish(state, tx, held);
-        return void (go === "go" ? failed(turn, STEP, wrong, giveUp) : land(turn, null, giveUp));
-      }
-      const told = land(turn, STEP, (tx) => {
+      const isOver = write(turn, (tx) => {
+        if (wrong !== null) {
+          if (go !== "go" || failTry(state, tx, held, STEP, wrong) === "spent") finish(state, tx, held);
+          return true;
+        }
         passTry(tx, held, STEP);
         for (const { digest } of things) setGiven(tx, held.document, kind, digest, { state: "gone" });
+        if (state.now() < until) return false;
+        goOn(state, tx, held);
+        return true;
       });
-      if (told === "stop") return;
-      if (state.now() >= until) return void leave(turn);
+      if (isOver !== false) return;
     }
   },
   end: async (state, _ctx, held) => finished(state, held),

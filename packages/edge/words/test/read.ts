@@ -403,7 +403,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   ],
   period_inverted: ["substrate/contracts", "substrate/norms"],
   period_malformed: ["slice/following", "substrate/money"],
-  phone_in_text: ["substrate/entities", "substrate/money", "substrate/organisations"],
+  phone_in_text: ["intake/acquisition", "substrate/entities", "substrate/money", "substrate/organisations"],
   place_malformed: ["intake/acquisition", "slice/content"],
   place_outside: ["intake/acquisition", "slice/content"],
   plan_unknown: ["slice/ai-accounts"],
@@ -466,7 +466,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   sign_in_paused: ["kernel/authority", "kernel/credentials"],
   source_unknown: ["intake/sources", "substrate/organisations"],
   standing_unknown: ["slice/standing"],
-  street_address_in_text: ["substrate/entities", "substrate/money", "substrate/organisations"],
+  street_address_in_text: ["intake/acquisition", "substrate/entities", "substrate/money", "substrate/organisations"],
   suggestion_unknown: ["intake/capture", "slice/docket", "slice/inquiry"],
   term_malformed: ["kernel/authority", "kernel/credentials"],
   text_malformed: [

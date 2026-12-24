@@ -96,11 +96,11 @@ export const PAGE = table(
   { key: ["document", "body", "page"] },
 );
 /** What was not read. `pictures` is said of an item that tells of pictures, `others` of one that tells of anything else;
- *  an item may do both, and one that tells of neither means no text missing. `picture` is the canonical place of the one picture a part's item is about. */
+ *  an item may do both, and one that tells of neither means no text missing. */
 export const UNREAD = table(
   "unread",
   (t) => [
-    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, body INTEGER NOT NULL, seq INTEGER NOT NULL, page INTEGER, picture TEXT, item TEXT NOT NULL, owed INTEGER NOT NULL, pictures INTEGER NOT NULL, others INTEGER NOT NULL, over_limit INTEGER NOT NULL)`,
+    sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, document TEXT NOT NULL, body INTEGER NOT NULL, seq INTEGER NOT NULL, page INTEGER, item TEXT NOT NULL, owed INTEGER NOT NULL, pictures INTEGER NOT NULL, others INTEGER NOT NULL, over_limit INTEGER NOT NULL)`,
     sql`CREATE INDEX ${t}_in_order ON ${t} (document, body, seq, n)`,
   ],
   { key: ["document", "n"] },

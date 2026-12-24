@@ -408,10 +408,12 @@ export type AcquisitionPage<T> = { readonly items: readonly T[]; readonly next: 
 // canon:jcjkvd — References in a reading are carried as they appear, not resolved to entities here
 export type AlwaysRead = "profile" | "text" | "content";
 
-/** What is done for a part of a document only once a member opens it, cites it or asks for it. `cells`: the typed
- *  cells of a sheet or a table. `names`: each name resolved to an entity the team knows, where one is. `dates`: the
+/** What is done for a part of a document only once a member opens it, cites it or asks for it. `cells`: the typed cells
+ *  of a sheet or a table. `names`: each name resolved to an entity the team knows, where one is. `dates`: the
  *  document's own dates drawn out, for a part a finding cites or a member asked for, and never for one only opened.
- *  `agenda_files`: which of an agenda's files belong to which of its items, read from where they stand on the page. */
+ *  `agenda_files`: which of an agenda's files belong to which of its items, read from where they stand on the page; of
+ *  an agenda served as a web page they are not told (`links-unread`), since no reader says where in its text a link
+ *  stands. */
 // canon:2qbz34 — Interpretation of structured data is selective, and what is interpreted is stated on the document page
 // canon:ekk9ac — What is interpreted in a document is what a member opens, cites or asks for, never everything up to a size
 // canon:9h9mg8 — From readings to entities
@@ -1298,6 +1300,7 @@ export const PART_ASK_ID: IdKind<"PART"> = PART_ASK_IDImpl;
  *  One not done is tried again whenever somebody opens, cites or asks for the part again. While the document is out of
  *  use, or its text was not read, it waits, and until its first reading has ended all but its cells does. */
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+// canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
 export type InterpretStands =
   | { readonly stands: "waiting" }
   | { readonly stands: "done"; readonly found: number; readonly resolved: number | null }

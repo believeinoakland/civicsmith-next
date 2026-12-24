@@ -7,6 +7,7 @@ import { threatsOf } from "@civicsmith/world/intake-file-safety";
 import type * as C from "../../contract.ts";
 import {
   besideText,
+  contentOf,
   picturesOf,
   readingsOf,
   readText,
@@ -24,7 +25,7 @@ import { standing, textHeld } from "../../src/standing.ts";
 import { runIn, State } from "../../src/state.ts";
 import { DOCUMENT, LADDER_PART, UNIT } from "../../src/tables.ts";
 import { accept, must } from "../../src/values.ts";
-import { DOCX, docx, pdf } from "./reading-ladder.files.ts";
+import { DOCX, docx, pdf, workbook, XLSX } from "./reading-ladder.files.ts";
 import { came, type Fleet, type Own, searchedIn, UNREACHABLE, world } from "./world.ts";
 
 const PDF = "application/pdf";
@@ -118,7 +119,7 @@ export const Cases = casesObject({
     const links = await w.done("ann", besideText, { document: page, what: "link", after: null, limit: 10 });
     assert.equal(links.lookedFor, false);
 
-    const letter = await came(w, docx(["Dear Clerk", "Please find the seal"], true), DOCX);
+    const letter = await came(w, docx(["Dear Clerk", "Please find the seal"], ["held"]), DOCX);
     assert.deepEqual(await textsOf(w, letter), ["Dear Clerk", "Please find the seal"]);
     const stands = (await shown(w, letter)).state;
     assert.deepEqual(stands.text === "read" && [stands.complete, stands.onlyPictures], ["partial", true]);
@@ -127,6 +128,87 @@ export const Cases = casesObject({
       items.map(({ at, words, askable }) => [at?.kind, words.are, askable]),
       [["doc-para", "unread", "no_ocr_worker"]],
     );
+  },
+
+  "what a workbook hides is told beside its text once its file could be read for it, however long that took": async (
+    it,
+    env,
+  ) => {
+    const files = { isDown: false };
+    const FILES = new Proxy(env.FILES, {
+      get: (bucket, name) => {
+        const is = Reflect.get(bucket, name) as unknown;
+        if (typeof is !== "function") return is;
+        return (...given: unknown[]) => {
+          if (name === "get" && files.isDown) throw new Error("the storage does not answer");
+          return is.apply(bucket, given);
+        };
+      },
+    });
+    const w = world(it, { ...env, FILES });
+    const beside = (document: string) =>
+      w.done("ann", besideText, { document, what: "envelope", after: null, limit: 10 });
+    const state = stateOf(w);
+    const { index } = state;
+    // The storage fails once the text has landed, before what is hidden is looked for.
+    state.index = index && {
+      ...index,
+      take: (...given) => {
+        files.isDown = true;
+        index.take(...given);
+      },
+    };
+    const document = await came(w, workbook(30), XLSX);
+    const during = await shown(w, document);
+    assert.deepEqual(during.state.text === "reading" && during.state.stalled?.code, "files_unavailable");
+    assert.equal((await beside(document)).lookedFor, false);
+    files.isDown = false;
+    await w.pass(6 * MINUTE);
+    const { items, lookedFor } = await beside(document);
+    assert.equal(lookedFor, true);
+    assert.deepEqual(
+      items.map((one) => one.of === "envelope" && [one.item, one.at?.ref]),
+      [
+        ["hidden-columns", "Budget!B:C"],
+        ["hidden-rows", "Budget!2:2"],
+        ["hidden-sheet", "Notes"],
+      ],
+    );
+    // Where it never answers the text stands whole: what nobody could look for is said to be so, and its kind unread.
+    const never = await came(w, workbook(40), XLSX);
+    await w.pass(2 * HOUR);
+    const { state: stands, reading } = await shown(w, never);
+    assert.deepEqual([stands.text === "read" && stands.complete, reading?.words.read], ["whole", 3]);
+    assert.equal((await beside(never)).lookedFor, false);
+    const content = await w.done("ann", contentOf, { document: never, after: null, limit: 5 });
+    assert.equal(content.why, "reader_failed");
+  },
+
+  "an office file's pictures are unread until every one it holds is read, and one it only leads to never is": async (
+    it,
+    env,
+  ) => {
+    const w = world(it, env, { ocr: reads("Seal") });
+    const stands = async (document: string) => {
+      const { state } = await shown(w, document);
+      return state.text === "read" && state.complete;
+    };
+    const asked = async (document: Id<string>) =>
+      picturesUnread(stateOf(w), textIn(w, document)).map(({ picture }) => ({ picture }));
+    const two = await came(w, docx(["Dear Clerk", "The seal", "The map"], ["held", "held"]), DOCX);
+    assert.equal((await missing(w, two)).length, 2);
+    const [first, second] = await asked(two);
+    await ask(w, two, "pictures", first === undefined ? [] : [first]);
+    assert.deepEqual([(await missing(w, two)).length, await stands(two)], [2, "partial"]);
+    await ask(w, two, "pictures", second === undefined ? [] : [second]);
+    assert.deepEqual([(await missing(w, two)).length, await stands(two)], [0, "whole"]);
+    await ask(w, two, "whole");
+    await w.settle();
+    assert.deepEqual([(await missing(w, two)).length, await stands(two)], [0, "whole"]);
+
+    const linked = await came(w, docx(["The seal", "The map"], ["held", "linked"]), DOCX);
+    await ask(w, linked, "pictures", await asked(linked));
+    assert.deepEqual([(await missing(w, linked)).length, await stands(linked)], [2, "partial"]);
   },
 
   "scans are read one after another into their places, and what landed before a stop isn't asked for again": async (

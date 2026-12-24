@@ -54,7 +54,7 @@ export const leave = (turn: Turn): "stop" => {
 };
 
 /** Begins a step's try, and says by what code it is spent, where it is. */
-export function tryStep(turn: Turn, step: string): "go" | "stop" | { readonly spent: string } {
+export function tryStep(turn: Pick<Turn, "state" | "held">, step: string): "go" | "stop" | { readonly spent: string } {
   const go = beginTry(turn.state, turn.held, step);
   if (go.go) return "go";
   return go.why === "lost" ? "stop" : { spent: go.code };

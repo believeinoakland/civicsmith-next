@@ -29,7 +29,8 @@ import { type BodyOf, dropUnits, readByMachine } from "./units.ts";
 
 /** What a body's reading told of the document whole. The first piece gives its title, pages and head, and the end what
  *  only the end tells, in place of the head's encoding and dialect; `lookedFor` names the kinds of thing beside the
- *  text that were looked for and listed; `encrypted` that no program but the PDF worker reads any of its pages. */
+ *  text that were looked for and listed; `encrypted` that no program but the PDF worker reads any of its pages;
+ *  `holdsPictures`, of an office file, that every picture its text shows is one it holds, and so among those landed. */
 export type About = {
   readonly title: string | null;
   readonly pages: number | null;
@@ -39,6 +40,7 @@ export type About = {
   readonly properties: AsData<DocumentProperties> | null;
   readonly lookedFor: readonly C.BesideItem["of"][];
   readonly encrypted: boolean;
+  readonly holdsPictures: boolean;
 };
 const NOTHING_TOLD: About = {
   title: null,
@@ -49,6 +51,7 @@ const NOTHING_TOLD: About = {
   properties: null,
   lookedFor: [],
   encrypted: false,
+  holdsPictures: false,
 };
 export const aboutOf = (state: State, { document, body }: BodyOf): About =>
   longJson<About>(state, LONG, document, `body:${body}`, "about") ?? NOTHING_TOLD;
@@ -144,14 +147,12 @@ export const textLost = (code: Unread["code"]): boolean => !LOSES_NO_TEXT.has(co
 /** A part its reader could not read, as an item. */
 export const partItem = (one: Unread): C.UnreadItem => ({ of: "part", ...one, textLost: textLost(one.code) });
 
-/** An item of what was not read, with where it stands in the document (`seqOf`), whether what is missing is over a limit
- *  of its reader's, which the item itself does not say, and the canonical place of the one picture it is about, `null`
- *  for any other. */
+/** An item of what was not read, with where it stands in the document (`seqOf`), and whether what is missing is over a
+ *  limit of its reader's, which the item itself does not say. */
 export type UnreadRow = {
   readonly n: number;
   readonly seq: number;
   readonly item: C.UnreadItem;
-  readonly picture: string | null;
   readonly overLimit: boolean;
 };
 export const unreadAfter = (
@@ -169,7 +170,6 @@ export const unreadAfter = (
       n: Number(row.n),
       seq: Number(row.seq),
       item: JSON.parse(String(row.item)) as C.UnreadItem,
-      picture: textIn(row.picture),
       overLimit: flagIn(row.over_limit),
     }));
 };
@@ -188,13 +188,13 @@ export function tellsOf(item: C.UnreadItem): { readonly pictures: boolean; reado
 /** Lands what was not read. Whoever lands it, or takes any of it away, has `judgeComplete` say how whole the text is, once
  *  the body stands. */
 export function putUnread(tx: Transaction, { document, body }: BodyOf, items: readonly Omit<UnreadRow, "n">[]): void {
-  for (const { seq, item, picture, overLimit } of items) {
+  for (const { seq, item, overLimit } of items) {
     const page = item.of === "page" || item.of === "page_in_part" ? item.page : null;
     const owed = item.of === "page" && item.owed;
     const tells = tellsOf(item);
     runIn(
       tx,
-      sql`INSERT INTO ${UNREAD} (document, body, seq, page, picture, item, owed, pictures, others, over_limit) VALUES (${document}, ${body}, ${seq}, ${page}, ${picture}, ${asJson(item)}, ${asFlag(owed)}, ${asFlag(tells.pictures)}, ${asFlag(tells.others)}, ${asFlag(overLimit)})`,
+      sql`INSERT INTO ${UNREAD} (document, body, seq, page, item, owed, pictures, others, over_limit) VALUES (${document}, ${body}, ${seq}, ${page}, ${asJson(item)}, ${asFlag(owed)}, ${asFlag(tells.pictures)}, ${asFlag(tells.others)}, ${asFlag(overLimit)})`,
     );
   }
 }
@@ -249,17 +249,23 @@ export function pagesReadable(
     });
 }
 /** Writes a picture's row as its request ends, or as its words are carried to another body, and with its first words
- *  takes it from what is unread: the item about it goes, and of a page read in part one picture fewer is unread, the
- *  item going with the last thing it tells of. A try that gave nothing changes only the row. */
+ *  takes it from what is unread. Of a page read in part one picture fewer is unread, the item going with the last thing it
+ *  tells of. An office file doesn't say which picture stands at which place, so its items go together, once every
+ *  picture it holds is read. A try that gave nothing changes only the row. */
 export function settlePicture(state: State, tx: Transaction, of: BodyOf, one: PictureRow): void {
   const { document, body } = of;
   const before = pictureNamed(state, of, one.picture);
   putPicture(tx, of, one);
   if (one.words === null || (before !== null && before.words !== null)) return;
-  runIn(tx, sql`DELETE FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND picture = ${one.picture}`);
   const page = one.place.kind === "image" ? (one.place.page ?? null) : null;
+  const left = sql`SELECT 1 FROM ${PICTURE} WHERE document = ${document} AND body = ${body} AND words IS NULL LIMIT 1`;
+  if (page === null && aboutOf(state, of).holdsPictures && state.row(left) === null)
+    runIn(
+      tx,
+      sql`DELETE FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND json_extract(item, '$.code') = 'picture-unread'`,
+    );
   const rows = state.rows(
-    sql`SELECT n, item FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND page = ${page} AND picture IS NULL`,
+    sql`SELECT n, item FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND page = ${page}`,
   );
   for (const row of rows) {
     const item = JSON.parse(String(row.item)) as C.UnreadItem;

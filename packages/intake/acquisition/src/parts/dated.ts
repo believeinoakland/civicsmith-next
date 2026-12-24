@@ -1,18 +1,22 @@
 // The document's own dates in a part, each given to `substrate/time` for every request and finding they are drawn for.
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
+// canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
 import { matchersOf } from "@civicsmith/found-recognisers";
-import type { JsonValue } from "@civicsmith/kernel-grammar";
+import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { call } from "@civicsmith/kernel-ops";
 import { type DatedFactKind, recordDatedFacts } from "@civicsmith/substrate-time";
+import type * as C from "../../contract.ts";
 import { contentRow, factsFound } from "../names.ts";
 import { textAt } from "../places.ts";
+import { accept, refuse } from "../values.ts";
 import { digestOfDate, givenRow, givesOnly, setGiven, type Thing } from "./given.ts";
 import { datesOwed, giverOf, kindsHeld, reasonsOf, setDated, setKind } from "./held.ts";
 import { isReadAt, type Job, land, leave, notDone, settle, type Went } from "./job.ts";
 import { send } from "./sending.ts";
 
 /** The facts that are a document's own dates, by the kind of document, with what each is the date of. A date whose kind no
- *  reader tells is given no kind here, and so is not drawn. */
+ *  reader tells is given no kind here, and so is not drawn; and of a kind of document that isn't named here nobody can
+ *  say that it states no date. */
 // canon:gfac3f — A dated fact is one of a closed list of kinds
 const DATES: Readonly<Record<string, readonly { readonly at: readonly string[]; readonly kind: DatedFactKind }[]>> = {
   meeting_agenda: [{ at: ["date"], kind: "meeting" }],
@@ -28,19 +32,20 @@ function factAt(facts: JsonValue, at: readonly string[]): string | null {
   for (const name of at) value = (value as Readonly<Record<string, unknown>> | null | undefined)?.[name];
   return typeof value === "string" && DAY.test(value) ? value : null;
 }
-/** The dates that stand in the part. The reader gives a date and not its place: it stands where the part's text first
- *  states that day, and where the text states it nowhere it has no passage to be cited at. */
-function datesIn(job: Job): readonly Thing[] {
+type Known = (typeof DATES)[string];
+/** The dates that stand in the part, of those the reader of its kind gives; or why none can be told. The reader gives a
+ *  date and not its place: it stands where the part's text first states that day, and where the text states it nowhere it
+ *  has no passage to be cited at. */
+function datesIn(job: Job, known: Known, run: number): Outcome<readonly Thing[], C.ContentUnread> {
   const { state, text, part } = job;
-  const row = contentRow(state, text);
-  const facts = row === null ? null : factsFound(state, text, row.run);
-  const wanted = (DATES[row?.content?.type ?? ""] ?? []).flatMap(({ at, kind }) => {
+  const facts = factsFound(state, text, run);
+  const wanted = known.flatMap(({ at, kind }) => {
     const value = factAt(facts, at);
     return value === null ? [] : [{ kind, value }];
   });
-  if (wanted.length === 0) return [];
+  if (wanted.length === 0) return accept([]);
   const made = matchersOf(state.given.view());
-  if (!made.ok) return [];
+  if (!made.ok) return refuse("words_lacking");
   const found = new Map<DatedFactKind, Thing>();
   for (const { unit, text: words } of textAt(state, text, part.place)) {
     if (unit.says === "envelope") continue;
@@ -54,7 +59,7 @@ function datesIn(job: Job): readonly Thing[] {
     }
     if (found.size === wanted.length) break;
   }
-  return [...found.values()];
+  return accept([...found.values()]);
 }
 
 export async function giveDates(job: Job): Promise<Went> {
@@ -66,7 +71,21 @@ export async function giveDates(job: Job): Promise<Went> {
       givesOnly(state, tx, part, "dates", giver, []);
       settle(job, tx, "dates", notDone("no_text"));
     });
-  const things = datesIn(job);
+  const none = (why: string): Went => land(job, null, (tx) => settle(job, tx, "dates", notDone(why)));
+  // The words of a picture beside the text are given to no reader.
+  if (part.place.kind === "image") return none("no_reader");
+  const row = contentRow(state, text);
+  const why = row === null || row.content === null ? "no_reader" : row.content.why;
+  if (row === null || why !== null) return none(why ?? "no_reader");
+  const known = DATES[row.content?.type ?? ""];
+  if (known === undefined)
+    return land(job, null, (tx) => {
+      givesOnly(state, tx, part, "dates", giver, []);
+      settle(job, tx, "dates", notDone("no_reader"));
+    });
+  const read = datesIn(job, known, row.run);
+  if (!read.ok) return none(read.code);
+  const things = read.value;
   for (;;) {
     const [reason] = datesOwed(state, part);
     if (reason === undefined) break;

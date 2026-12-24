@@ -56,17 +56,14 @@ async function stop(state: State, ctx: CallContext, held: Held, code: string | n
   const found = ladderFor(state, ctx, held, owed);
   if (found === null) return;
   const { machine, carried } = found;
-  const isSpent = carried.isSpent || code === ENDED_BY_PLATFORM;
-  const run: Ends = {
-    ...owed,
-    state,
-    ctx,
-    held,
-    ladder: { ...found, carried: { ...carried, isSpent, failed: code ?? carried.failed } },
-  };
+  const isThrown = code === ENDED_BY_PLATFORM;
+  const isSpent = carried.isSpent || isThrown;
+  const at = { ...owed, state, ctx, held };
   const step = machine === null ? null : nextStep(machine);
-  if (step?.ask === "nothing") return endReading(run, step.finished);
-  return endReading(run, stoppedAt(run, code ?? "nothing-read"));
+  // All its steps passed, so nothing stopped the text short.
+  if (step?.ask === "nothing") return endReading({ ...at, ladder: found }, step.finished, isThrown);
+  const run: Ends = { ...at, ladder: { ...found, carried: { ...carried, isSpent, failed: code ?? carried.failed } } };
+  return endReading(run, stoppedAt(run, code ?? "nothing-read"), isThrown);
 }
 
 /** `first`: a document's first reading, begun or gone on with. `again`: a request to read all of it, or some pages, by

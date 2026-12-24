@@ -59,6 +59,11 @@ function namesIn(job: Job, run: number): readonly (readonly Reference[])[] {
   }
 }
 
+/** The kinds of document whose reader tells what they hold and carries none of the names in them: a roster kept as a table
+ *  is read for its columns alone. */
+// canon:6wqsfr — "No reader exists" is recorded as a condition of its own, and never as a look that found nothing
+const NAMES_NOTHING: ReadonlySet<string | null> = new Set(["roster_table"]);
+
 export async function giveNames(job: Job): Promise<Went> {
   const { state, text, part } = job;
   const giver = giverOf(part.part);
@@ -74,6 +79,11 @@ export async function giveNames(job: Job): Promise<Went> {
   const why = row === null || row.content === null ? "no_reader" : row.content.why;
   // A reader that failed says nothing of what the document names: what was given from an earlier reading stands unmarked.
   if (row === null || why !== null) return none(why ?? "no_reader");
+  if (NAMES_NOTHING.has(row.content?.type ?? null))
+    return land(job, null, (tx) => {
+      givesOnly(state, tx, part, "names", giver, []);
+      settle(job, tx, "names", notDone("no_reader"));
+    });
   const names = namesIn(job, row.run);
   const things = names.map((references) => references.map(thingOfReference));
   const sent = await resolveAll(job, giver, names.flat(), (tx, code) => settle(job, tx, "names", notDone(code)));

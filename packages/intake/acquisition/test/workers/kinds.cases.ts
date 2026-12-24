@@ -72,13 +72,13 @@ async function readWhole(
   state.transact(null, (tx) => {
     putContent(tx, of, { profile, content: null, run: 0, madeBy: null });
     const item = partItem({ code: "part-unreadable", part: null, at: null, detail: null, count: null } as never);
-    if (more.lost === true) putUnread(tx, of, [{ seq: 99, item, picture: null, overLimit: false }]);
+    if (more.lost === true) putUnread(tx, of, [{ seq: 99, item, overLimit: false }]);
     judgeComplete(state, tx, document);
     return accept(true);
   });
   const held = claimed(state, document);
   const read = await readKind(state, ctx, held, of, more.spent === true);
-  assert.ok(read);
+  assert.ok(read !== null && read !== "unreachable");
   state.transact(null, (tx) => {
     kindEnded(state, tx, ctx, of, read);
     return accept(finish(state, tx, held) ?? true);
@@ -270,6 +270,35 @@ export const Cases = casesObject({
     const hidden = await came(w, "Not for all.", "text/plain");
     await limit(w, hidden, [TIPS]);
     assert.equal(await w.refused("dee", compareCaptures, { before, after: hidden }), "document_unknown");
+  },
+
+  "pictures read in both whose words differ are never told as unchanged, nor as nothing that matters": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const shows = (words: string) =>
+      paragraph(0, words, {
+        order: [0, 1, 0],
+        kind: "picture-words",
+        place: { kind: "image", ref: "image 1", part: sha256("a chart"), citedAs: "text" } as never,
+      });
+    const read = async (text: string, words: string): Promise<Id<string>> => {
+      const document = await posted(w, text);
+      await readWhole(w, document, [...paragraphs(text.trimEnd()), shows(words)]);
+      return document;
+    };
+    const compare = async (before: string, after: string) => {
+      const { verdict, meaningful } = await w.done("ann", compareCaptures, { before, after });
+      return [verdict, meaningful];
+    };
+    const before = await read(roster(), "Parks 40%");
+    assert.deepEqual(await compare(before, await read(`${roster()} `, "Parks 40%")), ["unchanged", false]);
+    assert.deepEqual(await compare(before, await read(`${roster()}  `, "Parks 60%")), ["undetermined", null]);
+    // The list is as it was, and only the words above it changed.
+    const headed = `The ${roster()}`;
+    assert.deepEqual(await compare(before, await read(headed, "Parks 40%")), ["routine", false]);
+    assert.deepEqual(await compare(before, await read(`${headed} `, "Parks 60%")), ["undetermined", null]);
   },
 
   "what rests on a machine's reading says so in every change": async (state, env) => {

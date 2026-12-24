@@ -11,7 +11,7 @@ import {
   type StatedWhy,
 } from "@civicsmith/found-reading";
 import { canonicalChain } from "@civicsmith/found-text-chain";
-import { sql, type Transaction } from "@civicsmith/kernel-store";
+import type { Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../../contract.ts";
 import {
   aboutOf,
@@ -37,13 +37,13 @@ import { type KindRead, kindEnded, profileRefused, readKind } from "../kinds/ind
 import { OF_NO_BODY, putContent } from "../names.ts";
 import { type PictureRow, pictureName, pictureNamed, picturesAfter, putPicture } from "../pictures.ts";
 import { putFacts } from "../places.ts";
-import { beginTry, finish, goOn, owe, takeBackTry } from "../queue.ts";
+import { beginTry, failTry, finish, goOn, owe, takeBackTry } from "../queue.ts";
 import { dropRequest, requestItems } from "../requests.ts";
 import { type Ending, textEnded } from "../standing/index.ts";
-import { asJson, runIn, type State } from "../state.ts";
-import { UNREAD } from "../tables.ts";
+import { asJson, type State } from "../state.ts";
 import { type BodyOf, landUnits, type NewUnit, seqOf, standsNow, unitHeld } from "../units.ts";
 import { STEP_TRIES } from "../values.ts";
+import { landHidden } from "./hidden.ts";
 import { standingNow } from "./land.ts";
 import { restUnread, unasked } from "./pages.ts";
 import { landing, type Run } from "./run.ts";
@@ -57,19 +57,25 @@ export type Finish = Pick<FinishedReading, "stated" | "chain" | "tier" | "counte
 /** A turn's hold, or that of an end that never opened the file. */
 export type Ends = Pick<Run, "state" | "ctx" | "held" | "row" | "request"> & { ladder: Found };
 
-/** Ends the reading, or stops where nothing may land any more, the row being moved in either case. */
-export async function endReading(run: Ends, done: Finish): Promise<void> {
+/** Ends the reading, or stops where nothing may land any more, or where its kind's reader is to be tried again, the row
+ *  being moved in each case. `isForGood`: the turn threw as often as it may, so nothing that may throw again is run. */
+export async function endReading(run: Ends, done: Finish, isForGood = false): Promise<void> {
   const { state, ctx, held, row, ladder } = run;
   const { input } = ladder;
   if (done.stated !== null) return endWithout(run, done.stated, done);
   const isPages = input.lands === "pages";
   if (isPages && documentRow(state, held.document)?.reading !== ladder.reading)
     return endWithout(run, whyNothing(run), done);
-  if (!ladder.carried.isClosed && !close(run, done)) return;
+  if (!(await landHidden(run, done.facts?.sheets ?? null, isForGood))) return;
+  if (!run.ladder.carried.isClosed && !close(run, done)) return;
   const of: BodyOf = { document: row.document, body: ladder.body };
   const go = beginTry(state, held, KIND);
   if (!go.go && go.why === "lost") return;
-  const kind = await readKind(state, ctx, held, of, !go.go);
+  const kind = await readKind(state, ctx, held, of, isForGood || !go.go);
+  if (kind === "unreachable") {
+    const then = landing(run, KIND, (tx) => failTry(state, tx, held, KIND, "files_unavailable"));
+    return then === "spent" ? endReading(run, done, true) : undefined;
+  }
   if (kind === null) {
     landing(run, KIND, (tx) => {
       takeBackTry(tx, held, KIND);
@@ -128,23 +134,24 @@ const PICTURES = 8;
 const DECODED: readonly string[] = ["image/png", "image/jpeg"];
 /** Lands an office file's pictures, once it is known whether its text shows any: a list's mark or a likeness kept beside
  *  is none that stands beside the text. The file says where pictures are shown and which it holds, and not which is
- *  where: so only of a file with one picture is it known what is unread at each place. */
+ *  where: so only of a file with one picture is it known what is unread at each place, and of any other only once all are
+ *  read (`settlePicture`); and never where it shows one that it doesn't hold. */
 function officePictures({ state, ladder }: Ends, tx: Transaction, of: BodyOf): void {
-  const { images } = ladder.carried;
+  const { images, isLinked } = ladder.carried;
   if (images.length === 0) return;
-  const shown = [];
+  const places = new Map<string, Extent | null>();
   for (let after: readonly [number, number] | null = null; ; ) {
     const some = unreadAfter(state, of, after, UNREAD_AT_ONCE);
-    shown.push(...some.filter(({ item }) => item.of === "part" && item.code === "picture-unread"));
+    for (const { item } of some)
+      if (item.of === "part" && item.code === "picture-unread") places.set(asJson(item.at), item.at as Extent | null);
     const last = some.at(-1);
     if (last === undefined || some.length < UNREAD_AT_ONCE) break;
     after = [last.seq, last.n];
   }
-  if (shown.length === 0) return;
-  const isOne = images.length === 1;
-  const places = new Set(shown.map(({ item }) => (item.of === "part" ? asJson(item.at) : null)));
-  const [first] = shown;
-  const anchor = isOne && places.size === 1 && first?.item.of === "part" ? (first.item.at as Extent | null) : null;
+  if (places.size === 0) return;
+  const [only] = places.values();
+  const anchor = images.length === 1 && places.size === 1 && !isLinked ? (only ?? null) : null;
+  if (!isLinked) putAbout(state, tx, of, { holdsPictures: true });
   for (const [i, { part, ref, mime }] of images.entries()) {
     const place = { kind: "image", ref, part, citedAs: "text" } as const;
     const picture = pictureName(place);
@@ -162,7 +169,6 @@ function officePictures({ state, ladder }: Ends, tx: Transaction, of: BodyOf): v
       unread: unasked(state.given.ocr !== null, readable),
       triedSince: null,
     });
-    if (isOne) for (const { n } of shown) runIn(tx, sql`UPDATE ${UNREAD} SET picture = ${picture} WHERE n = ${n}`);
   }
 }
 const UNREAD_AT_ONCE = 200;

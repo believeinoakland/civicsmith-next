@@ -84,7 +84,7 @@ function pdf(
       putPage(state, tx, of, { record, units: 1, words: 1, ownText: null, digestChecked: null });
       if (text === null) {
         const item = { of: "page", page, why: "not-reached", refusal: null, owed: true } as const;
-        putUnread(tx, of, [{ seq: page, item, picture: null, overLimit: false }]);
+        putUnread(tx, of, [{ seq: page, item, overLimit: false }]);
       }
       const words = pictures[page];
       if (words === undefined) continue;
@@ -102,7 +102,7 @@ function pdf(
           partlyLegible: false,
           undecoded: false,
         } as const;
-        putUnread(tx, of, [{ seq: page, item, picture: null, overLimit: false }]);
+        putUnread(tx, of, [{ seq: page, item, overLimit: false }]);
         continue;
       }
       const made = { order: [page, 1, 0], kind: "picture-words", place: at, anchor: pageAt(page) } as const;

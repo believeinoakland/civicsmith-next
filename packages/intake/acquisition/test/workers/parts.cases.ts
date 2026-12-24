@@ -2,43 +2,51 @@ import assert from "node:assert/strict";
 import { crc32 } from "node:zlib";
 import { writeSpreadsheet } from "@civicsmith/found-formats";
 import { checkExtentBounds, type Extent } from "@civicsmith/found-passages";
-import type { Id, JsonValue } from "@civicsmith/kernel-grammar";
-import { registerPassageReader } from "@civicsmith/kernel-record";
-import { sql } from "@civicsmith/kernel-store";
+import { declareIdKind, type Id, type JsonValue, parseObjectTypeName, writeDocument } from "@civicsmith/kernel-grammar";
+import { CITES, declareBundleType, promote, registerPassageReader } from "@civicsmith/kernel-record";
+import { type PackageDeclaration, sql, transact } from "@civicsmith/kernel-store";
 import { type Reference, resolutionsFor } from "@civicsmith/substrate-entities";
 import { datedFactsFor } from "@civicsmith/substrate-time";
 import { type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
-import { MINE, SCHEDULER, value, type Who } from "@civicsmith/world";
+import { MINE, packageName, SCHEDULER, value, type Who } from "@civicsmith/world";
 import { entity } from "@civicsmith/world/substrate-entities";
 import type * as C from "../../contract.ts";
 import {
   ACQUISITION_PACKAGE,
+  acquisitionRebuild,
   cellsIn,
+  documentsNaming,
   interpretCited,
   interpretedParts,
   interpretPart,
   openPart,
   proposedParts,
   registerPurposeWords,
+  registerRegisterFiles,
+  stateReading,
 } from "../../contract.ts";
 import { landNames, putContent, putFactsFound } from "../../src/names.ts";
+import { partsOf } from "../../src/parts/held.ts";
 import { isResolved, partsAfterReading } from "../../src/parts/index.ts";
 import { factsHeld } from "../../src/places.ts";
+import { owe } from "../../src/queue.ts";
 import { textHeld } from "../../src/standing.ts";
-import { State } from "../../src/state.ts";
-import { GIVEN } from "../../src/tables.ts";
+import { runIn, State } from "../../src/state.ts";
+import { GIVEN, GIVEN_BY, PART_KIND, PART_REASON, WORK } from "../../src/tables.ts";
 import { accept } from "../../src/values.ts";
 import { world as begin, came, landed, type Own, paragraph } from "./world.ts";
 
 /** The world with a judge of passages, which `slice/content` is above this package: a place stands where the text held of
- *  its document has it. */
-function world(state: DurableObjectState, env: CasesEnv): Own {
+ *  its document has it. The judge throws at a place that is among those `broken`. */
+function world(state: DurableObjectState, env: CasesEnv, broken: ReadonlySet<number> = new Set()): Own {
   const w = begin(state, env);
   const reader = ({ document, extent }: { readonly document: string; readonly extent: Extent }) => {
+    if (extent.kind === "doc-para" && broken.has(extent.para)) throw new Error("the judge of passages broke");
     const text = textHeld(State.of(w.acquiring), document);
     if (!text.ok) return { citable: false, why: "not_citable_yet" } as const;
     return checkExtentBounds(extent, factsHeld(State.of(w.acquiring), text.value));
   };
+  w.holds(FINDINGS).record([FINDING]);
   value(registerPassageReader(w.recordKernel, reader as never));
   return w;
 }
@@ -92,6 +100,58 @@ function read(
     }),
   );
 }
+/** A finding of a package above this one that cites a document. */
+const FINDING_ID = value(declareIdKind("FIND", "opaque", null, false));
+const FINDING = value(
+  declareBundleType(value(parseObjectTypeName("finding")), FINDING_ID, [
+    {
+      ...{ version: 1, headings: [] },
+      machine: { states: ["open"], legacyStates: [], transitions: [], retired: [], lowest: "open" },
+    },
+  ]),
+);
+const FINDINGS: PackageDeclaration<"meaning"> = {
+  ...{ name: packageName("test-findings"), scope: "meaning", tables: [], idKinds: [FINDING_ID], dependsOn: [] },
+};
+async function citing(w: Own, document: string): Promise<Id<string>> {
+  const { store, record } = w.holds(FINDINGS);
+  const hold = record([FINDING]);
+  const ctx = await w.as("ann");
+  const now = new Date(w.clock.now()).toISOString();
+  const fields = {
+    ...{
+      id: "",
+      object_type: "finding",
+      title: "A finding",
+      schema: "finding@1",
+      current_state: "open",
+      prior_state: null,
+    },
+    ...{ created: now, last_updated: now, produced_by: { component: FINDINGS.name, version: "1" }, group: w.team() },
+    references: [{ kind: CITES, target: document, status: "confirmed", note: "It cites this." }],
+    ...{ state_history: [], annotations_open: 0, reeval_pending: false, visuals: [] },
+  };
+  const text = writeDocument(fields as never, "\nThe words of a finding.\n");
+  const made = transact(store, { actor: ctx.caller, producedBy: { component: FINDINGS.name, version: "1" } }, (tx) =>
+    promote(hold, tx, ctx, {
+      ...{ target: { create: FINDING.name, year: 2026, slug: null }, writer: { writer: "authored" }, resolves: [] },
+      files: [{ held: "inline", path: "bundle.md", text, sha256: null }],
+    }),
+  );
+  return value(made).bundle;
+}
+/** Has what was given of a document's parts stand as a run leaves it that was cut off before it was answered. */
+function cutOff(w: Own, document: Id<string>): void {
+  const state = State.of(w.acquiring);
+  state.transact(null, (tx) => {
+    runIn(tx, sql`UPDATE ${GIVEN} SET state = 'giving', answered = NULL WHERE document = ${document}`);
+    runIn(tx, sql`UPDATE ${PART_KIND} SET stands = 'waiting' WHERE document = ${document}`);
+    runIn(tx, sql`UPDATE ${PART_REASON} SET dated = 0 WHERE document = ${document}`);
+    for (const { part } of partsOf(state, document)) owe(state, tx, { document, kind: "part", about: part });
+    return accept(true);
+  });
+}
+const isStale = (one: object): boolean => (one as { readonly stale?: unknown }).stale !== undefined;
 const partsIn = async (w: Own, document: string, who: Who = "ann") =>
   (await w.done(who, interpretedParts, { document, after: null, limit: 10 })).items;
 const standsOf = (part: C.InterpretedPart | undefined, kind: C.InterpretKind) =>
@@ -134,16 +194,25 @@ function zipOf(parts: Readonly<Record<string, string>>): Uint8Array {
 }
 const DOCX = "application/vnd.openxmlformats-officedocument.wordprocessingml.document";
 const OFFICE = "http://schemas.openxmlformats.org/officeDocument/2006/relationships";
-/** A document of paragraphs, each a text or a link. */
-function docxOf(paragraphs: readonly (string | { readonly text: string; readonly to: string })[]): Uint8Array {
+type Written =
+  string | { readonly text: string; readonly to: string } | { readonly rows: readonly (readonly string[])[] };
+/** A document of paragraphs, each a text or a link, and of tables, a cell's paragraphs a line each. */
+function docxOf(paragraphs: readonly Written[]): Uint8Array {
   const said = (text: string) => `<w:r><w:t>${text}</w:t></w:r>`;
+  const cell = (text: string) =>
+    `<w:tc>${text
+      .split("\n")
+      .map((line) => `<w:p>${said(line)}</w:p>`)
+      .join("")}</w:tc>`;
   const body = paragraphs.map((one, i) =>
     typeof one === "string"
       ? `<w:p>${said(one)}</w:p>`
-      : `<w:p><w:hyperlink r:id="r${i}">${said(one.text)}</w:hyperlink></w:p>`,
+      : "rows" in one
+        ? `<w:tbl>${one.rows.map((row) => `<w:tr>${row.map(cell).join("")}</w:tr>`).join("")}</w:tbl>`
+        : `<w:p><w:hyperlink r:id="r${i}">${said(one.text)}</w:hyperlink></w:p>`,
   );
   const links = paragraphs.map((one, i) =>
-    typeof one === "string"
+    typeof one === "string" || "rows" in one
       ? ""
       : `<Relationship Id="r${i}" Type="${OFFICE}/hyperlink" Target="${one.to}" TargetMode="External"/>`,
   );
@@ -157,7 +226,8 @@ function docxOf(paragraphs: readonly (string | { readonly text: string; readonly
   });
 }
 
-/** A PDF of one page, a line below another; a line with an address is a link. */
+/** A PDF of one page, a line below another; a line with an address is a link. Its font states its widths and its
+ *  characters, without which no reader tells what stands under a link. */
 function pdfOf(lines: readonly { readonly text: string; readonly to?: string }[]): Uint8Array {
   const top = (i: number) => 700 - 30 * i;
   const shown = lines.map(({ text }, i) => `BT /F 12 Tf 72 ${top(i)} Td (${text}) Tj ET`).join("\n");
@@ -166,12 +236,15 @@ function pdfOf(lines: readonly { readonly text: string; readonly to?: string }[]
       ? []
       : [`<</Type/Annot/Subtype/Link/Rect[70 ${top(i) - 5} 400 ${top(i) + 14}]/A<</S/URI/URI(${to})>>>>`],
   );
+  const characters = "1 begincodespacerange <00> <FF> endcodespacerange 1 beginbfrange <20> <7E> <0020> endbfrange";
+  const map = `/CIDInit /ProcSet findresource begin begincmap ${characters} endcmap end`;
   const objects = [
     "<</Type/Catalog/Pages 2 0 R>>",
     "<</Type/Pages/Kids[3 0 R]/Count 1>>",
     `<</Type/Page/Parent 2 0 R/MediaBox[0 0 612 792]/Resources<</Font<</F 4 0 R>>>>/Contents 5 0 R/Annots[${links.join("")}]>>`,
-    "<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding>>",
+    `<</Type/Font/Subtype/Type1/BaseFont/Helvetica/Encoding/WinAnsiEncoding/FirstChar 32/LastChar 126/Widths[${Array.from({ length: 95 }, () => 500).join(" ")}]/ToUnicode 6 0 R>>`,
     `<</Length ${shown.length}>>stream\n${shown}\nendstream`,
+    `<</Length ${map.length}>>stream\n${map}\nendstream`,
   ];
   let file = "%PDF-1.7\n";
   const offsets = objects.map((object, i) => {
@@ -179,7 +252,7 @@ function pdfOf(lines: readonly { readonly text: string; readonly to?: string }[]
     file += `${i + 1} 0 obj${object}endobj\n`;
     return `${String(at).padStart(10, "0")} 00000 n \n`;
   });
-  const listed = `xref\n0 6\n0000000000 65535 f \n${offsets.join("")}trailer<</Size 6/Root 1 0 R>>`;
+  const listed = `xref\n0 7\n0000000000 65535 f \n${offsets.join("")}trailer<</Size 7/Root 1 0 R>>`;
   return new Uint8Array(Buffer.from(`${file}${listed}\nstartxref\n${file.length}\n%%EOF`, "latin1"));
 }
 
@@ -281,6 +354,138 @@ export const Cases = casesObject({
     assert.equal(outside.ok ? null : outside.code, "place_outside");
   },
 
+  "a finding that cites a document has its dates drawn, once however often the giving is cut off": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const document = await came(w, "Meeting of December 2, 2025.\n", "text/plain");
+    const lines = ["Meeting of December 2, 2025."];
+    read(w, document, lines, { facts: { date: "2025-12-02" } });
+    const finding = await citing(w, document);
+    value(await interpretCited(w.acquiring, await w.as("ann"), { document, part: para(0), finding }));
+    await w.settle();
+    const [part] = await partsIn(w, document);
+    assert.deepEqual(standsOf(part, "dates"), { stands: "done", found: 1, resolved: null });
+    assert.deepEqual(part?.for, [{ how: "cited", finding }]);
+    const dates = () => w.done("ann", datedFactsFor, { document });
+    const [first] = await dates();
+    assert.deepEqual([first?.kind, first?.drawnFor], ["meeting", [{ asked: finding }]]);
+    cutOff(w, document);
+    await w.settle();
+    assert.deepEqual(standsOf((await partsIn(w, document))[0], "dates"), { stands: "done", found: 1, resolved: null });
+    assert.deepEqual(await dates(), [first]);
+    // Cut off again, and then no longer given: that it was taken is still known.
+    cutOff(w, document);
+    read(w, document, lines, { facts: {} });
+    await w.settle();
+    assert.deepEqual(standsOf((await partsIn(w, document))[0], "dates"), { stands: "done", found: 0, resolved: null });
+    assert.deepEqual(
+      (await dates()).map((one) => [one.id, isStale(one)]),
+      [[first?.id, true]],
+    );
+  },
+
+  "of a kind of document no reader gives a date or a name of, neither is done, and never none": async (state, env) => {
+    const w = world(state, env);
+    const document = await came(w, "Report of December 2, 2025.\n", "text/plain");
+    read(w, document, ["Report of December 2, 2025."], { type: "staff_report" });
+    await w.done("ann", interpretPart, { document, part: WHOLE, for: NOTHING });
+    await w.settle();
+    const [part] = await partsIn(w, document);
+    assert.deepEqual(standsOf(part, "dates"), { stands: "not_done", why: "no_reader" });
+    assert.deepEqual(standsOf(part, "names"), { stands: "done", found: 0, resolved: 0 });
+    const roster = await came(w, "Name\tTitle\n", "text/plain");
+    read(w, roster, ["Name\tTitle"], { type: "roster_table" });
+    await w.done("ann", openPart, { document: roster, part: WHOLE });
+    await w.settle();
+    assert.deepEqual(standsOf((await partsIn(w, roster))[0], "names"), { stands: "not_done", why: "no_reader" });
+  },
+
+  "a kind that breaks at every try is stated as not done, and the part's others are done": async (state, env) => {
+    const broken = new Set<number>();
+    const w = world(state, env, broken);
+    const lines = ["Harbor Trust spoke.", "Meeting of December 2, 2025."];
+    const document = await came(w, lines.join("\n\n"), "text/plain");
+    read(w, document, lines, { names: [named("body", null, "Harbor Trust", 0)], facts: { date: "2025-12-02" } });
+    broken.add(0);
+    await w.done("ann", interpretPart, { document, part: WHOLE, for: NOTHING });
+    for (let i = 0; i < 3; i += 1) await w.pass(30 * 60_000).catch(() => undefined);
+    await w.pass(60 * 60_000);
+    const [part] = await partsIn(w, document);
+    assert.deepEqual(standsOf(part, "names"), { stands: "not_done", why: "reader-ended" });
+    assert.deepEqual(standsOf(part, "dates"), { stands: "done", found: 1, resolved: null });
+    broken.clear();
+    await w.done("ann", openPart, { document, part: WHOLE });
+    await w.settle();
+    assert.deepEqual(standsOf((await partsIn(w, document))[0], "names"), { stands: "done", found: 1, resolved: 0 });
+  },
+
+  "names a member stated are resolved, and again in a copy put back": async (state, env) => {
+    const w = world(state, env);
+    const trust = await entity(w, "body", "Harbor Trust");
+    const document = await came(w, "Harbor Trust spoke.\n", "text/plain");
+    read(w, document, ["Harbor Trust spoke."]);
+    const one = { kind: "body", key: null, label: "Harbor Trust", place: para(0), quote: "Harbor Trust", facts: {} };
+    await w.done("ann", stateReading, {
+      document,
+      names: [one],
+      justification: "Read.",
+    } as never);
+    await w.settle();
+    const resolved = async () =>
+      (await w.done("ann", resolutionsFor, { document })).map((each) => ("entity" in each ? each.entity : null));
+    const isKnown = async () =>
+      (await w.done("ann", documentsNaming, { names: { label: "Harbor Trust" }, after: null, limit: 10 })).items.map(
+        (each) => each.resolved,
+      );
+    assert.deepEqual([await resolved(), await isKnown()], [[trust], [true]]);
+    const own = State.of(w.acquiring);
+    own.transact(null, (tx) => {
+      for (const table of [GIVEN, GIVEN_BY, WORK]) runIn(tx, sql`DELETE FROM ${table}`);
+      return accept(true);
+    });
+    assert.deepEqual(await isKnown(), [false]);
+    const { rebuild } = acquisitionRebuild(w.acquiring);
+    for (let after = rebuild(null); after !== null; ) after = rebuild(after);
+    await w.settle();
+    assert.deepEqual([await resolved(), await isKnown()], [[trust], [true]]);
+  },
+
+  "of a document that proves a register's kept file, all its reading gave is marked, and a member's own stays": async (
+    state,
+    env,
+  ) => {
+    const w = world(state, env);
+    const kept = new Set<string>();
+    value(registerRegisterFiles(w.acquiring, (one) => kept.has(one)));
+    const lines = ["Harbor Trust met on December 2, 2025.", "Pier Trust spoke."];
+    const document = await came(w, lines.join("\n\n"), "text/plain");
+    const names = lines.map((line, i) => named("body", null, line.slice(0, line.indexOf(" Trust") + 6), i));
+    read(w, document, lines, { names, facts: { date: "2025-12-02" } });
+    const one = { kind: "body", key: null, label: "Pier Trust", place: para(1), quote: "Pier Trust", facts: {} };
+    await w.done("ann", stateReading, {
+      document,
+      names: [one],
+      justification: "Read.",
+    } as never);
+    await w.done("ann", interpretPart, { document, part: WHOLE, for: NOTHING });
+    await w.settle();
+    kept.add(document);
+    const own = State.of(w.acquiring);
+    own.transact(null, (tx) => accept(owe(own, tx, { document, kind: "leaving" })));
+    await w.settle();
+    // The second is what a member stated too, in the same words.
+    const references = await w.done("ann", resolutionsFor, { document });
+    assert.deepEqual(references.map((each) => [each.reference.text, isStale(each)]).sort(), [
+      ["Harbor Trust", true],
+      ["Pier Trust", false],
+    ]);
+    assert.deepEqual((await w.done("ann", datedFactsFor, { document })).map(isStale), [true]);
+    const [part] = await partsIn(w, document);
+    assert.deepEqual([standsOf(part, "names"), part?.for.length], [{ stands: "waiting" }, 1]);
+  },
+
   "an agenda's files are tied to the items they stand under, one that comes later too": async (state, env) => {
     const w = world(state, env);
     const address = (name: string) => `https://port.example/${name}.pdf`;
@@ -342,7 +547,9 @@ export const Cases = casesObject({
       const arrival = { came: "given", from: "a clerk", where: { address: address(name) } } as const;
       files.set(await came(w, `The ${name}.\n`, "text/plain", { arrival }), name);
     }
-    read(w, agenda, [lines.map(({ text }) => text).join("\n")], { type: "meeting_agenda", names }, "pdf");
+    // Another reader of the page may end a line within the link's words.
+    const page_ = lines.map(({ text }) => text.replace("Lease Report", "Lease\nReport")).join("\n");
+    read(w, agenda, [page_], { type: "meeting_agenda", names }, "pdf");
     await w.done("ann", openPart, { document: agenda, part: WHOLE });
     await w.settle();
     assert.deepEqual(standsOf((await partsIn(w, agenda))[0], "agenda_files"), {
@@ -402,6 +609,37 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", cellsIn, { ...asked, part: WHOLE }), "not_cells");
     await w.settle();
     assert.deepEqual(standsOf((await partsIn(w, document))[0], "cells"), { stands: "done", found: 4, resolved: null });
+  },
+
+  "a table of a word-processing document is read cell by cell, once it was opened": async (state, env) => {
+    const w = world(state, env);
+    const rows = [
+      ["Item", "Cost"],
+      ["Paving\nand curbs", "7"],
+      ["", "9"],
+    ];
+    const document = await came(w, docxOf(["Costs", { rows }, { rows: [["Another"]] }]), DOCX);
+    const table = (cell?: string): Extent & JsonValue =>
+      ({ kind: "doc-table", ref: "table 1", table: 0, ...(cell === undefined ? {} : { cell }) }) as never;
+    assert.equal(await w.refused("bo", cellsIn, { document, part: table(), fromRow: null }), "part_not_interpreted");
+    await w.done("ann", openPart, { document, part: table() });
+    await w.settle();
+    assert.deepEqual(standsOf((await partsIn(w, document))[0], "cells"), { stands: "done", found: 5, resolved: null });
+    const read_ = async (part: JsonValue, fromRow: number | null) =>
+      (await w.done("bo", cellsIn, { document, part, fromRow })).cells.map(({ row, column, text }) => [
+        row,
+        column,
+        text,
+      ]);
+    assert.deepEqual(await read_(table(), null), [
+      [1, 1, "Item"],
+      [1, 2, "Cost"],
+      [2, 1, "Paving\nand curbs"],
+      [2, 2, "7"],
+      [3, 2, "9"],
+    ]);
+    assert.deepEqual(await read_(table(), 3), [[3, 2, "9"]]);
+    assert.deepEqual(await read_(table("A2"), null), [[2, 1, "Paving\nand curbs"]]);
   },
 
   "the parts that hold a project's words are proposed, the most first, to who sees the project": async (state, env) => {

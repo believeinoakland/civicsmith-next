@@ -26,6 +26,7 @@ import { itemDone, requestItems } from "../requests.ts";
 import { asJson, type State } from "../state.ts";
 import { type BodyOf, landUnits, type NewUnit, readByMachine, seqOf, standsNow, unitsInRegion } from "../units.ts";
 import { BATCH_BYTES, BATCH_UNITS, bytesIn } from "../values.ts";
+import { isWorkbook } from "./hidden.ts";
 import { besideOf, itemsOf, losesText, partUnread, picturesBeside, restUnread } from "./pages.ts";
 import { landing, type Run } from "./run.ts";
 import { readied, saveLadder } from "./saved.ts";
@@ -81,6 +82,7 @@ export async function land(run: Run, piece: ReadingPiece): Promise<boolean> {
         painted: [],
         inline: [],
         images: imagesWith(run, piece),
+        isLinked: ladder.carried.isLinked || linksPicture(piece),
         noted: [...new Set([...ladder.carried.noted, ...notedIn(piece)])],
       };
       return saveLadder(state, tx, held.document, ladder, { landed: piece.n, batch: 0, progress, carried }, ready);
@@ -140,6 +142,12 @@ function imagesWith({ ladder }: Run, { structure }: ReadingPiece): Run["ladder"]
   return [...all.values()];
 }
 
+/** Whether a document shows a picture that it leads to and doesn't hold. A link whose kind the file doesn't name may be. */
+const linksPicture = ({ structure }: ReadingPiece): boolean =>
+  structure !== null &&
+  structure.ok &&
+  structure.lists.active.some((one) => one.kind === "external" && /image$|^$/i.test(one.link.type ?? ""));
+
 function laidOut(run: Run, piece: ReadingPiece): readonly Lands[] {
   const { state, ladder, row } = run;
   const of: BodyOf = { document: row.document, body: ladder.body };
@@ -179,6 +187,8 @@ function laidOut(run: Run, piece: ReadingPiece): readonly Lands[] {
     const { properties, imagesWhy, unestablished } = structure.end;
     const missed = new Set<string>(unestablished.map((list) => NAMED[list]));
     if (imagesWhy !== null) missed.add("image");
+    // What a workbook hides is of this kind, and is looked for as the reading ends.
+    if (isWorkbook(ladder)) missed.add("envelope");
     const lookedFor = KINDS.filter((kind) => !missed.has(kind));
     const put = (tx: Transaction) => putAbout(state, tx, of, { properties, lookedFor });
     lands.push({ rows: 1, bytes: sizeOf(properties), put });

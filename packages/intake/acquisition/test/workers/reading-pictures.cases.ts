@@ -107,7 +107,7 @@ async function report(
       partlyLegible: false,
       undecoded: false,
     } as never;
-    putUnread(tx, of, [{ seq: 0, item, picture: null, overLimit: false }]);
+    putUnread(tx, of, [{ seq: 0, item, overLimit: false }]);
     for (const [at, rect] of [FIGURE, OTHER].entries())
       putPicture(tx, of, {
         picture: pictureName(picture(rect)),

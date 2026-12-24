@@ -25,7 +25,7 @@ export const isLanding = (state: State, held: HeldText): boolean =>
 export type MayNot = "lost" | "gone" | "out_of_use" | "register";
 /** Whether a turn's landing may write: asked first in every transaction that lands anything drawn from a document's text,
  *  after everything awaited. Where it may not, `standDown` does what is due and the transaction writes nothing else. A
- *  ladder asks its own `revision` besides; `clearing` and `leaving` land nothing and ask `isOurs` alone. */
+ *  ladder asks its own `revision` besides; `clearing`, `leaving` and `stale` land nothing and ask `isOurs` alone. */
 export function mayLand(
   state: State,
   ctx: CallContext,

@@ -30,7 +30,8 @@ export type Input = {
 };
 /** What is passed on beside the machine's state. The first four go with the next piece that lands: whether the file was
  *  held to its digest, by page; the links and pictures of a range of pages; and which of the pictures are drawn in the
- *  page's own marks. `images` are an office file's pictures, `missed` the kinds of thing not listed on every page.
+ *  page's own marks. `images` are an office file's pictures, and `isLinked` says that it shows one it doesn't hold;
+ *  `missed` the kinds of thing not listed on every page; `hidden` how many of the things a workbook hides landed.
  *  `ocrDown` and `pdfDown` are what a worker answered that holds for every page left, so that it is asked no more. */
 export type Carried = {
   readonly digestChecked: readonly (readonly [page: number, checked: boolean | null])[];
@@ -39,7 +40,9 @@ export type Carried = {
   readonly inline: readonly string[];
   readonly detection: Extract<Detection, { readonly ok: true }> | null;
   readonly images: readonly { readonly part: Sha256Hex; readonly ref: string; readonly mime: string }[];
+  readonly isLinked: boolean;
   readonly missed: readonly C.BesideItem["of"][];
+  readonly hidden: number | "told";
   /** The codes of notes told already: one of the whole document is noted again with each range. */
   readonly noted: readonly string[];
   readonly tried: readonly PageProducer[];
@@ -60,7 +63,9 @@ const NOTHING: Carried = {
   inline: [],
   detection: null,
   images: [],
+  isLinked: false,
   missed: [],
+  hidden: 0,
   noted: [],
   tried: [],
   ocrDown: null,
