@@ -8,7 +8,7 @@ disable-model-invocation: true
 Bob starts it on a scope: a package, a wave, or a range of changes.
 
 For each change in scope:
-1. Read the change, and `canon show` every key it cites, with overlays and reasons.
+1. Read the change, and `canon show --full` every key it cites, with overlays and reasons.
 2. Ask one question: does the code do what the cited entries say, and does it decide anything the canon does not?
 3. For a lapse: write a short note to the change's builder, with the file, the line and the key. Where the lapse is a gap or a question for the canon, raise a question on the entry.
 
