@@ -275,8 +275,18 @@ async function registered(
   return out;
 }
 
+/** Whether something is told at a rate it was measured at: a plain derivation has none. */
+const isLow = ({ falseAlarms }: Pick<Noticed, "falseAlarms">): boolean =>
+  falseAlarms === null || Number(falseAlarms) <= GATE_MAX;
+/** What a source above tells for a project, or for none, at whatever rate it was measured. */
+const fromAbove = (eyes: Eyes, name: string, project: string | null): Promise<readonly Noticed[] | null> =>
+  eyes.once("above", JSON.stringify([name, project]), async () => {
+    const reader = eyes.state.noticed.get(name);
+    return reader === undefined ? null : registered(eyes, name, reader, project);
+  });
+
 type Read = { readonly source: C.NoticedSource; readonly found: readonly Noticed[] | null };
-/** What every source noticed for a project, or for none; `found` is `null` for one that can't be read. */
+/** What every source noticed for a project, or for none, that may be shown at its measured rate; `found` is `null` for one that can't be read. */
 export function sourcesFor(eyes: Eyes, project: string | null): Promise<readonly Read[]> {
   return eyes.once("noticed", project ?? "", async () => {
     const read: Read[] = [];
@@ -286,8 +296,8 @@ export function sourcesFor(eyes: Eyes, project: string | null): Promise<readonly
       read.push({ source: "interest_check", found: await checked(eyes, project) });
       read.push({ source: "pattern", found: await patterned(eyes, project) });
     }
-    for (const [name, reader] of eyes.state.noticed)
-      read.push({ source: { registered: name }, found: await registered(eyes, name, reader, project) });
+    for (const name of eyes.state.noticed.keys())
+      read.push({ source: { registered: name }, found: (await fromAbove(eyes, name, project))?.filter(isLow) ?? null });
     return read;
   });
 }
@@ -314,7 +324,13 @@ export async function noticedNow(eyes: Eyes, key: string): Promise<Noticed | "no
 /** Whether what a check found may be shown at the rate its version was measured at. One of a version since replaced was
  *  measured before anybody decided on it. */
 // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
-export async function mayShow(eyes: Eyes, { source, check, version }: Finding): Promise<boolean> {
+export async function mayShow(eyes: Eyes, finding: Finding): Promise<boolean> {
+  const { source, check, version, project } = finding;
+  if (isRegistered(source)) {
+    const form = formOf(finding);
+    const told = (await fromAbove(eyes, source.registered, project))?.find(({ of }) => formOf(of) === form);
+    return told === undefined || isLow(told);
+  }
   type Gated = {
     readonly id: string;
     readonly version: number;

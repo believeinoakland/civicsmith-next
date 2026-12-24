@@ -21,7 +21,10 @@
 - `substrate/norms`, `obligations`: a feed of what was superseded, revised or withdrawn. Until then a member is told within a day; who reads the finding's page is told at once.
 - The screens: that a member's own aspirations are read by every member, before they write one; that a project made discoverable shows the hypotheses held in it; that why words are expunged is asked and not kept; beside "nothing moved", what `slice/inquiry` says of newer copies; and, before a first note, what a court can reach, where the team chose so.
 
+- `substrate/money` (a fact read from a table's row), `analysis` (a calculation), and a source above that rests on ids of its own: the document each was read from. Until then what a decision said that rests on one goes with the next document expunged once it is held no longer, and once no other expunged document waits; the tombstone may then name another document's ground. Blocks nothing.
+
 ## Owes
 
+- A letter that moves there and back between two looks at a question is not known of. The consumer looks when anything it rests on moves, and once a day.
 - No case brings in another team's edition, so the causes read through `slice/import` (`later_edition` on one, `flagged`, `acceptance_ended`) are tested by types alone. The case the contract's report owed is among them: a flag on an edition that only a hidden project's question cites, read from outside.
 - `reevaluations` works out every finding at each asking, which will be slow with many hundreds. The items don't.

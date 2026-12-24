@@ -29,6 +29,7 @@ import { pageOf, readAfter } from "./positions.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, positionRefused, runIn, tell, UnderstandingState } from "./state.ts";
 import { ASKED, DECISION, SAID } from "./tables.ts";
+import { type Under, underOf } from "./under.ts";
 import { compared, idOf, json, limitOf, plain, textOrNull } from "./values.ts";
 import { keepWords, wordingOrLeft, writtenOrNone } from "./wording.ts";
 
@@ -288,15 +289,25 @@ async function decidable(
 
 type Deciding = {
   readonly noticed: Noticed;
+  readonly under: Under;
   readonly project: string | null;
   readonly did: C.NoticedDecision["did"];
   readonly why: C.Wording | null;
   readonly question: string | null;
 };
+/** Everything the instances shown with a finding name. */
+const namedIn = (noticed: Noticed): readonly string[] => [
+  ...new Set(
+    shownInstances(noticed).instances.flatMap(({ subject, rests }) => [
+      ...(subject === null ? [] : [subject]),
+      ...rests,
+    ]),
+  ),
+];
 /** Keeps a decision with what the finding said then. */
 // canon:xby15b — Only a member adopts, defers or sets aside a proposed finding; a machine may open a question from it
 // canon:bwp4zd — Setting a finding aside is recorded with its reason
-function keepDecision(eyes: Eyes, tx: Transaction, { noticed, project, did, why, question }: Deciding): Row {
+function keepDecision(eyes: Eyes, tx: Transaction, { noticed, under, project, did, why, question }: Deciding): Row {
   const { state, ctx } = eyes;
   const act = newAct(state);
   const { of, derivation, denominator, falseAlarms, grade, level } = noticed;
@@ -307,12 +318,11 @@ function keepDecision(eyes: Eyes, tx: Transaction, { noticed, project, did, why,
   );
   const shown = shownInstances(noticed);
   const said = { ...shown, derivation, denominator, falseAlarms, grade, level };
-  const named = shown.instances.flatMap(({ subject, rests }) => [...(subject === null ? [] : [subject]), ...rests]);
   // An id the record does not know can be told of by nobody, so what it stands for never goes with a document here.
-  const rests = [...new Set(named)].filter((id) => eyes.held(id));
+  const rests = namedIn(noticed).filter((id) => eyes.held(id));
   runIn(
     tx,
-    sql`INSERT INTO ${SAID} (act, project, said, rests) VALUES (${act}, ${project}, ${canonicalJson(plain(said))}, ${canonicalJson(rests)})`,
+    sql`INSERT INTO ${SAID} (act, project, said, rests, under) VALUES (${act}, ${project}, ${canonicalJson(plain(said))}, ${canonicalJson(rests)}, ${canonicalJson(under)})`,
   );
   if (why !== null) keepWords(tx, { act, field: "why", kind: "decision", thing: null, bundle: project }, why);
   tell(state, tx, { did: "noticed_decided", by: ctx.caller, project, question });
@@ -350,10 +360,11 @@ export async function decideRun(
   if (decide !== "adopted" && args.reason === null) return refuse("reason_missing");
   const why = wordingOrLeft(args.reason, TEXT_MAX.reason);
   if (why === undefined) return refuse("text_malformed");
+  const under = await underOf(eyes, namedIn(noticed.value));
   return state.transact(ctx, (tx) => {
     const again = barred();
     if (again !== null) return refuse(again);
-    const row = keepDecision(eyes, tx, { noticed: noticed.value, project, did: decide, why, question: null });
+    const row = keepDecision(eyes, tx, { noticed: noticed.value, under, project, did: decide, why, question: null });
     return accept({ decision: decisionOf(eyes, row, noticed.value) });
   });
 }
@@ -431,9 +442,11 @@ export async function askRun(
   const barred = () => actRefused(state, ctx) ?? positionRefused(state, ctx, project);
   const refused = barred();
   if (refused !== null) return refuse(refused);
-  const noticed = await decidable(new Eyes(state, ctx), args.finding, project);
+  const before = new Eyes(state, ctx);
+  const noticed = await decidable(before, args.finding, project);
   if (!noticed.ok) return noticed;
   const form = formOf(noticed.value.of);
+  const under = await underOf(before, namedIn(noticed.value));
   return state.transact(ctx, (tx): Awaited<ReturnType<typeof askRun>> => {
     const again = barred();
     if (again !== null) return refuse(again);
@@ -451,6 +464,7 @@ export async function askRun(
     if (!opened.ok) return opened;
     keepDecision(eyes, tx, {
       noticed: noticed.value,
+      under,
       project,
       did: "asked",
       why: null,

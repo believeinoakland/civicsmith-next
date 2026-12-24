@@ -5,6 +5,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { aspirationSeen } from "./aspirations.ts";
+import { judgmentSeen } from "./contacts.ts";
 import { goalHeld } from "./goals.ts";
 import { UNDERSTANDING_PAGE_MAX } from "./limits.ts";
 import { type Answer, accept, refuse } from "./outcome.ts";
@@ -85,8 +86,7 @@ export async function actSeen(eyes: Eyes, kind: Of["kind"], act: string): Promis
     }
     case "contact": {
       const row = state.row(sql`SELECT * FROM ${JUDGED} WHERE act = ${act}`);
-      const isSeen = row !== null && [row.a, row.b].every((id) => eyes.aspiration(String(id)) !== null);
-      return isSeen ? actOf(row, () => !bit(row.ended)) : null;
+      return row !== null && judgmentSeen(eyes, row) ? actOf(row, () => !bit(row.ended)) : null;
     }
     case "goal": {
       const row = state.row(

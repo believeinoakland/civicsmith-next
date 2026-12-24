@@ -15,7 +15,16 @@ import { basesOf } from "./bearings.ts";
 import { closedOn, isClosed } from "./causes.ts";
 import { forgetOne, goneAfter, goneDue, hearGone } from "./expunge.ts";
 import { isFinding, QUESTIONS_FEED, questionsAfter, resting, standingOn, wait } from "./findings.ts";
-import { conflictsAfter, docketAfter, FEED, importsAfter, keepConflict, keepContest, keepImported } from "./heard.ts";
+import {
+  conflictsAfter,
+  docketAfter,
+  FEED,
+  importsAfter,
+  keepConflict,
+  keepContest,
+  keepImported,
+  keepLetters,
+} from "./heard.ts";
 import { DAY_MS } from "./limits.ts";
 import { must } from "./outcome.ts";
 import { idsOf } from "./reevaluating.ts";
@@ -42,7 +51,7 @@ import {
   RESTS,
   WORDS,
 } from "./tables.ts";
-import { textOrNull } from "./values.ts";
+import { json, textOrNull } from "./values.ts";
 
 /** After the packages whose records a finding rests on. */
 const MOVES_PHASE = must(parsePhase(7), "the phase of the consumer that follows what moved");
@@ -205,16 +214,24 @@ async function lookOnce(state: UnderstandingState, ctx: CallContext, question: s
   const held = whole.question(question);
   const isOne = held !== null && held.state !== "divided" && isFinding(whole, held);
   const began = state.now();
-  const standing = isOne ? await standingOn(whole, held.id) : null;
+  // One that is no finding is told to nobody, but what was closed on it stays closed only until a letter moves.
+  const isClosedOn = held !== null && held.state !== "divided" && closedOn(whole, question).size > 0;
+  const read = isOne || isClosedOn ? await standingOn(whole, held.id) : null;
+  const standing = isOne ? read : null;
   state.write(ctx, (tx) => {
-    const causes = standing?.looked.causes.map(({ cause }) => cause) ?? [];
+    keepLetters(tx, read?.looked.letters ?? []);
+    const found = new Map(standing?.looked.causes.map(({ cause, why }): [string, C.CauseCode] => [cause, why]));
+    const causes = [...found.keys()];
     const known = new Set(
       runIn(tx, sql`SELECT cause FROM ${HEARD} WHERE question = ${question}`).map((row) => String(row.cause)),
     );
     const closed = closedOn(whole, question);
     const isNew = causes.filter((cause) => !known.has(cause));
     for (const cause of isNew)
-      runIn(tx, sql`INSERT INTO ${HEARD} (question, cause, at) VALUES (${question}, ${cause}, ${state.instant()})`);
+      runIn(
+        tx,
+        sql`INSERT INTO ${HEARD} (question, cause, why, at) VALUES (${question}, ${cause}, ${String(found.get(cause))}, ${state.instant()})`,
+      );
     runIn(
       tx,
       sql`DELETE FROM ${HEARD} WHERE question = ${question} AND cause NOT IN (SELECT value FROM json_each(${JSON.stringify(causes)}))`,
@@ -295,6 +312,8 @@ function purged(state: UnderstandingState): string | null {
   for (const table of NAMING)
     for (const { project } of state.rows(sql`SELECT DISTINCT project FROM ${table} WHERE project IS NOT NULL`))
       if (state.given.owners(String(project) as Id<string>) === null) return String(project);
+  for (const { project } of state.rows(sql`SELECT DISTINCT value AS project FROM ${JUDGED}, json_each(met)`))
+    if (state.given.owners(String(project) as Id<string>) === null) return String(project);
   return null;
 }
 /** The first aspiration that something here is of, and that went with its project. */
@@ -304,6 +323,17 @@ const lost = (state: UnderstandingState): string | null =>
       sql`SELECT aspiration FROM ${PURSUED} WHERE aspiration NOT IN (SELECT aspiration FROM ${ASPIRATION}) UNION SELECT a FROM ${JUDGED} WHERE a NOT IN (SELECT aspiration FROM ${ASPIRATION}) UNION SELECT b FROM ${JUDGED} WHERE b NOT IN (SELECT aspiration FROM ${ASPIRATION}) LIMIT 1`,
     )?.aspiration,
   );
+/** Removes the judgments of two aspirations that met by the order of a purged project's questions alone. */
+function forgetMeeting(tx: Transaction, project: string): void {
+  for (const { act, met } of runIn(
+    tx,
+    sql`SELECT act, met FROM ${JUDGED} WHERE ${project} IN (SELECT value FROM json_each(met))`,
+  )) {
+    const rest = json<readonly string[]>(met).filter((one) => one !== project);
+    if (rest.length > 0) runIn(tx, sql`UPDATE ${JUDGED} SET met = ${JSON.stringify(rest)} WHERE act = ${String(act)}`);
+    else for (const table of [WORDS, EMPTIED, JUDGED]) runIn(tx, sql`DELETE FROM ${table} WHERE act = ${String(act)}`);
+  }
+}
 // canon:a19qth — Purge clears declared tables only, and names the store it clears
 function tidy(state: UnderstandingState, ctx: CallContext): boolean {
   const [project, aspiration] = [purged(state), lost(state)];
@@ -321,6 +351,7 @@ function tidy(state: UnderstandingState, ctx: CallContext): boolean {
           runIn(tx, sql`DELETE FROM ${table} WHERE proposal = ${String(proposal)}`);
         runIn(tx, sql`DELETE FROM ${NAMED} WHERE holder = ${String(proposal)}`);
       }
+      forgetMeeting(tx, project);
       for (const table of NAMING) runIn(tx, sql`DELETE FROM ${table} WHERE project = ${project}`);
     }
     if (aspiration !== null) {

@@ -39,6 +39,7 @@ import {
   UNDER_HOLD,
   WORDS,
 } from "./tables.ts";
+import type { Under } from "./under.ts";
 import { asData, bit, json, limitOf, sameWords, textOf } from "./values.ts";
 import type { Of } from "./wording.ts";
 
@@ -244,11 +245,15 @@ export async function forgetOne(state: UnderstandingState, ctx: CallContext): Pr
 }
 function forget(clearing: Clearing, document: string): Judged<true, Held> {
   const { state, tx } = clearing;
-  // What a decision said goes once anything it rested on is held no longer, as after the facts read from a document.
+  // What a decision said goes with this document where that, or something read from it, is held no longer. One that lost
+  // something of which nobody can say what document it was of may repeat this one, and goes with it too, once no other
+  // expunged document waits whose ground a hold may stop.
   const whole = new Eyes(state, state.given.whole());
+  const isAlone = state.row(sql`SELECT 1 AS one FROM ${GONE} WHERE document <> ${document} LIMIT 1`) === null;
+  const isOf = (documents: readonly string[]) => (documents.length === 0 ? isAlone : documents.includes(document));
   const lost = state
-    .rows(sql`SELECT act, rests FROM ${SAID}`)
-    .filter(({ rests }) => !json<readonly string[]>(rests).every((id) => whole.held(id)))
+    .rows(sql`SELECT act, under FROM ${SAID}`)
+    .filter(({ under }) => Object.entries(json<Under>(under)).some(([id, of]) => isOf(of) && !whole.held(id)))
     .map(({ act }) => String(act));
   const texts = runIn(
     tx,

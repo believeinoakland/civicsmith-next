@@ -161,6 +161,27 @@ export const Cases = casesObject({
       assert.equal(await w.refused("bo", C.decideNoticed, decide({ finding: theirs })), "for_another_project");
     },
 
+  // canon:4ehffh — A detector version's results are shown only where its measured false-alarm rate is at most 20%
+  "what a source above tells is shown only at a low measured rate, and what a decision keeps of it too": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const tells = source(w);
+    const one = instance(await w.read("The minutes came late.\n"));
+    tells(null, [told(null, [one])]);
+    const { finding } = await only(w, null);
+    await w.done("ann", C.decideNoticed, decide({ finding }));
+    const said = async () => {
+      const { items } = await w.done("ann", C.noticedDecisions, { project: null, finding: null, ...PAGE });
+      return [items[0]?.said === null, items[0]?.now];
+    };
+    assert.deepEqual(await said(), [false, "noticed"]);
+    tells(null, [told(null, [one], { falseAlarms: "0.90" })]);
+    assert.deepEqual([(await listed(w, null)).items, await said()], [[], [true, "no_longer"]]);
+    assert.equal(await w.refused("ann", C.readNoticed, { finding, project: null, ...PAGE }), "noticed_unknown");
+  },
+
   // canon:19phqh — Discovery loop
   "a question made of something noticed is found again within its own project alone, by a name that tells of none":
     async (state, env) => {

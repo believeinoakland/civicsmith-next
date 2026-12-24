@@ -3,6 +3,7 @@
 import assert from "node:assert/strict";
 import { flagCandidate, readCandidate, reopenCandidate, sayOneIsWrong } from "@civicsmith/slice-contradiction";
 import { flagOf, readQuestion, reopenQuestion, setQuestionAside, withdrawLeg } from "@civicsmith/slice-inquiry";
+import { declareNorm } from "@civicsmith/substrate-norms";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {
@@ -125,6 +126,76 @@ export const Cases = casesObject({
         "rested_on",
       );
     },
+
+  // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
+  "a question that got weaker is told again once its letter moves, and not for an act that moves none": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const beneath = await finding(w, "Who paid for the pier?", LETTER);
+    const { question } = await finding(w, "Was the pier a gift?", "", resting(beneath.question));
+    await w.quarantine(LETTER);
+    await w.close(beneath.question, [String((await w.looked(beneath.question)).causes[0]?.cause)]);
+    const weaker = async () =>
+      (await w.looked(question)).causes.flatMap((one) =>
+        one.why === "rests_on_weaker" && one.axis === "capture" ? [one.cause] : [],
+      );
+    const first = await weaker();
+    assert.equal(first.length, 1);
+    await w.close(question, first);
+    await w.pass(1000);
+    const other = "The clerk paid for the pier.\n";
+    const document = await w.attest(await w.read(other));
+    await w.cited(beneath.question, { document, place: null });
+    await w.settle();
+    assert.deepEqual(await weaker(), [], "somebody acted on it, and its letter is what it was");
+    await w.done("ann", withdrawLeg, { question: beneath.question, leg: beneath.leg, reason: "It is out of use." });
+    await w.version(beneath.question, "second", "The clerk did.");
+    const seen = await seenNow(w, beneath.question);
+    const why = { question: beneath.question, reason: "There is a better letter.", acknowledged: [] };
+    await w.done("ann", reopenQuestion, { ...why, seen });
+    await w.concluded(beneath.question, "second");
+    assert.deepEqual(await weaker(), [], "it reads as it did when it was cited");
+    await w.quarantine(other);
+    const again = await weaker();
+    assert.deepEqual([again.length, again[0] === first[0]], [1, false]);
+  },
+
+  // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
+  "a policy superseded by one the reader may not see is not told of once somebody closed it either": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const document = await w.read("Every lease of a pier is put to a vote.\n");
+    const policy = (supersedes: string | null, restrictedTo: readonly string[] | null) =>
+      w.done("ann", declareNorm, {
+        ...{ citation: "Harbor Code § 12", kind: "policy", issuer: { name: "The harbor council" } },
+        held: { state: "text", text: [{ document, extent: { kind: "doc-para", ref: "¶1", para: 0 } }] },
+        copy: { declared: "official", saysOfItself: [], currentThrough: null },
+        period: { start: { stated: false }, end: { stated: false } },
+        ...{
+          basis: null,
+          supersedes,
+          reason: "It governs the harbor.",
+          inquiry: null,
+          restrictedTo,
+          detail: null,
+        },
+      } as never);
+    const norm = await policy(null, null);
+    const on = { target: { kind: "standard", norm: norm.id, portion: null } } as const;
+    const { question } = await finding(w, "Was a vote needed?", "", on);
+    const before = await w.looked(question, "bo");
+    await policy(norm.id, [MINE]);
+    const [cause] = (await w.looked(question)).causes;
+    assert.equal(cause?.why, "norm_superseded");
+    assert.deepEqual(await w.looked(question, "bo"), before);
+    await w.close(question, [String(cause?.cause)]);
+    assert.equal((await w.looked(question)).closed.length, 1);
+    assert.deepEqual(await w.looked(question, "bo"), before);
+  },
 
   // canon:aqdamk — A dependent the viewer may not see is withheld whole and not counted
   // canon:m3nb22 — A count is a disclosure
@@ -255,6 +326,15 @@ export const Cases = casesObject({
       assert.deepEqual(await w.causes(one.question, "bo"), []);
       assert.deepEqual(await w.looked(one.question, "dee"), before);
       assert.deepEqual(await w.causes(one.question), ["found_wrong"], "ann sees both sides, and has not looked");
+
+      // What stands for those of the project is an item to them, though whoever sees both sides closed hers.
+      await w.done("ann", reopenCandidate, { candidate, reason: "The line is there." });
+      await w.pass(1000);
+      await w.done("ann", sayOneIsWrong, { candidate, wrong, reason: "It leaves out another." });
+      await w.settle();
+      await w.close(one.question, [String((await w.looked(one.question)).causes[0]?.cause)]);
+      w.here.left.add("ann");
+      assert.deepEqual(await w.told("bo"), [["finding_moved", "found_wrong_unseen"]]);
     },
 
   // canon:csg1xb — Noticed item, To-do and Status item
@@ -325,5 +405,16 @@ export const Cases = casesObject({
       const [item] = (await w.items("ann")).filter((one) => one.subject.id === question);
       assert.deepEqual([item?.kind.name, item?.instances.length], ["finding_moved", 1]);
       assert.deepEqual(await kinds("dee"), []);
+
+      const contested = async (version: string | null) => {
+        const read = await C.causesOn(w.understanding, await w.as("dee"), question as never, version);
+        return read.ok && read.value.causes.some(({ why }) => why === "contested");
+      };
+      assert.deepEqual([await contested("first"), await contested(null)], [true, false]);
+      // Closed, it stays so while what moves beneath changes no letter.
+      await w.close(question, [weak.cause]);
+      await w.expunge(String(made.papers[0]?.document));
+      const now = await w.causes(question);
+      assert.deepEqual([now.includes("gone"), now.includes("weakened")], [true, of("weakened").length > 1]);
     },
 });

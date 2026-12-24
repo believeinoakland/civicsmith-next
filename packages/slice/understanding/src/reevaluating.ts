@@ -8,10 +8,12 @@ import type { LegTarget } from "@civicsmith/slice-basis";
 import { readCandidate } from "@civicsmith/slice-contradiction";
 import { readFiling } from "@civicsmith/slice-docket";
 import { type InquiryPage, type RestingLeg, restingOn, settleFlag } from "@civicsmith/slice-inquiry";
+import { normOf } from "@civicsmith/substrate-norms";
 import type * as C from "../contract.ts";
 import { basesOf } from "./bearings.ts";
 import { closedOn, closingId, isClosed } from "./causes.ts";
 import { everyQuestion, isFinding, resting, standingOn, wait } from "./findings.ts";
+import { keepLetters } from "./heard.ts";
 import { type ActRefused, questionOpen } from "./hypotheses.ts";
 import { newAct } from "./ids.ts";
 import { SHOWN_MOST, TEXT_MAX, UNDERSTANDING_PAGE_MAX } from "./limits.ts";
@@ -21,7 +23,7 @@ import { pageOf, readAfter } from "./positions.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, isSession, runIn, tell, UnderstandingState } from "./state.ts";
 import { CLOSED, REEVALUATED } from "./tables.ts";
-import { compared, json, limitOf, plain } from "./values.ts";
+import { compared, json, limitOf, plain, textOrNull } from "./values.ts";
 import { keepWords, wordingOf, written } from "./wording.ts";
 
 // ---- what was closed ----
@@ -38,9 +40,16 @@ function seesTarget(eyes: Eyes, question: string, { why, target }: C.Cause): boo
     )
   );
 }
+/** The norm that took the place of the one a cause is about, `null` for any other cause. No cause names it, and only
+ *  whoever may see it is told of the cause. */
+function laterOf({ state, ctx }: Eyes, { why, target }: C.Cause): string | null {
+  if (why !== "norm_superseded" || target?.kind !== "standard") return null;
+  const norm = normOf(state.given.norms, ctx, target.norm as Parameters<typeof normOf>[2]);
+  return norm.ok ? norm.value.supersededBy : null;
+}
 /** Whether the call may still be told of a cause as it stood when a member closed it. */
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side
-async function seesClosed(eyes: Eyes, question: string, cause: C.Cause): Promise<boolean> {
+async function seesClosed(eyes: Eyes, question: string, cause: C.Cause, later: string | null): Promise<boolean> {
   const { ctx, state } = eyes;
   if (cause.target !== null && !seesTarget(eyes, question, cause)) return false;
   switch (cause.why) {
@@ -54,6 +63,8 @@ async function seesClosed(eyes: Eyes, question: string, cause: C.Cause): Promise
       return (await looked(eyes, readFiling, { filing: cause.filing })) !== null;
     case "record_flagged":
       return eyes.held(cause.event.source);
+    case "norm_superseded":
+      return later !== null && eyes.thing(later);
     default:
       return true;
   }
@@ -72,11 +83,12 @@ export async function closingsOn(eyes: Eyes, question: string): Promise<readonly
   const all: Act[] = [];
   for (const row of state.rows(sql`SELECT * FROM ${REEVALUATED} WHERE question = ${question} ORDER BY n DESC`)) {
     const act = String(row.act);
-    const causes = state
-      .rows(sql`SELECT stood FROM ${CLOSED} WHERE act = ${act} ORDER BY cause`)
-      .map(({ stood }) => json<C.Cause>(stood));
+    const closed = state
+      .rows(sql`SELECT stood, later FROM ${CLOSED} WHERE act = ${act} ORDER BY cause`)
+      .map(({ stood, later }) => ({ cause: json<C.Cause>(stood), later: textOrNull(later) }));
+    const causes = closed.map(({ cause }) => cause);
     let isSeen = true;
-    for (const cause of causes) isSeen = isSeen && (await seesClosed(eyes, question, cause));
+    for (const { cause, later } of closed) isSeen = isSeen && (await seesClosed(eyes, question, cause, later));
     if (isSeen) all.push({ act, by: String(row.by_actor) as Actor, at: String(row.at) as Instant, causes });
   }
   return all;
@@ -268,9 +280,10 @@ export async function recordRun(
       const document = target?.kind === "content" ? target.document : null;
       runIn(
         tx,
-        sql`INSERT INTO ${CLOSED} (act, question, cause, document, stood) VALUES (${act}, ${id}, ${closing}, ${document}, ${canonicalJson(plain(stood))})`,
+        sql`INSERT INTO ${CLOSED} (act, question, cause, document, later, stood) VALUES (${act}, ${id}, ${closing}, ${document}, ${laterOf(eyes, cause)}, ${canonicalJson(plain(stood))})`,
       );
     }
+    keepLetters(tx, standing?.looked.letters ?? []);
     keepWords(tx, { act, field: "note", kind: "reevaluation", thing: id, bundle: id }, note);
     tell(state, tx, { did: "reevaluated", by: ctx.caller, question: id });
     const flag = whole?.looked.flag ?? null;

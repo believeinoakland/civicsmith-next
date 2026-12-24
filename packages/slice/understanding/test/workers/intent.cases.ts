@@ -175,6 +175,27 @@ export const Cases = casesObject({
       assert.equal(await w.refused("ann", C.judgeContact, apart), "no_contact");
     },
 
+  // canon:m3nb22 — A count is a disclosure
+  // canon:yw3b6b — A hidden project answers as an id that names nothing
+  "a judgment of two aspirations that meet in a hidden project alone is told to nobody outside, and goes with it":
+    async (state, env) => {
+      const w = await world(state, env);
+      const asked: string[] = [];
+      for (const label of ["The Port", "The Council"]) {
+        const entity = await w.entity("body", label);
+        asked.push((await declared(w, TEAM, { entities: [entity] })).aspiration);
+        await w.draw(MINE, await w.open(`What does ${label} do?`, { about: [{ entity }] }));
+      }
+      const [a, b] = asked as [string, string];
+      await w.done("ann", C.judgeContact, { a, b, contradict: true, why: say("They pull apart.") });
+      const judged = async (who: CallerName) =>
+        (await w.done(who, C.wordsKept, { of: b, ...PAGE })).items.filter(({ on }) => on === "contact").length;
+      assert.deepEqual([await judged("ann"), await judged("bo")], [1, 0]);
+      w.here.owners.delete(MINE);
+      await w.cleared({ form: "bundle", bundle: MINE } as never);
+      assert.deepEqual([w.keeps("They pull apart"), w.keeps(MINE)], [[], []]);
+    },
+
   // canon:2ymgp9 — Goal
   // canon:aq8yn5 — Breaking a goal into objectives is a member's claim, authored and dated
   // canon:m3nb22 — A count is a disclosure

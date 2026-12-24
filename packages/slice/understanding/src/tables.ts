@@ -151,7 +151,7 @@ export const NOTE_MADE = table(
 // ---- what a finding rests on has moved ----
 
 /** Each re-evaluation a member recorded, and the causes it closed, each as it stood. `document` is the one a cause was
- *  about. */
+ *  about, and `later` the norm that took the place of the one it was about, which no cause names. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
 export const REEVALUATED = table(
   "reevaluated",
@@ -164,9 +164,20 @@ export const REEVALUATED = table(
 export const CLOSED = table(
   "closed",
   (t) => [
-    sql`CREATE TABLE ${t} (act TEXT NOT NULL, question TEXT NOT NULL, cause TEXT NOT NULL, document TEXT, stood TEXT NOT NULL, PRIMARY KEY (act, cause))`,
+    sql`CREATE TABLE ${t} (act TEXT NOT NULL, question TEXT NOT NULL, cause TEXT NOT NULL, document TEXT, later TEXT, stood TEXT NOT NULL, PRIMARY KEY (act, cause))`,
     sql`CREATE INDEX ${t}_by_question ON ${t} (question, cause)`,
     sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  ],
+  OF_QUESTION,
+);
+
+/** The letter a question last read at on each axis, and its number among those it has read at, by which a letter come
+ *  back to is told from the same one before: as the question stands (`version` empty), or in a version of it. */
+// canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
+export const READS_AT = table(
+  "reads_at",
+  (t) => [
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, version TEXT NOT NULL, axis TEXT NOT NULL, letter TEXT, n INTEGER NOT NULL, PRIMARY KEY (question, version, axis))`,
   ],
   OF_QUESTION,
 );
@@ -201,9 +212,10 @@ export const DEPARTURE = table(
   ],
   OF_PROJECT,
 );
-/** Members' judgments of whether two aspirations that meet contradict; `a` is the earlier declared. */
+/** Members' judgments of whether two aspirations that meet contradict; `a` is the earlier declared. `met` names the
+ *  projects by whose order of questions alone they met then, `null` where they met by what they name. */
 export const JUDGED = table("judged", (t) => [
-  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, contradict INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, ended INTEGER NOT NULL)`,
+  sql`CREATE TABLE ${t} (n INTEGER PRIMARY KEY, act TEXT NOT NULL UNIQUE, a TEXT NOT NULL, b TEXT NOT NULL, contradict INTEGER NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, met TEXT, ended INTEGER NOT NULL)`,
   sql`CREATE INDEX ${t}_by_pair ON ${t} (a, b)`,
 ]);
 
@@ -244,11 +256,14 @@ export const DECISION = table(
   ],
   OF_PROJECT,
 );
-/** What a finding said as it was decided on, with those of the things it rested on that the record names by id. It goes
- *  once one of them is held no longer. */
+/** What a finding said as it was decided on, with those of the things it rested on that the record names by id. It is
+ *  told no more once one of them is held no longer, and goes with the document that one was of (`under`: the documents
+ *  each was read from, none where that is not known). */
 export const SAID = table(
   "said",
-  (t) => [sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, project TEXT, said TEXT NOT NULL, rests TEXT NOT NULL)`],
+  (t) => [
+    sql`CREATE TABLE ${t} (act TEXT PRIMARY KEY, project TEXT, said TEXT NOT NULL, rests TEXT NOT NULL, under TEXT NOT NULL)`,
+  ],
   { ...OF_PROJECT, key: ["act"] },
 );
 /** The questions made of what was noticed, each by the opaque name its origin gives (`name`), with the project it was
@@ -336,12 +351,12 @@ export const LOOKED = table(
   ],
   { ...OF_QUESTION, ...NEVER },
 );
-/** When each cause was first heard of here. Whether it stands is worked out at each reading, never read from this. */
+/** When each cause was first heard of here, and why it stands, as the whole record has it. Whether it stands is worked out at each reading, never read from this. */
 // canon:zj8j2j — The obligation is derived on read from facts about the target
 export const HEARD = table(
   "heard",
   (t) => [
-    sql`CREATE TABLE ${t} (question TEXT NOT NULL, cause TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (question, cause))`,
+    sql`CREATE TABLE ${t} (question TEXT NOT NULL, cause TEXT NOT NULL, why TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (question, cause))`,
   ],
   { ...OF_QUESTION, ...NEVER },
 );
@@ -365,7 +380,7 @@ export const MADE: readonly TableDeclaration[] = Object.freeze([RESTS, CONCERNS,
 export const TABLES: readonly TableDeclaration[] = Object.freeze([
   ...[WORDS, EMPTIED],
   ...[HYPOTHESIS, HYPOTHESIS_ACT, NAMED, BEARING, PROPOSAL, PROPOSAL_WORDS, PROPOSAL_DECIDED],
-  ...[NOTE, NOTE_MADE, REEVALUATED, CLOSED],
+  ...[NOTE, NOTE_MADE, REEVALUATED, CLOSED, READS_AT],
   ...[ASPIRATION, PURSUED, DEPARTURE, JUDGED, GOAL, GOAL_ACT, LINK],
   ...[DECISION, SAID, ASKED, CHANGED, UNDER_HOLD, GONE],
   ...MADE,

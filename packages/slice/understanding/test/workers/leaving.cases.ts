@@ -224,6 +224,37 @@ export const Cases = casesObject({
     assert.deepEqual(w.keeps("The letter says who"), []);
   },
 
+  // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+  // canon:d5kpaf — An expunging leaves a tombstone, never the content
+  "a document expunged takes no decision that rests on another, which waits under a hold": async (state, env) => {
+    const w = await world(state, env);
+    const [kept, other] = [await w.read("A letter that gives a name.\n"), await w.read("A second letter.\n")];
+    const found = (check: string, document: string) => ({
+      ...{ check, version: 1, project: null, more: false, derivation: "A name.", denominator: null },
+      ...{ instances: [{ subject: null, rests: [document as Id<string>], at: null }], falseAlarms: null },
+      ...{ grade: null, level: null },
+    });
+    const items = [found("first", kept), found("second", other)];
+    C.registerNoticedSource(w.understanding, "names", {
+      findings: async (_ctx, { project }) => ({ items: project === null ? items : [], next: null }),
+      instances: async () => null,
+    });
+    const noticed = (await w.done("ann", C.noticedFindings, { project: null, states: null, ...PAGE })).items;
+    for (const { finding, check } of noticed) {
+      const reason = say(`We know of the ${check}.`);
+      await w.done("ann", C.decideNoticed, { finding, project: null, decide: "set_aside", reason });
+    }
+    await w.expunge(kept, "confidential");
+    w.here.hold = true;
+    await w.settle();
+    await w.expunge(other);
+    await w.settle();
+    assert.deepEqual([w.keeps("know of the first"), w.keeps("know of the second")], [["words"], []]);
+    w.here.hold = false;
+    await w.pass(2 * DAY);
+    assert.deepEqual(w.keeps("know of the first"), []);
+  },
+
   // canon:a19qth — Purge clears declared tables only, and names the store it clears
   "a question purged takes what is held on it, and a project what was decided, declared and held in it": async (
     state,

@@ -1,8 +1,10 @@
 // What this package keeps of the feeds it reads, each read on to its end at every asking, so that an answer never waits
 // for the consumer: since when a conflict stands, which filings contest an edition, and which case an imported edition
-// is of.
+// is of. And the letters a question reads at, which are in no feed: they are read by the call that asks, and kept by the
+// consumer and by a member's re-evaluation.
 
 import { sql, type Transaction } from "@civicsmith/kernel-store";
+import { AXES, type Axis, type FrozenStrength } from "@civicsmith/slice-basis";
 import {
   type ContradictionChanged,
   type ContradictionPosition,
@@ -12,7 +14,7 @@ import { type DocketMoved, type DocketPosition, docketMovedAfter } from "@civics
 import { type ImportChange, type ImportFeedPosition, importChangesAfter } from "@civicsmith/slice-import";
 import type { EditionRef } from "@civicsmith/slice-publication";
 import { runIn, type UnderstandingState } from "./state.ts";
-import { CONFLICT, CONTEST, IMPORTED } from "./tables.ts";
+import { CONFLICT, CONTEST, IMPORTED, READS_AT } from "./tables.ts";
 import { bit, textOrNull } from "./values.ts";
 
 export const FEED = {
@@ -121,4 +123,43 @@ export function keepImported(tx: Transaction, { edition, at }: ImportChange): vo
     tx,
     sql`INSERT OR IGNORE INTO ${IMPORTED} (edition, imported, number) VALUES (${edition}, ${at.imported}, ${at.edition})`,
   );
+}
+
+// ---- the letters a question reads at ----
+
+/** A letter a question reads at now on an axis, with its number among those it has read at. */
+export type LetterNow = {
+  readonly question: string;
+  readonly version: string;
+  readonly axis: Axis;
+  readonly letter: string | null;
+  readonly n: number;
+};
+/** The letters a question reads at, as it stands (`version` empty) or in a version of it. One other than the letter kept
+ *  has the next number, which is what it is then kept under, so that every reading gives a move the same. A move there
+ *  and back that no look at the question fell between is not known of. */
+export function lettersNow(
+  state: UnderstandingState,
+  question: string,
+  version: string,
+  strength: FrozenStrength,
+): readonly LetterNow[] {
+  const kept = new Map(
+    state
+      .rows(sql`SELECT axis, letter, n FROM ${READS_AT} WHERE question = ${question} AND version = ${version}`)
+      .map((row) => [String(row.axis), { letter: textOrNull(row.letter), n: Number(row.n) }]),
+  );
+  return AXES.map((axis) => {
+    const { letter } = strength[axis];
+    const was = kept.get(axis);
+    return { question, version, axis, letter, n: was === undefined ? 1 : was.letter === letter ? was.n : was.n + 1 };
+  });
+}
+/** Keeps letters as they were read, but for one that another reading was kept of meanwhile. */
+export function keepLetters(tx: Transaction, letters: readonly LetterNow[]): void {
+  for (const { question, version, axis, letter, n } of letters)
+    runIn(
+      tx,
+      sql`INSERT INTO ${READS_AT} (question, version, axis, letter, n) VALUES (${question}, ${version}, ${axis}, ${letter}, ${n}) ON CONFLICT (question, version, axis) DO UPDATE SET letter = excluded.letter, n = excluded.n WHERE n = excluded.n - 1`,
+    );
 }

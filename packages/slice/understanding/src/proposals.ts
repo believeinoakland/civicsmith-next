@@ -134,13 +134,14 @@ export async function askRun(
 
 // ---- as they are read ----
 
-/** How a proposal was decided on, of what the call may see: one taken up for a hidden project is still open to whoever
- *  may not see that. */
+/** How a proposal was decided on, of what the call may see: one taken up as a hypothesis the call may not see, as in a
+ *  hidden project or naming something limited, is still open to it. */
+// canon:yw3b6b — A hidden project answers as an id that names nothing
 // canon:m3nb22 — A count is a disclosure
 const decidedOf = (eyes: Eyes, proposal: string): readonly Row[] =>
   eyes.state
     .rows(sql`SELECT * FROM ${PROPOSAL_DECIDED} WHERE proposal = ${proposal} ORDER BY n`)
-    .filter((row) => eyes.madeFor(textOrNull(row.project)));
+    .filter((row) => row.did !== "taken_up" || eyes.hypothesis(row.hypothesis) !== null);
 
 /** A proposal in any state that the call may see whole. */
 export function proposalSeen(eyes: Eyes, proposal: string): Row | null {

@@ -755,8 +755,8 @@ export type ProposalDecided =
   | { readonly did: "set_aside"; readonly aside: ProposalSetAside };
 /** Takes a proposal, open or decided on, and answers it as it was proposed, with how it was worked out, from what and
  *  what each part contributed, `null` once its words were expunged; and what was decided of it, of what the call may
- *  see, the oldest first: none while it is open, and more than one only where it was taken up for a hidden project
- *  too. */
+ *  see, the oldest first: none while it is open, as it is to a call that may not see the hypothesis it was taken up as;
+ *  and more than one only where it was taken up so too. */
 // canon:6ema10 — A signal comes with its method, inputs, contributions and false-alarm rate, and is published only on a member's proof
 // canon:b386fv — One accepting act covers every kind of proposal, and the record keeps how it was taken up
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown

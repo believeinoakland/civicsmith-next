@@ -46,26 +46,26 @@ Export classes: hypotheses, bearings, re-evaluations, aspirations, goals, dead e
 
 ## The code
 
-| Where                                                                       | What                                                                                                                                 |
-| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| `src/declare.ts`, `shapes.ts`, `model-uses.ts`                              | The ops, the parsers of their arguments, and what each tells a model                                                                 |
-| `src/start.ts`                                                              | What is registered with others, every op provided, and the slots                                                                     |
-| `src/tables.ts`, `state.ts`, `positions.ts`                                 | The tables; the handle's state and the feeds' positions; positions and the keys of what was noticed, sealed under this copy's secret |
-| `src/sight.ts`                                                              | `Eyes`: what a call may see, asked once a call; `whole` sees everything, and is told to nobody                                       |
-| `src/wording.ts`                                                            | Every text a member gives an act, but a private note: one table, by the act and which of its texts it is                             |
-| `src/hypotheses.ts`, `bearings.ts`, `proposals.ts`, `dimension.ts`          | Hypotheses, what bears on them, the system's own, and their walk and search                                                          |
-| `src/notes.ts`                                                              | Private notes, which no other file here reads                                                                                        |
-| `src/causes.ts`                                                             | Every cause of one question, worked out from inquiry's chain, the record's flag, contradiction's marks and the published record      |
-| `src/heard.ts`                                                              | What is kept of the feeds of contradiction, docket and import, read on to the feed's end at every asking                             |
-| `src/findings.ts`, `reevaluating.ts`                                        | Which questions are findings, what stands on each, and a member's record that they looked                                            |
-| `src/aspirations.ts`, `contacts.ts`, `goals.ts`, `pursuit.ts`, `serving.ts` | Intent, and the order of work it sets                                                                                                |
-| `src/noticed.ts`, `deciding.ts`                                             | What was noticed, read from its owners at each asking, and what is decided on it                                                     |
-| `src/kept.ts`, `expunge.ts`, `resting.ts`                                   | Every text by its act, who sees it, and its removal; what rests on a document                                                        |
-| `src/items.ts`, `consumers.ts`, `feeds.ts`                                  | What members are told, the two consumers, and the feed for the packages above                                                        |
+| Where                                                                       | What                                                                                                                                              |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `src/declare.ts`, `shapes.ts`, `model-uses.ts`                              | The ops, the parsers of their arguments, and what each tells a model                                                                              |
+| `src/start.ts`                                                              | What is registered with others, every op provided, and the slots                                                                                  |
+| `src/tables.ts`, `state.ts`, `positions.ts`                                 | The tables; the handle's state and the feeds' positions; positions and the keys of what was noticed, sealed under this copy's secret              |
+| `src/sight.ts`                                                              | `Eyes`: what a call may see, asked once a call; `whole` sees everything, and is told to nobody                                                    |
+| `src/wording.ts`                                                            | Every text a member gives an act, but a private note: one table, by the act and which of its texts it is                                          |
+| `src/hypotheses.ts`, `bearings.ts`, `proposals.ts`, `dimension.ts`          | Hypotheses, what bears on them, the system's own, and their walk and search                                                                       |
+| `src/notes.ts`                                                              | Private notes, which no other file here reads                                                                                                     |
+| `src/causes.ts`                                                             | Every cause of one question, worked out from inquiry's chain, the record's flag, contradiction's marks and the published record                   |
+| `src/heard.ts`                                                              | What is kept of the feeds of contradiction, docket and import, read on to the feed's end at every asking; and the letters a question last read at |
+| `src/findings.ts`, `reevaluating.ts`                                        | Which questions are findings, what stands on each, and a member's record that they looked                                                         |
+| `src/aspirations.ts`, `contacts.ts`, `goals.ts`, `pursuit.ts`, `serving.ts` | Intent, and the order of work it sets                                                                                                             |
+| `src/noticed.ts`, `deciding.ts`                                             | What was noticed, read from its owners at each asking, and what is decided on it                                                                  |
+| `src/kept.ts`, `expunge.ts`, `under.ts`, `resting.ts`                       | Every text by its act, who sees it, and its removal, by the documents what it rests on was read from; what rests on a document                    |
+| `src/items.ts`, `consumers.ts`, `feeds.ts`                                  | What members are told, the two consumers, and the feed for the packages above                                                                     |
 
 Four things to know before changing it.
 
-- **A cause has no row until a member closes it.** Its id is a digest of what moved (`causeId`), so what tells one move from the next must be in `move`. Where an owner can't say when something came about, the instant the record's flag heard of it tells it, for as long as that flag stands (`heard`).
+- **A cause has no row until a member closes it.** Its id is a digest of what moved (`causeId`), so what tells one move from the next must be in `move`. Where an owner can't say when something came about, the instant the record's flag heard of it tells it, for as long as that flag stands (`heard`). A strength moves when its letter does, and each letter a question reads at is numbered (`READS_AT`), so that one come back to is a move and an act that changes none is not. An id is the same for every reader: nothing one call may not see goes into it.
 - **`heard.ts` answers beside its table, never from it alone:** a reader isn't kept waiting for the consumer.
 - **`reevaluations` works out every finding at each asking.** The items don't: they start from `HEARD`.
 - **A document's removal is heard of a moment later** (`understanding-orphans`). Until then what names it is hidden because the document is held no longer, so every new read must ask `Eyes` of what it shows.

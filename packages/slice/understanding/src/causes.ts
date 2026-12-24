@@ -35,7 +35,7 @@ import { editionsOf, editionsOfFinding, type FindingPublished } from "@civicsmit
 import { occurrenceAt } from "@civicsmith/substrate-obligations";
 import type * as C from "../contract.ts";
 import { basesOf } from "./bearings.ts";
-import { conflictNow, contestsOf, importedOf } from "./heard.ts";
+import { conflictNow, contestsOf, importedOf, type LetterNow, lettersNow } from "./heard.ts";
 import { looked } from "./noticed.ts";
 import type { Eyes } from "./sight.ts";
 import { CLOSED, REEVALUATED } from "./tables.ts";
@@ -61,6 +61,8 @@ export type Looked = {
   /** For a cause told by when the record heard of it, that instant and the id it has once the flag is cleared. */
   readonly heard: ReadonlyMap<string, { readonly at: string; readonly cause: string }>;
   readonly unread: readonly C.Unread[];
+  /** The letters read on the way, to be kept by whoever writes next. */
+  readonly letters: readonly LetterNow[];
   readonly flag: { readonly stamp: string; readonly answeredBy: readonly (readonly string[])[] } | null;
 };
 
@@ -204,6 +206,12 @@ function strengthIn(chain: Chain, finding: string): FrozenStrength | null {
   return read.ok ? freezeStrength(read.value) : null;
 }
 
+/** What tells one move of a letter from the next. */
+const moveOf = (letters: readonly LetterNow[], axis: Axis): JsonValue => {
+  const read = letters.find((one) => one.axis === axis);
+  return [axis, read?.letter ?? null, read?.n ?? 0];
+};
+
 /** When a member last acted on a question: changed its live basis, concluded it, or recorded a re-evaluation of it. */
 function actedOn(eyes: Eyes, question: string): string {
   const live = basesOf(eyes, question).find(({ version }) => version === null)?.at ?? "";
@@ -213,19 +221,24 @@ function actedOn(eyes: Eyes, question: string): string {
 }
 
 /** Where a question a leg rests on reads weaker than when the leg was cited, once a member has acted on that question
- *  since: until one has, what moved beneath it is its own to look at first. */
+ *  since: until one has, what moved beneath it is its own to look at first. What moves is the letter, so an act that
+ *  leaves it as it was raises nothing again. */
 // canon:byg757 — A cascade goes one hop
-function ofWeaker(eyes: Eyes, leg: Leg): readonly Made[] {
+// canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
+function ofWeaker(eyes: Eyes, leg: Leg, letters: LetterNow[]): readonly Made[] {
   const { target, held, chain } = leg;
   if (target.kind !== "inquiry" || held === null || held.cited === null) return [];
   const now = strengthIn(chain, target.inquiry);
+  if (now === null) return [];
+  const read = lettersNow(eyes.state, target.inquiry, "", now);
+  letters.push(...read);
   const acted = actedOn(eyes, target.inquiry);
-  if (now === null || !(Date.parse(acted) > Date.parse(held.at))) return [];
+  if (!(Date.parse(acted) > Date.parse(held.at))) return [];
   const { strength } = held.cited;
   return weakerOn(strength, now).map((axis) => ({
     why: "rests_on_weaker",
     more: { axis, cited: strength[axis], now: now[axis] },
-    move: [axis, now[axis].letter, acted],
+    move: moveOf(read, axis),
     target,
     since: acted,
     through: [throughOf(leg)],
@@ -327,20 +340,23 @@ async function ofPublished(
   question: Id<"INQ">,
   legs: readonly Leg[],
   only: { readonly version: string | null } | null,
+  letters: LetterNow[],
 ): Promise<readonly Made[]> {
   const { state } = eyes;
   const made: Made[] = [];
   for (const finding of editionsStanding(eyes, question)) {
     const edition = finding.at;
     const ofFinding = { target: null, through: [] };
+    const base = publishedBase(eyes, question, finding);
+    if (only !== null && only.version !== base?.version) continue;
+
     // canon:3r4djs — How responses are found and placed after publication
     for (const { filing, since } of contestsOf(state, edition)) {
       const read = await looked(eyes, readFiling, { filing });
       if (read?.states != null && "contests" in read.states && read.states.contests)
         made.push({ ...ofFinding, why: "contested", more: { edition, filing }, move: [filing, since], since });
     }
-    const base = publishedBase(eyes, question, finding);
-    if (base === null || (only !== null && only.version !== base.version)) continue;
+    if (base === null) continue;
 
     // canon:pjbq25 — A published finding that now reads weaker than its edition carries that as a cause
     // Read as the team reads it: how each account was credited in the edition is not told here, and one with no credit
@@ -348,12 +364,15 @@ async function ofPublished(
     const chain = await chainIn(eyes, question, base.version);
     const now = chain === null ? null : strengthIn(chain, question);
     if (chain !== null && now !== null) {
-      const beneath = [...chain.findings.values()].flatMap((one) => one.legs.flatMap(({ conditions }) => conditions));
+      const read = lettersNow(state, question, base.version ?? "", now);
+      letters.push(...read);
+      const beneath = [...chain.findings.values()].flatMap((one) =>
+        one.seen ? one.legs.flatMap(({ seen, conditions }) => (seen ? conditions : [])) : [],
+      );
       const since = latest(beneath.map((one) => one.since));
-      const moves = beneath.map(({ move }) => move).sort();
       for (const axis of weakerOn(finding.strength, now)) {
         const more = { edition, axis, frozen: finding.strength[axis], now: now[axis] };
-        made.push({ ...ofFinding, why: "weakened", more, move: [edition, axis, now[axis].letter, moves], since });
+        made.push({ ...ofFinding, why: "weakened", more, move: [edition, moveOf(read, axis)], since });
       }
     }
 
@@ -509,7 +528,7 @@ export async function lookAt(
     const chain = await chainIn(eyes, question, version);
     const read = chain?.findings.get(question);
     if (chain === null || read === undefined)
-      return only === null ? { causes: [], heard: new Map(), unread: [], flag: null } : null;
+      return only === null ? { causes: [], heard: new Map(), unread: [], letters: [], flag: null } : null;
     const held = new Map(bases.find((base) => base.version === version)?.legs.map((leg) => [leg.leg, leg]));
     const facts = chain.facts.get(question);
     for (const [i, { leg: key, target, seen, conditions }] of read.legs.entries()) {
@@ -519,14 +538,15 @@ export async function lookAt(
     }
   }
   const made: Made[] = [];
+  const letters: LetterNow[] = [];
   const unread = new Map<string, C.Unread>();
   for (const leg of legs) {
     const { made: some, isRead } = await ofConditions(eyes, leg);
-    made.push(...some, ...ofWeaker(eyes, leg));
+    made.push(...some, ...ofWeaker(eyes, leg, letters));
     if (!isRead) unread.set(leg.key, asData<C.Unread>({ leg: leg.key, target: leg.target }));
   }
   const sides = bases.flatMap((base) => sidesOf(eyes, question, base, legs));
-  made.push(...ofWrong(eyes, sides), ...(await ofPublished(eyes, question, legs, only)));
+  made.push(...ofWrong(eyes, sides), ...(await ofPublished(eyes, question, legs, only, letters)));
 
   const flag = flagOf(eyes.state.given.inquiries, eyes.ctx, question);
   const answeredBy: (readonly string[])[] = [];
@@ -555,6 +575,7 @@ export async function lookAt(
     causes: joined(question, all),
     heard,
     unread: [...unread.values()],
+    letters,
     flag: flag.ok && flag.value !== null ? { stamp: flag.value.stamp, answeredBy } : null,
   };
 }

@@ -13,7 +13,7 @@ import { pageOf, readAfter } from "./positions.ts";
 import { Eyes } from "./sight.ts";
 import { actRefused, runIn, tell, type UnderstandingState } from "./state.ts";
 import { ASPIRATION, JUDGED } from "./tables.ts";
-import { bit, compared, limitOf } from "./values.ts";
+import { bit, compared, json, limitOf } from "./values.ts";
 import { keepWords, wordingOrLeft, writtenOrNone } from "./wording.ts";
 
 const shared = (a: readonly string[], b: readonly string[]): readonly string[] => a.filter((one) => b.includes(one));
@@ -74,6 +74,15 @@ function contactOf(eyes: Eyes, a: Row, b: Row): C.Contact | null {
     })),
   };
 }
+/** Whether the call sees that two aspirations met when a member judged them: by what they name, by the order of a project
+ *  it may learn of, or since. */
+// canon:m3nb22 — A count is a disclosure
+export function judgmentSeen(eyes: Eyes, row: Row): boolean {
+  const [a, b] = [eyes.aspiration(String(row.a)), eyes.aspiration(String(row.b))];
+  if (a === null || b === null) return false;
+  const met = row.met == null ? null : json<readonly string[]>(row.met);
+  return met === null || met.some((project) => eyes.learnsOf(project)) || contactOf(eyes, a, b) !== null;
+}
 /** Two in the one order a pair has: the earlier declared first. */
 const inOrder = (a: Row, b: Row): readonly [Row, Row] => (Number(a.n) < Number(b.n) ? [a, b] : [b, a]);
 
@@ -125,7 +134,9 @@ export async function judgeRun(
       const [one, other] = [aspirationSeen(eyes, args.a), aspirationSeen(eyes, args.b)];
       if (one === null || other === null) return refuse("aspiration_unknown");
       const [a, b] = inOrder(one, other);
-      if (a.n === b.n || contactOf(eyes, a, b) === null) return refuse("no_contact");
+      const found = a.n === b.n ? null : contactOf(eyes, a, b);
+      if (found === null) return refuse("no_contact");
+      const met = found.entities.length + found.progressions.length > 0 ? null : found.orderedDifferently;
       const why = wordingOrLeft(args.why, TEXT_MAX.reason);
       if (why === undefined) return refuse("text_malformed");
       const [first, second] = [String(a.aspiration), String(b.aspiration)];
@@ -137,7 +148,7 @@ export async function judgeRun(
       const { contradict } = args;
       runIn(
         tx,
-        sql`INSERT INTO ${JUDGED} (act, a, b, contradict, by_actor, at, ended) VALUES (${act}, ${first}, ${second}, ${contradict ? 1 : 0}, ${ctx.caller}, ${state.instant()}, ${contradict === null ? 1 : 0})`,
+        sql`INSERT INTO ${JUDGED} (act, a, b, contradict, by_actor, at, met, ended) VALUES (${act}, ${first}, ${second}, ${contradict ? 1 : 0}, ${ctx.caller}, ${state.instant()}, ${met === null ? null : JSON.stringify(met)}, ${contradict === null ? 1 : 0})`,
       );
       if (why !== null) keepWords(tx, { act, field: "why", kind: "contact", thing: first, bundle: null }, why);
       tell(state, tx, { did: "contact_judged", by: ctx.caller, of: first });

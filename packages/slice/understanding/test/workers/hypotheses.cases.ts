@@ -387,6 +387,21 @@ export const Cases = casesObject({
     const decided = async (who: "ann" | "bo") =>
       (await w.done(who, C.readHypothesisProposal, { proposal })).decided.length;
     assert.deepEqual([await decided("ann"), await decided("bo")], [2, 1]);
+
+    // One taken up in words that name what bo may not see is open to him too.
+    const limited = await w.read("A letter given in confidence.\n");
+    await w.limit(limited, [MINE]);
+    const second = await proposedIn(w, "run", question);
+    const then = await w.done("bo", C.readHypothesisProposal, { proposal: second });
+    const content = {
+      kind: "other",
+      statement: "The letter says who.",
+      joins: null,
+      about: [{ record: limited }],
+    } as const;
+    const taken = { uptake: "edited", content } as const;
+    await w.done("ann", C.takeUpHypothesis, { taken, acknowledged: [], proposal: second, project: null });
+    assert.deepEqual(await w.done("bo", C.readHypothesisProposal, { proposal: second }), then);
   },
 
   // canon:72p2gr — Work a package asks for goes to a member first; the assistant takes it only in a run a member started

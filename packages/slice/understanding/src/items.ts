@@ -281,8 +281,9 @@ async function* itemsFrom(eyes: Eyes, [phase, name, index]: Place): AsyncGenerat
   const isAfter = (at: number, one: string, i: number) =>
     at > phase || (at === phase && (one > name || (one === name && i > index)));
   if (phase === 0) {
+    // What a project's members are told of an unseen side has an id of its own, and may stand though this one is closed.
     const rows = state.rows(
-      sql`SELECT DISTINCT question FROM ${HEARD} h WHERE question >= ${name} AND NOT EXISTS (SELECT 1 FROM ${CLOSED} c WHERE c.question = h.question AND c.cause = h.cause) ORDER BY question`,
+      sql`SELECT DISTINCT question FROM ${HEARD} h WHERE question >= ${name} AND (why IN ('found_wrong', 'conflict_found') OR NOT EXISTS (SELECT 1 FROM ${CLOSED} c WHERE c.question = h.question AND c.cause = h.cause)) ORDER BY question`,
     );
     for (const { question } of rows)
       for (const [i, item] of (await movedItems(eyes, String(question))).entries())
