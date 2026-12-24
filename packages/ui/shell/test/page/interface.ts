@@ -243,7 +243,8 @@ const panelled = (id: string, leads: { readonly place: "queue"; readonly opensPl
     draw: ({ beside, address }) =>
       docked({
         beside: called("Left today"),
-        body: paragraph(called(`Panel ${id} beside ${beside} ${address.subject}`)),
+        // Words alone, more of them than a phone has room for.
+        body: called(`Panel ${id} beside ${beside} ${address.subject}${" and more".repeat(300)}`),
         foot: called("Ask here"),
       }),
   });

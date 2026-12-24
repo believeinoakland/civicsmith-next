@@ -15,6 +15,7 @@ import {
   forWidth,
   graph,
   heading,
+  lanes,
   look,
   type OpRef,
   opRef,
@@ -281,9 +282,15 @@ const kit = defineScreen<Nothing, Kept>({
           label: "screen.shell.search",
           means: "screen.shell.search-holds",
           tone: "primary",
-          does: ({ typed }) => remember({ sought: typed("sought") }),
+          does: ({ typed }) => remember({ sought: typed("sought") + typed("secret") }),
         }),
       ),
+      field({
+        name: "secret",
+        label: "screen.shell.password",
+        takes: "password",
+        paused: () => remember({ sought: "a password" }),
+      }),
       paragraph(called(`Sought ${memory.sought}, saved ${memory.saved}`)),
       press({
         label: "screen.shell.save-file",
@@ -319,6 +326,14 @@ const kit = defineScreen<Nothing, Kept>({
         stands: memory.tab,
         choose: (tab) => remember({ tab }),
         body: called(`View ${memory.tab}`),
+      }),
+      lanes({
+        theirs: "screen.shell.place-people",
+        ours: "screen.shell.team-unnamed",
+        events: [
+          { key: "1", what: called("They met") },
+          { key: "2", what: called("We asked"), ours: true },
+        ],
       }),
       graph({
         trail: memory.trail,

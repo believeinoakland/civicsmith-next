@@ -998,6 +998,7 @@ export const SCREEN_WORDS = {
     en: "How much of the limit is used so far. It turns rust from four fifths of the limit, where the line stands.",
   },
   "screen.shell.meter-near": { en: "{percent}% · near the limit" },
+  "screen.shell.meter-reached": { en: "{percent}% · the limit is reached" },
   "screen.shell.meter-unlimited-means": { en: "What is used so far. No limit is set." },
   "screen.shell.pace-now-longer": { en: "Explanations: on a pause" },
   "screen.shell.pace-now-promptly": { en: "Explanations: prompt" },

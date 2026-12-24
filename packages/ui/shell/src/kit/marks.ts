@@ -325,15 +325,22 @@ export const whereItStands = (
     ),
   );
 
-export const tag = (word: Phrase, given: TagShown = {}): View =>
-  made(
-    element(
-      "span",
-      { class: given.as === undefined ? "mk-tag" : given.as === "strong" ? "mk-chip" : "mk-chip them" },
-      [says(word)],
-      { tip: given.means === undefined ? null : mark(says(given.means)) },
-    ),
+/** How each way of drawing a tag is drawn: its class, and for a state that is framed as a date is, which. */
+const TAGS: Readonly<Record<NonNullable<TagShown["as"]>, readonly [drawn: string, state: "met" | "near" | null]>> = {
+  strong: ["mk-chip", null],
+  faint: ["mk-chip them", null],
+  plain: ["cs-due", null],
+  good: ["cs-due", "met"],
+  attention: ["cs-due", "near"],
+};
+export const tag = (word: Phrase, given: TagShown = {}): View => {
+  const [drawn, state] = given.as === undefined ? ["mk-tag", null] : TAGS[given.as];
+  return made(
+    element("span", { class: drawn, "data-due": state }, [says(word)], {
+      tip: given.means === undefined ? null : mark(says(given.means)),
+    }),
   );
+};
 
 // canon:ycrvsg — Rust is attention, and only attention
 export const level = (stands: "ordinary" | "raised" | "high", word: Phrase, means: Phrase): View =>

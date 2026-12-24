@@ -14,6 +14,8 @@
 - `ui/ai`: the assistant's panel draws by `docked`: what is left of the day's limit beside its name, and the field to ask by at its foot. Its messages (`mk-msg` of the design) are its own to add.
 - `ui/settings`, `ui/document`, `ui/subjects`, `ui/matter`, `ui/home`: the parts of the design that one screen of theirs draws, listed in `packages/ui/shell/CLAUDE.md`, are added to the kit with that screen.
 
+- Whoever draws a `graph` (`ui/subjects` and the money trail): keep in the screen's memory what was read of the trail's things, since each has to be among `things`.
+
 ## For the canon
 
 - `xf3h5z`: its row for 21 pixels, "A record's title: a question, a finding", reads as if a question's own page had it, and the drawings have 26 there. It would read: "A record's title where it stands among others: a question, a finding".

@@ -189,6 +189,10 @@ const credit = (at: FrameState): Content => {
 const logoOf = (team: TeamShown | null): readonly Content[] =>
   team === null || team.logo === null ? [] : [element("img", { class: "logo", src: team.logo, alt: "" })];
 
+/** Whether a name is too long to stand beside a phone's controls in a line or two: as a whole, or by one of its words. */
+const isLong = (name: string): boolean =>
+  [...name].length > 28 || name.split(/\s+/).some((word) => [...word].length > 12);
+
 function masthead(at: FrameState): Content {
   const { does, look, phone } = at;
   const handle = at.me?.member ?? "";
@@ -200,7 +204,7 @@ function masthead(at: FrameState): Content {
   const about = at.landmarkAddress("team");
   const name = nameOf(at.team);
   const named = name === null ? [] : [name];
-  return element("header", { class: "cs-mast" }, [
+  return element("header", { class: "cs-mast", "data-long": isLong(at.team?.name ?? "") }, [
     element(
       "span",
       { class: "cs-mark" },

@@ -23,16 +23,29 @@ export const lanes = ({ theirs, ours, events }: LanesShown): View => {
   const head = (title: Phrase): Content =>
     element("div", { class: "mk-lanehead", role: "columnheader" }, [sayIt(title)]);
   // An empty place keeps each event on its own line, so that what came first stands highest in either lane.
-  return made(
-    element("div", { class: "mk-lanes", role: "table" }, [
-      element("div", { role: "row" }, [head(theirs), head(ours)]),
-      ...events.map((one) => {
-        const [mine, other] = [contentOf(event(one)), element("div", { role: "cell", class: "mk-noev" })];
-        const drawn = element("div", { role: "cell" }, [mine]);
-        return element("div", { role: "row" }, one.ours === true ? [other, drawn] : [drawn, other], { key: one.key });
-      }),
-    ]),
+  const wide = element("div", { class: "mk-lanes", role: "table" }, [
+    element("div", { role: "row" }, [head(theirs), head(ours)]),
+    ...events.map((one) => {
+      const [mine, other] = [contentOf(event(one)), element("div", { role: "cell", class: "mk-noev" })];
+      const drawn = element("div", { role: "cell" }, [mine]);
+      return element("div", { role: "row" }, one.ours === true ? [other, drawn] : [drawn, other], { key: one.key });
+    }),
+  ]);
+  // A phone has room for one lane, so each event says there whose it is.
+  // canon:0rsab6 — Every chart and badge has a text equivalent a screen reader can speak
+  const phone = element(
+    "ol",
+    { class: "mk-lanes" },
+    events.map((one) =>
+      element(
+        "li",
+        {},
+        [element("span", { class: "mk-date" }, [sayIt(one.ours === true ? ours : theirs)]), contentOf(event(one))],
+        { key: one.key },
+      ),
+    ),
   );
+  return made({ is: "narrow", wide, phone });
 };
 
 const STANDS: Readonly<Record<WalkStep["stands"], Phrase>> = {

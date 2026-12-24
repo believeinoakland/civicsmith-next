@@ -178,8 +178,11 @@ export const area = ({ title, to, needs, readings = [], body }: AreaShown): View
 const NEAR = 80;
 // canon:rv0aqz — What reads at a glance on a dashboard
 export const meter = ({ says, used, limit, small }: MeterShown): View => {
-  const percent = limit === null ? 0 : limit <= 0 ? 100 : Math.min(100, Math.round((100 * used) / limit));
+  // Rounded down, so that no part is said to be reached before it is; the least bit more is what a fraction loses.
+  const percent = limit === null ? 0 : limit <= 0 ? 100 : Math.floor((100 * used) / limit + 1e-6);
   const near = percent >= NEAR;
+  const word =
+    percent >= 100 ? "screen.shell.meter-reached" : near ? "screen.shell.meter-near" : "screen.shell.percent";
   return made(
     element(
       "div",
@@ -187,13 +190,7 @@ export const meter = ({ says, used, limit, small }: MeterShown): View => {
       [
         element("div", { class: "l" }, [
           element("span", {}, parts(says)),
-          ...(limit === null
-            ? []
-            : [
-                element("span", { class: "pct" }, [
-                  sayIt({ key: near ? "screen.shell.meter-near" : "screen.shell.percent", values: { percent } }),
-                ]),
-              ]),
+          ...(limit === null ? [] : [element("span", { class: "pct" }, [sayIt({ key: word, values: { percent } })])]),
         ]),
         limit === null
           ? element("div", { class: "track", "aria-hidden": "true" })
@@ -204,7 +201,7 @@ export const meter = ({ says, used, limit, small }: MeterShown): View => {
                 role: "img",
                 "aria-label": { words: [sayIt({ key: "screen.shell.meter", values: { percent } })] },
               },
-              [element("i", { "data-share": percent }), element("b", { "data-from": NEAR })],
+              [element("i", { "data-share": Math.min(100, percent) }), element("b", { "data-from": NEAR })],
             ),
       ],
       { tip: mark(sayIt(limit === null ? "screen.shell.meter-unlimited-means" : "screen.shell.meter-means")) },

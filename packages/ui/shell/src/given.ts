@@ -67,6 +67,8 @@ export class GivenHere {
   readonly #pauses = new Map<string, ReturnType<typeof setTimeout>>();
   /** The text that was copied last, whose button says so. */
   #copied: string | null = null;
+  /** The middle each wide picture was last brought to: from then on where it stands is the member's. */
+  readonly #middles = new WeakMap<Element, string>();
   /** What the member asked to be brought to, once it is drawn. */
   #sought: string | null = null;
 
@@ -77,7 +79,8 @@ export class GivenHere {
   }
 
   /** Puts right what a drawing cannot say, in the part of the page this screen is drawn in: a field drawn anew holds the
-   *  file chosen in it, and the member is brought to what they asked for. */
+   *  file chosen in it, a picture wider than its place stands at its middle, and the member is brought to what they asked
+   *  for. */
   settle(within: ParentNode, window: Window & typeof globalThis): void {
     for (const [name, file] of this.#files) {
       const input = within.querySelector<HTMLInputElement>(`#${window.CSS.escape(`field-${name}`)}`);
@@ -85,6 +88,12 @@ export class GivenHere {
       const held = new window.DataTransfer();
       held.items.add(file);
       input.files = held.files;
+    }
+    for (const wide of within.querySelectorAll<HTMLElement>("[data-middle]")) {
+      const middle = wide.dataset.middle ?? "";
+      if (this.#middles.get(wide) === middle) continue;
+      this.#middles.set(wide, middle);
+      wide.scrollLeft = Number.parseFloat(middle) - wide.clientWidth / 2;
     }
     if (this.#sought === null) return;
     const sought = [...within.querySelectorAll<HTMLElement>("[data-item]")].find(
@@ -151,7 +160,7 @@ export class GivenHere {
     const typed = (_: Event, field: HTMLElement): void => {
       this.#typed.set(name, (field as HTMLInputElement).value);
       this.#theirs.add(name);
-      if (options.paused !== undefined) {
+      if (options.paused !== undefined && takes !== "password") {
         const { value } = field as HTMLInputElement;
         clearTimeout(this.#pauses.get(name));
         this.#pauses.set(
@@ -374,7 +383,8 @@ export class GivenHere {
     const busy = this.#working.has(key);
     const pressed = (): void => {
       if (this.#working.has(key)) return;
-      const done = does(this.given({ reason: "", password: "" }));
+      const given = this.given({ reason: "", password: "" });
+      const done = does({ ...given, typed: (name) => (this.#secrets.has(name) ? "" : given.typed(name)) });
       if (done === undefined) return;
       this.#working.add(key);
       this.#redraw();
@@ -683,9 +693,10 @@ export class GivenHere {
     );
   }
 
-  /** The box by which a row is picked, named by the row. */
+  /** The box by which a row is picked, named by the row, in a label that makes a finger's target of what is around it. */
+  // canon:2a6xf2 — Every button is at least 40 pixels tall and every phone target 44, and a focused control shows a verdigris ring
   #pick(state: TableState, id: string, named: readonly Content[]): Content {
-    return element(
+    const box = element(
       "input",
       {
         type: "checkbox",
@@ -706,6 +717,7 @@ export class GivenHere {
         },
       },
     );
+    return element("label", { class: "mk-picked" }, [box]);
   }
 
   rows({ name, rows, hold, empty: none }: RowsOptions): Content {

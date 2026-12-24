@@ -26,41 +26,112 @@ const THINGS: Readonly<Record<GraphThing["is"], Phrase>> = {
 };
 
 type Point = readonly [x: number, y: number];
-/** The size of the center and of the others, and how far each ring stands from the center, wider than it is tall. */
+/** The size of the center and of the others, and how far each ring stands from the center, wider than it is tall. A ring
+ *  grows by `GROWN` until nothing in it stands on anything else. */
 const [CENTER, OTHER] = [30, 22];
 const NEAR: Point = [240, 144];
 const FAR: Point = [400, 279];
-/** How far apart those of one ring's thing are fanned, and lines that join the same two, in radians and in pixels. */
-const [FANNED, PARALLEL] = [0.55, 26];
+const GROWN = 1.08;
+/** How far apart those of one ring's thing are fanned, and the widest such a fan opens, in radians; and how far apart
+ *  lines stand that join the same two, in pixels. */
+const [FANNED, FAN_MOST, PARALLEL] = [0.55, 0.9 * Math.PI, 26];
 /** The most letters of a name under its shape. */
 const NAME_MOST = 26;
+/** How far each line of words under a shape stands from the one above it, and the first from the shape. */
+const [LINE, UNDER] = [15, 16];
+/** About how wide a letter of a name is, the least a thing's words take, and what is left free between two things. */
+const [LETTER, WORDS_LEAST, FREE] = [7.4, 124, 8];
 
 const text = (value: string): Content => ({ is: "text", text: value });
 const letters = (of: Content, most = Number.POSITIVE_INFINITY): Content => ({ is: "letters", of, most });
 const at = (value: number): string => value.toFixed(1);
 
+/** A part of the picture that something fills. */
+type Box = readonly [left: number, top: number, right: number, bottom: number];
+const meets = (one: Box, other: Box): boolean =>
+  one[0] < other[2] && other[0] < one[2] && one[1] < other[3] && other[1] < one[3];
+/** About how many letters a step's word has; a word of Civicsmith's own isn't known until it is said. */
+const lengthOf = (of: Content): number =>
+  of.is === "text" ? of.text.length : of.is === "several" ? of.parts.reduce((sum, one) => sum + lengthOf(one), 0) : 12;
+
+/** Whether two things would stand on one another, each with the words under it. */
+function clash([one, [x, y]]: readonly [GraphThing, Point], [other, [u, v]]: readonly [GraphThing, Point]): boolean {
+  const wide = ({ name }: GraphThing): number =>
+    Math.max(WORDS_LEAST, LETTER * Math.min(NAME_MOST, [...name].length)) / 2;
+  const below = ({ stopped }: GraphThing): number => OTHER + UNDER + LINE * (stopped === true ? 2 : 1);
+  const [upper, height] = y <= v ? [one, v - y] : [other, y - v];
+  return Math.abs(x - u) < wide(one) + wide(other) + FREE && height < below(upper) + OTHER + FREE;
+}
+
 /** Where each thing stands, by its key, and which stand next to the center. What nothing drawn leads to is not drawn. */
 function placed(
   center: string,
+  things: ReadonlyMap<string, GraphThing>,
   steps: readonly Connection[],
 ): { places: Map<string, Point>; near: ReadonlySet<string> } {
-  const beside = (key: string): readonly string[] => [
-    ...new Set(steps.flatMap(({ from, to }) => (from === key ? [to] : to === key ? [from] : []))),
-  ];
+  const besides = new Map<string, Set<string>>();
+  for (const { from, to } of steps)
+    for (const [one, other] of [
+      [from, to],
+      [to, from],
+    ] as const)
+      besides.set(one, (besides.get(one) ?? new Set()).add(other));
+  const beside = (key: string): readonly string[] => [...(besides.get(key) ?? [])];
   const near = beside(center).filter((key) => key !== center);
-  const places = new Map<string, Point>([[center, [0, 0]]]);
-  const turned = near.map((_, index) => -Math.PI / 2 + (index * 2 * Math.PI) / near.length);
-  const on = ([wide, tall]: Point, turn: number): Point => [wide * Math.cos(turn), tall * Math.sin(turn)];
-  near.forEach((key, index) => {
-    places.set(key, on(NEAR, turned[index] ?? 0));
+  const taken = new Set([center, ...near]);
+  const beyond = near.map((key) => {
+    const further = beside(key).filter((one) => !taken.has(one));
+    for (const one of further) taken.add(one);
+    return further;
   });
-  near.forEach((key, index) => {
-    const further = beside(key).filter((one) => !places.has(one));
-    further.forEach((one, nth) => {
-      places.set(one, on(FAR, (turned[index] ?? 0) + (nth - (further.length - 1) / 2) * FANNED));
-    });
+
+  // Those near the center share the circle evenly while what lies beyond each fits its share. Where it doesn't, half the
+  // circle is shared so, and the other half by how much lies beyond each.
+  const even = (2 * Math.PI) / near.length;
+  const many = beyond.reduce((sum, { length }) => sum + length, 0);
+  const crowded = near.length > 1 && beyond.some(({ length }) => length * FANNED > even);
+  const shares = beyond.map(({ length }) => (crowded ? even / 2 + (Math.PI * length) / many : even));
+  const turned = shares.map(
+    (share, index) =>
+      -Math.PI / 2 + shares.slice(0, index).reduce((sum, one) => sum + one, 0) + (share - (shares[0] ?? 0)) / 2,
+  );
+  const fanned = beyond.flatMap((further, index) => {
+    const apart = Math.min(FANNED, Math.min(shares[index] ?? 0, FAN_MOST) / further.length);
+    return further.map((key, nth) => [key, (turned[index] ?? 0) + (nth - (further.length - 1) / 2) * apart] as const);
   });
-  return { places, near: new Set(near) };
+
+  type Standing = readonly [GraphThing, Point];
+  const ring = (all: readonly (readonly [string, number])[], [wide, tall]: Point): readonly Standing[] =>
+    all.map(([key, turn]) => [things.get(key) as GraphThing, [wide * Math.cos(turn), tall * Math.sin(turn)]]);
+  const free = (all: readonly Standing[], others: readonly Standing[]): boolean =>
+    all.every(
+      (one, at) => !others.some((other) => clash(one, other)) && !all.slice(at + 1).some((other) => clash(one, other)),
+    );
+  const grown = (
+    at: (by: number) => readonly Standing[],
+    others: readonly Standing[],
+  ): [readonly Standing[], number] => {
+    let by = 1;
+    while (!free(at(by), others)) by *= GROWN;
+    return [at(by), by];
+  };
+  const middle: Standing = [things.get(center) as GraphThing, [0, 0]];
+  const [first, by] = grown(
+    (size) =>
+      ring(
+        near.map((key, index) => [key, turned[index] ?? 0]),
+        [NEAR[0] * size, NEAR[1] * size],
+      ),
+    [middle],
+  );
+  const [second] = grown(
+    (size) => ring(fanned, [NEAR[0] * by + (FAR[0] - NEAR[0]) * size, NEAR[1] * by + (FAR[1] - NEAR[1]) * size]),
+    [middle, ...first],
+  );
+  return {
+    places: new Map([middle, ...first, ...second].map(([{ key }, point]) => [key, point])),
+    near: new Set(near),
+  };
 }
 
 const shapeOf = (is: GraphThing["is"], r: number): Content => {
@@ -93,9 +164,11 @@ const lineOf = (kind: Kind, ends: Readonly<Record<string, string | number>>): re
 export function graph({ trail, things, steps, choose }: GraphShown): View {
   const known = new Map(things.map((one) => [one.key, one]));
   const center = trail.at(-1);
-  if (center === undefined || !known.has(center)) throw new Error("a graph whose center is not among its things");
+  if (center === undefined || !trail.every((key) => known.has(key)))
+    throw new Error("a graph whose center, or what was its center, is not among its things");
   const { places, near } = placed(
     center,
+    known,
     steps.filter(({ from, to }) => known.has(from) && known.has(to)),
   );
   const drawn = steps.filter(({ from, to }) => places.has(from) && places.has(to) && from !== to);
@@ -112,6 +185,12 @@ export function graph({ trail, things, steps, choose }: GraphShown): View {
   const seen = new Map<string, number>();
   const ring = (key: string): number => (key === center ? 0 : near.has(key) ? 1 : 2);
 
+  /** What the shapes, the names, and then the words and grades of the lines drawn so far take up. */
+  const filled: Box[] = [...places].map(([key, [x, y]]) => {
+    const half = Math.max(OTHER, (LETTER * Math.min(NAME_MOST, nameOf(key).length)) / 2);
+    const r = key === center ? CENTER : OTHER;
+    return [x - half, y - r, x + half, y + r + UNDER + LINE];
+  });
   const stepOf = (one: Connection): Content => {
     const [[ax, ay], [bx, by]] = [places.get(one.from) as Point, places.get(one.to) as Point];
     const length = Math.hypot(bx - ax, by - ay) || 1;
@@ -121,7 +200,7 @@ export function graph({ trail, things, steps, choose }: GraphShown): View {
     seen.set(pair(one), nth + 1);
     const off = (nth - ((together.get(pair(one)) ?? 1) - 1) / 2) * PARALLEL;
     // A line alone has its words above it; of several side by side, each has them on its outer side.
-    const side = off === 0 ? (ny < 0 ? 1 : -1) : Math.sign(off);
+    const usual = off === 0 ? (ny < 0 ? 1 : -1) : Math.sign(off);
     const clear = (key: string): number => (key === center ? CENTER : OTHER) + 3;
     const [x1, y1] = [ax + ux * clear(one.from) + nx * off, ay + uy * clear(one.from) + ny * off];
     const [x2, y2] = [bx - ux * clear(one.to) + nx * off, by - uy * clear(one.to) + ny * off];
@@ -143,10 +222,24 @@ export function graph({ trail, things, steps, choose }: GraphShown): View {
           : 0.5;
     const middle = outward !== 0 && Math.min(ring(one.from), ring(one.to)) > 0 && Math.abs(uy) > 0.3 ? along : 0.5;
     const steep = Math.abs(nx) > 0.6;
-    const [dx, dy] = [nx * side * 14, ny * side * 14];
     // Beside a line that climbs or falls, they run away from the name they would else cross.
     const [climbs, right] = [uy * Math.sign(outward), ux * Math.sign(outward) > 0];
-    const anchor = Math.abs(climbs) < 0.3 ? "middle" : climbs < 0 === right ? "end" : "start";
+    const leaning = Math.abs(climbs) < 0.3 ? "middle" : climbs < 0 === right ? "end" : "start";
+    const [chipX, chipY] = [x1 + (x2 - x1) * middle, y1 + (y2 - y1) * middle];
+    const wide = LETTER * parts(one.word).reduce((sum, part) => sum + lengthOf(part), 0);
+    const spots = [along, 0.5, 0.36, 0.64, 0.26, 0.74].flatMap((part) =>
+      [usual, -usual].map((side) => {
+        const [dx, dy] = [nx * side * 14, ny * side * 14];
+        const x = x1 + (x2 - x1) * part + dx * (steep ? 1.15 : 1);
+        const y = y1 + (y2 - y1) * part + (steep ? 4 : dy + (dy > 0 ? 7 : 0));
+        const anchor = steep ? (dx > 0 ? "start" : "end") : side === usual ? leaning : "middle";
+        const from = x - (anchor === "start" ? 0 : anchor === "end" ? wide : wide / 2);
+        return { x, y, anchor, box: [from, y - 11, from + wide, y + 4] as const };
+      }),
+    );
+    // Where its words would stand on what stands there already, they move along the line or to its other side.
+    const spot = spots.find(({ box }) => !filled.some((other) => meets(box, other))) ?? (spots[0] as (typeof spots)[0]);
+    filled.push(spot.box, [chipX - 9, chipY - 8, chipX + 9, chipY + 8]);
     const word = parts(one.word).map((part) => letters(part));
     const [, kind, means] = KINDS[one.kind];
     const ends = { x1: at(x1), y1: at(y1), x2: at(x2), y2: at(y2) };
@@ -161,13 +254,13 @@ export function graph({ trail, things, steps, choose }: GraphShown): View {
           "text",
           {
             class: one.kind === "lead" ? "w lead" : "w",
-            x: at(x1 + (x2 - x1) * along + dx * (steep ? 1.15 : 1)),
-            y: at(y1 + (y2 - y1) * along + (steep ? 4 : dy + (dy > 0 ? 7 : 0))),
-            "text-anchor": steep ? (dx > 0 ? "start" : "end") : anchor,
+            x: at(spot.x),
+            y: at(spot.y),
+            "text-anchor": spot.anchor,
           },
           word,
         ),
-        chip(text(one.grade), x1 + (x2 - x1) * middle, y1 + (y2 - y1) * middle, one.kind === "same"),
+        chip(text(one.grade), chipX, chipY, one.kind === "same"),
       ],
       {
         key: `s-${one.key}`,
@@ -193,7 +286,7 @@ export function graph({ trail, things, steps, choose }: GraphShown): View {
       event.preventDefault();
       follow(one.key);
     };
-    const under = (nth: number): number => r + 16 + 15 * nth;
+    const under = (nth: number): number => r + UNDER + LINE * nth;
     return element(
       "g",
       {
@@ -273,7 +366,8 @@ export function graph({ trail, things, steps, choose }: GraphShown): View {
           ];
         }),
       ]),
-      element("div", { class: "gwrap" }, [
+      // Where the picture is wider than its place, it opens with the center in the middle.
+      element("div", { class: "gwrap", "data-middle": `${Math.round(-left)} ${center}` }, [
         element(
           "svg",
           {

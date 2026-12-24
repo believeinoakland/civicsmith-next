@@ -984,6 +984,15 @@ fieldset.mk-checks label > span {
 .mk-lanes > [role="row"] {
   display: contents;
 }
+ol.mk-lanes {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+ol.mk-lanes > li {
+  display: grid;
+  gap: 2px;
+}
 .mk-lanehead {
   font: 700 var(--t-xs) var(--f-sans);
   letter-spacing: var(--track-caps);
@@ -2017,7 +2026,7 @@ div > .cs-part:last-child {
   }
   :root:root .mk-rows tr.mk-r {
     display: grid;
-    grid-template-columns: 30px minmax(0, 1fr);
+    grid-template-columns: 44px minmax(0, 1fr);
     gap: 4px 6px;
     padding: 10px 12px;
     border: var(--hair);
@@ -2086,7 +2095,8 @@ div > .cs-part:last-child {
   }
   :root:root .cs-frame.cs-shell {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto auto minmax(0, 1fr) auto auto;
+    /* However short the window, some of the work stays in sight above the dock. */
+    grid-template-rows: auto auto minmax(144px, 1fr) minmax(0, auto) auto;
   }
   :root:root .cs-frame.cs-shell.with-dock {
     grid-template-columns: minmax(0, 1fr);
@@ -2109,6 +2119,7 @@ div > .cs-part:last-child {
     grid-row: 4;
     border-left: 0;
     border-top: 3px solid var(--c-ink);
+    grid-template-rows: auto minmax(48px, 1fr) minmax(0, auto);
     max-height: max(300px, 45vh);
   }
   :root:root .cs-tabs {
@@ -2140,7 +2151,7 @@ div > .cs-part:last-child {
   }
   :root:root .mk-plain.with-dock {
     grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: minmax(0, 1fr) auto;
+    grid-template-rows: minmax(144px, 1fr) minmax(0, auto);
   }
   :root:root .mk-plainmain {
     padding: 20px 16px;
@@ -2250,9 +2261,6 @@ div > .cs-part:last-child {
   :root:root .mk-lanes {
     grid-template-columns: 1fr;
   }
-  :root:root .mk-noev {
-    display: none;
-  }
   :root:root .mk-tabs2 button {
     min-height: 44px;
   }
@@ -2309,7 +2317,6 @@ div > .cs-part:last-child {
   :root:root .cs-frame .cs-part > summary:not(.mk-avatar) {
     display: grid;
   }
-  :root:root .cs-dock:not(:has(.body > *)),
   :root:root .cs-band:empty {
     display: none;
   }
@@ -2417,6 +2424,10 @@ body {
   justify-content: center;
   min-width: 40px;
 }
+.cs button.cs-wizmark,
+.cs .mk-trailbtn {
+  min-height: 40px;
+}
 .mk-dockname {
   display: flex;
   flex: 1;
@@ -2463,11 +2474,17 @@ body {
 .cs-row:has(> .end .cs-btn) > :is(.meta, .mk-small) {
   grid-column-end: span 1;
 }
-.cs-row > span > .mk-pick {
+.cs-row .mk-pick {
   display: block;
   width: 18px;
   height: 18px;
   margin: 2px 0 0;
+}
+.cs-sheet.mk-box {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 14px;
 }
 .mk-steps a {
   color: inherit;
@@ -2487,6 +2504,20 @@ body {
     flex: 1 1 0;
     overflow-wrap: break-word;
   }
+  /* A name that is long, or has a long word, has the first line to itself, and what else the head holds the next. */
+  :root:root .cs-mast[data-long] {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    row-gap: 0;
+    padding-block: 6px 0;
+  }
+  :root:root .cs-mast[data-long] .mk-grp {
+    font-size: var(--t-md);
+  }
+  :root:root .cs-mast[data-long] .spacer {
+    display: block;
+    flex: 1 0 100%;
+  }
   :root:root .cs-mast .spacer {
     display: none;
   }
@@ -2502,9 +2533,18 @@ body {
     grid-template-columns: minmax(0, 1fr);
     grid-column: 1;
   }
-  :root:root .cs-row > span > .mk-pick {
+  :root:root .mk-picked {
+    display: block;
+    width: 44px;
+    height: 44px;
+    padding: 10px;
+  }
+  :root:root .mk-picked > .mk-pick {
     width: 24px;
     height: 24px;
-    margin: 10px;
+    margin: 0;
+  }
+  :root:root .cs-dock > footer {
+    overflow: auto;
   }
 }

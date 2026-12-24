@@ -105,11 +105,38 @@ test("what can't wait is said in four readings at most, none of them at zero", (
 test("a limit is close from four fifths of it, and in words too", () => {
   const near = (used: number, limit: number | null) =>
     keysIn(meter({ says: null, used, limit })).includes("screen.shell.meter-near");
-  assert.deepEqual([near(79, 100), near(80, 100), near(1, 0), near(80, null)], [false, true, true, false]);
+  assert.deepEqual([near(7.96, 10), near(8, 10), near(9.96, 10), near(80, null)], [false, true, true, false]);
+  const reached = (used: number, limit: number) =>
+    keysIn(meter({ says: null, used, limit })).includes("screen.shell.meter-reached");
+  assert.deepEqual([reached(9.96, 10), reached(10, 10), reached(12, 10), reached(1, 0)], [false, true, true, true]);
 });
 
-test("a graph's center is among its things", () => {
-  assert.throws(() => graph({ trail: ["gone"], things: [], steps: [], choose: () => {} }));
+test("a graph's center, and what was its center, are among its things", () => {
+  const things = [{ key: "here", name: "Here", is: "person", card: [] }] as const;
+  const drawn = (...trail: [string, ...string[]]) => graph({ trail, things, steps: [], choose: () => {} });
+  assert.ok(drawn("here"));
+  assert.throws(() => drawn("gone"));
+  assert.throws(() => drawn("gone", "here"));
+});
+
+test("however many things a graph joins, none is drawn on another", () => {
+  const near = Array.from({ length: 6 }, (_, at) => `near ${at}`);
+  const far = near.flatMap((one, at) => Array.from({ length: at === 1 ? 12 : 3 }, (_, nth) => `${one} far ${nth}`));
+  const joins = (from: string, to: string) =>
+    ({ key: to, from, to, kind: "part", word: called("voted for"), grade: "B", card: [] }) as const;
+  const drawn = graph({
+    trail: ["center"],
+    things: ["center", ...near, ...far].map((key) => ({ key, name: key, is: "document", card: [] })),
+    steps: [...near.map((one) => joins("center", one)), ...far.map((one) => joins(one.slice(0, 6), one))],
+    choose: () => {},
+  });
+  const stand = [...JSON.stringify(drawn).matchAll(/"node[^"]*","transform":"translate\((\S+) (\S+)\)"/g)].map(
+    ([, x, y]) => [Number(x), Number(y)] as const,
+  );
+  assert.equal(stand.length, 1 + near.length + far.length);
+  // Each shape is 44 pixels wide and tall, with two lines of words under it.
+  for (const [at, [x, y]] of stand.entries())
+    for (const [u, v] of stand.slice(at + 1)) assert.ok(Math.abs(x - u) > 90 || Math.abs(y - v) > 70);
 });
 
 // canon:4y3mhy — Machine work has a dotted edge and another team's work a double rule, and the words always say it too

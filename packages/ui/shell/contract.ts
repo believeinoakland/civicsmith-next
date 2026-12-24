@@ -162,17 +162,19 @@ export const forWidth: (wide: View, phone: View) => View = forWidthImpl;
 // ---- layout ----
 
 /** An arrangement of the design: `acts`, buttons beside each other; `areas`, blocks side by side, each an `area`; `beside`,
- *  a wide part and a narrow one next to it, given as two `stack`s or a `stack` and a `panel`; `cards` and one `card`;
+ *  a wide part and a narrow one next to it, given as two `stack`s or a `stack` and a `panel`; `box`, a surface with room
+ *  around what stands on it, for words, fields or marks one under another; `cards` and one `card`;
  *  `columns`, two side by side; `doors`, ways to start, each a `link` drawn as a door; `links`, the ways on from a screen,
  *  a line for each, its icon before its words; `note`, a quiet line; `panel`, a sheet of its own for what somebody fills in
  *  beside something else; `parts`, the numbered parts of a long task; `passage`, words quoted from a document; `sheet`, a
- *  surface rows lie on; `small`, a line of small print; `stack`, parts one under another; `tiles`; `top`, a link at the
+ *  surface that rows alone lie on; `small`, a line of small print; `stack`, parts one under another; `tiles`; `top`, a link at the
  *  right above a page's head; `usage`, a table with its `days` and `meter` beside it; `versions`, an `event` under
  *  another; and `welcome`. */
 export type LayoutName =
   | "acts"
   | "areas"
   | "beside"
+  | "box"
   | "cards"
   | "card"
   | "columns"
@@ -410,9 +412,15 @@ export type PublicationStep = "working" | "shared" | "published";
 export const whereItStands: (stands: PublicationStep, leads?: { readonly [K in PublicationStep]?: string }) => View =
   whereItStandsImpl;
 
-/** How a tag is drawn: small and gray, where nothing is said; or, for a state the reader looks for down a list, `strong`,
- *  as our move is, or `faint`, as theirs is; and what it means, where its word doesn't say it all. */
-export type TagShown = { readonly as?: "strong" | "faint"; readonly means?: Phrase };
+/** How a tag is drawn: small and gray, where nothing is said; for a state the reader looks for down a list, `strong`, as
+ *  our move is, or `faint`, as theirs is; or, for how a thing stands that can be well or not, framed: `good`, in green (on,
+ *  done, connected), `attention`, in rust, for what somebody should look at (expired, retired), and `plain`, for neither
+ *  (off, optional); and what it means, where its word doesn't say it all. */
+// canon:ycrvsg — Rust is attention, and only attention
+export type TagShown = {
+  readonly as?: "strong" | "faint" | "good" | "attention" | "plain";
+  readonly means?: Phrase;
+};
 /** A word that says what state or kind a thing is of, for which there is no mark of its own among these. */
 export const tag: (word: Phrase, given?: TagShown) => View = tagImpl;
 
@@ -493,7 +501,8 @@ export type MeterShown = {
   readonly limit: number | null;
   readonly small?: true;
 };
-/** A bar of it, with its part in percent. It turns rust at four fifths of the limit, and says so in words. */
+/** A bar of it, with its part in percent, rounded down, which goes past a hundred where more was used than the limit. It
+ *  turns rust at four fifths of the limit, and says so in words, and says when the limit is reached. */
 // canon:rv0aqz — What reads at a glance on a dashboard
 export const meter: (given: MeterShown) => View = meterImpl;
 /** A run of days as bars: what they count; for each day, the oldest first, its amount and what it says of itself (its
@@ -535,7 +544,8 @@ export type EventShown = {
 };
 /** One, for the layout `versions`. */
 export const event: (given: EventShown) => View = eventImpl;
-/** Two lanes of events in one order, theirs and the team's, each under its heading. */
+/** Two lanes of events in one order, theirs and the team's, each under its heading; on a phone one lane, in which each
+ *  event says its heading. */
 export type LanesShown = {
   readonly theirs: Phrase;
   readonly ours: Phrase;
@@ -577,9 +587,10 @@ export type Connection = {
   readonly grade: GradeLetter;
   readonly card: readonly ViewPart[];
 };
-/** A graph: the trail of what was its center, by their keys, the last being the center now; what there is to draw; and
- *  what is called with the new trail when the member makes something the center. The screen keeps the trail in its memory
- *  and may read more for the new center. */
+/** A graph: the trail of what was its center, by their keys, the last being the center now; what there is to draw, each
+ *  thing of the trail among it, whether or not anything still joins it to the center; and what is called with the new
+ *  trail when the member makes something the center. The screen keeps the trail in its memory and may read more for the
+ *  new center; what it read of the trail's things it keeps. */
 export type GraphShown = {
   readonly trail: readonly [string, ...string[]];
   readonly things: readonly GraphThing[];
@@ -587,7 +598,8 @@ export type GraphShown = {
   readonly choose: (trail: readonly [string, ...string[]]) => void;
 };
 /** Draws the center, what is joined to it, and what is joined to those; what lies further out is not drawn until something
- *  nearer to it is the center. A center that is not among the things throws. */
+ *  nearer to it is the center. The more there is, the larger the picture, so that nothing stands on anything else; it
+ *  scrolls, and opens at the center. A thing of the trail that is not among the things throws. */
 // canon:rv0aqz — What reads at a glance on a dashboard
 export const graph: (given: GraphShown) => View = graphImpl;
 

@@ -21,6 +21,7 @@ const CLASSES: Readonly<Record<LayoutName, string>> = {
   acts: "mk-acts",
   areas: "mk-ablocks",
   beside: "mk-frontgrid",
+  box: "cs-sheet mk-box",
   cards: "mk-cards",
   card: "mk-card",
   columns: "mk-grid2",

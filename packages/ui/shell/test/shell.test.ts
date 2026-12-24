@@ -16,6 +16,7 @@ import {
   offer,
   onThing,
   opened,
+  pause,
   pointer,
   press,
   q,
@@ -155,8 +156,9 @@ test("the wizard's mark stands beside the heading of a screen a wizard walks thr
 });
 
 // canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
-test("a button that is no act is told what was typed, and works until what it does is done", async () => {
+test("a button that is no act is told what was typed, no password, and works until what it does is done", async () => {
   const tab = await opened("/app/kit");
+  await tab.run(type("#field-secret", "hush"));
   await tab.run(type("#field-sought", "lease"));
   await tab.run(
     `${q("#field-sought")}.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, cancelable: true }))`,
@@ -173,6 +175,9 @@ test("a button that is no act is told what was typed, and works until what it do
   await tab.run(`${named("screen.shell.close")}.click()`);
   await tab.until(shows("saved 1"));
   assert.equal(await tab.run(`${save}.getAttribute("aria-busy")`), null);
+  // Nor is what waits for a pause told one.
+  await pause(600);
+  assert.ok(await tab.run(shows("Sought lease")));
   await done(tab);
 });
 
@@ -827,6 +832,27 @@ test("on a phone the rail is tabs, everyday acts work, and signing says where to
   await tab.run("interfaceHere.go('/app/rows')");
   await tab.until(q("tr.mk-r"));
   assert.ok((await tab.run<string>(`${q("tr.mk-r td[data-label]")}.dataset.label`)).length > 0);
+  await done(tab);
+});
+
+// canon:5em39g — The assistant is docked beside the screen it serves, and some of the work always stays visible
+test("on a short phone some of the work and the panel's foot stay in sight, and an event says whose it is", async () => {
+  here.answers.set("serves", () => yes(true));
+  const tab = await browser.tab();
+  await tab.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 500, deviceScaleFactor: 2, mobile: true });
+  await tab.go(`${here.address}/app/kit`);
+  const opens = `button[aria-label=${JSON.stringify(word("screen.shell.assistant"))}]`;
+  await tab.until(q(opens));
+  // canon:0rsab6 — Every chart and badge has a text equivalent a screen reader can speak
+  const events = await tab.run<string[]>("[...document.querySelectorAll('.mk-lanes li')].map((one) => one.innerText)");
+  assert.equal(events.length, 2);
+  assert.ok(events[0]?.includes(word("screen.shell.place-people")) && events[0].includes("They met"));
+  assert.ok(events[1]?.includes(word("screen.shell.team-unnamed")) && events[1].includes("We asked"));
+  await tab.run(press(opens));
+  await tab.until(shows("Ask here", ".cs-dock > footer"));
+  assert.ok((await tab.run<number>(`${q(".cs-main")}.clientHeight`)) > 120);
+  const foot = await tab.run<number>(`${q(".cs-dock > footer")}.getBoundingClientRect().bottom`);
+  assert.ok(foot > 0 && foot <= (await tab.run<number>(`${q(".cs-tabs")}.getBoundingClientRect().top`)) + 1);
   await done(tab);
 });
 
