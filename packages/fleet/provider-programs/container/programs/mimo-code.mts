@@ -14,6 +14,8 @@ const CONFIG = JSON.stringify({
   autoupdate: false,
   permission: "deny",
   enabled_providers: PROVIDERS,
+  // It else has a model name the conversation in a call of its own, which sends the prompt to the provider once more.
+  agent: { title: { disable: true } },
   // At a limit it else tries on in silence without end.
   retry: { rateLimit: { mode: "bounded", maxRetries: 0 } },
 });

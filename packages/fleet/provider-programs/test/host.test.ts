@@ -544,6 +544,20 @@ test("a provider that refuses is told by its own reason, and by none where that 
   }
 });
 
+test("a prompt goes to the provider once, and to no model that would name the conversation or sum it up", async () => {
+  for (const program of ["mimo-code", "opencode", "kilo", "vibe", "grok-build"]) {
+    const at = await rig(program);
+    try {
+      const ref = await signedIn(at, program === "mimo-code" ? CODE : null);
+      const { end } = heard(await lines(await post(at, "/ask", asking(ref, "Greet me."))));
+      assert.equal(end?.kind, "done", program);
+      assert.equal((await at.calls()).length, 1, program);
+    } finally {
+      await at.close();
+    }
+  }
+});
+
 test("an answer that breaks off is no answer", async () => {
   const at = await rig("hermes");
   try {

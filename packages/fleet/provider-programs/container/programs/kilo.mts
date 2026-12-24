@@ -2,7 +2,14 @@ import { byAcp } from "../acp.mts";
 import { type Adapter, byCommand, pageIn } from "../adapter.mts";
 
 /** The one word refuses every tool, and none is then offered; the same said by a pattern leaves its shell in. */
-const CONFIG = JSON.stringify({ autoupdate: false, share: "disabled", permission: "deny" });
+const CONFIG = JSON.stringify({
+  autoupdate: false,
+  share: "disabled",
+  permission: "deny",
+  // It else has a model name the conversation in a call of its own, which sends the provider the prompt's
+  // beginning once more.
+  agent: { title: { disable: true } },
+});
 
 export const adapter: Adapter = {
   version: ["kilo", "--version"],

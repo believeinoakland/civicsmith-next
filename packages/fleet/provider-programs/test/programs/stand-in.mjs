@@ -146,6 +146,10 @@ async function asked(text, own = {}) {
   if (text.includes("NO-MODEL")) fail("Error: The selected model, x, is no longer available.");
   if (text.includes("CRASH")) process.exit(1);
 }
+/** Some send their provider the prompt once more, for a model to name the conversation or sum it up, unless told not to. */
+const oncemore = (text, off) => {
+  if (!off) took({ text, token: token() });
+};
 const fail = (text) => {
   process.stderr.write(`${text}\n`);
   process.exit(1);
@@ -205,9 +209,19 @@ async function pasted(text, stays = false) {
 const CROWDED = "429 The service is at capacity right now. Too many requests";
 
 /** The Agent Client Protocol, as the programs that offer it were seen to speak it. `on` says whether the model is offered
- *  tools; `commands`, that a prompt that begins with a slash is taken for a command; and `ends` has the endings a program
- *  gives in a way of its own, each the result or the error it answers with, and what it says before. */
-async function acp({ methods = [], authenticate, usage, on = false, commands = false, ends = {}, says = {} }) {
+ *  tools; `commands`, that a prompt that begins with a slash is taken for a command; `unnamed`, that no model is asked to
+ *  name the conversation; and `ends` has the endings a program gives in a way of its own, each the result or the error it
+ *  answers with, and what it says before. */
+async function acp({
+  methods = [],
+  authenticate,
+  usage,
+  on = false,
+  commands = false,
+  unnamed = true,
+  ends = {},
+  says = {},
+}) {
   const send = (m) => print({ jsonrpc: "2.0", ...m });
   const update = (u) => send({ method: "session/update", params: { sessionId: "s", update: u } });
   for await (const text of createInterface({ input: process.stdin })) {
@@ -245,6 +259,7 @@ async function acp({ methods = [], authenticate, usage, on = false, commands = f
         continue;
       }
       await asked(said);
+      oncemore(said, unnamed);
       if (said.includes("TOOL") || on) {
         update({ sessionUpdate: "tool_call", toolCallId: "t", kind: "execute", status: "in_progress" });
         await sleep(200);
@@ -360,6 +375,13 @@ const RUNS = {
       readFileSync(args.find((a) => a.startsWith(`${option}=`)).slice(option.length + 1), "utf8");
     const text = `${line.includes("--system-prompt-file=") ? file("--system-prompt-file") : ""}\n${file("--prompt-file")}`;
     await asked(text);
+    const config = kept(".grok/config.toml") ?? "";
+    oncemore(text, config.includes("\nturn_summary = false\n"));
+    // It names every conversation, by the model it is told to, where that model is.
+    oncemore(
+      text,
+      /\nsession_summary = "(\w+)"\n\[model\.\1\]\n(?:.+\n)*base_url = "http:\/\/127\.0\.0\.1:9\//.test(config),
+    );
     const off =
       line.includes("--disallowed-tools=run_terminal_cmd,") && !offers("--tools=todo_write", "--deny=MCPTool");
     print({ type: "available_commands", tools: off && !text.includes("TOOL") ? [] : ["run_terminal_command"] });
@@ -374,11 +396,12 @@ const RUNS = {
     took();
   },
   async "vibe-acp"() {
-    const refused = (kept(".vibe/config.toml") ?? "").includes('[tools.bash]\npermission = "never"');
-    if (!refused) fail("its tools are on");
+    const config = kept(".vibe/config.toml") ?? "";
+    if (!config.includes('[tools.bash]\npermission = "never"')) fail("its tools are on");
     const key = "browser-auth-delegated";
     await acp({
       usage: ACP_USE,
+      unnamed: /\n\[session_logging\]\n(?:\w.*\n)*generate_titles = false\n/.test(config),
       async authenticate(send, id, { _meta }) {
         if (_meta.action === "start") {
           return send({
@@ -576,8 +599,10 @@ const RUNS = {
   async kilo() {
     if (args[1] === "logout") return took();
     if (args[0] === "account") return device("Open https://uts.kiloapps.io/device\nEnter this code: BCDF-GHJK");
-    if (settings(".config/kilo/kilo.json").permission !== "deny") fail("its tools are on");
-    await acp({ usage: ACP_USE });
+    const { permission, agent } = settings(".config/kilo/kilo.json");
+    if (permission !== "deny") fail("its tools are on");
+    // It names those alone whose prompt is long.
+    await acp({ usage: ACP_USE, unnamed: agent?.title?.disable === true });
   },
   async gemini() {
     if (!args.includes("--output-format=stream-json")) {
@@ -810,12 +835,12 @@ const RUNS = {
     if (args[1] === "logout") return args[3] === "cred_1" ? took() : fail("Which credential?");
     const { permissions, agents } = settings(".config/opencode/opencode.json");
     if (process.env.OPENCODE_DISABLE_FREE_MODELS !== "1") fail("a free model would answer");
-    if (agents.title.disabled !== true) fail("another model is sent the prompt");
     const off = permissions.some((p) => p.action === "*" && p.resource === "*" && p.effect === "deny");
     const message = "Internal error: Response still truncated after two output token limit continuations";
     await acp({
       on: !off,
       commands: true,
+      unnamed: agents?.title?.disabled === true,
       usage: { inputTokens: 9, outputTokens: 5, totalTokens: 16, cachedReadTokens: 2 },
       ends: {
         limit: { error: { code: -32003, message: "You have reached your usage limit" } },
@@ -962,7 +987,7 @@ const RUNS = {
     if (args[0] === "auth") {
       return pasted(`Browser didn't open? Use the url below to sign in:\n${DEVICE}\nPaste the code:`);
     }
-    const { permission, retry } = settings(".config/mimocode/mimocode.json");
+    const { permission, retry, agent } = settings(".config/mimocode/mimocode.json");
     const usage = { inputTokens: 9, outputTokens: 5, totalTokens: 16, cachedReadTokens: 2 };
     // Of an answer cut short too it says that it ended, and of one its provider refused, which only its log tells apart.
     const ended = { result: { stopReason: "end_turn", usage } };
@@ -977,6 +1002,7 @@ const RUNS = {
     };
     await acp({
       on: permission !== "deny",
+      unnamed: agent?.title?.disable === true,
       usage,
       // Unless it is told not to, it tries on without end.
       ends: { limit: retry?.rateLimit?.maxRetries === 0 ? ended : {}, crowded: ended, out: ended },

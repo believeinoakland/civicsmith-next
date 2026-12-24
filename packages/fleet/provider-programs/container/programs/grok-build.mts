@@ -35,10 +35,24 @@ const TOOLS = [
   "Agent",
 ];
 
+/** Beside the answer it has a model name the conversation and another sum the answer up, each a call that sends the
+ *  provider the prompt once more. The second can be switched off. The first cannot, so it is given a model of its own at
+ *  an address on this machine where nothing answers, and goes to no provider. */
+const CONFIG = `[features]
+session_recap = false
+turn_summary = false
+[models]
+session_summary = "nobody"
+[model.nobody]
+model = "nobody"
+base_url = "http://127.0.0.1:9/v1"
+api_key = "none"
+`;
+
 export const adapter: Adapter = {
   version: ["grok", "--version"],
   keeps: [".grok/auth.json"],
-  files: { ".grok/config.toml": "[features]\nsession_recap = false\n" },
+  files: { ".grok/config.toml": CONFIG },
   env: { GROK_SESSION_RECAP: "0" },
 
   signIn: (run) =>
