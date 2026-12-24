@@ -739,12 +739,21 @@ importers:
       '@civicsmith/found-signatures':
         specifier: workspace:*
         version: link:../../found/signatures
+      '@civicsmith/intake-attestations':
+        specifier: workspace:*
+        version: link:../../intake/attestations
       '@civicsmith/intake-gathering':
         specifier: workspace:*
         version: link:../../intake/gathering
+      '@civicsmith/intake-inbox':
+        specifier: workspace:*
+        version: link:../../intake/inbox
       '@civicsmith/intake-interpretation':
         specifier: workspace:*
         version: link:../../intake/interpretation
+      '@civicsmith/intake-member-sign-ins':
+        specifier: workspace:*
+        version: link:../../intake/member-sign-ins
       '@civicsmith/intake-review':
         specifier: workspace:*
         version: link:../../intake/review
@@ -754,6 +763,9 @@ importers:
       '@civicsmith/intake-withholding':
         specifier: workspace:*
         version: link:../../intake/withholding
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-scheduler':
         specifier: workspace:*
         version: link:../../kernel/scheduler
@@ -787,6 +799,9 @@ importers:
       '@civicsmith/slice-understanding':
         specifier: workspace:*
         version: link:../../slice/understanding
+      '@civicsmith/substrate-calendar':
+        specifier: workspace:*
+        version: link:../../substrate/calendar
       '@types/node':
         specifier: ^22
         version: 22.20.8
@@ -1460,6 +1475,16 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/intake/attestations:
+    dependencies:
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../fetch
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/intake/capture:
     dependencies:
       '@civicsmith/found-formats':
@@ -1674,11 +1699,31 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/intake/inbox:
+    dependencies:
+      '@civicsmith/intake-sources':
+        specifier: workspace:*
+        version: link:../sources
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/intake/interpretation:
     dependencies:
       '@civicsmith/intake-acquisition':
         specifier: workspace:*
         version: link:../acquisition
+    devDependencies:
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/intake/member-sign-ins:
+    dependencies:
+      '@civicsmith/intake-fetch':
+        specifier: workspace:*
+        version: link:../fetch
     devDependencies:
       typescript:
         specifier: 7.1.2
@@ -1942,6 +1987,16 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/kernel/passages:
+    dependencies:
+      '@civicsmith/kernel-record':
+        specifier: workspace:*
+        version: link:../record
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
@@ -5200,6 +5255,16 @@ importers:
       '@types/node':
         specifier: ^22
         version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
+  packages/substrate/calendar:
+    dependencies:
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../time
+    devDependencies:
       typescript:
         specifier: 7.1.2
         version: 7.1.2
