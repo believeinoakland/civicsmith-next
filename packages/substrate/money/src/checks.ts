@@ -15,9 +15,10 @@ import type { DateTime } from "@civicsmith/found-civil-time";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
+import { readInstance } from "@civicsmith/substrate-calendar";
 import type { ContractMoney, DebtService, MoneySide } from "@civicsmith/substrate-contracts";
 import { type AsJson, type EntityId, entityOf } from "@civicsmith/substrate-entities";
-import { dateGiven, type Event, type EventId, eventOf, readInstance } from "@civicsmith/substrate-time";
+import { dateGiven, type Event, type EventId, eventOf } from "@civicsmith/substrate-time";
 import type {
   AmountCheck,
   AmountCheckName,

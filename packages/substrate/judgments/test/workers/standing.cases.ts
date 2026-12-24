@@ -3,7 +3,8 @@
 // not stated, a rehearing is pending, or the later history is not read; read as the viewer may see the treatments.
 import assert from "node:assert/strict";
 import type { PortionPath } from "@civicsmith/found-passages";
-import { acceptNormsProposal, type Norm, proposeToNorms, withdrawFact } from "@civicsmith/substrate-norms";
+import { acceptNormsProposal, proposeToNorms } from "@civicsmith/substrate-norm-binding";
+import { type Norm, withdrawFact } from "@civicsmith/substrate-norms";
 import { setStatus } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
