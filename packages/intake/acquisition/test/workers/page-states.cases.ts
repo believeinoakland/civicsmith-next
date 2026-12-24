@@ -21,13 +21,16 @@ import {
 import { State } from "../../src/state.ts";
 import { accept } from "../../src/values.ts";
 import { type Page, pdf } from "./reading-ladder.files.ts";
-import { forgets, long, loses, newest, type Ocr, reads, rebuilt, stopsLanding, tableOf } from "./stops.ts";
-import { came, type Own, UNREACHABLE, world } from "./world.ts";
+import { documentsIn, forgets, long, loses, type Ocr, reads, rebuilt, stopsLanding, tableOf } from "./stops.ts";
+import { came, UNREACHABLE, world } from "./world.ts";
 
 const PDF = "application/pdf";
 const first = { after: null, limit: 50 } as const;
 /** A page of its own text that takes two transactions. */
-const LONG: Page = { lines: Array.from({ length: 35 }, (_, i) => `${i} ${"a line of a long page ".repeat(1_600)}`) };
+const LONG: Page = {
+  packed: true,
+  lines: Array.from({ length: 35 }, (_, i) => `${i} ${"a line of a long page ".repeat(1_600)}`),
+};
 const SCAN: Page = { scan: true };
 const SHORT: Page = { lines: ["The Board met on Monday and approved the budget."] };
 /** Pages for two ranges: the first hundred, and then a page of text and two scans. */
@@ -64,12 +67,15 @@ export const Cases = casesObject({
       };
       value(registerTranscriber(w.acquiring, { quote: async () => accept(null), transcribe }));
 
+      const pass = (milliseconds: number) => w.pass(milliseconds).catch(() => undefined);
       let made = 0;
       /** Brings a file in, no two of the same bytes. */
       const brought = async (pages: readonly Page[], change = (file: string) => file): Promise<Id<string>> => {
         const file = new TextDecoder().decode(pdf(pages, { made: `no. ${(made += 1)}` }));
+        const { length } = documentsIn(it);
+        // A landing that is stopped throws, once the document is taken up.
         await came(w, change(file), PDF).catch(() => undefined);
-        return newest(it);
+        return documentsIn(it)[length] ?? assert.fail("it was never taken up");
       };
       const listed = async (document: string) => (await w.done("ann", unreadOf, { document, ...first })).items;
       const at = async (document: Id<string>, page: number) => {
@@ -91,7 +97,6 @@ export const Cases = casesObject({
         return state.text === "read" ? state.complete : state.text;
       };
       const hasRest = async (document: string) => (await listed(document)).some((one) => one.of === "rest");
-      const pass = (milliseconds: number) => w.pass(milliseconds).catch(() => undefined);
       /** Lets a reading fail as often as it may. */
       const givesUp = async () => {
         for (let tries = 0; tries < 3; tries += 1) await pass(HOUR);

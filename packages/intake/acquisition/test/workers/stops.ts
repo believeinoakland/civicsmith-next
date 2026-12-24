@@ -60,11 +60,12 @@ export function stopsLanding(w: Own, page: number, passes: number): () => void {
     state.index = index;
   };
 }
-/** The document that was brought in last. */
-export const newest = (it: DurableObjectState): Id<string> =>
-  String(
-    it.storage.sql.exec(`SELECT document FROM "${tableOf(it, "document")}" ORDER BY rowid DESC LIMIT 1`).one().document,
-  ) as Id<string>;
+/** The documents taken up, in the order they came in. */
+export const documentsIn = (it: DurableObjectState): readonly Id<string>[] =>
+  it.storage.sql
+    .exec(`SELECT document FROM "${tableOf(it, "document")}" ORDER BY rowid`)
+    .toArray()
+    .map(({ document }) => String(document) as Id<string>);
 /** Has the saved state of a document's reading read no longer, as after a change of the program. */
 export const loses = (it: DurableObjectState, document: string): void =>
   void it.storage.sql.exec(`DELETE FROM "${tableOf(it, "ladder_part")}" WHERE document = ?`, document);

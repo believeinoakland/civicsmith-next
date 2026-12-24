@@ -1,4 +1,5 @@
 // Small real files, made by hand: an office file is a ZIP of stored members, and a PDF its objects one after another.
+import { deflateSync } from "node:zlib";
 
 const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
 const joined = (parts: readonly Uint8Array[]): Uint8Array => {
@@ -175,12 +176,14 @@ export function workbook(figure: number): Uint8Array {
 // ---- PDF ----
 
 /** A page as a test draws it: lines of text, which `coded` has in a font that doesn't say what its codes stand for;
- *  `scan`, a picture that fills it; `figure`, one beside the text. */
+ *  `scan`, a picture that fills it; `figure`, one beside the text; `packed`, that the file holds what it draws packed, so
+ *  that a page of much text makes no large file. */
 export type Page = {
   readonly lines?: readonly string[];
   readonly scan?: boolean;
   readonly figure?: boolean;
   readonly coded?: boolean;
+  readonly packed?: boolean;
 };
 /** A PDF of these pages. `attached` names a file attached to it, and `padded` is how many bytes its one picture's data
  *  takes besides what it shows. `made` is what the file says it was made with; `locked`, that it is encrypted. */
@@ -221,13 +224,17 @@ export function pdf(
       `${"7F".repeat(64)}>${" ".repeat(padded)}`,
     ),
   );
-  const kids = pages.map(({ lines = [], scan = false, figure = false, coded = false }) => {
+  const kids = pages.map(({ lines = [], scan = false, figure = false, coded = false, packed = false }) => {
     const text = lines.map((line, i) => `BT /${coded ? "F2" : "F1"} 12 Tf 72 ${720 - 20 * i} Td (${line}) Tj ET`);
     const painted = [
       ...(scan ? ["q 612 0 0 792 0 0 cm /Im1 Do Q"] : []),
       ...(figure ? ["q 300 0 0 300 100 200 cm /Im1 Do Q"] : []),
     ];
-    const content = add(stream("", [...painted, ...text].join("\n")));
+    const drawn = [...painted, ...text].join("\n");
+    const hexadecimal = () => [...deflateSync(utf8(drawn))].map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const content = add(
+      packed ? stream("/Filter [/ASCIIHexDecode /FlateDecode]", `${hexadecimal()}>`) : stream("", drawn),
+    );
     return add(
       `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents ${content} 0 R /Resources << /Font << /F1 ${font} 0 R /F2 ${codes} 0 R >> /XObject << /Im1 ${image} 0 R >> >> >>`,
     );

@@ -317,7 +317,14 @@ function givenTo(w: Own, document: Id<string>, through: number | null, lost: num
 /** That a paragraph was not read. */
 const lostAt = (at: number, seq: number) => {
   const item = { of: "part", code: "part-unreadable", part: null, at: para(at), detail: null, count: null } as const;
-  return { seq, item: { ...item, textLost: true }, overLimit: false, isAnywhere: false } as never;
+  return {
+    seq,
+    item: { ...item, textLost: true },
+    overLimit: false,
+    isAnywhere: false,
+    isApart: false,
+    misses: [],
+  } as never;
 };
 
 export const Cases = casesObject({

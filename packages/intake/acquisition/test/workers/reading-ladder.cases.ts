@@ -514,7 +514,7 @@ export const Cases = casesObject({
     };
     // About as many characters as a unit holds, so that the ninth page's are more than its transaction has room for.
     const lines = Array.from({ length: 35 }, (_, i) => `${i} ${AGENDA.slice(0, 48).repeat(70)}`);
-    const file = pdf(Array.from({ length: 10 }, () => ({ lines })));
+    const file = pdf(Array.from({ length: 10 }, () => ({ lines, packed: true })));
     await assert.rejects(came(w, file, PDF));
     const document = String(state.rows(sql`SELECT document FROM ${DOCUMENT}`)[0]?.document) as Id<string>;
     for (let tries = 0; tries < 2; tries += 1) await w.pass(HOUR).catch(() => undefined);

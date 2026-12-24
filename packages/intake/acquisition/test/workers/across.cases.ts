@@ -51,7 +51,6 @@ import {
   stateReading,
   textOf,
   textStatesOf,
-  transcribePages,
   transcriptionCost,
   unitsNamed,
   unreadOf,
