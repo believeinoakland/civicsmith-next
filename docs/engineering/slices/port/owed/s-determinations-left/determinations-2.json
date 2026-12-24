@@ -1,0 +1,135 @@
+[
+ {
+  "id": "H2-1",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/carrying.ts:189-193 (and 67-85, 172-174)",
+  "what": "outcomesCarried filters only by sight of the breach's project. A cure is told on two determinations and may join two projects: cureShown (shown.ts:109-112) withholds it from whoever may not see the curing one, and cureActed (cures.ts:108) refuses it to them. carriedShown does neither: a member of the breach's project who can't see the curing determination's project is given the cure's id, the day of the curing act (outcomeNow reads by.event), the pieces the hidden determination was shown by, and through `holds` whether that hidden determination is still live and compliant. withdrawRun likewise lets them withdraw it, though no such outcome is one they may see. The norm of the cure being withheld is not asked either.",
+  "source": "outcomesCarried: 'the outcomes that wait ... and that the call may see'; CarriedUnknown: 'No such outcome waits that the call may see'; canon yw3b6b, m3nb22"
+ },
+ {
+  "id": "H2-2",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/cures.ts:31-37, 58-78, 93-102; also 106-113, 137",
+  "what": "linkRun never asks whether the call may see the norm. Where the norm is restricted (or came to be), linkCure commits the cure and then throws: shown() calls cureShown, which answers null when view.thing(cure.norm) is null, and shown() throws 'a cure just written is not seen' after the transaction landed. The caller gets a crash and the act stands. endCure has the same course: cureActed doesn't ask for the norm, endRun commits the end and then throws.",
+  "source": "linkCure / endCure answer { cure: CureShown } or a listed refusal; header: something withheld is said, not a failure; canon yw3b6b"
+ },
+ {
+  "id": "H2-3",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/cures.ts:68-71; consequences.ts:154-156",
+  "what": "Refusals turn on the outcome of a norm that is withheld from the caller. judgedOf matches the norm id given against what the determination holds, with no look at whether the call may see the norm. So for a restricted norm that readDetermination withholds, recordConsequence, reviseConsequence and linkCure tell by accepting or by `not_a_breach` / `not_a_cure` (not_compliant) that the determination judges by that norm and what it found. listRun (reading.ts) guards exactly this ('it would tell that outcome'); these acts don't. recordConsequence then records a part on a norm that the member who recorded it reads as null.",
+  "source": "Header: 'no list, total or refusal turns on it'; NormUnknown of substrate/norms (a restricted norm is absent everywhere); canon yw3b6b, m3nb22"
+ },
+ {
+  "id": "H2-4",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/cures.ts:73-77",
+  "what": "`cure_stands` counts every cure of the breach, one by a determination in a project the caller may not see included (cureStands applies no sight). A member trying to link a cure is refused with `cure_stands`, which tells that a hidden project holds a live determination that a later act of the same office complied with that norm. The page says only that something is withheld.",
+  "source": "Header: 'to any other call it answers exactly as one that does not exist, and no list, total or refusal turns on it'; canon yw3b6b"
+ },
+ {
+  "id": "H2-5",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/bundles.ts:326-330, 347",
+  "what": "The team text of a consequence gives `about` the entity of any `affected`, a person included. slice/find shows whatever the read returns to everyone who may see the item, and says that the owner leaves out what fewer may see. A harmed person whose naming document is restricted reads as `affected: null`, withheld, in consequenceShown (consequences.ts:361), and a search over the same record gives that person's entity id and lets the record be found by them.",
+  "source": "ConsequenceShown: 'whom it reached [null] ... or a person whom a document names that the call may not see'; DETERMINATIONS_TEAM_TEXTS: 'A person a document names is found through the document'; TeamText of slice/find; canon 1rd2xv"
+ },
+ {
+  "id": "H2-6",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/evidence.ts:139-149",
+  "what": "figureRead answers `from` with the calculation's or fact's id even where the call may not see it, or, in a project opened to the team, where it tells of a source the case withholds. Every other thing withheld (piece, question, norm, event) loses its id. It serves the parts of a consequence and the figures of a success record. The type leaves no room for null, so the contract contradicts itself here.",
+  "source": "Header: whoever may not see something a record names, 'a figure's source' among them, 'is told that something is withheld, and not what'; registerOpened: what would tell of a source 'is then withheld'; canon 98qhc1"
+ },
+ {
+  "id": "H2-7",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/evidence.ts:132-143, 157-161",
+  "what": "A figure from a calculation gone stale reads value null and grade null to a caller who sees the calculation, with withheld false, since calculationForCase refuses a stale one. FigureRead promises null only where the call may not see what it comes from. The part then drops out of its total and counts as undetermined, and the determination's `addressed` falls to undetermined. Worse at recording: judgeFigure takes the stored results from readCalculation without looking at `status`, so a figure from an already stale calculation is accepted, never reads a value, and never stirs `figure_moved` either, as stoodNow lists it as already moved. The part says 'computed' with nothing and no reason.",
+  "source": "FigureRead: 'both null where the call may not see what it comes from'; ConsequenceShown.stirred; canon 5f7ksw, zxxqde (undetermined is given with its reason)"
+ },
+ {
+  "id": "H2-8",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/consequences.ts:348-356, 475",
+  "what": "A part whose cause question is established but withheld from the caller reads `follows: { is: 'unproven', question: null }`, exactly as one with no question named; it is counted in `unproven`, and brings `addressed` to `undetermined`. The contract keeps `unproven` for a part with none named or with no answer standing. The caller is told as fact something false of the record; only the general `withheld` flag stands beside it, and nothing beside the counts.",
+  "source": "Follows: '`unproven`, where none is named, or the one named has no answer standing'; canon gaggfp"
+ },
+ {
+  "id": "H2-9",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/consequences.ts:333-343, 407-412, 426-428",
+  "what": "Expunging the words of what is counted (`measure.each`) changes what the part comes to. A computed part whose figure states that unit is compared with null, reads 'other' and so undetermined, which can turn `addressed` (and breachEnded's) from addressed to undetermined. An assessed one keeps its amount but is dropped from the totals (measureKey null) and is counted in `undetermined` neither, so consequencesOf leaves a known amount out and says so nowhere.",
+  "source": "expungeFromDeterminations: 'removes those words ... Who did what and when stays, and so does every outcome'; ConsequenceTotal (the only parts in none are those with no value readable or in another unit); canon zxxqde"
+ },
+ {
+  "id": "H2-10",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/success.ts:242-250, 201-209",
+  "what": "Whether a cause is shown is worked out before the transaction (causeShown, which awaits chainOf) and only its result is used inside it. judgeSuccess judges the evidence again for being there, and never asks again whether the question still has the answer that was judged. If another member reopens the question between, the record is written stating a cause on a question with no answer standing. `shownBy` is asked again inside (doesShow); the cause isn't, though answersOf is synchronous and gives the version judged.",
+  "source": "CauseOwnActOnly: a question that 'has no answer standing, shows nothing'; canon 6zes3v"
+ },
+ {
+  "id": "H2-11",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/cures.ts:79-87",
+  "what": "The order of the two acts is asked once, before the transaction, and not again in it. Everything else in linkRun is judged twice for that reason. If either event is given another date, or a `precedes` is withdrawn, while `sequence` is awaited, a cure is linked whose act isn't known to have come later. Nothing later catches it, since `stands` doesn't turn on the order.",
+  "source": "NotACure: 'an act that did not come after the breach, or can't be told to have'"
+ },
+ {
+  "id": "H2-12",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/success.ts:60-80, 97-136",
+  "what": "A leg on a published case's finding is asked of ownActs by the case's id alone. A case is no action, sent thing or document of one, so the reader answers false and the leg counts as other evidence. So a question resting only on a finding of the team's own published case, which itself rests on the team's own acts alone, passes as showing the cause: whatever the chain says beneath, causeShown answers 'other' at the first id that is no own act, and never follows target.finding. The same holds of a calculation over the team's own documents.",
+  "source": "CauseOwnActOnly: 'judged by what its standing answer rests on, through every question under it: one that rests on the team's own acts alone ... shows nothing'; canon 6zes3v"
+ },
+ {
+  "id": "H2-13",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/carrying.ts:67-85",
+  "what": "What is withheld of a waiting outcome is dropped in silence. carriedShown reads its words and evidence through a View and never answers view.withheld, and OutcomeCarried has no field for it: pieces the caller may not see are missing from `shownBy` with nothing said, and words that tell of a source read null as if expunged. A cure's day is read with eyes.event and not the view's: where the caller can't see the event, `onWhenSaid` says that the act's day is not known; and in a project opened to the team, the day of an act that is withheld on the determination's page as telling of a source is given here.",
+  "source": "registerOpened: 'withheld from whoever takes no part in the project, and said to be'; header: whoever may not see something named 'is told that something is withheld'; OutcomeCarried.onWhenSaid; canon 98qhc1"
+ },
+ {
+  "id": "H2-14",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/consequences.ts:364-370, 383-393; success.ts:291; sight.ts:149-156",
+  "what": "In a project opened to the team, only an act's texts are held back when tellsOfSource(act) is true. What the same act wrote otherwise is shown whole: assessed amounts from least to most, the period, whether and how a part was put right, a success record's day. The reader's answer is of 'what an act wrote', and is true also of any act nobody has judged yet, so figures and dates written since the case was signed show at once to members who take no part. The shapes (least, most, on, period) leave no room to withhold them.",
+  "source": "registerOpened: 'what would tell of a source the case withholds is then withheld ... and said to be'; OpenedReader of slice/projects; canon 98qhc1"
+ },
+ {
+  "id": "H2-15",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/carrying.ts:169-179",
+  "what": "withdrawCarried keeps nothing of who withdrew an outcome or when. It overwrites `state` on the row: no act row (write.ts's Did has no such thing), no member, no instant, no feed entry. Every other act here, endCure among them, keeps both. The outcome then answers nowhere, so that one was carried and withdrawn can't be read again.",
+  "source": "Header: 'No record is ever edited: a later one takes its place ... and the earlier stays readable'; tables.ts:102 'Every act of a member's on a record here'; canon 5sa174"
+ },
+ {
+  "id": "H2-16",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/expunge.ts:180-213, 218-249",
+  "what": "The reason given for an expunging is lost where only comparisons go. clearOne keeps the act and its `why` only when words.length > 0; for a comparison it clears the row and sets `gone`, and writes neither act nor reason. The tombstone has the ground, member and instant, but not why, which the op asks for, judges and refuses if blank.",
+  "source": "expungeFromDeterminations: takes 'the ground and why ... Who did what and when stays'; rung terminal; canon 9vk4q9 ('authored and stated')"
+ },
+ {
+  "id": "H2-17",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/expunge.ts:100-111",
+  "what": "The same words are looked for elsewhere only as a whole text equal letter for letter (words IN ..., t.value IN ...). Where a later determination, a revised part or a comparison's note holds them within a longer text, they stay, and the answer is a bare { expunged: true }: the member isn't told of what was left. Superseding and revising restate texts with changes, so that is the common case.",
+  "source": "expungeFromDeterminations: 'removes those words for good wherever they show in the project's records and comparisons'; canon 2tmbhk"
+ },
+ {
+  "id": "H2-18",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/determining.ts:172-184",
+  "what": "carryOver moves a cure's row, its link act and its end act to the new determination, but not the outcomes carried of that cure: CARRIED.bundle, and the ACT and WORDS rows of the carrying act, keep the earlier determination's id (carryRun wrote bundle = breach). A litigation hold on the determination the cure now belongs to doesn't cover the carried words, so a confidential expunging of them goes on; and a purge of the earlier one clears an outcome that still waits.",
+  "source": "tables.ts:94 (`bundle`: 'the record it belongs to'); expungeFromDeterminations: 'While a litigation hold covers the record ... the confidential ground waits'; supersede: the cure is 'read under the new one from then on'; canon 5qbxm3"
+ },
+ {
+  "id": "H2-19",
+  "severity": "standard",
+  "where": "packages/slice/determinations/src/success.ts:283-303, model-uses.ts:108-111",
+  "what": "'A sequence says that it is no cause' has no code. `sequence` is answered as bare words like any other text, and what the assistant is told of read_success and success_records says nothing of it either. A reader of the answer sees an order of events beside `cause: null` and no statement that the order shows no cause.",
+  "source": "SuccessShown: 'A sequence says that it is no cause'; canon 6zes3v"
+ }
+]

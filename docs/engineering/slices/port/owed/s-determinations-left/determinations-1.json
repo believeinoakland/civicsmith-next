@@ -1,0 +1,107 @@
+[
+ {
+  "id": "H1-1",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/determining.ts:246 (askedAs :203-209, stillInForce :277-281), refusals at judging.ts:76, :86, :129, :131",
+  "what": "A refused `reevaluate` names what the page withholds. With `findings: null` the determination's own rests are judged under the caller's sight, and every refusal carries the id of the thing in `items`: a held finding whose question the caller may not see gives `not_held [question id]`; an imported edition they may not see gives `not_accepted [edition id]`; a norm they may not see gives `norm_unknown [norm id]` (all norms are judged again). The page (`restShown`, `normShown`) leaves each of these out and says only `withheld`. kernel/ops passes `items` on as given. So a joined member who may not see one of these reads its id, and its kind, from the refusal. The caller did not name it, so 'the detail names it' has nothing to echo.",
+  "source": "contract.ts:12-16 (told that something is withheld, and not what or how many; no refusal turns on it); canon:m3nb22; canon:yw3b6b"
+ },
+ {
+  "id": "H1-2",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/bundles.ts:320-324, :343-346",
+  "what": "A search tells a row's note to a member from whom the row is withheld. `rowShown` drops a row, note and all, where the call may not see its passage, and `normShown` drops a norm's rows where it may not see the norm; but `DETERMINATIONS_TEAM_TEXTS` gives every `note ...` text of the document as a part, and slice/find's `TeamText` says that whatever the read returns is found by everyone who may see the item, 'so the owner leaves out what fewer may see, such as ... a passage the item holds under a sight of its own'. The bundle is restricted to the project alone, so any member of the project finds the note on a limited document's passage or on a restricted norm. contract.ts:180-183 lists notes among what is found, so the contract's own list needs the exception too.",
+  "source": "contract.ts:12-16; slice/find TeamText; canon:m3nb22"
+ },
+ {
+  "id": "H1-3",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/reading.ts:66-75; determining.ts:127-134 with judging.ts:253; shown.ts:147; comparing.ts:182",
+  "what": "Once an event is merged into another (`mergeEvents`: the absorbed id becomes an alias, and `eventOf` answers the kept event under its own id), every determination that holds the absorbed id goes wrong, since the stored id is compared raw. (1) `determinations` by event resolves the id asked to the kept one and matches `d.event` exactly, so by either id it answers none of them. (2) `supersede` compares the resolved id with `before.event`, so the same act under either id is always `act_differs`: such a determination can never be superseded. (3) A comparison made before the merge can't be drawn on (`held.event !== event.id` gives `comparison_unknown`). (4) `act.event` is shown as the absorbed id.",
+  "source": "contract.ts:365-367 (an event the record calls by an older identifier is named by its event); contract.ts:638, :745-748; canon:ca7gvc"
+ },
+ {
+  "id": "H1-4",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/shown.ts:139-142",
+  "what": "`actors` is every participant of the event but the office, whatever their role. substrate/time's closed list of roles has `present`, `speaker`, `recipient`, `copied`, `subject` and `party` beside `actor`, `decider`, `signatory`, `implementer`. So a person who spoke at the meeting, was sent the letter, or is whom the act was done to is answered under a breach as one of those who acted. The contract says `actors` are the people who decided, signed or carried it out.",
+  "source": "contract.ts:376-379; canon:7qve85; canon:d5zbg0"
+ },
+ {
+  "id": "H1-5",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/judging.ts:277 (named), :197-207",
+  "what": "A question opened by an unclear outcome tells everybody of the determination behind it. `openFor` is given `of: `${act} ${place} ${at}``, and slice/inquiry answers `of` with the package's name in the question's origin to whoever sees the question (`QuestionOrigin`, `originOf`). A question asked in a hidden project that more than its creator joined is the team's at once. So a member who can't learn of the project reads that slice/determinations opened it, by which act, and that the act has at least `place + 1` norms and `at + 1` questions under that norm; two such questions with one act id are tied together, and a gap in the places tells of norms that were not unclear. An opaque name of its own for each question would say none of the numbers.",
+  "source": "contract.ts:12-14 (seen by nobody else; no list, total or refusal turns on it); canon:m3nb22; canon:yw3b6b"
+ },
+ {
+  "id": "H1-6",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/shown.ts:40-48",
+  "what": "A calculation withheld from the call is still named. `rowShown` answers `calculation: did.calculation` where `view.thing(did.calculation)` is null, with only its value and denominator `null`. So the id of a calculation in a project the caller may not see, or, in opened thinking, of one that would tell of a source, is told, where a piece in the same place is dropped with its row. The type `Did` (contract.ts:457-459) allows no `null` there, so the contract contradicts its own head.",
+  "source": "contract.ts:14-16 (told that something is withheld, and not what); canon:m3nb22; canon:98qhc1"
+ },
+ {
+  "id": "H1-7",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/standing.ts:377; shown.ts:157-160; sight.ts:75-84, :134",
+  "what": "What a project's publisher opened is not asked whether a determination itself tells of a source. `standingOf` answers `by: held.supersededBy` without asking the view, though the contract promises `null` where the call may not see it; `supersedes.determination` is answered likewise; and `Eyes.determination`, `readRun` and `listRun` never ask `tellsOfSource` of the determination's own id. `cureShown` does ask it (`view.determination`), so the same determination is withheld as a cure and listed and read whole by its id, with its project, norms, outcomes and who made it. `tellsOfSource` is `true` also for whatever nobody has judged, as one written since the opening.",
+  "source": "contract.ts:695-697 (`null` where the call may not see it); canon:98qhc1; canon:hcfewr"
+ },
+ {
+  "id": "H1-8",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/determining.ts:203-209, :252; judging.ts:70; standing.ts:131-134",
+  "what": "A look loses that a finding was first held. A held finding whose case is published reads `published` with `checkedAt`. `reevaluate` with `findings: null` ('the same as they stand') rewrites it as a plain published rest, whose type has no `checkedAt`, and `restNow` then answers `checkedAt: null`, which says the determination never rested on a held case. The member changed nothing, and nothing here answers the earlier rests either: `says` and `rested` are overwritten in place, `lookedAgain` tells only who, when and why, and an expunging later removes the bundle's earlier versions. The same goes for findings replaced by a look.",
+  "source": "contract.ts:420-422 (`checkedAt` says when it was checked first); contract.ts:16-17 (no record is ever edited, the earlier stays readable); canon:t1ys5v; canon:5sa174"
+ },
+ {
+  "id": "H1-9",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/reading.ts:47-52",
+  "what": "Listing by a finding omits determinations whose page shows it. `tellsOf` goes by how the finding was first named (`rest.from`), not by how it reads now: one named from a held case that is since published still needs the caller to see its question, while `restShown` reads it by `restNow` and shows a published finding to anybody. So a caller who may not see the question is shown the published finding on the page and in no list by that finding, against the function's own comment that a published finding is anybody's to read.",
+  "source": "contract.ts:745-748; canon:t1ys5v"
+ },
+ {
+  "id": "H1-10",
+  "severity": "defect",
+  "where": "packages/slice/determinations/src/standing.ts:247-251, :329-332; evidence.ts:106-117",
+  "what": "`finding_reopened` is told where nothing was reopened. `answeredAt` is the list of every answer's instant (the question's own conclusion and the project's), and `isReopened` is any difference from the list at the last look. So when a finding concluded in the project is later concluded outside any project as well, or the other way round, the first answer still stands and the determination reads that its finding was reopened. The comment above it promises only 'has that answer no longer'.",
+  "source": "contract.ts:682-686 (`finding_reopened`: a finding was reopened); canon:z5zsfd"
+ },
+ {
+  "id": "H1-11",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/evidence.ts:111-116; standing.ts:268, :290, :329-332",
+  "what": "The reopening of a finding published by another project is never told. A determination may rest on any project's published case, but `answersOf` reads the question's own conclusion and the drawing of the determination's own project alone. A finding concluded by the project that published it has neither, so it is noted `null` at the start and `isReopened` is false for good. `FindingPublished.project` gives the project to ask. If saying it would tell of that project's thinking, the contract should say that it isn't told.",
+  "source": "contract.ts:682-686 (`finding_reopened`); canon:z5zsfd"
+ },
+ {
+  "id": "H1-12",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/determining.ts:256",
+  "what": "A look that comes before the consumer leaves what rests on the determination unmarked. Where the determination already reads undetermined and the consumer has not noted it, `reevaluateRun` tells the feed `unsettled` in its place and then `settled`, but does not call `markWhatRestsOn`, which `noteOne` does with the same note. `unsettled_at` was never set and `rested` is written anew, so no later run flags it: the actions citing the determination never get the record's flag, though the findings beneath it may have been replaced.",
+  "source": "contract.ts:267-269 (has the record flag what cites one that came to read so); canon:e2accy (every action resting on it is marked meanwhile)"
+ },
+ {
+  "id": "H1-13",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/shown.ts:26-27, :173, :177-178, :190-191",
+  "what": "`seen` doesn't cover what is said of another team's work. The mark is made of `shownAtOnce`, where every accepted finding has `work: null`; what `acceptedWork` answers (that team's identity and stake, what the finding lacks, open issues, whether it is shown to be theirs) is added after. So where a later check finds that the finding lacks something, or an issue is flagged, between the member's reading and their look, `reevaluate` accepts the old mark and records that every outcome stands.",
+  "source": "contract.ts:641-646 (how a determination read; something it rests on changed since: nothing is written); canon:343836; canon:hy2tqr"
+ },
+ {
+  "id": "H1-14",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/judging.ts:142-158, :274-276",
+  "what": "Nothing checks that a row's `requires` is a piece of the norm's text. `judgeRows` is not even given the norm: any citable piece the member or the assistant may see is taken as what the norm requires, a news article or another norm's text among them, in `determine`, `supersede` and `proposeComparison`. The norm's own passages can be read (`Norm.held.text`, `HeldPortion.passage` and `requires`), so at least the document could be held to. The contract gives no refusal for it.",
+  "source": "contract.ts:460 (what the norm requires, as a piece of its text); canon:rq3rct; canon:rp75ea"
+ },
+ {
+  "id": "H1-15",
+  "severity": "gap",
+  "where": "packages/slice/determinations/src/comparing.ts:173-189; held.ts:48",
+  "what": "How a comparison was taken up is not kept. The rule cited on `setComparisonAside` and on `comparisonDrawn` says that the member takes a proposal up as proposed, takes it up edited, or writes their own, and that the record keeps which. The determination keeps only the proposal's id and whether the machine sent it; whether its rows are the ones sent is not compared or stated, and the comparison itself is never exported. A determination that names a comparison and shares no row with it reads as one that drew on it.",
+  "source": "contract.ts:853-854 (the record keeps which); canon:b386fv"
+ }
+]
