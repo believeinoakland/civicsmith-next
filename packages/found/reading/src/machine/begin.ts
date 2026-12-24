@@ -12,7 +12,7 @@ import type {
   ReadingState,
 } from "../../contract.ts";
 import { composeChain } from "../rules/chain.ts";
-import { picturePages, picturesUnlisted } from "../rules/tiers.ts";
+import { givesOwnText, picturePages, picturesUnlisted } from "../rules/tiers.ts";
 import { isUndecoded, layerPartsOf, placed } from "./account.ts";
 import { inAskOrder, openPicture, pictureMark, roomFor } from "./pictures.ts";
 import { digestIn, noFacts } from "./settle.ts";
@@ -110,7 +110,7 @@ function figureRefused({ size, confidenceFloor: floor }: ReadingInput): BeginRef
 function digestHeld({ read, held }: ReadingInput["purpose"]): Reading["heldDigest"] {
   if (held === null || held.provenance === null || held.provenance.textSha256 === null) return null;
   const kept =
-    read !== "whole" || held.pages.every((page) => page.glyphs === 0 || page.unread !== null || isTranscribed(page));
+    read !== "whole" || held.pages.every((page) => page.glyphs === 0 || !givesOwnText(page) || isTranscribed(page));
   return kept ? digestIn(held.provenance) : null;
 }
 
@@ -178,7 +178,7 @@ function beginPages(
     if (record === undefined) return { ok: false, code: "no-such-page", page };
     const own = hasOwnText(record) ? (texts.get(page) ?? "") : "";
     // canon:t9nges — Text the AI read from a picture of a page is graded undetermined until its accuracy is measured
-    const read = isTranscribed(record) && base.purpose === "transcribe-pages";
+    const read = isTranscribed(record) && record.unread === null && base.purpose === "transcribe-pages";
     const picture = read ? null : pictureOf(record, own);
     if (picture === null) return { ok: false, code: "page-not-a-picture", page };
     if (hasOwnText(record) && glyphs(own) === 0) return { ok: false, code: "page-number-not-given", page };

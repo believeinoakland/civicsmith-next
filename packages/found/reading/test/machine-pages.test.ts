@@ -133,6 +133,19 @@ test("a PDF worker that fails for good leaves tier 1's text standing, and what i
   assert.deepEqual(read.finished.counters, { written: 1, skipped: 1, owed: 0, failed: 0 });
   assert.equal(read.finished.completeness, "partial");
   assert.deepEqual(read.finished.words, { read: 1, total: null });
+  // One that was not given the file has not found that it can't read what tier 1 left, whose text stands meanwhile.
+  const damaged: MadePage[] = [...pages, { text: "", marks: [mark(2, "page-unreadable")] }];
+  const { pieces, finished } = await drive(told(), {
+    ...pdf(damaged),
+    "pdf-worker": () => failed({ unavailable: true }),
+  });
+  assert.deepEqual(
+    finished.owed,
+    [0, 1, 2].map((page) => ({ page, why: "file-unavailable" })),
+  );
+  assert.deepEqual(finished.counters, { written: 1, skipped: 0, owed: 3, failed: 0 });
+  assert.equal(finished.completeness, "partial");
+  assert.deepEqual(pieces[0]?.classify?.text.pages, [{ page: 0, text: "ab" }]);
 });
 
 // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
@@ -234,6 +247,17 @@ test("one page alone unread, by its reader's own failure or by a range that give
   assert.deepEqual(broken.finished.counters, { written: 2, skipped: 1, owed: 0, failed: 0 });
   assert.equal(heldRecords(broken.pieces)[2]?.unread, "page-unreadable");
   assert.equal(heldRecords(broken.pieces)[2]?.refusal, "lost");
+  // The file that was not given says nothing of the page, which a later reading may read.
+  const { finished, pieces } = await drive(told(), {
+    ...pdf(pages),
+    pages: (step) =>
+      step.from + step.count > 2
+        ? { ok: false, code: "no_storage", again: false, ended: false, unavailable: true }
+        : { ok: true, range: rangeOf(pages, step) },
+  });
+  assert.deepEqual(finished.owed, [{ page: 2, why: "file-unavailable" }]);
+  assert.deepEqual(finished.counters, { written: 2, skipped: 0, owed: 1, failed: 0 });
+  assert.equal(heldRecords(pieces)[2]?.refusal, "no_storage");
   const unreadable = await drive(told(), {
     ...pdf(pages),
     pages: (step) =>

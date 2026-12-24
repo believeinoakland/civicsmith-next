@@ -258,7 +258,7 @@ export const openDocx: OfficeReader = async (file) => {
     if (!read) return { read: null, reached };
     const story = reader.story();
     if (story.root === root) return { read: { ok: true, story, places }, reached };
-    into.push(unread("part-malformed", true, { part }));
+    into.push(unread("part-malformed", true, { part, apart: true }));
     return { read: null, reached };
   };
 

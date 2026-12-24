@@ -36,7 +36,7 @@ import type {
 } from "../contract.ts";
 import { better } from "./better.ts";
 import type * as D from "./declare.ts";
-import { isUndecodedPage, isUnlisted } from "./landing.ts";
+import { hasOwnText, isUndecodedPage, isUnlisted } from "./landing.ts";
 import { wordsIn } from "./naming.ts";
 import { accept, refuse } from "./outcome.ts";
 import { asText, keyOf, parsePlace, pictureKey, placeFrom, within } from "./places.ts";
@@ -282,6 +282,12 @@ function pageUnread(state: AcquisitionState, reading: string, record: PageRecord
       refusal: record.refusal as Extract<UnreadItem, { of: "page" }>["refusal"],
       owed: unreadStands[record.unread] === "owed",
     };
+  return pageInPart(state, reading, record);
+}
+
+/** What a page whose text stands shows beside it unread, or lacks of it, or `null` for nothing. */
+function pageInPart(state: AcquisitionState, reading: string, record: PageRecord): UnreadItem | null {
+  const { page } = record;
   const unreadPictures = unreadOn(state, reading, record);
   const part = {
     of: "page_in_part",
@@ -303,6 +309,9 @@ function* unreadIn(
     const record = json<PageRecord>(row.record);
     const item = pageUnread(state, reading, record);
     if (item !== null) yield { item, at: [0, record.page, 0] };
+    // Text of its own stands on a page owed, and the pictures beside it are told as on any other.
+    const beside = item?.of === "page" && hasOwnText(record) ? pageInPart(state, reading, record) : null;
+    if (beside !== null) yield { item: beside, at: [0, record.page, 1] };
   }
   const members = state.row(
     sql`SELECT COUNT(*) AS listed, SUM(unit IS NULL) AS unread FROM ${PICTURE} WHERE reading = ${reading} AND page IS NULL`,

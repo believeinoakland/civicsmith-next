@@ -99,7 +99,10 @@ const documentOf = (
       next: last ? null : (`${at + 1}` as UnitsCursor),
       through: (at + 1) * 100,
       total: pieces.length * 100,
-      unread: unread.map((one) => ({ ...one, part: null, at: null, detail: null, count: null })),
+      unread: unread.map((one) => ({
+        ...{ ...one, apart: false, misses: [] },
+        ...{ part: null, at: null, detail: null, count: null },
+      })),
       totals: last ? { paragraphs: 4, rows: null, words, setAside: 0, ...totals } : null,
     };
     return { ok: true, head: at === 0 ? head : null, structure: at === 0 ? holds : null, piece };

@@ -15,7 +15,13 @@ const members = (data: Readonly<Record<string, string>>) =>
   Object.entries(data).map(([name, d]) => ({ name, data: d }));
 const noted = (part: string, code: C.UnreadCode, detail: C.Unread["detail"]): C.Unread =>
   // Of the styles' part, which holds the headers' words, some may be lost; of the manifest and the properties, none.
-  unread(code, { textLost: part === "styles.xml", part, detail });
+  // Of the styles' part no unit is, whatever refused it; and the properties may name a page to go on to.
+  unread(code, {
+    ...(part === "styles.xml" ? { apart: true } : { textLost: false }),
+    ...(part === "meta.xml" && detail !== "part-absent" ? { misses: ["active"] } : {}),
+    part,
+    detail,
+  });
 const listener = (event: string): string =>
   `<script:event-listener script:language="ooo:script" script:event-name="${event}" xlink:href="vnd.sun.star.script:Standard.M.Main?language=Basic"/>`;
 

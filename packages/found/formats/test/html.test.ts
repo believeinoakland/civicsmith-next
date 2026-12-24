@@ -5,6 +5,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import * as C from "../contract.ts";
 import { cat, served } from "./support/files.ts";
 import { open, paragraphOf, read, spent, textsOf } from "./support/texts.ts";
+import { statedOf } from "./support/unread.ts";
 import { enc } from "./support/zip.ts";
 
 const WINDOW = readBounds.reading.window_bytes.standard;
@@ -152,11 +153,7 @@ test("markup that never ends is stated: what a comment or a script swallows is n
       want,
       page,
     );
-    assert.deepEqual(
-      last.unread,
-      [{ code: "markup-unterminated", textLost, part: null, at: null, detail: null, count: null }],
-      page,
-    );
+    assert.deepEqual(last.unread, [statedOf("markup-unterminated", { textLost })], page);
   }
 });
 
@@ -580,9 +577,7 @@ test("a large page is read in windows and not over and over, and one of too many
     all.map((u) => u.text),
     ["Menu", "x"],
   );
-  assert.deepEqual(last.unread, [
-    { code: "furniture-kept", textLost: false, part: null, at: null, detail: null, count: null },
-  ]);
+  assert.deepEqual(last.unread, [statedOf("furniture-kept", { textLost: false })]);
 });
 
 test("a hostile page costs its size: elements nested deep, never closed, or closed out of order", async () => {
@@ -652,9 +647,7 @@ test("a page whose bytes are lost is unreadable, and is read when they are given
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 test("a picture whose bytes stand in the page is said to be unread, once and at its paragraph, however the page is cut", async () => {
   const picture = '<img alt="Map" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAMgAAABk">';
-  const unread = (at: C.Unread["at"], count: number | null): C.Unread => ({
-    ...{ code: "picture-unread", textLost: true, part: null, at, detail: null, count },
-  });
+  const unread = (at: C.Unread["at"], count: number | null): C.Unread => statedOf("picture-unread", { at, count });
   const para = (n: number): C.Unread["at"] => ({ kind: "doc-para", ref: `¶${n + 1}`, para: n });
   const page =
     `<nav><ul><li><a href="/">Home</a> <a href="/b">B</a>${picture}</li></ul></nav><main>` +

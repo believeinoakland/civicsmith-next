@@ -233,7 +233,7 @@ class Beside {
     const lost: Unread[] = [];
     const who = await readAuthors(this.file, this.deck.authors, this.asked, lost);
     if (!who.ok) return who;
-    if (states) addTo(this.unread, ofNoText(lost));
+    if (states) addTo(this.unread, ofNoText(lost, []));
     for (const [i, item] of this.envelope.entries()) {
       if (item.item !== "comment" || item.author === null) continue;
       const author = who.authors.get(item.author);
@@ -246,7 +246,8 @@ class Beside {
       let count = 0;
       for (const [id, n] of by) if (!who.authors.has(id)) count += n;
       const at = side.slides[0]?.place ?? null;
-      if (count > 0) this.unread.push(unread("part-malformed", false, { part: side.part, at, count }));
+      // The comments are listed all the same, their author alone being unknown.
+      if (count > 0) this.unread.push(unread("part-malformed", false, { part: side.part, at, count, misses: [] }));
     }
     return null;
   }
