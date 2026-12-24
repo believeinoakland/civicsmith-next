@@ -5,7 +5,7 @@
 // .../observability/logging/; the bindings of federated accounts at
 // https://developers.cloudflare.com/workers/configuration/federated-credentials/.
 
-import { type Keyholder, keyDoors, providers } from "@civicsmith/fleet-keyholder";
+import { type KeyDoor, type Keyholder, keyDoors, providers } from "@civicsmith/fleet-keyholder";
 import type { AnswerUse, AskCode, ProviderPrograms } from "@civicsmith/fleet-provider-programs";
 import type {
   Adapter,
@@ -149,13 +149,28 @@ async function wholeText(response: Response, over: AbortSignal): Promise<string 
 }
 
 /** The address a call goes to: what is stated, and after it the form's own path where that is not its end already. */
-function addressOf(stated: string, path: string): string | null {
+function addressOf(stated: string, path: string): URL | null {
   if (!URL.canParse(stated)) return null;
   const url = new URL(stated);
   if (url.protocol !== "https:") return null;
   const given = url.pathname.replace(/\/+$/, "");
   url.pathname = given.endsWith(path) ? given : `${given}${path}`;
-  return url.href;
+  return url;
+}
+
+/** Where the gateway takes a key: what a door says of it, `forms` being `null` for a team's own AI, whose address says the
+ *  path; `null` where the call has no door known here. */
+type Taken = Pick<KeyDoor, "gateway" | "conversation"> & { readonly forms: KeyDoor["forms"] | null };
+function doorOf(door: AiAsked["door"]): Taken | null {
+  if (door === null || typeof door === "string") return keyDoors.find(({ id }) => id === door) ?? null;
+  return { gateway: door.gateway, conversation: null, forms: null };
+}
+
+/** The path a call is made at after the gateway's own address for the provider, `null` where there is none. */
+function endpointAt({ forms }: Taken, { ai, adapter }: ToSend, path: string): string | null {
+  if (forms !== null) return forms.find((one) => one.form === adapter.name)?.path ?? null;
+  const url = ai.address === null ? null : addressOf(ai.address, path);
+  return url === null ? null : `${url.pathname}${url.search}`;
 }
 
 /** What each refusal of a program's to begin comes to. `busy` is no refusal of the call. */
@@ -212,11 +227,11 @@ export function sender(deps: SendDeps) {
   }
   const from = (response: Response) => ({ status: response.status, headers: response.headers, response });
 
-  function byGateway(call: ToSend, place: string, { body, headers }: Request): Promise<Sent> | Sent {
-    const door = keyDoors.find(({ id }) => id === call.ai.door);
-    if (platform === null || gateway === null || door === undefined) return unsent("credential_refused");
-    const form = door.forms.find((one) => one.form === call.adapter.name);
-    if (form === undefined) return unsent("form_refused");
+  function byGateway(call: ToSend, place: string, { path, body, headers }: Request): Promise<Sent> | Sent {
+    const door = doorOf(call.ai.door);
+    if (platform === null || gateway === null || door === null) return unsent("credential_refused");
+    const endpoint = endpointAt(door, call, path);
+    if (endpoint === null) return unsent("form_refused");
     // The binding's own way in, since a gateway takes no other caller without a token, and this program is given none.
     const control = {
       "cf-aig-byok-alias": place,
@@ -236,7 +251,7 @@ export function sender(deps: SendDeps) {
         await platform.gateway(gateway).run(
           {
             provider: door.gateway,
-            endpoint: form.path.replace(/^\//, ""),
+            endpoint: endpoint.replace(/^\//, ""),
             headers: { ...headers, ...named, ...control },
             query: parsed(body),
           },
@@ -261,7 +276,15 @@ export function sender(deps: SendDeps) {
     if (url === null) return unsent("form_refused");
     const { body, headers } = outgoing;
     return answered(call, "account", async (signal) =>
-      from(await by.fetch(url, { method: "POST", headers: { ...headers, ...more }, body, redirect: "manual", signal })),
+      from(
+        await by.fetch(url.href, {
+          method: "POST",
+          headers: { ...headers, ...more },
+          body,
+          redirect: "manual",
+          signal,
+        }),
+      ),
     );
   }
 

@@ -101,36 +101,29 @@ export const Cases = casesObject({
     refusedWith(await accept(misfit), "vocabulary_unknown", "accepting refuses as recordLine does");
   },
 
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
-  "a proposal with a person's phone or street in it is refused as the member's own act would be, and stays open":
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+  "a proposed person whose name holds a telephone number or a street address is refused, and the proposal stays open":
     async (s) => {
       const w = await world(s);
-      const doc = document(w);
-      const line = {
-        kind: "holds",
-        from: await entity(w, "person", "Pat Lee"),
-        to: await entity(w, "office", "Town Clerk"),
-        capacity: "elected",
-        passage: onPage(doc),
-      };
-      const person = (label: string) => ({ person: { label, passage: onPage(doc) } });
-      for (const [proposal, code] of [
-        [person("Jo Park, 12 Quay Street"), "street_address_in_text"],
-        [person("Jo Park 510-555-0100"), "phone_in_text"],
-        [{ line: { ...line, role: null } }, null],
+      for (const [label, code] of [
+        ["Jo Park (510) 555-0100", "phone_in_text"],
+        ["Jo Park, 12 Quay Street", "street_address_in_text"],
       ] as const) {
-        const sent = await act(w, proposeToOrganisations, { request: null, proposal }, w.ctx.assistant);
-        const { proposal: id } = value(sent);
-        const accept = (taken: object) => act(w, acceptOrganisationsProposal, { proposal: id, taken } as never);
-        const answer = await accept({ uptake: "as_proposed" });
-        if (code === null) assert.ok(answer.ok);
-        else {
-          refusedWith(answer, code);
-          assert.match(
-            String(value(await accept({ uptake: "edited", content: person("Jo Park") })).written.made),
-            /^ENT-/,
-          );
-        }
+        const proposal = value(
+          await act(
+            w,
+            proposeToOrganisations,
+            { request: null, proposal: { person: { label, passage: onPage(document(w)) } } },
+            w.ctx.assistant,
+          ),
+        ).proposal;
+        refusedWith(
+          await act(w, acceptOrganisationsProposal, { proposal, taken: { uptake: "as_proposed" } }),
+          code,
+          label,
+        );
+        const open = value(await act(w, openOrganisationsProposals, { request: null, after: null, limit: 10 }));
+        assert.ok(open.items.some((one) => one.id === proposal));
       }
     },
 

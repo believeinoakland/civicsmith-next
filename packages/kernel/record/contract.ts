@@ -1889,8 +1889,8 @@ export type RestingReader = (
 export type StandsOutside = "apart" | "loses" | "goes" | "hidden";
 
 /** Takes a package's hold and what is asked, and returns how any bundle stands by its own sight: `goes` for one of the
- *  documents, `hidden` for one restricted already to none but the projects named, and `apart` for any other, one not
- *  held included. Internal: it applies no sight. */
+ *  documents, `hidden` for one restricted already to none but the projects named or recorded in the scope of one of
+ *  them, and `apart` for any other, one not held included. Internal: it applies no sight. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 export const documentOutside: (hold: RecordHold, asked: LimitAsked) => (bundle: Id<string>) => StandsOutside =
   documentOutsideImpl;

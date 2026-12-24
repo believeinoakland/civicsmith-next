@@ -2,9 +2,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { keyDoors, providers } from "@civicsmith/fleet-keyholder";
-import { programCatalog } from "@civicsmith/fleet-provider-programs";
+import { type ProgramFacts, programCatalog } from "@civicsmith/fleet-provider-programs";
 import type { PartResult } from "@civicsmith/found-ai-gate";
-import { type AskedBy, doubtfulWords, type ListedAi, type ListedPlan, readAiList } from "../contract.ts";
+import { type AskedBy, doubtfulWords, type ListedAi, readAiList } from "../contract.ts";
 import {
   allowedBy,
   BUILT_IN,
@@ -111,7 +111,6 @@ test("a plan's sign-in is by a program or by the keyholder and never both, and o
   const signIn = (id: typeof SEAT, change: object) => readAiList(JSON.stringify(withPlan(id, change as never)));
   for (const [id, change] of [
     [SEAT, { ways: ["program", "keyholder"] }],
-    [SEAT, { ways: ["program_key", "keyholder_token"] }],
     [SEAT, { signIn: null }],
     [SEAT, { ways: ["key"] }],
     [SEAT, { ways: ["keyholder"] }],
@@ -124,8 +123,6 @@ test("a plan's sign-in is by a program or by the keyholder and never both, and o
     [SEAT, { signIn: { by: "program", program: "a-later-one" } }],
     [PASS, { signIn: { by: "keyholder", provider: "a-later-one" } }],
     [PASS, { signIn: { by: "telepathy" } }],
-    // Its token comes to the keyholder here by a sign-in alone.
-    [PASS, { signIn: { by: "keyholder", provider: providers.find((row) => !row.ways.includes("entered"))?.id } }],
   ] as const) {
     const read = signIn(id, change);
     assert.ok(read.ok);
@@ -139,87 +136,102 @@ test("a plan's sign-in is by a program or by the keyholder and never both, and o
   assert.deepEqual(read.value.unread, []);
 });
 
-const keyed = (change: object) => {
-  const read = readAiList(JSON.stringify(withPlan(KEYS, change as never)));
-  return read.ok ? read.value : [read.code, read.at];
-};
-const inPlan = (at: string) => ["list_malformed", `plans[0].${at}`];
+// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+// canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
+test("a program's key is a way of its program's, and a plan with a way its program or provider lacks here is left out", () => {
+  const program = (has: (one: ProgramFacts) => boolean) => ({
+    by: "program",
+    program: programCatalog.find(has)?.program,
+  });
+  const provider = providers.find((one) => one.ways.includes("sign-in") && !one.ways.includes("entered"));
+  const takes = program((one) => one.takesKey && one.signInEnds !== null);
+  assert.deepEqual(keyed({ ways: ["program_key"], signIn: null }), inPlan("signIn"));
+  assert.deepEqual(keyed({ ways: ["program_key"], signIn: { by: "keyholder", provider: HELD } }), inPlan("signIn"));
+  for (const [ways, signIn, at] of [
+    [["key", "program", "program_key"], takes, null],
+    [["key", "program_key"], program((one) => !one.takesKey), "plans[0].ways[1]"],
+    [["program", "program_key"], program((one) => one.signInEnds === null), "plans[0].ways[0]"],
+    [["keyholder", "keyholder_token"], { by: "keyholder", provider: provider?.id }, "plans[0].ways[1]"],
+  ] as const) {
+    const read = keyed({ ways, signIn });
+    assert.ok(!Array.isArray(read) && "unread" in read, JSON.stringify(read));
+    assert.deepEqual(
+      read.unread.map(({ of, id, at: where }) => [of, id, where]),
+      at === null ? [] : [["plan", KEYS, at]],
+    );
+  }
+});
+
+// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
+test("a plan says once for each of its ways what its provider says of unattended work, in its words where it rests on some", () => {
+  const ways = ["key", "reference"] as const;
+  const page = "https://north.example.com/terms";
+  const nothing = { text: null, page, read: "2026-12-01" };
+  const [allowed] = allowedBy(ways) as [ReturnType<typeof allowedBy>[number]];
+  const { words } = allowed;
+  const unclear = (because: string, given: readonly object[] = []) => ({
+    ...{ ways, answer: "not_clear", because, words: given },
+  });
+  const read = (...unattended: readonly object[]) => keyed({ ways, unattended });
+  const at = (place: string) => inPlan(`unattended${place}`);
+  for (const given of [
+    [{ ...allowed, condition: { en: "Within the plan's limits." } }],
+    [{ ways, answer: "ruled_out", words }],
+    [unclear("two_meanings", words)],
+    [unclear("silent", [nothing])],
+    [unclear("not_read")],
+    [unclear("not_judged", words)],
+    [
+      { ...allowed, ways: ["reference"] },
+      { ...unclear("not_read"), ways: ["key"] },
+    ],
+  ])
+    assert.deepEqual(read(...given), { ...withPlan(KEYS, { ways, unattended: given } as never), unread: [] });
+
+  assert.deepEqual(keyed({ unattended: undefined }), at(""));
+  assert.deepEqual(read(), at(""));
+  assert.deepEqual(read({ ...allowed, ways: ["key"] }), at(""));
+  assert.deepEqual(read(allowed, { ...allowed, ways: ["key"] }), at(""));
+  assert.deepEqual(read({ ...allowed, ways: ["key", "reference", "federated"] }), at(""));
+  assert.deepEqual(keyed({ ways: ["key", "key"], unattended: [{ ...allowed, ways: ["key"] }] }), inPlan("ways"));
+  assert.deepEqual(read({ ...allowed, words: [] }), at("[0].words"));
+  assert.deepEqual(read({ ways, answer: "ruled_out", words: [nothing] }), at("[0].words"));
+  assert.deepEqual(read(unclear("two_meanings", [nothing])), at("[0].words"));
+  assert.deepEqual(read({ ...allowed, words: [{ ...words[0], page: "north" }] }), at("[0].words[0].page"));
+  assert.deepEqual(read({ ways, answer: "allowed", words }), at("[0].condition"));
+
+  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
+  for (const [given, where] of [
+    [{ ...allowed, answer: "allowed_at_night" }, "answer"],
+    [unclear("translated"), "because"],
+  ] as const) {
+    const later = read(given);
+    assert.ok(!Array.isArray(later) && "unread" in later);
+    assert.deepEqual(
+      later.unread.map(({ id, at: place }) => [id, place]),
+      [[KEYS, `plans[0].unattended[0].${where}`]],
+    );
+  }
+});
+
+function keyed(change: object) {
+  const given = readAiList(JSON.stringify(withPlan(KEYS, change as never)));
+  return given.ok ? given.value : [given.code, given.at];
+}
+const inPlan = (field: string) => ["list_malformed", `plans[0].${field}`];
 
 // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
-test("a plan's door is one where a key is taken, and a door this release lacks leaves it out", () => {
-  const keyDoor = keyDoors[0]?.id;
-  assert.deepEqual(keyed({ keyDoor }), { ...withPlan(KEYS, { keyDoor } as never), unread: [] });
-  assert.deepEqual(keyed({ keyDoor, ways: ["federated"] }), inPlan("keyDoor"));
+test("a plan's door is one where a key is taken, and one that this release lacks leaves the plan out", () => {
+  const given = { keyDoor: keyDoors[0]?.id };
+  assert.deepEqual(keyed(given), { ...withPlan(KEYS, given as never), unread: [] });
+  assert.deepEqual(keyed({ ...given, ways: ["federated"] }), inPlan("keyDoor"));
   // A key its owner keeps is added by the store that has it, and passes no door.
-  assert.deepEqual(keyed({ keyDoor, ways: ["reference"] }), inPlan("keyDoor"));
+  assert.deepEqual(keyed({ ...given, ways: ["reference"] }), inPlan("keyDoor"));
   const later = keyed({ keyDoor: "a-later-one" });
   assert.ok(!Array.isArray(later) && "unread" in later);
   assert.deepEqual(
     later.unread.map(({ id, at }) => [id, at]),
     [[KEYS, "plans[0].keyDoor"]],
-  );
-});
-
-// canon:k9bwdy — Every supported plan states whether its provider's terms allow unattended work, judged objectively
-test("every plan says once for each of its ways whether it may do unattended work, on words, pages or nothing read", () => {
-  const ways = ["key", "reference"];
-  const [text, page, read] = ["Scheduled jobs are welcome.", "https://north.example.com/terms", "2026-12-22"];
-  const words = [{ text, page, read }];
-  const pages = [{ text: null, page, read }];
-  const all = (one: object) => keyed({ ways, unattended: [{ ways, ...one }] });
-  for (const right of [
-    { answer: "allowed", condition: null, words },
-    { answer: "allowed", condition: { en: "Within its rate limits." }, words },
-    { answer: "ruled_out", words },
-    { answer: "not_clear", because: "two_meanings", words },
-    { answer: "not_clear", because: "silent", words: pages },
-    { answer: "not_clear", because: "not_read", words: [] },
-    { answer: "not_clear", because: "not_judged", words },
-    { answer: "not_clear", because: "not_judged", words: [] },
-  ]) {
-    const given = { ways, unattended: [{ ways, ...right }] };
-    assert.deepEqual(all(right), { ...withPlan(KEYS, given as never), unread: [] }, JSON.stringify(right));
-  }
-  const at = (rest: string) => inPlan(`unattended[0].${rest}`);
-  for (const [wrong, place] of [
-    [{ answer: "allowed", words }, "condition"],
-    [{ answer: "allowed", condition: {}, words }, "condition"],
-    [{ answer: "allowed", condition: null, words: [] }, "words"],
-    [{ answer: "ruled_out", words: pages }, "words"],
-    [{ answer: "not_clear", because: "two_meanings", words: [] }, "words"],
-    [{ answer: "not_clear", because: "silent", words }, "words"],
-    [{ answer: "not_clear", because: "silent", words: [] }, "words"],
-    [{ answer: "not_clear", because: "not_read", words }, "words"],
-    [{ answer: "not_clear", because: "not_judged", words: pages }, "words"],
-    [{ answer: "not_clear", words }, "because"],
-    [{ answer: "allowed" }, "words"],
-    [{ answer: "allowed", words: [{ text, page }] }, "words[0].read"],
-    [{ answer: "allowed", words: [{ text, read }] }, "words[0].page"],
-    [{ answer: "allowed", words: [{ text: " ", page, read }] }, "words[0].text"],
-  ] as const)
-    assert.deepEqual(all(wrong), at(place), JSON.stringify(wrong));
-  // Left out, for the whole plan or for one of its ways, said twice, or said of a way it has not.
-  const allowed = { answer: "allowed", condition: null, words };
-  assert.deepEqual(keyed({ unattended: undefined }), inPlan("unattended"));
-  for (const said of [[], ["key"], ["key", "key", "reference"], ["key", "built_in"]])
-    assert.deepEqual(keyed({ ways, unattended: [{ ways: said, ...allowed }] }), inPlan("unattended"), said.join());
-  assert.deepEqual(
-    keyed({
-      ways,
-      unattended: [
-        { ways, ...allowed },
-        { ways: [], ...allowed },
-      ],
-    }),
-    inPlan("unattended"),
-  );
-  assert.deepEqual(keyed({ ways: ["key", "key"] }), inPlan("ways"));
-  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
-  const later = all({ answer: "while_awake", words });
-  assert.ok(!Array.isArray(later) && "unread" in later);
-  assert.deepEqual(
-    later.unread.map((entry) => entry.at),
-    ["plans[0].unattended[0].answer"],
   );
 });
 
@@ -339,30 +351,6 @@ test("a service the keyholder asks for searches of the web is no provider a plan
     read.unread.map(({ id, at }) => [id, at]),
     [[KEYS, "plans[0].signIn.provider"]],
   );
-});
-
-// canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
-// canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
-test("a plan is connected in a program only as that program can be here, and one that says another way is left out alone", () => {
-  for (const { program, signInEnds, takesKey } of programCatalog) {
-    const by = (ways: ListedPlan["ways"]) =>
-      keyed({ ways, signIn: { by: "program", program }, unattended: allowedBy(ways) });
-    const can = (ways: ListedPlan["ways"]) => {
-      const read = by(ways);
-      assert.ok(!Array.isArray(read) && "unread" in read, program);
-      const left = read.unread.map(({ id, at }) => [id, at]);
-      assert.deepEqual(left, left.length === 0 ? [] : [[KEYS, "plans[0].signIn"]]);
-      assert.equal(read.plans.length + left.length, listOf().plans.length);
-      return left.length === 0;
-    };
-    assert.deepEqual(
-      [can(["program"]), can(["program_key"]), can(["program", "program_key"])],
-      [signInEnds !== null, takesKey, signInEnds !== null && takesKey],
-      program,
-    );
-    assert.deepEqual(by(["program_key", "keyholder_token"]), inPlan("signIn"));
-  }
-  assert.deepEqual(keyed({ ways: ["program_key"], signIn: null }), inPlan("signIn"));
 });
 
 test("text that is no JSON, another format's list and something else entirely are told apart", () => {

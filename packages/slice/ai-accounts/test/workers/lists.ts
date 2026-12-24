@@ -12,6 +12,7 @@ import type {
   AiProviderId,
   AskedBy,
   CheckAnswer,
+  ConnectWay,
   Day,
   Fact,
   ListedAi,
@@ -74,6 +75,12 @@ const byProgram = (ends: ProgramFacts["signInEnds"]): ListedPlan["signIn"] => ({
   by: "program",
   program: programEnding(ends).program,
 });
+/** The first program of the catalog that can be given a key and signed in to as well. */
+export const KEYED = (() => {
+  const found = programCatalog.find((one) => one.takesKey && one.signInEnds !== null);
+  if (found === undefined) throw new Error("no program can be both given a key and signed in to");
+  return found.program;
+})();
 /** The first provider of the keyholder's a token may be entered for, which can be signed in to as well. */
 export const HELD = (() => {
   const found = providers.find((row) => row.ways.includes("entered") && row.ways.includes("sign-in"));
@@ -95,32 +102,33 @@ export const PRICES: readonly PriceLine[] = [
   { metered: "output", units: 1_000_000, price: dollars("10"), aboveInput: null },
 ];
 
-/** What a plan of this list says of unattended work, for all its ways alike. */
-export const ALLOWED = [
-  {
-    text: "Subscribers may run scheduled jobs.",
-    page: "https://north.example.com/terms",
-    read: from<Day>("2026-12-01"),
-  },
+const words = (text: string) => [{ text, page: "https://north.example.com/terms", read: from<Day>("2026-12-01") }];
+/** What a provider says that allows unattended work. */
+export const ALLOWS = words("Scripts and scheduled jobs are welcome.");
+/** What a plan says that allows unattended work by those ways, on no condition. */
+export const allowedBy = (ways: readonly ConnectWay[]): ListedPlan["unattended"] => [
+  { ways: [...ways], answer: "allowed", condition: null, words: ALLOWS },
 ];
-export const allowedBy = (ways: ListedPlan["ways"]): ListedPlan["unattended"] => [
-  { ways, answer: "allowed", condition: null, words: ALLOWED },
+/** What a provider says that rules unattended work out. */
+export const BARS = words("Never while you are away.");
+export const barredBy = (ways: readonly ConnectWay[]): ListedPlan["unattended"] => [
+  { ways, answer: "ruled_out", words: BARS },
 ];
 
+const KEY_WAYS = ["key", "key_at_gateway", "federated", "reference"] as const;
 export function plan(given: Partial<ListedPlan> & Pick<ListedPlan, "plan">): ListedPlan {
-  const ways: ListedPlan["ways"] = given.ways ?? ["key", "key_at_gateway", "federated", "reference"];
   return {
     provider: NORTH.provider,
     name: { en: `The plan ${given.plan}` },
     kind: "pay_per_use",
-    ways,
+    ways: [...KEY_WAYS],
     signIn: null,
     guide: [{ words: { en: "Open the page." }, page: "https://north.example.com/start" }],
     money: "priced",
     freeEachDay: null,
     trainsOnContent: null,
     terms: [],
-    unattended: allowedBy(ways),
+    unattended: allowedBy(given.ways ?? KEY_WAYS),
     standing: listed,
     ...given,
   };
@@ -267,12 +275,9 @@ export function listOf(given: Partial<AiList> = {}): Made {
 /** The list with one AI changed. */
 export const withAi = (id: AiId, change: AiChange, list = listOf()): Made =>
   fitted({ ...list, ais: list.ais.map((held) => (held.ai === id ? changed(held, change) : held)) });
-/** The list with one plan changed. */
-export const withPlan = (id: AiPlanId, change: Partial<ListedPlan>, list = listOf()): Made =>
-  fitted({
-    ...list,
-    plans: list.plans.map((held) =>
-      held.plan === id ? { ...held, ...(change.ways && { unattended: allowedBy(change.ways) }), ...change } : held,
-    ),
-  });
+/** The list with one plan changed, whose ways, where a case changes them alone, all allow unattended work. */
+export function withPlan(id: AiPlanId, change: Partial<ListedPlan>, list = listOf()): Made {
+  const next = change.ways === undefined ? change : { unattended: allowedBy(change.ways), ...change };
+  return fitted({ ...list, plans: list.plans.map((held) => (held.plan === id ? { ...held, ...next } : held)) });
+}
 export { byProgram, each, PARTS, stated };

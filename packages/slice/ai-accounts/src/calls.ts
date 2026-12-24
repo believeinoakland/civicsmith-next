@@ -6,9 +6,9 @@ import { compareInstants, type Outcome, parseInstant } from "@civicsmith/kernel-
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { type Account, type HealthHeld, heldAccount, isRuledOut } from "./account.ts";
+import { type Account, type HealthHeld, heldAccount } from "./account.ts";
 import { Catalog } from "./catalog.ts";
-import { askedAs, isAttended, keptOf } from "./choose.ts";
+import { askedAs, isAttended } from "./choose.ts";
 import { instantOf } from "./days.ts";
 import { isLentFor, loanTo } from "./loans.ts";
 import { costBy, METERED, type MeteredUse, money, tokensOf } from "./money.ts";
@@ -80,16 +80,14 @@ type CredentialCode =
   | "keep_away_unreadable"
   | C.ProjectKeptAway
   | C.NotConnected
-  | C.NoAiOffered
-  | C.UnattendedRuledOut
   | "seal_key_missing"
-  | "secret_unreadable";
+  | "secret_unreadable"
+  | C.NoAiOffered
+  | C.UnattendedRuledOut;
+type CredentialDetail = Pick<C.ChooseDetail, "ruledOut">;
 
 /** Who presents a hold: whom they act for, and whether a person is there behind the call. */
 type Presenting = { readonly by: Actor | "scheduler" | null; readonly isAttended: boolean };
-type Refused = Pick<C.ChooseDetail, "ruledOut">;
-/** An account that serves a call, and the sealed secret that opens its sign-in or key in a program for that call. */
-type Serving = { readonly account: Account; readonly secret: string | null };
 
 /** Judges again what may have changed since a hold was given. */
 // canon:21djkr — A call charged to Cloudflare's own credits instead of the team's key stops the account until an administrator clears it
@@ -100,7 +98,8 @@ function stillServes(
   state: AiState,
   { by, isAttended }: Presenting,
   id: C.UseHoldId,
-): Outcome<Serving, CredentialCode, Refused> {
+): Outcome<Serving, CredentialCode, CredentialDetail> {
+  const catalog = new Catalog(state);
   const held = openHold(state, id);
   // A session and a run are given nothing for the step of a member they do not act for; the scheduler acts for no one.
   if (held === null || (by !== "scheduler" && held.member !== null && held.member !== by)) return refuse("hold_absent");
@@ -108,12 +107,10 @@ function stillServes(
   if (account === null || account.removed !== null) return refuse("account_absent");
   if (account.stop !== null) return refuse("account_stopped");
   // canon:qbsdjh — A member may lend their own API account to projects they have joined, with their own limit on it
-  const isLent = isLentFor(account, held);
-  if (account.owner.kind === "member" && held.member !== null && held.member !== account.owner.member)
-    if (held.project === null || loanTo(state, account, held.project) === null) return refuse("account_absent");
-  // What a newer list says of the plan or the AI may be the very reason it may serve no more.
-  // canon:qwxs1r — The latest catalog is reachable at all times, whatever the software release schedule
-  const catalog = new Catalog(state);
+  const isByLoan = isLentFor(account, held);
+  // The upkeep takes a purged project's name out of the step, and the loan went with the project.
+  if (isByLoan && (held.project === null || loanTo(state, account, held.project) === null))
+    return refuse("account_absent");
   const view = catalog.ai(held.ai);
   if (catalog.plan(account.plan) === null || view === null) return refuse("no_ai_offered");
   // Connected again in another way, or asked by a newer list through another adapter, the account presents what does not
@@ -129,13 +126,18 @@ function stillServes(
     if (kept === null) return refuse("keep_away_unreadable");
     if (kept.team) return refuse("team_kept_away");
     if (held.project !== null && kept.projects.includes(held.project)) return refuse("project_kept_away");
-    if ((held.isUnattended || !isAttended) && isRuledOut(catalog, account))
-      return refuse("unattended_ruled_out", keptOf(catalog, [account]));
   }
-  if (account.connection !== "held" && account.connection !== "not_needed") return refuse("not_connected");
-  const secret = isLent ? account.lentSecret : account.secret;
-  return account.secret !== null && secret === null ? refuse("not_connected") : accept({ account, secret });
+  if (held.isUnattended || !isAttended) {
+    const words = catalog.ruledOutOn(account);
+    if (words !== null) return refuse("unattended_ruled_out", { ruledOut: [{ account: account.account, words }] });
+  }
+  return account.connection === "held" || account.connection === "not_needed"
+    ? accept({ account, secret: isByLoan ? account.loanSecret : account.secret })
+    : refuse("not_connected");
 }
+/** The account a step is served by, and the secret that opens its sign-in in a provider's program for that step, `null`
+ *  where none does. */
+type Serving = { readonly account: Account; readonly secret: string | null };
 
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 // canon:1yvbjm — The member's account is kept as a secret and used only for their own questions
@@ -144,17 +146,18 @@ export async function credential(
   ctx: CallContext,
   id: C.UseHoldId,
   present: boolean,
-): Promise<Outcome<C.CallAllowed, CredentialCode, Refused>> {
+): Promise<Outcome<C.CallAllowed, CredentialCode, CredentialDetail>> {
   const by = ctx.class === "scheduler" ? "scheduler" : await actsFor(state, ctx);
   const presenting: Presenting = { by, isAttended: isAttended(ctx, present) };
   const first = stillServes(state, presenting, id);
   if (!first.ok) return first;
-  if (first.value.secret === null) return allowed(state, first.value.account, null);
-  const opened = await openSignIn(state, ctx, secretId(first.value.secret));
+  const { account, secret } = first.value;
+  if (secret === null) return allowed(state, account, null);
+  const opened = await openSignIn(state, ctx, secretId(secret));
   // What was waited for may have taken long enough for the account to be stopped, kept from, removed or connected again.
   const now = stillServes(state, presenting, id);
   if (!now.ok) return now;
-  if (now.value.account.generation !== first.value.account.generation || now.value.secret !== first.value.secret)
+  if (now.value.account.generation !== account.generation || now.value.secret !== secret)
     return credential(state, ctx, id, present);
   if (!opened.ok)
     switch (opened.code) {
