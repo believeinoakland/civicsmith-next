@@ -162,5 +162,11 @@ export const Cases = casesObject({
     assert.equal(await w.refused("ann", stopAct, { act: id("SWEEP-1"), reason: null }), "act_unknown");
     const { request: other } = await plant(w, "ann");
     assert.equal(await w.refused("ann", stopAct, { act: other, reason: " " }), "reason_malformed");
+    // canon:m3nb22 — A count is a disclosure
+    // A position met in one act tells no entry's number in another.
+    await w.done("ann", stopAct, { act: other, reason: null });
+    const { next } = await w.done("ann", actHistory, { act: other, after: null, limit: 1 });
+    assert.ok(next !== null && next !== first.next);
+    assert.equal(await w.refused("ann", actHistory, { act: request, after: next, limit: 1 }), "position_malformed");
   },
 });

@@ -25,12 +25,16 @@ export interface OcrEnv {
   readonly VERSION?: string;
 }
 
-/** Whether the value names a picture, by its rectangle or by its digest and by one of them alone. */
-function isNamed(value: unknown): value is PictureNamed {
-  if (typeof value !== "object" || value === null) return false;
-  const { rect, part } = value as Record<string, unknown>;
-  if (rect === undefined) return typeof part === "string" && /^[0-9a-f]{64}$/.test(part);
-  return part === undefined && Array.isArray(rect) && rect.length === 4 && rect.every(Number.isFinite);
+const isDigest = (v: unknown): v is Sha256Hex => typeof v === "string" && /^[0-9a-f]{64}$/.test(v);
+
+/** The picture a request names, by a rectangle or by a digest and never both; null where it names none. */
+function pictureOf(v: unknown): PictureNamed | null {
+  if (typeof v !== "object" || v === null) return null;
+  const { rect, part } = v as Record<string, unknown>;
+  if (rect === undefined) return isDigest(part) ? { part } : null;
+  if (part !== undefined || !Array.isArray(rect) || rect.length !== 4 || !rect.every(Number.isFinite)) return null;
+  const [x0, y0, x1, y1] = rect as [number, number, number, number];
+  return { rect: [x0, y0, x1, y1] };
 }
 
 /** The request, or its first malformed part. */
@@ -39,11 +43,13 @@ async function requestOf(request: Request): Promise<PageRequest | RequestMalform
   if (typeof body !== "object" || body === null || Array.isArray(body)) return "body";
   const { key, digest, page, picture } = body as Record<string, unknown>;
   if (typeof key !== "string" || key === "") return "key";
-  if (typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest)) return "digest";
+  if (!isDigest(digest)) return "digest";
   if (typeof page !== "number" || !Number.isSafeInteger(page) || page < 0) return "page";
-  if (picture === undefined) return { key, digest: digest as Sha256Hex, page };
-  if (!isNamed(picture)) return "picture";
-  return { key, digest: digest as Sha256Hex, page, picture };
+  if (picture === undefined) return { key, digest, page };
+  const named = pictureOf(picture);
+  if (named === null) return "picture";
+  // An office file has no pages, so its picture is of page 0 and of no other.
+  return "part" in named && page !== 0 ? "page" : { key, digest, page, picture: named };
 }
 
 /** The Worker's handler over `engine`. */
@@ -57,7 +63,7 @@ export function member(engine: OcrEngine): (request: Request, env: OcrEnv) => Pr
     try {
       const capture = await openCapture(env.CAPTURES, asked.key, asked.digest);
       if (capture === null) return { ok: false, code: "file-not-found" };
-      return await readPage(engine, capture, asked.page, asked.picture ?? null);
+      return await readPage(engine, capture, asked.page, asked.picture);
     } catch (e) {
       return e instanceof DigestMismatched ? { ok: false, code: "digest-mismatch" } : failed("capture", e);
     }
