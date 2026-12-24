@@ -137,7 +137,7 @@ export function subjectsNamed(state: State, ref: EditionRef): readonly string[] 
 }
 export const isWithholding = (value: unknown): boolean =>
   isObject(value) && ["part", "at", "effect", "by"].every((key) => Object.hasOwn(value, key));
-function* textsIn(value: unknown): Generator<string> {
+export function* textsIn(value: unknown): Generator<string> {
   if (typeof value === "string") yield value;
   else if (typeof value === "object" && value !== null && !isWithholding(value))
     for (const one of Object.values(value)) yield* textsIn(one);
