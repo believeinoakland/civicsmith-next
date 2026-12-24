@@ -8,7 +8,7 @@ import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import type { Filed } from "./filing.ts";
 import { dropSpool, intended, letGo } from "./keep.ts";
-import { brings, type Given, type Happening, lastAttempt, type Moved, move, placeOf, signedIn } from "./life.ts";
+import { brings, type Given, type Happening, type Moved, move, placeOf, signedIn } from "./life.ts";
 import { heldThere, oweLook, recordLook } from "./outcomes.ts";
 import { closePlan } from "./parts.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
@@ -40,15 +40,16 @@ export function happened<E extends Happening>(
 ): Moved {
   const moved = move(row, event, given, { now: state.now(), away: unattended(ctx, row) });
   if (moved === null) throw new TypeError(`capture: a request at ${placeOf(row)} has no line for ${event}`);
-  const { line, ends, to } = moved;
+  const { line, ends, asked, owed, to } = moved;
   const refusal = to?.refusal ?? null;
   if (line.look === "attempt") {
     if (ctx === null || refusal === null || typeof refusal === "string")
       throw new TypeError(`capture: nothing is told of what ended a request by ${event}`);
-    recordLook(state, tx, ctx, row, { found: null, refusal, before: heldThere(state, row, signedIn(row)) });
+    // What a call before was served says nothing of one that asked nobody.
+    const looked = asked ? row : { ...row, served: null };
+    recordLook(state, tx, ctx, looked, { found: null, refusal, before: heldThere(state, row, signedIn(row)) });
   }
-  const untold = line.look === "untold" ? lastAttempt(row) : line.look === "earlier" ? row.untold : null;
-  if (untold !== null) oweLook(tx, untold);
+  if (owed !== null) oweLook(tx, owed);
   if (line.lets?.includes("bytes")) letServedGo(tx, state, row);
   if (line.givesUp !== undefined && row.document !== null)
     if (closeUnbrought(tx, state, row.document, line.givesUp, row.request))

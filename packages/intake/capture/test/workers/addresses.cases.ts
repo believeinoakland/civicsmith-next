@@ -46,6 +46,7 @@ import {
   requestsEnded,
   requestsUnder,
   retryCaptureRequest,
+  takeOverCaptureRequest,
   withdrawCaptureRequest,
 } from "../../contract.ts";
 import { normOf } from "../../src/address.ts";
@@ -894,6 +895,54 @@ export const Cases = casesObject({
     await w.done("ann", withdrawCaptureRequest, { request });
     assert.deepEqual(await shown({ kind: "request", act: request }), []);
     assert.equal((await shown(triedUnder(null))).length, 4);
+  },
+
+  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+  "an attempt that may have asked the source is hidden by none that was held back after it, whoever made that": async (
+    storage,
+    env,
+  ) => {
+    const w = world(storage, env);
+    const place = await signsIn(w);
+    const { sources, visits } = outsideOf(w);
+    const shown = async (authority = triedUnder(null)) => {
+      await w.settle();
+      return (await looks(w, "dee", authority)).map((one) => [one.by, one.at, one.condition]);
+    };
+
+    // The browser stopped at one asked signed in; tried again, its host is held, which its member is told there and then.
+    const signIn = { place, secret: SECRET, chargeShown: null };
+    const closed = "https://records.example.gov/for-members";
+    visits.visit = (async () => ({ ok: false, code: "browser-stopped" })) as never;
+    const asking = at(w.clock.now());
+    const { request } = came(await capture(w, closed, { signIn }), "going_on");
+    w.clock.advance(MINUTE);
+    serves(w, "https://records.example.gov/busy", { status: 429, headers: { "retry-after": "3600" } });
+    came(await capture(w, "https://records.example.gov/busy"), "not_captured");
+    const answer = await w.done("ann", retryCaptureRequest, { request, signIn });
+    assert.partialDeepStrictEqual(answer, { state: "refused", refusal: { why: "host_held" } });
+    const held = at(w.clock.now());
+    // The log is in the order of when each was tried.
+    const [first, ...since] = await shown();
+    assert.deepEqual(first, [ann, asking, "capture_unfinished"]);
+    assert.deepEqual(new Set(since.map(String)), new Set([`${ann},${held},too_many`, `${ann},${held},host_held`]));
+
+    // One whose member left after the source failed it is taken over by another, for whom the browser is full.
+    w.clock.advance(DAY);
+    const passed = "https://records.example.gov/passed-on";
+    const failed = at(w.clock.now());
+    const { request: left } = came(await capture(w, passed), "going_on");
+    const member = w.here.members.get("ann");
+    assert(member !== undefined);
+    member.active = false;
+    await w.done("bo", takeOverCaptureRequest, { request: left });
+    w.clock.advance(2 * HOUR);
+    const second = at(w.clock.now());
+    sources.set(passed, () => ({ ok: false, code: "browser-full", until: at(w.clock.now() + HOUR) }));
+    await w.settle();
+    await w.done("bo", withdrawCaptureRequest, { request: left });
+    assert.deepEqual((await shown()).at(-1), [ann, failed, "source_unreachable"]);
+    assert.deepEqual(await shown({ kind: "request", act: left }), [[actor("bo"), second, "capture_unfinished"]]);
   },
 
   "what a request came to is told once: withdrawn, expired, or its document removed as it worked": async (

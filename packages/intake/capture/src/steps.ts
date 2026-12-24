@@ -228,7 +228,10 @@ async function visitAgain(job: Job, row: RequestRow, came: Came): Promise<Turn> 
   if (row.visit === null || spent(row, "visit")) return unrendered(job, {});
   const { state, ctx } = job;
   const opened = await openVisit(state.given.fetching, ctx, orderOf(row, job.signIn), row.visit);
-  if (opened.ok) return happens(job, "visit_opened", { visit: opened.value });
+  if (opened.ok) {
+    job.answered = true;
+    return happens(job, "visit_opened", { visit: opened.value });
+  }
   if (opened.code === "visit_over") return happens(job, "visit_unknown", {});
   const now = still(job);
   return now === null ? "rest" : notRendered(job, now, came, opened);

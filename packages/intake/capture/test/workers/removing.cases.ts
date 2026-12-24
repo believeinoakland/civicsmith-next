@@ -34,6 +34,7 @@ import {
   type RemovalPlace,
   redactDocument,
   redactionsOf,
+  registerPublishedReader,
   registerRunReader,
   requestCapture,
 } from "../../contract.ts";
@@ -45,6 +46,7 @@ import {
   COPY_TOLD,
   ENTRY,
   GONE_APART,
+  GONE_PUBLISHED,
   IN_FOLDER,
   PART,
   PURPOSE,
@@ -166,7 +168,9 @@ export const Cases = casesObject({
     });
     assert.deepEqual(forgottenOf(w), [document]);
     const at = gone(w)[0]?.at;
-    assert.deepEqual(gone(w), [{ position: 1, document, ground: UNLAWFUL, by: bo, at, remains: null, stillHeld: [] }]);
+    assert.deepEqual(gone(w), [
+      { position: 1, document, ground: UNLAWFUL, by: bo, at, remains: null, stillHeld: [], publishedIn: [] },
+    ]);
     assert.deepEqual(
       expungedUnderHold(capturingOf(w), null, 10).expunged.map(({ hold, document: which }) => [hold, which]),
       [["in_place", document]],
@@ -277,6 +281,40 @@ export const Cases = casesObject({
     assert.deepEqual([heldIn(w, STILL_HELD), heldIn(w, STILL_HOLDER), heldIn(w, GONE_APART)], [0, 0, 0]);
     assert.deepEqual(w.keeps(CAPTURE_PACKAGE, digest), []);
   },
+
+  // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "a removal names what in public carries the bytes, also once they were removed before, and of a confidence nothing":
+    async (storage, env) => {
+      const w = world(storage, env);
+      const text = "the list that a published case carries";
+      const digest = sha256(bytesOf(text));
+      const places = [
+        { case: "CASE-2026-aaaaaaaaaaaaaaaa", edition: 2 },
+        { case: "CASE-2026-bbbbbbbbbbbbbbbb", entry: 5 },
+      ] as never[];
+      const asked: string[] = [];
+      const reader = (capture: string) => {
+        asked.push(capture);
+        return capture === digest ? places : [];
+      };
+      assert.ok(registerPublishedReader(capturingOf(w), reader).ok);
+
+      await expunge(w, "ann", await filed(w, "ann", "what nothing in public carries"));
+      await expunge(w, "ann", await filed(w, "ann", text));
+      await w.settle();
+      await expunge(w, "bo", await filed(w, "bo", text));
+      assert.equal(asked.length, 3);
+      await expunge(w, "ann", await filed(w, "ann", text), CONFIDENTIAL);
+      await w.settle();
+      assert.deepEqual(
+        gone(w).map((one) => one.publishedIn),
+        [[], places, places, null],
+      );
+      // A confidence is asked of nobody and leaves no row, and nothing kept tells the bytes.
+      assert.deepEqual([asked.length, heldIn(w, GONE_PUBLISHED)], [3, 2]);
+      assert.deepEqual(w.keeps(CAPTURE_PACKAGE, digest), []);
+    },
 
   "each sending of one file has a name that outlives the file, and a removal says what holds the bytes yet": async (
     storage,

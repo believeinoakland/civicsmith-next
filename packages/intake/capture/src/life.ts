@@ -5,7 +5,7 @@ import type { OrderCode } from "@civicsmith/intake-fetch";
 import { type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { Actor } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import type { RequestRow } from "./tables.ts";
+import type { RequestRow, UntoldLook } from "./tables.ts";
 
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
@@ -108,17 +108,17 @@ export type Given = {
   threw: { readonly answer: C.NotCaptured; readonly at_part: boolean };
   leaves: Nothing;
   read_on: Nothing;
-  /** `answer`: what whoever asks there and then is told in place of waiting, where that is so of what holds it.
-   *  `untold`: what the log is then to be told of the attempt, if it ends before it is tried again. */
-  held: Is<"browser" | "untold"> & {
-    readonly until: Instant;
-    readonly word: OrderCode | null;
-    readonly answer: C.NotCaptured | null;
-    readonly inAlarm: boolean;
-  };
+  /** `answer`: what whoever asks there and then is told in place of waiting, where that is so of what holds it. */
+  held: Is<"browser"> &
+    Required<Tried> & {
+      readonly until: Instant;
+      readonly word: OrderCode | null;
+      readonly answer: C.NotCaptured | null;
+      readonly inAlarm: boolean;
+    };
   login_needed: { readonly word: OrderCode | null };
-  order_refused: { readonly word: OrderCode };
-  source_failed: Is<"untold"> & { readonly answer: C.NotCaptured };
+  order_refused: Required<Pick<Tried, "mayHaveAsked">> & { readonly word: OrderCode };
+  source_failed: Required<Pick<Tried, "met">> & { readonly answer: C.NotCaptured };
   browser_stopped: { readonly answer: C.NotCaptured };
   store_away: { readonly answer: C.NotCaptured };
   unrendered: { readonly answer: C.NotCaptured };
@@ -155,16 +155,17 @@ export type Given = {
 type Claimed = Is<"claim_mark" | "claim_until" | "sign_place" | "trying"> & { readonly signs: boolean };
 export type Happening = keyof Given;
 /** What any of them may bring, as the facts below read it. */
-type Any = Partial<Is<keyof RequestRow>> & {
-  readonly signs?: boolean;
-  readonly inAlarm?: boolean;
-  readonly parts?: boolean;
-  readonly at_part?: boolean;
-  readonly until?: Instant;
-  readonly word?: OrderCode | null;
-  readonly answer?: C.NotCaptured | null;
-  readonly before?: RequestRow;
-};
+type Any = Partial<Is<keyof RequestRow>> &
+  Tried & {
+    readonly signs?: boolean;
+    readonly inAlarm?: boolean;
+    readonly parts?: boolean;
+    readonly at_part?: boolean;
+    readonly until?: Instant;
+    readonly word?: OrderCode | null;
+    readonly answer?: C.NotCaptured | null;
+    readonly before?: RequestRow;
+  };
 
 /** The one word by which fetch refuses an order that it may have begun to carry out. */
 export const ENDED_IN_USE = "opening_over" satisfies OrderCode;
@@ -228,13 +229,12 @@ export type Line = {
   readonly tells?: "word" | "answer";
   /** What was said of the browser is told on, or what is said of it now; else nothing is. */
   readonly browser?: "kept" | "given" | "browser_down";
-  /** The attempt of the call that is at it, of which nobody is told now, is the one to tell of if the request ends
-   *  before there is another (`lastAttempt`). */
-  readonly attempt?: "to_tell";
-  /** What the log is told where nothing came in. `attempt`: how this one came out. `untold`: that there was one, the
-   *  last of which nobody was told, that of the call at it now included (`lastAttempt`). `earlier`: not that one, since
-   *  this call asked nobody. */
-  readonly look?: "attempt" | "untold" | "earlier";
+  /** Nobody is told now of the attempt of the call that is at it. The one to tell of, if the request ends before there
+   *  is another, is kept (`attemptToTell`): `met` where the event says what this one met, and else `to_tell`. */
+  readonly attempt?: "to_tell" | "met";
+  /** What the log is told where nothing came in. `attempt`: how this one came out, and, where it asked nobody, the one
+   *  before it that may have. `untold`: the one to tell of, of which nobody was told (`attemptToTell`). */
+  readonly look?: "attempt" | "untold";
   /** Its member has an item of it, where no call of theirs brought it here. */
   readonly item?: true;
   /** It goes on after an end or a stop: that is no news to its member any more. */
@@ -265,7 +265,7 @@ const REFUSED = {
 const NO_MORE_PARTS = { to: "captured", counts: "all", givesUp: "fetch_failed" } as const;
 /** A page that can't be shown is captured as it was served, unless that is only a shell. */
 // canon:4wqggq — A captured page that is only an application shell is "looked, indeterminate", never present
-const AS_SERVED = { from: ["work"], to: "same", sets: { step: "file" } } as const;
+const AS_SERVED = { from: ["work"], to: "same", attempt: "to_tell", sets: { step: "file" } } as const;
 /** Nothing it had fetched is used further. */
 const FROM_THE_START = { step: "fetch", visit: null } as const;
 const ANEW = { lets: ["bytes", "loads"], forgets: "sign_in", goesOn: true } as const;
@@ -408,7 +408,7 @@ export const LIFE = {
       to: "rest",
       waits: "until",
       counts: RESTED,
-      takes: ["untold"],
+      attempt: "met",
       tells: "word",
       browser: "given",
       item: true,
@@ -431,19 +431,19 @@ export const LIFE = {
   /** There is no right left to ask by. */
   // canon:rsmtt6 — The instance fetches only what the record's own state authorizes
   order_refused: {
-    ended: { ...REFUSED, tells: "word", look: "earlier" },
+    ended: { ...REFUSED, tells: "word", look: "untold" },
     parts: { from: ["work_parts"], ...NO_MORE_PARTS },
   },
   source_failed: {
     shell: { ...REFUSED, when: ["at_rendering", "source_failed_last", "only_a_shell"] },
-    as_served: { ...AS_SERVED, when: ["at_rendering", "source_failed_last"] },
+    as_served: { ...AS_SERVED, when: ["at_rendering", "source_failed_last"], attempt: "met" },
     ended: { ...REFUSED, when: ["source_failed_last"] },
     again: {
       from: ["work"],
       to: "rest",
       waits: [HOUR, DAY],
       counts: { ...RESTED, stopped: "none", failed: "up" },
-      takes: ["untold"],
+      attempt: "met",
       item: true,
     },
   },
@@ -525,7 +525,9 @@ export const LIFE = {
       sets: { step: "file" },
     },
   },
-  visit_opened: { again: { from: ["work"], to: "same", counts: { visit: "up" }, takes: ["visit"] } },
+  visit_opened: {
+    again: { from: ["work"], to: "same", counts: { visit: "up" }, attempt: "to_tell", takes: ["visit"] },
+  },
   /** The arrival is named first: a page's parts are begun by it, in the same commit. */
   came_in: { named: { from: ["work"], to: "same", takes: ["arrived"] } },
   /** For whoever waits for its end, this is it, though parts are to come. */
@@ -571,14 +573,16 @@ export const LIFE = {
     },
     parts: { from: PARTS, ...NO_MORE_PARTS, to: "withdrawn" },
   },
-  /** What was fetched as the member who left is theirs, and so is where they signed in. */
+  /** What was fetched as the member who left is theirs, and so is where they signed in. What they tried last is told as
+   *  theirs now, and what is to be told from then on is of whoever has it. */
+  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
   taken_over: {
     signed_in: {
       from: ["work", "login"],
       when: ["stands_for_login"],
       to: "login",
-      attempt: "to_tell",
-      sets: { ...FROM_THE_START, there: false },
+      look: "untold",
+      sets: { ...FROM_THE_START, there: false, untold: null },
       ...HANDED_ON,
       lets: ["bytes", "loads"],
     },
@@ -586,8 +590,8 @@ export const LIFE = {
       from: ["due", "work"],
       to: "due",
       waits: "kept",
-      attempt: "to_tell",
-      sets: { ...FROM_THE_START, there: false },
+      look: "untold",
+      sets: { ...FROM_THE_START, there: false, untold: null },
       ...HANDED_ON,
       lets: ["bytes", "loads"],
     },
@@ -674,12 +678,15 @@ export const LIFE = {
 // ---- what a line makes of a row ----
 
 /** The event's line that fits, and what it makes of the request's columns: `null` where it leaves no request. `ends`:
- *  this is its end, for whoever reads the feed of ends. Its place there, and what of its files, its page's plan and the
- *  log goes with the line, are for whoever writes it. */
+ *  this is its end, for whoever reads the feed of ends. `asked`: the call may have asked the source. `owed`: the
+ *  attempt that the log is told of by it, but for how this one came out. Its place in that feed, and what of its files,
+ *  its page's plan and the log goes with the line, are for whoever writes it. */
 export type Moved = {
   readonly name: string;
   readonly line: Line;
   readonly ends: boolean;
+  readonly asked: boolean;
+  readonly owed: UntoldLook | null;
   readonly to: Partial<RequestRow> | null;
 };
 
@@ -733,11 +740,26 @@ function countsAfter(row: RequestRow, counts: Line["counts"]): RequestRow["tries
   }
   return Object.keys(tries).length === 0 ? null : tries;
 }
-/** The look of the last attempt of a request that nobody was told of. It is that of the call at it now, where that asks
- *  its source; one that goes on with what was fetched already asks nobody, and the attempt is that which fetched it. */
+/** What is known of the attempt of the call that is at a request, as something happens to that. `mayHaveAsked`: whether
+ *  it may have asked the source, which it may wherever nothing is said of it. `met`: its look, where it is known what it
+ *  met. */
+export type Tried = { readonly mayHaveAsked?: boolean; readonly met?: UntoldLook | null };
+/** Which attempt of a request is the one to tell the log of, by its look, of those that nobody was told of: the last that
+ *  may have asked the source, however it came out; and one that was held back before it asked only where there is none
+ *  such. Nothing else says which it is, and all that the log is told of an attempt but how the one that ends a request
+ *  came out is by this.
+ *
+ *  At a step that asks the source, that is the attempt of the call at it now. One that goes on with what was fetched
+ *  asks nobody, and the attempt is that which fetched it. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
-export const lastAttempt = ({ step, trying, untold }: RequestRow): RequestRow["untold"] =>
-  step === "fetch" || step === "render" ? (trying ?? untold) : (untold ?? trying);
+export function attemptToTell(
+  { step, trying, untold }: Pick<RequestRow, "step" | "trying" | "untold">,
+  { mayHaveAsked = true, met = null }: Tried,
+): UntoldLook | null {
+  if (!mayHaveAsked) return met === null || (untold !== null && untold.held !== true) ? untold : { ...met, held: true };
+  if (met !== null) return met;
+  return step === "fetch" || step === "render" ? (trying ?? untold) : (untold ?? trying);
+}
 /** From when it is due, where the line says so. */
 function dueFrom(row: RequestRow, { waits, counts }: Line, { until }: Any, now: number): Instant {
   const at = (instant: Instant | null | undefined, soonest: number): Instant =>
@@ -829,11 +851,16 @@ export function move<E extends Happening>(
   const { to: goes, takes = [], sets = {}, lets = [], counts } = line;
   // What brought nothing in ends as it is over; and anything else, as its document comes.
   const ends = row.document === null && (brought.document != null || OVERS.has(goes));
-  if (goes === "none") return { name, line, ends, to: null };
+  const last = attemptToTell(row, brought);
+  // Beside an attempt that asked nobody and is told as it came out, the one it would else have hidden.
+  const { mayHaveAsked = true } = brought;
+  const beside = line.look === "attempt" && !mayHaveAsked && last === row.untold;
+  const owed = line.look === "untold" || beside ? last : null;
+  if (goes === "none") return { name, line, ends, asked: mayHaveAsked, owed, to: null };
   const stands = standing(row, line, brought, now);
   const waitsForMember = stands.state === "needs_login" && row.asked_by === "member" && away;
   const to: Partial<RequestRow> = {
-    ...(line.attempt === undefined ? {} : { untold: lastAttempt(row) }),
+    ...(line.attempt === undefined ? {} : { untold: last }),
     ...Object.fromEntries(takes.map((column) => [column, brought[column] ?? null])),
     ...sets,
     ...(lets.includes("bytes") ? { served: null } : {}),
@@ -851,7 +878,14 @@ export function move<E extends Happening>(
     // The end it comes to now is the one that is told.
     ...(ends ? { end_was: null } : {}),
   };
-  return { name, line, ends, to };
+  return { name, line, ends, asked: mayHaveAsked, owed, to };
 }
 const OVERS: ReadonlySet<string> = new Set<Over>(["captured", "refused", "expired", "withdrawn"]);
-const NOT_YET = { document: null, until_at: null, tries: null, asked_by: null } as unknown as RequestRow;
+const NOT_YET = {
+  document: null,
+  until_at: null,
+  tries: null,
+  asked_by: null,
+  trying: null,
+  untold: null,
+} as unknown as RequestRow;

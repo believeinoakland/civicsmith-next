@@ -39,6 +39,7 @@ import {
   FOLDER,
   GONE,
   GONE_APART,
+  GONE_PUBLISHED,
   type GoneApartRow,
   type GoneRow,
   type HolderBeside,
@@ -53,7 +54,7 @@ import {
 } from "./tables.ts";
 import { accept, limitOf, must, refuse, wordsOf } from "./values.ts";
 
-export { registerDocumentForgetter } from "./slots.ts";
+export { registerDocumentForgetter, registerPublishedReader } from "./slots.ts";
 
 // ---- the act ----
 
@@ -129,7 +130,11 @@ export function expungeIn(
   const row = docRow(state, document);
   if (row === null) throw new TypeError("capture: a document that is not held was to be expunged");
 
-  // What is gone afterwards.
+  // What is gone afterwards. The digest is given to be looked up and kept by nobody: of a confidence, nobody hears it.
+  // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  const inPublic =
+    row.capture === null || ground.ground === "confidential" ? [] : (state.slots.published?.(row.capture) ?? []);
   const { version } = must(readBundle(record, ctx, document), "the bundle of a document being expunged");
   const limitedTo = limitsOf(state, document);
   const beside = row.capture === null ? [] : notHomes(state, row.capture).filter((one) => one.document !== document);
@@ -181,6 +186,7 @@ export function expungeIn(
     at: state.instant(),
     hold: hold.stands === false ? null : hold.stands === null ? "unknown" : "in_place",
   });
+  if (inPublic.length > 0) insert(tx, GONE_PUBLISHED, { gone: position, places: inPublic.map(placeAlone) });
   if (removals.length > 0 || beside.length > 0 || waits !== null) {
     // No copy of the record may tell of a confidential removal, so nothing of one stands in a table that travels.
     // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
@@ -352,6 +358,14 @@ const goneAfter = (state: State, after: C.CaptureFeedPosition | null, limit: num
     )
     .map((row) => rowOf(GONE, row));
 
+/** A place and nothing more, whatever else its reader answered of it: it is never kept which file was there. */
+const placeAlone = (one: C.PublishedPlace): C.PublishedPlace =>
+  "edition" in one ? { case: one.case, edition: one.edition } : { case: one.case, entry: one.entry };
+const placesOf = (state: State, gone: C.CaptureFeedPosition): readonly C.PublishedPlace[] =>
+  state
+    .rows(sql`SELECT * FROM ${GONE_PUBLISHED} WHERE gone = ${gone}`)
+    .flatMap((row) => rowOf(GONE_PUBLISHED, row).places);
+
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const documentsGone: typeof C.documentsGone = (capturing, after, limit) => {
@@ -361,8 +375,10 @@ export const documentsGone: typeof C.documentsGone = (capturing, after, limit) =
     const stands = apart !== null && (holders.length > 0 || waits !== null);
     const remains = stands ? { limitedTo: apart.limited_to, waits } : null;
     // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-    const stillHeld = ground.ground === "confidential" ? null : [...new Set(holders.map((one) => one.document))];
-    return { position, document, ground, by, at, remains, stillHeld };
+    const confided = ground.ground === "confidential";
+    const stillHeld = confided ? null : [...new Set(holders.map((one) => one.document))];
+    const publishedIn = confided ? null : placesOf(state, position);
+    return { position, document, ground, by, at, remains, stillHeld, publishedIn };
   });
   return { gone, next: gone.at(-1)?.position ?? after };
 };
