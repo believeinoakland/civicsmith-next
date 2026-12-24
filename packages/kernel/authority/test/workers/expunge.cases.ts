@@ -1,7 +1,7 @@
 // Expunging what members wrote beside their acts, in workerd: the words are gone from every table, the act stays where it
 // stood, and who may do it, on what ground and under what hold.
 import assert from "node:assert/strict";
-import { type ExpungeGround, registerHoldCheck, tombstones } from "@civicsmith/kernel-store";
+import { type ExpungeGround, registerHoldCheck, sql, tombstones } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   agreeOwner,
@@ -24,6 +24,7 @@ import {
   removeParticipant,
   requestToJoin,
   type Stake,
+  setCapabilities,
   setCounselMatter,
   setProjectSight,
   stakeReader,
@@ -31,6 +32,7 @@ import {
   type WordsId,
   type WordsItem,
 } from "../../contract.ts";
+import { MEMBER_EVENTS } from "../../src/tables.ts";
 import { actor, refusedWith, value, world } from "./support.ts";
 
 const ADDRESS = "12 Alder Court";
@@ -160,13 +162,21 @@ export const Cases = casesObject({
     async (state) => {
       const { w, project, wipe, everything } = await team(state);
       const [cal, eli] = [actor("cal"), actor("eli")];
+      for (const member of [cal, actor("dan")])
+        await w.done("session:fay", setCapabilities, { member, capabilities: ["publish"] });
       const { seen } = await w.look("session:fay", memberPauses, { member: cal });
       await w.done("session:fay", deactivateMember, { member: cal, reason: why("cal"), seen });
       for (const handle of ["eli", "flo"]) w.seedAdministrator(handle);
       await w.done("session:fay", voteAdministratorRemoval, { member: eli, reason: why("eli") });
       refusedWith(await wipe("ann", { member: cal }), "not_an_administrator");
       refusedWith(await wipe("fay", { member: actor("nobody") }), "member_absent");
+      refusedWith(await wipe("fay", { member: actor("dan") }), "nothing_to_expunge", "what was set is no reason");
       for (const member of [cal, eli]) value(await wipe("fay", { member }));
+      assert.deepEqual(
+        w.rows(sql`SELECT reason FROM ${MEMBER_EVENTS} WHERE member = 'cal' AND event = 'capabilities_set'`),
+        [{ reason: '["publish"]' }],
+        "what was set for the member stays",
+      );
       assert.ok(!everything().includes(ADDRESS));
       const removal = await w.done("session:flo", voteAdministratorRemoval, {
         member: eli,

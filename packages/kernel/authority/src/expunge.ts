@@ -166,7 +166,11 @@ function find(
   if ("member" in item) {
     if (!member.administrator) return refuse("not_an_administrator");
     if (auth.member(item.member) === null) return refuse("member_absent");
-    const events = auth.rows(sql`SELECT * FROM ${MEMBER_EVENTS} WHERE member = ${item.member} AND reason IS NOT NULL`);
+    // What was set for a member is kept where the other events keep a reason, and is no member's words.
+    const events = auth.rows(
+      sql`SELECT * FROM ${MEMBER_EVENTS} WHERE member = ${item.member} AND reason IS NOT NULL
+        AND event <> 'capabilities_set'`,
+    );
     const votes = auth.rows(sql`SELECT * FROM ${REMOVAL_VOTES} WHERE target = ${item.member} AND reason <> ''`);
     found = {
       held: [
