@@ -144,6 +144,12 @@ function signingKeys({ keys, owners }: TeamPage["keys"]): View {
   );
 }
 
+/** What a case is listed by: its title; that this is withheld; or, of an edition deleted, which has no title any more,
+ *  its number. */
+// canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
+const listedAs = ({ case: id, title, standing }: CasesPage["cases"][number]): View =>
+  title !== null ? called(title) : standing.deletedBy === null ? gap("withheld") : identifier(id);
+
 /** What stands of an edition beside its title: nothing where it simply stands. */
 // canon:jz05sp — Change weighs as much as state
 function standingOf({ standing }: CasesPage["cases"][number]): View | null {
@@ -197,16 +203,7 @@ const published = (view: Front): View =>
               row({
                 key: one.case,
                 mark: withIcon("case"),
-                words: strong(
-                  link(
-                    caseAddress(one.case),
-                    one.title !== null
-                      ? called(one.title)
-                      : one.standing.deletedBy === null
-                        ? gap("withheld")
-                        : identifier(one.case),
-                  ),
-                ),
+                words: strong(link(caseAddress(one.case), listedAs(one))),
                 beneath: [
                   together(
                     said({ key: "screen.front.edition", values: { edition: one.newest } }),

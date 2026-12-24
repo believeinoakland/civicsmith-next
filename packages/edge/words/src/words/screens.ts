@@ -70,7 +70,7 @@ export const SCREEN_WORDS = {
   "screen.entry.device-shared": { en: "Shared or public: sign me out after 15 minutes away" },
   "screen.entry.handle": { en: "Your handle" },
   "screen.entry.handle-help": {
-    en: "The name the team knows you by: chosen when you joined, or when you set the team up.",
+    en: "The name you chose when you joined, or when you set the team up.",
   },
   "screen.entry.new-password": { en: "A new password" },
   "screen.entry.password": { en: "Password" },
@@ -150,7 +150,7 @@ export const SCREEN_WORDS = {
   },
   "screen.doorbell.after": { en: "After you hand it over" },
   "screen.doorbell.after-says": {
-    en: "You get a receipt, shown once: its number, the time, the size and the fingerprint of what you gave, and your secret phrase if one was made. The number and the time are all you have to ask about it, because this page does not know who you are.",
+    en: "You get a receipt, shown once: its number, the time, the size and the fingerprint of what you gave, and your secret phrase if one was made. The number and the time are all you have to ask about it, because this page never asks who you are.",
   },
   "screen.doorbell.answer": { en: "Your answer" },
   "screen.doorbell.answer-holds": {
@@ -276,6 +276,10 @@ export const SCREEN_WORDS = {
   },
   "screen.forgot.signed-in": { en: "You are in already. Your password can be changed in your account." },
   "screen.forgot.title": { en: "Forgot your password" },
+  "screen.give.again": { en: "Begin again with this copy" },
+  "screen.give.again-says": {
+    en: "To change what you stated, or if filing it is refused, begin again. The copy is still in this page. The record then shows that you began twice.",
+  },
   "screen.give.alone": {
     en: "This page takes a copy from Civicsmith's browser tool. Press the tool on the page you want to give, and choose this team. To bring a file you saved, use Add.",
   },
@@ -315,6 +319,9 @@ export const SCREEN_WORDS = {
   "screen.give.purpose": { en: "See what the browser tool brought, and file it with your team." },
   "screen.give.receiving": { en: "Receiving it from the browser tool: {received} of {of} megabytes." },
   "screen.give.sign-in": { en: "Sign in to give this copy to your team. The browser tool waits." },
+  "screen.give.sign-in-again": {
+    en: "Your sign-in has ended. What you were giving is still in this page and is shown to nobody else. Sign in again to go on with it.",
+  },
   "screen.give.signed-in-as": { en: "Whose account were you signed in under on that site?" },
   "screen.give.signed-in-as-needed": { en: "Say first whose account you were signed in under on that site." },
   "screen.give.size": { en: "Size, in bytes" },
@@ -373,7 +380,6 @@ export const SCREEN_WORDS = {
   "screen.join.signed-in": {
     en: "An invitation is for somebody who has no account here yet. To use it, sign out first and open its link again.",
   },
-  "screen.join.sign-in": { en: "Sign in" },
   "screen.join.title": { en: "Your invitation" },
   "screen.join.until": { en: "This link works once, until" },
   "screen.join.welcome": { en: "You have joined" },
@@ -407,24 +413,29 @@ export const SCREEN_WORDS = {
     en: "Your team's Civicsmith is yours to set up. Open the parts you want to see to now. The others can wait, and stand in Settings too.",
   },
   "screen.setup.assistant": { en: "The AI assistant" },
+  "screen.setup.assistant-both": {
+    en: "A member's own serves them. Your team's serves everyone else.",
+  },
+  "screen.setup.assistant-connect": {
+    en: "Accounts are connected in Settings, under AI providers, with the most each may cost and each member may use.",
+  },
   "screen.setup.assistant-no": { en: "No, keep your team's material away from AI" },
   "screen.setup.assistant-no-means": {
     en: "No assistant may be used, not even with a member's own account. Every member sees who chose this, and why.",
     protected: true,
   },
   "screen.setup.assistant-own": {
-    en: "Members can connect accounts of their own. Each serves its member alone and costs your team nothing.",
+    en: "Each serves its member alone and costs your team nothing. A member who connects none works without the assistant.",
   },
   "screen.setup.assistant-says": {
     en: "The assistant finds, reads and checks things in your team's material when a member asks. What it makes is marked as machine work until a member accepts it, and it never decides, signs or sends anything. Everything here also works without it.",
   },
   "screen.setup.assistant-team": {
-    en: "Your team can have an account too, for members who have none. It is connected in Settings, under AI providers, with the most it may cost.",
+    en: "It serves every member who has none of their own. If your hosting has an AI built in, it serves them from now on, up to the amount it gives free each day.",
   },
-  "screen.setup.assistant-use": { en: "May your team use it?" },
+  "screen.setup.assistant-use": { en: "May your team use it, and by whose account?" },
   "screen.setup.assistant-why": { en: "Whether members may use it, and whose account pays." },
-  "screen.setup.assistant-yes": { en: "Yes, members may use it" },
-  "screen.setup.assistant-yes-means": {
+  "screen.setup.assistant-goes": {
     en: "When a member asks, their question and what is read to answer it go to the provider of the AI that serves them.",
     protected: true,
   },
@@ -488,7 +499,7 @@ export const SCREEN_WORDS = {
   "screen.setup.join-link-made": { en: "Your team's join link, shown only now. Making another ends this one." },
   "screen.setup.join-link-make": { en: "Make a join link" },
   "screen.setup.join-link-says": {
-    en: "Whoever follows it says who they are and joins as an ordinary member. You can switch it off in Settings.",
+    en: "Whoever follows it says who they are and joins as an ordinary member. You can switch it off in Settings. There is one at a time: if your team has given one out already, making another ends it.",
   },
   "screen.setup.kept-away": { en: "Your team's material is kept away from AI, for this reason:" },
   "screen.setup.kept-away-undo": { en: "An administrator can change this in Settings, under AI providers." },
@@ -557,7 +568,7 @@ export const SCREEN_WORDS = {
   "screen.setup.place-other-means": { en: "Everything else works. You enter due dates and offices yourself." },
   "screen.setup.places": { en: "Where your team works" },
   "screen.setup.places-says": {
-    en: "Deadlines, holidays, offices and records laws come from the places you choose, each with its source. They are never assumed.",
+    en: "Deadlines, holidays, offices and records laws come from the places you choose, each with its source. They are never assumed. You can choose none: everything else works, and you enter due dates and offices yourself.",
   },
   "screen.setup.places-why": { en: "So Civicsmith can count deadlines and fill in public offices for you." },
   "screen.setup.privacy": { en: "Privacy and the law" },
@@ -570,6 +581,12 @@ export const SCREEN_WORDS = {
   },
   "screen.setup.saved": { en: "Saved." },
   "screen.setup.second": { en: "Who it would be, by the name your team uses for them" },
+  "screen.setup.second-agreed": {
+    en: "Your team has more than one administrator. Another is invited only once every one of them has agreed.",
+  },
+  "screen.setup.second-awaits": {
+    en: "Your word is recorded, and nobody is invited yet. These administrators must agree first, each here, under the same name:",
+  },
   "screen.setup.second-invite": { en: "Invite them as an administrator" },
   "screen.setup.second-says": {
     en: "Your team has one administrator: you. If you are away or lose your way in, everything rests on whoever holds the hosting account. A second administrator, now or later, means it never gets stuck.",
@@ -595,12 +612,17 @@ export const SCREEN_WORDS = {
   "screen.setup.then": { en: "Then, when you like, eight more parts. None has to be done today." },
   "screen.setup.title": { en: "Set up your team's Civicsmith" },
   "screen.setup.website": { en: "Has your team a website of its own?" },
+  "screen.setup.website-claimed": {
+    en: "Your answer alone takes nothing back. Once its file is found, your team's public page names this website until you take it off:",
+    protected: true,
+  },
+  "screen.setup.website-drop": { en: "Stop naming this website" },
   "screen.setup.website-key": { en: "Let your team's website invite people" },
   "screen.setup.website-key-made": {
     en: "The key for whoever looks after your website, shown only now. Making another ends this one.",
   },
   "screen.setup.website-key-says": {
-    en: "Your website can hold a key with which it makes invitations for people who sign up there. They join as ordinary members.",
+    en: "Your website can hold a key with which it makes invitations for people who sign up there. They join as ordinary members. There is one key at a time: if your website holds one already, making another ends it.",
   },
   "screen.setup.website-no": { en: "No, or not yet" },
   "screen.setup.website-yes": { en: "Yes" },
@@ -621,6 +643,7 @@ export const SCREEN_WORDS = {
   "screen.setup.zone": { en: "Time zone" },
   "screen.setup.zone-help": { en: "This is the one this device is set to. Type to find another." },
   "screen.setup.zone-needed": { en: "Enter a time zone first." },
+  "screen.setup.zone-other": { en: "Type to find another." },
   "screen.setup.zone-title": { en: "Your team's time zone" },
   "screen.tour.back": { en: "Back" },
   "screen.tour.hand-over": { en: "Handing something over" },

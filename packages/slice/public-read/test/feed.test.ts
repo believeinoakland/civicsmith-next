@@ -1,7 +1,7 @@
 // The feed's text and the keys' text, each written from a page and nothing else.
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import type { SshPublicKey } from "@civicsmith/found-signatures";
+import { deviceKeyOf, type SshPublicKey } from "@civicsmith/found-signatures";
 import { type Id, type Instant, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import type { PublishedEntry } from "@civicsmith/slice-publication";
 import { readPublishedKeys } from "@civicsmith/tool-case-checker";
@@ -179,7 +179,7 @@ test("a feed is not written without the copy's address, and says that address wh
 
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 test("the keys' text is read by the checker, with each key's standing, and what cannot be told said in codes", () => {
-  const [one, two, three] = ["1", "2", "3"].map((n) => {
+  const [one, two] = ["1", "2"].map((n) => {
     const wire = Buffer.concat([
       Buffer.from([0, 0, 0, 11]),
       Buffer.from("ssh-ed25519"),
@@ -187,7 +187,10 @@ test("the keys' text is read by the checker, with each key's standing, and what 
       Buffer.alloc(32, n),
     ]);
     return wire.toString("base64") as SshPublicKey;
-  }) as [SshPublicKey, SshPublicKey, SshPublicKey];
+  }) as [SshPublicKey, SshPublicKey];
+  const spki = Buffer.from("3059301306072a8648ce3d020106082a8648ce3d03010703420004".padEnd(182, "0"), "hex");
+  const three = deviceKeyOf(spki, "harbor.example.org");
+  assert.ok(three);
   const keys = [
     { key: one, revoked: false },
     { key: two, revoked: true },
@@ -200,7 +203,7 @@ test("the keys' text is read by the checker, with each key's standing, and what 
     `ssh-ed25519 ${one}`,
     `revoked ssh-ed25519 ${two}`,
     "# revocation=untold",
-    `ssh-ed25519 ${three}`,
+    `sk-ecdsa-sha2-nistp256@openssh.com ${three}`,
     "",
   ]);
   assert.deepEqual(readPublishedKeys(text), {

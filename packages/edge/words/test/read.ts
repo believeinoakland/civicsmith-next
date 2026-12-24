@@ -62,6 +62,9 @@ export const READ_AS: Readonly<
   "found/recognisers": {
     recognisers: ["ByteVerdict", "Identification", "StackHandler"],
   },
+  "found/signatures": {
+    credentials: ["KeyKind"],
+  },
   "found/text-chain": {
     "text-chain": ["UndeterminedRegion"],
   },

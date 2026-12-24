@@ -126,7 +126,7 @@ test("a lock brings back what was open and the file that was chosen, and leaves 
   await tab.run(press("[data-locked] button[type=submit]"));
   await tab.until(q("details.cs-part"));
   assert.equal(await tab.run(`${q("details.cs-part")}.open`), true);
-  assert.equal(await tab.run(`${q("details.mk-more")}.open`), false);
+  assert.equal(await tab.run(`${q("details.mk-details")}.open`), false);
   await done(tab);
 });
 
@@ -216,9 +216,17 @@ test("Enter presses the act of a form, whose session begins at the address it na
   const tab = await opened("/handed");
   here.answers.set("roster", () => no("failed"));
   await tab.run(type("#field-word", "a long password"));
-  await tab.run(`${q("#field-word")}.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }))`);
+  const enter = (more: string) =>
+    tab.run(
+      `${q("#field-word")}.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true, ${more} }))`,
+    );
+  // The Enter that ends a word being composed is the writing's own: pressed by it, the act would be sent a second time.
+  await enter("isComposing: true");
+  await enter("keyCode: 229");
+  await enter("");
   await tab.until("document.querySelector('main').dataset.screen === 'thing'");
   assert.equal(sent("roster").length, 1);
+  assert.equal(sent("sign_in").length, 1);
   assert.equal(await tab.run("localStorage.getItem('civicsmith:kind')"), '"own"');
   await done(tab);
 });

@@ -11,16 +11,6 @@ export function languageName(tag: string): View {
   }
 }
 
-/** The languages this device is set to read, the first first, without the country each is read in. */
-export const deviceLanguages = (): readonly string[] => [
-  ...new Set(
-    (globalThis.navigator?.languages ?? []).map((tag) => {
-      const { language, script } = new Intl.Locale(tag);
-      return script === undefined ? language : `${language}-${script}`;
-    }),
-  ),
-];
-
 /** Languages to be offered as somebody types: those a browser has words for, by their tags. */
 const OFFERED = [
   ..."am ar bn bs de el en es fa fil fr gu hi hmn hr ht hy id it ja km ko lo ml mn my ne pa pl ps pt ro ru so sr sw ta te".split(
@@ -28,5 +18,20 @@ const OFFERED = [
   ),
   ..."th ti tl tr uk ur vi yo zh-Hans zh-Hant".split(" "),
 ];
+
+/** The languages this device is set to read, the first first, without the country each is read in. A script is said where
+ *  the language is offered by its script, or where it isn't the one the language is mostly written in: a tag that names
+ *  only a country, such as `zh-TW`, tells it too. */
+// canon:m3fwrt — The invitee opens the invitation and first chooses their language
+export const deviceLanguages = (): readonly string[] => [
+  ...new Set(
+    (globalThis.navigator?.languages ?? []).map((tag) => {
+      const { language, script } = new Intl.Locale(tag).maximize();
+      const whole = `${language}-${script}`;
+      return OFFERED.includes(whole) || script !== new Intl.Locale(language).maximize().script ? whole : language;
+    }),
+  ),
+];
+
 export const offeredLanguages = (): readonly { readonly value: string; readonly words: View }[] =>
   OFFERED.map((value) => ({ value, words: languageName(value) }));

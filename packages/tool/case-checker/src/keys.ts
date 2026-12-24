@@ -7,7 +7,7 @@ import { accept, refuse } from "./outcome.ts";
 
 // A bare key or a key line and nothing else: `normalizeKey` also reads a line that names who may sign, and would find
 // a key in a page saved by mistake.
-const LINE = /^(revoked )?((?:ssh-ed25519 )?[A-Za-z0-9+/]+={0,2}(?: .*)?)$/;
+const LINE = /^(revoked )?((?:(?:ssh-ed25519|sk-ecdsa-sha2-nistp256@openssh\.com) )?[A-Za-z0-9+/]+={0,2}(?: .*)?)$/;
 
 // canon:tsdy52 — The team's public page lists its owners' public signing keys, without names
 // canon:9wmqq4 — A refusal by the system is never shown to a reader as a negative finding about the case

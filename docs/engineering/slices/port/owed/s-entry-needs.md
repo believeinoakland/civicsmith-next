@@ -8,11 +8,10 @@
 
 ## Owed by others
 
-- `ui/entry`:
-  - Joining goes `read_invitation`, `enroll`, `sign_in`, then `set_own_settings` with the language chosen, which `enroll` does not take. Until that last act is made only the device has the language, so where the sign-in fails or the page is closed, the page keeps it on the device and makes the act at the first session there.
-  - The invitation names nobody, so its page doesn't say what name the administrator gave the invitee (`f726xp`).
-  - After that sign-in, where `court_notice` answers `tell: true` and `joining` is not among those told, it shows the notice, and calls `told_of_court` with `joining` once the words have stood before the member.
-  - Setup chooses places from `held_places` (those with `test` set apart), and offers "Other" by `name_wanted_place`.
+- `ui/entry`: Joining goes `read_invitation`, `enroll`, `sign_in`, then `set_own_settings` with the language chosen, which `enroll` does not take. Until that last act is made only the device has the language, so where the sign-in fails or the page is closed, the page keeps it on the device and makes the act at the first session there.
+- `ui/entry`: The invitation names nobody, so its page doesn't say what name the administrator gave the invitee (`f726xp`).
+- `ui/entry`: After that sign-in, where `court_notice` answers `tell: true` and `joining` is not among those told, it shows the notice, and calls `told_of_court` with `joining` once the words have stood before the member.
+- `ui/entry`: Setup chooses places from `held_places` (those with `test` set apart), and offers "Other" by `name_wanted_place`.
 - `ui/shell`: reads `own_settings` as somebody signs in, and keeps by `set_own_settings` what it now keeps on the device alone (`Liking`, whose four names and values are the same). `language: null` is the device's own. No export carries the settings, so in a copy put back a member's are the ones they started with.
 - `ui/shell`, or each screen that draws a non-public act: the court notice at a member's first act of each kind, by `told_of_court` with the act's name. Which acts are non-public nothing publishes yet.
 - The screen "Where else to go", which the survey has in no package: over `places_to_turn_to`.

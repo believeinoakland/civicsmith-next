@@ -118,7 +118,7 @@ const memberAlready: View = layout(
   "small",
   said("screen.join.member-already"),
   called(" "),
-  link(screenAddress(AT.front), said("screen.join.sign-in")),
+  link(screenAddress(AT.front), said("screen.entry.to-sign-in")),
 );
 
 /** What a live invitation offers, before it is used; one that is not live is told by its refusal, and nothing else. */
@@ -222,7 +222,7 @@ function choosing(view: Join, invitation: string): View {
       // Joining takes no language, so it is kept as the member's own once they are in.
       next: async (_, __, send) => void (await send(OPS.setOwnSettings, { language: languageOf(view) })),
       label:
-        joined || view.team === null ? "screen.join.sign-in" : { key: "screen.join.join", values: { team: view.team } },
+        joined || view.team === null ? "screen.entry.to-sign-in" : { key: "screen.join.join", values: { team: view.team } },
       tone: "primary",
       signs: signsOn,
       opens: JOIN,

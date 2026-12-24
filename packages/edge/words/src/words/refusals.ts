@@ -786,7 +786,7 @@ export const REFUSALS = {
     "Use another key; two members never share one.",
   ],
   key_malformed: [
-    "That is not a public signing key of the kind Civicsmith uses (ssh-ed25519).",
+    "That is not a public signing key of a kind Civicsmith uses: a personal key (ssh-ed25519), or one that a device or a security key made.",
     "Copy the whole public key, on one line, and enter it again.",
   ],
   member_not_active: ["That member is not active on your team.", "Choose an active member."],
@@ -2997,6 +2997,10 @@ export const OWNERS_REFUSALS = {
     ids_over: ["There are too many things for one set.", "Choose fewer, up to 100,000."],
   },
   capture: {
+    hand_over_absent: [
+      "The time for sending this file is over, or it was sent already.",
+      "Begin again where you said how it came.",
+    ],
     letter_malformed: [
       "A copy received from someone can't be given that grade.",
       "Choose one of the letters offered for received copies.",

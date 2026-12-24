@@ -14,7 +14,9 @@ import * as organisations from "@civicsmith/substrate-organisations";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { doorbell } from "../src/doorbell.ts";
 import { front } from "../src/front.ts";
+import { give } from "../src/give.ts";
 import { join } from "../src/join.ts";
+import { deviceLanguages } from "../src/languages.ts";
 import { OPS } from "../src/ops.ts";
 import { chooseNewPassword, forgot } from "../src/passwords.ts";
 import { setup } from "../src/setup.ts";
@@ -38,7 +40,7 @@ type Given = {
   readonly memory?: object;
   readonly readings?: Readonly<Record<string, Reading<never>>>;
 };
-/** A screen as it stands with what is given, by the words it says and the acts it offers. */
+/** A screen as it stands with what is given, by the words it says and the acts it offers; and all it is made of, as text. */
 function drawn<R, M>(screen: Screen<R, M>, { me, secret, memory, readings = {} }: Given = {}) {
   const view = screen.draw({
     address: { subject: null, within: null, secret: secret ?? null },
@@ -53,8 +55,9 @@ function drawn<R, M>(screen: Screen<R, M>, { me, secret, memory, readings = {} }
     liking: { theme: "device", pace: "promptly", sounds: false, language: "en" },
     choose: () => {},
     device: { own: false, left: null },
+    team: null,
   } as unknown as ScreenView<R, M>);
-  return { keys: keysIn(view) as readonly string[], acts: actsIn(view) };
+  return { keys: keysIn(view) as readonly string[], acts: actsIn(view), text: JSON.stringify(view) };
 }
 
 // canon:rzqj80 — Every use of another package names an item of its contract
@@ -79,9 +82,10 @@ test("a list or a name that could not be read is never said to be none", () => {
   const { keys } = drawn(front, { readings: { team: UNREAD, cases: UNREAD } });
   assert.ok(keys.includes("screen.shell.could-not-read"));
   assert.ok(!keys.includes("screen.front.published-none"));
-  const founding = drawn(setup, { me: FOUNDER, readings: { identity: UNREAD } }).keys;
+  const founding = drawn(setup, { me: FOUNDER, readings: { identity: UNREAD, roster: UNREAD } }).keys;
   assert.ok(founding.includes("screen.shell.could-not-read"));
   assert.ok(!founding.some((key) => key === "screen.setup.team-none" || key === "screen.setup.team-unnamed"));
+  assert.ok(!founding.includes("screen.setup.second-says"));
 });
 
 // canon:4bdaaa — Forgot your password
@@ -110,10 +114,11 @@ test("whoever joins is told first that a handle never changes, and once they are
 });
 
 // canon:f726xp — A used or leaked invitation link reveals nothing
-test("an invitation that can't be used shows its refusal, and nothing to fill in", () => {
+test("an invitation that can't be used shows its refusal and the way in for whoever joined, and nothing to fill in", () => {
   const { keys, acts } = drawn(join, { secret: "s", readings: { offer: UNREAD } });
   assert.deepEqual(acts, []);
   assert.ok(!keys.some((key) => key.startsWith("screen.join.offers")));
+  assert.ok(keys.includes("screen.entry.to-sign-in"));
 });
 
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
@@ -141,14 +146,72 @@ test("setup offers a stranger the claim alone, a member nothing, and says to who
 });
 
 // canon:f02fb3 — Set up your team's Civicsmith
-test("once the team's material is kept away from AI, nothing else is asked about AI", () => {
+// canon:er5np5 — The founder chooses how members reach the assistant
+test("the founder chooses how members reach the assistant, and nothing is asked about AI once it is kept away", () => {
   const kept = (on: boolean) =>
     drawn(setup, {
       me: FOUNDER,
-      readings: { kept: yes({ on, by: "ana", at: "2026-12-24T00:00:00.000Z", reason: "Ours" }) },
-    }).keys;
-  assert.ok(kept(false).includes("screen.setup.assistant-use"));
-  assert.ok(!kept(true).includes("screen.setup.assistant-use"));
+      memory: { assistant: "team" },
+      readings: {
+        kept: yes({ on, by: "ana", at: "2026-12-24T00:00:00.000Z", reason: "Ours" }),
+        ai: yes({ assistantChosen: null }),
+      },
+    });
+  assert.ok(kept(false).acts.includes(OPS.chooseAssistant.name));
+  assert.ok(!kept(true).keys.includes("screen.setup.assistant-use"));
+});
+
+// canon:avy77b — The founder names the team, verifies its website if it has one, and chooses its places and languages
+test("a team that has claimed a website and wants to stay unnamed can take it back", () => {
+  const settings = { shown: { team: "team_unrecorded", logo: null }, origin: null, domain: { host: "a.example" } };
+  const { acts } = drawn(setup, {
+    me: FOUNDER,
+    memory: { website: "no" },
+    readings: { identity: yes(settings) },
+  });
+  assert.ok(acts.includes(OPS.claimDomain.name));
+});
+
+// canon:r78066 — An invitation is a one-time link, sent by the administrator's own channel
+test("a link that is shown once leads to the team's Civicsmith, whether or not its address could be read", (t) => {
+  Object.defineProperty(globalThis, "location", { value: { origin: "https://team.example" }, configurable: true });
+  t.after(() => Reflect.deleteProperty(globalThis, "location"));
+  const { text } = drawn(setup, { me: FOUNDER, memory: { member: "s" }, readings: { identity: UNREAD } });
+  assert.ok(text.includes("https://team.example/join#s"));
+});
+
+// canon:xf97b8 — Choose your language
+test("the language to begin with is the device's own, with its script where only a country tells it", (t) => {
+  const own = Object.getOwnPropertyDescriptor(globalThis, "navigator");
+  t.after(() => own !== undefined && Object.defineProperty(globalThis, "navigator", own));
+  Object.defineProperty(globalThis, "navigator", { value: { languages: ["zh-TW", "es-MX"] }, configurable: true });
+  assert.deepEqual(deviceLanguages(), ["zh-Hant", "es"]);
+});
+
+// canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
+test("a copy is shown to nobody once its member's session ended, and one refused can be begun again", () => {
+  const copy = {
+    offered: { address: "https://a.example/", title: null, name: "a", copy: "file", takenAt: "", bytes: 1, left: [] },
+    address: { address: "https://a.example/", unprotected: false },
+    bytes: new Uint8Array(1),
+  };
+  const shown = { at: "received", copy };
+  const nobody = drawn(give, { memory: { shown } });
+  assert.deepEqual(nobody.acts, [OPS.signIn.name]);
+  assert.ok(!nobody.keys.includes("screen.give.from"));
+  const stated = {
+    name: "a",
+    as: "nobody",
+    letter: "B",
+    evidence: "document",
+    classification: "fact",
+    criticality: "supporting",
+  };
+  const work = { ticket: "t", upload: { id: "u", parts: 0, stated }, tried: true, filed: null };
+  const { acts, keys } = drawn(give, { me: MEMBER, memory: { shown, work } });
+  assert.ok(acts.includes(OPS.beginOwnBrowserFetch.name));
+  // What the upload holds is no longer a field that would change nothing.
+  assert.ok(!keys.includes("screen.give.letter-help"));
 });
 
 // canon:hd7czd — Hand material to the team

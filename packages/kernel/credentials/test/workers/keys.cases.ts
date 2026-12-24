@@ -1,7 +1,7 @@
 // Signing keys through credentials' ops in workerd: registering, revoking and approving, the roster, and whether a
 // signature under a key would be accepted now.
 import assert from "node:assert/strict";
-import type { SshPublicKey } from "@civicsmith/found-signatures";
+import { deviceKeyOf, type SshPublicKey } from "@civicsmith/found-signatures";
 import {
   agreeOwner,
   type Cover,
@@ -23,6 +23,7 @@ import {
   registerMemberKey,
   registerOwnKey,
   revokeOwnKey,
+  type SigningKey,
   setKeyStatus,
 } from "../../contract.ts";
 import { actor, keyFor, OPERATOR_TOKEN, refusedWith, world } from "./support.ts";
@@ -83,6 +84,7 @@ export const Cases = casesObject({
       { ...entry },
       {
         key: keyFor(1),
+        kind: "personal",
         member: "ann",
         status: "pending",
         registeredBy: "ann",
@@ -98,9 +100,31 @@ export const Cases = casesObject({
     assert.equal((await w.done(ann, registerOwnKey, { key: line })).key, keyFor(2), "a key line reads as its key");
   },
 
-  "a key of no ssh-ed25519 form, or one already held by anyone in any state, is refused, writing nothing": async (
+  // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
+  "a device's key is registered, approved and accepted as a personal one is, and the roster says which it is": async (
     state,
   ) => {
+    const w = world(state);
+    const fay = await w.founded();
+    const ann = await w.member("ann", fay);
+    const spki = new Uint8Array(91);
+    spki.set([0x30, 0x59, 0x30, 0x13, 0x06, 0x07, 0x2a, 0x86, 0x48, 0xce, 0x3d, 0x02, 0x01, 0x06, 0x08, 0x2a]);
+    spki.set([0x86, 0x48, 0xce, 0x3d, 0x03, 0x01, 0x07, 0x03, 0x42, 0x00, 0x04], 16);
+    const key = String(deviceKeyOf(spki, "oversight.example.org")) as SigningKey;
+    await w.done(ann, registerOwnKey, { key });
+    await w.done(ann, registerOwnKey, { key: keyFor(1) });
+    for (const one of [key, keyFor(1)])
+      await w.done(fay, setKeyStatus, { member: actor("ann"), key: one, status: "approved" });
+    assert.deepEqual(
+      (await w.look(ann, keyRoster, { member: null })).map((entry) => [entry.kind, entry.accepted]).sort(),
+      [
+        ["device", true],
+        ["personal", true],
+      ],
+    );
+  },
+
+  "a key of neither kind, or one already held by anyone in any state, is refused, writing nothing": async (state) => {
     const w = world(state);
     const fay = await w.founded();
     const ann = await w.member("ann", fay);
