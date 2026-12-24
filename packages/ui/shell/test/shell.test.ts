@@ -842,6 +842,27 @@ test("what a screen keeps fresh is read again by itself, but not while the membe
 
 // ---- on a phone ----
 
+// canon:4za2hj — The team's display name leads where people read, its short name where an address or a signature is shown
+test("on a narrow phone the team's name stands clear of what else the head holds", async () => {
+  here.answers.set("serves", () => yes(true));
+  here.answers.set("team", () => yes({ name: "Lakeshore Tenants", shortName: "lakeshore", logo: null }));
+  const tab = await browser.tab();
+  await tab.send("Emulation.setDeviceMetricsOverride", { width: 360, height: 800, deviceScaleFactor: 2, mobile: true });
+  await tab.go(`${here.address}/app`);
+  await tab.until(`${shows("Lakeshore", ".cs-mast")} && document.querySelectorAll('.cs-mast button').length === 3`);
+  await tab.run("document.fonts.ready.then(() => true)");
+  const covered = `(() => {
+    const words = document.createRange();
+    words.selectNodeContents(${q(".cs-mast .mk-grp")});
+    const name = words.getBoundingClientRect();
+    return [...document.querySelectorAll(".cs-mast :is(a:not(.mk-grp), button)")]
+      .map((one) => one.getBoundingClientRect())
+      .some((one) => one.left < name.right && name.left < one.right && one.top < name.bottom && name.top < one.bottom);
+  })()`;
+  assert.equal(await tab.run(covered), false);
+  await done(tab);
+});
+
 // canon:svzte0 — On a phone, the rail becomes five tabs and the dock a sheet
 // canon:3hdj5a — On a phone a member reads everything and does everyday acts; signing, publishing and sending are done on a larger screen
 test("on a phone the rail is tabs, everyday acts work, and signing says where to finish", async () => {

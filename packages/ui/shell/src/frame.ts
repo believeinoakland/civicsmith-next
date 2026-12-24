@@ -189,9 +189,9 @@ const credit = (at: FrameState): Content => {
 const logoOf = (team: TeamShown | null): readonly Content[] =>
   team === null || team.logo === null ? [] : [element("img", { class: "logo", src: team.logo, alt: "" })];
 
-/** Whether a name is too long to stand beside a phone's controls in a line or two: as a whole, or by one of its words. */
-const isLong = (name: string): boolean =>
-  [...name].length > 20 || name.split(/\s+/).some((word) => [...word].length > 9);
+/** Whether a name would take more than a line or two beside a phone's controls. One with a word too wide to stand there is
+ *  found by the look, which has the phone's width. */
+const isLong = (name: string): boolean => [...name].length > 20;
 
 function masthead(at: FrameState): Content {
   const { does, look, phone } = at;
@@ -204,120 +204,124 @@ function masthead(at: FrameState): Content {
   const name = nameOf(at.team);
   const named = name === null ? [] : [name];
   return element("header", { class: "cs-mast", "data-long": isLong(at.team?.name ?? "") }, [
-    element(
-      "span",
-      { class: "cs-mark" },
-      [icon("mark"), element("span", { class: "sr" }, [sayIt("screen.shell.civicsmith")])],
-      {
-        tip: mark(sayIt("screen.shell.civicsmith-means")),
-      },
-    ),
-    ...logoOf(at.team),
-    element(about === null ? "span" : "a", { class: "mk-grp", href: about }, named, {
-      key: "team",
-      tip: name === null ? null : mark(name, sayIt("screen.shell.team-means")),
-    }),
-    element("span", { class: "spacer" }),
-    ...(find === null
-      ? []
-      : [
-          element(
-            "a",
-            { class: "mk-mastsearch", href: find, "aria-label": { words: [sayIt("screen.shell.search")] } },
-            [icon("search"), element("span", {}, [sayIt("screen.shell.search")])],
-            {
-              tip: guidance(sayIt("screen.shell.search-holds")),
-            },
-          ),
-        ]),
-    element(
-      "button",
-      { type: "button", class: "cs-btn mk-lvlbtn", "data-tone": "quiet", "aria-label": { words: [sayIt(pace)] } },
-      [icon("question"), sayIt(phone ? "screen.shell.pace-short" : pace)],
-      {
-        key: "pace",
-        tip: guidance(sayIt("screen.shell.pace-holds")),
-        on: { click: () => does.pace(look.pace === "longer" ? "promptly" : "longer") },
-      },
-    ),
-    // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
-    ...(at.assistant === null
-      ? []
-      : [
-          element(
-            "button",
-            {
-              type: "button",
-              class: "cs-btn",
-              "data-tone": "quiet",
-              "aria-expanded": at.assistant.open ? "true" : "false",
-              "aria-label": { words: [sayIt("screen.shell.assistant")] },
-            },
-            [icon("machine"), sayIt("screen.shell.assistant-short")],
-            {
-              key: "assistant",
-              tip: guidance(sayIt("screen.shell.assistant-holds")),
-              on: { click: does.assistant },
-            },
-          ),
-        ]),
-    // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
-    ...(at.openItems === null || at.openItems === 0 || queue === null
-      ? []
-      : [
-          element(
-            "a",
-            { class: "cs-kind mk-hide-phone", "data-kind": "todo", href: queue },
-            [icon("queue"), sayIt("screen.shell.place-queue"), text(" "), { is: "figure", value: at.openItems }],
-            {
-              key: "count",
-              tip: mark(sayIt("screen.shell.open-items")),
-            },
-          ),
-        ]),
-    element("span", { class: "mk-menuwrap" }, [
+    element("span", { class: "mk-mastlead" }, [
       element(
-        "button",
+        "span",
+        { class: "cs-mark" },
+        [icon("mark"), element("span", { class: "sr" }, [sayIt("screen.shell.civicsmith")])],
         {
-          type: "button",
-          class: "mk-avatar",
-          "aria-expanded": at.menuOpen ? "true" : "false",
-          "aria-label": { words: [sayIt("screen.shell.menu"), text(`, ${handle}`)] },
-          "data-home": true,
-        },
-        [text(handle.slice(0, 1).toUpperCase())],
-        {
-          key: "me",
-          tip: guidance(text(handle), sayIt("screen.shell.menu-holds")),
-          on: { click: does.menu },
+          tip: mark(sayIt("screen.shell.civicsmith-means")),
         },
       ),
-      ...(at.menuOpen
-        ? [
+      ...logoOf(at.team),
+      element(about === null ? "span" : "a", { class: "mk-grp", href: about }, named, {
+        key: "team",
+        tip: name === null ? null : mark(name, sayIt("screen.shell.team-means")),
+      }),
+    ]),
+    element("span", { class: "spacer" }),
+    element("span", { class: "mk-mastacts" }, [
+      ...(find === null
+        ? []
+        : [
             element(
-              "div",
-              { class: "cs-dialog mk-menu" },
-              [
-                element("span", { class: "muted" }, [
-                  sayIt({ key: "screen.shell.signed-in-as", values: { member: handle } }),
-                ]),
-                ...(account === null ? [] : [element("a", { href: account }, [sayIt("screen.shell.account")])]),
-                element("div", { role: "radiogroup", "aria-label": { words: [sayIt("screen.shell.theme")] } }, [
-                  element("span", { class: "eyebrow" }, [sayIt("screen.shell.theme")]),
-                  ...(["device", "light", "dark"] as const).map((theme) =>
-                    button(
-                      { role: "radio", "aria-checked": look.theme === theme ? "true" : "false" },
-                      [sayIt(`screen.shell.theme-${theme}`)],
-                      () => does.theme(theme),
-                    ),
-                  ),
-                ]),
-                button({}, [sayIt("screen.shell.sign-out")], does.signOut),
-              ],
-              { key: "menu" },
+              "a",
+              { class: "mk-mastsearch", href: find, "aria-label": { words: [sayIt("screen.shell.search")] } },
+              [icon("search"), element("span", {}, [sayIt("screen.shell.search")])],
+              {
+                tip: guidance(sayIt("screen.shell.search-holds")),
+              },
             ),
-          ]
-        : []),
+          ]),
+      element(
+        "button",
+        { type: "button", class: "cs-btn mk-lvlbtn", "data-tone": "quiet", "aria-label": { words: [sayIt(pace)] } },
+        [icon("question"), sayIt(phone ? "screen.shell.pace-short" : pace)],
+        {
+          key: "pace",
+          tip: guidance(sayIt("screen.shell.pace-holds")),
+          on: { click: () => does.pace(look.pace === "longer" ? "promptly" : "longer") },
+        },
+      ),
+      // canon:78xxc3 — Where no account reaches a member, the assistant is absent, and settings say "not connected"
+      ...(at.assistant === null
+        ? []
+        : [
+            element(
+              "button",
+              {
+                type: "button",
+                class: "cs-btn",
+                "data-tone": "quiet",
+                "aria-expanded": at.assistant.open ? "true" : "false",
+                "aria-label": { words: [sayIt("screen.shell.assistant")] },
+              },
+              [icon("machine"), sayIt("screen.shell.assistant-short")],
+              {
+                key: "assistant",
+                tip: guidance(sayIt("screen.shell.assistant-holds")),
+                on: { click: does.assistant },
+              },
+            ),
+          ]),
+      // canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+      ...(at.openItems === null || at.openItems === 0 || queue === null
+        ? []
+        : [
+            element(
+              "a",
+              { class: "cs-kind mk-hide-phone", "data-kind": "todo", href: queue },
+              [icon("queue"), sayIt("screen.shell.place-queue"), text(" "), { is: "figure", value: at.openItems }],
+              {
+                key: "count",
+                tip: mark(sayIt("screen.shell.open-items")),
+              },
+            ),
+          ]),
+      element("span", { class: "mk-menuwrap" }, [
+        element(
+          "button",
+          {
+            type: "button",
+            class: "mk-avatar",
+            "aria-expanded": at.menuOpen ? "true" : "false",
+            "aria-label": { words: [sayIt("screen.shell.menu"), text(`, ${handle}`)] },
+            "data-home": true,
+          },
+          [text(handle.slice(0, 1).toUpperCase())],
+          {
+            key: "me",
+            tip: guidance(text(handle), sayIt("screen.shell.menu-holds")),
+            on: { click: does.menu },
+          },
+        ),
+        ...(at.menuOpen
+          ? [
+              element(
+                "div",
+                { class: "cs-dialog mk-menu" },
+                [
+                  element("span", { class: "muted" }, [
+                    sayIt({ key: "screen.shell.signed-in-as", values: { member: handle } }),
+                  ]),
+                  ...(account === null ? [] : [element("a", { href: account }, [sayIt("screen.shell.account")])]),
+                  element("div", { role: "radiogroup", "aria-label": { words: [sayIt("screen.shell.theme")] } }, [
+                    element("span", { class: "eyebrow" }, [sayIt("screen.shell.theme")]),
+                    ...(["device", "light", "dark"] as const).map((theme) =>
+                      button(
+                        { role: "radio", "aria-checked": look.theme === theme ? "true" : "false" },
+                        [sayIt(`screen.shell.theme-${theme}`)],
+                        () => does.theme(theme),
+                      ),
+                    ),
+                  ]),
+                  button({}, [sayIt("screen.shell.sign-out")], does.signOut),
+                ],
+                { key: "menu" },
+              ),
+            ]
+          : []),
+      ]),
     ]),
   ]);
 }

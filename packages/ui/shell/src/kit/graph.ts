@@ -1,10 +1,32 @@
 // A graph of connections: the center in the middle, what the record joins to it around it, and what is joined to those
 // one step further out. Where each thing stands is worked out here, and drawn as shapes, lines and letters.
 
-import { findWord } from "@civicsmith/edge-words";
 import type { Connection, GraphShown, GraphThing, View } from "../../contract.ts";
-import { type Content, element, guidance, type Listener, made, mark, type Phrase, parts, sayIt } from "../view.ts";
-import { type Body, type Box, filledBy, holding, type Line, laid, type Point, type Run, SQUAT } from "./lines.ts";
+import {
+  type Content,
+  element,
+  guidance,
+  type Listener,
+  made,
+  mark,
+  type Phrase,
+  parts,
+  type Sizes,
+  sayIt,
+  several,
+} from "../view.ts";
+import {
+  type Body,
+  type Box,
+  filledBy,
+  holding,
+  type Line,
+  laid,
+  type Picture,
+  type Point,
+  type Run,
+  SQUAT,
+} from "./lines.ts";
 
 /** What is said under a thing at which exploring stopped. */
 const LIMIT: Phrase = "screen.shell.graph-limit";
@@ -50,41 +72,14 @@ const text = (value: string): Content => ({ is: "text", text: value });
 const letters = (of: Content, most = Number.POSITIVE_INFINITY): Content => ({ is: "letters", of, most });
 const at = (value: number): string => value.toFixed(1);
 
-/** About how many letters a step's word has: one of Civicsmith's own, as it is in English. */
-function lengthOf(of: Content): number {
-  const all = (parts: readonly Content[]): number => parts.reduce((sum, one) => sum + lengthOf(one), 0);
-  switch (of.is) {
-    case "text":
-      return [...of.text].length;
-    case "said": {
-      const { key, values = {} } = typeof of.said === "string" ? { key: of.said } : of.said;
-      const given = Object.values(values).map(
-        (value): Content =>
-          typeof value === "object" && value !== null
-            ? { is: "said", said: value }
-            : { is: "text", text: String(value ?? "") },
-      );
-      return (findWord(key)?.en ?? key).replace(/\{[^}]*\}/g, "").length + all(given);
-    }
-    case "several":
-      return all(of.parts);
-    case "element":
-      return all(of.children);
-    case "thing":
-      return lengthOf(of.name);
-    case "placed":
-      return lengthOf(of.content);
-    default:
-      return 12;
-  }
-}
+/** A thing by all that where it stands turns on: its shape, whether exploring stopped at it, and half the room its words
+ *  take from side to side. */
+type Sized = { readonly is: GraphThing["is"]; readonly limit: boolean; readonly half: number };
+type Joined = Pick<Line, "from" | "to" | "wide">;
 
 /** A thing where it stands, with what its shape and its words take up there. */
-function bodyOf({ name, is, stopped }: GraphThing, [x, y]: Point, middle: boolean): Body {
-  const limit = stopped === true && !middle;
+function bodyOf({ is, limit, half }: Sized, [x, y]: Point, middle: boolean): Body {
   const reach = middle ? CENTER : OTHER + (limit ? RING : 0);
-  const under = Math.max(...[THINGS[is], ...(limit ? [LIMIT] : [])].map((one) => lengthOf(sayIt(one))));
-  const half = Math.max(WORDS_LEAST, LETTER * Math.min(NAME_MOST, [...name].length), SMALLER * under) / 2;
   return {
     at: [x, y],
     reach,
@@ -113,8 +108,8 @@ function clash(one: Body, other: Body): boolean {
  *  stands next to it, or further out. What nothing drawn leads to is not drawn. */
 function placed(
   center: string,
-  things: ReadonlyMap<string, GraphThing>,
-  steps: readonly Connection[],
+  things: ReadonlyMap<string, Sized>,
+  steps: readonly Joined[],
 ): { bodies: (size: number) => ReadonlyMap<string, Body>; ringOf: (key: string) => number } {
   const besides = new Map<string, Set<string>>();
   for (const { from, to } of steps)
@@ -151,7 +146,7 @@ function placed(
   const ring = (all: readonly (readonly [string, number])[], [wide, tall]: Point): readonly Standing[] =>
     all.map(([key, turn]) => [
       key,
-      bodyOf(things.get(key) as GraphThing, [wide * Math.cos(turn), tall * Math.sin(turn)], false),
+      bodyOf(things.get(key) as Sized, [wide * Math.cos(turn), tall * Math.sin(turn)], false),
     ]);
   const free = (all: readonly Standing[], others: readonly Standing[]): boolean =>
     all.every(
@@ -163,7 +158,7 @@ function placed(
     while (!free(at(by), others)) by *= GROWN;
     return by;
   };
-  const middle: Standing = [center, bodyOf(things.get(center) as GraphThing, [0, 0], true)];
+  const middle: Standing = [center, bodyOf(things.get(center) as Sized, [0, 0], true)];
   const first = (size: number): readonly Standing[] =>
     ring(
       near.map((key, index) => [key, turned[index] ?? 0]),
@@ -177,6 +172,28 @@ function placed(
     bodies: (size) => new Map([middle, ...first(by * size), ...second(beyondBy * size, by * size)]),
     ringOf: (key) => (key === center ? 0 : near.includes(key) ? 1 : 2),
   };
+}
+
+/** Where everything drawn stands: the things, and each step between two of them. */
+function pictured(center: string, things: ReadonlyMap<string, Sized>, steps: readonly Joined[]): Picture {
+  const { bodies: standing, ringOf } = placed(center, things, steps);
+  const least = standing(1);
+  const lines = steps
+    .filter(({ from, to }) => least.has(from) && least.has(to) && from !== to)
+    .map((one): Line => {
+      // A step's word stands nearer the end that is further out, where fewer lines meet.
+      const outward = Math.sign(ringOf(one.to) - ringOf(one.from));
+      return { ...one, along: 0.5 + 0.12 * outward };
+    });
+  // The picture grows until every line, word and grade has room of its own. The things keep their size meanwhile, so what
+  // stands in a line's way takes ever less of it.
+  let [size, bodies, found] = [1, least, laid(least, lines)];
+  while (found === null) {
+    size *= GROWN;
+    bodies = standing(size);
+    found = laid(bodies, lines);
+  }
+  return { bodies, ...found };
 }
 
 const shapeOf = (is: GraphThing["is"], r: number): Content => {
@@ -206,37 +223,38 @@ const lineOf = (kind: Kind, d: string): readonly Content[] => [
 ];
 
 // canon:rv0aqz — What reads at a glance on a dashboard
-export function graph({ trail, things, steps, choose }: GraphShown): View {
-  const known = new Map(things.map((one) => [one.key, one]));
+export function graph(given: GraphShown): View {
+  const known = new Map(given.things.map((one) => [one.key, one]));
+  const { trail } = given;
   const center = trail.at(-1);
   if (center === undefined || !trail.every((key) => known.has(key)))
     throw new Error("a graph whose center, or what was its center, is not among its things");
-  const { bodies: standing, ringOf } = placed(
-    center,
-    known,
-    steps.filter(({ from, to }) => known.has(from) && known.has(to)),
-  );
-  const least = standing(1);
-  const drawn = steps.filter(({ from, to }) => least.has(from) && least.has(to) && from !== to);
-  const lines = drawn.map(({ from, to, word }): Line => {
-    // A step's word stands nearer the end that is further out, where fewer lines meet.
-    const outward = Math.sign(ringOf(to) - ringOf(from));
-    return {
-      from,
-      to,
-      wide: LETTER * parts(word).reduce((sum, one) => sum + lengthOf(one), 0),
-      along: 0.5 + 0.12 * outward,
-    };
+  // How much room the words take is known only once they are said in the member's language.
+  return made({ is: "sized", draw: (sizes) => graphIn(sizes, given, center, known) });
+}
+
+function graphIn(
+  { letters: long, kept }: Sizes,
+  { trail, things, steps, choose }: GraphShown,
+  center: string,
+  known: ReadonlyMap<string, GraphThing>,
+): Content {
+  const sized = things.map((one): readonly [string, Sized] => {
+    const { name, is } = one;
+    const limit = one.stopped === true && one.key !== center;
+    const under = Math.max(long(sayIt(THINGS[is])), limit ? long(sayIt(LIMIT)) : 0);
+    const half = Math.max(WORDS_LEAST, LETTER * long(letters(text(name), NAME_MOST)), SMALLER * under) / 2;
+    return [one.key, { is, limit, half }];
   });
-  // The picture grows until every line, word and grade has room of its own. The things keep their size meanwhile, so what
-  // stands in a line's way takes ever less of it.
-  let [size, bodies, found] = [1, least, laid(least, lines)];
-  while (found === null) {
-    size *= GROWN;
-    bodies = standing(size);
-    found = laid(bodies, lines);
-  }
-  const { runs, filled } = found;
+  const joined = steps
+    .filter(({ from, to }) => known.has(from) && known.has(to))
+    .map(({ from, to, word }): Joined => ({ from, to, wide: LETTER * long(several(...parts(word))) }));
+  // Working it out may take a large graph longer than a member would wait at each redraw, so it is done again only when
+  // something it turns on is no longer the same.
+  const { bodies, runs, filled } = kept(JSON.stringify([center, sized, joined]), () =>
+    pictured(center, new Map(sized), joined),
+  );
+  const drawn = steps.filter(({ from, to }) => bodies.has(from) && bodies.has(to) && from !== to);
   const nameOf = (key: string): string => known.get(key)?.name ?? "";
   // One already on the trail is gone back to; any other goes at its end.
   const follow = (key: string): void => {
@@ -343,74 +361,72 @@ export function graph({ trail, things, steps, choose }: GraphShown): View {
       { tip: guidance(sayIt(means)) },
     );
 
-  return made(
-    element("div", { class: "mk-graph" }, [
-      element("div", { class: "mk-trail" }, [
-        element("span", { class: "k" }, [sayIt("screen.shell.graph-trail")], {
-          tip: guidance(sayIt("screen.shell.graph-trail-means")),
-        }),
-        ...trail.flatMap((key, nth) => {
-          const now = nth === trail.length - 1;
-          return [
-            ...(nth === 0 ? [] : [element("span", { class: "arr", "aria-hidden": "true" }, [text("→")])]),
-            element(
-              "button",
-              {
-                type: "button",
-                class: now ? "mk-trailbtn now" : "mk-trailbtn",
-                "aria-current": now ? "true" : null,
-              },
-              [text(nameOf(key))],
-              {
-                key: `b-${key}`,
-                tip: mark(
-                  element("b", {}, [text(nameOf(key))]),
-                  sayIt(now ? "screen.shell.graph-center" : "screen.shell.graph-trail-back"),
-                ),
-                on: { click: () => follow(key) },
-              },
-            ),
-          ];
-        }),
-      ]),
-      // Where the picture is wider than its place, it opens with the center in the middle.
-      element("div", { class: "gwrap", "data-middle": `${Math.round(-left)} ${center}` }, [
-        element(
-          "svg",
-          {
-            class: "g",
-            viewBox: `${at(left)} ${at(top)} ${at(wide)} ${at(tall)}`,
-            width: Math.round(wide),
-            height: Math.round(tall),
-            role: "group",
-            "aria-label": {
-              words: [
-                sayIt({
-                  key: "screen.shell.graph",
-                  values: { name: nameOf(center), count: bodies.size - 1, steps: drawn.length },
-                }),
-              ],
+  return element("div", { class: "mk-graph" }, [
+    element("div", { class: "mk-trail" }, [
+      element("span", { class: "k" }, [sayIt("screen.shell.graph-trail")], {
+        tip: guidance(sayIt("screen.shell.graph-trail-means")),
+      }),
+      ...trail.flatMap((key, nth) => {
+        const now = nth === trail.length - 1;
+        return [
+          ...(nth === 0 ? [] : [element("span", { class: "arr", "aria-hidden": "true" }, [text("→")])]),
+          element(
+            "button",
+            {
+              type: "button",
+              class: now ? "mk-trailbtn now" : "mk-trailbtn",
+              "aria-current": now ? "true" : null,
             },
-          },
-          [
-            ...runs.map((run, nth) => stepOf(drawn[nth] as Connection, run)),
-            ...things.filter(({ key }) => bodies.has(key)).map(thingOf),
-          ],
-        ),
-      ]),
-      element(
-        "div",
-        { class: "mk-glegend", role: "group", "aria-label": { words: [sayIt("screen.shell.graph-legend")] } },
-        [
-          ...(Object.keys(KINDS) as Kind[]).map((kind) =>
-            legend(KINDS[kind][1], KINDS[kind][2], lineOf(kind, "M1 8 H35")),
+            [text(nameOf(key))],
+            {
+              key: `b-${key}`,
+              tip: mark(
+                element("b", {}, [text(nameOf(key))]),
+                sayIt(now ? "screen.shell.graph-center" : "screen.shell.graph-trail-back"),
+              ),
+              on: { click: () => follow(key) },
+            },
           ),
-          legend("screen.shell.graph-grade", "screen.shell.graph-grade-means", [chip(text("B"), 18, 8, false)]),
-          legend("screen.shell.graph-limit", "screen.shell.graph-limit-means", [
-            element("circle", { class: "node-lim", cx: 18, cy: 8, r: 6 }),
-          ]),
+        ];
+      }),
+    ]),
+    // Where the picture is wider than its place, it opens with the center in the middle.
+    element("div", { class: "gwrap", "data-middle": `${Math.round(-left)} ${center}` }, [
+      element(
+        "svg",
+        {
+          class: "g",
+          viewBox: `${at(left)} ${at(top)} ${at(wide)} ${at(tall)}`,
+          width: Math.round(wide),
+          height: Math.round(tall),
+          role: "group",
+          "aria-label": {
+            words: [
+              sayIt({
+                key: "screen.shell.graph",
+                values: { name: nameOf(center), count: bodies.size - 1, steps: drawn.length },
+              }),
+            ],
+          },
+        },
+        [
+          ...runs.map((run, nth) => stepOf(drawn[nth] as Connection, run)),
+          ...things.filter(({ key }) => bodies.has(key)).map(thingOf),
         ],
       ),
     ]),
-  );
+    element(
+      "div",
+      { class: "mk-glegend", role: "group", "aria-label": { words: [sayIt("screen.shell.graph-legend")] } },
+      [
+        ...(Object.keys(KINDS) as Kind[]).map((kind) =>
+          legend(KINDS[kind][1], KINDS[kind][2], lineOf(kind, "M1 8 H35")),
+        ),
+        legend("screen.shell.graph-grade", "screen.shell.graph-grade-means", [chip(text("B"), 18, 8, false)]),
+        legend("screen.shell.graph-limit", "screen.shell.graph-limit-means", [
+          element("circle", { class: "node-lim", cx: 18, cy: 8, r: 6 }),
+        ]),
+      ],
+    ),
+  ]);
 }

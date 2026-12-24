@@ -16,6 +16,13 @@ export type Curve = readonly [start: Point, towards: Point, end: Point];
 /** A step where it is drawn: its line, the middle of its grade, and the middle of its word and that word's baseline. */
 export type Run = { readonly curve: Curve; readonly grade: Point; readonly word: Point };
 
+/** All that is drawn of a graph where it stands: its things by their keys, its steps, and what all of it fills. */
+export type Picture = {
+  readonly bodies: ReadonlyMap<string, Body>;
+  readonly runs: readonly Run[];
+  readonly filled: readonly Box[];
+};
+
 /** How far a line stays from what it doesn't join, and what a word or a grade keeps free around it. */
 const [CLEAR, AROUND] = [6, 5];
 /** What is free between a line's end and the shape it leads to, and the least of a line that is seen. */
@@ -155,10 +162,7 @@ const nearest = (part: number): readonly number[] =>
 
 /** Takes the things where they stand and the steps between them, and returns each step as it is drawn, with what all of
  *  it fills; or null where the things stand too close for that. */
-export function laid(
-  bodies: ReadonlyMap<string, Body>,
-  lines: readonly Line[],
-): { readonly runs: readonly Run[]; readonly filled: readonly Box[] } | null {
+export function laid(bodies: ReadonlyMap<string, Body>, lines: readonly Line[]): Omit<Picture, "bodies"> | null {
   const alone = new Set(lines.map(pairOf)).size === lines.length;
   for (const spread of alone ? [1] : SPREADS) {
     const curves = routed(bodies, lines, spread);
@@ -173,7 +177,7 @@ function worded(
   bodies: ReadonlyMap<string, Body>,
   lines: readonly Line[],
   curves: readonly Curve[],
-): { readonly runs: readonly Run[]; readonly filled: readonly Box[] } | null {
+): Omit<Picture, "bodies"> | null {
   const traces = curves.map(traced);
   const filled = [...bodies.values()].flatMap(filledBy);
   const free = (box: Box, own: number | null): boolean => {

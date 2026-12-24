@@ -843,6 +843,7 @@ class Running {
       },
       moment: this.#moment,
       place: "",
+      kept: instance.kept,
       folded: (element, place) => this.#folded(instance, element, place),
       made: (content, place) => {
         switch (content.is) {
