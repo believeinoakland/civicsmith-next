@@ -670,7 +670,8 @@ export const countWords: (text: string) => number = countWordsImpl;
 
 // ---- what a reader could not read ----
 
-/** Why something in a document that was read is not in its units, or is there in part, or what of them cannot be told. */
+/** Why something in a document that was read is not in its units, or is there in part, or what of them cannot be
+ * told. */
 export type UnreadCode =
   | PartCode
   /** A part's text was decoded with more than 1 character in 200 replaced; `count` is how many. */
@@ -728,8 +729,8 @@ export type UnreadCode =
   /** Cells whose text is undetermined; `count` is how many, and `detail` why the first is. */
   | "cells-undetermined";
 
-/** One thing not read, or not told, stated and never left out silently: why, the container part it is in and the place it is at,
- * each where known, the underlying code where there is one, and a count where one is meant. */
+/** One thing not read, or not told, stated and never left out silently: why, the container part it is in and the place
+ * it is at, each where known, the underlying code where there is one, and a count where one is meant. */
 // canon:8ghvb1 — Undetermined is a first-class answer
 // canon:66ax1y — What an OpenDocument reader does not open, stated
 export type Unread = {
