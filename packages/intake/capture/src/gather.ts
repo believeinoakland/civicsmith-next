@@ -522,7 +522,8 @@ class Work {
         ? through.route === was?.route
         : through.archive === was.archive && through.archivedAt === was.archivedAt;
     if (!same) return DONE;
-    return this.set(() => ({ visit })) ? null : DONE;
+    // The page came, so what went wrong as it was asked for before is not added to.
+    return this.set((row) => ({ visit, tries: without(row, "part_page") })) ? null : DONE;
   }
   private pageRefused(refused: FetchRefusal): Taken {
     const waits = this.waits(refused);

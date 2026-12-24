@@ -69,6 +69,9 @@ export const tried = (row: RequestRow, kind: string, times = triesOf(row, kind) 
   ...row.tries,
   [kind]: times,
 });
+/** What counts the browser's stops at the step a request is at. It goes back as that step is done, so that only those
+ *  with no success between them add up. */
+export const stopsAt = (row: RequestRow): string => `stopped_${row.step}`;
 /** What a call that got to its end leaves of its claim: nothing, not even that one before it was cut off; and what is
  *  counted within one call alone is not counted on: a visit is over by the next, however good it was. Of what went
  *  wrong over several calls, the one that is named is counted once more. */

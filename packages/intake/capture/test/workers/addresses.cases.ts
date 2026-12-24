@@ -56,6 +56,7 @@ import {
   requestsUnder,
   retryCaptureRequest,
   type StandingOrder,
+  takeOverCaptureRequest,
   withdrawCaptureRequest,
 } from "../../contract.ts";
 import { normOf } from "../../src/address.ts";
@@ -391,6 +392,100 @@ export const Cases = casesObject({
     await w.settle();
     const refusal = (await requests(w)).find((one) => one.address === rows)?.refusal;
     assert.partialDeepStrictEqual(refusal, { why: "over_limit_sheet", statedBytes: null });
+  },
+
+  "a long body begun anew gets all its calls again, but not for ever": async (storage, env) => {
+    const w = world(storage, env);
+    const whole = new Uint8Array(20 * MiB).fill(97);
+    /** Brings more than a piece, by the time a call may read for. */
+    const slowly = () =>
+      new ReadableStream<Uint8Array>({
+        pull(on) {
+          w.clock.advance(11 * MINUTE);
+          on.enqueue(whole.slice(0, 9 * MiB));
+        },
+      });
+    const long = "https://records.example.gov/long.txt";
+    const stated = { "content-length": String(whole.length) };
+    serves(w, long, () => ({ headers: { etag: '"one"', ...stated }, body: slowly() }));
+    const { request } = came(await capture(w, long), "going_on");
+    writes(w, request, { tries: { read: 11 } });
+    // The file has changed at its source, so that the rest of what is held is no longer to be had.
+    serves(w, long, (asked) => {
+      const headers = { etag: '"two"', ...stated };
+      if (headerOf(asked, "if-range") !== '"two"') return { headers, body: slowly() };
+      const from = Number(/bytes=(\d+)-/.exec(headerOf(asked, "range") ?? "")?.[1]);
+      const range = { "content-range": `bytes ${from}-${whole.length - 1}/${whole.length}` };
+      return { status: 206, headers: { etag: '"two"', ...range }, body: whole.slice(from) };
+    });
+    await w.settle();
+    const [read] = await requests(w);
+    assert.partialDeepStrictEqual(read, { state: "captured", until: null });
+
+    // One that changes each time it is asked for never comes to its end: that is the source's failure.
+    const changing = "https://records.example.gov/changing.txt";
+    let version = 0;
+    serves(w, changing, () => ({ headers: { etag: `"${version++}"`, ...stated }, body: slowly() }));
+    const { request: endless } = came(await capture(w, changing), "going_on");
+    await w.settle();
+    const failed = (await requests(w)).find((one) => one.request === endless);
+    assert(failed?.until != null && Date.parse(failed.until) > w.clock.now() + 30 * MINUTE);
+  },
+
+  "the browser's stops at a page add up only with no success between them": async (storage, env) => {
+    const w = world(storage, env);
+    // It stopped twice as the page was fetched, and once as it was fetched for whoever took it over.
+    const page = "https://records.example.gov/page";
+    const stops = () => outsideOf(w).sources.set(page, () => ({ ok: false, code: "browser-stopped" }));
+    stops();
+    const { request: over } = came(await capture(w, page, { page: "as_seen" }), "going_on");
+    await w.pass(10 * MINUTE);
+    serves(w, page, { type: "text/html", body: "<html><body><p>The agenda, item by item.</p></body></html>" });
+    await w.pass(10 * MINUTE);
+    const { state, step } = requestRow(stateOf(w), over) ?? {};
+    assert.deepEqual([state, step], ["waiting", "render"]);
+    const member = w.here.members.get("ann");
+    assert(member !== undefined);
+    member.active = false;
+    stops();
+    await w.done("bo", takeOverCaptureRequest, { request: over });
+    const before = askedFor(w, page).length;
+    await w.pass(10 * MINUTE);
+    assert(askedFor(w, page).length > before);
+    const taken = (await requests(w, "bo")).find((one) => one.request === over);
+    assert.partialDeepStrictEqual(taken, { state: "waiting", browser: "browser_down" });
+
+    // So it is where the page is asked for again for its parts alone, each time for another member.
+    member.active = true;
+    const image = "https://records.example.gov/seal.png";
+    outsideOf(w).sources.set(image, () => ({ ok: false, code: "browser-unreachable", status: null }));
+    const paged = "https://records.example.gov/paged";
+    const said = { type: "text/html", body: '<html><body><p>The agenda.</p><img src="/seal.png"></body></html>' };
+    serves(w, paged, said);
+    const { document } = came(await capture(w, paged), "captured");
+    const { request: parts } = (await requests(w)).find((one) => one.address === paged) ?? assert.fail();
+    const stopped = () => outsideOf(w).sources.set(paged, () => ({ ok: false, code: "browser-stopped" }));
+    const standsFor = async (who: Who) => {
+      await w.settle();
+      return (await requests(w, who)).find((one) => one.request === parts);
+    };
+    stopped();
+    member.active = false;
+    await w.done("bo", takeOverCaptureRequest, { request: parts });
+    await w.pass(10 * MINUTE);
+    await w.pass(HOUR);
+    serves(w, paged, said);
+    await w.pass(HOUR);
+    assert.partialDeepStrictEqual(await standsFor("bo"), { state: "captured", outstanding: 1 });
+    stopped();
+    const other = w.here.members.get("bo");
+    assert(other !== undefined);
+    [member.active, other.active] = [true, false];
+    await w.done("ann", takeOverCaptureRequest, { request: parts });
+    const asks = askedFor(w, paged).length;
+    await w.pass(10 * MINUTE);
+    assert.equal(askedFor(w, paged).length, asks + 1);
+    assert.partialDeepStrictEqual(await standsFor("ann"), { document, outstanding: 1 });
   },
 
   "what another package's act asks is judged by that act alone, ends with it, and is told of once": async (

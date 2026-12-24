@@ -14,6 +14,7 @@ import {
   rest,
   restTill,
   signedIn,
+  stopsAt,
   type Turn,
   triesOf,
   unattended,
@@ -126,7 +127,7 @@ export function browserHeld(
     const lasts = fault === "absent" || fault === "not_installed" || fault === "other_build";
     return rest(job, state.later(lasts ? HOUR : 10 * MINUTE), { browser: "browser_down" });
   }
-  const kind = `stopped_${row.step}`;
+  const kind = stopsAt(row);
   if (triesOf(row, kind) + 1 >= MOST) return null;
   return rest(job, state.later(10 * MINUTE), { browser: "browser_down", counts: kind });
 }

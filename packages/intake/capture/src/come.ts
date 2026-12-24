@@ -22,7 +22,9 @@ import {
   letServedGo,
   rest,
   still,
+  stopsAt,
   type Turn,
+  tried,
   triesOf,
 } from "./settle.ts";
 import { docRow, limitsOf, standsAt } from "./sight.ts";
@@ -109,7 +111,8 @@ export const askAddress: Step = async (job, row) => {
   const { observed, made } = got.value;
   if (before === null) throw new TypeError("capture: a source answered what it wasn't asked");
   const { document } = before.held;
-  return go(job, () => ({ step: "file", served: { answer: "unchanged", observed, made, document } }));
+  const served = { answer: "unchanged", observed, made, document } as const;
+  return go(job, (now) => ({ step: "file", served, tries: tried(now, stopsAt(now), 0) }));
 };
 
 /** Reads a body to its end into the store. A long one is kept piece by piece, each named by the row before the next is
@@ -134,7 +137,8 @@ async function keepBody(job: Job, got: Served, asked: number): Promise<Turn> {
       : { answer, through, observed, made, validators, digest: null, bytes: 0, spool: null };
     const began = change(job, (tx, row) => {
       if (!goesOn) letServedGo(tx, state, row);
-      update(tx, REQUEST, { n: row.n }, { served: goesOn ? facts : null, visit: got.visit });
+      const to = goesOn ? { served: facts } : { served: null, tries: readAnew(row) };
+      update(tx, REQUEST, { n: row.n }, { ...to, visit: got.visit });
     });
     if (!began) return "rest";
     const kept = await readInto(job, facts, body, goesOn ? asked : 0, until);
@@ -226,7 +230,8 @@ async function readInto(
   const named = change(job, (tx, now) => {
     const over = spool;
     if (over !== null) dropSpool(tx, state, over);
-    update(tx, REQUEST, { n: now.n }, { step: "keep", served: { ...facts, digest, bytes, spool: null } });
+    const served = { ...facts, digest, bytes, spool: null };
+    update(tx, REQUEST, { n: now.n }, { step: "keep", served, tries: tried(now, stopsAt(now), 0) });
   });
   if (!named) giveUp(state, kept.value);
   return { turn: named ? "on" : "rest", ended: true };
@@ -245,6 +250,13 @@ function leftOff(job: Job, facts: Came): Turn {
 }
 /** How many calls in all read one body: two hours of it. */
 const READS_MOST = 12;
+/** How often a request's body may be begun anew and be given all of those calls again. */
+const ANEW_MOST = 3;
+/** The tries of a request whose next body begins: the calls that read the one before say nothing of it, whatever let
+ *  that one go. But a source that sends another each time it is asked for the rest would be read for ever, so after a
+ *  few the calls add up. */
+const readAnew = (row: RequestRow): RequestRow["tries"] =>
+  triesOf(row, "read") === 0 || triesOf(row, "anew") >= ANEW_MOST ? row.tries : { ...tried(row, "anew"), read: 0 };
 /** How long the pieces of a body that broke off are kept: past the longest wait before it is asked for again. */
 const SPOOLED_FOR = 48 * HOUR;
 /** The nearest that fetch's own words come to a body that broke off: the connection it came over failed. */

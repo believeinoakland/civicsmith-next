@@ -29,6 +29,7 @@ import {
   rest,
   restTill,
   still,
+  stopsAt,
   type Turn,
   tried,
   triesOf,
@@ -178,7 +179,8 @@ const render: Step = async (job, row) => {
   const address = archived ? pageAddress(came) : facts.servedFrom;
   const read = await pageOf(state, kept.value, { address, mediaType: RENDERED_TYPE });
   const staged = read.ok && !read.value.shell;
-  if (staged && go(job, () => ({ step: "file", served: { ...came, rendered: { ...facts, digest, bytes } } })) === "on")
+  const rendered = { ...came, rendered: { ...facts, digest, bytes } };
+  if (staged && go(job, (at) => ({ step: "file", served: rendered, tries: tried(at, stopsAt(at), 0) })) === "on")
     return "on";
   giveUp(state, kept.value);
   if (!read.ok) return storeDown(job, now);
