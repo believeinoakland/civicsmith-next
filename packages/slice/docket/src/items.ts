@@ -306,17 +306,19 @@ const stopped = numbered("stopped", function* (state, ctx, from) {
         kind: PLACING_STOPPED,
         key: String(row.placing),
         subject: subjectOf(state, of),
-        // The project is named to its owners alone.
+        // The project is named to its owners alone, here and in whom it is addressed to.
         case: isOwner ? { kind: "project", id: of.project } : null,
         summary: says,
         detail: says,
         basis: { rests: [{ kind: "case", id: of.case }], derivation: null },
         options: isOwner ? [{ op: again, on: null }] : [],
         raised: { at: (row.stopped_at ?? row.at) as Instant },
-        addressed: [
-          { to: "member", member: signer },
-          { to: "owners", project: of.project },
-        ],
+        addressed: isOwner
+          ? [
+              { to: "member", member: signer },
+              { to: "owners", project: of.project },
+            ]
+          : [{ to: "member", member: signer }],
       },
     ];
   }

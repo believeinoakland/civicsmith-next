@@ -8,6 +8,7 @@ import { keyOf, sign } from "@civicsmith/world/keys";
 import { concluded } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
 import {
+  DOCKET_PACKAGE,
   type EntryAsked,
   type EntryPrepared,
   type FilingStated,
@@ -63,8 +64,11 @@ export const sent = <A>({ asked, text, signature }: { asked: A; text: string; si
   text,
   signature,
 });
-export const places = async (w: World, asked: ListingAsked): Promise<Placed> =>
-  w.done("ann", placeEntry, sent(await signs(w, asked)));
+export const places = async (w: World, asked: ListingAsked, by = "ann"): Promise<Placed> =>
+  w.done(by, placeEntry, sent(await signs(w, asked, by)));
+/** The items of one kind that the docket puts before a member. */
+export const itemsOf = async (w: World, who: string, kind: string) =>
+  (await w.items(who, DOCKET_PACKAGE)).filter((one) => one.kind.id === kind);
 export const withdrawal = (of: string): WithdrawalAsked => ({
   place: "withdrawal",
   case: of,

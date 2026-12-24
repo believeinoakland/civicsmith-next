@@ -1,26 +1,57 @@
 import assert from "node:assert/strict";
 import { NS_DOCKET } from "@civicsmith/found-signatures";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bytesOf, TIPS } from "@civicsmith/world";
+import { bytesOf, STRANGER, TIPS } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
+import { archived } from "@civicsmith/world/intake-fetch";
 import { keyOf, newKey, sign } from "@civicsmith/world/keys";
-import { docketOwes, type ListingAsked, placeEntry, placings, prepareEntry } from "../../contract.ts";
-import { aCase, files, inPublic, kindsOf, places, response, sent, signs, stands } from "./signing.ts";
+import {
+  docketOwes,
+  fileToDocket,
+  type ListingAsked,
+  placeEntry,
+  placings,
+  prepareEntry,
+  readFiling,
+  restateFiling,
+  sendToDocket,
+} from "../../contract.ts";
+import { aCase, files, inPublic, itemsOf, kindsOf, places, response, sent, signs, stands } from "./signing.ts";
 import { world } from "./world.ts";
+
+const CONTACT = "clerk@port.example.org";
+const STATED = {
+  evidence: "document",
+  letter: "B",
+  weighing: { classification: "fact", criticality: "supporting" },
+} as const;
 
 export const Cases = casesObject({
   "an entry is public by an owner's signature over exactly its text, once, and names no member": async (s, env) => {
     const w = world(s, env);
     const one = await aCase(w);
-    const letter = await bring(w, "We disagree.\n");
-    const filing = await files(w, response(one.case), letter.document);
+    const { receipt } = await w.done(STRANGER, sendToDocket, {
+      case: one.case,
+      edition: 1,
+      as: "subject",
+      name: "The Port Board",
+      handed: { text: "We disagree." },
+      contact: CONTACT,
+    });
+    const rests = { item: receipt, stated: STATED };
+    const { filing } = await w.done("dee", fileToDocket, { states: response(one.case) as never, rests });
     const asked = { place: "filing", filing } as const;
     assert.equal(await w.refused("bo", prepareEntry, asked), "not_an_owner");
+    // Its file has yet to be checked.
+    assert.equal(await w.refused("ann", prepareEntry, asked), "filing_barred");
+    await w.settle();
+    const due = async () => (await itemsOf(w, "ann", "docket-2")).map(({ summary }) => summary.code);
+    assert.deepEqual([await due(), await itemsOf(w, "bo", "docket-2")], [["response_owed"], []]);
 
     const signed = await signs(w, asked);
     const { told, statement } = signed.prepared;
-    assert.deepEqual([told.final, told.copy], [false, { signedIn: false, supplied: true, printed: null }]);
+    assert.deepEqual([told.final, told.copy], [false, { signedIn: false, supplied: true, cleaned: null, printed: null }]);
     const isRefused = (over: object, by = "ann") => w.refused(by, placeEntry, { ...sent(signed), ...over });
     assert.equal(await isRefused({ text: signed.text.replace("A letter", "a letter") }), "entry_differs");
     assert.equal(await isRefused({ asked: { place: "receipt", filing, reason: "Why." } }), "receipt_not_fitting");
@@ -37,7 +68,9 @@ export const Cases = casesObject({
     assert.deepEqual(more, []);
     assert.ok(entry !== undefined && "text" in entry.says);
     assert.equal(entry.says.text, signed.text);
-    assert.doesNotMatch(entry.says.text, /\b(ann|dee)\b/i);
+    assert.doesNotMatch(entry.says.text, /\b(ann|bo|cy|dee)\b/i);
+    for (const kept of [CONTACT, receipt, filing, one.about.project]) assert.ok(!entry.says.text.includes(kept));
+    assert.deepEqual(await due(), []);
     assert.deepEqual(await stands(w, filing), { is: "placed", entry: 1, takenBackBy: null });
     assert.equal(await w.refused("ann", prepareEntry, asked), "filing_settled");
     const page = { case: one.case, after: null, limit: 1 };
@@ -50,6 +83,7 @@ export const Cases = casesObject({
       owed.items.map((due) => due.owes === "filing" && due.filing),
       [filing],
     );
+    assert.deepEqual(await due(), ["response_owed"]);
     await places(w, asked);
     assert.deepEqual(kindsOf(w, one.case), ["response", "take_back", "response"]);
     const newest = await w.done("cy", placings, page);
@@ -109,6 +143,43 @@ export const Cases = casesObject({
     const { told } = (await signs(w, disclosure({}, { is: "left_visible", reason: "It is the harm itself." })))
       .prepared;
     assert.deepEqual(told.copy?.printed, { is: "left_visible", reason: "It is the harm itself." });
+  },
+
+  "a reaction is public as its archive copy and the team's words, and never as the article itself": async (s, env) => {
+    const w = world(s, env);
+    const one = await aCase(w);
+    const address = "https://post.example.org/lease";
+    const page = await capture(w, address, "Nobody voted, the Post has learned.\n");
+    const words = "The Post says that nobody voted.";
+    const from = { who: "other", name: "The Harbor Post" };
+    const reaction = (summary: string | null) => {
+      const stated = response(one.case, { kind: "reaction", from, origin: null });
+      const { inPlaceOf, homeDetails, ...both } = stated as unknown as Record<string, unknown>;
+      return { ...both, summary: summary === null ? null : { words: summary, drafted: null } } as never;
+    };
+    const filing = await files(w, reaction(null), page.document);
+    const read = () => w.done("ann", readFiling, { filing });
+    const before = await read();
+    assert.deepEqual([...before.bars].sort(), ["archive_copy_missing", "summary_missing"]);
+    const asked = { place: "filing", filing } as const;
+    assert.equal(await w.refused("ann", prepareEntry, asked), "filing_barred");
+    const written = { filing, seen: before.seen, states: reaction(words), why: "I read it.", copy: null };
+    await w.done("dee", restateFiling, written);
+    assert.deepEqual((await read()).bars, ["archive_copy_missing"]);
+    const copy = await archived(w, address, page.bytes);
+    const now = await read();
+    assert.deepEqual([now.bars, now.archived, now.owed], [[], copy, false]);
+    const chosen = async () => (await itemsOf(w, "ann", "docket-2")).map(({ summary }) => summary.code);
+    assert.deepEqual(await chosen(), ["listing_chosen"]);
+    const { prepared } = await signs(w, asked);
+    assert.equal(prepared.told.copy, null);
+    await places(w, asked);
+    const [entry] = inPublic(w, one.case);
+    const body = entry !== undefined && "entry" in entry.says ? entry.says.entry.body : assert.fail("it is public");
+    assert.ok(body.kind === "reaction");
+    const { archived: at, carried, origin } = body.captured;
+    assert.deepEqual([body.shelf, body.summary, at, carried, origin], ["reactions", words, copy, false, address]);
+    assert.deepEqual(await chosen(), []);
   },
 
   "a newer edition is quoted once, a grant ends once, and a counsel matter lists nothing more": async (s, env) => {

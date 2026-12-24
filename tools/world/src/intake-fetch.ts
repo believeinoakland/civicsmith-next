@@ -1,9 +1,18 @@
-import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
+import assert from "node:assert/strict";
+import {
+  FETCH_PACKAGE,
+  registerMandateReader,
+  registerUnattendedGate,
+  requestArchiveSave,
+  startFetch,
+} from "@civicsmith/intake-fetch";
+import { sha256 } from "@civicsmith/kernel-grammar";
 import { registerActReader } from "@civicsmith/kernel-provenance";
 import { provenanceOf } from "./kernel-provenance.ts";
-import { at, starter, value, type World } from "./world.ts";
+import { at, starter, value, type Who, type World } from "./world.ts";
 
-export type Page = { readonly type: string; readonly body: Uint8Array };
+/** What an address answers; `copy` is where a public archive says that the copy it was asked for stands. */
+export type Page = { readonly type: string; readonly body: Uint8Array; readonly copy?: string };
 const unreachable = async () => ({ ok: false, unanswered: "worker-unreachable" }) as never;
 
 const started = starter("intake-fetch", (w) => {
@@ -15,6 +24,7 @@ const started = starter("intake-fetch", (w) => {
       const page = pages.get(address);
       if (page === undefined) return { ok: false, code: "unreachable" };
       const headers = [{ name: "content-type", value: page.type }];
+      if (page.copy !== undefined) headers.push({ name: "content-location", value: page.copy });
       return { ok: true, status: 200, headers, body: new Response(page.body).body, at: at(w.clock.now()) };
     },
   };
@@ -47,3 +57,13 @@ const started = starter("intake-fetch", (w) => {
 export const fetchingOf = (w: World) => started(w).fetching;
 /** What each address answers the team's browser now; one that isn't here can't be reached. Nothing reaches a network. */
 export const pagesOf = (w: World): Map<string, Page> => started(w).pages;
+
+const ARCHIVE = "https://web.archive.org";
+/** Has a member ask the public archive for a copy of a page captured from that address, and answers where it stands. */
+export async function archived(w: World, address: string, bytes: Uint8Array, who: Who = "ann"): Promise<string> {
+  const made = at(w.clock.now()).replace(/\D/g, "").slice(0, 14);
+  const page = { type: "text/html", body: new Uint8Array(), copy: `/web/${made}/${address}` };
+  pagesOf(w).set(`${ARCHIVE}/save/${address}`, page);
+  const asked = await w.done(who, requestArchiveSave, { capture: sha256(bytes) });
+  return asked.outcome === "held" ? asked.copy : assert.fail(`no copy is held: ${JSON.stringify(asked)}`);
+}

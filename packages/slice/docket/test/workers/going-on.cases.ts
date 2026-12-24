@@ -1,14 +1,20 @@
 import assert from "node:assert/strict";
-import { beginUpload, finishUpload, putUploadPart, UPLOAD_PART_BYTES } from "@civicsmith/intake-capture";
+import {
+  beginUpload,
+  expungeDocument,
+  finishUpload,
+  putUploadPart,
+  UPLOAD_PART_BYTES,
+} from "@civicsmith/intake-capture";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { bytesOf, MINUTE, TIPS, type World } from "@civicsmith/world";
+import { bytesOf, DAY, MINUTE, TIPS, type World } from "@civicsmith/world";
 import { bring, capture } from "@civicsmith/world/intake-capture";
 import { revoke } from "@civicsmith/world/keys";
 import { enterCourtOrder, placeEntry, placings, prepareEntry, withdrawEditions } from "../../contract.ts";
 import { UNDER_WAY } from "../../src/tables.ts";
-import { aCase, files, inPublic, kindsOf, response, sent, signs, stands, withdrawal } from "./signing.ts";
+import { aCase, files, inPublic, itemsOf, kindsOf, response, sent, signs, stands, withdrawal } from "./signing.ts";
 import { world } from "./world.ts";
 
 /** A letter too large to be carried within a call: two parts. */
@@ -48,16 +54,40 @@ async function goingOn(w: World) {
   const last = async () => (await w.done("bo", placings, { case: one.case, after: null, limit: 9 })).items;
   return { ...one, letter, filing, asked, signed, placed, last };
 }
-async function isStoppedBy(w: World, why: string, ends: (w: World) => void): Promise<void> {
-  const { last, filing, ...one } = await goingOn(w);
-  ends(w);
-  await w.settle();
+/** Stops a placing once the first part of its file is put, and has the consumer meet it again after. */
+async function isStoppedBy(
+  w: World,
+  why: string,
+  ends: (w: World, document: string) => unknown,
+  isTold: readonly string[],
+): Promise<void> {
+  const { last, filing, letter, state, ...one } = await goingOn(w);
+  const put = () => state.rows(sql`SELECT n FROM ${UNDER_WAY} WHERE upload LIKE ${`%"size":${UPLOAD_PART_BYTES}%`}`);
+  const { transact } = state;
+  state.transact = ((...args: Parameters<typeof transact>) => {
+    if (put().length > 0) throw new Error("cut off");
+    return transact.apply(state, args);
+  }) as typeof transact;
+  await assert.rejects(w.settle(), /a consumer threw/);
+  state.transact = transact;
+  assert.equal(put().length, 1);
+
+  await ends(w, letter.document);
+  // The scheduler lets a consumer that threw wait before it runs it again.
+  await w.pass(DAY);
   const [its] = await last();
   assert.deepEqual([its?.stands.is, its?.stands.is === "stopped" && its.stands.why], ["stopped", why]);
   assert.deepEqual(inPublic(w, one.case), []);
   assert.deepEqual(await stands(w, filing), { is: "to_place" });
-  const { state } = one;
-  assert.deepEqual(state.rows(sql`SELECT n FROM ${UNDER_WAY} WHERE upload IS NOT NULL OR signature IS NOT NULL`), []);
+  const kept = sql`SELECT n FROM ${UNDER_WAY} WHERE upload IS NOT NULL OR signature IS NOT NULL OR entry_text IS NOT NULL`;
+  assert.deepEqual(state.rows(kept), []);
+  const told: string[] = [];
+  for (const who of ["ann", "bo", "cy", "dee"])
+    for (const { summary } of await itemsOf(w, who, "docket-3")) told.push(`${who} ${summary.code}`);
+  assert.deepEqual(
+    told,
+    isTold.map((who) => `${who} sign_again`),
+  );
 }
 
 export const Cases = casesObject({
@@ -82,10 +112,21 @@ export const Cases = casesObject({
   },
 
   "a key revoked while a copy is carried stops it": async (s, env) => {
-    await isStoppedBy(world(s, env), "key_not_accepted", (w) => revoke(w, "ann"));
+    await isStoppedBy(world(s, env), "key_not_accepted", (w) => revoke(w, "ann"), ["ann"]);
   },
-  "an owner who is one no more has nothing placed": async (s, env) => {
-    await isStoppedBy(world(s, env), "not_an_owner", (w) => void w.here.projects.get(TIPS)?.owners.delete("ann"));
+  "an owner who is one no more has nothing placed, and is told, as the owners are": async (s, env) => {
+    const hands = ({ here }: World) => {
+      const { owners } = here.projects.get(TIPS) ?? assert.fail("the project is there");
+      owners.delete("ann");
+      owners.add("bo");
+    };
+    await isStoppedBy(world(s, env), "not_an_owner", hands, ["ann", "bo"]);
+  },
+  "a document expunged while its copy is carried is public nowhere": async (s, env) => {
+    const ground = { ground: "unlawful_to_hold" } as const;
+    const expunges = (w: World, document: string) =>
+      w.done("ann", expungeDocument, { document, ground, reason: "It may not be held." });
+    await isStoppedBy(world(s, env), "filing_barred", expunges, ["ann"]);
   },
 
   "a withdrawal waits for no other placing, whose signer signs again; an order too large to carry goes without its copy":
@@ -133,7 +174,8 @@ export const Cases = casesObject({
         };
       };
       for (const [n, goesOn] of [
-        [1, () => w.settle()],
+        // The call that was cut off armed the consumer itself.
+        [1, () => w.pass(MINUTE)],
         [2, null],
       ] as const) {
         const letter = await bring(w, `We disagree ${n} times.\n`);

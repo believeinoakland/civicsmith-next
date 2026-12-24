@@ -25,8 +25,7 @@ import {
   suggestResponse,
 } from "../../contract.ts";
 import { keep } from "../../src/state.ts";
-import { type StillOpen, stillOpen } from "../../src/still.ts";
-import { aCase, files, inPublic, places, response, sent, signs } from "./signing.ts";
+import { aCase, files, inPublic, itemsOf, places, response, sent, signs } from "./signing.ts";
 import { docketOf, world } from "./world.ts";
 
 const digest = (bytes: Uint8Array): string => fileDigest(sha256(bytes));
@@ -41,12 +40,18 @@ async function tellsAndSigns(w: World, asked: DeletionAsked, by = "ann") {
   const told = await w.done(by, beforeDeletion, asked);
   return { told, act: { ...sent(await signs(w, asked, by)), seen: told.seen } };
 }
-type State = Awaited<ReturnType<typeof aCase>>["state"];
-const open = async (w: World, state: State, who: string) => stillOpen(state, await w.as(who));
-const publishedOf = (all: readonly StillOpen[]) =>
-  all.flatMap((one) => (one.about === "published" ? [[one.case, one.of, one.ground]] : []));
-const documentsOf = (all: readonly StillOpen[]) =>
-  all.flatMap((one) => (one.about === "document" ? [one.document] : [])).sort();
+/** The items by which a member is told what still holds something removed. */
+const open = async (w: World, who: string) => [
+  ...(await itemsOf(w, who, "docket-5")),
+  ...(await itemsOf(w, who, "docket-6")),
+];
+type Told = Awaited<ReturnType<typeof open>>;
+const publishedOf = (all: Told) =>
+  all.flatMap(({ subject, summary: { code, values } }) => {
+    const { day, ...of } = values;
+    return subject.kind === "case" ? [[subject.id, of, code]] : [];
+  });
+const documentsOf = (all: Told) => all.flatMap(({ subject: { kind, id } }) => (kind === "document" ? [id] : [])).sort();
 const shown = (w: World, of: string, edition: number) => {
   const read = publishedEdition(publicationOf(w), { case: of as never, edition });
   return read.ok ? read.value.document.shown : assert.fail("it is published");
@@ -107,13 +112,17 @@ export const Cases = casesObject({
       assert.ok(entry !== undefined && "entry" in entry.says && !entry.says.text.includes(files[0]));
 
       // Each edition that carries it, to its own owners alone, and the document to who sees it.
-      const mine = await open(w, state, "ann");
+      const mine = await open(w, "ann");
       assert.equal(publishedOf(mine).length, 2);
       for (const { case: of } of [other, third])
-        assert.ok(publishedOf(mine).some((its) => its[0] === of && its[2] === "unlawful_to_hold"));
+        assert.ok(publishedOf(mine).some((its) => its[0] === of && its[2] === "unlawful_still_published"));
       assert.deepEqual(documentsOf(mine), [bad.document]);
-      assert.deepEqual(await open(w, state, "bo"), []);
-      assert.deepEqual(await open(w, state, "dee"), []);
+      // They tell the ground and the day: neither what was removed, nor where, nor who acted.
+      for (const { id, addressed, ...item } of mine)
+        for (const untold of [files[0], one.case, placed.placing, '"bo"'])
+          assert.ok(!JSON.stringify(item).includes(untold), `${id} tells ${untold}`);
+      assert.deepEqual(await open(w, "bo"), []);
+      assert.deepEqual(await open(w, "dee"), []);
 
       await w.settle();
       const [last] = (await w.done("dee", placings, { case: one.case, after: null, limit: 5 })).items;
@@ -121,10 +130,13 @@ export const Cases = casesObject({
       // One deleted in its turn is no longer told of, and the one left is told of this removal too.
       const next = await tellsAndSigns(w, deletion(other.case, { edition: 1 }, { unlawful: files }));
       await w.done("ann", deleteForCause, next.act);
-      assert.equal(publishedOf(await open(w, state, "ann")).length, 2);
+      assert.equal(publishedOf(await open(w, "ann")).length, 2);
     },
 
-  "a deletion stopped after its entry is public loses nothing that is owed after it": async (s, env) => {
+  "a deletion cut off after its entry is public is finished by the consumer, with all that is owed after it": async (
+    s,
+    env,
+  ) => {
     const w = world(s, env);
     const { case: of, paper, state } = await aCase(w);
     const other = await inDues(w, [paper]);
@@ -138,11 +150,12 @@ export const Cases = casesObject({
     };
     await assert.rejects(w.ask("ann", deleteForCause, again));
     assert.equal(inPublic(w, of).length, 1);
-    assert.deepEqual(await open(w, state, "ann"), []);
+    assert.deepEqual(await open(w, "ann"), []);
     Reflect.deleteProperty(state, "drawn");
+    await w.settle();
     const { placing } = await w.done("ann", deleteForCause, again);
-    const mine = await open(w, state, "ann");
-    assert.deepEqual(publishedOf(mine), [[other.case, { edition: 1 }, "unlawful_to_hold"]]);
+    const mine = await open(w, "ann");
+    assert.deepEqual(publishedOf(mine), [[other.case, { edition: 1 }, "unlawful_still_published"]]);
     assert.deepEqual(documentsOf(mine), [paper.document]);
     const held = docketExpungedUnderHold(docketOf(w), null, 10).expunged;
     assert.deepEqual(
@@ -187,8 +200,11 @@ export const Cases = casesObject({
     await w.done("ann", deleteForCause, act);
     assert.notEqual(inPublic(w, of)[0]?.copyDeleted, null);
     assert.equal(await w.refused("ann", prepareEntry, by(3)), "already_deleted");
-    const mine = await open(w, state, "ann");
-    assert.deepEqual([publishedOf(mine), documentsOf(mine), mine[0]?.ground], [[], [letter.document], "court_order"]);
+    const mine = await open(w, "ann");
+    assert.deepEqual(
+      [publishedOf(mine), documentsOf(mine), mine[0]?.summary.code],
+      [[], [letter.document], "ordered_still_held"],
+    );
   },
 
   "what the record gave up and is still published is told to its owners, save what was given up as confidential":
@@ -205,13 +221,18 @@ export const Cases = casesObject({
         await w.settle();
       };
       await expunges(secret, "confidential");
-      assert.deepEqual(await open(w, state, "ann"), []);
+      assert.deepEqual(await open(w, "ann"), []);
       await expunges(letter, "unlawful_to_hold");
-      const mine = await open(w, state, "ann");
-      assert.deepEqual(publishedOf(mine), [[of, { entry: 1 }, "unlawful_to_hold"]]);
+      const mine = await open(w, "ann");
+      assert.deepEqual(publishedOf(mine), [[of, { entry: 1 }, "unlawful_still_published"]]);
       await expunges(about.papers[0] ?? assert.fail("it has a paper"), "unlawful_to_hold");
-      assert.deepEqual(publishedOf(await open(w, state, "ann")).slice(1), [[of, { edition: 1 }, "unlawful_to_hold"]]);
-      assert.deepEqual(await open(w, state, "bo"), []);
+      const both = publishedOf(await open(w, "ann"));
+      assert.equal(both.length, 2);
+      assert.deepEqual(
+        both.filter(([, its]) => Object.hasOwn(its as object, "edition")),
+        [[of, { edition: 1 }, "unlawful_still_published"]],
+      );
+      assert.deepEqual(await open(w, "bo"), []);
     },
 
   "an order to delete a document is ground for the edition that carries it, and its own copy goes as any other": async (
@@ -266,14 +287,14 @@ export const Cases = casesObject({
       await w.settle();
     };
     await expunges(one);
-    const [first, ...more] = await open(w, state, "ann");
+    const [first, ...more] = await open(w, "ann");
     assert.ok(first !== undefined && more.length === 0);
     // The consumer reads its feed from the start again.
     state.transact(null, (tx) => ({ ok: true, value: keep(tx, "documents gone", 0) }));
     await expunges(two);
-    const both = await open(w, state, "ann");
-    const told = [other.case, { edition: 1 }, "unlawful_to_hold"];
-    assert.deepEqual([publishedOf(both), both[0]?.id], [[told, told], first.id]);
+    const both = await open(w, "ann");
+    const told = [other.case, { edition: 1 }, "unlawful_still_published"];
+    assert.deepEqual([publishedOf(both), both.some(({ id }) => id === first.id)], [[told, told], true]);
   },
 
   "what was suggested of a document goes with it, and one that a hold stops waits alone": async (s, env) => {

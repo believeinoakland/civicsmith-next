@@ -3,15 +3,19 @@ import type { Item, ItemsRead } from "@civicsmith/kernel-notice";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { DUES, project, SECOND, TIPS, type World } from "@civicsmith/world";
 import { placed, published } from "@civicsmith/world/editions";
-import { bring } from "@civicsmith/world/intake-capture";
 import { conflict } from "@civicsmith/world/slice-contradiction";
 import { concluded, draws } from "@civicsmith/world/slice-inquiry";
-import { DOCKET_PACKAGE, docketOwes, type LateDisclosure, registerLateDisclosures } from "../../contract.ts";
+import {
+  DOCKET_PACKAGE,
+  docketOwes,
+  type LateDisclosure,
+  type ListingAsked,
+  prepareEntry,
+  registerLateDisclosures,
+} from "../../contract.ts";
 import { producer } from "../../src/items.ts";
-import { answerable, undisclosed } from "../../src/owed.ts";
-import { addTo, State } from "../../src/state.ts";
-import { PLACED } from "../../src/tables.ts";
-import { accept } from "../../src/values.ts";
+import { undisclosed } from "../../src/owed.ts";
+import { aCase, places, signs } from "./signing.ts";
 import { docketOf, world } from "./world.ts";
 
 const OWNED = {
@@ -20,21 +24,17 @@ const OWNED = {
 const all = { case: null, after: null, limit: 50 } as const;
 const claimOf = (question: string) => ({ claim: { question, version: "first" } });
 
-async function aCase(w: World) {
-  const paper = await bring(w, "The Board approved the lease.\n");
-  const { question } = await concluded(w, "Was it put to a vote?", "It was not", paper.document as never);
-  const about = { project: TIPS, question, papers: [paper] };
-  return { ...(await published(w, about)), about, paper, state: State.of(docketOf(w)) };
-}
-/** A disclosure on the public docket, with the docket's own row of what it answers, as `placeEntry` leaves them. */
-async function discloses(w: World, one: Awaited<ReturnType<typeof aCase>>, entry: number, answers: object) {
-  await placed(w, one, { kind: "disclosure", shelf: "listed", says: "It rests on a disputed point.", captured: null });
-  const at = one.state.instant();
-  const row = { case_id: one.case, entry, place: "disclosure", signer: "ann", signed_at: at, at };
-  const none = { filing: null, document: null, carried: null, drafted: null, refers: null, cause: null };
-  const kept = { placing: `DPLC-${entry}`, asked_sha256: "0", sha256: "0", answers: JSON.stringify(answers) };
-  one.state.transact(null, (tx) => accept(addTo(tx, PLACED, { ...row, ...none, ...kept })));
-}
+const disclosure = (of: string, answers: Extract<ListingAsked, { place: "disclosure" }>["answers"]): ListingAsked => ({
+  place: "disclosure",
+  case: of,
+  edition: 1,
+  says: "It rests on a disputed point.",
+  drafted: null,
+  document: null,
+  answers,
+});
+const takesBack = (w: World, of: string, entry: number) =>
+  places(w, { place: "take_back", case: of, entry, reason: "It named the wrong finding." });
 
 export const Cases = casesObject({
   "an owner who may not see a conflict's other side learns that there is one, and nothing of which or how many": async (
@@ -52,9 +52,8 @@ export const Cases = casesObject({
     };
     const owed = async (who: string) =>
       (await w.done(who, docketOwes, all)).items.flatMap((due) => (due.owes === "contradiction" ? [due] : []));
-    const ref = { case: one.case, project: TIPS, edition: 1 };
-    const fits = async (who: string, candidate: string | null) =>
-      answerable(one.state, await w.as(who), ref, { finding: question, candidate });
+    const answers = (candidate: string | null) => disclosure(one.case, { finding: question, candidate });
+    const fits = (who: string, candidate: string | null) => w.refused(who, prepareEntry, answers(candidate));
     assert.deepEqual(await owed("bo"), []);
 
     const first = await hidden("Who voted?", "The Board voted in May");
@@ -67,11 +66,11 @@ export const Cases = casesObject({
     assert.equal(items.length, 1);
     assert.ok(![first, second].some((id) => JSON.stringify([told, items]).includes(id)));
     // Its id is refused as one that names nothing is.
-    const unknown = { ok: false, code: "nothing_owed" };
-    assert.deepEqual([await fits("bo", first), await fits("bo", "CTD-2026-aaaaaaaaaaaaaaaa")], [unknown, unknown]);
-    assert.deepEqual(await fits("bo", null), { ok: true, value: { otherLimited: true } });
+    for (const candidate of [first, "CTD-2026-aaaaaaaaaaaaaaaa"])
+      assert.equal(await fits("bo", candidate), "nothing_owed");
+    assert.equal((await signs(w, answers(null), "bo")).prepared.told.otherLimited, true);
     assert.deepEqual(new Set((await owed("ann")).map(({ candidate }) => candidate)), new Set([first, second]));
-    assert.deepEqual(await fits("ann", first), { ok: true, value: { otherLimited: true } });
+    assert.equal((await signs(w, answers(first))).prepared.told.otherLimited, true);
     // Nobody but the owners is told, a member who joined the project among them.
     assert.deepEqual((await w.done("cy", docketOwes, all)).items, []);
     assert.equal(await w.refused("cy", docketOwes, { ...all, case: one.case }), "not_an_owner");
@@ -79,7 +78,7 @@ export const Cases = casesObject({
 
     // One entry answers all that were unseen as it was signed, for every owner; not one found after it.
     await w.pass(SECOND);
-    await discloses(w, one, 1, { edition: 1, finding: question, candidate: null });
+    await places(w, answers(null), "bo");
     assert.deepEqual([await owed("bo"), await owed("ann")], [[], []]);
     await w.pass(SECOND);
     const third = await hidden("Who signed it?", "The clerk signed after the vote");
@@ -88,10 +87,13 @@ export const Cases = casesObject({
       (await owed("ann")).map(({ candidate }) => candidate),
       [third],
     );
-    await discloses(w, one, 2, { edition: 1, finding: question, candidate: third });
+    await places(w, answers(third));
     assert.deepEqual([await owed("bo"), await owed("ann")], [[], []]);
-    await placed(w, one, { kind: "take_back", shelf: "listed", entry: 1, reason: "It named the wrong finding." });
+    assert.deepEqual([await fits("bo", null), await fits("ann", third)], ["nothing_owed", "nothing_owed"]);
+    await takesBack(w, one.case, 1);
     assert.deepEqual(new Set((await owed("ann")).map(({ candidate }) => candidate)), new Set([first, second]));
+    await takesBack(w, one.case, 2);
+    assert.deepEqual(new Set((await owed("ann")).map(({ candidate }) => candidate)), new Set([first, second, third]));
   },
 
   "what could not be looked for is said, and each page goes on where the last ended": async (s, env) => {
@@ -105,16 +107,27 @@ export const Cases = casesObject({
     assert.ok(registerLateDisclosures(docketOf(w), async () => given).ok);
     assert.equal(registerLateDisclosures(docketOf(w), async () => []).ok, false);
     assert.deepEqual((await w.done("ann", docketOwes, all)).untold, ["other_disclosures"]);
-    const ref = { case: one.case, project: TIPS, edition: 1 };
     const ann = await w.as("ann");
-    assert.ok((await answerable(one.state, ann, ref, { late: "a tie" })).ok);
+    // What can't be told now refuses nothing.
+    await signs(w, disclosure(one.case, { late: "a tie" }));
 
     given = [late("a tie"), late("a fund"), late("a gift")];
+    const lates = async () => (await w.done("ann", docketOwes, all)).items.filter(({ owes }) => owes === "late").length;
+    assert.equal(await lates(), 3);
+    assert.equal(
+      await w.refused("ann", prepareEntry, disclosure(one.case, { late: "a tie nobody gave" })),
+      "nothing_owed",
+    );
+    const gift = disclosure(one.case, { late: "a gift" });
+    await places(w, gift);
+    assert.deepEqual([await lates(), await w.refused("ann", prepareEntry, gift)], [2, "nothing_owed"]);
+    await takesBack(w, one.case, 1);
+    assert.equal(await lates(), 3);
+    await places(w, gift);
     const other = await concluded(w, "Who voted?", "The Board voted in May", one.paper.document);
     const candidate = await conflict(w, claimOf(question), claimOf(other.question));
     const second = await published(w, one.about, { of: one.case });
     assert.equal(second.edition, 2);
-    await discloses(w, one, 1, { edition: 1, late: "a gift" });
     const { items, untold } = await w.done("ann", docketOwes, all);
     assert.deepEqual(untold, []);
     // The new edition doesn't disclose the conflict, and owes it.
