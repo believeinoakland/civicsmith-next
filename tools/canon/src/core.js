@@ -845,14 +845,21 @@ export async function takeNotices(db, { package: pkg }, who) {
   return open.map((n) => ({ ...n, state: "taken", taken_by: by, taken_at: at }));
 }
 
-// Closes notices, naming the pull request that did the work.
+// Closes notices, naming the pull request that did the work. D1 binds 100 values to a statement, two of which are the
+// pull request and the time, so many ids go in several statements of one batch, which close all of them or none.
+const IDS_BOUND = 90;
 export async function doneNotices(db, { ids, by }) {
   if (!Array.isArray(ids) || !ids.length) throw new CanonError("name the notices to close (ids)");
   if (!by || !String(by).trim()) throw new CanonError("name the pull request that closed them (by)");
-  const r = await db.prepare(`UPDATE notice SET state = 'done', pr = ?, done_at = ? WHERE state != 'done' AND id IN (${ids.map(() => "?").join(",")})`)
-    .bind(String(by).trim(), now(), ...ids).run();
-  if (!r.meta.changes) throw new CanonError(`no open or taken notice among ${ids.join(", ")}`);
-  return { done: r.meta.changes };
+  const pr = String(by).trim(), at = now(), stmts = [];
+  for (let i = 0; i < ids.length; i += IDS_BOUND) {
+    const part = ids.slice(i, i + IDS_BOUND);
+    stmts.push(db.prepare(`UPDATE notice SET state = 'done', pr = ?, done_at = ? WHERE state != 'done' AND id IN (${part.map(() => "?").join(",")})`)
+      .bind(pr, at, ...part));
+  }
+  const done = (await db.batch(stmts)).reduce((n, r) => n + r.meta.changes, 0);
+  if (!done) throw new CanonError(`no open or taken notice among ${ids.join(", ")}`);
+  return { done };
 }
 
 // ---------- after a merge (item 184; docs/engineering/NOTICES-DESIGN.md, part 2) ----------

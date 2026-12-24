@@ -1331,6 +1331,12 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **460** [A personal key opened by a passphrase is the ordinary way to sign a case; a device is advised once, where a key is registered](rulings/460.md). 23 December, Bob
 - **461** [The 23 rules every AI is told when it works for a team are approved](rulings/461.md). 23 December, Bob
 - **462** [The password is asked again for a loss for good and for what goes outside the team, not for every act that can't be undone](rulings/462.md). 23 December, Bob
+- **463** [The password is asked at the door, by what an act declares](rulings/463.md). 23 December, a session, under Bob's delegation
+- **464** [What a register's extract states of an answer that lost something, and a feed of guides' words expunged under a hold](rulings/464.md). 23 December, a session, under Bob's delegation
+- **465** [A home address in a response, as built](rulings/465.md). 23 December, a session, under Bob's delegation
+- **466** [A member's own checked words, and the label of a starter letter, as the contracts have them](rulings/466.md). 23 December, a session, under Bob's delegation
+- **467** [Three choices made as the open notices of the lower tiers were settled](rulings/467.md). 23 December, a session, under Bob's delegation
+- **468** [Bob is told of a mark on the list of AIs by the list's own acts](rulings/468.md). 24 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
