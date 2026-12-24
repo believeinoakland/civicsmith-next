@@ -42,7 +42,10 @@ test("every act is a member's at the rung its contract states, and only a loss f
     named(acts.filter(({ weight }) => weight?.neverUndone)),
     [...terminal, "take_up_hypothesis_for_team"].sort(),
   );
-  assert.deepEqual(named(acts.filter(({ asksPassword }) => asksPassword !== "never")), ["delete_note", "expunge_words"]);
+  assert.deepEqual(named(acts.filter(({ asksPassword }) => asksPassword !== "never")), [
+    "delete_note",
+    "expunge_words",
+  ]);
   const proposing = described.filter(({ nature }) => nature === "propose");
   assert.deepEqual(named(proposing), ["propose_hypothesis", "surface_noticed"]);
   const unasked = described.filter(({ nature, classes }) => nature === "look" && !classes.includes("assistant"));
@@ -52,5 +55,10 @@ test("every act is a member's at the rung its contract states, and only a loss f
 // canon:chgaaz — No world fact references a hypothesis, and a check at the store refuses one in a leg, a total, a check or an absence level
 test("a hypothesis is told by the form of its id alone, held or not", () => {
   const is = (id: string) => contract.isHypothesis(id as Id<string>);
-  assert.deepEqual(["HYP-2026-aaaaaaaaaaaaaaaa", "INQ-2026-aaaaaaaaaaaaaaaa", "HYP", ""].map(is), [true, false, false, false]);
+  assert.deepEqual(["HYP-2026-aaaaaaaaaaaaaaaa", "INQ-2026-aaaaaaaaaaaaaaaa", "HYP", ""].map(is), [
+    true,
+    false,
+    false,
+    false,
+  ]);
 });

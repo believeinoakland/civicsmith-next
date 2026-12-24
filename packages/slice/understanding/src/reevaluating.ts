@@ -9,7 +9,7 @@ import { readCandidate } from "@civicsmith/slice-contradiction";
 import { readFiling } from "@civicsmith/slice-docket";
 import { type InquiryPage, type RestingLeg, restingOn, settleFlag } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { closedOn } from "./causes.ts";
+import { closedOn, closingId, isClosed } from "./causes.ts";
 import { everyQuestion, isFinding, resting, standingOn, wait } from "./findings.ts";
 import { type ActRefused, questionOpen } from "./hypotheses.ts";
 import { newAct } from "./ids.ts";
@@ -238,8 +238,8 @@ export async function recordRun(
   const done = state.transact(ctx, (tx): Awaited<ReturnType<typeof recordRun>> => {
     const again = questionOpen(new Eyes(state, ctx), id);
     if (!again.ok) return again;
-    const closed = new Set(closedOn(eyes, id));
-    const since = named.filter((cause) => closed.has(cause));
+    const now = closedOn(eyes, id);
+    const since = named.filter((cause) => standing !== null && isClosed(standing.looked, now, cause));
     if (since.length > 0) return refuseOf("cause_unknown", since);
     const act = newAct(state);
     runIn(
@@ -248,20 +248,22 @@ export async function recordRun(
     );
     for (const name of named) {
       const cause = open.get(name) as C.Cause;
+      const closing = standing === null ? name : closingId(standing.looked, name);
       const target = cause.target as LegTarget | null;
       // Why a side was found wrong is another package's to keep, and to expunge, so it is not copied here.
       const stood = cause.why === "found_wrong" ? { ...cause, reason: null } : cause;
       const document = target?.kind === "content" ? target.document : null;
       runIn(
         tx,
-        sql`INSERT INTO ${CLOSED} (act, question, cause, document, stood) VALUES (${act}, ${id}, ${name}, ${document}, ${canonicalJson(plain(stood))})`,
+        sql`INSERT INTO ${CLOSED} (act, question, cause, document, stood) VALUES (${act}, ${id}, ${closing}, ${document}, ${canonicalJson(plain(stood))})`,
       );
-      closed.add(name);
     }
     keepWords(tx, { act, field: "note", kind: "reevaluation", thing: id, bundle: id }, note);
     tell(state, tx, { did: "reevaluated", by: ctx.caller, question: id });
     const flag = whole?.looked.flag ?? null;
-    const isAnswered = (causes: readonly string[]) => causes.length > 0 && causes.every((cause) => closed.has(cause));
+    const closed = closedOn(eyes, id);
+    const isAnswered = (causes: readonly string[]) =>
+      causes.length > 0 && causes.every((cause) => whole !== null && isClosed(whole.looked, closed, cause));
     if (flag?.answeredBy.every(isAnswered)) {
       const settled = settleFlag(state.given.inquiries, tx, ctx, id, flag.stamp, act);
       // Another event came under the flag meanwhile: it stands, and is answered with that one.

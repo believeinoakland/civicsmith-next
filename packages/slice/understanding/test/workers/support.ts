@@ -7,6 +7,7 @@ import {
   beginUpload,
   CAPTURE_PACKAGE,
   captureAddress,
+  expungeDocument,
   type FileStated,
   finishUpload,
   putUploadPart,
@@ -18,7 +19,7 @@ import { type Answer, type CallContext, call, type Nature, type Op, serve } from
 import { restrictBundles } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { purge, type Store, transact } from "@civicsmith/kernel-store";
-import { cite, contentNamed, markCitable, type PieceNamed } from "@civicsmith/slice-content";
+import { attestText, cite, contentNamed, markCitable, type PieceNamed, readContent } from "@civicsmith/slice-content";
 import * as D from "@civicsmith/slice-docket";
 import {
   citeLeg,
@@ -179,6 +180,24 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       address: (await done(who, markCitable, { document, place: null, quote: null })).address,
     }) as PieceNamed;
 
+  /** Has a member read a document's text beside its original, and answers the document. */
+  async function attest(document: string, who: Who = "ann"): Promise<string> {
+    const { address } = await done(who, markCitable, { document, place: null, quote: null });
+    const { text } = await done(who, readContent, { document, address });
+    const shown = "digest" in text ? text.digest : "";
+    await done(who, attestText, { document, address, shown, compared: "I read it beside the original." });
+    return document;
+  }
+
+  /** Has a member remove a document for good. */
+  const expunge = async (
+    document: string,
+    ground: "unlawful_to_hold" | "confidential" = "unlawful_to_hold",
+    who: Who = "ann",
+  ): Promise<void> => {
+    await done(who, expungeDocument, { document, ground: { ground } as never, reason: "It may not be held." });
+  };
+
   // ---- questions and cases ----
 
   const entity = async (kind: string, label: string): Promise<string> =>
@@ -192,7 +211,9 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     given: { readonly about?: readonly string[]; readonly document?: Id<string>; readonly para?: number | null } = {},
   ): Promise<Finding> {
     const document = given.document ?? (await read(body));
-    const about = (given.about ?? []).map((one) => ({ entity: one }));
+    await attest(document);
+    // A question about the document its passage is of earns the letters its edition states.
+    const about = [...(given.about ?? []).map((one) => ({ entity: one })), { document }];
     const opened = { project: null, about, requirement: null, acknowledged: [], drafted: null };
     const { question } = await done("ann", openQuestion, { question: `What is so of ${key}?`, ...opened });
     const place = given.para == null ? null : { kind: "doc-para", ref: `¶${given.para + 1}`, para: given.para };
@@ -254,15 +275,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
           kind: "response",
           case: of.case,
           edition: of.edition,
-          why: "It answers the case.",
-          from: { who: "other", name: "The Harbor League" },
-          received: today(),
-          origin: null,
+          reason: "It answers the case.",
+          from: { who: "subject", name: OFFICE },
+          received: "2026-12-22",
+          origin: "a letter to the team",
           contests,
           namesPrivatePerson: false,
           homeDetails: "none",
           inPlaceOf: null,
-          where: { on: "record", why: "It is for the team to read." },
+          where: { on: "public" },
         } as never,
         rests: { document } as never,
       })
@@ -404,6 +425,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     fetched,
     limit,
     passage,
+    attest,
+    expunge,
     quarantine,
     entity,
     claimed,

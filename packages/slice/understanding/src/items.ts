@@ -136,9 +136,9 @@ async function movedItems(eyes: Eyes, id: string): Promise<readonly AnyItem[]> {
   const { state } = eyes;
   const question = eyes.question(id);
   if (question === null || question.state === "divided" || !isFinding(eyes, question)) return [];
-  const publishers = editionsStanding(eyes, question.id).filter(({ project }) => {
-    return state.given.position(eyes.ctx, project) === "owner";
-  });
+  const publishers = editionsStanding(eyes, question.id).filter(({ project }) =>
+    state.given.owners(project)?.active.includes(eyes.ctx.caller),
+  );
   const told = await isTold(eyes, question);
   if (!told && publishers.length === 0) return [];
   const causes = (await standingOn(eyes, question.id))?.shown.causes ?? [];

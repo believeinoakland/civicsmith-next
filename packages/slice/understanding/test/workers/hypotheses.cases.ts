@@ -42,60 +42,62 @@ const proposedIn = async (w: World, who: "ann" | "run" | "hidden" | "bo", questi
 export const Cases = casesObject({
   // canon:46z4a8 — A hypothesis is held inside an inquiry, labeled as a hypothesis and as the member's, with no grade
   // canon:va61b6 — A hypothesis is never edited in place; revising and withdrawing are appended
-  "a member holds a hypothesis in a question, revises it with a reason and withdraws it, and every form stays":
-    async (state, env) => {
-      const w = await world(state, env);
-      const question = await w.open("Who paid for the pier?");
-      const port = await w.entity("body", "The Port");
-      const office = await w.entity("office", "the harbor office");
-      const joins = { from: { record: port }, to: { record: office } };
-      const statement = { words: "  The Port paid the office.  ", drafted: drafted.ok ? drafted.value : null };
-      const held = await w.held(question, { kind: "flow", joins, statement });
-      const { hypothesis, statement: said, ...rest } = held;
-      assert.deepEqual(rest, {
-        is: "hypothesis",
-        question,
-        by: "ann",
-        kind: "flow",
-        joins,
-        about: [],
-        state: "held",
-        at: rest.at,
-        changedAt: rest.at,
-        fromSystem: null,
-        fromFinding: null,
-        keptTo: null,
-      });
-      assert.deepEqual([said.words, said.drafted], ["The Port paid the office.", statement.drafted]);
+  "a member holds a hypothesis in a question, revises it with a reason and withdraws it, and every form stays": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const question = await w.open("Who paid for the pier?");
+    const port = await w.entity("body", "The Port");
+    const office = await w.entity("office", "the harbor office");
+    const joins = { from: { record: port }, to: { record: office } };
+    const statement = { words: "  The Port paid the office.  ", drafted: drafted.ok ? drafted.value : null };
+    const held = await w.held(question, { kind: "flow", joins, statement });
+    const { hypothesis, statement: said, ...rest } = held;
+    assert.deepEqual(rest, {
+      is: "hypothesis",
+      question,
+      by: "ann",
+      kind: "flow",
+      joins,
+      about: [],
+      state: "held",
+      at: rest.at,
+      changedAt: rest.at,
+      fromSystem: null,
+      fromFinding: null,
+      keptTo: null,
+    });
+    assert.deepEqual([said.words, said.drafted], ["The Port paid the office.", statement.drafted]);
 
-      const revising = { kind: "other", joins: null, about: [{ record: port }], acknowledged: [], hypothesis } as const;
-      const revised = { ...revising, statement: say("Somebody paid the office."), reason: say("No ledger names it.") };
-      assert.equal(await w.refused("bo", C.reviseHypothesis, { ...revised, was: said.act }), "not_the_holder");
-      const { hypothesis: now } = await w.done("ann", C.reviseHypothesis, { ...revised, was: said.act });
-      assert.equal(now.statement.words, "Somebody paid the office.");
-      assert.ok(now.changedAt > now.at);
-      assert.equal(await w.refused("ann", C.reviseHypothesis, { ...revised, was: said.act }), "moved");
+    const revising = { kind: "other", joins: null, about: [{ record: port }], acknowledged: [], hypothesis } as const;
+    const revised = { ...revising, statement: say("Somebody paid the office."), reason: say("No ledger names it.") };
+    assert.equal(await w.refused("bo", C.reviseHypothesis, { ...revised, was: said.act }), "not_the_holder");
+    const { hypothesis: now } = await w.done("ann", C.reviseHypothesis, { ...revised, was: said.act });
+    assert.equal(now.statement.words, "Somebody paid the office.");
+    assert.ok(now.changedAt > now.at);
+    assert.equal(await w.refused("ann", C.reviseHypothesis, { ...revised, was: said.act }), "moved");
 
-      const gone = { hypothesis, reason: say("It was a loan.") };
-      assert.equal(await w.refused("bo", C.withdrawHypothesis, gone), "not_the_holder");
-      w.here.left.add("ann");
-      assert.equal((await w.done("bo", C.withdrawHypothesis, gone)).hypothesis.state, "withdrawn");
-      w.here.left.delete("ann");
-      assert.equal(await w.refused("ann", C.withdrawHypothesis, gone), "hypothesis_withdrawn");
+    const gone = { hypothesis, reason: say("It was a loan.") };
+    assert.equal(await w.refused("bo", C.withdrawHypothesis, gone), "not_the_holder");
+    w.here.left.add("ann");
+    assert.equal((await w.done("bo", C.withdrawHypothesis, gone)).hypothesis.state, "withdrawn");
+    w.here.left.delete("ann");
+    assert.equal(await w.refused("ann", C.withdrawHypothesis, gone), "hypothesis_withdrawn");
 
-      const { history } = await w.done("ann", C.readHypothesis, { hypothesis, ...PAGE });
-      assert.deepEqual(
-        history.items.map((one) => [one.did, one.by, one.why?.words ?? null, one.said?.statement.words ?? null]),
-        [
-          ["withdrawn", "bo", "It was a loan.", null],
-          ["revised", "ann", "No ledger names it.", "Somebody paid the office."],
-          ["held", "ann", null, "The Port paid the office."],
-        ],
-      );
-      const listed = async (withdrawn: boolean) =>
-        (await w.done("ann", C.hypotheses, { question, withdrawn, ...PAGE })).items.map((one) => one.hypothesis);
-      assert.deepEqual([await listed(false), await listed(true)], [[], [hypothesis]]);
-    },
+    const { history } = await w.done("ann", C.readHypothesis, { hypothesis, ...PAGE });
+    assert.deepEqual(
+      history.items.map((one) => [one.did, one.by, one.why?.words ?? null, one.said?.statement.words ?? null]),
+      [
+        ["withdrawn", "bo", "It was a loan.", null],
+        ["revised", "ann", "No ledger names it.", "Somebody paid the office."],
+        ["held", "ann", null, "The Port paid the office."],
+      ],
+    );
+    const listed = async (withdrawn: boolean) =>
+      (await w.done("ann", C.hypotheses, { question, withdrawn, ...PAGE })).items.map((one) => one.hypothesis);
+    assert.deepEqual([await listed(false), await listed(true)], [[], [hypothesis]]);
+  },
 
   "what a hypothesis may not say or name is refused by name": async (state, env) => {
     const w = await world(state, env);
@@ -177,54 +179,53 @@ export const Cases = casesObject({
 
   // canon:7016j9 — Six forms present a contradiction, one per purpose
   // canon:hdf862 — Hunches and hypotheses have a place, but are never facts and never influence findings
-  "hypotheses side by side show every live leg, weighed or not, and each member's judgment, and rank nothing":
-    async (state, env) => {
-      const w = await world(state, env);
-      const question = await w.open("Who paid for the pier?");
-      const [first, second] = [await w.read("The Port paid.\n"), await w.read("The city paid.\n")];
-      const supports = await w.cited(question, { document: first, place: null });
-      const cuts = await w.cited(question, { document: second, place: null }, { role: "cuts_against" });
-      const one = await w.held(question);
-      const other = await w.held(question, { statement: say("The city paid for it.") });
-      const port = await w.entity("body", "The Port");
-      const says = (who: "ann" | "bo", hypothesis: string, weighed: C.WeighedAsked, bears: C.Bears | null) =>
-        w.done(who, C.sayBearing, { hypothesis, weighed, bears, why: say("The ledger says so.") });
-      await says("bo", other.hypothesis, { record: port }, "neither");
-      await says("ann", one.hypothesis, { leg: cuts }, "for");
-      await says("ann", one.hypothesis, { leg: cuts }, "against");
-      await says("bo", one.hypothesis, { leg: cuts }, "for");
-      await says("ann", one.hypothesis, { record: port }, "for");
-      assert.equal((await says("ann", one.hypothesis, { record: port }, null)).bearing, null);
-      const asked = { question, hypotheses: [other.hypothesis, one.hypothesis], ...PAGE };
-      const seen = await w.done("bo", C.weighSideBySide, asked);
-      const row = (r: (typeof seen.items)[number]) => [
-        "leg" in r.weighed ? r.weighed.leg : "record" in r.weighed ? r.weighed.record : null,
-        r.role,
-        r.bearings.map((b) => [b.hypothesis === one.hypothesis ? "one" : "other", b.by, b.bears, b.beforeRevision]),
-      ];
-      assert.deepEqual(seen.items.map(row), [
-        [supports, "supports", []],
+  "hypotheses side by side show every live leg, weighed or not, and each member's judgment, and rank nothing": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const question = await w.open("Who paid for the pier?");
+    const [first, second] = [await w.read("The Port paid.\n"), await w.read("The city paid.\n")];
+    const supports = await w.cited(question, { document: first, place: null });
+    const cuts = await w.cited(question, { document: second, place: null }, { role: "cuts_against" });
+    const one = await w.held(question);
+    const other = await w.held(question, { statement: say("The city paid for it.") });
+    const port = await w.entity("body", "The Port");
+    const says = (who: "ann" | "bo", hypothesis: string, weighed: C.WeighedAsked, bears: C.Bears | null) =>
+      w.done(who, C.sayBearing, { hypothesis, weighed, bears, why: say("The ledger says so.") });
+    await says("bo", other.hypothesis, { record: port }, "neither");
+    await says("ann", one.hypothesis, { leg: cuts }, "for");
+    await says("ann", one.hypothesis, { leg: cuts }, "against");
+    await says("bo", one.hypothesis, { leg: cuts }, "for");
+    await says("ann", one.hypothesis, { record: port }, "for");
+    assert.equal((await says("ann", one.hypothesis, { record: port }, null)).bearing, null);
+    const asked = { question, hypotheses: [other.hypothesis, one.hypothesis], ...PAGE };
+    const seen = await w.done("bo", C.weighSideBySide, asked);
+    const row = (r: (typeof seen.items)[number]) => [
+      "leg" in r.weighed ? r.weighed.leg : "record" in r.weighed ? r.weighed.record : null,
+      r.role,
+      r.bearings.map((b) => [b.hypothesis === one.hypothesis ? "one" : "other", b.by, b.bears, b.beforeRevision]),
+    ];
+    assert.deepEqual(seen.items.map(row), [
+      [supports, "supports", []],
+      [
+        cuts,
+        "cuts_against",
         [
-          cuts,
-          "cuts_against",
-          [
-            ["one", "ann", "against", false],
-            ["one", "bo", "for", false],
-          ],
+          ["one", "ann", "against", false],
+          ["one", "bo", "for", false],
         ],
-        [port, null, [["other", "bo", "neither", false]]],
-      ]);
-      assert.equal(
-        await w.refused("bo", C.weighSideBySide, { ...asked, hypotheses: [] }),
-        "side_by_side_miscounted",
-      );
-      const elsewhere = await w.held(await w.open("Another matter?"));
-      assert.deepEqual(await w.ask("bo", C.weighSideBySide, { ...asked, hypotheses: [elsewhere.hypothesis] }), {
-        ok: false,
-        code: "hypothesis_unknown",
-        items: [elsewhere.hypothesis],
-      });
-    },
+      ],
+      [port, null, [["other", "bo", "neither", false]]],
+    ]);
+    assert.equal(await w.refused("bo", C.weighSideBySide, { ...asked, hypotheses: [] }), "side_by_side_miscounted");
+    const elsewhere = await w.held(await w.open("Another matter?"));
+    assert.deepEqual(await w.ask("bo", C.weighSideBySide, { ...asked, hypotheses: [elsewhere.hypothesis] }), {
+      ok: false,
+      code: "hypothesis_unknown",
+      items: [elsewhere.hypothesis],
+    });
+  },
 
   // canon:3ms3r3 — While open, a hunch links the evidence it joins
   // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
@@ -250,12 +251,16 @@ export const Cases = casesObject({
       assert.deepEqual(await walk(question), [[document, port, null, question]]);
       assert.deepEqual([await walk(null), await walk(await w.open("Another matter?"))], [[], []]);
       const find = async (who: "ann" | "bo", text: string) => {
-        const ask = { types: null, text, where: [], entities: null, documents: null, during: null, order: null };
-        const found = await findIn(reader, await w.as(who), C.UNDERSTANDING_PACKAGE.name, {
-          ...ask,
-          after: null,
-          limit: 10,
-        } as never);
+        const ask = {
+          types: null,
+          terms: { op: "term", text, prefix: false } as const,
+          entities: null,
+          documents: null,
+          fields: [],
+          on: null,
+        };
+        const page = { order: null, after: null, limit: 10 };
+        const found = await findIn(reader, await w.as(who), C.UNDERSTANDING_PACKAGE.name, { ...ask, ...page });
         assert.ok(found.ok, JSON.stringify(found));
         return found.value.items.map((one) => [one.record, JSON.stringify(one.shown).includes('"hypothesis"')]);
       };
@@ -278,7 +283,10 @@ export const Cases = casesObject({
     const share = measured(w, "0.21");
     assert.equal(await w.refused("run", C.proposeHypothesis, asked), "unmeasured");
     share("0.20");
-    assert.equal(await w.refused("run", C.proposeHypothesis, proposal(question, { project: TIPS })), "arguments_malformed");
+    assert.equal(
+      await w.refused("run", C.proposeHypothesis, proposal(question, { project: TIPS })),
+      "arguments_malformed",
+    );
     const port = await w.entity("body", "The Port");
     const from = [{ matter: { record: port }, contributes: "It set the fee." }];
     const id = await proposedIn(w, "run", question, { from });
@@ -319,13 +327,20 @@ export const Cases = casesObject({
     await w.done("ann", C.setHypothesisAside, { proposal: aside, reason: "Too thin." });
     const read = async (proposal: string) => {
       const { proposed, decided } = await w.done("bo", C.readHypothesisProposal, { proposal });
-      return [proposed?.proposal.how, proposed?.falseAlarms, decided.map((one) => ("aside" in one ? one.aside.reason : one.taken))];
+      return [
+        proposed?.proposal.how,
+        proposed?.falseAlarms,
+        decided.map((one) => ("aside" in one ? one.aside.reason : one.taken)),
+      ];
     };
     const { how } = proposal(question).proposal;
-    assert.deepEqual([await read(edited), await read(aside)], [
-      [how, null, ["edited"]],
-      [how, null, ["Too thin."]],
-    ]);
+    assert.deepEqual(
+      [await read(edited), await read(aside)],
+      [
+        [how, null, ["edited"]],
+        [how, null, ["Too thin."]],
+      ],
+    );
   },
 
   // canon:wtjztg — The evidence stays shared, with named exceptions
@@ -369,7 +384,8 @@ export const Cases = casesObject({
     assert.deepEqual(await w.done("bo", C.readHypothesisProposal, { proposal }), before);
     assert.deepEqual([(await openOn(w, question, "bo")).length, (await openOn(w, question)).length], [1, 0]);
     await w.done("bo", C.takeUpHypothesis, { ...TAKING, proposal, project: null });
-    const decided = async (who: "ann" | "bo") => (await w.done(who, C.readHypothesisProposal, { proposal })).decided.length;
+    const decided = async (who: "ann" | "bo") =>
+      (await w.done(who, C.readHypothesisProposal, { proposal })).decided.length;
     assert.deepEqual([await decided("ann"), await decided("bo")], [2, 1]);
   },
 
@@ -386,7 +402,10 @@ export const Cases = casesObject({
     await w.done("run", C.proposeHypothesis, { ...proposal(question), request: request as never });
     await proposedIn(w, "run", question);
     const found = await w.done("ann", C.openHypothesisProposals, { question: null, request, after: null, limit: 9 });
-    assert.deepEqual(found.map((one) => one.request), [request]);
+    assert.deepEqual(
+      found.map((one) => one.request),
+      [request],
+    );
   },
 
   // canon:csg1xb — Noticed item, To-do and Status item
@@ -419,10 +438,19 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", C.reviseNote, revising), "moved");
     assert.deepEqual([w.keeps("Ask Dana"), now.text], [[], "Ask the clerk."]);
     const question = await w.open("Who owns the pier?", {}, "bo");
-    assert.equal(await w.refused("bo", C.noteBecame, { note: one.note, made: "INQ-2026-aaaaaaaaaaaaaaaa" }), "made_unknown");
+    assert.equal(
+      await w.refused("bo", C.noteBecame, { note: one.note, made: "INQ-2026-aaaaaaaaaaaaaaaa" }),
+      "made_unknown",
+    );
     const { note: after } = await w.done("bo", C.noteBecame, { note: one.note, made: question });
-    assert.deepEqual(after.became.map(({ made }) => made), [question]);
-    assert.deepEqual(C.noteToShare(w.understanding, await w.as("bo"), one.note), { ok: true, value: { text: now.text } });
+    assert.deepEqual(
+      after.became.map(({ made }) => made),
+      [question],
+    );
+    assert.deepEqual(C.noteToShare(w.understanding, await w.as("bo"), one.note), {
+      ok: true,
+      value: { text: now.text },
+    });
     const page = await w.done("bo", C.notes, { after: null, limit: 1 });
     const rest = await w.done("bo", C.notes, { after: page.next, limit: 1 });
     assert.deepEqual([page.items[0]?.text, rest.items[0]?.text, rest.next], ["Another.", "Ask the clerk.", null]);

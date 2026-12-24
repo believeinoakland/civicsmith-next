@@ -3,7 +3,7 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
 import { type Question, type QuestionPosition, questionsChangedAfter } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
-import { closedOn, editionsStanding, type Looked, lookAt } from "./causes.ts";
+import { closedOn, editionsStanding, isClosed, type Looked, lookAt } from "./causes.ts";
 import type { Eyes } from "./sight.ts";
 import { runIn, type UnderstandingState } from "./state.ts";
 import { CONCERNS, LOOKED, RESTS } from "./tables.ts";
@@ -58,7 +58,7 @@ export async function standingOn(
   const looked = await lookAt(eyes, question, only);
   if (looked === null) return null;
   const closed = closedOn(eyes, question);
-  const causes = looked.causes.filter(({ cause }) => !closed.has(cause));
+  const causes = looked.causes.filter(({ cause }) => !isClosed(looked, closed, cause));
   return { shown: { question, causes, unread: looked.unread }, looked };
 }
 

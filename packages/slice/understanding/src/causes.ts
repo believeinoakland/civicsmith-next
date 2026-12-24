@@ -50,19 +50,26 @@ type Made = {
   readonly target: LegTarget | null;
   readonly since: string | null;
   readonly through: readonly Through[];
+  /** When the record heard of a move whose owner cannot say when it was made: it tells that move from an earlier one
+   *  of the same kind, for as long as the record's flag stands. */
+  readonly heard?: string;
 };
 /** Everything found of one question: its causes, whether or not a member closed them; what could not be read; and, for
  *  each event under the record's flag, the causes that answer it. */
 export type Looked = {
   readonly causes: readonly C.Cause[];
+  /** For a cause told by when the record heard of it, that instant and the id it has once the flag is cleared. */
+  readonly heard: ReadonlyMap<string, { readonly at: string; readonly cause: string }>;
   readonly unread: readonly C.Unread[];
   readonly flag: { readonly stamp: string; readonly answeredBy: readonly (readonly string[])[] } | null;
 };
 
 /** The same move of the same thing under the same question has one id at every reading, and a later move another. */
 // canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
-const causeId = (question: string, { why, target, move }: Made): C.CauseId =>
-  sha256(canonicalJson(plain([question, why, target, move]))).slice(0, 40) as string as C.CauseId;
+const causeId = (question: string, { why, target, move, heard }: Made): C.CauseId => {
+  const named = [question, why, target, move, ...(heard === undefined ? [] : [heard])];
+  return sha256(canonicalJson(plain(named))).slice(0, 40) as string as C.CauseId;
+};
 
 // ---- a leg, and what became of what it names ----
 
@@ -336,7 +343,9 @@ async function ofPublished(
     if (base === null || (only !== null && only.version !== base.version)) continue;
 
     // canon:pjbq25 — A published finding that now reads weaker than its edition carries that as a cause
-    const chain = await chainIn(eyes, question, base.version, "public");
+    // Read as the team reads it: how each account was credited in the edition is not told here, and one with no credit
+    // counts for nothing in public.
+    const chain = await chainIn(eyes, question, base.version);
     const now = chain === null ? null : strengthIn(chain, question);
     if (chain !== null && now !== null) {
       const beneath = [...chain.findings.values()].flatMap((one) => one.legs.flatMap(({ conditions }) => conditions));
@@ -389,7 +398,7 @@ const TOLD_BY: Readonly<Record<FlagEvent["cause"], readonly C.CauseCode[]>> = {
     ...(["later_edition", "edition_withdrawn", "edition_withheld", "edition_deleted"] as const),
     "acceptance_ended",
   ],
-  source_status: [],
+  source_status: ["out_of_use"],
   substantive_annotation: [],
   date_moved: [],
   participant_corrected: [],
@@ -401,15 +410,29 @@ const TOLD_AS: Partial<Record<FlagEvent["cause"], C.CauseCode>> = {
   participant_corrected: "participant_corrected",
 };
 
-/** What an event under the record's flag is told as, and the causes that answer it. */
+/** What an event under the record's flag is told as, where nothing else tells it (`own`), and the causes that answer
+ *  it. A cause answers one event of each kind at each leg, so that a second, as a retraction after a hold, is told
+ *  itself: `told` holds what earlier events were answered by. */
 // canon:a7tmjt — The flag is cleared only by a recorded re-evaluation
 function ofEvent(
   event: FlagEvent,
   legs: readonly Leg[],
   made: readonly Made[],
+  told: Set<string>,
 ): { readonly own: Made | null; readonly answers: readonly Made[] } {
   const live = event.through.filter((one) => one.live);
   const reached = legs.filter((leg) => live.some((one) => one.leg === leg.key && one.version === leg.version));
+  const keyOf = ({ why, move }: Made): string => canonicalJson(plain([event.cause, why, move]));
+  const answering = made.filter(
+    (one) =>
+      TOLD_BY[event.cause].includes(one.why) &&
+      one.through.some(({ leg }) => reached.some(({ key }) => key === leg)) &&
+      !told.has(keyOf(one)),
+  );
+  if (answering.length > 0) {
+    for (const one of answering) told.add(keyOf(one));
+    return { own: null, answers: answering };
+  }
   const move = [event.cause, event.source, event.at];
   const [first] = reached;
   const why = TOLD_AS[event.cause];
@@ -417,9 +440,6 @@ function ofEvent(
     const own = { why, more: {}, move, target: first.target, since: event.at, through: reached.map(throughOf) };
     return { own, answers: [own] };
   }
-  const isThrough = ({ leg }: Through) => reached.some(({ key }) => key === leg);
-  const told = made.filter((one) => TOLD_BY[event.cause].includes(one.why) && one.through.some(isThrough));
-  if (told.length > 0) return { own: null, answers: told };
   const { cause, source, edition } = event;
   const own: Made = {
     why: "record_flagged",
@@ -434,18 +454,13 @@ function ofEvent(
 
 // ---- all of it ----
 
-function chainIn(
-  eyes: Eyes,
-  question: string,
-  version: string | null,
-  audience: "team" | "public",
-): Promise<Chain | null> {
-  return eyes.once("chain", JSON.stringify([question, version, audience]), async () => {
+function chainIn(eyes: Eyes, question: string, version: string | null): Promise<Chain | null> {
+  return eyes.once("chain", JSON.stringify([question, version]), async () => {
     const asked = {
       question: question as Id<string>,
       version,
       stands: new Map<Id<string>, string>(),
-      audience,
+      audience: "team" as const,
       credits: [],
     };
     const read = await chainOf(eyes.state.given.inquiries, eyes.ctx, asked);
@@ -491,9 +506,10 @@ export async function lookAt(
   const versions = bases.length === 0 && only !== null ? [only.version] : bases.map(({ version }) => version);
   const legs: Leg[] = [];
   for (const version of versions) {
-    const chain = await chainIn(eyes, question, version, "team");
+    const chain = await chainIn(eyes, question, version);
     const read = chain?.findings.get(question);
-    if (chain === null || read === undefined) return only === null ? { causes: [], unread: [], flag: null } : null;
+    if (chain === null || read === undefined)
+      return only === null ? { causes: [], heard: new Map(), unread: [], flag: null } : null;
     const held = new Map(bases.find((base) => base.version === version)?.legs.map((leg) => [leg.leg, leg]));
     const facts = chain.facts.get(question);
     for (const [i, { leg: key, target, seen, conditions }] of read.legs.entries()) {
@@ -515,27 +531,49 @@ export async function lookAt(
   const flag = flagOf(eyes.state.given.inquiries, eyes.ctx, question);
   const answeredBy: (readonly string[])[] = [];
   const events = flag.ok && flag.value !== null ? flag.value.events : [];
+  const [untold, told] = [[...made], new Set<string>()];
+  const [dated, heard] = [new Map<string, string>(), new Map<string, { at: string; cause: string }>()];
   for (const event of events) {
     if (!event.seen) {
       // Answered by nothing this call may close, so that the flag stands for whoever sees it.
       answeredBy.push([]);
       continue;
     }
-    const { own, answers } = ofEvent(event, legs, made);
+    const { own, answers } = ofEvent(event, legs, untold, told);
     if (own !== null && (only === null || own.why !== "record_flagged")) made.push(own);
-    answeredBy.push(answers.map((one) => causeId(question, one)));
+    for (const one of answers.filter(({ since }) => since === null)) {
+      dated.set(causeId(question, one), event.at);
+      heard.set(causeId(question, { ...one, heard: event.at }), { at: event.at, cause: causeId(question, one) });
+    }
+    answeredBy.push(answers.map((one) => causeId(question, one.since === null ? { ...one, heard: event.at } : one)));
   }
+  const all = made.map((one): Made => {
+    const at = one.since === null ? dated.get(causeId(question, one)) : undefined;
+    return at === undefined ? one : { ...one, since: at, heard: at };
+  });
   return {
-    causes: joined(question, made),
+    causes: joined(question, all),
+    heard,
     unread: [...unread.values()],
     flag: flag.ok && flag.value !== null ? { stamp: flag.value.stamp, answeredBy } : null,
   };
 }
 
-/** The causes of a question that members have closed. */
-export const closedOn = (eyes: Eyes, question: string): ReadonlySet<string> =>
-  new Set(
+/** The causes of a question that members have closed, each with when one last did. */
+export const closedOn = (eyes: Eyes, question: string): ReadonlyMap<string, string> =>
+  new Map(
     eyes.state
-      .rows(sql`SELECT DISTINCT cause FROM ${CLOSED} WHERE question = ${question}`)
-      .map((row) => String(row.cause)),
+      .rows(
+        sql`SELECT c.cause, max(r.at) AS at FROM ${CLOSED} c JOIN ${REEVALUATED} r ON r.act = c.act WHERE c.question = ${question} GROUP BY c.cause`,
+      )
+      .map((row) => [String(row.cause), String(row.at)]),
   );
+/** Whether a member closed a cause since what it is about last moved. */
+// canon:8a5cd8 — A member closes a cause by recording a re-evaluation, and it stays closed until the target moves
+export function isClosed(looked: Looked, closed: ReadonlyMap<string, string>, cause: string): boolean {
+  const heard = looked.heard.get(cause);
+  if (heard === undefined) return closed.has(cause);
+  return Date.parse(closed.get(heard.cause) ?? "") >= Date.parse(heard.at);
+}
+/** The id by which a cause is closed: the one it keeps once the record's flag is cleared. */
+export const closingId = ({ heard }: Looked, cause: string): string => heard.get(cause)?.cause ?? cause;

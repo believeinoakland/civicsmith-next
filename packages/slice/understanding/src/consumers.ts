@@ -12,7 +12,7 @@ import { type DrawingPosition, drawingsMovedAfter } from "@civicsmith/slice-inqu
 import { editionsOfFinding, movesAfter } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { basesOf } from "./bearings.ts";
-import { closedOn } from "./causes.ts";
+import { closedOn, isClosed } from "./causes.ts";
 import { forgetOne, goneAfter, goneDue, hearGone } from "./expunge.ts";
 import { isFinding, QUESTIONS_FEED, questionsAfter, resting, standingOn, wait } from "./findings.ts";
 import { conflictsAfter, docketAfter, FEED, importsAfter, keepConflict, keepContest, keepImported } from "./heard.ts";
@@ -219,7 +219,9 @@ async function lookOnce(state: UnderstandingState, ctx: CallContext, question: s
       tx,
       sql`DELETE FROM ${HEARD} WHERE question = ${question} AND cause NOT IN (SELECT value FROM json_each(${JSON.stringify(causes)}))`,
     );
-    if (isNew.some((cause) => !closed.has(cause))) tell(state, tx, { did: "finding_moved", question });
+    const looked = standing?.looked;
+    if (looked !== undefined && isNew.some((cause) => !isClosed(looked, closed, cause)))
+      tell(state, tx, { did: "finding_moved", question });
     // One that something moved under while it was looked at waits still.
     runIn(
       tx,
