@@ -3,7 +3,7 @@
 import { registerRestingReader } from "@civicsmith/intake-capture";
 import { bindQuestionOpener } from "@civicsmith/slice-inquiry";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
-import { starter, value, world as begin } from "@civicsmith/world";
+import { world as begin, starter, value } from "@civicsmith/world";
 import { capturingOf } from "@civicsmith/world/intake-capture";
 import { inquiriesOf } from "@civicsmith/world/slice-inquiry";
 import { NOTES_ITEMS, NOTES_PACKAGE, restingReader, startNotes } from "../../contract.ts";

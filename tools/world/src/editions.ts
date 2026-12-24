@@ -2,7 +2,13 @@
 // throwaway key and taken through the published record's own steps; and entries placed on its public docket.
 import assert from "node:assert/strict";
 import { contentAddress, readExtent } from "@civicsmith/found-passages";
-import { caseRatifyStatement, docketStatement, NS_DOCKET, NS_RATIFY, ratifyStatement } from "@civicsmith/found-signatures";
+import {
+  caseRatifyStatement,
+  docketStatement,
+  NS_DOCKET,
+  NS_RATIFY,
+  ratifyStatement,
+} from "@civicsmith/found-signatures";
 import { type Id, instantAt, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-basis";
 import {
@@ -43,7 +49,7 @@ import {
 import { digestOf, keyOf, sign } from "./keys.ts";
 import { paragraph } from "./slice-content.ts";
 import { publicationOf } from "./slice-publication.ts";
-import { actor, bytesOf, value, type World } from "./world.ts";
+import { actor, bytesOf, SECOND, value, type World } from "./world.ts";
 
 const files = new WeakMap<World, Map<Sha256Hex, Uint8Array>>();
 /** Keeps bytes for an edition or an entry to carry, and answers their digest. */
@@ -78,16 +84,18 @@ const CLAIM = "The lease was approved without a vote";
 const said = (text: string): Sentence => ({ text, cites: [{ to: "finding", finding: "lease" }], as: "fact" });
 const own = (text: string): Sentence => ({ text, cites: [], as: "own_reason" });
 
-function leg({ document, bytes, para = 0, quoted }: Paper): CaseLeg {
+const quotedFrom = (paper: Paper | undefined): string =>
+  paper?.quoted ?? new TextDecoder().decode(paper?.bytes).split("\n\n")[paper?.para ?? 0]?.trim() ?? "";
+function leg(paper: Paper): CaseLeg {
+  const { document, bytes, para = 0 } = paper;
   const extent = value(readExtentAt(para));
   const capture = sha256(bytes);
   const address = contentAddress(capture, extent, null, sha256);
   const target = value(readLegTarget({ kind: "content", document, address }));
-  const words = quoted ?? new TextDecoder().decode(bytes).split("\n\n")[para]?.trim() ?? "";
   return {
     target,
     version: { capture },
-    passages: [{ capture, extent, chain: null, quoted: words, address }],
+    passages: [{ capture, extent, chain: null, quoted: quotedFrom(paper), address }],
     role: "supports",
     ground: null,
     facts: {
@@ -181,7 +189,8 @@ function documentOf(w: World, of: Id<"CASE">, about: About): CaseDocument {
       acknowledgment: [own("We went in expecting carelessness.")],
       what_changed: previous === null ? [] : [own("We added a paper.")],
     },
-    account: [{ text: "The Board approved the lease.", cites: [{ to: "leg", finding: "lease", leg: 0 }], as: "fact" }],
+    // What the account states as fact, its cited passage must hold: it says the first paper's own words.
+    account: [{ text: quotedFrom(papers[0]), cites: [{ to: "leg", finding: "lease", leg: 0 }], as: "fact" }],
     machineDrafts: [],
     exclusions: [],
     bar: { capture: "B", connection: "C", declaredAt: at, reason: "Others must be able to check it" },
@@ -231,6 +240,8 @@ export async function published(
   { of, by = "ann" }: { readonly of?: Id<"CASE">; readonly by?: string } = {},
 ): Promise<EditionRef> {
   const publication = publicationOf(w);
+  // An edition is signed at a later second than the one before it.
+  await w.pass(SECOND);
   const key = await keyOf(w, by);
   const ctx = await w.as(by);
   const doc = documentOf(w, of ?? value(drawCaseId(publication)), about);

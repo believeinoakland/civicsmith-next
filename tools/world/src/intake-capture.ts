@@ -1,3 +1,4 @@
+import assert from "node:assert/strict";
 import {
   arrivalsOf,
   beginUpload,
@@ -15,7 +16,6 @@ import {
 import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { registerNewerDocumentsReader } from "@civicsmith/kernel-record";
 import { linksTo } from "@civicsmith/substrate-ties";
-import assert from "node:assert/strict";
 import { fetchingOf, pagesOf } from "./intake-fetch.ts";
 import { provenanceOf } from "./kernel-provenance.ts";
 import { looksOf } from "./slice-looks.ts";

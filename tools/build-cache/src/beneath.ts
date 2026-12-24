@@ -33,7 +33,10 @@ export function beneathOf(root: string, whole = false): Map<string, string> {
   const byName = new Map(packages.map((each) => [each.manifest.name, each]));
   const lockfile = new Lockfile(root);
   const text = (file: string): string => readFileSync(join(root, file), "utf8");
-  const files = packages.flatMap((each) => each.files).filter((file) => file.startsWith("packages/"));
+  // The template of a package (tools/template) has a contract and uses others, as a package does.
+  const files = packages
+    .filter(({ folder, hasContract }) => hasContract || folder.startsWith("packages/"))
+    .flatMap((each) => each.files);
   const source: Source = { list: () => files, read: text };
   const reader = new Map<string, Contract>();
   const given = ({ folder }: Package) => `${lockfile.givenTo(folder)} ${folder}'s part of the lockfile`;

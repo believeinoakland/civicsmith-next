@@ -30,12 +30,14 @@ export const sourcesOf = starter("intake-sources", (w) => {
 
 /** Records that somebody new gave the first arrival of a document, and answers the source. */
 export const givenBySomeone = async (w: World, document: string, who: Who = "ann") =>
-  (await w.done(who, recordGiver, {
-    document,
-    arrived: arrivedAt(w, document),
-    giver: "someone_new",
-    reason: "I was there.",
-  })).source;
+  (
+    await w.done(who, recordGiver, {
+      document,
+      arrived: arrivedAt(w, document),
+      giver: "someone_new",
+      reason: "I was there.",
+    })
+  ).source;
 
 /** Has somebody with no account hand words over at the doorbell, and answers their receipt. */
 export const knocks = (w: World, words: string) =>

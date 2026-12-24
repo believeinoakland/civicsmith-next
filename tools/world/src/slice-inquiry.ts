@@ -99,8 +99,8 @@ export const opened = async (
     })
   ).question;
 
-/** Has a member cite something to a question, a passage as `{ passage }` or a whole document as `{ document, place:
- *  null }`, and answers the leg. */
+/** Has a member cite something to a question, and answers the leg: a document whole as `{ document, place: null }`, and
+ *  one of its paragraphs with `place: paragraph(0)` of `slice-content.ts`. */
 export const cited = async (
   w: World,
   question: string,

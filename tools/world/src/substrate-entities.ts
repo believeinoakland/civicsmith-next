@@ -11,7 +11,7 @@ export const entitiesOf = starter("substrate-entities", (w) => {
       own.ops,
       dimensionOf(w, ENTITIES_PACKAGE),
       w.jurisdiction as never,
-      (ctx, document) => heldAndVisible(w.reader(), ctx, document as never).ok,
+      (ctx, document) => heldAndVisible(w.reader, ctx, document as never).ok,
       w.clock,
     ),
   );
@@ -19,11 +19,11 @@ export const entitiesOf = starter("substrate-entities", (w) => {
     registerPassageJudge(
       entities,
       async (ctx, passage) => {
-        const read = await readPassage(w.reader(), ctx, passage as never, null);
+        const read = await readPassage(w.reader, ctx, passage as never, null);
         return read.ok ? { ok: true, value: { bounds: read.value.bounds } } : (read as never);
       },
       (ctx, document) => {
-        const held = heldAndVisible(w.reader(), ctx, document);
+        const held = heldAndVisible(w.reader, ctx, document);
         return held.ok && held.value.held === "bundle"
           ? { inUse: held.value.inUse, heldFor: held.value.heldFor }
           : { inUse: false, heldFor: null };

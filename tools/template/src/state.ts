@@ -3,7 +3,16 @@
 import { type Id, type Instant, instantAt, type Outcome, parseId, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";
-import { parseActor, type Row, read, run, type Statement, sql, type Transaction, transact } from "@civicsmith/kernel-store";
+import {
+  parseActor,
+  type Row,
+  read,
+  run,
+  type Statement,
+  sql,
+  type Transaction,
+  transact,
+} from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { NOTE_ID, PRODUCED_BY } from "./declare.ts";
 import { KEPT, NOTE, WORDS } from "./tables.ts";

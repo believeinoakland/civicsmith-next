@@ -229,7 +229,9 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
   /** What is true now, which a test may change at any moment. */
   const here = {
     members: new Map<string, Member>(
-      Object.entries(given.members ?? { ann: member({ administers: true }), bo: member(), cy: member(), dee: member() }),
+      Object.entries(
+        given.members ?? { ann: member({ administers: true }), bo: member(), cy: member(), dee: member() },
+      ),
     ),
     projects: new Map<string, Project>(
       Object.entries(
@@ -420,13 +422,14 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
     return made;
   }
   /** What a starter asks the record through where no package of its own is asking, such as for entities' judge. */
-  const reader: PackageDeclaration<"meaning"> = {
+  const nobody: PackageDeclaration<"meaning"> = {
     name: packageName("world-reader"),
     scope: "meaning",
     tables: [],
     idKinds: [],
     dependsOn: [],
   };
+  const reader = holds(nobody).record();
 
   // ---- calls, and time ----
 
@@ -559,7 +562,7 @@ function begin(state: DurableObjectState, env: CasesEnv, given: Given) {
     jurisdiction: () => place,
     holds,
     recordKernel: record,
-    reader: () => holds(reader).record(),
+    reader,
     /** One of the team's file stores; a package's own space of derived files is opened by its name. */
     files: (kind: FileKind, keeper?: PackageDeclaration["name"]): FileStore =>
       value(

@@ -5,14 +5,15 @@
 // Rule: who sees a note. Whoever sees its document and, where it was written in a project, that project. To everybody
 // else it is unknown, as one that never was.
 
+import type { Capturing } from "@civicsmith/intake-capture";
 import type { ArgumentsMalformed, ContributeReader, PositionReader } from "@civicsmith/kernel-authority";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { ItemHold, ItemKind } from "@civicsmith/kernel-notice";
 import type {
+  DryRunMismatch,
   Op,
   OpNameTaken,
   OpNotOwned,
-  DryRunMismatch,
   PackageOps,
   StandingCheckMismatch,
 } from "@civicsmith/kernel-ops";
@@ -32,7 +33,6 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
-import type { Capturing } from "@civicsmith/intake-capture";
 import type { QuestionOpener } from "@civicsmith/slice-inquiry";
 import {
   askAboutNote as askAboutNoteImpl,

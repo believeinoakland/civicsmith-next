@@ -1,6 +1,6 @@
+import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { registerPassageReader } from "@civicsmith/kernel-record";
 import { CONTENT_PACKAGE, markCitable, OBSERVATION, passageReader, startContent } from "@civicsmith/slice-content";
-import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { acquiringOf } from "./intake-acquisition.ts";
 import { capturingOf } from "./intake-capture.ts";
 import { safetyOf } from "./intake-file-safety.ts";
