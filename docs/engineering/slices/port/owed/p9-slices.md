@@ -22,3 +22,4 @@ Faults 2, 8, 12, 15 (bias, case-drafts, operations), 19 and the published files'
 - `slice/publication` * -> none: `dropCarried` is new, and the comments that name it promise the same to who carries today; `slice/docket` calls it once written anew.
 - `slice/bias` * -> none: three acts are published as reversible, as they were enforced.
 - `slice/operations` * -> none: two acts are published as reversible, as they were enforced.
+- `tool/team-copy` * -> none: the program takes again a table whose rows moved while it was read; a word key for it is new, worded here.
