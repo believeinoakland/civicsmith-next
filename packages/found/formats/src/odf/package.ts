@@ -111,7 +111,7 @@ export async function readManifest(file: OfficeFile, gathered: Gathered): Promis
     into,
   );
   if (typeof read !== "boolean") return read;
-  return read && found ? { files, unread: ofNoText(into) } : lost(into[0]?.detail ?? null);
+  return read && found ? { files, unread: ofNoText(into, ["links"]) } : lost(into[0]?.detail ?? null);
 }
 
 /** The refusal of a part the manifest lists as encrypted, or null: its bytes are never read as text. */
@@ -148,12 +148,14 @@ export async function readMeta(
   manifest: Manifest,
   gathered: Gathered,
 ): Promise<Meta | DocumentRefusal> {
+  const isThere = hasPart(file, META_PART);
   const lost = (detail: Unread["detail"], code: Unread["code"] = "part-unreadable"): Meta => ({
     properties: null,
-    unread: [unread("properties-unread", false, { part: META_PART, detail })],
-    acts: hasPart(file, META_PART) ? unread(code, false, { part: META_PART, detail }) : null,
+    // The page the document goes on to by itself is named there too.
+    unread: [unread("properties-unread", false, { part: META_PART, detail, misses: isThere ? ["active"] : [] })],
+    acts: isThere ? unread(code, false, { part: META_PART, detail }) : null,
   });
-  if (!hasPart(file, META_PART)) return lost("part-absent");
+  if (!isThere) return lost("part-absent");
   if (structuralOver(file, META_PART)) return lost("over-limit");
   if (encrypted(manifest, META_PART) !== null) return lost("member-encrypted");
   const stated: { -readonly [K in keyof DocumentProperties]: string | null } = {
@@ -193,7 +195,7 @@ export async function readMeta(
   );
   if (typeof read !== "boolean") return read;
   if (!read) return lost(into[0]?.detail ?? null, into[0]?.code);
-  return found ? { properties: stated, unread: ofNoText(into), acts } : lost(null, "part-malformed");
+  return found ? { properties: stated, unread: ofNoText(into, ["active"]), acts } : lost(null, "part-malformed");
 }
 
 // ---- what is embedded ----

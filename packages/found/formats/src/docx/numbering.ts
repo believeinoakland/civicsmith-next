@@ -192,7 +192,7 @@ export async function readNumbering(
   const none = { ok: true, numbering: null } as const;
   if (part === null) return none;
   const over = (): typeof none => {
-    into.push(unread("part-unreadable", false, { part, detail: "over-limit" }));
+    into.push(unread("part-unreadable", false, { part, detail: "over-limit", misses: [] }));
     return none;
   };
   const size = file.container.byName.get(part)?.uncompressedSize ?? 0;
@@ -257,7 +257,7 @@ export async function readNumbering(
     notes,
     gathered,
   );
-  into.push(...ofNoText(notes));
+  into.push(...ofNoText(notes, []));
   if (gathered.refusal !== null) return over();
   if (typeof read !== "boolean") return read;
   return read ? { ok: true, numbering } : none;

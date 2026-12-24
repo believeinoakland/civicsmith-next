@@ -15,7 +15,7 @@ import type {
   TranscriptionAsk,
 } from "../contract.ts";
 import type * as D from "./declare.ts";
-import { picturesBeside } from "./landing.ts";
+import { isOwedWhole, picturesBeside } from "./landing.ts";
 import { accept, refuse } from "./outcome.ts";
 import { asText, keyOf, parsePlace } from "./places.ts";
 import { utf8 } from "./platform.ts";
@@ -68,7 +68,8 @@ const isPicture = (record: PageRecord): boolean =>
   isMachine(record) ||
   (record.unread !== null &&
     !["undecoded", "page-unreadable", "page-over-bound", "reader-ended", "encrypted"].includes(record.unread) &&
-    record.noPdfWorker !== true);
+    record.noPdfWorker !== true &&
+    !isOwedWhole(record));
 
 const pagesPlanned = (
   state: AcquisitionState,
@@ -166,11 +167,12 @@ function plan(
       return whole();
     case "unread": {
       const { left } = reading;
-      const forOcr = recordsOf(state, reading.reading).filter(
-        (record) => record.unread !== null && isPicture(record) && !isMachine(record),
-      );
+      const records = recordsOf(state, reading.reading);
+      const forOcr = records.filter((record) => record.unread !== null && isPicture(record) && !isMachine(record));
       // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
       if (left !== null && left.owedPdf > 0 && pdf !== null) return whole();
+      // What the store did not give of a page's own text, no reading of its picture gives.
+      if (records.some(isOwedWhole)) return whole();
       if (left === null || left.owed === 0 || forOcr.length === 0) return refuse("nothing_unread");
       if (ocr === null) return refuse("no_ocr_worker");
       const pages = forOcr.filter(

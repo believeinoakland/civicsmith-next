@@ -17,7 +17,10 @@ export function better(state: AcquisitionState, _ctx: CallContext, document: Id<
   const why: TextRepair[] = [];
   const { left } = reading;
   const { ocr, pdf, build } = state.given;
-  if (left !== null && ((ocr !== null && left.owed > left.owedPdf) || (pdf !== null && left.owedPdf > 0)))
+  if (
+    left !== null &&
+    ((ocr !== null && left.owed > left.owedPdf) || (pdf !== null && left.owedPdf > 0) || left.owedWhole > 0)
+  )
     why.push("pages_now_readable");
   if (ocr !== null && hasAskable(state, reading.reading)) why.push("pictures_now_readable");
   // canon:twvbj2 — On the content axis, the engine version is what makes a held result out of date

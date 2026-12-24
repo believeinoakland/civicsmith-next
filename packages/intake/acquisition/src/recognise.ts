@@ -67,10 +67,11 @@ const asked = (state: AcquisitionState, row: DocumentRow, format: FormatKey | nu
   memberCapture: isMembersOwn(state, row.document),
 });
 
-/** Whether a member fetched a document in their own browser, without which a register that a fee or an account stands
- *  before is not read. */
+/** Whether a document came by a member's own act, in their own browser or fetched for them signed in, which no work does
+ *  unattended: without it a register that a fee or an account stands before is not read. */
+// canon:x05tda — A fee-bearing or account-gated legal source is read only by a member's own act, with their own or the team's credential, the price shown first
 export const isMembersOwn = (state: AcquisitionState, document: DocumentRow["document"]): boolean =>
-  arrivalsOf(state.given.capturing, document).some(({ came }) => came === "own_browser");
+  arrivalsOf(state.given.capturing, document).some(({ came, signedIn }) => came === "own_browser" || signedIn === true);
 
 /** A document's kind as its classification has it. */
 // canon:0bp6a8 — Every classification records its recognizer, version, confidence, signals and time, on the capture

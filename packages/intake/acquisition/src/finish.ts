@@ -1,7 +1,13 @@
 // The end of a reading: what the reader of the document's kind found in it, and the one transaction in which it becomes
 // the document's, gives way to nothing where it failed, and is told to those who follow.
 import type { DocumentFacts } from "@civicsmith/found-passages";
-import { compareProvenance, type FinishedReading, type PageProducer, type StatedWhy } from "@civicsmith/found-reading";
+import {
+  compareProvenance,
+  type FinishedReading,
+  type PageProducer,
+  type PageRecord,
+  type StatedWhy,
+} from "@civicsmith/found-reading";
 import { type Chain, calibrationsOf } from "@civicsmith/found-text-chain";
 import { type ContentHash, stateContentHash } from "@civicsmith/intake-capture";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -29,7 +35,7 @@ import {
 } from "./rows.ts";
 import { inUse } from "./sight.ts";
 import { type AcquisitionState, runIn } from "./state.ts";
-import { CHANGE, DOCUMENT, LADDER, PICTURE, READING, RESTS, UNIT } from "./tables.ts";
+import { CHANGE, DOCUMENT, LADDER, PAGE, PICTURE, READING, RESTS, UNIT } from "./tables.ts";
 import { json, jsonOrNull, STEP_TRIES, written, writtenOrNull } from "./values.ts";
 import { type Claimed, finishWork, letGo, putOff, stillClaimed } from "./work.ts";
 
@@ -162,6 +168,19 @@ export function writeContent(
   lookAtContent(state, tx, ctx, reading.document, content.held, cutAt);
 }
 
+/** Whether a whole reading made again has less of the document than the one held, for the file was not given for all of
+ *  it: a page with less text than it had, or the rest of a document that was read to its end. */
+function gaveLess(state: AcquisitionState, held: ReadingRow, now: ReadingRow, { cut }: FinishedReading): boolean {
+  if (cut?.why === "reader-failed" && cut.code === "source-unreadable" && held.left?.rest !== true) return true;
+  const pages = state.rows(
+    sql`SELECT n.record AS now, h.record AS held FROM ${PAGE} n JOIN ${PAGE} h ON h.page = n.page AND h.reading = ${held.reading} WHERE n.reading = ${now.reading}`,
+  );
+  return pages.some((row) => {
+    const { unread, glyphs } = json<PageRecord>(row.now);
+    return unread === "file-unavailable" && json<PageRecord>(row.held).glyphs > glyphs;
+  });
+}
+
 /** Ends a first reading, or a whole one made again: it becomes the document's, and the one held gives way in one step. */
 // canon:syd3dk — A reading, its state and its first batch land together, and until the last batch its state says how far it has got
 // canon:rmtktn — The consequences of a change are written before the record of the change
@@ -175,6 +194,21 @@ export async function endWhole(
   const row = documentRow(state, work.document);
   const reading = readingRow(state, work.reading);
   if (row === null || reading === null) return;
+  const stands = currentReading(state, work.document);
+  if (stands?.state === "held" && stands.reading !== reading.reading && gaveLess(state, stands, reading, finished)) {
+    // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
+    const producers = finished.provenance.producers.map(({ producer }) => producer);
+    state.write(null, (tx) => {
+      if (gone(state, work)) return;
+      clearReading(state, tx, work.document, reading.reading);
+      runIn(
+        tx,
+        sql`UPDATE ${READING} SET state = 'failed', ended = ${state.instant()}, why = ${written({ why: "reader-failed", code: "file-unavailable" })}, counts = ${written({ written: 0, skipped: 0, owed: 0, failed: 0 })}, words = ${written({ read: 0, total: null })}, producers = ${written(producers)}, chain = NULL WHERE reading = ${reading.reading}`,
+      );
+      endFailed(state, tx, ctx, work, reading.reading);
+    });
+    return;
+  }
   // What is left unread is judged with the end itself; the reader of the kind is told of it here.
   const left = state.write(null, (tx) => {
     joinUnread(tx, work.document, reading.reading);

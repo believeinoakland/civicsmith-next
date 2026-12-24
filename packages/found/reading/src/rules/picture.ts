@@ -26,7 +26,10 @@ export function readPicture(
   answer: PictureGiven["answer"],
   { engine: first, confidenceFloor, conversion }: Omit<PictureGiven, "answer">,
 ): PictureRead {
-  if (!answer.ok) return notRead("refused" in answer ? refusedAs[answer.refused] : "worker-failed", answer.code);
+  if (!answer.ok) {
+    if ("refused" in answer) return notRead(refusedAs[answer.refused], answer.code);
+    return notRead(answer.unavailable ? "file-unavailable" : "worker-failed", answer.code);
+  }
   // An answer from outside may lack what its type promises, and an engine that does not say which it is is not
   // believed, whatever it read.
   // canon:z4kz1j — Product packages are written in strict TypeScript
