@@ -438,6 +438,7 @@ export const ITEMS = {
     name: "Something waits to be put on a case's docket",
     says: {
       response_owed: "A response waits to be listed.",
+      response_withdrawn: "A response was taken back by whoever sent it, and is not to be listed. An owner closes it.",
       statement_owed: "Something the subject said in public elsewhere waits to be listed.",
       edition_owed: "A newer edition was published, and the docket doesn't say yet what changed.",
       disclosure_owed: "Something the case would have had to disclose waits to be listed.",

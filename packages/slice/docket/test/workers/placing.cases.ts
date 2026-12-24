@@ -1,13 +1,15 @@
 import assert from "node:assert/strict";
 import { NS_DOCKET } from "@civicsmith/found-signatures";
-import { answerAsSource, knock, pullItem } from "@civicsmith/intake-sources";
+import { answerAsSource, knock, pullItem, recordWithdrawal } from "@civicsmith/intake-sources";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { bytesOf, STRANGER, TIPS } from "@civicsmith/world";
 import { published } from "@civicsmith/world/editions";
 import { bring, capture, limit } from "@civicsmith/world/intake-capture";
 import { archived } from "@civicsmith/world/intake-fetch";
+import { givenBySomeone } from "@civicsmith/world/intake-sources";
 import { keyOf, newKey, sign } from "@civicsmith/world/keys";
 import {
+  declineFiling,
   docketOwes,
   fileToDocket,
   type ListingAsked,
@@ -179,6 +181,75 @@ export const Cases = casesObject({
     assert.deepEqual(await bars(), ["source_protected", "names_private_person"]);
     assert.equal(await w.refused("ann", prepareEntry, asked), "filing_barred");
     assert.equal(await w.refused("ann", placeEntry, sent(early)), "filing_barred");
+  },
+
+  // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+  // canon:877fx6 — Consent is obtained for any source identity a case would reveal
+  "a response its sender withdrew is closed by an owner, unsaid in public, and is owed anew when sent again": async (
+    s,
+    env,
+  ) => {
+    const w = world(s, env);
+    const one = await aCase(w);
+    const sends = async (as: string, who: string, text: string) => {
+      const name = as === "subject" ? "The Port Board" : "A neighbor";
+      const letter = { case: one.case, edition: 1, as, name, handed: { text }, contact: null };
+      const { receipt } = await w.done(STRANGER, sendToDocket, letter as never);
+      const states = response(one.case, { from: { who: as, name }, namesPrivatePerson: who === "receipt" });
+      return { rests: { item: receipt, stated: STATED }, states: states as never };
+    };
+    const read = (filing: string) => w.done("ann", readFiling, { filing });
+    const declines = async (filing: string) => ({
+      filing,
+      seen: (await read(filing)).seen,
+      because: "withdrawn" as const,
+      reason: "They wrote to take it back.",
+    });
+    const due = async () => (await itemsOf(w, "ann", "docket-2")).map(({ summary }) => summary.code);
+
+    const { filing } = await w.done("dee", fileToDocket, await sends("subject", "whole", "We disagree."));
+    const { filing: named } = await w.done("dee", fileToDocket, await sends("other", "receipt", "Jo saw it all."));
+    await w.settle();
+    const asked = { place: "filing", filing } as const;
+    const receipt = { place: "receipt", filing: named, reason: "It names a private person." } as const;
+    const early = await signs(w, asked);
+    assert.equal(await w.refused("ann", declineFiling, await declines(filing)), "must_be_listed");
+    w.clock.advance(60_000);
+    for (const its of [filing, named]) {
+      const { document } = await read(its);
+      const source = await givenBySomeone(w, String(document), "dee");
+      const given = new Date(w.clock.now()).toISOString();
+      const evidence = { words: "They wrote to us.", cites: null };
+      await w.done("dee", recordWithdrawal, { source, of: "everything", given, evidence } as never);
+    }
+    const { bars, owed } = await read(filing);
+    assert.deepEqual([bars, owed], [["sender_withdrew"], true]);
+    assert.deepEqual(await due(), ["response_withdrawn", "response_withdrawn"]);
+    const [item] = await itemsOf(w, "ann", "docket-2");
+    const door = Array.isArray(item?.door) ? item.door : [];
+    assert.deepEqual(
+      door.map(({ op }) => String(op.name)),
+      ["decline_filing"],
+    );
+    assert.equal(await w.refused("ann", prepareEntry, asked), "filing_barred");
+    assert.equal(await w.refused("ann", placeEntry, sent(early)), "filing_barred");
+    assert.equal(await w.refused("ann", prepareEntry, receipt), "filing_barred");
+
+    // The same words sent again, before the first is closed and after.
+    w.clock.advance(60_000);
+    const { filing: second } = await w.done("dee", fileToDocket, await sends("subject", "whole", "We disagree."));
+    assert.deepEqual([(await read(second)).bars, (await read(filing)).bars], [[], ["sender_withdrew"]]);
+    assert.equal(await w.refused("dee", declineFiling, await declines(filing)), "not_an_owner");
+    for (const its of [filing, named]) await w.done("ann", declineFiling, await declines(its));
+    const { stands: closed, history, owed: isOwed } = await read(filing);
+    assert.ok(closed.is === "declined" && closed.because === "withdrawn" && closed.reason !== null);
+    assert.deepEqual([history.map(({ did }) => did), isOwed], [["filed", "declined"], false]);
+    assert.deepEqual([await due(), inPublic(w, one.case)], [["response_owed"], []]);
+    const { filing: third } = await w.done("dee", fileToDocket, await sends("other", "whole", "Jo saw it all."));
+    assert.deepEqual((await read(third)).bars, []);
+
+    await places(w, { place: "filing", filing: second });
+    assert.deepEqual([await due(), kindsOf(w, one.case)], [["listing_chosen"], ["response"]]);
   },
 
   "a reaction is public as its archive copy and the team's words, and never as the article itself": async (s, env) => {

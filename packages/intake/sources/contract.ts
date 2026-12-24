@@ -2,8 +2,8 @@
 // is not a member sends waits until a member acts on it, the doorbell's knocks among it.
 // These are the most dangerous facts a team holds. So every op here admits a member's own session alone, but for the
 // three a person with no account reaches; no op admits the assistant or the operator's token, since what an AI or a
-// tool reads has left the inbox, and of what other packages call only `restsOf` and `isShownGenuine`, which tell of no
-// source, answer for one; no read tells a detail of a source beside other things, but only by itself, to the members named for it, each
+// tool reads has left the inbox, and of what other packages call only `restsOf`, `withdrawnOf` and `isShownGenuine`,
+// which tell of no source, answer for one; no read tells a detail of a source beside other things, but only by itself, to the members named for it, each
 // time written down, unless consent or the public record opens it; and what is refused never says why where that would
 // tell of a source. It lives in the corpus, in tables no other package reads, none of which is ever exported.
 
@@ -83,6 +83,7 @@ import {
   restsOf as restsOfImpl,
   sameGiver as sameGiverImpl,
   withdrawalsWaiting as withdrawalsWaitingImpl,
+  withdrawnOf as withdrawnOfImpl,
 } from "./src/attribution.ts";
 import {
   answerAsSource as answerAsSourceImpl,
@@ -1570,6 +1571,33 @@ export const sameGiver: (
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export const withdrawalsWaiting: (sources: Sources, documents: readonly Id<string>[]) => readonly Id<string>[] =
   withdrawalsWaitingImpl;
+
+/** Whether a withdrawal that a member recorded keeps a document's giver from being named to an audience in it: `none` was
+ *  recorded that does; one `stands`; or each has `ended`. */
+// canon:f5684r — A consent covers one entry for one audience
+export type Withdrawn = "none" | "stands" | "ended";
+/** Takes the handle, a call's context, a document, the inbox item it is asked of as the document was filed from it, or
+ *  `null` for none, and an audience, and returns whether a giver of the document has withdrawn, as their withdrawals are
+ *  recorded and the givers of its arrivals are stated now; or refuses a document the call may not see, nor could as it
+ *  last was. One that waits in the inbox is `withdrawalsWaiting`'s to say.
+ *
+ *  What counts is a withdrawal of everything, of a name or of the pseudonym, for that audience or a narrower one; one of
+ *  any other detail, or of the consent to confirm a claim, says nothing of what they gave. It is of what they gave up to
+ *  the instant they withdrew: a source who sent the document again since, through the inbox, has given it anew, and so
+ *  has whoever sent the item asked of, though nobody has said who that is. Of what a member brought in the record can't
+ *  tell when it was given, so a withdrawal is of that too, whenever it was brought. It has ended once the source
+ *  consents, later than they withdrew, that a name be shown to that audience, or, where it was of the pseudonym, that
+ *  this be. A document that stands on an arrival no person gave names no source, and answers `none`.
+ *
+ *  It tells of no source, and so answers a call of any class, the assistant's and the scheduler's too. */
+// canon:f5684r — A consent covers one entry for one audience
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export const withdrawnOf: (
+  sources: Sources,
+  ctx: CallContext,
+  of: { readonly document: Id<string>; readonly item: Id<string> | null },
+  audience: Audience,
+) => Outcome<Withdrawn, DocumentUnknown> = withdrawnOfImpl;
 
 /** A position in a feed of this package's, read back only by the feed that gave it. Positions only increase. */
 export type SourceFeedPosition = Branded<number, "SourceFeedPosition">;

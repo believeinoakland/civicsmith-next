@@ -172,6 +172,7 @@ const KEEPS_RECEIPT_BACK: readonly C.PlacingBar[] = [
   "document_limited",
   "document_gone",
   "source_protected",
+  "sender_withdrew",
   "expunged",
 ];
 /** The bars that hold an entry on a filing back. */

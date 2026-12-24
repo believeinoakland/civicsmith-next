@@ -308,7 +308,7 @@ export const PARSE = {
   declineFiling: args<typeof C.declineFiling>({
     filing: text,
     seen: text,
-    because: word("redacted", "nothing_to_disclose", "expunged", "not_listed"),
+    because: word("redacted", "withdrawn", "nothing_to_disclose", "expunged", "not_listed"),
     reason: text,
   }),
   markPressure: args<typeof C.markPressure>({

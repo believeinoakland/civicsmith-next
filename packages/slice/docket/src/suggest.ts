@@ -57,7 +57,7 @@ export const suggestResponseRun: Run<typeof C.suggestResponse> = async (state, c
     if (heldDocuments(state.given.capturing, ctx, [id])[0] === null) return refuse("document_unknown");
     const refused = partyRefused(state, { case: about.case, edition }, from, null);
     if (refused !== null) return refuse(refused);
-    const already = filedAlready(state, sent as unknown as C.FilingStated, { document: id, own: null });
+    const already = filedAlready(state, ctx, sent as unknown as C.FilingStated, { document: id, own: null }, null);
     if (already !== null) return refuse("filed_already", { items: [already] });
     const isWritten =
       state.words(from.name, "name") !== null &&
@@ -212,7 +212,7 @@ export const takeUpResponseRun: Run<typeof C.takeUpResponse> = async (state, ctx
     const on = { document: sent.document as InformationId, own: null };
     const judged = statedJudged(state, ctx, marked(states, open, how.uptake), on);
     if (!judged.ok) return judged;
-    const already = filedAlready(state, judged.value.states, on);
+    const already = filedAlready(state, ctx, judged.value.states, on, null);
     if (already !== null) return refuse("filed_already", { items: [already] });
     const filing = fileIn(state, tx, ctx, {
       ...judged.value,

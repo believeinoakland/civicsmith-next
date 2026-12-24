@@ -22,6 +22,7 @@ import {
   shownGenuineStated,
   source,
   withdrawalsWaiting,
+  withdrawnOf,
 } from "../../contract.ts";
 import {
   at,
@@ -465,6 +466,53 @@ export const Cases = casesObject({
       await recorded(w);
       assert.deepEqual(waiting(w, memo, letter, before, other), []);
     },
+
+  // canon:f5684r — A consent covers one entry for one audience
+  "a recorded withdrawal stands on what its source gave until then, and ends by a later consent to be named": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const knocked = await w.knocked("a memo", { secret: { own: SECRET } });
+    const one = await w.sourceBy(knocked.receipt);
+    const memo = await w.pulled("ann", knocked.receipt, [DUES]);
+    const letter = await w.bring("ann", "a letter");
+    await w.given("ann", letter, { source: one });
+    const { entry } = await w.disclosed("ann", one);
+    const role = { revealed: { kind: "attribute", attribute: "role", value: "a clerk" } };
+    const other = await w.disclosed("ann", one, role);
+    const says = async (document: string, audience: "team" | "public" = "public", who: CallerName = "ann") =>
+      withdrawnOf(w.sources, await w.as(who), { document: id(document), item: null }, audience);
+    const both = async () => [value(await says(memo)), value(await says(letter))];
+    const tookBack = (of: object | "everything") =>
+      w.done("ann", recordWithdrawal, { source: one, of, given: at(w.clock.now()), evidence: WORDS } as never);
+
+    await tookBack({ detail: { entry: other.entry }, audience: "team" });
+    assert.deepEqual(await both(), ["none", "none"]);
+    await agree(w, one, entry);
+    w.clock.advance(MINUTE);
+    await tookBack({ detail: { entry }, audience: "public" });
+    assert.deepEqual([await both(), value(await says(memo, "team"))], [["stands", "stands"], "none"]);
+    w.clock.advance(MINUTE);
+    await agree(w, one, entry);
+    assert.deepEqual(await both(), ["ended", "ended"]);
+
+    w.clock.advance(MINUTE);
+    await withdraw(w);
+    assert.deepEqual(await both(), ["ended", "ended"]);
+    await recorded(w);
+    assert.deepEqual(await both(), ["stands", "stands"]);
+    for (const who of ["run", "scheduler"] as const)
+      assert.equal(value(await says(letter, "public", who)), "stands", who);
+    refusedWith(await says(memo, "public", "bo"), "document_unknown");
+    // The same secret came with the same bytes again: the source gave them anew, and the letter not.
+    w.clock.advance(MINUTE);
+    const again = await w.knocked("a memo", { secret: { own: SECRET } });
+    assert.equal(await w.pulled("ann", again.receipt, [DUES]), memo);
+    assert.deepEqual(await both(), ["none", "stands"]);
+    await w.fetched("cy", PAGE, "a letter");
+    assert.deepEqual(await both(), ["none", "none"]);
+  },
 
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
   "a withdrawal holds a publisher who may not see it, and one whose documents are gone can still be recorded": async (

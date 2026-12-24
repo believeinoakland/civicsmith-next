@@ -70,6 +70,8 @@ export const docket = vocabulary<Met>()({
   document_gone: "Its document is no longer in the record.",
   source_protected:
     "Its document came from somebody who has not agreed to be shown or has asked to take it back, or nobody has said who gave it. Look at the document to see which.",
+  sender_withdrew:
+    "Whoever sent it has taken it back, so it can't be listed. An owner closes it as withdrawn. If they send it again, it is filed anew.",
   names_private_person: "It names a private person, so it can only be listed as received, without its text.",
   tells_home_details:
     "It gives a home address or a phone number that is not to be public, so it can only be listed as received, without its text.",
@@ -88,13 +90,14 @@ export const docket = vocabulary<Met>()({
   origin_missing: "Nothing says where it came from.",
   expunged: "Words were removed for good.",
   redacted: "It came with parts taken out.",
+  withdrawn: "Its sender took it back.",
   nothing_to_disclose: "The case would not have had to disclose it.",
   not_listed: "Your team chose not to list it.",
   to_place: "Waits for an owner to list it",
   placing: "Being published",
   placed: "On the public docket",
   received: "Listed as received, without its text",
-  declined: "Your team declined to list it",
+  declined: "Closed without being listed",
   taken_back: "Taken back",
   sent: "Somebody sent it to the case's docket.",
   member: "A member found it.",

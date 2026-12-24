@@ -21,6 +21,7 @@ import {
   historyOf,
   isOwedKind,
   isSettled,
+  isWithdrawn,
   owes,
   pressureOf,
   type Seen,
@@ -54,7 +55,7 @@ function fileHere(
   const on = { document, own: null };
   const judged = statedJudged(state, ctx, states, on);
   if (!judged.ok) return judged;
-  const already = filedAlready(state, judged.value.states, on);
+  const already = filedAlready(state, ctx, judged.value.states, on, item);
   if (already !== null) return refuse("filed_already", { items: [already] });
   const found = item === null ? foundBy(state, document) : "sent";
   return accept(filedAs(state, fileIn(state, tx, ctx, { ...judged.value, document, item, suggestion: null, found })));
@@ -247,7 +248,7 @@ export const restateFilingRun: Run<typeof C.restateFiling> = async (state, ctx, 
     const kept = markKept(judged.value.states, one.states);
     const reason = state.words(asked.why, "reason");
     if (reason === null) return refuse("text_malformed");
-    const already = filedAlready(state, judged.value.states, on);
+    const already = filedAlready(state, ctx, judged.value.states, on, one.item);
     if (already !== null) return refuse("filed_already", { items: [already] });
     const { document } = on;
     actOn(state, tx, one, callerOf(ctx), { did: "restated", states: kept, document, reason });
@@ -276,7 +277,9 @@ export const takeBackFilingRun: Run<typeof C.takeBackFiling> = async (state, ctx
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
-function mayDecline({ kind, kept, states }: Seen, because: C.DeclinedFor): boolean {
+function mayDecline(state: State, ctx: CallContext, one: Seen, because: C.DeclinedFor): boolean {
+  const { kind, kept, states } = one;
+  if (because === "withdrawn") return isWithdrawn(state, ctx, one);
   if (kind === "court_order") return false;
   if (states === null || because === "expunged") return states === null && because === "expunged";
   if (because === "redacted") return "from" in states;
@@ -293,7 +296,7 @@ export const declineFilingRun: Run<typeof C.declineFiling> = async (state, ctx, 
     const stands = movedOrSettled(state, one, asked.seen);
     if (stands !== null) return refuse(stands);
     if (standsOf(state, one).is === "record_only") return refuse("filing_settled");
-    if (!mayDecline(one, asked.because))
+    if (!mayDecline(state, ctx, one, asked.because))
       return refuse(isOwedKind(one.kind, one.kept.who) ? "must_be_listed" : "arguments_malformed");
     const reason = state.words(asked.reason, "reason");
     if (reason === null) return refuse("text_malformed");

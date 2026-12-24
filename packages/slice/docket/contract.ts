@@ -604,7 +604,9 @@ export type DocumentMissing = "document_missing";
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
 export type NothingReplaced = "nothing_replaced";
 /** The same document is filed on that edition already, as the same kind and from the same, by a filing nobody has taken
- *  back, on the record or in public; the detail names it. */
+ *  back, on the record or in public; the detail names it. One closed as withdrawn by its sender stands in the way of
+ *  none, nor does one that waits to be closed so (`sender_withdrew`) in the way of the same sent again since. */
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 export type FiledAlready = "filed_already";
 
 /** What is stated is of another case or edition than the item was sent about. What was sent to the wrong one is sent
@@ -690,7 +692,9 @@ export const fileFor: (
 /** Why a filing cannot be placed whole as things stand: its document is out of use, as one that waits for its safety
  *  check is; is limited to projects, and so not public whole; is no longer held; came from a person who gave it and
  *  whom nothing allows showing, or nobody has said who gave it, for anything but a response, which its author sent to be shown, or from one whose
- *  withdrawal waits in the inbox, until a member records it, for a response and its receipt too; names a private person,
+ *  withdrawal waits in the inbox, until a member records it, for a response and its receipt too; is a response whose
+ *  sender withdrew it, once a member has recorded that (`intake/sources`' `withdrawnOf`), its receipt too, so that an
+ *  owner closes it (`declineFiling`), unless the sender agrees anew to be named; names a private person,
  *  or tells of anyone's home what is not to be shown, so that a receipt alone may be placed;
  *  gives its author's own home address, and they are still to be asked (`HomeDetails`); is a document the team adds in
  *  which nobody has looked for a home address or a person's telephone number, or in which one is still to be covered
@@ -717,6 +721,7 @@ export type PlacingBar =
   | "document_limited"
   | "document_gone"
   | "source_protected"
+  | "sender_withdrew"
   | "names_private_person"
   | "tells_home_details"
   | "sender_not_asked"
@@ -730,14 +735,16 @@ export type PlacingBar =
   | "origin_missing"
   | "expunged";
 
-/** Why an owner declined to list a filing: it came with parts taken out, which the team may decline from anyone; the
+/** Why an owner declined to list a filing: it came with parts taken out, which the team may decline from anyone; its
+ *  sender withdrew it, which ends the duty to list it, for a response from anyone whose withdrawal a member recorded; the
  *  case would not have had to disclose it, for a disclosure a member filed; what it stated was expunged, so that
  *  nothing is left to list, whoever it was from; or, for a reaction, an outcome or a response from anyone without
  *  standing, the team does not list it. */
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
-export type DeclinedFor = "redacted" | "nothing_to_disclose" | "expunged" | "not_listed";
+// canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
+export type DeclinedFor = "redacted" | "withdrawn" | "nothing_to_disclose" | "expunged" | "not_listed";
 
 /** How a filing stands: for an owner to place; kept to the record by a member's choice; being placed; placed, by its
  *  newest entry's number, and the entry that took that back since, or `null`; listed as received without its text, with
@@ -947,7 +954,9 @@ export const takeBackFiling: Op<
 
 /** Takes a filing, why it is declined and a reason, and declines to list it; it stays on the record. A response or a
  *  statement the docket owes is declined only because parts of it were taken out, or because what the filing stated was
- *  expunged; a court order never. Admitted to an owner of the case's project. Rung: reasoned. */
+ *  expunged, or, a response, because its sender withdrew it (`sender_withdrew` in its `bars`): the record then keeps that
+ *  it came and was withdrawn, the public docket says nothing of it, and what the same person sends again is filed, and
+ *  owed, like any other; a court order never. An entry already public is not touched by a withdrawal. Admitted to an owner of the case's project. Rung: reasoned. */
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
@@ -1131,7 +1140,8 @@ export const registerLateDisclosures: (
 
 /** One thing the first shelf owes, each until it is done:
  *  - `filing`: a response from the subject or a holder, a statement of theirs, a disclosure a member filed, or an order
- *    addressed to the team, not yet placed, received, declined or taken back;
+ *    addressed to the team, not yet placed, received, declined or taken back; a response its sender withdrew is one
+ *    until an owner closes it so, as its `bars` say;
  *  - `new_edition`: a later edition that no entry quotes;
  *  - `contradiction`: a conflict a signing today would have to disclose of a finding of the newest standing edition,
  *    unresolved or held irreconcilable, that neither the edition nor an entry discloses; and how it stands, which the
@@ -1743,13 +1753,14 @@ export const citationsMoved: Op<
  *  holder's; or that another's does. */
 export type SubmissionWaitsCode = "claimed_response_waits" | "submission_waits";
 /** What an item about the public docket says is to be done: list a response, a statement, a newer edition or a
- *  disclosure the docket owes; enter a court order; disclose a contradiction or something else found since; or decide
+ *  disclosure the docket owes; close a response that its sender withdrew, whoever it is from; enter a court order; disclose a contradiction or something else found since; or decide
  *  on an outcome, or on something a member chose for the public docket. The last says that not all could be looked for,
  *  so that more may have to be disclosed. */
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:8ghvb1 — Undetermined is a first-class answer
 export type DocketOwesCode =
   | "response_owed"
+  | "response_withdrawn"
   | "statement_owed"
   | "edition_owed"
   | "disclosure_owed"
@@ -1790,7 +1801,7 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *
  *  A To-do for each thing `docketOwes` answers, and for each filing a member chose to have in public that is not owed,
  *  to the owners. It leaves by `placeEntry`, `enterCourtOrder` or `declineFiling`, as fits, and by itself once it is no
- *  longer owed.
+ *  longer owed. For a response that its sender withdrew it says so, and offers `declineFiling` alone.
  *
  *  Of the same kind, one To-do for each case, to the owners, while something could not be looked for that its newest
  *  standing edition may have to disclose: which, as `docketOwes` names it in `untold`; raised as of when that edition

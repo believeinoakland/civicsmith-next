@@ -78,7 +78,7 @@ export const Cases = casesObject({
     const does = (act: Parameters<typeof actOn>[4]) =>
       state.transact(ann, (tx) => accept(actOn(state, tx, read(), callerOf(ann), act)));
     assert.deepEqual(told(), [{ is: "to_place" }, true]);
-    assert.equal(filedAlready(state, states, { document: letter.document, own: null }), filed.value);
+    assert.equal(filedAlready(state, ann, states, { document: letter.document, own: null }, null), filed.value);
     // Members' readings bar nothing here; the letter's giver was never stated, which a response needs not.
     assert.deepEqual(shownOf(state, ann, read(), new Map()).bars, []);
 
@@ -98,7 +98,7 @@ export const Cases = casesObject({
     does({ did: "taken_back", reason: "It was filed twice." });
     const [stands] = told();
     assert.equal((stands as { reason: string }).reason, "It was filed twice.");
-    assert.equal(filedAlready(state, states, { document: letter.document, own: null }), null);
+    assert.equal(filedAlready(state, ann, states, { document: letter.document, own: null }, null), null);
   },
 
   "a filing on a document the caller may not see is not there, in no list and no shorter page": async (s, env) => {

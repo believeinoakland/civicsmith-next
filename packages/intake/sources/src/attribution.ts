@@ -17,10 +17,11 @@ import type {
   SourceTold,
   SourceUnknown,
   TimestampsShown,
+  Withdrawn,
 } from "../contract.ts";
 import { stillPublic } from "./evidence.ts";
 import { genuineNow } from "./genuine.ts";
-import { detailRow, History, waitingWithdrawals } from "./history.ts";
+import { Consents, detailRow, History, waitingWithdrawals } from "./history.ts";
 import { knowsBy } from "./knowing.ts";
 import { type Behind, originOf } from "./origin.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -260,4 +261,33 @@ export function withdrawalsWaiting(sources: Sources, documents: readonly Id<stri
     const isPublic = held.some((one) => one.arrival.gave === "no_one" && !one.held);
     return !isPublic && held.some((one) => one.held);
   });
+}
+
+/** The entries of a source that reveal a name. */
+const namesOf = (state: SourcesState, source: string): ReadonlySet<string> =>
+  new Set(
+    state.rows(sql`SELECT entry FROM ${ENTRY} WHERE source = ${source} AND kind = 'name'`).map((row) => `${row.entry}`),
+  );
+
+// canon:f5684r — A consent covers one entry for one audience
+export function withdrawnOf(
+  sources: Sources,
+  ctx: CallContext,
+  { document, item }: { readonly document: Id<string>; readonly item: Id<string> | null },
+  audience: Audience,
+): Outcome<Withdrawn, DocumentUnknown> {
+  const state = SourcesState.of(sources);
+  if (!new View(state, ctx).document(document)) return refuse("document_unknown");
+  const { arrivals } = originOf(state, document);
+  if (arrivals.some(({ gave }) => gave === "no_one")) return accept("none");
+  const its = item === null ? null : itemRow(state, item);
+  const from = its?.document === document ? Number(its.received_ms) : 0;
+  // What a source sent again since they withdrew is theirs to give anew.
+  const last = new Map<string, number>();
+  for (const { gave, sent } of arrivals)
+    if (typeof gave === "object") last.set(gave.by, Math.max(last.get(gave.by) ?? from, sent ?? from));
+  const each = [...last].map(([source, since]) =>
+    new Consents(state, source).withdrawn(namesOf(state, source), audience, since),
+  );
+  return accept(each.includes("stands") ? "stands" : each.includes("ended") ? "ended" : "none");
 }

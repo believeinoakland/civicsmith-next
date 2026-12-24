@@ -14,6 +14,7 @@ import type {
   SourceAttribute,
   SourceEntry,
   SourceRung,
+  Withdrawn,
 } from "../contract.ts";
 import { knowsBy } from "./knowing.ts";
 import { idOf, type SourcesState } from "./state.ts";
@@ -53,6 +54,29 @@ export class Consents {
             (later.of === "everything" || ends(later.of, of)),
         ),
     );
+  }
+
+  /** Whether a withdrawal keeps the source from being named to an audience in what they gave at an instant or before: one
+   *  of everything, of a name or of the pseudonym. `names` are the entries that reveal a name. */
+  // canon:f5684r — A consent covers one entry for one audience
+  withdrawn(names: ReadonlySet<string>, audience: Audience, since: number): Withdrawn {
+    const naming = this.rows.flatMap((row) => {
+      const of = json<ConsentEntry["of"]>(row.given_of);
+      const at = Number(row.given_ms);
+      if (of === "everything") return [{ row, at, what: "everything", reaches: true }];
+      if (!("detail" in of)) return [];
+      const what = of.detail === "pseudonym" ? "pseudonym" : names.has(of.detail.entry) ? "name" : null;
+      const widest = row.gives === "consent" ? "public" : "team";
+      return what === null ? [] : [{ row, at, what, reaches: of.audience === widest || of.audience === audience }];
+    });
+    const reaching = naming.filter(({ reaches }) => reaches);
+    const given = reaching.filter(({ row }) => row.gives === "consent");
+    const taken = reaching.filter(({ row, at }) => row.gives === "withdrawal" && at >= since);
+    if (taken.length === 0) return "none";
+    const isEnded = taken.every((one) =>
+      given.some(({ at, what }) => at > one.at && (what === "name" || (what === one.what && what === "pseudonym"))),
+    );
+    return isEnded ? "ended" : "stands";
   }
 
   /** The audiences a consent to show a detail stands for. */

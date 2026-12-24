@@ -11,7 +11,7 @@ import {
 } from "@civicsmith/intake-capture";
 import { attestationsOf } from "@civicsmith/intake-fetch";
 import { useOf } from "@civicsmith/intake-file-safety";
-import { type InboxId, type Removed, restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
+import { type InboxId, type Removed, restsOf, withdrawalsWaiting, withdrawnOf } from "@civicsmith/intake-sources";
 import type { Id, Instant, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, SessionId } from "@civicsmith/kernel-ops";
 import { bundleHistory, purgedBundle } from "@civicsmith/kernel-record";
@@ -333,9 +333,23 @@ export function documentBars(
     bars.push("source_protected");
   return bars;
 }
+/** Whether the sender of a response has withdrawn it, by a withdrawal that a member recorded and that stands. Nobody else
+ *  sent the team what it lists: whoever gave a statement or a paper of the team's own is asked of by `restsOf`. */
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+export function isWithdrawn(
+  state: State,
+  ctx: CallContext,
+  { kind, document, item }: Pick<Held, "kind" | "document"> & { readonly item: string | null },
+): boolean {
+  if (kind !== "response" || document === null) return false;
+  const found = withdrawnOf(state.given.sources, ctx, { document, item: item as InboxId | null }, "public");
+  return found.ok && found.value === "stands";
+}
 /** What bars a placing under way, asked with the scheduler's own context: what may have changed since it was signed. */
 export const barsWhilePlacing = (state: State, ctx: CallContext, one: Held): readonly C.PlacingBar[] => [
   ...(one.document === null ? [] : documentBars(state, ctx, one.document, one.kind === "response")),
+  ...(isWithdrawn(state, ctx, one) ? (["sender_withdrew"] as const) : []),
   ...statedBars(one),
 ];
 /** The document of which `copyToCarry` chooses the file: one the team adds itself, never what others sent. */
@@ -558,9 +572,17 @@ function worded(state: State, states: States, hasDocument: boolean): States | nu
 }
 
 /** The filing that has the same document on that edition already, as the same kind and from the same, and that nobody took
- *  back; `null` for none. Whoever may see the document may be told of it. */
-export function filedAlready(state: State, states: States, { document, own }: StatedOn): C.FilingId | null {
+ *  back; `null` for none. One its sender withdrew stands in the way of none that they sent again since, by `item`, nor of
+ *  any once it is closed so. Whoever may see the document may be told of it. */
+export function filedAlready(
+  state: State,
+  ctx: CallContext,
+  states: States,
+  { document, own }: StatedOn,
+  item: string | null,
+): C.FilingId | null {
   if (document === null) return null;
+  const isAnew = !isWithdrawn(state, ctx, { kind: states.kind, document: document as InformationId, item });
   const same = state
     .rows(
       sql`SELECT * FROM ${FILING} WHERE case_id = ${states.case} AND filing IN (SELECT filing FROM ${ACT} WHERE document = ${document}) ORDER BY write_order`,
@@ -572,7 +594,9 @@ export function filedAlready(state: State, states: States, { document, own }: St
         one.document === document &&
         one.kept.edition === states.edition &&
         one.ended?.did !== "taken_back" &&
-        isFrom(one, states),
+        !(one.ended?.did === "declined" && one.ended.what.because === "withdrawn") &&
+        isFrom(one, states) &&
+        !(isAnew && !isSettled(standsOf(state, one)) && isWithdrawn(state, ctx, one)),
     );
   return same?.filing ?? null;
 }

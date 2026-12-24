@@ -25,7 +25,7 @@ import {
   withdrawEditions,
 } from "./declare.ts";
 import { submissionsWaiting } from "./door.ts";
-import { filingHeld, filingSeen, isSettled, standsOf } from "./filing.ts";
+import { filingHeld, filingSeen, isSettled, isWithdrawn, standsOf } from "./filing.ts";
 import { type Due, duePaged } from "./owed.ts";
 import { type CaseHeld, caseOf, shownFacts } from "./record.ts";
 import { isSession, orderAfter, owns, positionAt, type State } from "./state.ts";
@@ -53,6 +53,7 @@ const DOCKET_OWES = must(
     id: "docket-2",
     says: [
       "response_owed",
+      "response_withdrawn",
       "statement_owed",
       "edition_owed",
       "disclosure_owed",
@@ -230,6 +231,7 @@ const OWED_FILING = {
 /** What is due, as its item says it: its key, its code with the values, and what it rests on beside the case. */
 function saidOf(
   state: State,
+  ctx: CallContext,
   one: Due,
 ): readonly [string, C.DocketOwesCode, ItemWords<string>["values"], readonly ItemRef[]] {
   switch (one.owes) {
@@ -238,7 +240,8 @@ function saidOf(
       const filing = filingHeld(state, one.filing);
       const from = filing?.states != null && "from" in filing.states ? filing.states.from.name : null;
       const values = { from, edition: filing?.kept.edition ?? null, kind: one.kind };
-      const code = one.owes === "filing" ? OWED_FILING[one.kind] : "listing_chosen";
+      const its = one.owes === "filing" ? OWED_FILING[one.kind] : "listing_chosen";
+      const code = filing !== null && isWithdrawn(state, ctx, filing) ? "response_withdrawn" : its;
       return [one.filing, code, values, [{ kind: "filing", id: one.filing }]];
     }
     case "new_edition":
@@ -269,9 +272,10 @@ const due: Part = async (state, ctx, after, limit) => {
   if (!page.ok) return page;
   const items = page.value.items.map((one): Item => {
     const of = heldCase(state, one.case);
-    const [key, code, values, rests] = saidOf(state, one);
+    const [key, code, values, rests] = saidOf(state, ctx, one);
     const filing = one.owes === "filing" || one.owes === "listing" ? { kind: "filing", id: one.filing } : null;
     const places = { op: code === "order_to_enter" ? enterCourtOrder : placeEntry, on: filing };
+    const declines = { op: declineFiling, on: filing };
     return {
       ...PLAIN,
       ...toOwners(of.project),
@@ -281,7 +285,7 @@ const due: Part = async (state, ctx, after, limit) => {
       summary: { code, values },
       detail: { code, values },
       basis: { rests: [{ kind: "case", id: of.case }, ...rests], derivation: null },
-      door: filing === null ? [places] : [places, { op: declineFiling, on: filing }],
+      door: filing === null ? [places] : code === "response_withdrawn" ? [declines] : [places, declines],
       raised: { at: one.since },
     };
   });
