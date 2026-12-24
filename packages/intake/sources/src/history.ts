@@ -41,31 +41,31 @@ export class Consents {
   // canon:f5684r — A consent covers one entry for one audience
   // canon:jp8djv — A withdrawal waiting in the inbox holds publication
   stands(to: ConsentTo): boolean {
-    const about = this.rows.map((row) => ({ row, of: json<ConsentEntry["of"]>(row.given_of) }));
-    return about.some(
-      ({ row, of }) =>
-        row.gives === "consent" &&
-        of !== "everything" &&
-        covers(of, to) &&
-        !about.some(
-          (later) =>
-            later.row.gives === "withdrawal" &&
-            Number(later.row.given_ms) >= Number(row.given_ms) &&
-            (later.of === "everything" || ends(later.of, of)),
-        ),
-    );
+    return this.rows.some((row) => {
+      const of = json<ConsentEntry["of"]>(row.given_of);
+      return row.gives === "consent" && of !== "everything" && covers(of, to) && !this.#isOver(row, of);
+    });
+  }
+
+  /** Whether a withdrawal given at the instant of a consent or later ends it. */
+  #isOver({ given_ms }: Row, of: ConsentTo): boolean {
+    return this.rows.some((later) => {
+      if (later.gives !== "withdrawal" || Number(later.given_ms) < Number(given_ms)) return false;
+      const taken = json<ConsentEntry["of"]>(later.given_of);
+      return taken === "everything" || ends(taken, of);
+    });
   }
 
   /** Whether what the source gave at an instant was taken back since, for an audience: by a withdrawal of everything, of
-   *  a name or of the pseudonym, until a later consent that a name be shown, or that the pseudonym be where it was of
-   *  that. `names` are the entries that reveal a name. */
+   *  a name or of the pseudonym, until a later consent, standing still, that a name be shown, or that the pseudonym be
+   *  where it was of that. `names` are the entries that reveal a name. */
   // canon:f5684r — A consent covers one entry for one audience
   withdrawn(names: ReadonlySet<string>, audience: Audience, since: number): Exclude<Withdrawn, "waits" | "unstated"> {
     const said = this.rows.flatMap((row) => {
       const of = json<ConsentEntry["of"]>(row.given_of);
       const one = { gives: row.gives, at: Number(row.given_ms) };
       if (of === "everything") return [{ ...one, what: "everything" }];
-      if (!("detail" in of)) return [];
+      if (!("detail" in of) || (row.gives === "consent" && this.#isOver(row, of))) return [];
       // A withdrawal reaches any wider audience, and a consent any narrower one.
       if (of.audience !== audience && of.audience !== (row.gives === "consent" ? "public" : "team")) return [];
       if (of.detail === "pseudonym") return [{ ...one, what: "pseudonym" }];

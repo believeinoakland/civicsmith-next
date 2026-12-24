@@ -4,7 +4,7 @@ import { type Arrived, arrivalNamed, arrivalsOf } from "@civicsmith/intake-captu
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import type { SourcesState } from "./state.ts";
-import { GIVER, ITEM } from "./tables.ts";
+import { GIVER, ITEM, MADE_FROM } from "./tables.ts";
 import { textOrNull } from "./values.ts";
 import { governing } from "./view.ts";
 
@@ -22,6 +22,7 @@ export type Behind = {
   /** Whether a member may state who gave it. */
   readonly statable: boolean;
   readonly throughInbox: boolean;
+  /** `null` for one that came no such way, and in a team's copy put back, which carries no item, for one that did. */
   readonly item: Row | null;
 };
 
@@ -81,11 +82,15 @@ function remembered(state: SourcesState, document: string): readonly Behind[] {
   return [...items, ...stated.filter((one) => items.every(({ arrival }) => arrival !== one.arrival))];
 }
 
+/** What a document that is gone was made from, as it was read while it was held: capture forgets it with the document. */
+const madeOf = (state: SourcesState, document: string): readonly string[] =>
+  state.rows(sql`SELECT origin FROM ${MADE_FROM} WHERE document = ${document}`).map(({ origin }) => String(origin));
+
 export function originOf(state: SourcesState, document: string): Origin {
   const arrivals: Behind[] = [];
   const followed = new Set<string>();
   let whole = true;
-  const follow = (one: string, from: Arrived | null): void => {
+  const follow = (one: string, from: Instant | null): void => {
     if (followed.has(one)) return;
     followed.add(one);
     const held = arrivalsOf(state.given.capturing, one as Id<string>);
@@ -98,18 +103,19 @@ export function originOf(state: SourcesState, document: string): Origin {
         arrivals.push(...remembered(state, one), {
           document: one,
           arrival: null,
-          at: from.at,
+          at: from,
           broughtBy: null,
           gave: "unstated",
           statable: false,
           throughInbox: false,
           item: null,
         });
+      for (const origin of madeOf(state, one)) follow(origin, from);
       return;
     }
     for (const arrival of held)
       if (arrival.from === null) arrivals.push(behindOf(state, one, arrival));
-      else follow(arrival.from, arrival);
+      else follow(arrival.from, arrival.at);
   };
   follow(document, null);
   return {

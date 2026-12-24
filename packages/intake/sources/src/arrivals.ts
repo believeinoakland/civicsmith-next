@@ -22,7 +22,7 @@ const givenIn = (ctx: CallContext, one: Behind): readonly ArrivalGiven[] =>
           arrival: one.arrival as ArrivalId,
           of: idOf<"INFO">(one.document),
           at: one.at,
-          reached: one.item === null ? one.at : (String(one.item.received) as Instant),
+          reached: one.item !== null ? (String(one.item.received) as Instant) : one.throughInbox ? null : one.at,
           throughInbox: one.throughInbox,
           own: one.broughtBy === ctx.caller,
           gave: one.gave === "unstated" ? "unstated" : "person",
@@ -46,13 +46,25 @@ export function arrivalsGiven(
   });
 }
 
-/** What a recorded withdrawal makes of an arrival whose giver is stated. An item's file was given when the item came;
- *  what a member brought in, no later than they brought it. */
-function recordedOf(state: SourcesState, { gave, item, at }: Behind, given: Instant | null, audience: Audience) {
+/** The instant from which an arrival was given, in milliseconds. An item's file was given when the item came; what a
+ *  member brought in, no later than they brought it; and what came as an item that is not kept, at any time before it
+ *  was pulled, so that no withdrawal is passed over for want of knowing. */
+function givenSince({ item, at, throughInbox }: Behind, given: Instant | null): number {
+  if (item !== null) return Number(item.received_ms);
+  if (given === null) return throughInbox ? 0 : msOf(at);
+  return Math.min(msOf(at), msOf(given));
+}
+
+/** What a recorded withdrawal makes of an arrival whose giver is stated. */
+function recordedOf(state: SourcesState, behind: Behind, given: Instant | null, audience: Audience) {
+  const { gave } = behind;
   if (typeof gave !== "object") return gave === "no_one" ? "none" : gave;
-  const since = item !== null ? Number(item.received_ms) : Math.min(msOf(at), given === null ? msOf(at) : msOf(given));
   const names = state.rows(sql`SELECT entry FROM ${ENTRY} WHERE source = ${gave.by} AND kind = 'name'`);
-  return new Consents(state, gave.by).withdrawn(new Set(names.map(({ entry }) => String(entry))), audience, since);
+  return new Consents(state, gave.by).withdrawn(
+    new Set(names.map(({ entry }) => String(entry))),
+    audience,
+    givenSince(behind, given),
+  );
 }
 
 // canon:f5684r — A consent covers one entry for one audience
@@ -69,7 +81,7 @@ export function withdrawnOf(
   const named = arrivalBy(state, of.arrival);
   if (named === null) return refuse("arrival_unknown");
   if (named.document !== of.document) {
-    // Past what is expunged, what a document was made from can't be followed.
+    // What one that is expunged was made from is known only where it was read in time, so a name isn't refused past one.
     const { origins, whole } = originOf(state, of.document);
     if (whole && !origins.includes(named.document)) return refuse("arrival_unknown");
   }
