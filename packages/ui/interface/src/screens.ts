@@ -4,7 +4,7 @@ import { contradiction, document } from "@civicsmith/ui-document";
 import { about, chooseNewPassword, doorbell, forgot, front, give, join, setup, tour } from "@civicsmith/ui-entry";
 import { ask, explore, find, findIn, registers } from "@civicsmith/ui-find";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
-import { publicDocket, publishedCase, publishedCases, publishedEdition, reviewCopy } from "@civicsmith/ui-published";
+import { publicDocket, publishedCase, publishedEdition, reviewCopy } from "@civicsmith/ui-published";
 import {
   account,
   bias,
@@ -52,7 +52,6 @@ export const SCREENS: readonly AnyScreen[] = [
   explore,
   registers,
   // `ui/published`
-  publishedCases,
   publishedCase,
   publishedEdition,
   publicDocket,

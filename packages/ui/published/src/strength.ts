@@ -7,6 +7,7 @@ import {
   gap,
   grade,
   type Phrase,
+  paragraph,
   quiet,
   said,
   strength,
@@ -28,6 +29,7 @@ const NAMES: Readonly<Record<Axis, Phrase>> = {
 };
 
 type Shown = Exclude<FindingOpening["strength"], { readonly withheld: unknown }>;
+const isUnrated = (held: Shown[Axis]): boolean => "state" in held && held.state === "unrated";
 /** One axis: its grade, that the case doesn't name the source it rests on where that is so, or why there is none. */
 function axisOf(axis: Axis, held: Shown[Axis]): View {
   if ("withheld" in held) return together(quiet(said(NAMES[axis])), called(" "), withheldBy(held.withheld));
@@ -91,7 +93,10 @@ const against = ({ against: stands }: FindingOpening): ViewPart =>
 export const pairOf = (opening: FindingOpening): ViewPart =>
   given(opening.strength, (held) =>
     strength({
-      grades: AXES.map((axis) => axisOf(axis, held[axis])),
+      // Testimony stands beside the two where a person's account is part of the answer.
+      grades: AXES.filter((axis) => axis !== "testimony" || !isUnrated(held.testimony)).map((axis) =>
+        axisOf(axis, held[axis]),
+      ),
       phrase: against(opening),
       weakest: said("screen.published.two-strengths"),
     }),
@@ -101,9 +106,8 @@ export const pairOf = (opening: FindingOpening): ViewPart =>
 // canon:681g39 — On the public page each finding opens with its role and the project's bar, then its grades against the bar
 export const opens = (opening: FindingOpening): View =>
   together(
-    line(strong(given(opening.role, (role) => said(codeWord("case-document", role)))), barOf(opening.bar)),
-    called(" · "),
-    pairOf(opening),
+    paragraph(line(strong(given(opening.role, (role) => said(codeWord("case-document", role)))), barOf(opening.bar))),
+    paragraph(pairOf(opening)),
   );
 
 /** The weakest a reader takes on each side, `null` for no minimum. */

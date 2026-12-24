@@ -9,11 +9,12 @@ import {
   identifier,
   layout,
   link,
-  look,
   moment,
+  type PathStep,
+  type Reading,
   row,
-  type Screen,
   said,
+  screenAddress,
   state,
   strong,
   together,
@@ -22,8 +23,7 @@ import {
 } from "@civicsmith/ui-shell";
 import { AT, caseAddress } from "./addresses.ts";
 import { withheldBy } from "./facts.ts";
-import { OPS } from "./ops.ts";
-import { line, PAGE, pageAt, type Turned, turning } from "./parts.ts";
+import { line, type Turned, turning } from "./parts.ts";
 
 type Listed = CasesPage["cases"][number];
 
@@ -50,26 +50,15 @@ const listed = ({ case: id, title, newest, publishedAt, standing, firstReliedOn 
           : withheldBy(firstReliedOn.withheld),
   });
 
-export const publishedCases: Screen<{ readonly cases: CasesPage }, { readonly turned: Turned }> = {
-  id: "cases",
-  at: AT.cases,
-  frame: "published",
-  title: "screen.cases.title",
-  memory: { turned: [] },
-  asks: (_, { turned }) => ({
-    cases: look(OPS.listCases, { project: null, after: pageAt(turned), limit: PAGE }),
-  }),
-  draw: ({ readings, memory, remember }) =>
-    together(
-      heading("screen.cases.purpose", "screen.cases.title", said("screen.cases.lede")),
-      state(
-        readings.cases,
-        ({ cases, next }) =>
-          together(
-            layout("sheet", ...cases.map(listed)),
-            turning(memory.turned, next, (turned) => remember({ turned })),
-          ),
-        { none: ({ cases }) => cases.length === 0, empty: empty("screen.front.published-none") },
-      ),
-    ),
-};
+/** The way back to the list, in the path of a case. */
+export const toCases: PathStep = { words: said("screen.cases.title"), to: screenAddress(AT.case) };
+
+/** Every published case, the most recently published first. */
+export const casesOf = (reading: Reading<CasesPage>, turned: Turned, turn: (to: Turned) => void): View =>
+  together(
+    heading("screen.cases.purpose", "screen.cases.title", said("screen.cases.lede")),
+    state(reading, ({ cases, next }) => together(layout("sheet", ...cases.map(listed)), turning(turned, next, turn)), {
+      none: ({ cases }) => cases.length === 0,
+      empty: empty("screen.front.published-none"),
+    }),
+  );

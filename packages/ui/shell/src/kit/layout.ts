@@ -115,17 +115,20 @@ export const heading = (
   named: Phrase | { readonly thing: View; readonly card: readonly ViewPart[] },
   says?: ViewPart,
   options: { readonly as?: "published" } = {},
-): View =>
-  headed(
+): View => {
+  const large = options.as === "published";
+  const attributes = { class: large ? "rec" : "t-title" };
+  return headed(
     typeof named === "object" && "thing" in named
-      ? element("h1", { class: "t-title" }, parts(named.thing), {
+      ? element("h1", attributes, parts(named.thing), {
           key: "heading",
           tip: mark(...named.card.flatMap(parts), sayIt(purpose)),
         })
-      : element("h1", { class: "t-title" }, [sayIt(named)], { key: "heading", tip: guidance(sayIt(purpose)) }),
+      : element("h1", attributes, [sayIt(named)], { key: "heading", tip: guidance(sayIt(purpose)) }),
     says,
-    options.as === "published",
+    large,
   );
+};
 
 export const article = ({ key, over, finds, body }: ArticleShown): View => {
   const found = parts(finds);

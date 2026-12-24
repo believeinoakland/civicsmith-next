@@ -5,6 +5,7 @@ import type { CopyForReader } from "@civicsmith/slice-review-copies";
 import {
   type Address,
   act,
+  article,
   called,
   day,
   field,
@@ -168,14 +169,15 @@ const findingsOf = (facts: Some & Cited): ViewPart => {
       const held = chainedOf(facts, finding?.key ?? null);
       return finding === null || held === null
         ? together()
-        : section(
-            { key: "screen.published.finding", values: { n: at + 1 } },
-            together(
-              paragraph(plain(held.claim)),
-              paragraph(said(codeWord("case-document", finding.role))),
+        : article({
+            key: `finding-${at}`,
+            over: { key: "screen.published.finding", values: { n: at + 1 } },
+            finds: plain(held.claim),
+            body: together(
+              paragraph(strong(said(codeWord("case-document", finding.role)))),
               layersOf(facts, held as never, finding.key, false),
             ),
-          );
+          });
     }),
   );
 };

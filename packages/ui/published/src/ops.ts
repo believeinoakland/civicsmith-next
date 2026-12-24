@@ -38,5 +38,5 @@ export const OPS: {
   readOpenedSeals: opRef("read_opened_seals"),
   readPublishedFinding: opRef("read_published_finding"),
   readTeamPage: opRef("read_team_page"),
-  sendReading: opRef("send_reading"),
+  sendReading: opRef("send_review_reading"),
 };

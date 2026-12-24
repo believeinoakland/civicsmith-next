@@ -40,6 +40,7 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { AT, caseAddress, docketAddress, editionAddress, entryAddress, fileAt } from "./addresses.ts";
+import { toCases } from "./cases.ts";
 import { DOCKET_OPS } from "./docket-ops.ts";
 import { withheldBy } from "./facts.ts";
 import { OPS } from "./ops.ts";
@@ -242,6 +243,14 @@ const signedAs = (one: PublishedEntry): ViewPart =>
         toKeep({ text: one.says.signature, file: `entry-${one.entry}.txt.sig`, shown: false }),
       );
 
+/** A case's docket, by the case's title. */
+const namedAs = ({ title }: DocketPage): View =>
+  together(
+    given(title, (shown) => called(shown)),
+    called(" · "),
+    said("screen.docket-public.title"),
+  );
+
 const MEBIBYTE = 1_048_576;
 /** Answering the case: how a docket works, and then what the sender gives. */
 // canon:cdnz03 — Anyone without standing may submit; listing it publicly is the team's decision
@@ -399,10 +408,12 @@ export const publicDocket: Screen<Reads, Memory> = {
   at: AT.docket,
   frame: "published",
   title: "screen.docket-public.title",
-  path: ({ address }) => [
-    { words: said("screen.cases.title"), to: `/${AT.cases.join("/")}` },
-    { words: said("screen.published.title"), to: caseAddress(address.subject ?? "") },
-  ],
+  named: ({ address: { within }, readings }) => {
+    if (within !== null) return entryNamed(entryAt({ subject: null, within, secret: null }) ?? 0);
+    const docket = asked(readings.docket);
+    return docket.is === "read" ? namedAs(docket.value) : null;
+  },
+  path: ({ address }) => [toCases, { words: said("screen.published.title"), to: caseAddress(address.subject ?? "") }],
   memory: { turned: [], answering: false, sent: null },
   asks: (address, { turned, answering: wants }) => {
     const [id, entry] = [address.subject ?? "", entryAt(address)];
@@ -452,11 +463,7 @@ export const publicDocket: Screen<Reads, Memory> = {
         ? heading(
             "screen.docket-public.purpose",
             {
-              thing: together(
-                given(docket.value.title, (title) => called(title)),
-                called(" · "),
-                said("screen.docket-public.title"),
-              ),
+              thing: namedAs(docket.value),
               card: [],
             },
             said("screen.docket-public.lede"),

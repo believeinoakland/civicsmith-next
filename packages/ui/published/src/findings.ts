@@ -387,7 +387,7 @@ export function findingOf(
     over: { key: "screen.published.finding", values: { n: at + 1 } },
     finds: held !== null ? plain(held.claim) : given(opening.key, () => null),
     body: together(
-      paragraph(opens(opening)),
+      opens(opening),
       elsewhere(page, opening, published),
       held === null ? null : layersOf(facts, held as Beneath, key ?? String(at), printing),
     ),

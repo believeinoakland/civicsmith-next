@@ -1256,6 +1256,8 @@ export type ScreenDesk<M> = {
  *  - `id`, its name in addresses and word keys. `at`, its address's parts, `:subject` and `:within` standing for what it
  *    is about: `["app", "question", ":subject", ":within"]`. The last may be left out of an address.
  *  - `frame`; `title`, its name, for the path and the browser's tab.
+ *  - `named`, what the path and the tab call the particular thing the screen is about, in place of its name; `null` while
+ *    that isn't known.
  *  - `head`, who heads a screen outside the working frame, under its path: the team, by its name (`team`), as on every
  *    public page unless it says otherwise; Civicsmith, with its mark and the team's name beside it (`civicsmith`), as on
  *    every setup page unless it says otherwise; or the screen itself (`own`), by `teamHead`.
@@ -1276,6 +1278,7 @@ export type Screen<R, M> = {
   readonly at: readonly string[];
   readonly frame: FrameName;
   readonly title: Phrase;
+  readonly named?: (view: ScreenView<R, M>) => View | null;
   readonly head?: "team" | "civicsmith" | "own";
   readonly place?: Place;
   readonly opensPlace?: true;

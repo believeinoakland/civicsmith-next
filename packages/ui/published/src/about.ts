@@ -208,7 +208,7 @@ export const contradictionsOf = (facts: Some & Cited): ViewPart =>
               const hidden = held.standing === "not_shown";
               return layout(
                 hidden ? "box" : "stack",
-                line(
+                paragraphLine(
                   tension(said("screen.published.contradictions-say")),
                   strong(about),
                   said(codeWord("case-document", held.standing)),
@@ -256,9 +256,9 @@ export const lensOf = (facts: Some & Cited, printing: boolean): ViewPart =>
             ...each(statements, (one) =>
               layout(
                 "box",
-                line(
+                paragraphLine(
                   strong(seen(one.kind, (kind) => said(codeWord("case-document", kind as "scrutiny")))),
-                  named("screen.published.lens-about", plain(one.subject)),
+                  sentences(said("screen.published.lens-about"), plain(one.subject)),
                   quoted(one.justification),
                 ),
                 layer(
@@ -335,12 +335,7 @@ export const detailsOf = (facts: Some): View => {
             : seen(addressed, ({ to, for: purpose }) => together(plain(to), called(": "), quoted(purpose))),
         ],
         ["screen.published.contact", contact === null ? null : seen(contact, ({ address }) => coded(address))],
-        [
-          "screen.published.risk",
-          facts.risk == null
-            ? null
-            : seen(facts.risk, (tier) => said(codeWord("case-document", tier as "file_freely"))),
-        ],
+        ["screen.published.risk", facts.risk == null ? null : seen(facts.risk, riskOf)],
         [
           "screen.published.related",
           work === null
@@ -355,6 +350,12 @@ export const detailsOf = (facts: Some): View => {
     ),
   );
 };
+
+const paragraphLine = (...all: readonly ViewPart[]): View => paragraph(line(...all));
+const riskOf = (tier: unknown): View =>
+  tier === "undetermined"
+    ? undetermined(said("screen.published.risk-untold"))
+    : said(codeWord("case-document", tier as "file_freely"));
 
 const STATEMENTS = ["says", "why_this_subject", "scope", "what_changed"] as const;
 /** What the case says of itself, and the account it gives. */
@@ -431,7 +432,7 @@ export function restOf(facts: Some & Cited, printing: boolean): View {
                 layout(
                   "box",
                   seen(act, ({ what, office, when: on, actedBy }) =>
-                    line(
+                    paragraphLine(
                       strong(plain(what)),
                       plain(office),
                       on === null ? said("screen.published.no-date") : worldTime(on),

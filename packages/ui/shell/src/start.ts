@@ -1002,7 +1002,8 @@ class Running {
           : here === null
             ? this.#nothingThere()
             : content;
-    const title = screen === null ? null : sayIt(screen.title);
+    const called = view === null ? null : (screen?.named?.(view) ?? null);
+    const title = screen === null ? null : called === null ? sayIt(screen.title) : contentOf(called);
     const panel = this.#panel();
     const state: FrameState = {
       frame: screen?.frame ?? (this.#me === null ? "public" : "working"),

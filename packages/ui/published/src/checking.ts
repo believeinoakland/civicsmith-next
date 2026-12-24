@@ -131,11 +131,12 @@ export function signatureSection(
       isGiven(page.signatures)
         ? signed === null || signed.signature === null
           ? layout("note", said("screen.published.signature-withheld"))
-          : layout(
-              "links",
+          : together(
+              paragraph(strong(said("screen.published.statement"))),
               toKeep({ text: signed.statement, file: "statement.txt", shown: false }),
+              paragraph(strong(said("screen.published.signature-itself"))),
               toKeep({ text: signed.signature, file: "statement.txt.sig", shown: false }),
-              link(KEYS_FILE, said("screen.front.keys-file")),
+              layout("links", link(KEYS_FILE, said("screen.published.keys-file"))),
             )
         : "withheld" in page.signatures
           ? withheldBy(page.signatures.withheld)

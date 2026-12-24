@@ -29,6 +29,11 @@ import { any, each, isWithheld, type Partly, seen, told } from "./facts.ts";
 import type { Held } from "./findings.ts";
 import { coded, credited, joined, layer, line, named, plain, quoted, sentences, when } from "./parts.ts";
 
+/** A fact by its name, on a line of its own. */
+const fact = (name: Phrase, ...value: readonly ViewPart[]): View => paragraph(named(name, ...value));
+
+const paragraphOf = (...all: readonly ViewPart[]): View => paragraph(line(...all));
+
 /** A draft's evidence may lack how an unnamed source knows, which no owner has said yet. */
 type Shown = Exclude<Partly<Material>, Withholding>;
 type Documented = Exclude<Shown, { readonly is: "observation" }>;
@@ -101,10 +106,10 @@ function supportedApart({ chain }: Held, sha256: string | null): boolean {
 /** Where material came from: from whom, as far as they may be named, and why. */
 // canon:yt47r5 — A detail about a source is shown only by consent or if already public
 function sourceOf(facts: Held, held: Shown): ViewPart {
-  return seen(held.source as Partly<NonNullable<Shown["source"]>> | null, (source) => {
+  return seen(held.source, (source) => {
     if (source === null) return null;
     if ("named" in source)
-      return named(
+      return fact(
         "screen.published.source",
         sentences(
           plain(source.named),
@@ -117,13 +122,13 @@ function sourceOf(facts: Held, held: Shown): ViewPart {
     );
     return together(
       // canon:5ybmez — A pulled knock's source is "an unnamed knocker", identified by the knock's receipt
-      named("screen.published.source", strong(said("screen.published.unnamed")), called(". "), quoted(source.reason)),
+      fact("screen.published.source", strong(said("screen.published.unnamed")), called(". "), quoted(source.reason)),
       paragraph(
         seen(source.knows as Partly<{ words: string } | { notSafeToSay: true }> | null, (knows) =>
           knows === null
             ? undetermined(said("screen.published.knows-unstated"))
             : "words" in knows
-              ? named("screen.published.knows", quoted(knows.words))
+              ? fact("screen.published.knows", quoted(knows.words))
               : said("screen.published.knows-unsafe"),
         ),
       ),
@@ -139,7 +144,7 @@ function sourceOf(facts: Held, held: Shown): ViewPart {
         ? seen(source.genuine, (shown) =>
             shown === null
               ? paragraph(said("screen.published.genuine-not"))
-              : named(
+              : fact(
                   "screen.published.genuine",
                   plain(shown.who),
                   called(" "),
@@ -152,7 +157,7 @@ function sourceOf(facts: Held, held: Shown): ViewPart {
       "receipts" in source && any(source.receipts)
         ? together(
             layout("small", said("screen.published.receipts")),
-            list(each(source.receipts, ({ fingerprint, day: came }) => line(coded(fingerprint), when(came as never)))),
+            list(each(source.receipts, ({ fingerprint, day: came }) => line(coded(fingerprint), when(came)))),
           )
         : null,
       // canon:trshaz — A case with an unnamed source carries only the timestamp asked after the day had ended
@@ -174,7 +179,7 @@ const vouchedBy = ({ attestations }: Shown): View =>
       const one = given as Readonly<Record<string, never>> & { readonly by: "member" };
       const signed = one.signed as Partly<{ statement: string; signature: string }> | null | undefined;
       return together(
-        line(
+        paragraphOf(
           "credit" in one ? credited(one.credit) : said(codeWord("case-document", one.by)),
           "authority" in one ? plain(one.authority) : null,
           "locator" in one ? coded(one.locator) : null,
@@ -267,7 +272,7 @@ const materialOne = (facts: Held, held: Shown, at: number, printing: boolean): V
   layout(
     "box",
     strong(seen(held.title, (title) => (title === null ? said("screen.published.untitled") : called(title as string)))),
-    line(said(codeWord("case-document", held.is)), isDocument(held) ? gradeOfCopy(held) : null),
+    paragraph(line(said(codeWord("case-document", held.is)), isDocument(held) ? gradeOfCopy(held) : null)),
     layer(
       printing,
       `material-${at}`,
@@ -276,27 +281,30 @@ const materialOne = (facts: Held, held: Shown, at: number, printing: boolean): V
       isDocument(held) && "genuine" in ((told(held.source as never) ?? {}) as object) ? countsLower(held) : null,
       isDocument(held) ? reliedOnAnyway(held) : null,
       isDocument(held)
-        ? seen(held.author as Partly<{ named: string } | { undetermined: true; basis: string }>, (author) =>
-            "named" in author
-              ? named("screen.published.author", plain(author.named))
-              : named("screen.published.author", undetermined(quoted(author.basis))),
+        ? seen(held.author, (author) =>
+            fact(
+              "screen.published.author",
+              "named" in author
+                ? plain(author.named)
+                : "withheld" in author
+                  ? said("screen.published.unnamed")
+                  : undetermined(quoted(author.basis)),
+            ),
           )
         : null,
-      held.origin === null ? null : named("screen.published.origin", coded(held.origin as Partly<string>)),
-      held.archivedCopy === null
-        ? null
-        : named("screen.published.archived", coded(held.archivedCopy as Partly<string>)),
-      named("screen.published.vouchers"),
+      held.origin === null ? null : fact("screen.published.origin", coded(held.origin as Partly<string>)),
+      held.archivedCopy === null ? null : fact("screen.published.archived", coded(held.archivedCopy as Partly<string>)),
+      strong(said("screen.published.vouchers")),
       vouchedBy(held),
-      named("screen.published.custody"),
+      strong(said("screen.published.custody")),
       custodyOf(held),
       isDocument(held) && any(held.releases)
         ? together(
-            named("screen.published.released"),
+            strong(said("screen.published.released")),
             list(
               each(held.releases, (release) =>
                 line(
-                  when(release.day as never),
+                  when(release.day),
                   seen(release.how, (how) => said(codeWord("case-document", how as "members"))),
                 ),
               ),
@@ -304,12 +312,12 @@ const materialOne = (facts: Held, held: Shown, at: number, printing: boolean): V
           )
         : null,
       isDocument(held) && any(held.leftVisible)
-        ? together(...each(held.leftVisible, ({ reason }) => named("screen.published.left-visible", quoted(reason))))
+        ? together(...each(held.leftVisible, ({ reason }) => fact("screen.published.left-visible", quoted(reason))))
         : null,
       travelsAs(held),
       layout(
         "small",
-        named(
+        fact(
           isDocument(held) && held.sealed === true
             ? "screen.published.fingerprint-sealed"
             : "screen.published.fingerprint",

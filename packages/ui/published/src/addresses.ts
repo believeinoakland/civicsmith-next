@@ -5,7 +5,6 @@ import type { EditionRef, EntryRef } from "@civicsmith/slice-public-docket";
 import { screenAddress } from "@civicsmith/ui-shell";
 
 export const AT = {
-  cases: ["public", "cases"],
   case: ["public", "cases", ":subject"],
   edition: ["public", "cases", ":subject", "editions", ":within"],
   docket: ["public", "cases", ":subject", "docket", ":within"],

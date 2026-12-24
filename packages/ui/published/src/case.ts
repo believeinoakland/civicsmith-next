@@ -2,7 +2,14 @@
 
 import { codeWord } from "@civicsmith/edge-words";
 import type { Stamp } from "@civicsmith/slice-public-docket";
-import type { CasePage, CheckerPage, FindingPage, FingerprintPage, SealsPage } from "@civicsmith/slice-public-read";
+import type {
+  CasePage,
+  CasesPage,
+  CheckerPage,
+  FindingPage,
+  FingerprintPage,
+  SealsPage,
+} from "@civicsmith/slice-public-read";
 import {
   type Address,
   type Ask,
@@ -36,22 +43,43 @@ import {
 } from "@civicsmith/ui-shell";
 import { accountOf, contradictionsOf, detailsOf, leftOutOf, lensOf, peopleOf, restOf, timelineOf } from "./about.ts";
 import { AT, docketAddress, editionAddress, entryAddress, fileAt, specificationAt } from "./addresses.ts";
+import { casesOf, toCases } from "./cases.ts";
 import { checkButton, fileSection, filesOf, type HeldFile, type SignatureCheck, signatureSection } from "./checking.ts";
 import { evidenceOf } from "./evidence.ts";
 import { type Facts, factsOf, isWithheld, withheldBy } from "./facts.ts";
 import { findingOf } from "./findings.ts";
 import { OPS } from "./ops.ts";
-import { asked, caseWhen, deletedBy, identityOf, isGiven, joined, line, PAGE, shortly, stakesOf } from "./parts.ts";
+import {
+  asked,
+  caseWhen,
+  deletedBy,
+  identityOf,
+  isGiven,
+  joined,
+  layer,
+  line,
+  PAGE,
+  pageAt,
+  shortly,
+  stakesOf,
+  type Turned,
+} from "./parts.ts";
 import { type Floor, reaches } from "./strength.ts";
 
 /** The case, and beside it what other editions say of each of its findings, then the weekly seals opened for it. */
 type Read = { readonly given: CasePage; readonly each: readonly Reading<FindingPage | SealsPage>[] };
-type Reads = { readonly page: Read; readonly checker: CheckerPage; readonly held?: FingerprintPage };
+type Reads = {
+  readonly page?: Read;
+  readonly checker?: CheckerPage;
+  readonly held?: FingerprintPage;
+  readonly cases?: CasesPage;
+};
 type Memory = {
   readonly floor: Floor | null;
   readonly printing: boolean;
   readonly signature: SignatureCheck | null;
   readonly held: HeldFile | null;
+  readonly turned: Turned;
 };
 type Shown = ScreenView<Reads, Memory>;
 
@@ -141,7 +169,7 @@ const standingOf = ({ edition: { case: id, edition, standing } }: CasePage): rea
 
 /** Whose work it is, and how to read it. */
 // canon:jdkw13 — The public reader is spoken to from zero, layer by layer, never sold to
-const howToRead = ({ identity, edition, matterStake }: CasePage): View =>
+const howToRead = ({ identity, edition, matterStake }: CasePage, printing: boolean): View =>
   together(
     layout(
       "explain",
@@ -154,7 +182,8 @@ const howToRead = ({ identity, edition, matterStake }: CasePage): View =>
         ? null
         : together(called(" "), said({ key: "screen.published.name-then", values: { name: edition.displayName } })),
     ),
-    fold(
+    layer(
+      printing,
       "how-to-read",
       "screen.published.how-to-read",
       list([
@@ -319,12 +348,14 @@ const sealsOf = (reading: Reading<SealsPage> | undefined): ViewPart =>
         { means: "screen.published.seals-means" },
       );
 
-/** The text as it was signed, whole. */
+/** The page as it was signed, whole, but for its last line, which says the same again for a program to read. */
 const signedText = ({ edition: { document } }: CasePage): ViewPart =>
   document.shown === "whole"
     ? pageText({
         passages: document.text
+          .trimEnd()
           .split("\n")
+          .slice(0, -1)
           .flatMap((text, at) => (text.trim() === "" ? [] : [{ key: String(at), text }])),
       })
     : layout(
@@ -384,11 +415,11 @@ function toBePrinted(view: Shown, read: Read, facts: Facts | null): View {
       ),
     ),
     headOf(page, facts),
-    howToRead(page),
+    howToRead(page, true),
     ...standingOf(page),
     floor === null ? null : partly(page, floor),
     contentsOf(view, read, facts),
-    signatureSection(page, facts, view.readings.checker, view.memory.signature),
+    signatureSection(page, facts, asked(view.readings.checker), view.memory.signature),
     layout("small", said(floor === null ? "screen.published.print-whole" : "screen.published.print-part")),
     page.address === null ? null : layout("small", identifier(page.address)),
   );
@@ -410,7 +441,7 @@ function shown(view: Shown, read: Read): View {
   return together(
     headOf(page, facts),
     ...standingOf(page),
-    howToRead(page),
+    howToRead(page, false),
     contentsOf(view, read, facts),
     layout(
       "acts",
@@ -418,14 +449,15 @@ function shown(view: Shown, read: Read): View {
       toPrint(view),
     ),
     filesOf(page),
-    signatureSection(page, facts, view.readings.checker, memory.signature),
+    signatureSection(page, facts, asked(view.readings.checker), memory.signature),
     isGiven(page.findings) && page.findings.length > 0 ? minimum(view) : null,
     fileSection(page, facts, memory.held, asked(view.readings.held), (held) => remember({ held })),
   );
 }
 
 /** What stands at the foot of the page: the team's short name, that an owner signed, and the edition's digest. */
-const footOf = ({ readings: { page } }: Shown): ViewPart => {
+const footOf = ({ readings }: Shown): ViewPart => {
+  const page = asked(readings.page);
   if (page.is !== "read") return null;
   const { identity, edition } = page.value.given;
   return line(
@@ -440,13 +472,21 @@ const screenOf = (id: "published" | "published-edition", at: readonly string[]):
   at,
   frame: "published",
   title: "screen.published.title",
-  path: () => [{ words: said("screen.cases.title"), to: `/${AT.cases.join("/")}` }],
-  memory: { floor: null, printing: false, signature: null, held: null },
-  asks: (address, { held }) => ({
-    page: eachOf(look(OPS.readCase, { case: address.subject ?? "", edition: editionAt(address) }), beside),
-    checker: look(OPS.readCheckerPage, {}),
-    ...(held !== null && "sha256" in held && { held: look(OPS.checkFingerprint, { sha256: held.sha256 }) }),
-  }),
+  named: ({ address, readings }) => {
+    if (address.subject === null) return said("screen.cases.title");
+    const page = asked(readings.page);
+    return page.is === "read" ? titleOf(factsOf(page.value.given.edition)) : null;
+  },
+  path: ({ address }) => (address.subject === null ? [] : [toCases]),
+  memory: { floor: null, printing: false, signature: null, held: null, turned: [] },
+  asks: (address, { held, turned }) =>
+    address.subject === null
+      ? { cases: look(OPS.listCases, { project: null, after: pageAt(turned), limit: PAGE }) }
+      : {
+          page: eachOf(look(OPS.readCase, { case: address.subject, edition: editionAt(address) }), beside),
+          checker: look(OPS.readCheckerPage, {}),
+          ...(held !== null && "sha256" in held && { held: look(OPS.checkFingerprint, { sha256: held.sha256 }) }),
+        },
   // A reader who prints from their browser's own menu gets the whole case too, and the page as it was after it.
   begins: ({ window, remember }) => {
     const before = (): void => remember({ printing: true });
@@ -460,7 +500,9 @@ const screenOf = (id: "published" | "published-edition", at: readonly string[]):
   },
   foot: footOf,
   draw: (view) => {
-    const { page } = view.readings;
+    if (view.address.subject === null)
+      return casesOf(asked(view.readings.cases), view.memory.turned, (turned) => view.remember({ turned }));
+    const page = asked(view.readings.page);
     return page.is === "read"
       ? shown(view, page.value)
       : together(

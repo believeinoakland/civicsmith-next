@@ -7,19 +7,15 @@
 import type { AnyScreen } from "@civicsmith/ui-shell";
 import { defineScreen } from "@civicsmith/ui-shell";
 import { publishedCase as publishedCaseImpl, publishedEdition as publishedEditionImpl } from "./src/case.ts";
-import { publishedCases as publishedCasesImpl } from "./src/cases.ts";
 import { publicDocket as publicDocketImpl } from "./src/docket.ts";
 import { reviewCopy as reviewCopyImpl } from "./src/review.ts";
-
-/** Every case the team has published, at `/public/cases`, the most recently published first: where the path of each of the
- *  others begins. */
-export const publishedCases: AnyScreen = defineScreen(publishedCasesImpl);
 
 /** A published case as it stands now, at `/public/cases/<case>`: its newest edition, and that it is the newest. Its
  *  findings, each with its role, the project's bar and its grades side by side; what the case leaves out, discloses and
  *  declares; its evidence, layer by layer; its other editions, named and never followed; its docket; the check of its
  *  signature, and of a file somebody holds, in the reader's own browser; the findings that reach a strength the reader
- *  names; and the case to print, whole. What a court order withholds is said where it would have stood. */
+ *  names; and the case to print, whole. What a court order withholds is said where it would have stood. With no case
+ *  named, at `/public/cases`, it is the list of every published case, the most recently published first. */
 // canon:bas156 — Published case
 export const publishedCase: AnyScreen = defineScreen(publishedCaseImpl);
 
