@@ -31,15 +31,15 @@ const table = (
 
 /** Each item of the inbox: its kind; when it came; where it stands (`state`: new, pulled, recorded or discarded); who
  *  sent it; what a source answered; what an item of another package's kind is about; the last thing done with it; and
- *  the document its file became, with the instant of the arrival that made it, and that arrival's place among the
- *  document's (`arrival`), since two may come at one instant. `links_only`, `spared` and `judged` are the
- *  gatekeeper's. */
+ *  the document its file became, with the name of the arrival by which it came (`arrival`) and its instant.
+ *  `links_only`, `spared` and `judged` are the gatekeeper's. */
 // canon:zs2kg2 — Inbox
 // canon:kdt899 — What arrives at the doorbell is material, never an act
 export const ITEM = table("item", "mutable", ["item"], (t) => [
-  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, received TEXT NOT NULL, received_ms INTEGER NOT NULL, state TEXT NOT NULL, source TEXT, secret INTEGER NOT NULL DEFAULT 0, fingerprint TEXT, about TEXT, answer TEXT, answer_to TEXT, answer_entry TEXT, answered_at TEXT, links_only INTEGER NOT NULL DEFAULT 0, spared INTEGER NOT NULL DEFAULT 0, judged INTEGER NOT NULL DEFAULT 0, act TEXT, act_by TEXT, act_gatekeeper TEXT, act_at TEXT, act_reason TEXT, clears_ms INTEGER, document TEXT, arrived TEXT, arrival INTEGER, filed_by TEXT, held_already INTEGER, project TEXT, expunged TEXT)`,
+  sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY AUTOINCREMENT, item TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, received TEXT NOT NULL, received_ms INTEGER NOT NULL, state TEXT NOT NULL, source TEXT, secret INTEGER NOT NULL DEFAULT 0, fingerprint TEXT, about TEXT, answer TEXT, answer_to TEXT, answer_entry TEXT, answered_at TEXT, links_only INTEGER NOT NULL DEFAULT 0, spared INTEGER NOT NULL DEFAULT 0, judged INTEGER NOT NULL DEFAULT 0, act TEXT, act_by TEXT, act_gatekeeper TEXT, act_at TEXT, act_reason TEXT, clears_ms INTEGER, document TEXT, arrived TEXT, arrival TEXT, filed_by TEXT, held_already INTEGER, project TEXT, expunged TEXT)`,
   sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  sql`CREATE UNIQUE INDEX ${t}_by_arrival ON ${t} (arrival) WHERE arrival IS NOT NULL`,
   sql`CREATE INDEX ${t}_by_clearing ON ${t} (clears_ms) WHERE clears_ms IS NOT NULL`,
 ]);
 
@@ -116,11 +116,12 @@ export const LEARNED_FROM = table("learned_from", "append-only", ["entry", "give
   sql`CREATE TABLE ${t} (entry TEXT NOT NULL, given TEXT NOT NULL, UNIQUE (entry, given))`,
 ]);
 
-/** Every statement of who gave one arrival of a document, the arrival named by its instant and who brought it; the
- *  latest of an arrival governs. */
+/** Every statement of who gave one arrival, by the arrival's name; the latest of an arrival governs. Its document, its
+ *  instant and who brought it stand beside the name, which alone doesn't tell them once the document is expunged. */
 export const GIVER = table("giver", "append-only", ["statement"], (t) => [
-  sql`CREATE TABLE ${t} (statement TEXT NOT NULL UNIQUE, document TEXT NOT NULL, arrived TEXT NOT NULL, brought_by TEXT, source TEXT, by_member TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
+  sql`CREATE TABLE ${t} (statement TEXT NOT NULL UNIQUE, document TEXT NOT NULL, arrival TEXT NOT NULL, arrived TEXT NOT NULL, brought_by TEXT, source TEXT, by_member TEXT NOT NULL, at TEXT NOT NULL, reason TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_document ON ${t} (document)`,
+  sql`CREATE INDEX ${t}_by_arrival ON ${t} (arrival)`,
   sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
 ]);
 

@@ -66,8 +66,7 @@ export function recordGiver(
   if (!seesHeld(state, ctx, document)) return refuse("document_unknown");
   const at = parseInstant(arrived);
   const own = originOf(state, document).arrivals.filter((one) => one.document === document);
-  const then = at.ok ? own.filter((one) => msOf(one.at) === msOf(at.value)) : [];
-  const arrival = then.find((one) => one.broughtBy === ctx.caller) ?? then[0];
+  const arrival = at.ok ? own.find((one) => msOf(one.at) === msOf(at.value)) : undefined;
   if (arrival === undefined) {
     // One made from another document has arrivals that are stated where that one is.
     const made = arrivalsOf(state.given.capturing, document as Id<string>);
@@ -88,6 +87,7 @@ export function recordGiver(
     add(tx, GIVER, {
       statement: state.drawn(),
       document,
+      arrival: arrival.arrival,
       arrived: arrival.at,
       brought_by: broughtBy,
       source: given,

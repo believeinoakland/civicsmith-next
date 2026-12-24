@@ -39,10 +39,10 @@ export const OPENLY = "openly";
 export const governing = (state: SourcesState, of: { readonly source: string } | { readonly document: string }) =>
   "source" in of
     ? state.rows(
-        sql`SELECT * FROM ${GIVER} g WHERE g.source = ${of.source} AND NOT EXISTS (SELECT 1 FROM ${GIVER} l WHERE l.document = g.document AND l.arrived = g.arrived AND l.brought_by IS g.brought_by AND l.write_order > g.write_order) ORDER BY g.write_order`,
+        sql`SELECT * FROM ${GIVER} g WHERE g.source = ${of.source} AND NOT EXISTS (SELECT 1 FROM ${GIVER} l WHERE l.arrival = g.arrival AND l.write_order > g.write_order) ORDER BY g.write_order`,
       )
     : state.rows(
-        sql`SELECT * FROM ${GIVER} g WHERE g.document = ${of.document} AND NOT EXISTS (SELECT 1 FROM ${GIVER} l WHERE l.document = g.document AND l.arrived = g.arrived AND l.brought_by IS g.brought_by AND l.write_order > g.write_order) ORDER BY g.write_order`,
+        sql`SELECT * FROM ${GIVER} g WHERE g.document = ${of.document} AND NOT EXISTS (SELECT 1 FROM ${GIVER} l WHERE l.arrival = g.arrival AND l.write_order > g.write_order) ORDER BY g.write_order`,
       );
 
 /** Everything a source gave that is held still, whoever may see it, the first first. */

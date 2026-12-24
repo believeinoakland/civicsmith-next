@@ -124,7 +124,7 @@ function attributed(state: SourcesState, document: string, audience: Audience): 
     return {
       source: idOf<"SRC">(source),
       receipts: from
-        .flatMap(({ item }) => (item === null ? [] : [receiptOf(item)]))
+        .flatMap(({ item }) => (item?.kind === "knock" ? [receiptOf(item)] : []))
         .sort((a, b) => (a.fingerprint < b.fingerprint ? -1 : 1)),
       shown,
       withheld: shown.some(({ is }) => is === "name") ? null : "nothing_allows_naming",
@@ -229,14 +229,26 @@ export function sameGiver(
 
 // ---- withdrawals ----
 
+/** Each source whose withdrawal waits, with the instant at which the first of theirs came, in milliseconds. */
+type Waiting = ReadonlyMap<string, number>;
+
+export function waitingSince(state: SourcesState): Waiting {
+  const waiting = new Map<string, number>();
+  for (const row of waitingWithdrawals(state, null)) {
+    const source = String(row.source);
+    waiting.set(source, Math.min(waiting.get(source) ?? Number.MAX_SAFE_INTEGER, Number(row.received_ms)));
+  }
+  return waiting;
+}
+
 /** Whether a source whose withdrawal waits stood behind an arrival when it came, or has since, whatever is stated of
  *  its giver now. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
-function isHeld(state: SourcesState, waiting: ReadonlyMap<string, number>, arrival: Behind): boolean {
+export function isHeld(state: SourcesState, waiting: Waiting, arrival: Behind): boolean {
   if (typeof arrival.gave === "object" && waiting.has(arrival.gave.by)) return true;
   if (!arrival.statable) return false;
   const stated = state.rows(
-    sql`SELECT source, at FROM ${GIVER} WHERE document = ${arrival.document} AND arrived = ${arrival.at} AND brought_by IS ${arrival.broughtBy} ORDER BY write_order`,
+    sql`SELECT source, at FROM ${GIVER} WHERE arrival = ${arrival.arrival} ORDER BY write_order`,
   );
   return stated.some((row, at) => {
     const came = waiting.get(String(row.source));
@@ -248,11 +260,7 @@ function isHeld(state: SourcesState, waiting: ReadonlyMap<string, number>, arriv
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export function withdrawalsWaiting(sources: Sources, documents: readonly Id<string>[]): readonly Id<string>[] {
   const state = SourcesState.of(sources);
-  const waiting = new Map<string, number>();
-  for (const row of waitingWithdrawals(state, null)) {
-    const source = String(row.source);
-    waiting.set(source, Math.min(waiting.get(source) ?? Number.MAX_SAFE_INTEGER, Number(row.received_ms)));
-  }
+  const waiting = waitingSince(state);
   if (waiting.size === 0) return [];
   return [...new Set(documents)].filter((document) => {
     const { arrivals } = originOf(state, document);

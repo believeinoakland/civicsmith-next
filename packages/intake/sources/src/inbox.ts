@@ -1,8 +1,9 @@
 // The inbox as members see it, and what they do with an item: pull it into the record, discard it, return it.
 import {
   type AlreadyHeld,
+  type ArrivalId,
   admitPulled,
-  arrivalsOf,
+  arrivalNamed,
   type Captured,
   type CapturePage,
   type FileStated,
@@ -245,16 +246,16 @@ function file(state: SourcesState, tx: Transaction, ctx: CallContext, content: R
     note: textOrNull(content.words),
   });
   if (!filed.ok) return filed;
-  const { document, outcome } = filed.value;
-  const arrivals = arrivalsOf(state.given.capturing, document);
-  const arrived = arrivals.at(-1)?.at ?? state.instant();
+  const { document, outcome, arrival } = filed.value;
+  const arrived = arrival === null ? null : (arrivalNamed(state.given.capturing, arrival)?.arrived ?? null);
+  if (arrived === null) throw new TypeError("sources: what was pulled has no arrival of its own");
   runIn(
     tx,
-    sql`UPDATE ${ITEM} SET document = ${document}, arrived = ${arrived}, arrival = ${arrivals.length}, filed_by = ${ctx.caller}, held_already = ${outcome === "already_held" ? 1 : 0}, project = ${stated.purpose.project} WHERE item = ${item}`,
+    sql`UPDATE ${ITEM} SET document = ${document}, arrived = ${arrived.at}, arrival = ${arrived.arrival}, filed_by = ${ctx.caller}, held_already = ${outcome === "already_held" ? 1 : 0}, project = ${stated.purpose.project} WHERE item = ${item}`,
   );
   stopWaiting(state, tx, content);
   tell(tx, [document], false);
-  return filed;
+  return accept({ filed: filed.value, arrival: arrived.arrival });
 }
 
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
@@ -273,7 +274,7 @@ export function pullItem(
     const filed = file(state, tx, ctx, content, stated);
     if (!filed.ok) return filed;
     handle(state, tx, item, { act: "pulled", state: "pulled", by: ctx.caller, reason });
-    return accept({ item: idOf<"INBX">(item), filed: filed.value });
+    return accept({ item: idOf<"INBX">(item), filed: filed.value.filed });
   });
 }
 
@@ -292,13 +293,18 @@ export async function fileItem(
   const row = itemRow(state, item);
   if (row === null || row.kind !== spec.name || !new View(state, ctx).item(row)) return refuse("item_unknown");
   if (row.document !== null)
-    return accept({ document: idOf<"INFO">(row.document), alreadyHeld: isSet(row.held_already) });
+    return accept({
+      document: idOf<"INFO">(row.document),
+      arrival: String(row.arrival) as ArrivalId,
+      alreadyHeld: isSet(row.held_already),
+    });
   const content = contentOf(state, item);
   if (row.state === "discarded" || !waits(content)) return refuse("item_standing");
   const filed = state.commit(ctx.caller, (tx) => file(state, tx, ctx, content, stated));
   await state.arm();
   if (!filed.ok) return filed;
-  return accept({ document: filed.value.document, alreadyHeld: filed.value.outcome === "already_held" });
+  const { filed: kept, arrival } = filed.value;
+  return accept({ document: kept.document, arrival, alreadyHeld: kept.outcome === "already_held" });
 }
 
 // ---- what is done with an item ----
