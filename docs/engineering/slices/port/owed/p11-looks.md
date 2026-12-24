@@ -8,6 +8,8 @@ What a look took from a document or a register's import goes with it, and is wit
 
 ## Owes
 - `slice/looks`: no expunging or purge of a source reaches a reference, or an address taken from the source, that was recorded before this change, as the contract says: a migration may not change an append-only table's rows, `kernel/store`'s `expunge` takes no generated column as the one that names the bundle, and a row of no bundle can't be expunged by a hold asked of the document. Such a reference is withheld with its document and goes by its look (`expungeWords`). No copy is installed yet, so no such row is known.
+- `slice/registers`: a count that reads its source to the end records no look, though the source was asked (`sygewt`); one that fails does. So it was before this change.
+- `slice/registers`: purging an import doesn't reach the address logged under a count of its filter, as expunging it does: that look was made under the plan. No member is shown it.
 
 ## Must act
 
