@@ -1461,6 +1461,12 @@ importers:
       '@civicsmith/intake-file-safety':
         specifier: workspace:*
         version: link:../file-safety
+      '@civicsmith/intake-review':
+        specifier: workspace:*
+        version: link:../review
+      '@civicsmith/intake-withholding':
+        specifier: workspace:*
+        version: link:../withholding
       '@civicsmith/kernel-authority':
         specifier: workspace:*
         version: link:../../kernel/authority
@@ -1504,12 +1510,18 @@ importers:
       '@civicsmith/intake-fetch':
         specifier: workspace:*
         version: link:../fetch
+      '@civicsmith/intake-gathering':
+        specifier: workspace:*
+        version: link:../gathering
       '@civicsmith/kernel-credentials':
         specifier: workspace:*
         version: link:../../kernel/credentials
       '@civicsmith/kernel-dimension':
         specifier: workspace:*
         version: link:../../kernel/dimension
+      '@civicsmith/kernel-passages':
+        specifier: workspace:*
+        version: link:../../kernel/passages
       '@civicsmith/kernel-provenance':
         specifier: workspace:*
         version: link:../../kernel/provenance

@@ -1,7 +1,7 @@
 // Where a document says what it says, how far a place is searched, and what a document held out of use, or one the
 // record holds no bytes of, tells.
 import assert from "node:assert/strict";
-import { recordUncaptured } from "@civicsmith/intake-capture";
+import { recordUncaptured } from "@civicsmith/intake-gathering";
 import { readFrontier } from "@civicsmith/slice-looks";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
