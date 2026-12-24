@@ -11,7 +11,7 @@ import { entriesHolding, filesCut } from "./archives.ts";
 import { repeatedOf, repeatedWhole, repeating } from "./derive.ts";
 import { gradeNote } from "./grade.ts";
 import { ITSELF } from "./names.ts";
-import { completeness } from "./parts.ts";
+import { completeness, isLack } from "./parts.ts";
 import { rowOf, sqlOf } from "./rows.ts";
 import {
   arrivalRows,
@@ -108,10 +108,11 @@ function redactedAs(state: State, document: C.InformationId): C.HeldDocument["re
   const { withheld, made, left_out } = rowOf(COPY_TOLD, row);
   return { withheld: withheld.map((one) => ({ class: one.class, reason: one.reason })), made, leftOut: left_out };
 }
-/** Whether only part of a page is held, as its rows tell it. */
+/** Whether only part of a page is held: some of it is still to come, or it lacks a part that was the document's own. It
+ *  is the one judgment of it, for a release and for what a member is told alike. */
 // canon:61jach — A rendered capture's completeness is stated apart from its grade
 export const isPartial = (whole: C.Completeness): boolean =>
-  whole.outstanding > 0 || whole.partsNotHeld.some((one) => one.count > 0);
+  whole.outstanding > 0 || whole.partsNotHeld.some(({ why, count }) => count > 0 && isLack(why));
 
 /** The state of a held document, with no sight applied; `null` for one that is not held. The record answers a state only
  *  under a call's sight, so it is read here from the acts that changed it, each written with the change. */
