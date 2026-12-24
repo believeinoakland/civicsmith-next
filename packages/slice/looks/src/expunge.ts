@@ -187,7 +187,7 @@ export const wordsExpungedUnderHold: typeof C.wordsExpungedUnderHold = (looks, a
       sql`SELECT * FROM ${REMOVED} WHERE position > ${after ?? 0} ORDER BY position LIMIT ${pageLimit(limit, LOOKS_PAGE_MAX)}`,
     )
     .map((row) => ({
-      position: Number(row.position) as C.WordsExpungedPosition,
+      position: Number(row.position) as C.LookWordsExpungedPosition,
       ground: String(row.ground) as ExpungeGround["ground"],
       by: String(row.removed_by) as Actor,
       at: String(row.at) as Instant,

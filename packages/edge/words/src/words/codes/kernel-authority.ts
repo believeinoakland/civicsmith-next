@@ -15,6 +15,8 @@ type Met = Codes<
   | Authority.WatchPause
   | Authority.SweepPause
   | Authority.Administer
+  | At<Authority.AdministratorProposed, "kind">
+  | At<Authority.AdministratorRemoval, "kind">
   | At<Authority.RosterEntry, "through">
   | Authority.Discoverable
   | Authority.Hidden
@@ -43,6 +45,8 @@ export const authority = vocabulary<Met>()({
   publish: "Publish",
   create_projects: "Create projects",
   administer: "Administer the team",
+  administrator_proposed: "Proposed as an administrator",
+  administrator_removal: "Vote to remove an administrator",
   invitation: "by an invitation",
   website: "through the team's website",
   join_link: "by a link for joining",
