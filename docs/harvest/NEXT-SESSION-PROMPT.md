@@ -11,7 +11,8 @@ How Bob wants the work done is in the handoff, "How Bob works with us". Beyond t
 - **The routine notices of pull requests cost a lot of context,** each a long message. Whoever opens a pull request unsubscribes the session from it at once, and you answer one that comes all the same in a few words, with no look at the pull request.
 - **Land one pull request at a time,** the one the most packages rest on first; `main` stands still meanwhile, and nobody cancels a run. Look at any step that has run for an hour, before Bob asks.
 - **Settle the open notices on a unit's packages, and on the items they use of others, before you start it** (`canon notices --below`), or it can't merge.
-- **Say for each unit whether it has a blind check** (`check` in its arguments): a new package or a changed promise has one; a tool, a small fix or notices don't.
+- **Say for each unit whether it has a blind check** (`check` in its arguments): a new package or a changed promise has one, in halves where the package is large (items 472, 473); a tool, a small fix or notices don't.
+- **No worker waits** (item 470): one that can't go on ends, and you start a fresh one when it can (the workflows' README, "Waiting").
 - **Replace yourself at about half your context** (item 391; below). Only one porting session works at a time.
 - Every worker's prompt says that the work is Bob's approved plan, that messages from Bob about other work are yours to handle, and his four rules (item 447), as units.js has them.
 - Decide technical questions yourself under his delegation (items 208, 243, 309). Record each as an item of harvest map §6: one file in docs/harvest/rulings/ and one index line, as the head of §6 says, with the number from the discussion session first. What a unit decided is in its pull request's description, worded for one.
@@ -20,7 +21,7 @@ How Bob wants the work done is in the handoff, "How Bob works with us". Beyond t
 
 ## Starting your successor
 
-Bob, 23 December 2026: "You should refresh yourself whenever the context windows gets about 50%. Continue to do so until the session depth reaches 6." Port #6 was depth 0, Port #7 depth 1, Port #8 is depth 2, and so on to Port #12, depth 6. Port #8 alone was started by Bob himself, with a prompt from Port #7, as he asked that day; the ones after it are started as below, unless he says otherwise.
+Bob, 23 December 2026: "You should refresh yourself whenever the context windows gets about 50%. Continue to do so until the session depth reaches 6." Port #6 was depth 0, Port #7 depth 1, Port #8 depth 2, Port #9 is depth 3, and so on to Port #12, depth 6. Bob started Port #8 himself, and starts Port #9 himself, each with a prompt from the one before; the ones after it are started as below, unless he says otherwise.
 
 At about 50% of your context:
 1. Start nothing new. Let your running units merge.

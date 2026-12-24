@@ -35,6 +35,8 @@ These runs take the same arguments, cut to the units that go on.
 
 ## Lessons
 
+- **Tell every screen unit of the design** (item 471): its screens' drawings in `docs/development/ux-substrate/` of the old repository, named in `read`, drawn by `tools/design/draw.mjs` and set beside the screen as built. The first entry screens' units were told only of the old code, the words and the canon, and the screens had to be rebuilt.
+- **Look at any unit that hasn't merged half an hour after it was ready.** What stands in its way is often small, and everything above it waits.
 - **Every pull request costs the coordinator a long notice,** even when unsubscribed at once. Make units fewer and larger, and answer such notices in a few words.
 - **A running workflow takes no messages.** Put everything in the prompt, the words that this is Bob's approved plan among them: without them a fixer once declined its task.
 - **Give each agent its own scratch folder,** and keep your scripts where no agent writes. A worker's script once stood in the place of the coordinator's and was run.
