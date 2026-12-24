@@ -369,7 +369,9 @@ test("an act not offered, or not the member's to take, is not drawn; one the thi
 test("an act that can be undone runs on one press, a second press meanwhile does nothing, and its receipt is shown", async () => {
   offer([onThing("undoable", {})]);
   let answer: (told: Told) => void = () => {};
-  here.answers.set("undoable", () => new Promise((resolve) => (answer = resolve)));
+  // Made before the press, so that the answer isn't lost where the request comes later than the button's wait is drawn.
+  const told = new Promise<Told>((resolve) => (answer = resolve));
+  here.answers.set("undoable", () => told);
   const tab = await opened("/app/thing/one");
   await tab.until(q(button("undoable")));
   assert.equal(await tab.run(q(`${button("undoable")} .w`)), null);
