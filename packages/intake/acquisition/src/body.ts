@@ -260,12 +260,16 @@ export function pagesReadable(state: State, of: BodyOf): readonly { readonly pag
   const { pdf, ocr } = state.given;
   const here: Readonly<Record<ReadBy, boolean>> = { ocr: ocr !== null, pdf: pdf !== null, main: true };
   const { encrypted } = aboutOf(state, of);
-  return pagesOwed(state, of).flatMap((page) => {
-    const row = pageRow(state, of, page);
-    const stands = row === null ? null : standsOf(row.record);
-    if (stands === null || stands.is === "read" || stands.by === null) return [];
+  const { document, body } = of;
+  const rows = state.rows(
+    sql`SELECT * FROM ${PAGE} WHERE document = ${document} AND body = ${body} AND page IN (SELECT page FROM ${UNREAD} WHERE document = ${document} AND body = ${body} AND owed = 1) ORDER BY page`,
+  );
+  return rows.flatMap((row) => {
+    const { record } = pageIn(state, row);
+    const stands = standsOf(record);
+    if (stands.is === "read" || stands.by === null) return [];
     const by = encrypted ? "pdf" : stands.by;
-    return here[by] ? [{ page, by }] : [];
+    return here[by] ? [{ page: record.page, by }] : [];
   });
 }
 /** How far a body has come, of one that is read from the start of the file: how many pages it tells of and how many of

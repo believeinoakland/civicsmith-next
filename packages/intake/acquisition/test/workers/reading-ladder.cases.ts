@@ -498,7 +498,10 @@ export const Cases = casesObject({
   },
 
   // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
-  "a page none of whose text landed has no account of its own, and is told among what was not read": async (it, env) => {
+  "a page none of whose text landed has no account of its own, and is told among what was not read": async (
+    it,
+    env,
+  ) => {
     const w = world(it, env);
     const state = stateOf(w);
     const { index } = state;

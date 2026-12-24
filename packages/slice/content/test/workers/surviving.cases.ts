@@ -208,7 +208,8 @@ export const Cases = casesObject({
     for (const document of [one, other]) await w.again(document, "pictures");
     const sign = await mark(w, one, { kind: "image", ref: "x", page: 0, rect: [...here], citedAs: "text" });
     const moved = await survives(w, sign, other);
-    assert.deepEqual([moved.grade, moved.grade === "B" && moved.at.ref], ["B", "page 1, image"]);
+    const at = moved.grade === "B" ? moved.at : assert.fail(moved.grade);
+    assert.deepEqual(at.kind === "image" && [at.page, at.rect], [0, there]);
     assert.deepEqual(await survives(w, sign, bare), { grade: "not_found" });
     const words = await mark(w, await w.read(text(SIGN, "More.")), PARA(0));
     assert.equal((await survives(w, words, other)).grade, "B");

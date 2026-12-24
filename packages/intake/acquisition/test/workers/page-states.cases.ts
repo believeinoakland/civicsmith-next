@@ -81,7 +81,8 @@ export const Cases = casesObject({
         const items = await listed(document);
         const item = items.find((one) => one.of === "page" && one.page === page);
         const { read, texts } = await at(document, page);
-        const says = item?.of === "page" ? `${item.why}${item.owed ? ", owed" : ""}` : read === "not_read" ? "" : "read";
+        const says =
+          item?.of === "page" ? `${item.why}${item.owed ? ", owed" : ""}` : read === "not_read" ? "" : "read";
         return [says, read, texts.length];
       };
       const textAt = async (document: Id<string>, page: number) => (await at(document, page)).texts.join("");
@@ -149,7 +150,10 @@ export const Cases = casesObject({
       loses(it, scan);
       w.fleet.ocr = () => UNREACHABLE;
       await w.pass(HOUR);
-      assert.deepEqual([await told(scan, 1), await told(scan, 2)], [part(lines), ["worker-failed, owed", "not_read", 0]]);
+      assert.deepEqual(
+        [await told(scan, 1), await told(scan, 2)],
+        [part(lines), ["worker-failed, owed", "not_read", 0]],
+      );
       w.fleet.ocr = long(10);
       assert.equal((await again(scan, { again: "unread" })).ocrPages, 2);
       await w.pass(HOUR);

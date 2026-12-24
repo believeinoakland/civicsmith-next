@@ -58,6 +58,7 @@ const ELSEWHERE = {
     "nothing-read",
     "below-floor",
     "page-unreadable",
+    "file-unavailable",
     "page-over-bound",
     "partial",
   ],
