@@ -17,7 +17,9 @@ const FOUND_AT_ONCE = 20;
 
 const USAGE = `canon <command> [args] [--as architect|builder] [--by <session>] [--json]
   ls [key]                 a group's children (the top branches without a key)
-  show <key>[,<key>...]    an entry with its path, preamble, properties, overlays, links and last change
+  show <key>[,<key>...] [--under] [--full]   entries as a builder needs them, each group's path and preamble once:
+                           ask for many in one call. --under: with every entry beneath them; --full: with their
+                           overlays, links, assets and last change too
   why <key>                its reasons, upward to the principles
   find <words...>          full-text search
   history <key>            the record for a key
@@ -96,6 +98,8 @@ function parseArgs(argv) {
     else if (a === "--all") out.all = true;
     else if (a === "--dry-run") out["dry-run"] = true;
     else if (a === "--unclaimed") out.unclaimed = true;
+    else if (a === "--under") out.under = true;
+    else if (a === "--full") out.full = true;
     else if (a.startsWith("--")) out[a.slice(2)] = argv[++i];
     else out._.push(a);
   }
@@ -141,13 +145,44 @@ async function call(send, base, token, who, method, path, body) {
 
 const line = (e) => `${e.key}  ${e.kind.padEnd(11)} ${(e.standing || "").padEnd(11)} ${e.title}${e.children ? `  (${e.children})` : ""}`;
 
-function printShow(s) {
-  const out = [`${s.key}  ${s.kind} · ${s.standing}${s.status === "retired" ? " · RETIRED" : ""}   ${s.title}`];
-  if (s.path.length) out.push(`  in: ${s.path.map((x) => x.title).join(" › ")}`);
-  if (s.why) out.push(`  why: ${s.why}`);
+// Entries for whoever builds to them: what they ask, and the groups they stand in, told once a call. The overlays are the
+// same few groups for nearly every entry, so they too are named once.
+function printEntries(all) {
+  const told = new Set(), overlays = new Map();
+  const group = (g, path) => {
+    const first = !told.has(g.key), said = [g.why, g.body?.replace(/\n/g, " ")].filter(Boolean).join(" ");
+    told.add(g.key);
+    return first ? `  in: ${path.map((x) => x.title).join(" › ")} (${g.key})${said ? `: ${said}` : ""}` : `  in: ${g.title}`;
+  };
+  const out = all.map((s) => {
+    for (const o of s.overlays) overlays.set(o.key, o.title);
+    const lines = [head(s)];
+    if (s.preamble) lines.push(group(s.preamble, s.path));
+    if (s.kind === "group") told.add(s.key);
+    lines.push(...substance(s));
+    for (const c of s.children) if (!all.some((e) => e.key === c.key)) lines.push(`    ${line(c)}`);
+    if (s.open_questions) lines.push(`  open questions: ${s.open_questions}`);
+    return lines.join("\n");
+  });
+  if (overlays.size) out.push(`These hold for them too: ${[...overlays].map(([k, t]) => `${k} ${t}`).join("; ")}`);
+  return out.join("\n\n");
+}
+
+const head = (s) => `${s.key}  ${s.kind} · ${s.standing}${s.status === "retired" ? " · RETIRED" : ""}   ${s.title}`;
+
+// `guarded` concerns only whoever changes the canon, so a builder isn't told it.
+function substance(s, all) {
+  const out = s.why ? [`  why: ${s.why}`] : [];
   if (s.body) out.push(...s.body.split("\n").map((l) => `  | ${l}`));
-  const props = Object.entries(s.properties).map(([n, v]) => `${n}=${v.value}${v.from ? ` (from ${v.from})` : ""}`);
+  const props = Object.entries(s.properties).filter(([n]) => all || n !== "guarded").map(([n, v]) => `${n}=${v.value}${v.from ? ` (from ${v.from})` : ""}`);
   if (props.length) out.push(`  properties: ${props.join("; ")}`);
+  return out;
+}
+
+function printShow(s) {
+  const out = [head(s)];
+  if (s.path.length) out.push(`  in: ${s.path.map((x) => x.title).join(" › ")}`);
+  out.push(...substance(s, true));
   for (const o of s.overlays) out.push(`  overlay: ${o.key} ${o.title}`);
   for (const l of s.links) out.push(`  ${l.rel} → ${l.key} ${l.title}`);
   for (const l of s.linked_from) out.push(`  ${l.rel} ← ${l.key} ${l.title}`);
@@ -360,7 +395,18 @@ async function main() {
   const enc = encodeURIComponent;
   switch (cmd) {
     case "ls": return print(await api("GET", `/api/ls${rest[0] ? `?key=${enc(rest[0])}` : ""}`), (d) => d.map(line).join("\n") || "(empty)");
-    case "show": return print(await api("GET", `/api/show?key=${enc(rest.join(","))}`), (d) => d.map(printShow).join("\n\n"));
+    case "show": {
+      const show = async (keys) => {
+        const got = [];
+        // A few at a time: the database refuses a hundred entries read at once.
+        for (let i = 0; i < keys.length; i += SHOWN_AT_ONCE) got.push(...await api("GET", `/api/show?key=${enc(keys.slice(i, i + SHOWN_AT_ONCE).join(","))}`));
+        if (!args.under) return got;
+        const under = [];
+        for (const s of got) under.push(s, ...(s.children.length ? await show(s.children.map((c) => c.key)) : []));
+        return under;
+      };
+      return print(await show(rest.join(",").split(",").filter(Boolean)), args.full ? (d) => d.map(printShow).join("\n\n") : printEntries);
+    }
     case "why": return print(await api("GET", `/api/why?key=${enc(rest[0])}`), (d) => d.map((r) => `${"  ".repeat(r.depth - 1)}${r.rel} → ${r.key} ${r.kind} ${r.title}`).join("\n") || "(no linked reasons)");
     case "find": return print(await api("GET", `/api/find?q=${enc(rest.join(" "))}`), (d) => d.map((r) => `${line(r)}\n      in: ${r.path}`).join("\n") || "(nothing found)");
     case "history": return print(await api("GET", `/api/history?key=${enc(rest[0])}`), (d) => d.map((h) => `${h.at.slice(0, 19)} ${h.id} ${h.state} ${h.authority} ${h.role} ${h.op} ${h.target}: ${h.reason}`).join("\n") || "(no history)");
