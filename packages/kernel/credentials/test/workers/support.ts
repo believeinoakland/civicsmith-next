@@ -34,6 +34,7 @@ import {
   type Op,
   registerAssistantGate,
   registerClassResolver,
+  registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
   serve,
@@ -182,6 +183,7 @@ export function world(
   const started = value(startCredentials(own, hold, clock, randomness, operatorToken, sealKey));
   value(registerClassResolver(ops, started.resolver));
   value(registerSightProducer(ops, authority.sight));
+  value(registerPasswordCheck(ops, started.confirmPassword));
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
   value(registerMemberSecrets(authority.root, started.secrets));
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
@@ -268,7 +270,7 @@ export function world(
 
   /** Signs a member in and returns their session's secret. */
   async function signedIn(handle: string, password = PASSWORD): Promise<string> {
-    return (await done(undefined, signIn, { handle, password })).session;
+    return (await done(undefined, signIn, { handle, password, computer: "own" })).session;
   }
 
   /** Claims the copy as `founder`, an administrator, and returns their session. */

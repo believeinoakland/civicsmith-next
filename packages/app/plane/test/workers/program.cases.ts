@@ -5,6 +5,8 @@ import { restoreUnready } from "@civicsmith/slice-restore";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { FILE_KINDS, type FileAskedOf, type Installed, PATHS } from "../../contract.ts";
 import { compose } from "../../src/compose.ts";
+import { answer } from "../../src/door.ts";
+import { Strangers } from "../../src/strangers.ts";
 import {
   CLAIM,
   HOME,
@@ -99,11 +101,40 @@ export const Cases = casesObject({
 
     // canon:ync1qf — No bearer token in a member's name reaches the ops; a member acts through their own signed-in session
     const entered = await post({ op: "sign_in", args: { handle: "fay", password: PASSWORD } });
-    const set = entered.headers.get("set-cookie") ?? "";
+    const [set = "", mark = ""] = entered.headers.getSetCookie();
     assert.match(set, /^__Host-civicsmith=[^;]+; Path=\/; Secure; HttpOnly; SameSite=Strict$/u);
     const cookie = set.split(";")[0] ?? "";
     const { value } = (await told(entered)) as unknown as { readonly value: Written<Record<string, unknown>> };
-    assert.deepEqual([value.written.member, value.written.session], ["fay", undefined]);
+    assert.deepEqual(
+      [value.written.member, value.written.session, value.written.browser],
+      ["fay", undefined, undefined],
+    );
+    // canon:cagrsg — Your team's page
+    // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+    const own = { handle: "fay", password: PASSWORD, computer: "own", browser: "one a page chose" };
+    const later = await post({ op: "sign_in", args: own }, { cookie: mark.split(";")[0] ?? "" });
+    const [kept = "", same = ""] = later.headers.getSetCookie();
+    assert.match(kept, /^__Host-civicsmith=.*; Max-Age=2592000$/u, "kept past a closed browser on her own computer");
+    assert.match(
+      mark,
+      /^__Host-civicsmith-browser=csb_[0-9a-f]{64}; Path=\/; Secure; HttpOnly; SameSite=Strict; Max-/u,
+    );
+    assert.equal(same, mark, "a browser stays known by what it holds");
+
+    // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+    const invite = { op: "invite_member", args: { cover: "Ann", capabilities: [] } };
+    assert.deepEqual(await refusal(await post(invite, { cookie })), [200, "password_required"]);
+    assert.ok((await told(await post({ ...invite, password: PASSWORD }, { cookie }))).ok);
+
+    const large = JSON.stringify({ op: "own_facts", args: { x: "x".repeat(300 * 1024) } });
+    assert.deepEqual(await refusal(await post(large)), [413, "request_too_large"], "of a stranger");
+    assert.ok((await told(await post(large, { cookie }))).ok, "of a member");
+    const gone = { cookie: `__Host-civicsmith=css_${"0".repeat(64)}` };
+    assert.deepEqual(await refusal(await post(large, gone)), [200, "credential_unknown"]);
+    const file = "x".repeat(300 * 1024);
+    assert.ok((await told(await post(`${JSON.stringify(asked)}\n${file}`, FRAMED))).ok, "a knock's file may be larger");
+    const closed = JSON.stringify({ op: "put_upload_part", args: {}, bytesAt: ["bytes"] });
+    assert.deepEqual(await refusal(await post(`${closed}\n${file}`, FRAMED)), [413, "request_too_large"]);
     const facts = { op: "own_facts", args: {} };
     assert.ok((await told(await post(facts, { cookie }))).ok);
     assert.ok((await told(await post(facts, { cookie, origin: HOME }))).ok);
@@ -185,6 +216,52 @@ export const Cases = casesObject({
     await store.alarm();
     const signedOut = await post({ op: "sign_out", args: {} }, { cookie });
     assert.match(signedOut.headers.get("set-cookie") ?? "", /Max-Age=0/u);
+  },
+
+  "each request with no credential, or one that is none, is counted once at every address of the program's own": async (
+    state,
+    env,
+  ) => {
+    const instance = await compose(state.storage, settings(env), RELEASE);
+    let counted = 0;
+    class Noted extends Strangers {
+      readonly #repeats: boolean;
+      constructor(repeats: boolean) {
+        super({ now: () => 0 });
+        this.#repeats = repeats;
+      }
+      override isRepeating(): boolean {
+        return this.#repeats;
+      }
+      override counts(): number {
+        counted += 1;
+        return 0;
+      }
+    }
+    const file = `${PATHS.files}/safe_view?asked=${encodeURIComponent('{"document":"INFO-none","file":null}')}`;
+    const posted = (body: object) => ({
+      method: "POST",
+      body: JSON.stringify(body),
+      headers: { "content-type": "application/json" },
+    });
+    const each: readonly (readonly [string, RequestInit])[] = [
+      [PATHS.ask, posted({ op: "own_facts", args: {} })],
+      [PATHS.items, posted({ limit: 5 })],
+      [PATHS.offered, { method: "POST" }],
+      [file, {}],
+      [PATHS.signInPage, {}],
+      ["/?as=data", {}],
+    ];
+    for (const repeats of [false, true])
+      for (const authorization of [null, "Bearer none-of-ours", `Bearer ${OPERATOR}`])
+        for (const [path, init] of each) {
+          counted = 0;
+          const request = new Request(`${HOME}${path}`, init);
+          if (authorization !== null) request.headers.set("authorization", authorization);
+          await answer({ ...instance, strangers: new Noted(repeats) }, RELEASE, request, () => {});
+          const isNone = path.startsWith("/api/") && authorization !== `Bearer ${OPERATOR}`;
+          assert.equal(counted, isNone ? 1 : 0, `${path} ${authorization} ${repeats}`);
+        }
   },
 
   "a program missing what it needs to start says so to every request, and changes nothing": async (state, env) => {
@@ -276,7 +353,8 @@ export const Cases = casesObject({
           return new Response("the object");
         },
       };
-      const ASSETS = { fetch: async () => new Response("the interface") };
+      const page = { headers: { "content-type": "text/html", "referrer-policy": "unsafe-url" } };
+      const ASSETS = { fetch: async () => new Response("the interface", page) };
       const installed = settings(env, { STORE: holding(object), ASSETS });
       const ask = async (path: string, headers = {}) =>
         (await worker.fetch(new Request(`${HOME}${path}`, { headers }), installed)).text();
@@ -296,6 +374,18 @@ export const Cases = casesObject({
         ),
       );
       assert.deepEqual(answered, ["the interface", "the interface", "the interface", "the object", "the object"]);
+      const { headers } = await worker.fetch(new Request(`${HOME}/`), installed);
+      const policy = headers.get("content-security-policy") ?? "";
+      for (const held of ["default-src 'none'", "script-src 'self'", "style-src 'self'", "frame-ancestors 'none'"])
+        assert.ok(policy.split("; ").includes(held), held);
+      assert.doesNotMatch(policy, /unsafe|https?:|\*/u);
+      assert.deepEqual(
+        ["content-type", "x-content-type-options", "x-frame-options", "referrer-policy"].map((name) =>
+          headers.get(name),
+        ),
+        ["text/html", "nosniff", "DENY", "no-referrer"],
+      );
+      assert.match(headers.get("strict-transport-security") ?? "", /^max-age=\d{8,}$/u);
 
       // canon:p762cz — Logs carry codes, keys, ids and measured numbers only
       const broken = { fetch: async () => Promise.reject(new Error("Dear Ann,\n    at home I keep the lease")) };

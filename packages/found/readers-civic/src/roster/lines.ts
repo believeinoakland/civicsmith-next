@@ -231,7 +231,7 @@ export interface Bare {
 /** A line with every contact point removed: its words closed up, the runs between removed points (a boundary no name
  *  runs across), and how many were removed. Of a line whose words are kept, not only counted, every telephone number
  *  and street address the view's finder knows is removed too. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export function withoutContacts(rw: RosterWords, line: string, isKept = false): Bare {
   const raw = String(line);
   if (!CONTACT_POSSIBLE.test(raw)) {

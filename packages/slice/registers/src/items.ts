@@ -109,7 +109,7 @@ export const REGISTERS_ITEMS: typeof Kinds = Object.freeze([
 // ---- the parts of an item ----
 
 const refOf = (id: string): ItemRef => ({ kind: TARGET, id });
-const option = (op: unknown, on: ItemRef | null = null): ItemAct<AnyOp> => ({ op: op as AnyOp, on });
+const option = (op: AnyOp, on: ItemRef | null = null): ItemAct<AnyOp> => ({ op, on });
 const only = (member: Actor): Addressed => [{ to: "member", member }];
 
 type Values = Readonly<Record<string, string | number | boolean | null>>;
@@ -331,8 +331,8 @@ const producer = (state: RegistersState, name: string, of: ItemKind<string>, mak
 });
 
 export const producersOf = (state: RegistersState): readonly ItemProducerSpec[] => [
-  producer(state, "registers_ended", IMPORT_ENDED as ItemKind<string>, endedOnes),
-  producer(state, "registers_paused", STANDING_PAUSED as ItemKind<string>, pausedOnes),
-  producer(state, "registers_alert_came", ALERT_CAME as ItemKind<string>, cameOnes),
-  producer(state, "registers_alerts_unread", ALERTS_UNREAD as ItemKind<string>, unreadOnes),
+  producer(state, "registers_ended", IMPORT_ENDED, endedOnes),
+  producer(state, "registers_paused", STANDING_PAUSED, pausedOnes),
+  producer(state, "registers_alert_came", ALERT_CAME, cameOnes),
+  producer(state, "registers_alerts_unread", ALERTS_UNREAD, unreadOnes),
 ];

@@ -3,11 +3,13 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import {
+  call,
   createOps,
   type DoorRequest,
   provideOp,
   registerAssistantGate,
   registerClassResolver,
+  registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
   serve,
@@ -347,4 +349,78 @@ test("the key of caller sources is registered once, and only as text of at least
     refusedWith(registerSourceKey(ops, malformed), "source_key_malformed", String(malformed));
   value(registerSourceKey(ops, "x".repeat(32)));
   refusedWith(registerSourceKey(ops, SOURCE_KEY), "source_key_registered");
+});
+
+/** A kernel whose `keys` gives and takes back a key, whose `desk` does so for a member by calling it, and whose check of
+ *  passwords knows ann's; and every password it judged. */
+function asking() {
+  const { ops } = readyOps();
+  const keys = bind(ops, "keys");
+  const desk = bind(ops, "desk", ["keys"]);
+  const judged: unknown[] = [];
+  const key = opOf("authored", {
+    owner: pkg("keys"),
+    name: "key_set",
+    classes: ["interface", "operator"],
+    weight: { rung: null, ground: "who_may_act", neverUndone: false, effectOutside: false },
+    asksPassword: ({ text }) => text === "give",
+    dryRun: true,
+  });
+  value(
+    provideOp(
+      keys,
+      key,
+      async (_ctx, { text }) => ({ ok: true, value: text }),
+      async () => [],
+      null,
+    ),
+  );
+  value(
+    provideOp(
+      desk,
+      opOf("authored", { owner: pkg("desk"), name: "desk_hand", classes: ["interface"], weight: REASONED }),
+      async (ctx, args) => {
+        const given = await call(desk, ctx, key, args);
+        return given.ok ? { ok: true, value: true } : { ok: false, code: given.code as "note_locked" };
+      },
+      null,
+      null,
+    ),
+  );
+  const register = () =>
+    registerPasswordCheck(ops, async (ctx, password) => {
+      judged.push(password);
+      return password === `${ctx.caller}'s` ? { ok: true, value: true } : { ok: false, code: "password_wrong" };
+    });
+  const ask = async (op: string, text: string, more: Partial<DoorRequest> = {}) => {
+    const said = await serve(ops, request({ op, args: { text }, credential: "session-ann", ...more }));
+    return said.ok ? "accepted" : said.code;
+  };
+  return { ask, judged, register };
+}
+
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+// canon:t6q5xx — Friction is as low as it can be, and rises with the rung
+test("an act that asks for the password runs only once the member gave their own, for that request alone", async () => {
+  const { ask, judged, register } = asking();
+  assert.equal(await ask("key_set", "give", { password: "ann's" }), "admission_unready", "with nobody to judge it");
+  value(register());
+  refusedWith(register(), "password_check_registered");
+  assert.equal(await ask("key_set", "give"), "password_required");
+  assert.deepEqual(judged, [], "one not given is no attempt");
+  assert.equal(await ask("key_set", "give", { password: "bo's" }), "password_wrong");
+  assert.equal(await ask("key_set", "give", { password: "ann's" }), "accepted");
+  assert.equal(await ask("key_set", "give"), "password_required", "the next request is asked again");
+  assert.equal(judged.length, 2);
+  assert.equal(await ask("key_set", "take"), "accepted", "taking back asks nothing");
+  assert.equal(await ask("key_set", "give", { credential: "operator-token" }), "accepted", "a machine has none");
+  assert.equal(await ask("key_set", "give", { dryRun: true }), "accepted", "a dry run writes nothing");
+});
+
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+test("an act that asks for the password can't be reached without it through another package's act", async () => {
+  const { ask, register } = asking();
+  value(register());
+  assert.equal(await ask("desk_hand", "give"), "password_required");
+  assert.equal(await ask("desk_hand", "take"), "accepted");
 });

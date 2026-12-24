@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { deactivateMember } from "@civicsmith/kernel-authority";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { changePassword, issueRecoveryCodes, issueResetLink, signIn, signOutEverywhere } from "../../contract.ts";
+import { changePassword, registerOwnKey, signIn, signOutEverywhere } from "../../contract.ts";
 import { PASSWORDS, RECOVERY_CODES, RESET_LINKS } from "../../src/tables.ts";
 import {
   actor,
   derivations,
   HOUR,
+  keyFor,
   OPERATOR_TOKEN,
   OTHER_PASSWORD,
   PASSWORD,
@@ -74,33 +75,47 @@ export const Cases = casesObject({
     assert.equal(w.counted(), 0);
   },
 
-  // canon:0ww3af — Changing administrators always asks for the member's password again
-  "a session left open issues no recovery codes and no reset link without its member's password": async (state) => {
-    const w = world(state);
-    const fay = await w.founded();
-    await w.member("ann", fay);
-    const issuing: readonly (readonly [string, (password: unknown, session?: string) => Promise<string>])[] = [
-      ["codes", (password, session = fay) => w.code(session, issueRecoveryCodes, { password })],
-      ["own link", (password, session = fay) => w.code(session, issueResetLink, { member: actor("fay"), password })],
-      ["ann's link", (password, session = fay) => w.code(session, issueResetLink, { member: actor("ann"), password })],
-    ];
-    for (const [label, issue] of issuing) {
-      assert.equal(await issue(undefined), "arguments_malformed", label);
-      assert.equal(await issue(OTHER_PASSWORD), "password_wrong", label);
-    }
-    assert.equal(w.counted(), 6, "each wrong one under the account and the caller");
-    for (const [label, issue] of issuing) {
-      const session = await w.signedIn("fay");
-      const elsewhere = await w.signedIn("fay");
-      const overtaken = issue(PASSWORD, session);
-      await w.done(elsewhere, signOutEverywhere, {});
-      assert.equal(await overtaken, "not_a_session", `${label}: signed out meanwhile`);
-    }
-    for (const table of [RECOVERY_CODES, RESET_LINKS])
-      assert.equal(w.rows(sql`SELECT * FROM ${table}`).length, 0, "nothing was issued");
-    const again = await w.signedIn("fay");
-    for (const [label, issue] of issuing) assert.equal(await issue(PASSWORD, again), "accepted", label);
-  },
+  // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+  "a session left open issues no recovery codes or reset link, and approves no key, without its member's password":
+    async (state) => {
+      const w = world(state);
+      const fay = await w.founded();
+      await w.member("ann", fay);
+      await w.done(fay, registerOwnKey, { key: keyFor(1) });
+      const asks = (op: string, args: object, label: string) => ({
+        label,
+        give: async (password?: unknown, credential = fay) => {
+          const said = await w.door({ op, args, credential, password });
+          return said.ok ? "accepted" : said.code;
+        },
+      });
+      const key = { member: "fay", key: keyFor(1) };
+      const issuing = [
+        asks("issue_recovery_codes", {}, "codes"),
+        asks("issue_reset_link", { member: "fay" }, "own link"),
+        asks("issue_reset_link", { member: "ann" }, "ann's link"),
+        asks("set_key_status", { ...key, status: "approved" }, "own key"),
+      ];
+      const before = w.snapshot();
+      for (const { label, give } of issuing) {
+        assert.equal(await give(), "password_required", label);
+        assert.equal(await give(OTHER_PASSWORD), "password_wrong", label);
+      }
+      assert.equal(w.counted(), 8, "each wrong one under the account and the caller");
+      assert.equal(w.snapshot(), before, "nothing was issued or approved");
+      for (const { label, give } of issuing) {
+        const session = await w.signedIn("fay");
+        const elsewhere = await w.signedIn("fay");
+        const overtaken = give(PASSWORD, session);
+        await w.done(elsewhere, signOutEverywhere, {});
+        assert.equal(await overtaken, "not_a_session", `${label}: signed out meanwhile`);
+      }
+      for (const table of [RECOVERY_CODES, RESET_LINKS]) assert.equal(w.rows(sql`SELECT * FROM ${table}`).length, 0);
+      const again = await w.signedIn("fay");
+      for (const { label, give } of issuing) assert.equal(await give(PASSWORD, again), "accepted", label);
+      const revoke = asks("set_key_status", { ...key, status: "revoked" }, "");
+      assert.equal(await revoke.give(undefined, again), "accepted", "taking a key away asks nothing");
+    },
 
   // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
   // canon:6gywwn — Refused attempts are capped per account and per caller: ten in any ten minutes pause the next
@@ -109,11 +124,11 @@ export const Cases = casesObject({
       const w = world(state);
       const fay = await w.founded();
       await w.member("ann", fay);
-      const { confirmPassword, secrets } = w.started;
+      const { confirmPassword } = w.started;
       const ctx = await w.admit(fay);
       const change = { current: OTHER_PASSWORD, password: "a third long enough password" };
-      for (let tried = 0; tried < 4; tried++) refusedWith(await confirmPassword(ctx, OTHER_PASSWORD), "password_wrong");
-      for (let tried = 0; tried < 3; tried++) refusedWith(await secrets.confirm(ctx, 7), "password_unconfirmed");
+      for (const presented of [OTHER_PASSWORD, OTHER_PASSWORD, OTHER_PASSWORD, OTHER_PASSWORD, 7, 7, 7])
+        refusedWith(await confirmPassword(ctx, presented), "password_wrong");
       for (let tried = 0; tried < 3; tried++) assert.equal(await w.code(fay, changePassword, change), "password_wrong");
       assert.equal(w.counted(), 20, "each under the account and the caller");
 
@@ -124,7 +139,6 @@ export const Cases = casesObject({
       };
       const codeOf = (outcome: { readonly ok: boolean; readonly code?: string }) => outcome.code ?? "accepted";
       await paused(async () => codeOf(await confirmPassword(ctx, PASSWORD)), "another package's act");
-      await paused(async () => codeOf(await secrets.confirm(ctx, PASSWORD)), "a change of administrators");
       await paused(() => w.code(fay, changePassword, right), "a change of password");
       await paused(() => w.code(undefined, signIn, { handle: "fay", password: PASSWORD }), "signing in");
       assert.equal(w.counted(), 20, "a paused attempt is not counted");

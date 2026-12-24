@@ -221,6 +221,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
   weight: Weight,
   parse: (input: unknown) => Outcome<A, Codes>,
   target: typeof TARGET | null = null,
+  asksPassword?: boolean,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -232,6 +233,7 @@ function authoredOp<A, T extends JsonValue, Codes extends string>(
       dryRun: true,
       nature: "authored",
       weight,
+      asksPassword,
       parse,
     }),
     `the op ${name}`,
@@ -344,6 +346,8 @@ export const expungeGuideWords: typeof C.expungeGuideWords = authoredOp(
   "expunge_guide_words",
   rung("irreversible"),
   PARSE.expungeGuideWords,
+  null,
+  true,
 );
 
 export const guidesInForce: typeof C.guidesInForce = lookOp(

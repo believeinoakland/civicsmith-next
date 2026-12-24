@@ -322,7 +322,6 @@ export const Cases = casesObject({
         kept.set(member, presented);
         return { ok: true, value: true };
       },
-      confirm: async () => ({ ok: true, value: true }),
       claiming: UNCOUNTED,
     };
     value(registerMemberSecrets(w.root, slow));

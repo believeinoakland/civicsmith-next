@@ -463,7 +463,7 @@ class Running {
     this.#redraw();
     const came = await this.#program.send(
       SHELL_OPS.signIn.name,
-      { handle: away.member, password: away.password },
+      { handle: away.member, password: away.password, computer: "own" },
       null,
     );
     if (this.#away !== away) return;

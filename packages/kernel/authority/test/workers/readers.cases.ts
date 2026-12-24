@@ -37,7 +37,7 @@ import {
   setProjectSight,
   stepDown,
 } from "../../contract.ts";
-import { actor, PASSWORD, refusedWith, value, world } from "./support.ts";
+import { actor, refusedWith, value, world } from "./support.ts";
 
 const NOWHERE = "PROJ-2026-zzzzzzzzzzzzzzzz" as ProjectId;
 const reason = "agreed at the meeting" as Remark;
@@ -217,9 +217,9 @@ export const Cases = casesObject({
     await w.founded();
     await w.member("gus");
     assert.deepEqual(custody(), { administrators: ["fay"], founder: "fay" });
-    await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") }, password: PASSWORD });
+    await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") } });
     assert.deepEqual(custody(), { administrators: ["fay", "gus"], founder: "fay" });
-    await w.done("session:fay", stepDown, { password: PASSWORD });
+    await w.done("session:fay", stepDown, {});
     assert.deepEqual(custody(), { administrators: ["gus"], founder: "fay" });
     await w.done("session:gus", deactivateMember, { member: actor("fay"), reason: null });
     assert.deepEqual(custody(), { administrators: ["gus"], founder: null });
@@ -230,13 +230,13 @@ export const Cases = casesObject({
     const w = world(state);
     await w.founded();
     await w.member("gus");
-    await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") }, password: PASSWORD });
+    await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") } });
     const founder = founderReader(w.root);
     const fay = await w.admit("session:fay");
     assert.equal(founder(fay), true);
     for (const credential of ["session:gus", "ai:fay", "bare:fay", "operator", "scheduler", undefined])
       assert.equal(founder(await w.admit(credential)), false, credential);
-    await w.done("session:fay", stepDown, { password: PASSWORD });
+    await w.done("session:fay", stepDown, {});
     assert.equal(founder(fay), true, "whether or not she administers");
     await w.done("session:gus", deactivateMember, { member: actor("fay"), reason: null });
     assert.equal(founder(fay), false);

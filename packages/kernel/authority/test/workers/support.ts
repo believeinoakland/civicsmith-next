@@ -110,8 +110,6 @@ export function standInSecrets() {
       kept.set(member, presented);
       return { ok: true, value: true };
     },
-    confirm: async (ctx, presented) =>
-      kept.get(ctx.caller) === presented ? { ok: true, value: true } : { ok: false, code: "password_unconfirmed" },
     claiming: () => {
       if (claims.paused) return { ok: false, code: "sign_in_paused" };
       const note = (told: string) => () => void claims.told.push(told);

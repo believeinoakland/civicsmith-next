@@ -44,7 +44,7 @@ export type Against = {
 const hasTwice = (keys: readonly string[]): boolean => new Set(keys).size < keys.length;
 
 /** A text that names a person, or whom a case is addressed to, on one line, with no telephone number and no street address in it. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export function nameOf(state: DraftsState, value: string): string | null {
   const name = lineOf(value, DRAFT_LIMITS.line);
   if (name === null) return null;

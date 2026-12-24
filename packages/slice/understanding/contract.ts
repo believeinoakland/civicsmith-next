@@ -745,9 +745,10 @@ export type Note = {
 // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
 export type NoteUnknown = "note_unknown";
 /** Takes a text, and keeps it as a note that only its author ever reads: no other member, no administrator, no
- *  assistant and no export. It is never cited, published, counted or searched. It does not say whether the member kept
- *  one before, since a deleted one leaves no sign: that a member was told once what a court can reach, where the team
- *  chose so, is for whoever tells them to keep, before they write. Rung: reversible. */
+ *  assistant and no export; and, once they have left, nobody. It is never cited, published, counted or searched. It
+ *  does not say whether the member kept one before, since a deleted one leaves no sign: that a member was told once what
+ *  a court can reach, where the team chose so, is for whoever tells them to keep, before they write. Rung: reversible. */
+// canon:nrsqcw — A member may keep their own notes, seen only by them, never cited or published
 // canon:2nbsas — A private note shared with a project is narrative: never evidence, never published, and withdrawable
 // canon:6skcb0 — Each team's administrator chooses whether members are told that a court order can still require material to be shown
 export declare const writeNote: Op<

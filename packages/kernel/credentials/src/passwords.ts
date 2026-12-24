@@ -1,11 +1,13 @@
 // Sessions and passwords: the seam of member secrets authority registers, confirming a caller's own password, signing
-// in and out, changing a password, the administrator's reset link, and recovery codes. Every secret is answered once
+// in and out, where a member is signed in, changing a password, the administrator's reset link, and recovery codes. Every secret is answered once
 // and kept only as its digest.
 import type { MemberSecrets, NotASession, PasswordWeak } from "@civicsmith/kernel-authority";
-import type { Outcome } from "@civicsmith/kernel-grammar";
+import type { Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, PackageOps } from "@civicsmith/kernel-ops";
-import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
+import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type {
+  BrowserMark,
+  Computer,
   PasswordConfirmer,
   PasswordWrong,
   RecoveryCode,
@@ -28,7 +30,7 @@ import * as H from "./handles.ts";
 import { STRANGER } from "./names.ts";
 import { accept, refuse } from "./outcome.ts";
 import { digestOf, drawHex, matches } from "./secrets.ts";
-import { RECOVERY_CODES, RESET_LINKS, SESSIONS } from "./tables.ts";
+import { BROWSERS, RECOVERY_CODES, RESET_LINKS, SESSIONS } from "./tables.ts";
 import { settle } from "./tally.ts";
 import { admit, claim, FOUNDER_CLAIM, releaseNow } from "./window.ts";
 
@@ -36,11 +38,17 @@ import { admit, claim, FOUNDER_CLAIM, releaseNow } from "./window.ts";
 // canon:xg0af9 — A password has at least 12 characters
 export const PASSWORD_LEAST = 12;
 
-/** How long a session lasts after its last use, and the longest it lasts after sign-in however much it is used. */
-export const SESSION_IDLE = 12 * 3_600_000;
-export const SESSION_MOST = 30 * DAY;
-/** How often a session's use is written: a session used again within this time is not renewed again. */
-export const SESSION_GRAIN = 60_000;
+/** How long a session lasts after its last use, by whose computer it is on, and the longest it lasts after sign-in
+ *  however much it is used. */
+// canon:cagrsg — Your team's page
+const SESSION_IDLE = { own: 12 * 3_600_000, shared: 15 * 60_000 } as const;
+const SESSION_MOST = 30 * DAY;
+/** How often a session's use is written: a session used again within this time is not renewed again. On a shared computer
+ *  every use is, since a minute lost of fifteen would end it under its member's hands. */
+const SESSION_GRAIN = { own: 60_000, shared: 0 } as const;
+
+/** How long a browser is known that nobody signs in from: as long as a browser may keep what it holds. */
+const BROWSER_KNOWN = 400 * DAY;
 
 /** How many days a reset link stays usable. */
 export const RESET_DAYS = 7;
@@ -53,6 +61,7 @@ export const RECOVERY_COUNT = 10;
 // either.
 export const SESSION_FORM = /^css_[0-9a-f]{64}$/;
 export const AI_FORM = /^csa_[0-9a-f]{64}$/;
+const BROWSER_FORM = /^csb_[0-9a-f]{64}$/;
 const RESET_FORM = /^csr_[0-9a-f]{64}$/;
 
 const strong = (password: unknown): password is string =>
@@ -130,11 +139,6 @@ export function memberSecrets(cr: Credentials): MemberSecrets {
         return accept(true as const);
       });
     },
-    confirm: async (ctx, presented) => {
-      const confirmed = await confirmOwn(cr, ctx, presented);
-      if (confirmed.ok) return accept(true);
-      return refuse(confirmed.code === "password_wrong" ? "password_unconfirmed" : confirmed.code);
-    },
     // A wrong one-time password is refused with no derivation, so a paused claim spends none.
     // canon:f1tz9m — The cap covers every place a password, a recovery code or a reset link is given
     claiming: (ctx) => {
@@ -153,27 +157,67 @@ export function memberSecrets(cr: Credentials): MemberSecrets {
   };
 }
 
-/** Writes a session for the member and answers its secret, this once. */
-function issueSession(cr: Credentials, tx: Transaction, member: Actor): SessionIssued {
+/** Writes a session for the member, on a computer of their own or a shared one, in the browser that presents `held`, and
+ *  answers its secret, this once, with what the browser is to hold. */
+function issueSession(
+  cr: Credentials,
+  tx: Transaction,
+  member: Actor,
+  computer: Computer,
+  held: unknown,
+): SessionIssued {
   const id = drawHex(cr.randomness, 8) as SessionId;
   const session = `css_${drawHex(cr.randomness, 32)}` as SessionSecret;
   const now = cr.now();
-  const ends = cr.ahead(SESSION_IDLE);
+  const ends = cr.ahead(SESSION_IDLE[computer]);
   exec(
     tx,
-    sql`INSERT INTO ${SESSIONS} (session, digest, member, issued_at, used_at, ends_at) VALUES (${id},
-      ${digestOf(session)}, ${member}, ${now}, ${now}, ${ends})`,
+    sql`INSERT INTO ${SESSIONS} (session, digest, member, computer, issued_at, used_at, ends_at) VALUES (${id},
+      ${digestOf(session)}, ${member}, ${computer}, ${now}, ${now}, ${ends})`,
   );
-  return { session, id, member, ends };
+  return { session, id, member, computer, ends, browser: noteBrowser(cr, tx, member, id, held) };
 }
 
-/** Renews a live session's term by its use, at most once in `SESSION_GRAIN`, and never past `SESSION_MOST` after it
- *  was issued. */
-export function renewSession(cr: Credentials, session: string, member: Actor, issued: string, used: string): void {
+/** Notes that the member signed in from the browser that presents `held`, and answers what it is to hold: the same,
+ *  where a browser anyone signed in from here was given it, and else a new one, so that nobody chooses it. The member is
+ *  told of one they never signed in from, but not at their first sign-in of all: whether there was one before is asked
+ *  of their sessions, whose rows stay, since a browser unused for long is forgotten. */
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+function noteBrowser(cr: Credentials, tx: Transaction, member: Actor, session: SessionId, held: unknown): BrowserMark {
+  const now = cr.now();
+  exec(tx, sql`DELETE FROM ${BROWSERS} WHERE member = ${member} AND used_at <= ${cr.ahead(-BROWSER_KNOWN)}`);
+  const isKnown =
+    typeof held === "string" &&
+    BROWSER_FORM.test(held) &&
+    cr.one(sql`SELECT digest FROM ${BROWSERS} WHERE digest = ${digestOf(held)}`) !== null;
+  const mark = (isKnown ? held : `csb_${drawHex(cr.randomness, 32)}`) as BrowserMark;
+  const isFirst =
+    cr.one(sql`SELECT session FROM ${SESSIONS} WHERE member = ${member} AND session <> ${session}`) === null;
+  exec(
+    tx,
+    sql`INSERT INTO ${BROWSERS} (digest, member, session, first_at, told, used_at) VALUES (${digestOf(mark)}, ${member},
+      ${session}, ${now}, ${isFirst ? 0 : 1}, ${now}) ON CONFLICT (digest, member) DO UPDATE SET used_at = excluded.used_at`,
+  );
+  return mark;
+}
+
+/** The member's live sessions, the last used first. */
+const liveSessions = (cr: Credentials, member: string): readonly Row[] =>
+  cr
+    .rows(
+      sql`SELECT session, computer, issued_at, used_at FROM ${SESSIONS} WHERE member = ${member} AND ended_at IS NULL
+        AND ends_at > ${cr.now()} ORDER BY used_at DESC, session`,
+    )
+    .filter((row) => !cr.issuedBefore(member, row.issued_at));
+
+/** Renews a live session's term by its use, at most once in its computer's `SESSION_GRAIN`, and never past
+ *  `SESSION_MOST` after it was issued. Takes the session's row. */
+export function renewSession(cr: Credentials, row: Row): void {
   const now = cr.clock.now();
-  if (now - Date.parse(used) < SESSION_GRAIN) return;
-  const ends = Math.min(now + SESSION_IDLE, Date.parse(issued) + SESSION_MOST);
-  cr.write(member, (tx) => {
+  const [session, computer] = [String(row.session), row.computer as Computer];
+  if (now - Date.parse(String(row.used_at)) < SESSION_GRAIN[computer]) return;
+  const ends = Math.min(now + SESSION_IDLE[computer], Date.parse(String(row.issued_at)) + SESSION_MOST);
+  cr.write(row.member as Actor, (tx) => {
     exec(
       tx,
       sql`UPDATE ${SESSIONS} SET used_at = ${cr.now()}, ends_at = ${cr.ahead(ends - now)} WHERE session = ${session}
@@ -245,8 +289,10 @@ const codeDigest = (code: string): string => digestOf(code.toUpperCase().replace
 export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | null {
   return (
     // canon:p6kewz — You are who you signed in as: no screen asks who you are, and no one acts as anyone else
-    provide(ops, H.signIn, args.unknownArgs("handle", "password"), async (ctx, input) => {
+    provide(ops, H.signIn, args.unknownArgs("handle", "password", "computer", "browser"), async (ctx, input) => {
       if (typeof input.handle !== "string" || typeof input.password !== "string") return refuse("arguments_malformed");
+      const { computer = "shared", browser } = input;
+      if (computer !== "own" && computer !== "shared") return refuse("arguments_malformed");
       const member = handleOf(input.handle);
       // Counted as refused before the derivation is awaited, and taken back on acceptance.
       const claimed = claim(cr, ctx, accountOf(input.handle));
@@ -257,7 +303,32 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
       if (!right || member === null || !cr.active(member)) return refuse("sign_in_refused");
       return cr.write(member, (tx) => {
         admit(cr, tx, claimed, true);
-        return accept(issueSession(cr, tx, member));
+        return accept(issueSession(cr, tx, member, computer, browser));
+      });
+    }) ??
+    // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+    provide(ops, H.signIns, args.noArgs, (ctx) => {
+      const caller = cr.session(ctx);
+      if (!caller.ok) return caller;
+      return accept(
+        liveSessions(cr, caller.value.member).map((row) => ({
+          session: row.session as SessionId,
+          computer: row.computer as Computer,
+          since: row.issued_at as Instant,
+          used: row.used_at as Instant,
+          here: row.session === caller.value.session,
+        })),
+      );
+    }) ??
+    // canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+    provide(ops, H.endSignIn, args.sessionArg, (ctx, { session }) => {
+      const caller = cr.session(ctx);
+      if (!caller.ok) return caller;
+      const { member } = caller.value;
+      if (!liveSessions(cr, member).some((row) => row.session === session)) return refuse("session_absent");
+      return cr.write(member, (tx) => {
+        exec(tx, sql`UPDATE ${SESSIONS} SET ended_at = ${cr.now()} WHERE session = ${session}`);
+        return accept({ session });
       });
     }) ??
     provide(ops, H.signOut, args.noArgs, (ctx) => {
@@ -297,17 +368,10 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
     // canon:rj5yxh — Civicsmith sends no email
     // canon:4bdaaa — Forgot your password
     // canon:2dn2ej — An administrator's powers over membership
-    // canon:0ww3af — Changing administrators always asks for the member's password again
-    provide(ops, H.issueResetLink, args.memberAndPassword, async (ctx, { member, password }) => {
+    provide(ops, H.issueResetLink, args.memberArg, (ctx, { member }) => {
       const admin = cr.administrator(ctx);
       if (!admin.ok) return admin;
-      if (typeof password !== "string") return refuse("arguments_malformed");
-      if (!cr.active(member)) return refuse("member_absent");
-      const confirmed = await confirmOwn(cr, ctx, password);
-      if (!confirmed.ok) return confirmed;
       return cr.write(ctx.caller, (tx) => {
-        const stands = stillConfirmed(cr, confirmed.value);
-        if (!stands.ok) return stands;
         if (!cr.active(member)) return refuse("member_absent");
         exec(
           tx,
@@ -376,18 +440,12 @@ export function provideSessions(cr: Credentials, ops: PackageOps): Unprovided | 
         return accept({ member });
       });
     }) ??
-    // canon:0ww3af — Changing administrators always asks for the member's password again
-    provide(ops, H.issueRecoveryCodes, args.unknownArgs("password"), async (ctx, { password }) => {
+    provide(ops, H.issueRecoveryCodes, args.noArgs, (ctx) => {
       const session = cr.session(ctx);
       if (!session.ok) return session;
-      if (typeof password !== "string") return refuse("arguments_malformed");
-      const confirmed = await confirmOwn(cr, ctx, password);
-      if (!confirmed.ok) return confirmed;
-      const { member } = confirmed.value;
+      const { member } = session.value;
       const codes = Array.from({ length: RECOVERY_COUNT }, () => newCode(cr));
       return cr.write(member, (tx) => {
-        const stands = stillConfirmed(cr, confirmed.value);
-        if (!stands.ok) return stands;
         const now = cr.now();
         exec(tx, sql`UPDATE ${RECOVERY_CODES} SET spent_at = ${now} WHERE member = ${member} AND spent_at IS NULL`);
         for (const code of codes)

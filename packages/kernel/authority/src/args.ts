@@ -133,12 +133,6 @@ function candidateOf(value: unknown): C.MemberCandidate | C.InviteeCandidate | n
   return null;
 }
 
-export function endorseArgs(input: unknown): Outcome<ArgsOf<typeof C.endorseAdministrator>, Malformed> {
-  const field = fieldsOf(input);
-  const candidate = candidateOf(field?.("candidate"));
-  return candidate === null || field === null ? malformed() : accept({ candidate, password: field("password") });
-}
-
 export function candidateArg(input: unknown): Outcome<ArgsOf<typeof C.proposeAdministrator>, Malformed> {
   const candidate = candidateOf(fieldsOf(input)?.("candidate"));
   return candidate === null ? malformed() : accept({ candidate });
@@ -148,14 +142,7 @@ export function removalArgs(input: unknown): Outcome<ArgsOf<typeof C.voteAdminis
   const field = fieldsOf(input);
   const member = memberOf(field?.("member"));
   const reason = remarkOf(field?.("reason"));
-  return member === null || reason === null || field === null
-    ? malformed()
-    : accept({ member, reason, password: field("password") });
-}
-
-export function passwordArg(input: unknown): Outcome<ArgsOf<typeof C.stepDown>, Malformed> {
-  const field = fieldsOf(input);
-  return field === null ? malformed() : accept({ password: field("password") });
+  return member === null || reason === null ? malformed() : accept({ member, reason });
 }
 
 export function websiteKeyArgs(

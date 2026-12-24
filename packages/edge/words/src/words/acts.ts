@@ -252,6 +252,7 @@ export const ACTS = {
   ],
   sign_in: ["Sign in", "You are signed in on this device."],
   sign_out: ["Sign out", "You are signed out on this device."],
+  end_sign_in: ["End this sign-in", "Whoever uses it there is signed out. Your other sign-ins stay."],
   sign_out_everywhere: ["Sign out everywhere", "You are signed out on every device, this one too."],
   withdraw_reset_link: ["Withdraw this link", "The link no longer works."],
   choose_profiles: [

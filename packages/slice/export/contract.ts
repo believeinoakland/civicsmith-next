@@ -974,7 +974,7 @@ export const RENDERING_RECORDS: 1000 = RENDERING_RECORDSImpl;
 
 /** What a rendering withholds of a record, since it may be a home: a party or a place held only in a document's words,
  *  or a parcel; or a line's title that holds a digit, since a document may word an address or phone number into it. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type RenderingWithheld = "party_in_words" | "place_in_words" | "parcel" | "title_in_words";
 
 /** One part of a rendering: its number, from 0; how many items it holds; what it withheld, by the record and what of
@@ -1014,7 +1014,7 @@ export type RenderingPart = {
  *  every part's body, also holds the export's id, the part's number and whether another follows. A rendering taken
  *  before a row was removed is told by `exportProgress`. */
 // canon:wj58gn — The export can be rendered in open standards, each item citing its record, never filling a field or rendering a home address
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and they are never published
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 // canon:6cneqw — A party the source does not state reads "not stated in this source"
 // canon:cvdzrd — A full export of the working record needs the root of trust
 export const takeRendering: Op<

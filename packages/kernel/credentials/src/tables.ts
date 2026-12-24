@@ -58,11 +58,21 @@ export const PASSWORDS = table("passwords", "never", ["member"], (t) => [
     at TEXT NOT NULL)`,
 ]);
 
-/** Sessions by the digest of their secret; an ended session keeps its row, so presenting it again says so. */
+/** Sessions by the digest of their secret, each with whose computer it is on, its member's own or a shared one; an ended
+ *  session keeps its row, so presenting it again says so. */
 export const SESSIONS = table("sessions", "never", ["session"], (t) => [
   sql`CREATE TABLE ${t} (session TEXT PRIMARY KEY, digest TEXT NOT NULL UNIQUE, member TEXT NOT NULL,
-    issued_at TEXT NOT NULL, used_at TEXT NOT NULL, ends_at TEXT NOT NULL, ended_at TEXT)`,
+    computer TEXT NOT NULL, issued_at TEXT NOT NULL, used_at TEXT NOT NULL, ends_at TEXT NOT NULL, ended_at TEXT)`,
   sql`CREATE INDEX ${t}_by_member ON ${t} (member, ended_at)`,
+]);
+
+/** The browsers each member signed in from, by the digest of what the browser holds: the session begun there first and
+ *  when, whether the member is told of it, and when they last signed in there. No place, address or browser's name. */
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+export const BROWSERS = table("browsers", "never", ["digest", "member"], (t) => [
+  sql`CREATE TABLE ${t} (digest TEXT NOT NULL, member TEXT NOT NULL, session TEXT NOT NULL, first_at TEXT NOT NULL,
+    told INTEGER NOT NULL, used_at TEXT NOT NULL, PRIMARY KEY (digest, member))`,
+  sql`CREATE INDEX ${t}_by_member ON ${t} (member, first_at)`,
 ]);
 
 /** Reset links: each issued link's digest, its member, who issued it, when it lapses, and how it closed. */
@@ -84,6 +94,14 @@ export const KEYS = table("keys", "administrators_only", ["signing_key"], (t) =>
   sql`CREATE TABLE ${t} (signing_key TEXT PRIMARY KEY, member TEXT NOT NULL, status TEXT NOT NULL, registered_by TEXT NOT NULL,
     at TEXT NOT NULL, status_by TEXT NOT NULL, status_at TEXT NOT NULL)`,
   sql`CREATE INDEX ${t}_by_member ON ${t} (member, at)`,
+]);
+
+/** Each approval of a signing key, by whom and when, which its revocation leaves standing. */
+// canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
+export const KEY_APPROVALS = table("key_approvals", "administrators_only", ["signing_key", "at"], (t) => [
+  sql`CREATE TABLE ${t} (signing_key TEXT NOT NULL, member TEXT NOT NULL, by TEXT NOT NULL, at TEXT NOT NULL,
+    PRIMARY KEY (signing_key, at))`,
+  sql`CREATE INDEX ${t}_by_at ON ${t} (at)`,
 ]);
 
 /** AI credentials, with their principal (a member, or `NULL` for the team), minter, scope and term. */
@@ -160,9 +178,11 @@ export const CREDENTIALS_PACKAGE: PackageDeclaration<HeadScope> = Object.freeze(
   tables: [
     PASSWORDS,
     SESSIONS,
+    BROWSERS,
     RESET_LINKS,
     RECOVERY_CODES,
     KEYS,
+    KEY_APPROVALS,
     AI_CREDENTIALS,
     BEARERS,
     RUNS,
@@ -182,6 +202,7 @@ export const CREDENTIALS_READINGS: OwnerReadings = Object.freeze({
   owner: PACKAGE_NAME,
   tables: Object.freeze({
     [KEYS.name]: SAYS_NOTHING,
+    [KEY_APPROVALS.name]: SAYS_NOTHING,
     [RUNS.name]: SAYS_NOTHING,
   }),
   accounts: () => ({ items: [], texts: [] }),

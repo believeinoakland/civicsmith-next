@@ -173,7 +173,7 @@ export const FOLLOWING_ITEMS = Object.freeze([
 
 const followRef = (followed: string): ItemRef => ({ kind: TARGET, id: followed });
 const documentRef = (document: string): ItemRef => ({ kind: "document", id: document });
-const option = (op: unknown, on: ItemRef | null = null): ItemAct<AnyOp> => ({ op: op as AnyOp, on });
+const option = (op: AnyOp, on: ItemRef | null = null): ItemAct<AnyOp> => ({ op, on });
 const only = (member: Actor): Addressed => [{ to: "member", member }];
 
 type Values = Readonly<Record<string, string | number | boolean | null>>;
@@ -779,11 +779,11 @@ const producer = (state: FollowingState, name: string, of: ItemKind<string>, mak
 });
 
 export const producersOf = (state: FollowingState): readonly ItemProducerSpec[] => [
-  producer(state, "following_changed", FOLLOW_CHANGED as ItemKind<string>, changed),
-  producer(state, "following_policy_changed", POLICY_CHANGED as ItemKind<string>, policyChanged),
-  producer(state, "following_marked_changed", MARKED_CHANGED as ItemKind<string>, marked),
-  producer(state, "following_paused", FOLLOW_PAUSED as ItemKind<string>, paused),
-  producer(state, "following_keep_or_stop", KEEP_OR_STOP as ItemKind<string>, asking),
-  producer(state, "following_copy_due", COPY_DUE as ItemKind<string>, copyDue),
-  producer(state, "following_unread", FOLLOW_UNREAD as ItemKind<string>, unread),
+  producer(state, "following_changed", FOLLOW_CHANGED, changed),
+  producer(state, "following_policy_changed", POLICY_CHANGED, policyChanged),
+  producer(state, "following_marked_changed", MARKED_CHANGED, marked),
+  producer(state, "following_paused", FOLLOW_PAUSED, paused),
+  producer(state, "following_keep_or_stop", KEEP_OR_STOP, asking),
+  producer(state, "following_copy_due", COPY_DUE, copyDue),
+  producer(state, "following_unread", FOLLOW_UNREAD, unread),
 ];

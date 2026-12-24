@@ -1134,8 +1134,10 @@ export type AddressInConfidence = "address_in_confidence";
  *  them, and by which engine, each address as the service gave it. They are never a question as the member put it: what
  *  this op says of itself tells an AI so, and it gives `slice/web-search`'s `searchWords` the question that the run was
  *  asked and all that its member wrote in the conversation, so that words of the member's own are refused with
- *  `words_not_keywords`. The words go to that service, and nothing else does; the search is the act of the run's
- *  member. The engine is the one that serves that member, or the team's for a run of no one member's (`searchFor`).
+ *  `words_not_keywords`. They may come from anything the run read, confidential material included, and the screen says
+ *  so: no search is held back for that or put to the member first, an AI's own included. The words go to that service,
+ *  and nothing else does; the search is the act of the run's member. The engine is the one that serves that member, or
+ *  the team's for a run of no one member's (`searchFor`).
  *  Where it refuses, or could not search, no other is tried in its place: the refusal says why by its own code, and
  *  when to ask again where the service said (`askAgain`), and the member is told and offered another (`WebSearched`).
  *  An AI that has a search of its own is not offered this one, unless that was refused or failed in the run and the

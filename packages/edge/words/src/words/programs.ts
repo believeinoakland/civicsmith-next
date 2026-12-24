@@ -234,7 +234,8 @@ export const CHECKER = {
     "This file alone can't show whether the team still accepts the other teams' work it uses.",
   "not_judged.statement_repeated":
     "This file alone can't show whether a statement is only repeated from the edition before.",
-  "not_judged.copy_outdated": "This file alone can't show whether each copy with parts covered is the newest.",
+  "not_judged.copy_outdated":
+    "This file alone can't show whether each copy with something covered or cleaned is the newest, or whether an original's fingerprint is given away.",
   "not_judged.home_details_unchecked":
     "This file alone can't show whether a member looked through each document for where a person lives or their telephone number.",
   "not_judged.home_detail_told":
@@ -274,9 +275,10 @@ export const CHECKER = {
   "check.passage_misstated": "A passage is not what the document says at that place.",
   "check.material_not_presentable": "A document can't be shown as the case says.",
   "check.original_carried": "The case carries an original where it should carry a copy.",
-  "check.original_fingerprint_told": "The case gives an original's own fingerprint where it carries a copy.",
+  "check.original_fingerprint_told":
+    "The case gives an original's own fingerprint where it carries a copy, or leaves it out where it carries the original.",
   "check.cover_unexplained": "It isn't said what a copy covers, or why something is left visible.",
-  "check.extract_differs": "Rows from a register are not those the register has.",
+  "check.extract_differs": "Rows from a register, or the file they come from, are not stated as they must be.",
   "check.standard_text_carried": "The case carries the text of a standard that must be paid for.",
   "check.standard_passage_unrelied": "The case quotes a standard where nothing rests on it.",
   "check.benchmark_called_violation": "The case says that a rule was broken when the rule does not bind.",

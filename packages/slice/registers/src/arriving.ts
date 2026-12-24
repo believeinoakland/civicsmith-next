@@ -50,8 +50,18 @@ export type Tally = {
   /** Bytes of the kept form of the rows wanted. */
   bytes: number;
   emptied: { [heading: string]: number };
+  /** Whether something was left out of a cell of a kept column, in any row it read. */
+  isLessened: boolean;
 };
-export const noTally = (): Tally => ({ rowsRead: 0, undetermined: 0, wanted: 0, unread: 0, bytes: 0, emptied: {} });
+export const noTally = (): Tally => ({
+  rowsRead: 0,
+  undetermined: 0,
+  wanted: 0,
+  unread: 0,
+  bytes: 0,
+  emptied: {},
+  isLessened: false,
+});
 
 /** One piece set aside: its text's digest, `null` where only a count was asked; its list of rows, and where in that each
  *  first byte begins. */
@@ -113,6 +123,7 @@ export class Taker {
     const fits = cells.length === width || (cells.length === width + 1 && cells[width]?.trim() === "");
     if (over || !fits) return null;
     const cleaned = this.#cleaner.clean(at.map((n) => cells[n] ?? ""));
+    if (at.some((n, i) => cleaned.cells[i] !== (cells[n] ?? ""))) this.tally.isLessened = true;
     if (utf8(cleaned.cells.join("")).length > REGISTER_LIMITS.rowBytes) return null;
     return keyed.every((n) => cleaned.cells[n]?.trim() !== "") ? cleaned : null;
   }

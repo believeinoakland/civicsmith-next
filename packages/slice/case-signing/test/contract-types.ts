@@ -30,7 +30,6 @@ type Refuses<O> = O extends Op<infer _Input, infer _Answer, infer Refusal, infer
 /** One entry of a list. */
 type Entry<L> = L extends readonly (infer E)[] ? E : never;
 
-declare const given: Signatures;
 declare const now: SigningShown["signedAt"];
 declare const setBy: SigningShown["by"];
 
@@ -61,16 +60,9 @@ export const nothingToSign: Same<
 /** No signature says when an edition is published, so moving its time asks for none. */
 // canon:rab5ae — A signed edition may be scheduled to publish at a time the owner chooses
 export const movedBy: Same<keyof Takes<typeof movePublishing>, "project" | "preparation" | "stamp" | "at"> = true;
-/** The password is given with every signing. */
+/** The password is the door's to ask, so none comes among what a signing takes. */
 // canon:5fms5n — Choose when it becomes public, enter your password again, and sign
-// @ts-expect-error `password` is required
-export const unasked: Takes<typeof signCase> = {
-  project: "",
-  preparation: "",
-  signing: "",
-  signatures: given,
-  at: null,
-};
+export const askedAtTheDoor: Same<Extract<keyof Takes<typeof signCase>, "password">, never> = true;
 
 /** A cancel names the signing it was shown, so a late one never cancels the next, and is told so. */
 // canon:343836 — A write over a stale base is never silently applied

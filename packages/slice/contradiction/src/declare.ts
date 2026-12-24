@@ -57,6 +57,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
   name: string,
   parse: Parser<A>,
   weight: Weight,
+  asksPassword?: boolean,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -64,6 +65,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       classes: SESSION,
       nature: "authored",
       weight,
+      asksPassword,
       parse: parse as (input: unknown) => Outcome<A, Codes>,
     }),
     `the op ${name}`,
@@ -209,6 +211,7 @@ export const setAsideRecommendation: typeof C.setAsideRecommendation = authored(
   "set_aside_recommendation",
   PARSE.setAsideRecommendation,
   rung("terminal", true),
+  false,
 );
 export const howJudgmentsFared: typeof C.howJudgmentsFared = look("how_judgments_fared", PARSE.howJudgmentsFared);
 export const sayHowTheyDiffer: typeof C.sayHowTheyDiffer = authored(
@@ -257,11 +260,13 @@ export const askToResolve: typeof C.askToResolve = authored(
   "ask_to_resolve",
   PARSE.askToResolve,
   rung("terminal", true),
+  false,
 );
 export const respondToConflict: typeof C.respondToConflict = authored(
   "respond_to_conflict",
   PARSE.respondToConflict,
   rung("terminal", true),
+  false,
 );
 export const conflictResponses: typeof C.conflictResponses = look(
   "conflict_responses",
@@ -272,6 +277,7 @@ export const expungeFromCandidate: typeof C.expungeFromCandidate = authored(
   "expunge_from_candidate",
   PARSE.expungeFromCandidate,
   rung("terminal", true),
+  true,
 );
 
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides

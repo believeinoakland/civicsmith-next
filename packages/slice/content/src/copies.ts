@@ -38,10 +38,10 @@ const CLEAN_BYTES = boundOf("document", "clean_bytes");
 const CLEAN = "clean";
 
 /** What a document's copy is to be made from now: of a photo, the marks that stand; of a document a member supplied,
- *  its file; `null` where it has none. */
+ *  its file; `null` where it has none, as a register's kept file, of which rows alone travel. */
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 function madeOf(state: ContentState, document: Id<string>, is: FileIs): string | null {
-  if (is !== "photo") return isSupplied(state, document) ? CLEAN : null;
+  if (is !== "photo") return isSupplied(state, document) && !state.slots.rows?.holds(document) ? CLEAN : null;
   const marks = marksStanding(state, document);
   return marks.length === 0 ? null : written(marks.map(({ mark }) => mark));
 }

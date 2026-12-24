@@ -102,7 +102,7 @@ export const Cases = casesObject({
     const w = world(state);
     const fay = await w.founded();
     const ann = await w.member("ann", fay);
-    const { codes } = await w.done(ann, issueRecoveryCodes, { password: PASSWORD });
+    const { codes } = await w.done(ann, issueRecoveryCodes, {});
     for (let n = 1; n <= 5; n++) assert.equal(await signingIn(w, "ann", WRONG, address(n)), "sign_in_refused");
     for (let n = 6; n <= 10; n++)
       assert.equal(
@@ -123,8 +123,8 @@ export const Cases = casesObject({
 
     // A reset link names its member's account, whatever its state.
     w.clock.advance(10 * MINUTE);
-    const spent = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
-    const live = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
+    const spent = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
+    const live = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
     for (let n = 1; n <= 10; n++)
       assert.equal(
         await through(w, "reset_password", { link: spent, password: OTHER_PASSWORD }, address(20 + n)),
@@ -182,7 +182,6 @@ export const Cases = casesObject({
     const before = w.everything();
     assert.throws(() => w.started.secrets.claiming(away), /away/);
     refusedWith(await w.started.confirmPassword(away, WRONG), "not_a_session");
-    refusedWith(await w.started.secrets.confirm(away, WRONG), "not_a_session");
     assert.equal(w.counted(), 0);
     assert.equal(w.everything(), before, "nothing is kept");
   },
@@ -191,7 +190,7 @@ export const Cases = casesObject({
     const w = world(state);
     const fay = await w.founded();
     await w.member("ann", fay);
-    const live = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
+    const live = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
     const from = address(1);
     for (let n = 1; n <= 10; n++)
       assert.equal(
@@ -263,7 +262,7 @@ export const Cases = casesObject({
     );
     for (let n = 2; n <= 10; n++)
       await through(w, "reset_password", { link: unknown, password: OTHER_PASSWORD }, address(1));
-    const live = (await w.done(fay, issueResetLink, { member: actor("ann"), password: PASSWORD })).link;
+    const live = (await w.done(fay, issueResetLink, { member: actor("ann") })).link;
     const paused = await derivations(() =>
       through(w, "reset_password", { link: live, password: OTHER_PASSWORD }, address(1)),
     );

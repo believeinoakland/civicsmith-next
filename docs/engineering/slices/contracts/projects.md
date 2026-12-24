@@ -50,6 +50,7 @@ Written 22 December 2026 (harvest map §6 items 109, 200-202, 208, 221, 243, 301
 34b. **A search does not find a project's conclusions or their comments,** nor a report on one question. *Against:* a member opens the question to read them. A search can't tell who may see the question, and the claim itself is found with it.
 34c. **A document changed or removed under a selection, a condition or a report is shown on the project's page, and sends no notice.** A member records that they looked. *Against:* seen only by whoever opens the page.
 35. **A case reads "not yet evaluated" for the two middle steps** until something runs those evaluations (`dcwvjr`). *Against:* two steps nobody can reach yet.
+35a. **A member's own words, once checked, are kept for that member alone** (`rdj7v6`: `keepOwnWords`, `ownWords`), in a hidden project nobody else takes part in, with the check as it stood. If somebody joins later, or the project is opened, the words still show to nobody else, and once the writer has left, to nobody. No export carries them. *Against:* a member who shares the project hands the text over by another way, and copies it out before leaving. They can keep it again, corrected, and an earlier one goes only by expunging or with the project.
 36. **Limits:** 5,000 things selected, 500 at once; 100 milestones and 100 things each; 20 needs and 50 entries an objective; 1,000 instances a need (the old figure); a milestone nears 7 days ahead (the old figure). *Against:* chosen, not measured.
 
 ### Truly Bob's
@@ -87,6 +88,7 @@ Made with this contract: `watchInvestigation` takes a transaction or `null`, and
 | `intake/capture` | handing confidential material to another member of its projects (`zfxwwe`), and how many pieces one member alone can open, in one project and in all | `registerConfidential` |
 | `kernel/authority` | `memberPauses` shows that count in all, which it does not yet | item 357 (c) |
 | `slice/action` | records requests answered that none exists, by flow, entity and stage | `registerNoneExists` |
+| `slice/filings` | the check of a member's own words (made in its contract: `ownWordsChecker`) | `registerOwnWordsChecker` |
 | `slice/case-preparation`, or whoever runs a case's evaluations | the two results | `registerEvaluations` |
 | `slice/case-signing` | the publisher's choice for the rest of a project's thinking (`hcfewr`), and which acts and things would tell of a source the case withholds (`98qhc1`), an unjudged one taken as such; calls `showStake` in a first publication | `registerOpened`, `thinkingOf` |
 | `slice/action` | the actions a project initiates, for a member only invited (`9k444v`) | the third part of `projectSkeleton`'s screen |

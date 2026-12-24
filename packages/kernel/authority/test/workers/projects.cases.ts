@@ -26,7 +26,7 @@ import {
   setProjectSight,
   stepDown,
 } from "../../contract.ts";
-import { actor, PASSWORD, refusedWith, world } from "./support.ts";
+import { actor, refusedWith, world } from "./support.ts";
 
 const named = (text: string) => text as ProjectName;
 const NOWHERE = "PROJ-2026-zzzzzzzzzzzzzzzz" as ProjectId;
@@ -295,8 +295,8 @@ export const Cases = casesObject({
       assert.deepEqual(await sight(), { projects: [], skeleton: [], administers: false });
       // The founder keeps custody of every discoverable project after stepping down.
       await w.member("gus");
-      await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") }, password: PASSWORD });
-      await w.done("session:fay", stepDown, { password: PASSWORD });
+      await w.done("session:fay", endorseAdministrator, { candidate: { member: actor("gus") } });
+      await w.done("session:fay", stepDown, {});
       assert.deepEqual(await sight("session:fay"), { projects: [open], skeleton: [], administers: false });
       refusedWith(await admitCaller(w.ops, "bare:nobody"), "sight_member_absent");
     },

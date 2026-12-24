@@ -14,7 +14,22 @@ export const signIn: typeof C.signIn = authoredOp({
   name: "sign_in",
   classes: STRANGER,
   weight: OWN_SETTINGS,
-  parse: args.unknownArgs("handle", "password"),
+  parse: args.unknownArgs("handle", "password", "computer", "browser"),
+});
+
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+export const signIns: typeof C.signIns = lookOp({
+  name: "sign_ins",
+  classes: SESSION,
+  parse: args.noArgs,
+});
+
+// canon:b6rdve — A member sees where they are signed in, can end each, and is told once of a browser not seen before
+export const endSignIn: typeof C.endSignIn = authoredOp({
+  name: "end_sign_in",
+  classes: SESSION,
+  weight: OWN_SETTINGS,
+  parse: args.sessionArg,
 });
 
 export const signOut: typeof C.signOut = authoredOp({
@@ -43,7 +58,8 @@ export const issueResetLink: typeof C.issueResetLink = authoredOp({
   name: "issue_reset_link",
   classes: SESSION,
   weight: WHO_MAY_ACT,
-  parse: args.memberAndPassword,
+  asksPassword: true,
+  parse: args.memberArg,
 });
 
 // canon:2dn2ej — An administrator's powers over membership
@@ -65,7 +81,8 @@ export const issueRecoveryCodes: typeof C.issueRecoveryCodes = authoredOp({
   name: "issue_recovery_codes",
   classes: SESSION,
   weight: OWN_SETTINGS,
-  parse: args.unknownArgs("password"),
+  asksPassword: true,
+  parse: args.noArgs,
 });
 
 // canon:btggfk — Recovery codes
@@ -120,6 +137,7 @@ export const setKeyStatus: typeof C.setKeyStatus = authoredOp({
   name: "set_key_status",
   classes: ["interface", "operator"],
   weight: WHO_MAY_ACT,
+  asksPassword: ({ status }) => status === "approved",
   parse: args.keyStatusArgs,
 });
 

@@ -9,6 +9,7 @@ export const PASSWORD = "a long password nobody published 7391";
 export async function signedIn(copy: Copy, handle: string, password = PASSWORD): Promise<Person> {
   const person = copy.someone();
   await person.does("sign_in", { handle, password });
+  person.password = password;
   return person;
 }
 

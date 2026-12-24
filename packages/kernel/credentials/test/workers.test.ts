@@ -12,5 +12,6 @@ for (const cases of [
   "sealed",
   "confirm",
   "security",
+  "told",
 ])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

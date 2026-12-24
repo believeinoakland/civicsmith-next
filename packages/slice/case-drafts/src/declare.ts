@@ -87,6 +87,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
   weight: Weight,
   parse: Parser<A>,
   classes: readonly CallerClass[] = SESSION,
+  asksPassword?: boolean,
 ): Op<A, T, Codes, AuthoredNature> {
   return must(
     declareOp<A, "one", T, Codes, AuthoredNature>({
@@ -94,6 +95,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       classes,
       nature: "authored",
       weight,
+      asksPassword,
       parse: parsed(parse),
     }),
     `the op ${name}`,
@@ -261,6 +263,8 @@ export const expungeFromDraft: typeof C.expungeFromDraft = authored(
   DRAFT_TARGET,
   rung("terminal", { neverUndone: true }),
   PARSE.expungeFromDraft,
+  SESSION,
+  true,
 );
 
 // canon:p4f8rw — A package asks for looking; a member or the assistant does it; a member's act decides

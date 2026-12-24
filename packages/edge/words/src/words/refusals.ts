@@ -735,7 +735,7 @@ export const REFUSALS = {
   not_joined: ["You were invited to this project and have not joined it yet.", "Join it first."],
   not_yours: ["Only the member concerned, or an administrator, can do this.", "Ask that member."],
   owners_active: ["At least one owner of this project is still active.", "Ask that owner."],
-  password_unconfirmed: ["The password you gave to confirm this is not yours.", "Enter the password you sign in with."],
+  password_required: ["This asks for your password again.", "Enter the password you sign in with."],
   password_weak: ["That password is too short.", "Choose a longer one: several unrelated words work well."],
   pauses_unready: [
     "It can't be told yet what would stop if this member left.",
@@ -804,6 +804,7 @@ export const REFUSALS = {
     "That didn't work: the handle, the code or both aren't right, or the code was already used.",
     "Check them and try again, or ask an administrator for a link.",
   ],
+  session_absent: ["You are not signed in there any more.", "Look at the list again."],
   reset_absent: ["This member has no open link to set a password.", "Make a new link for them."],
   reset_expired: ["This link has run out.", "Ask an administrator for a new one."],
   reset_unknown: [
@@ -2735,8 +2736,8 @@ export const REFUSALS = {
     "Do it yourself: everything here can be done without it.",
   ],
   columns_unsaid: [
-    "Nobody has said yet how this register's file is written, or what its columns hold.",
-    "Look at the register's file, and say what each column holds.",
+    "Nobody has said yet how this register's file is written, or what its columns hold; or a column that tells its rows apart is left out.",
+    "Look at the register's file, say what each column holds, and keep those that tell the rows apart.",
   ],
   filter_malformed: [
     "Something in what you ask for is empty, too long, or not an amount, a day or a number.",
@@ -2893,10 +2894,6 @@ export const REFUSALS = {
     "Whoever sent this did not say that the case is about them, or that they were given the same right.",
     "Discard it in the inbox if it is not wanted.",
   ],
-  no_private_person: [
-    "Nobody has said that this names a private person, so it is listed with its text.",
-    "List it as it is, or first say that it names a private person.",
-  ],
   no_standing: [
     "Nobody of that name had the right to have responses listed here on the day this came.",
     "Check the name and the day, or file it as from somebody else.",
@@ -2940,6 +2937,10 @@ export const REFUSALS = {
   quote_differs: [
     "What this quotes is not what the newer edition says has changed.",
     "Prepare it again; the words are taken from the edition.",
+  ],
+  receipt_not_fitting: [
+    "Nobody has said that this names a private person, or gives a home address or a phone number that is not to be public, so it is listed with its text.",
+    "List it as it is, or first say what in it is not to be public.",
   ],
   signer_not_owner: [
     "Whoever signed this does not own the case's project, so it can't be published under that signature.",

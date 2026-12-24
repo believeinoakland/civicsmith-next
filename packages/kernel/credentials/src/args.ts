@@ -67,15 +67,6 @@ export function memberArg(input: unknown): Outcome<{ readonly member: Actor }, M
   return member === null ? malformed() : accept({ member });
 }
 
-/** A member, and a password that enters as `unknown`, for the op to judge. */
-export function memberAndPassword(
-  input: unknown,
-): Outcome<{ readonly member: Actor; readonly password: unknown }, Malformed> {
-  const field = fieldsOf(input);
-  const member = handleOf(field?.("member"));
-  return member === null || field === null ? malformed() : accept({ member, password: field("password") });
-}
-
 export function memberAndKey(input: unknown): Outcome<ArgsOf<typeof C.registerMemberKey>, Malformed> {
   const field = fieldsOf(input);
   const member = handleOf(field?.("member"));
@@ -133,8 +124,15 @@ export function mintArgs(input: unknown): Outcome<ArgsOf<typeof C.mintAiCredenti
   return accept({ principal, scope, days });
 }
 
-/** An AI credential's id or a run's id: sixteen lower-case hexadecimal characters. */
+/** A session's, an AI credential's or a run's id: sixteen lower-case hexadecimal characters. */
 const ISSUED_ID = /^[0-9a-f]{16}$/;
+
+export function sessionArg(input: unknown): Outcome<ArgsOf<typeof C.endSignIn>, Malformed> {
+  const session = fieldsOf(input)?.("session");
+  return typeof session === "string" && ISSUED_ID.test(session)
+    ? accept({ session: session as C.SessionId })
+    : malformed();
+}
 
 export function credentialArg(input: unknown): Outcome<ArgsOf<typeof C.revokeAiCredential>, Malformed> {
   const credential = fieldsOf(input)?.("credential");

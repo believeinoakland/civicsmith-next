@@ -535,7 +535,7 @@ export declare const sayHowTheyKnow: Op<
  *  one, so that it stays; or left visible, though a person's, with why, by whom and when. The case states the reason, and
  *  not who gave it. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type DetailStands =
   | { readonly as: "covered" }
   | { readonly as: "not_personal" }
@@ -575,7 +575,7 @@ export declare const homeDetails: Op<
 /** A key given names nothing found in the document, or a mark is no place in it. */
 export type DetailUnknown = "detail_unknown";
 /** What is asked to stay visible is a person's telephone number, which is always covered. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type NumberStaysCovered = "number_stays_covered";
 /** Something found that is to be covered has no place that takes it out, being read by a machine in a picture or standing
  *  in a web page's menus, and no member marked an area there. It is marked, or said to be no person's, or left visible;
@@ -626,7 +626,7 @@ export declare const checkHomeDetails: Op<
  *  none is published. Admitted to a session of a member who has joined the project and holds contribute. Rung:
  *  reasoned. */
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export declare const leaveVisible: Op<
   DraftNamed & {
     readonly document: string;

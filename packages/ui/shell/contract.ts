@@ -535,8 +535,8 @@ export type Missing = { readonly missing: Phrase };
 
 /** Sends an op as a step of the act that was pressed, with a file's bytes where it takes some, and returns its answer.
  *  Where it is refused or not answered the act stops there, and that is what stands beside the button; what sent it
- *  need not look. Only an op with no rung, nothing felt outside and nothing beyond undoing may be a step: any other is an
- *  act of its own, and throws. */
+ *  need not look. Only an op with no rung, nothing felt outside, nothing beyond undoing and no password to ask may be a
+ *  step: any other is an act of its own, and throws. */
 // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
 export type SendStep = <A, T extends JsonValue, C extends string, N extends Nature>(
   op: OpRef<A, T, C, N>,
@@ -558,12 +558,14 @@ export type SendStep = <A, T extends JsonValue, C extends string, N extends Natu
  *  - `reason`: a reasoned act asks for one, unless the screen says that a field of its own holds it (`own`) or that the
  *    op takes none (`none`); any other act asks where the screen says that its op takes one (`asked`). A reason asked and
  *    never taken by `args` is a defect, and throws: no member writes one that is dropped.
- *  - `password`: the act takes the member's password again.
+ *  - `password`: the op takes the member's password among its arguments. Of an act whose op asks for it itself
+ *    (`kernel/ops`' `asksPassword`) a screen says nothing: the shell asks for it, and sends it beside the arguments.
  *  - `phone`: `larger` for an act that signs, publishes or sends; one that can never be undone is held so by itself.
  *  - `label` and `icon`, where the act's own name does not fit here; `tone`, `primary` for the screen's one main act.
  *  - `names`, how to name an item in a refusal, for those the screen shows.
  *  - `then`, what the screen does once it is answered. What the screen reads is read again in any case.
- *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in. */
+ *  - `signs`, for the act that begins a session: the shell starts again as whoever signed in. Its arguments say whose
+ *    computer it is too (`signIn`'s `computer`), by which the program ends the session. */
 export type ActOptions<A, T extends JsonValue, _C extends string, N extends Nature> = {
   readonly on?: string;
   readonly key?: string;
@@ -590,7 +592,8 @@ export type ActOptions<A, T extends JsonValue, _C extends string, N extends Natu
  *
  *  **Its four beats.** Pressing chooses it. An act a member can undo runs. A reasoned one opens a field for the reason,
  *  which nothing fills. One that ends something, is signed, can never be undone or has an effect outside the record opens
- *  a dialog that says what it does and what follows, whatever its rung; so does one a password confirms. Where the op has
+ *  a dialog that says what it does and what follows, whatever its rung; so does one a password confirms, one whose op
+ *  asks for it by its arguments once the program has said that it does. Where the op has
  *  a dry run, what it would refuse is shown there before it is sent, and asked again as the member gives more; that it
  *  is still asked, or could not be, is said too. Then the button says that it is working, and a second press does
  *  nothing, also after the dialog is left, which stops nothing that was sent; and the receipt says what was done, by

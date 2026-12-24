@@ -57,7 +57,7 @@ export async function lookAt(
   return PHOTOS.includes(format) ? "photo" : ARCHIVES.includes(format) ? "archive" : "file";
 }
 
-const MADE_FROM: readonly Arrived["came"][] = ["with_page", "unpacked", "redacted"];
+const MADE_FROM: readonly Arrived["came"][] = ["with_page", "unpacked", "redacted", "register_part"];
 
 /** Whether a document is one a member supplied: no fetch of this copy's ever brought it, nor what it was cut or made
  *  from. One of whose origin nothing is held any more counts as supplied, since cleaning it withholds nothing but its

@@ -12,7 +12,7 @@ import { Credentials, exec } from "./credentials.ts";
 import { provide, type Unprovided } from "./declare.ts";
 import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
-import { KEYS } from "./tables.ts";
+import { KEY_APPROVALS, KEYS } from "./tables.ts";
 
 // A signature is accepted only under an approved key whose member is active; where it would not be, the key's own
 // standing is named before its member's.
@@ -43,9 +43,8 @@ function keyRow(cr: Credentials, member: string, key: string): Row | null {
   return cr.one(sql`SELECT * FROM ${KEYS} WHERE signing_key = ${key} AND member = ${member}`);
 }
 
-/** Registers a key to a member, pending an administrator's approval. The contract's promise that every administrator
- *  is told is not kept here: no item below credentials lists the administrators or reaches their feed (a flaw raised
- *  on the contract); the pending key stands on every administrator's roster meanwhile. */
+/** Registers a key to a member, pending an administrator's approval. It raises no item: the pending key stands on every
+ *  administrator's roster, from which the task feed tells them. */
 // canon:t9ncqh — A signing key is registered only to an enrolled, active member
 function register(cr: Credentials, member: Actor, given: unknown, by: Actor) {
   const key = signingKeyOf(given);
@@ -66,17 +65,23 @@ function register(cr: Credentials, member: Actor, given: unknown, by: Actor) {
   });
 }
 
-/** Sets a key's status, writing only where it changes. */
+/** Sets a key's status, writing only where it changes, and keeps each approval, which administrators are told of. */
 function setStatus(cr: Credentials, row: Row, status: KeyStatus, by: Actor): KeyEntry {
   const member = row.member as Actor;
   const key = String(row.signing_key);
   if (row.status !== status)
     cr.write(by, (tx) => {
+      const now = cr.now();
       exec(
         tx,
-        sql`UPDATE ${KEYS} SET status = ${status}, status_by = ${by}, status_at = ${cr.now()}
-          WHERE signing_key = ${key}`,
+        sql`UPDATE ${KEYS} SET status = ${status}, status_by = ${by}, status_at = ${now} WHERE signing_key = ${key}`,
       );
+      if (status === "approved")
+        exec(
+          tx,
+          sql`INSERT INTO ${KEY_APPROVALS} (signing_key, member, by, at) VALUES (${key}, ${member}, ${by}, ${now})
+            ON CONFLICT DO NOTHING`,
+        );
       return accept(true);
     });
   return entryOf(cr, keyRow(cr, member, key) as Row);

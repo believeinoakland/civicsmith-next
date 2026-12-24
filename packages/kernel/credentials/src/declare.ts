@@ -48,9 +48,14 @@ const common = <A, C extends string>(spec: Spec<A, C>) => ({
 });
 
 export const authoredOp = <A, T extends JsonValue, C extends string>(
-  spec: Spec<A, C> & { readonly weight: Weight },
+  spec: Spec<A, C> & Pick<OpSpec<A, C, AuthoredNature, "one">, "weight" | "asksPassword">,
 ): Op<A, T, C, AuthoredNature> =>
-  declared<A, T, C, AuthoredNature>({ ...common(spec), nature: "authored", weight: spec.weight });
+  declared<A, T, C, AuthoredNature>({
+    ...common(spec),
+    nature: "authored",
+    weight: spec.weight,
+    ...(spec.asksPassword !== undefined && { asksPassword: spec.asksPassword }),
+  });
 
 export const lookOp = <A, T extends JsonValue, C extends string>(spec: Spec<A, C>): Op<A, T, C, LookNature> =>
   declared<A, T, C, LookNature>({ ...common(spec), nature: "look" });

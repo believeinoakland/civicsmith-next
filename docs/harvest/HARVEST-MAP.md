@@ -1330,6 +1330,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **459** [After the full installation and a clean walk, Bob registers two to five AI providers, and an AI-assisted investigation is walked](rulings/459.md). 23 December, Bob
 - **460** [A personal key opened by a passphrase is the ordinary way to sign a case; a device is advised once, where a key is registered](rulings/460.md). 23 December, Bob
 - **461** [The 23 rules every AI is told when it works for a team are approved](rulings/461.md). 23 December, Bob
+- **462** [The password is asked again for a loss for good and for what goes outside the team, not for every act that can't be undone](rulings/462.md). 23 December, Bob
 
 ### Leaning, not yet firm
 

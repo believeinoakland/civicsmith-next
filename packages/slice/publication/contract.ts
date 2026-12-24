@@ -894,8 +894,10 @@ export type EntryBody =
       readonly captured: EntryCapture & { readonly archived: string; readonly carried: false };
       readonly summary: string;
     }
-  /** A reply received that names a private person: that it came, from whom and why its text is not shown. It states no
-   *  digest or origin of the reply either, which stay in the team's record. */
+  /** A reply received that names a private person, or gives a home address or a telephone number that is not to be public:
+   *  that it came, from whom and why its text is not shown. It states no digest or origin of the reply either, which stay
+   *  in the team's record. */
+  // canon:yq4kcs — Only the submitter redacts its own material
   // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
   | {
       readonly kind: "receipt";

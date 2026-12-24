@@ -56,6 +56,7 @@ import {
   type RunId,
   registerAssistantGate,
   registerClassResolver,
+  registerPasswordCheck,
   registerSightProducer,
   registerSourceKey,
   type SessionId,
@@ -208,14 +209,16 @@ const machine = {
 
 /** An op through which a case takes the context the door makes, with the browser the request carried. */
 const TAKE_CONTEXT = value(
-  declareOp<null, "one", boolean, never, "look">({
+  declareOp<null, "one", boolean, never, "authored">({
     owner: CAPTURE.name,
     name: "take_context",
     classes: ["interface"],
     applies: "one",
     target: null,
     dryRun: false,
-    nature: "look",
+    nature: "authored",
+    weight: { rung: null, ground: "machinery", neverUndone: false, effectOutside: false },
+    asksPassword: true,
     parse: () => ({ ok: true, value: null }),
   }),
 );
@@ -284,6 +287,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
     }),
   );
   value(registerSourceKey(ops, "a test key of caller sources, long enough"));
+  value(registerPasswordCheck(ops, async () => ({ ok: true, value: true })));
   value(registerAssistantGate(ops, () => ({ ok: true, value: true })));
   value(registerMemberSecrets(authority.root, credentials.secrets));
   value(registerKeepAway(authority.root, () => ({ team: false, projects: [] })));
@@ -394,6 +398,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
         credential,
         dryRun: undefined,
         target: undefined,
+        password: "given",
         ...(own === null ? {} : { browser: own }),
         ...(browserHints === undefined ? {} : { browserHints }),
       }),
@@ -422,7 +427,7 @@ export async function world(state: DurableObjectState, options: Options = {}) {
   ): Promise<Readonly<Record<Name | "fay", { readonly session: string }>>> {
     const stranger = await admitted(undefined);
     const enter = async (handle: string) => ({
-      session: (await done(stranger, signIn, { handle, password: PASSWORD })).session as string,
+      session: (await done(stranger, signIn, { handle, password: PASSWORD, computer: "own" })).session as string,
     });
     value(installClaim(authority.root, ONE_TIME));
     await done(stranger, claim, { oneTime: ONE_TIME, handle: "fay", password: PASSWORD });

@@ -33,7 +33,7 @@ function session(cr: Credentials, presented: string): Outcome<ResolvedCaller, Re
   const member = row.member as Actor;
   if (cr.stillActive(member)) {
     if (cr.issuedBefore(member, row.issued_at)) return refuse("credential_revoked");
-    renewSession(cr, String(row.session), member, String(row.issued_at), String(row.used_at));
+    renewSession(cr, row);
   }
   return accept({ caller: member, class: "interface", actsFor: member, session: row.session as SessionId });
 }
