@@ -183,7 +183,9 @@ test("a cell the encoding cannot read has no text, keeps its column and is count
 test("a quote that never closes is text, its row is stated, and the rows after it are rows", async () => {
   const near = await whole(enc('a,b\n1,2\n3,"open\n4,5\n6,7'), "delimited");
   assert.deepEqual(told(near), [["sheet-rows", "csv!A1:B5", 'a\tb\n1\t2\n3\t"open\n4\t5\n6\t7']]);
-  assert.deepEqual(near.unread, [unreadOf("markup-unterminated", { textLost: false, at: rangeAt("csv", "A3:B3") })]);
+  assert.deepEqual(near.unread, [
+    unreadOf("markup-unterminated", { textLost: false, misses: [], at: rangeAt("csv", "A3:B3") }),
+  ]);
   assert.equal(near.totals.rows, 5);
   // Far from the file's end, it is given up once its row has grown past the most a row may hold.
   const rows = Array.from({ length: 900_000 }, (_, i) => (i === 9 ? 'row 9,"never' : `row ${i},okay`));
@@ -192,7 +194,9 @@ test("a quote that never closes is text, its row is stated, and the rows after i
   const far = await whole(served(bytes), "delimited", { again: true });
   assert.equal(far.totals.rows, 900_000);
   assert.deepEqual(linesOf(far).at(-1), [900_000, "row 899999\tokay"]);
-  assert.deepEqual(far.unread, [unreadOf("markup-unterminated", { textLost: false, at: rangeAt("csv", "A10:B10") })]);
+  assert.deepEqual(far.unread, [
+    unreadOf("markup-unterminated", { textLost: false, misses: [], at: rangeAt("csv", "A10:B10") }),
+  ]);
 });
 
 // canon:63h1kb — Before a file is added, each kind's largest file read whole is stated, and a file over it is refused, never half-read

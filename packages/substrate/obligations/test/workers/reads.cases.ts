@@ -4,7 +4,15 @@ import assert from "node:assert/strict";
 import { heldAndVisible } from "@civicsmith/kernel-record";
 import { holdClause, holdTerms, recordContract, setPeriod } from "@civicsmith/substrate-contracts";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { obligationOf, obligationsOf, readObligation, transitionsOf, withdrawObligation } from "../../contract.ts";
+import {
+  namesOfObligations,
+  obligationOf,
+  obligationsOf,
+  readObligation,
+  reviseObligation,
+  transitionsOf,
+  withdrawObligation,
+} from "../../contract.ts";
 import {
   act,
   at,
@@ -200,6 +208,33 @@ export const Cases = casesObject({
       assert.equal(bo.fields.focus, null);
       assert.equal(bo.versions[0]?.fields.focus, null);
     },
+
+  // canon:8vc2p7 — Hidden and absent answer identically, and a total does not move for a row the viewer may not see
+  "what a short name is made of comes in the order asked, and one hidden is told as one that is none": async (s) => {
+    const w = await world(s);
+    const clerk = await entity(w);
+    const n = await norm(w);
+    const owed = await declared(w, fields(clerk, n));
+    const performance = { act: "post the minutes", moneyFacts: [], reaches: [] };
+    await wrote(w, reviseObligation, { obligation: owed, changes: { performance }, reason: "It says so." });
+    const report = { kind: "recommendation", cites: page(captured(w, true)), by: null };
+    const hidden = await declared(w, fields(clerk, n, { modality: "prohibition", source: report }));
+    await wrote(w, withdrawObligation, { obligation: hidden, reason: "It was dropped." });
+    const ids = [hidden, "DUT-x", owed, clerk, "no id", owed];
+    const first = { modality: "duty", obligor: clerk, act: "post the minutes", source: "norm", withdrawn: false };
+    const said = "answer the examiner's report";
+    const second = { modality: "prohibition", obligor: clerk, act: said, source: "recommendation", withdrawn: true };
+    const named = (names: readonly unknown[]) => ids.map((id, i) => ({ id, name: names[i] }));
+    assert.deepEqual(await looked(w, namesOfObligations, { ids }), named([second, null, first, null, null, first]));
+    assert.deepEqual(
+      await looked(w, namesOfObligations, { ids }, w.ctx.bo),
+      named([null, null, first, null, null, first]),
+    );
+    const many = Array.from({ length: 501 }, () => "DUT-x");
+    assert.equal((await looked(w, namesOfObligations, { ids: many.slice(1) })).length, 500);
+    refusedWith(await act(w, namesOfObligations, { ids: many }), "arguments_malformed");
+    refusedWith(await act(w, namesOfObligations, { ids: [owed, 7] }), "arguments_malformed");
+  },
 
   "an entity's obligations by its place, modalities, withdrawn or not, a page at a time": async (s) => {
     const w = await world(s);

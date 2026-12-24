@@ -215,6 +215,8 @@ test("a heading is what the paragraph's outline level or its style says, by the 
   assert.deepEqual(found(lost), [1, false]);
   assert.deepEqual(unreads(lost.unread), [["part-malformed", "word/styles.xml", "-", null]]);
   assert.equal(lost.unread[0]?.textLost, false);
+  // Everything beside the text is listed without them.
+  assert.deepEqual(lost.unread[0]?.misses, []);
 });
 
 // canon:0pfc1w — Office tables and images, and images on PDF pages, are addressable as content; a table on a PDF page is not
@@ -862,6 +864,9 @@ test("relationships that cannot be read are links that may be missing, never non
   assert.deepEqual(links, []);
   assert.deepEqual(unreads(unread), [["links-unread", "word/_rels/document.xml.rels", "-", "rels-unparseable"]]);
   assert.deepEqual((await read(lost)).unread, unread);
+  // What the package itself names outside the file is among what a document reaches, too.
+  const { unread: own } = await hold(docx(p(r("a")), [], [{ name: "_rels/.rels", data: "<nope/>" }]));
+  assert.deepEqual(own.find((u) => u.code === "links-unread")?.misses, ["links", "active"]);
 });
 
 // canon:vkfdk1 — What the envelope adds

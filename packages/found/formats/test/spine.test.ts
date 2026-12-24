@@ -497,7 +497,7 @@ test("a side part that cannot be read is stated and the document goes on; a lost
   assert.equal(await scanSidePart(file, "word/none.xml", gather(), into), false);
   assert.equal(await scanSidePart(file, MAIN, gather(), into), true);
   assert.deepEqual(into, [
-    unread("part-malformed", true, { part: "word/bad.xml" }),
+    unread("part-malformed", true, { part: "word/bad.xml", apart: true }),
     unread("part-unreadable", true, { part: "word/none.xml", detail: "part-absent" }),
   ]);
   const lost = {

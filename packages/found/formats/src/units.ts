@@ -12,6 +12,7 @@ import type {
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type {
   DocumentCode,
+  ListKind,
   ListNumber,
   OverLimit,
   PartRefused,
@@ -439,7 +440,44 @@ export function addTo<T>(list: T[], items: Iterable<T>): void {
 /** A document's refusal for a reason of its own. */
 export const refused = (code: DocumentCode, detail: string | null = null) => ({ ok: false, code, detail }) as const;
 
-/** Something not read, as a reader states it: what it leaves out is `null`. */
+/** Every kind of thing a document may hold beside its text. */
+const ALL: readonly ListKind[] = Object.freeze(["tables", "named", "images", "links", "envelope", "active"]);
+const NONE: readonly ListKind[] = Object.freeze([]);
+
+/** What each code says besides whether text is lost: where it is, whether that stands apart from all that was read; and
+ * what may be missing beside the text, where text is lost and where none is. It is what holds of most things stated by a
+ * code. A reader that knows better of one says so as it states it, and a new code compiles only once it has its row. */
+// canon:2j973e — A container's extents have three states, and are never zero
+const SAYS: Readonly<
+  Record<Unread["code"], { readonly apart: boolean; readonly lost: Unread["misses"]; readonly kept: Unread["misses"] }>
+> = {
+  "part-unreadable": { apart: true, lost: ALL, kept: ALL },
+  "part-undecodable": { apart: true, lost: ALL, kept: ALL },
+  "part-malformed": { apart: false, lost: ALL, kept: ALL },
+  "part-partly-decoded": { apart: false, lost: NONE, kept: NONE },
+  // What another program's object or a sheet kept elsewhere holds, nothing tells; without words it is a table of names.
+  "part-not-opened": { apart: true, lost: ALL, kept: ["named"] },
+  "list-numbers-unread": { apart: false, lost: NONE, kept: NONE },
+  "symbols-unread": { apart: false, lost: NONE, kept: NONE },
+  "hidden-words-kept": { apart: false, lost: NONE, kept: NONE },
+  "hidden-words-untold": { apart: false, lost: NONE, kept: NONE },
+  "styles-untold": { apart: false, lost: NONE, kept: NONE },
+  // Those that are deleted with changes tracked are listed as no change.
+  "deleted-words-untold": { apart: false, lost: ["envelope"], kept: ["envelope"] },
+  // Without words lost, the rest is read as text, and only an address may stand in what was not.
+  "tag-over-limit": { apart: false, lost: ALL, kept: ["links"] },
+  "markup-unterminated": { apart: false, lost: ALL, kept: ["links"] },
+  "furniture-kept": { apart: false, lost: NONE, kept: NONE },
+  "picture-unread": { apart: false, lost: NONE, kept: NONE },
+  // Which slides the order leaves out is unknown, and those are listed as hidden.
+  "slide-order-unread": { apart: false, lost: ["envelope"], kept: ["envelope"] },
+  // What named a part's links names its notes and charts too, whose words may be missing then.
+  "links-unread": { apart: false, lost: ALL, kept: ["links"] },
+  "properties-unread": { apart: false, lost: NONE, kept: NONE },
+  "cells-undetermined": { apart: false, lost: NONE, kept: NONE },
+};
+
+/** Something not read, as a reader states it: what it leaves out is `null`, and as `SAYS` has it. */
 export const unread = (
   code: Unread["code"],
   textLost: boolean,
@@ -447,6 +485,8 @@ export const unread = (
 ): Unread => ({
   code,
   textLost,
+  apart: textLost && (more.apart ?? SAYS[code].apart),
+  misses: more.misses ?? SAYS[code][textLost ? "lost" : "kept"],
   part: more.part ?? null,
   at: more.at ?? null,
   detail: more.detail ?? null,
@@ -454,16 +494,21 @@ export const unread = (
 });
 
 /** A part's refusal as something not read, for a part a document stands without; `part` names it where a limit
- * refused it. Its text is lost, but for a part that holds none (`ofNoText`). */
+ * refused it. Its text is lost, but for a part that holds none (`ofNoText`), and no unit is of it, whatever refused it;
+ * whether any was read by it, who reads the part knows (`restedOn`). */
 export const unreadOf = (refusal: PartRefused | OverLimit, part: string): Unread =>
   refusal.code === "over-limit"
-    ? unread("part-unreadable", true, { part, detail: "over-limit" })
-    : unread(refusal.code, true, { part: refusal.part, detail: refusal.detail });
+    ? unread("part-unreadable", true, { part, detail: "over-limit", apart: true })
+    : unread(refusal.code, true, { part: refusal.part, detail: refusal.detail, apart: true });
 
 /** What was not read of a part that holds none of the document's text: its styles, its lists, what lists its parts. What
- * scans a part can't know that; whoever asks for the scan does. */
-export const ofNoText = (notes: readonly Unread[]): readonly Unread[] =>
-  notes.map((one) => ({ ...one, textLost: false }));
+ * scans a part can't know that; whoever asks for the scan does, and says what the part may name, where it knows. */
+export const ofNoText = (notes: readonly Unread[], misses: Unread["misses"] | null = null): readonly Unread[] =>
+  notes.map((one) => ({ ...one, textLost: false, apart: false, misses: misses ?? one.misses }));
+
+/** What was not read of a part by which the text that is given was read, and nothing else, as the strings or the styles of
+ * its cells: so any of that text may be wrong or lack words for it, and nothing beside the text does. */
+export const restedOn = (one: Unread): Unread => ({ ...one, apart: false, misses: NONE });
 
 /** How many things not read for one reason are stated one by one. */
 export const STATED = readBounds.reading.piece_units.standard;

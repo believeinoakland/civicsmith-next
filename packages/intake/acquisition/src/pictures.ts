@@ -2,20 +2,14 @@
 // by itself, so that a report full of pictures holds up no other request.
 import type { PageRequest, PictureNamed } from "@civicsmith/fleet-ocr-worker";
 import type { ImageExtent } from "@civicsmith/found-passages";
-import {
-  type PictureGiven,
-  type PictureRead,
-  readPicture,
-  type StepFailed,
-  unreadStands,
-} from "@civicsmith/found-reading";
+import { type PictureGiven, type PictureRead, readPicture, unreadStands } from "@civicsmith/found-reading";
 import { type Chain, canonicalChain } from "@civicsmith/found-text-chain";
 import { objectForUse } from "@civicsmith/intake-file-safety";
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { PictureTry, ReadingAsked, UnitNumber } from "../contract.ts";
-import { CONFIDENCE_FLOOR, keepPace, ocrRefused } from "./drive.ts";
+import { CONFIDENCE_FLOOR, keepPace, notGiven, ocrRefused } from "./drive.ts";
 import { noteChange, readingIn, tellListener } from "./finish.ts";
 import { tellEnd } from "./items.ts";
 import { keepWords, leftUnread } from "./landing.ts";
@@ -58,14 +52,14 @@ async function ask(
   place: ImageExtent,
 ): Promise<{ readonly answer: PictureGiven["answer"]; readonly digestChecked: boolean } | null> {
   const { ocr } = state.given;
-  const failed = (code: string, again: boolean): StepFailed => ({ ok: false, code, again, ended: false });
-  if (ocr === null) return { answer: failed("worker-unreachable", false), digestChecked: false };
+  if (ocr === null)
+    return { answer: { ok: false, code: "worker-unreachable", again: false, ended: false }, digestChecked: false };
   // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
   const file = await objectForUse(state.given.safety, ctx, row.document, null);
   if (!file.ok)
     return file.code === "file_not_in_use" || file.code === "document_unknown"
       ? null
-      : { answer: failed(file.code, true), digestChecked: false };
+      : { answer: notGiven(file.code, true), digestChecked: false };
   const began = state.now();
   const read = await ocr.readPage({
     key: file.value.key,

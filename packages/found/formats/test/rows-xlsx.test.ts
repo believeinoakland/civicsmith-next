@@ -210,8 +210,8 @@ test("a sheet that cannot be read is stated and the others are read; a workbook 
   const read = await whole(xlsx({ sheets, sharedStrings: "<sst>&#0;</sst>" }), "xlsx");
   assert.deepEqual(told(read), [["sheet-rows", "Good!A1:A1", "good"]]);
   assert.deepEqual(read.unread, [
-    unreadOf("part-malformed", { part: "xl/sharedStrings.xml" }),
-    unreadOf("part-malformed", { part: "xl/worksheets/sheet2.xml" }),
+    unreadOf("part-malformed", { part: "xl/sharedStrings.xml", misses: [] }),
+    unreadOf("part-malformed", { part: "xl/worksheets/sheet2.xml", apart: true }),
   ]);
   const structure = await structureOf(xlsx({ sheets }), "xlsx");
   assert.deepEqual(
@@ -439,7 +439,7 @@ test("a part cut short gives the cells, strings and notes that were whole, and i
     ["cell-note", "S!A1", "whole"],
   ]);
   assert.deepEqual(beside.unread, [
-    unreadOf("markup-unterminated", { part: "xl/sharedStrings.xml" }),
+    unreadOf("markup-unterminated", { part: "xl/sharedStrings.xml", misses: [] }),
     unreadOf("cells-undetermined", { part, at: cellAt("S", "B1"), detail: "shared-string-absent", count: 1 }),
     unreadOf("markup-unterminated", { part: "xl/comments1.xml" }),
   ]);
@@ -759,9 +759,12 @@ test("a text of several windows is the same whether the file is opened once or a
 test("a source lost after a workbook opened, a part in an encoding not read, and too many sheets are told by code", async () => {
   const bytes = one(row(1, '<c r="A1" t="s"><v>0</v></c>', '<c r="B1"><v>1</v></c>'), {
     sharedStrings: '<?xml version="1.0" encoding="shift_jis"?><sst><si><t>x</t></si></sst>',
+    styles: '<?xml version="1.0" encoding="shift_jis"?><styleSheet/>',
   });
+  // Any cell may lack its words for the one, and show a date as a number for the other.
   assert.deepEqual((await whole(bytes, "xlsx")).unread, [
-    unreadOf("part-undecodable", { part: "xl/sharedStrings.xml" }),
+    unreadOf("part-undecodable", { part: "xl/sharedStrings.xml", apart: false, misses: [] }),
+    unreadOf("part-undecodable", { part: "xl/styles.xml", apart: false, misses: [] }),
     unreadOf("cells-undetermined", {
       part: "xl/worksheets/sheet1.xml",
       at: cellAt("S", "A1"),
