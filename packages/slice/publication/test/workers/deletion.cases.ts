@@ -276,7 +276,7 @@ export const Cases = casesObject({
     await place(w, one, deletion());
     refused(publishEdition(w.publication, ready), "file_being_destroyed", { file: MINUTES });
     await runCaseFiles(w);
-    refused(publishEdition(w.publication, ready), "file_being_destroyed");
+    refused(publishEdition(w.publication, ready), "file_being_destroyed", { file: MINUTES });
     // Cleared again, it carries the file anew.
     await publish(w, caseOf(two, { title: "The same lease again" }));
     assert.ok((await readPublishedFile(w.publication, MINUTES, range)).ok);

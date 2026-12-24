@@ -20,7 +20,7 @@ const table = (
 
 /** One row per contract entity with a record: the bundle that holds it, its kind, and, once terms are held, its
  *  instrument's key, or (`unpublished` 1, the key `NULL`) the instrument whose key reads unpublished at source, which
- *  the contract's entity names. An instrument is the terms of one contract only. */
+ *  the contract's entity names; and why it was recorded, `null` for one recorded before that was asked. An instrument is the terms of one contract only. */
 // canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
 // canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
 // canon:dfzs9q — A contract whose body publishes no number is held from its captured text
@@ -38,6 +38,7 @@ export const CONTRACT = table(
       ],
     },
     { step: 2, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN unpublished INTEGER NOT NULL DEFAULT 0`] },
+    { step: 3, statements: (t) => [sql`ALTER TABLE ${t} ADD COLUMN reason TEXT`] },
   ],
 );
 

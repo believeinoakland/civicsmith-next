@@ -110,8 +110,8 @@ function lookWords(state: LooksState, ctx: CallContext, look: string): Outcome<r
  *  home at the look is, and is named by the id of any of them as well as by its own digest. By its digest, one that had
  *  no home then and has none now is reached too: nobody is shown such a look, and it may have had one in between. */
 function namesAsPurged(state: LooksState, row: Row, purged: string): boolean {
-  const { ids, act, captures } = namedBy(row);
-  if ((ids.includes(purged) || act === purged) && purgedNow(state, purged)) return true;
+  const { ids, records, act, captures } = namedBy(row);
+  if (([...ids, ...records].includes(purged) || act === purged) && purgedNow(state, purged)) return true;
   return captures.some(({ capture, homes }) =>
     homes.length === 0
       ? capture === purged && homesJudged(state, capture, homes).length === 0

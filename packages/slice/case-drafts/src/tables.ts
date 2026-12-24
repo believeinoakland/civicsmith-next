@@ -53,6 +53,12 @@ export const KEPT_WORDS = table("kept_words", ["owner", "piece"], "exported", (t
   sql`CREATE TABLE ${t} (project TEXT NOT NULL, owner TEXT NOT NULL, piece INTEGER NOT NULL, words TEXT NOT NULL, PRIMARY KEY (project, owner, piece))`,
 ]);
 
+/** That a member worked on a draft: the last time in each day of UTC, by which whoever counts the weeks of work reads it. */
+// canon:mdtadz — The activity level is one of five worded steps, computed from members' real work in the last 13 weeks
+export const WORKED = table("worked", ["position"], "never", (t) => [
+  sql`CREATE TABLE ${t} (project TEXT NOT NULL, position INTEGER NOT NULL, draft TEXT NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (project, position), UNIQUE (project, draft, day))`,
+]);
+
 /** The one sentence or name each row is about: a comment's words, what somebody said as they acknowledged, and a
  *  reader's name, by the id of the row that names who and when. */
 export const SAID = table("said", ["said"], "exported", (t) => [
@@ -141,6 +147,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   PART_WORDS,
   KEPT,
   KEPT_WORDS,
+  WORKED,
   SAID,
   GRANT,
   SECRET,

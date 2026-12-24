@@ -9,7 +9,6 @@ import {
   newProposalId,
   type OpenProposal,
   type ProposalSetAside,
-  parseAcceptance,
   parseOpenProposalsAsked,
   parseProposed,
   parseSettingAside,
@@ -22,10 +21,10 @@ import { hypothesisFence } from "./acts.ts";
 import { judgeCalculation } from "./calculations.ts";
 import { readCapture } from "./citations.ts";
 import { judgeTable, sourceExtent, tableRow } from "./datasets.ts";
-import { ANALYSIS_WORK_KINDS } from "./declare.ts";
+import { ANALYSIS_WORK_KINDS, parseAcceptAnalysisProposal } from "./declare.ts";
 import { calculationRow, inputsOf, refSeen } from "./inputs.ts";
 import { accept, refuse } from "./outcome.ts";
-import { isObject, json, keysAre, shaKey, text, textOrNull } from "./shapes.ts";
+import { isObject, json, keysAre, memberText, shaKey, text, textOrNull } from "./shapes.ts";
 import { type AnalysisState, isMember, runIn } from "./state.ts";
 import { PROPOSAL } from "./tables.ts";
 import { putAside, type Taking, takeUp } from "./uptake.ts";
@@ -203,9 +202,11 @@ export async function openAnalysisProposalsRun(
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 // canon:fahg3b — The assistant may propose a recipe, a table's types or structure, and explain lint; each is a proposal a member adopts
 export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, given: unknown) {
-  const args = parseAcceptance<AnalysisProposal>(given);
+  const args = parseAcceptAnalysisProposal(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
   const [row] = state.rows(sql`SELECT * FROM ${PROPOSAL} WHERE id = ${args.value.proposal}`);
   if (row === undefined || row.uptake !== null || row.aside_by !== null) return refuse("proposal_unknown");
   if ((row.member !== null && text(row.member) !== ctx.caller) || !suggestionsOn(state, ctx.caller))
@@ -233,7 +234,7 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
       inputs: p.inputs,
       recipe: p.recipe,
       threshold: null,
-      methodNote: null,
+      methodNote: reason,
       evidenceOf: [],
       focus: null,
     });
@@ -263,7 +264,7 @@ export async function acceptProposalRun(state: AnalysisState, ctx: CallContext, 
       return null;
     };
   }
-  const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"] };
+  const taking: Taking = { id: args.value.proposal, uptake: uptake.value as unknown as Taking["uptake"], reason };
   // Refused where another acceptance took the proposal up while this one was judged, the act undone with it.
   return state.transact(ctx, (tx) => {
     const made = act(tx);

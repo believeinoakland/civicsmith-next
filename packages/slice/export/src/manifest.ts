@@ -34,6 +34,7 @@ import { accept, must, refuse } from "./outcome.ts";
 import {
   dropManifest,
   FORGOTTEN,
+  heldStill,
   MARKERS_SHAPE,
   markRemoved,
   openRun,
@@ -64,7 +65,7 @@ type Progress = {
   readonly began: Instant;
   readonly ends: Instant;
   readonly completed: Instant | null;
-  readonly tables: readonly (PartProgress & TablePlace & { readonly removed: boolean })[];
+  readonly tables: readonly (PartProgress & TablePlace & { readonly removed: boolean; readonly moved: boolean })[];
   readonly uncarried: readonly TablePlace[];
   readonly markers: readonly (PartProgress & { readonly scope: Scope; readonly stale: boolean })[];
   readonly files: { readonly named: number; readonly taken: number; readonly removed: number };
@@ -109,7 +110,8 @@ export function exportProgressRun(
     tables: carriedOf(stated).map((table) => {
       const { scope, owner, table: name } = table;
       const part = partAs(taken, partOf(table), shapeOf(table));
-      return { scope, owner, table: name, pages: part.pages, done: part.done, removed: isStale(partOf(table), part) };
+      const removed = isStale(partOf(table), part);
+      return { scope, owner, table: name, pages: part.pages, done: part.done, removed, moved: part.moved };
     }),
     uncarried: [...taken.keys()].filter((part) => !carried.has(part)).map(placeOf),
     markers: SCOPES.map((scope) => {
@@ -131,7 +133,7 @@ export function exportProgressRun(
  *  markers, and every file named. */
 function isTaken(query: Query, run: Run, tables: readonly TableStated[]): boolean {
   const taken = partsTaken(query, run.export);
-  const stands = (part: Part): boolean => part.done && !part.stale;
+  const stands = (part: Part): boolean => part.done && !part.stale && !part.moved;
   const [left] = query(sql`SELECT 1 FROM ${FILES} WHERE export = ${run.export} AND named = 1 AND done = 0 LIMIT 1`);
   return (
     left === undefined &&
@@ -151,7 +153,7 @@ function forgetUncarried(query: Query, run: Run, tables: readonly TableStated[])
     dropPages(query, run.export, part, 0);
     settle(query, run.export, part);
     query(
-      sql`UPDATE ${PARTS} SET shape = ${FORGOTTEN}, pages = 0, done = 0, stale = 0 WHERE export = ${run.export} AND part = ${part}`,
+      sql`UPDATE ${PARTS} SET shape = ${FORGOTTEN}, pages = 0, done = 0, stale = 0, moved = 0 WHERE export = ${run.export} AND part = ${part}`,
     );
   }
 }
@@ -210,13 +212,21 @@ function madeOf(query: Query, run: Run): Made | null {
   return { manifest: JSON.parse(String(row.manifest)) as ExportManifest, fingerprint: row.fingerprint as Sha256Hex };
 }
 
-/** The manifest that stands, where it states the tables declared, and what is left out, as they are now. */
+/** The tables whose rows still moved as they were read, the last time too. */
+const unsettledOf = (query: Query, run: Run, tables: readonly TableStated[]): readonly TablePlace[] =>
+  carriedOf(tables)
+    .filter((table) => !heldStill(query, run.export, partOf(table)))
+    .map(({ scope, owner, table }) => ({ scope, owner, table }));
+
+/** The manifest that stands, where it states the tables declared, those that did not hold still, and what is left out,
+ *  as they are now. */
 function standing(query: Query, run: Run, tables: readonly TableStated[], leftOut: readonly LeftOut[]): Made | null {
   const made = madeOf(query, run);
   if (made === null) return null;
-  const { tables: stated, leftOut: said } = made.manifest;
+  const { tables: stated, unsettled = [], leftOut: said } = made.manifest;
   const isStated =
     canonicalJson(stated) === canonicalJson(tables) &&
+    canonicalJson(unsettled) === canonicalJson(unsettledOf(query, run, tables)) &&
     said !== undefined &&
     canonicalJson(said) === canonicalJson(leftOut);
   return isStated ? made : null;
@@ -286,6 +296,7 @@ function make(state: ExportState, query: Query, run: Run, tables: readonly Table
     began: run.began,
     made: state.now(),
     tables,
+    unsettled: unsettledOf(query, run, tables),
     // canon:awqq55 — A full export takes the leads shared with a project, and leaves out private ones
     leftOut: state.leftOut(),
     ids: exportIdFloors(state.start.exporter),

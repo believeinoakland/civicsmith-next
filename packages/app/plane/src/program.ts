@@ -4,6 +4,7 @@ import { fire, heal, start, watch } from "@civicsmith/kernel-scheduler";
 import { obtainStorageObject, parseStoreName } from "@civicsmith/kernel-store";
 import { readPublicPath } from "@civicsmith/slice-public-read";
 import { restorationUnderway } from "@civicsmith/slice-restore";
+import { GIVE_PATH } from "@civicsmith/tool-browser-capture";
 import type { Installed, MainProgram, Release, StoreObject } from "../contract.ts";
 import type { AlarmStorage } from "./bound.ts";
 import { compose, type Instance } from "./compose.ts";
@@ -219,9 +220,13 @@ const PAGE_GUARDS = {
 } as const;
 
 /** One of the interface's files, as the platform holds it, with what a browser is to hold it to. */
-function guarded(file: Response): Response {
+function guarded(file: Response, path: string): Response {
   const said = new Response(file.body, file);
   for (const [name, value] of Object.entries(PAGE_GUARDS)) said.headers.set(name, value);
+  // The browser tool hands its copy over through the window that opened this page, a link the guard would cut. The
+  // interface leaves this page by loading the next one whole, which cuts it then (`ui/shell`).
+  // canon:qpt20g — A member may fetch a document from their own browser or network, by one act of theirs, and it enters as received material
+  if (path === GIVE_PATH) said.headers.set("cross-origin-opener-policy", "unsafe-none");
   return said;
 }
 
@@ -230,7 +235,9 @@ export const mainProgram = (release: Release): MainProgram => ({
   worker: {
     async fetch(request, env) {
       // Pages are the interface's files, which ask this program for what they show.
-      if (env.ASSETS !== undefined && !isObjects(new URL(request.url))) return guarded(await env.ASSETS.fetch(request));
+      const asked = new URL(request.url);
+      if (env.ASSETS !== undefined && !isObjects(asked))
+        return guarded(await env.ASSETS.fetch(request), asked.pathname);
       const object = objectOf(env);
       if (object === null) return refused("not_started");
       const headers = new Headers(request.headers);

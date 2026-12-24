@@ -264,6 +264,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   day_malformed: ["slice/case-drafts", "slice/inquiry", "slice/steps"],
   demand_kind_unlisted: [
     "intake/capture",
+    "kernel/authority",
     "slice/case-drafts",
     "slice/content",
     "slice/contradiction",

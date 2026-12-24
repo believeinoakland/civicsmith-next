@@ -122,6 +122,8 @@ function layOut(query: Query, manifest: ExportManifest, own: ReturnType<RestoreS
       sql`INSERT INTO ${PARTS} (scope, owner, name, n, pages, checked, written, passed) VALUES (${scope}, ${owner}, ${name}, ${n++}, 0, 0, 0, ${passed ? 1 : 0})`,
     );
   };
+  for (const { scope, owner, table } of manifest.unsettled ?? [])
+    addRemark(query, "table_unsettled", { scope, owner, table });
   for (const { scope, owner, table, carried } of manifest.tables) {
     const here = own.find((one) => one.scope === scope && one.owner === owner && one.table === table);
     if (carried === "rows") add(scope, owner, table, here !== undefined && here.derivedFrom.length > 0);

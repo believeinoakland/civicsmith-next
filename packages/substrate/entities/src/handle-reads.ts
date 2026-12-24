@@ -25,7 +25,7 @@ import { entitiesByFolds, entitiesOf, entityIdOf, heldEntity } from "./registry.
 import { reachOf } from "./relations.ts";
 import { referenceKey } from "./shapes.ts";
 import { EntitiesState, text } from "./state.ts";
-import { CHANGE, ENTITY } from "./tables.ts";
+import { CHANGE, ENTITY, IDENTIFIER, NAMED, RELATION, RESOLUTION } from "./tables.ts";
 
 /** The most entities one page of the listing holds. */
 const LISTED_MAX = 1000;
@@ -43,6 +43,18 @@ export function entityOf(
   if (typeof id !== "string") return refuse("arguments_malformed");
   const [entity] = entityIdOf(id) === null ? [] : entitiesOf(state, ctx, [id]);
   return entity === undefined ? refuse("entity_unknown") : accept(entity);
+}
+
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export function entitySeen(entities: Entities, ctx: CallContext, id: unknown): boolean {
+  const state = EntitiesState.of(entities);
+  const entity = heldEntity(state, id);
+  if (entity === null) return false;
+  const behind = state.rows(
+    sql`SELECT document FROM ${RESOLUTION} WHERE entity = ${entity} UNION SELECT json_extract(basis, '$.document') FROM ${IDENTIFIER} WHERE entity = ${entity} AND basis IS NOT NULL UNION SELECT json_extract(cites, '$.document') FROM ${RELATION} WHERE (from_entity = ${entity} OR to_entity = ${entity}) AND cites IS NOT NULL`,
+  );
+  if (behind.some(({ document }) => state.sees(ctx, text(document) as DocumentId))) return true;
+  return behind.length === 0 && state.rows(sql`SELECT 1 AS held FROM ${NAMED} WHERE entity = ${entity}`).length === 0;
 }
 
 /** The most texts one read of names takes. */

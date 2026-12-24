@@ -289,10 +289,12 @@ export const changeSweep: typeof C.changeSweep = authored(
   ON,
 );
 
-// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
+// A sweep goes out of force by `stopAct`; what it fetched meanwhile was fetched.
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+// canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
 export const ratifySweep: typeof C.ratifySweep = authored(
   "ratify_sweep",
-  rung("reasoned"),
+  rung("reversible"),
   parser<Args<typeof C.ratifySweep>>({ sweep: text, version: text }),
   { ...ON, reaches: true },
 );
@@ -358,10 +360,12 @@ export const pauseFetching: typeof C.pauseFetching = authored(
   parser<Args<typeof C.pauseFetching>>({ reason: orNull(text) }),
 );
 
-// canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
+// The pause is put back by `pauseFetching`.
+// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+// canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
 export const resumeFetching: typeof C.resumeFetching = authored(
   "resume_fetching",
-  rung("reasoned"),
+  rung("reversible"),
   parser<Args<typeof C.resumeFetching>>({}),
 );
 

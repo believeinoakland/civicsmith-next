@@ -15,6 +15,7 @@ import type {
   VersionKey,
 } from "../contract.ts";
 import { flagDependents } from "./cascade.ts";
+import { edgesInSeenProjects } from "./edges.ts";
 import { Hold } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { BUNDLES, DELETIONS, EDGES, REMOVED } from "./tables.ts";
@@ -38,6 +39,9 @@ export function deleteBundle(
   if (deletion.base !== live.row.version) return refuse("base_stale", { live: live.row.version });
   if (!isReason(deletion.reason)) return refuse("reason_missing");
   const at = instantAt(hold.kernel.clock.now(), "millisecond");
+  const inProjects = edgesInSeenProjects(hold.kernel, reach, deletion.bundle, ctx.sight).map(
+    ({ derived }) => derived.from,
+  );
   const { flagged, unreached } = flagDependents(
     hold.kernel,
     reach,
@@ -45,6 +49,7 @@ export function deleteBundle(
     { cause: "gated_deletion", source: deletion.bundle },
     at,
   );
+  const named = [...new Set([...unreached, ...inProjects])].sort();
   const entry: DeletionEntry = Object.freeze({
     bundle: deletion.bundle,
     version: live.row.version,
@@ -72,5 +77,5 @@ export function deleteBundle(
     live.row.version,
     at,
   );
-  return accept(Object.freeze({ landed: "deleted", entry, flagged, unreached }));
+  return accept(Object.freeze({ landed: "deleted", entry, flagged, unreached: named }));
 }

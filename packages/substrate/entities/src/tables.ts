@@ -126,6 +126,22 @@ export const RESOLUTION = table(
   ]),
 );
 
+/** The entities that a document ever named: one a reference resolved to, or whose identifier or relation cites a
+ *  document. It names no document, so it stays when the document is purged. Those named before it was held are read
+ *  from what is held as this step runs. */
+// canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+export const NAMED = table(
+  "named",
+  "exported",
+  "mutable",
+  [],
+  null,
+  created((t) => [
+    sql`CREATE TABLE ${t} (entity TEXT PRIMARY KEY)`,
+    sql`INSERT INTO ${t} (entity) SELECT entity FROM ${RESOLUTION} UNION SELECT entity FROM ${IDENTIFIER} WHERE basis IS NOT NULL UNION SELECT from_entity FROM ${RELATION} WHERE cites IS NOT NULL UNION SELECT to_entity FROM ${RELATION} WHERE cites IS NOT NULL`,
+  ]),
+);
+
 /** Every report that a resolution is wrong, numbered per resolution in the order made. */
 // canon:dt7k55 — Resolving references is not a bias-bearing judgment, and is revised by improving a recognizer
 export const DISPUTE = table(
@@ -175,4 +191,5 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   DISPUTE,
   CHANGE,
   LAST_POSITION,
+  NAMED,
 ]);

@@ -37,7 +37,7 @@ const DEPENDENCIES = [
   ),
   ...["capture", "file-safety"].map((name) => `intake-${name}`),
   ...["inquiry", "looks", "content"].map((name) => `slice-${name}`),
-  "substrate-time",
+  ...["entities", "time"].map((name) => `substrate-${name}`),
 ];
 
 // canon:emcsgr — Who sees a step on questions, a step in a project, and a step for the team

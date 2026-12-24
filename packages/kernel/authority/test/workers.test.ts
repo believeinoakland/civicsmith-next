@@ -11,5 +11,6 @@ for (const cases of [
   "marks",
   "pauses",
   "put-back",
+  "expunge",
 ])
   workersSuite(new URL(`./workers/${cases}.cases.ts`, import.meta.url));

@@ -58,7 +58,7 @@ const flow = (w: World) =>
   });
 
 const place = (w: World, body: string, at: string, item: string) =>
-  wrote(w, placeInStage, { progression: "meetings", entity: body, stage: at, item });
+  wrote(w, placeInStage, { progression: "meetings", entity: body, stage: at, item, reason: "It is so." });
 
 const asked = (entityId: string | null, since: string | null = null, days: unknown = 21): LateStageAsked =>
   ({ scope: { entity: entityId, progression: "meetings" }, since, asks: { stage: "minutes", days } }) as never;

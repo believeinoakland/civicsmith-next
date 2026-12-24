@@ -716,7 +716,8 @@ export function holdWithin(tx: Transaction, event: EventId, larger: EventId, att
 }
 
 /** Records what an attestation states of an event, its status, its where or both, as the latest statement of each;
- *  `before` is what gave the event's day until this act, by which a status that puts it off says from what day. */
+ *  `before` is what gave the event's day until this act, by which a status that puts it off says from what day;
+ *  `byRow` where a source's row itself states it, and not a member citing one. */
 // canon:p80hn5 — A fact from a public document follows that document's visibility
 // canon:0sqc31 — Nothing is owed for a meeting that did not happen
 export function holdStated(
@@ -727,13 +728,14 @@ export function holdStated(
   attestation: AttestationId,
   stated: { readonly status?: EventStatus; readonly place?: Where },
   before: PutOffFrom | null = dayGivenBy(state, tx, event),
+  byRow = false,
 ): void {
   for (const [part, value] of Object.entries(stated)) {
     const off = part === "status" && (value === "postponed" || value === "rescheduled");
     const from = off ? putOffFrom(state, tx, event, attestation, before) : null;
     runIn(
       tx,
-      sql`INSERT INTO ${STATED} (event, part, value, attestation, put_off_from, author, made_at) VALUES (${event}, ${part}, ${canonicalJson(value as unknown as JsonValue)}, ${attestation}, ${from === null ? null : canonicalJson(from as unknown as JsonValue)}, ${ctx.caller}, ${state.now()})`,
+      sql`INSERT INTO ${STATED} (event, part, value, attestation, put_off_from, by_row, author, made_at) VALUES (${event}, ${part}, ${canonicalJson(value as unknown as JsonValue)}, ${attestation}, ${from === null ? null : canonicalJson(from as unknown as JsonValue)}, ${byRow ? 1 : 0}, ${ctx.caller}, ${state.now()})`,
     );
   }
 }

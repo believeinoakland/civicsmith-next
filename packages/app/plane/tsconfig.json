@@ -209,6 +209,9 @@
       "path": "../../substrate/traverse"
     },
     {
+      "path": "../../tool/browser-capture"
+    },
+    {
       "path": "../../tool/team-copy"
     }
   ]

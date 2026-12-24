@@ -88,7 +88,7 @@ export const Cases = casesObject({
     const { proposal } = await looked(w, proposeToAnalysis, { request: null, proposal: types }, w.ctx.assistant);
     assert.deepEqual((await looked(w, openAnalysisProposals, { request: null, after: null, limit: 10 })).items, []);
     refusedWith(
-      await act(w, acceptAnalysisProposal, { proposal, taken: { uptake: "as_proposed" } }),
+      await act(w, acceptAnalysisProposal, { proposal, taken: { uptake: "as_proposed" }, reason: "It is so." }),
       "proposal_unknown",
     );
     refusedWith(
@@ -134,7 +134,12 @@ export const Cases = casesObject({
       (await looked(w, proposeToAnalysis, { request: requestId(n), proposal }, w.ctx.assistant)).proposal;
     const counted = await propose(1, recipe);
     refusedWith(
-      await act(w, acceptAnalysisProposal, { proposal: counted, taken: { uptake: "as_proposed" } }, w.ctx.assistant),
+      await act(
+        w,
+        acceptAnalysisProposal,
+        { proposal: counted, taken: { uptake: "as_proposed" }, reason: "It is so." },
+        w.ctx.assistant,
+      ),
       "assistant_fenced",
     );
     // A figure the model wrote is never proposed as an input; a member's own edit may cite one they read.
@@ -161,27 +166,47 @@ export const Cases = casesObject({
     const own = await wrote(w, acceptAnalysisProposal, {
       proposal: toEdit,
       taken: { uptake: "edited", content: figured },
+      reason: "It is so.",
     });
     assert.equal((await looked(w, readCalculation, { calculation: own.made as string })).inputs[0]?.name, "n");
-    const made = (await wrote(w, acceptAnalysisProposal, { proposal: counted, taken: { uptake: "as_proposed" } })).made;
+    const made = (
+      await wrote(w, acceptAnalysisProposal, {
+        proposal: counted,
+        taken: { uptake: "as_proposed" },
+        reason: "It is so.",
+      })
+    ).made;
     const calc = await looked(w, readCalculation, { calculation: made as string });
     assert.deepEqual([calc.by, calc.results.value], ["ann", { figure: { value: "2", sign: "+", precision: "exact" } }]);
     refusedWith(
-      await act(w, acceptAnalysisProposal, { proposal: counted, taken: { uptake: "as_proposed" } }),
+      await act(w, acceptAnalysisProposal, {
+        proposal: counted,
+        taken: { uptake: "as_proposed" },
+        reason: "It is so.",
+      }),
       "proposal_unknown",
     );
     const types = { types: { table: t.key, columns: [column("office"), column("closed", "boolean")] } };
     const toType = await propose(2, types);
     const edited = { types: { table: t.key, columns: [column("office"), column("closed", "integer")] } };
     const key = (
-      await wrote(w, acceptAnalysisProposal, { proposal: toType, taken: { uptake: "edited", content: edited } })
+      await wrote(w, acceptAnalysisProposal, {
+        proposal: toType,
+        taken: { uptake: "edited", content: edited },
+        reason: "It is so.",
+      })
     ).made as string;
     const typed = await looked(w, readTable, { table: key, after: null, limit: 1 });
     assert.deepEqual([typed.table.columns[1]?.type, typed.table.undetermined.count], ["integer", 2]);
     const structure = { structure: { capture: t.capture, extent: { whole: "file" }, header: ["office", "closed"] } };
     const structured = await propose(3, structure);
-    const plain = (await wrote(w, acceptAnalysisProposal, { proposal: structured, taken: { uptake: "as_proposed" } }))
-      .made;
+    const plain = (
+      await wrote(w, acceptAnalysisProposal, {
+        proposal: structured,
+        taken: { uptake: "as_proposed" },
+        reason: "It is so.",
+      })
+    ).made;
     assert.equal(plain, t.key);
     const book = (
       await wrote(w, addWorkbook, {
@@ -196,7 +221,13 @@ export const Cases = casesObject({
     };
     const explained = await propose(4, lint);
     assert.equal(
-      (await wrote(w, acceptAnalysisProposal, { proposal: explained, taken: { uptake: "as_proposed" } })).made,
+      (
+        await wrote(w, acceptAnalysisProposal, {
+          proposal: explained,
+          taken: { uptake: "as_proposed" },
+          reason: "It is so.",
+        })
+      ).made,
       null,
     );
     assert.deepEqual(
@@ -206,15 +237,20 @@ export const Cases = casesObject({
     const late = await propose(5, types);
     w.fakes.suggesting.delete("ann");
     refusedWith(
-      await act(w, acceptAnalysisProposal, { proposal: late, taken: { uptake: "as_proposed" } }),
+      await act(w, acceptAnalysisProposal, { proposal: late, taken: { uptake: "as_proposed" }, reason: "It is so." }),
       "proposal_unknown",
     );
     refusedWith(
-      await act(w, acceptAnalysisProposal, { proposal: "nine", taken: { uptake: "as_proposed" } }),
+      await act(w, acceptAnalysisProposal, { proposal: "nine", taken: { uptake: "as_proposed" }, reason: "It is so." }),
       "arguments_malformed",
     );
     refusedWith(
-      await act(w, acceptAnalysisProposal, { proposal: late, taken: { uptake: "as_proposed" } }, w.ctx.sessionless),
+      await act(
+        w,
+        acceptAnalysisProposal,
+        { proposal: late, taken: { uptake: "as_proposed" }, reason: "It is so." },
+        w.ctx.sessionless,
+      ),
       "not_a_member",
     );
   },
@@ -238,6 +274,7 @@ export const Cases = casesObject({
       const { made } = await wrote(w, acceptAnalysisProposal, {
         proposal: ids[taken],
         taken: { uptake: "as_proposed" },
+        reason: "It is so.",
       });
       const read = await looked(w, readTable, { table: made as string, after: null, limit: 1 });
       assert.equal(read.table.columns[1]?.type, kinds[taken]);
@@ -263,7 +300,7 @@ export const Cases = casesObject({
       const open = async (ctx = w.ctx.ann) =>
         (await looked(w, openAnalysisProposals, { request: requestId(1), after: null, limit: 10 }, ctx)).items;
       const accept = (proposal: string, taken: unknown, ctx = w.ctx.ann) =>
-        act(w, acceptAnalysisProposal, { proposal, taken }, ctx);
+        act(w, acceptAnalysisProposal, { proposal, taken, reason: "It is so." }, ctx);
       const first = await send(types);
       const second = await send(hidden);
       w.fakes.suggesting.add("bo");
@@ -347,7 +384,8 @@ export const Cases = casesObject({
     const made: unknown[] = [];
     for (const proposal of proposals) {
       const id = (await looked(w, proposeToAnalysis, { request: null, proposal }, w.ctx.assistant)).proposal;
-      const accept = () => act(w, acceptAnalysisProposal, { proposal: id, taken: { uptake: "as_proposed" } });
+      const accept = () =>
+        act(w, acceptAnalysisProposal, { proposal: id, taken: { uptake: "as_proposed" }, reason: "It is so." });
       const before = await held();
       const mend = failUptakes(s);
       await assert.rejects(accept(), TypeError);

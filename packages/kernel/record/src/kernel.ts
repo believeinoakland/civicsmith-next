@@ -17,6 +17,7 @@ import type {
   EdgeKind,
   EdgeKindMalformed,
   EdgeKindTaken,
+  EveryProjectReader,
   FileReferencesReader,
   FocusReader,
   KindNotDeclared,
@@ -70,6 +71,7 @@ export class Kernel {
   readonly randomness: Randomness;
   teamReader: TeamReader | null = null;
   projectReader: ProjectReader | null = null;
+  everyProjectReader: EveryProjectReader | null = null;
   passageReader: PassageReader | null = null;
   useReader: UseReader | null = null;
   newerDocuments: NewerDocumentsReader | null = null;
@@ -189,6 +191,19 @@ export function registerProjectReader(
   if (kernel.projectReader !== null) return refuse("project_reader_registered");
   if (typeof reader !== "function") throw new TypeError("record: a project reader is a function");
   kernel.projectReader = reader;
+  return accept(true);
+}
+
+// canon:gse9ge — Retirement is refused while a live edge cites the item
+export function registerEveryProjectReader(
+  record: RecordKernel,
+  reader: EveryProjectReader,
+): Outcome<true, ProjectReaderRegistered> {
+  const kernel = Kernel.of(record);
+  kernel.starting();
+  if (kernel.everyProjectReader !== null) return refuse("project_reader_registered");
+  if (typeof reader !== "function") throw new TypeError("record: a reader of every project is a function");
+  kernel.everyProjectReader = reader;
   return accept(true);
 }
 

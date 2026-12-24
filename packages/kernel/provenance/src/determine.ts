@@ -59,8 +59,10 @@ function declared(): Op<DetermineAuthorityArgs, Answer, Code, AuthoredNature> {
     dryRun: true,
     parse: parseDetermine,
     nature: "authored",
-    // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
-    weight: { rung: "reasoned", neverUndone: false, effectOutside: false },
+    // A later determination takes the place of this one.
+    // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
+    // canon:2044b9 — A rung is read off what the system enforces, and the system assigns and publishes it
+    weight: { rung: "reversible", neverUndone: false, effectOutside: false },
   });
   if (!op.ok) throw new TypeError(`provenance: the op determine_authority breaks a fence (${op.code})`);
   return op.value;

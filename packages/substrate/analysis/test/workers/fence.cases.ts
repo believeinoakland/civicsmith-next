@@ -97,7 +97,7 @@ export const Cases = casesObject({
       const made = value(
         await count(w, { table: t.key }, { focus: PROJECT_A, evidenceOf: [{ obligation, occurrence }] }),
       ).written;
-      await wrote(w, acceptCalculation, { calculation: made.id });
+      await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." });
       const evidence = (ctx = w.ctx.ann) =>
         value(
           occurrenceEvidence(w.analysis)(ctx, {
@@ -115,7 +115,10 @@ export const Cases = casesObject({
       const fenced = async (ctx = w.ctx.bo) => {
         refusedWith(await act(w, readCalculation, { calculation: made.id }, ctx), "calculation_unknown");
         refusedWith(await act(w, exportCalculation, { calculation: made.id }, ctx), "calculation_unknown");
-        refusedWith(await act(w, acceptCalculation, { calculation: made.id }, w.ctx.bo), "calculation_unknown");
+        refusedWith(
+          await act(w, acceptCalculation, { calculation: made.id, reason: "It is so." }, w.ctx.bo),
+          "calculation_unknown",
+        );
         refusedWith(gradeFactsOf(w.analysis, ctx, made.id), "calculation_unknown");
         refusedWith(heldAndVisible(w.intake.hold, ctx, made.id as never), "id_unknown");
         refusedWith(await count(w, { calculation: made.id }, { kind: "total" }, w.ctx.bo), "input_unknown");
@@ -240,7 +243,7 @@ export const Cases = casesObject({
     const occurrence = `OCC-${"a".repeat(32)}`;
     const t = value(await table(w, CSV, COLUMNS, { vintage }, bo)).written;
     const made = value(await count(w, { table: t.key }, { evidenceOf: [{ obligation, occurrence }] }, bo)).written;
-    await wrote(w, acceptCalculation, { calculation: made.id }, bo);
+    await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." }, bo);
     const twice = {
       method: "bio-calc/1",
       inputs: [{ name: "n", kind: "figure" }],
@@ -403,7 +406,7 @@ export const Cases = casesObject({
         currency: { value: "USD" },
       };
       const t = value(await table(w, csv, columns, HIDDEN)).written;
-      const theirs = await wrote(w, adoptBinding, { table: t.key, roles });
+      const theirs = await wrote(w, adoptBinding, { table: t.key, roles, reason: "It is so." });
       const asked = { binding: theirs.key, rows: [2], reason: null };
       const { ingest } = await wrote(w, writeMoneyFromTable, asked);
       const resolve = (ctx: typeof bo) => value(bindingResolver(w.analysis)(ctx, t.key, theirs.key))?.adoptedBy ?? null;
@@ -414,12 +417,12 @@ export const Cases = casesObject({
       refusedWith(await act(w, writeMoneyFromTable, asked, bo), "binding_unknown");
       refusedWith(await read(bo), "ingest_unknown");
       assert.deepEqual([resolve(bo), resolve(ann)], [null, "ann"]);
-      const own = await wrote(w, adoptBinding, { table: t.key, roles }, bo);
+      const own = await wrote(w, adoptBinding, { table: t.key, roles, reason: "It is so." }, bo);
       assert.deepEqual([own.key, own.by, own.at > theirs.at], [theirs.key, "bo", true]);
       assert.deepEqual([resolve(bo), resolve(ann)], ["bo", "ann"]);
       refusedWith(await read(bo), "ingest_unknown");
       value(await read(ann));
-      assert.deepEqual(await wrote(w, adoptBinding, { table: t.key, roles }), theirs);
+      assert.deepEqual(await wrote(w, adoptBinding, { table: t.key, roles, reason: "It is so." }), theirs);
     },
 
   // canon:j5jjrt — Calculations, tables, frozen sets, draws and workbooks are records of the team, with the project they were made in as focus

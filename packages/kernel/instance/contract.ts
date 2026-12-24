@@ -206,7 +206,8 @@ export const profiles: Op<Record<never, never>, { readonly profiles: ProfileChoi
 
 /** Takes the profiles the instance is to use, none preselected and none allowed, and records the choice, every
  *  earlier one kept. Admitted to an administrator's session. The ids are taken as text and checked after the caller is
- *  found to administer, so a caller refused as not administering learns nothing of them. */
+ *  found to administer, so a caller refused as not administering learns nothing of them. Rung: reversible: the same act
+ *  chooses again. */
 // canon:a1yezp — Name the team and choose its jurisdiction profiles
 export const chooseProfiles: Op<
   { readonly profiles: readonly string[] },
@@ -457,7 +458,7 @@ export type ZoneUnknown = "zone_unknown";
 
 /** Takes a zone name, and records it as the team's time zone, as the caller's act, every earlier one kept. The founder
  *  sets it at setup and an administrator corrects it afterward, both through this op. Admitted to an administrator's
- *  session alone: a member who sees a wrong zone asks an administrator. */
+ *  session alone: a member who sees a wrong zone asks an administrator. Rung: reversible: the same act sets another. */
 // canon:a7dtpp — The founder sets the team's time zone at setup, and afterward only an administrator corrects it
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 export const setTeamZone: Op<
@@ -503,7 +504,8 @@ export type FiscalYearMalformed = "fiscal_year_malformed";
  *  records it as the team's, as the caller's act, every earlier one kept. Kept beside the zone and set as it is: the
  *  founder at setup and an administrator afterward, through this op, admitted to an administrator's session alone.
  *  The fiscal year is taken as text and checked after the caller is found to administer, so a caller refused as not
- *  administering learns nothing of it. A first day of `02-29` is taken, as the profiles take it. */
+ *  administering learns nothing of it. A first day of `02-29` is taken, as the profiles take it. Rung: reversible: the same act sets another or
+ *  withdraws it. */
 // canon:xsghym — A team's fiscal year is read from its jurisdiction profile, and a team's own statement of it is kept beside its time zone
 // canon:y830vm — An administrator's powers beyond membership, and nothing else
 export const setTeamFiscalYear: Op<
@@ -666,7 +668,8 @@ export type GivenDescription = {
 /** Takes who the team is, or `null` to say nothing any longer, and records it whole as the caller's act, in place of
  *  what was said before, every earlier one kept. One that names no kind, no focus and no purpose says nothing, and is
  *  recorded and answered as `null`. Never required. Admitted to an administrator's session alone. What is given is
- *  checked after the caller is found to administer, so a caller refused as not administering learns nothing of it. */
+ *  checked after the caller is found to administer, so a caller refused as not administering learns nothing of it.
+ *  Rung: reversible: the same act says another, or nothing any longer. */
 // canon:xdg7jf — The team says who it is and why
 // canon:n304vg — An administrator changes any of it at any time
 // canon:3yw02d — What kind of team it is, its focus and why it exists are public only if the team chooses, after a warning

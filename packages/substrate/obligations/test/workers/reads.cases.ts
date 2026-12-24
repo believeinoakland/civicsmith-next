@@ -97,7 +97,7 @@ export const Cases = casesObject({
       // Terms over a public page holding clause 4.2 and a page only Ann may see holding clause 9.1; the period starts
       // under 4.2 and ends under 9.1.
       const contract = await entity(w, "contract", "Harbour waste franchise");
-      await wrote(w, recordContract, { contract, kind: "franchise" });
+      await wrote(w, recordContract, { contract, kind: "franchise", reason: "It is so." });
       const doc = captured(w);
       const hidden = captured(w, true);
       await wrote(w, holdTerms, {

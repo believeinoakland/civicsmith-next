@@ -4,7 +4,7 @@ import { say, type Translated } from "@civicsmith/edge-words";
 import type { MemberFacts, MemberSettings, ownFacts, ownSettings, setOwnSettings } from "@civicsmith/kernel-authority";
 import type { signIn, signOut } from "@civicsmith/kernel-credentials";
 import type { OpDescription } from "@civicsmith/kernel-ops";
-import { TEAM_MARK } from "@civicsmith/tool-browser-capture";
+import { GIVE_PATH, TEAM_MARK } from "@civicsmith/tool-browser-capture";
 import type {
   Address,
   Ask,
@@ -114,6 +114,10 @@ class Running {
   #me: MemberFacts | null = null;
   #here: Instance | null = null;
   #path = "";
+  /** Whether this page was loaded as the one the browser tool hands a copy to, which alone keeps its link to the window
+   *  that opened it: that window's site could steer this tab for as long as the page stands, so any other address is
+   *  loaded anew, which cuts the link. */
+  readonly #linked: boolean;
   /** The secret of a link that opened an address, until the address's screen takes it. */
   #secret: { readonly path: string; readonly value: string } | null = null;
   /** How the last session ended since the page was opened. */
@@ -145,6 +149,7 @@ class Running {
   constructor(browser: Browser, parts: InterfaceParts) {
     this.#browser = browser;
     this.#window = browser.window;
+    this.#linked = browser.window.location.pathname === GIVE_PATH;
     this.#parts = parts;
     this.#map = mapOf(parts.screens);
     this.#device = new Device(browser);
@@ -560,11 +565,17 @@ class Running {
   // ---- addresses ----
 
   go(address: string): void {
-    if (address !== this.#window.location.pathname) this.#window.history.pushState(null, "", address);
+    const { location, history } = this.#window;
+    if (address !== location.pathname) {
+      if (this.#linked) return location.assign(address);
+      history.pushState(null, "", address);
+    }
     this.#open();
   }
   #replace(address: string): void {
-    this.#window.history.replaceState(null, "", address);
+    const { location, history } = this.#window;
+    if (this.#linked && address !== location.pathname) location.replace(address);
+    else history.replaceState(null, "", address);
   }
 
   /** Takes a link's secret out of the browser's address, so that neither its history nor whoever looks on has it. */

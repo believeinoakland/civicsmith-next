@@ -99,6 +99,7 @@ import type {
   StateUnknown,
   SubjectSeen,
 } from "@civicsmith/slice-looks";
+import type { Entities } from "@civicsmith/substrate-entities";
 import type { TimelineSource } from "@civicsmith/substrate-time";
 import {
   acceptStep as acceptStepImpl,
@@ -196,7 +197,8 @@ export type StepId = Id<"STEP">;
 export type Steps = Branded<object, "Steps">;
 
 /** What steps is given at startup: its store handle; its holds on ops, the record, the scheduler, work, bound with
- *  `STEP_WORK`, and items, bound with `STEPS_ITEMS`; the handles of inquiry, capture and the log of looks; authority's
+ *  `STEP_WORK`, and items, bound with `STEPS_ITEMS`; the handles of inquiry, capture, the log of looks and the registry
+ *  of entities, by which it is told whether the call may see one a look names; authority's
  *  readers, with its fence, by which a project kept from the assistant is not named to it; the kinds of lawful demand;
  *  the team's jurisdiction, in whose zone a day is read; the clock and the randomness. */
 // canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
@@ -210,6 +212,7 @@ export type StepsStart = {
   readonly inquiries: Inquiries;
   readonly capturing: Capturing;
   readonly looks: Looks;
+  readonly entities: Entities;
   readonly contribute: ContributeReader;
   readonly position: PositionReader;
   readonly hidden: HiddenReader;

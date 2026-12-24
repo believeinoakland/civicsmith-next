@@ -321,7 +321,7 @@ export const Cases = casesObject({
     const address = capture(w, text);
     const document = w.fakes.captures.get(address)?.document as string;
     const { key } = value(await table(w, text, columns, { capture: address, focus: PROJECT_A })).written;
-    const binding = (await wrote(w, adoptBinding, { table: key, roles })).key;
+    const binding = (await wrote(w, adoptBinding, { table: key, roles, reason: "It is so." })).key;
     const { ingest } = await wrote(w, writeMoneyFromTable, { binding, rows: [2], reason: null });
     assert.deepEqual(resting(w, document, OTHER), [key, ingest].toSorted());
     assert.deepEqual(resting(w, document), []);

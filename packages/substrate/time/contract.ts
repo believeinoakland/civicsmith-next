@@ -488,7 +488,8 @@ export type DocumentNotRequested = "document_not_requested";
  *  the call must see: a bundle other than the document with a standing edge to it, as a finding that cites it holds; or
  *  a row, as a member's request to interpret a part of it is, which the record can only say is held and seen, so that
  *  it is of this document is the caller's word. Drawn only for a document a member cites or requests, which is released
- *  for use. The scheduler is admitted, since that slice reads what a member asked for in the background. */
+ *  for use. The scheduler is admitted, since that slice reads what a member asked for in the background. It carries no
+ *  rung, on the ground of machinery. */
 // canon:f49wsh — A dated fact is drawn out only for a capture a member cites or requests
 // canon:9prx0w — A day-precision fact is never an exact midnight, and a civil date is never a bare instant or accepted on its shape alone
 export const recordDatedFacts: Op<
@@ -502,7 +503,8 @@ export const recordDatedFacts: Op<
  *  it no longer gives, saying how many it marked: one the document does not hold, or that is marked already, is passed
  *  over. Nothing is removed: each fact, and each event attested by it, still reads as it did, with the mark, until
  *  `recordDatedFacts` is given the same date at the same passage again. Called, as that is, by the slice that reads
- *  documents. It cites nothing new, so a document no longer in use does not refuse it. */
+ *  documents. It cites nothing new, so a document no longer in use does not refuse it. It carries no rung, on the
+ *  ground of machinery. */
 // canon:h9qzv4 — Reading a capture again replaces its units, and content resting on it is marked stale and still resolves
 export const markDatedFactsStale: Op<
   { readonly document: string; readonly facts: readonly string[] },
@@ -712,7 +714,7 @@ export type Where = { readonly entity: EntityId } | { readonly stated: string } 
 /** Takes a kind, a status, the first attestation (a dated fact, a source's row, or a member's testimony), where it took
  *  place (or `null`), what the event concerns and the event it is within (or `null`), all as that attestation states
  *  them, and holds the event as the member's act. No event is created only to join two readings or to stand for an
- *  aggregate. */
+ *  aggregate. It carries no rung, on the ground of an observation. */
 // canon:e21cm5 — From a document to an event: a member holds an event from a cited passage, and further records attest it
 // canon:588ywb — No event is created only to join two readings or to stand for an aggregate
 export const holdEvent: Op<
@@ -741,7 +743,8 @@ export const holdEvent: Op<
   "authored"
 > = holdEventImpl;
 
-/** Takes an event and a further attestation, and adds it, rebuilding the event's when in the same transaction. */
+/** Takes an event and a further attestation, and adds it, rebuilding the event's when in the same transaction. It
+ *  carries no rung, on the ground of an observation. */
 // canon:7wncy1 — One event is attested by several records and kept apart from them, never one event per document
 export const attest: Op<
   { readonly event: string; readonly attestation: unknown },
@@ -782,7 +785,8 @@ export type CascadeReach = {
   readonly unreached: readonly { readonly fact: EventId | ParticipantId; readonly why: CascadeLimit }[];
 };
 
-/** Takes an event, where it took place (or `null` for not known) and the attestation that states it, and records it. */
+/** Takes an event, where it took place (or `null` for not known) and the attestation that states it, and records it.
+ *  Rung: reversible, by setting it again. */
 // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
 export const setWhere: Op<
   { readonly event: string; readonly where: unknown; readonly attestation: unknown },
@@ -813,7 +817,8 @@ export const chooseGoverning: Op<
   "authored"
 > = chooseGoverningImpl;
 
-/** Takes an event, a status and the attestation that states it, and records the status. */
+/** Takes an event, a status and the attestation that states it, and records the status. Rung: reversible, by setting it
+ *  again. */
 export const setStatus: Op<
   { readonly event: string; readonly status: string; readonly attestation: unknown },
   Event,
@@ -832,7 +837,7 @@ export const setStatus: Op<
 > = setStatusImpl;
 
 /** Takes an event, an entity, a role, the attestation that states it and a vote's value (or `null`), and adds the
- *  participant. */
+ *  participant. It carries no rung, on the ground of an observation. */
 // canon:vehp3e — Each participant cites the attestation that states it
 export const addParticipant: Op<
   {
@@ -880,7 +885,8 @@ export const splitEvent: Op<
   "authored"
 > = splitEventImpl;
 
-/** Takes two events, a relation kind and the attestation it rests on, and relates them. */
+/** Takes two events, a relation kind and the attestation it rests on, and relates them. Rung: reversible, by
+ *  `withdrawEventRelation`. */
 // canon:cjj2j1 — Relations between events are a closed, cited list, with no generic "related"
 // canon:xhc8th — Event relations are kept apart from the lines between organizations and from the relations between laws
 export const relateEvents: Op<
@@ -913,12 +919,12 @@ export const withdrawEventRelation: Op<
 export type ActAliased = "act_aliased";
 
 /** Takes an old identifier of an act a determination judges and an event, and makes the identifier an alias of the
- *  event. */
+ *  event. The caller gives their reason, which the event's history keeps; no act parts them again. Rung: reasoned. */
 // canon:ca7gvc — The act a determination judges is an event
 export const aliasAct: Op<
-  { readonly act: string; readonly event: string },
+  { readonly act: string; readonly event: string; readonly reason: string },
   Event,
-  ArgumentsMalformed | NotAMember | EventUnknown | ActAliased,
+  ArgumentsMalformed | NotAMember | EventUnknown | ActAliased | TextMalformed,
   "authored"
 > = aliasActImpl;
 
@@ -928,18 +934,23 @@ export type BodyNotFollowed = "body_not_followed";
 export type FollowsUnreadable = "follows_unreadable";
 
 /** Takes a followed body, or the proceeding whose register is followed, a period and the rows the source itself
- *  publishes, each with the source's own identifier (`{ system, key, kind, date, status, where, within,
- *  participants }`: the identifier, the event's kind, the date the row states or `null`, its status, the words of
- *  where, the key of the row of the larger event, and each participant's entity, role and vote), and writes the events they state, attested by those rows, each concerning the
- *  body; a row dated outside the period is refused as not followed; a row already imported is matched by its
- *  identifier, and where its date moved, the cascade is set off over the event's direct dependents. Where it now states
+ *  publishes, each with the source's own identifier (`{ system, key, kind, date, status, where, within, participants
+ *  }`: the identifier, the event's kind, the date the row states or `null`, its status, the words of where, the key of
+ *  the row of the larger event, and each participant's entity, role and vote), and writes the events they state,
+ *  attested by those rows, each concerning the body; a row dated outside the period is refused as not followed; a row
+ *  already imported is matched by its identifier, and where its date moved, the cascade is set off over the event's
+ *  direct dependents. A date the row writes plainly, with no zone of its own, has not moved where only the team's zone
+ *  changed since it was last read plainly: the event is read in the new zone, and nothing is set off. Where the row now
+ *  states another place, that one takes the place of the one it stated before and is the latest stated; one that states
+ *  no place says nothing against the one held, and a place a member stated is never taken away. Where it now states
  *  another vote of somebody whose vote it stated before, or another mover or seconder than the one it stated, that
  *  participant is corrected forward: another takes its place, the one before is kept as replaced with when and why, and
- *  the cascade is set off as `correctParticipant` sets it off; whom a member resolved the participant to stays, but where
- *  the row names somebody else. Of two votes it once stated of one person, the one it no longer states gives way likewise
- *  to the other. A participant or a vote the row no longer states stays, since a row may be read in
- *  part. It answers the events written, those whose date moved, those of whom a participant was corrected, and what the
- *  cascade reached and could not reach. The only way the machine writes an event by itself. */
+ *  the cascade is set off as `correctParticipant` sets it off; whom a member resolved the participant to stays, but
+ *  where the row names somebody else. Of two votes it once stated of one person, the one it no longer states gives way
+ *  likewise to the other. A participant or a vote the row no longer states stays, since a row may be read in part. It
+ *  answers the events written, those whose date moved, those of whom a participant was corrected, and what the cascade
+ *  reached and could not reach. The only way the machine writes an event by itself. It carries no rung, on the ground
+ *  of machinery. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
@@ -1281,11 +1292,11 @@ export type BasisMissing = "basis_missing";
 /** The version named is not the current one; the member reads again. */
 export type VersionNotCurrent = "version_not_current";
 
-/** Takes a key, a name, the entity kinds an instance follows, the stages (each as `Stage`, `obligation` and
- *  `relation` absent for none and `nature` referential by default), the basis (`{ statement, cites }`, a passage or
- *  `{ norm }`; `null`, on a first version only) and the version it revises (`null` for a first), and writes the next
- *  version as the member's act. A re-definition that
- *  changes nothing writes nothing. */
+/** Takes a key, a name, the entity kinds an instance follows, the stages (each as `Stage`, `obligation` and `relation`
+ *  absent for none and `nature` referential by default), the basis (`{ statement, cites }`, a passage or `{ norm }`;
+ *  `null`, on a first version only) and the version it revises (`null` for a first), and writes the next version as the
+ *  member's act. A re-definition that changes nothing writes nothing. Rung: reasoned: the basis's statement is the
+ *  reason, which a first version alone may leave out. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 // canon:eqp3bt — The earlier version stands and reads back, and a re-definition that changes nothing writes nothing
 // canon:v82hmg — The kinds of connection to look for are data members can view and edit
@@ -1410,11 +1421,18 @@ export type DocumentNotInUse = "document_not_in_use";
 /** Takes a progression, the entity an instance follows, a stage and an event or document, and places it there as the
  *  member's act. An entity of a kind the definition does not follow is an argument not of its type. A stage that holds
  *  one is not refused for an item the caller may not see: both stand, and whoever may see both reads that the stage is
- *  over (`StageReading`). */
+ *  over (`StageReading`). The caller gives their reason, which is kept; no act takes it out of the stage. Rung:
+ *  reasoned. */
 // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 // canon:1t7tht — An instance is assembled by following one entity
 export const placeInStage: Op<
-  { readonly progression: string; readonly entity: string; readonly stage: string; readonly item: string },
+  {
+    readonly progression: string;
+    readonly entity: string;
+    readonly stage: string;
+    readonly item: string;
+    readonly reason: string;
+  },
   Instance,
   | ArgumentsMalformed
   | NotAMember
@@ -1426,7 +1444,8 @@ export const placeInStage: Op<
   | PassageUnknown
   | DocumentNotInUse
   | HypothesisCited
-  | HypothesesUnreadable,
+  | HypothesesUnreadable
+  | TextMalformed,
   "authored"
 > = placeInStageImpl;
 
@@ -1749,7 +1768,7 @@ export type RecurrenceMalformed = "recurrence_malformed";
 export type RecurrenceUnknown = "recurrence_unknown";
 
 /** Takes a body, a rule, its start and zone, and where it comes from (a profile's path or a cited passage), and holds
- *  the body's recurrence as the member's act. */
+ *  the body's recurrence as the member's act. Rung: reversible, by `withdrawRecurrence`. */
 // canon:960hvr — A shipped profile names bodies by its own names, and a recurrence observed on a copy resolves to that copy's entity
 export const holdRecurrence: Op<
   {
@@ -1887,7 +1906,9 @@ export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept. An event,
  *  a participant or a relation taken up is attested through the dated fact of the passage's document, never as the
  *  member's testimony: the fact drawn from that passage, else the document's one dated fact; `part_unknown` where the
- *  document holds none, or several and none drawn from the passage. */
+ *  document holds none, or several and none drawn from the passage. It weighs as the heaviest of the acts it performs,
+ *  `holdEvent`, though a relation can be withdrawn by `withdrawEventRelation`: it carries no rung, on the ground of an
+ *  observation. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const acceptTimeProposal: Op<
   Acceptance<TimeProposal>,

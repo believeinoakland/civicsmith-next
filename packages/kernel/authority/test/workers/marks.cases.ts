@@ -25,7 +25,7 @@ import {
   stakeReader,
 } from "../../contract.ts";
 import { AUTHORITY_PACKAGE, MARKS } from "../../src/tables.ts";
-import { actor, refusedWith, value, world } from "./support.ts";
+import { actor, refusedWith, unnamed, value, world } from "./support.ts";
 
 const NOWHERE = "PROJ-2026-zzzzzzzzzzzzzzzz" as ProjectId;
 const AT = "2026-12-21T09:30:00.000Z";
@@ -70,7 +70,7 @@ export const Cases = casesObject({
     assert.equal(counsel(hidden), true);
     await w.done("session:bea", setCounselMatter, lift);
     assert.equal(counsel(hidden), false);
-    assert.deepEqual(await w.look("session:ann", projectMarks, { project: hidden }), {
+    assert.deepEqual(unnamed(await w.look("session:ann", projectMarks, { project: hidden })), {
       project: hidden,
       counselMatter: false,
       kinds: [],
@@ -130,7 +130,7 @@ export const Cases = casesObject({
       assert.equal(counselMatterReader(w.root)(clone), true);
       for (const project of [clone, own]) await w.joined(project, "ann", "cal");
       const marks = await w.look("session:cal", projectMarks, { project: clone });
-      assert.deepEqual(marks, {
+      assert.deepEqual(unnamed(marks), {
         project: clone,
         counselMatter: true,
         kinds: [],
@@ -138,7 +138,11 @@ export const Cases = casesObject({
         history: [{ kind: "counsel_matter", counselMatter: true, by: "ann", at: AT, reason }],
       });
       const created = await w.look("session:cal", projectMarks, { project: own });
-      assert.deepEqual({ ...marks, project: own }, created, "nothing tells the clone from a project of its own");
+      assert.deepEqual(
+        unnamed({ ...marks, project: own }),
+        unnamed(created),
+        "nothing tells the clone from a project of its own",
+      );
       assert.deepEqual(
         await w.look("session:cal", projectHistory, { project: clone }),
         await w.look("session:cal", projectHistory, { project: own }),
@@ -207,7 +211,7 @@ export const Cases = casesObject({
     refusedWith(await w.act("session:ann", declareStake, { project: hidden, stake: null }), "mark_unchanged");
     const marks = await w.look("session:ann", projectMarks, { project: hidden });
     assert.equal(marks.stake, null);
-    assert.deepEqual(marks.history, [
+    assert.deepEqual(unnamed(marks.history), [
       { kind: "stake", stake: text, by: "bea", at: AT },
       { kind: "stake", stake: null, by: "ann", at: "2026-12-21T09:30:01.000Z" },
     ]);

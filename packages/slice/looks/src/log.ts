@@ -119,7 +119,7 @@ const BATCH = 50;
  *  first would be told. */
 // canon:jar177 — The register is keyed by the bytes, and a capture has one home for each circle of readers
 const within = (one: Named, other: Named): boolean =>
-  one.ids.every((id) => other.ids.includes(id)) &&
+  (["ids", "entities", "records"] as const).every((kind) => one[kind].every((id) => other[kind].includes(id))) &&
   one.captures.every(({ capture, homes }) =>
     other.captures.some(
       (its) =>

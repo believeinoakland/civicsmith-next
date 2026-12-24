@@ -82,7 +82,7 @@ import type {
 } from "../contract.ts";
 import { flagUnseenCiters } from "./cascade.ts";
 import { anyError, runGate, type ScopedReader } from "./checks.ts";
-import { edgesTo, TEAM_WIDE } from "./edges.ts";
+import { citersSeen, TEAM_WIDE } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { OperationValue } from "./operations.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -283,10 +283,7 @@ export function ownContext(
     // canon:thagh6 — An answer's figure is accepted only when it is a money fact or a calculation
     row: (target) => rowSeen(kernel, target, ctx) !== null,
     // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
-    citers: () =>
-      edgesTo(kernel, reach, subject, sight)
-        .filter((held) => held.derived.edge.status !== "severed" && held.derived.from !== subject)
-        .map((held) => held.derived.from),
+    citers: () => citersSeen(kernel, reach, subject, sight),
     citationsElsewhere: () => {
       if (reach.project === null) return null;
       const [row] = query(

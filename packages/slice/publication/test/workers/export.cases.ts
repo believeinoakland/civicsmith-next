@@ -29,7 +29,10 @@ export const Cases = casesObject({
     await place(w, of, { kind: "disclosure", shelf: "listed", says: "We learned more", captured: null });
     await runCaseFiles(w);
     const exporter = value(nameExporter(w.store, PUBLICATION_PACKAGE.name));
-    const tables = exportTables(exporter, "published").filter((one) => one.owner === PUBLICATION_PACKAGE.name);
+    const tables = exportTables(exporter, "published").filter(
+      // What is being dropped is work under way, and says nothing that was published.
+      (one) => one.owner === PUBLICATION_PACKAGE.name && String(one.table) !== "dropping",
+    );
     const travelling = tables.filter((one) => one.derivedFrom.length === 0).map((one) => String(one.table));
     assert.deepEqual(travelling.sort(), Object.keys(PUBLICATION_READINGS.tables).sort());
     assert.ok(tables.every((one) => one.exportClass === "exported"));

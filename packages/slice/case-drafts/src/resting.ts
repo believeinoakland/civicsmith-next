@@ -4,20 +4,23 @@ import type { Id } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { keptOf } from "./drawing.ts";
-import { isUnseen, partsOf, SENTENCE_PARTS, sentencesIn } from "./parts.ts";
+import { citesProposed } from "./held-proposals.ts";
+import { keptWords } from "./keeping.ts";
+import { citedIn, PARTS, partsOf } from "./parts.ts";
 import { DraftsState, type Shelf } from "./state.ts";
 import { DRAFT } from "./tables.ts";
 import { idOf } from "./values.ts";
 
-/** Whether a draft names one of the documents: a sentence or the basis for naming a person cites it, or the evidence
- *  drawn into its copy states it. */
+/** Whether a draft names one of the documents: a sentence or the basis for naming a person cites it, as the draft stands
+ *  or in a version of it still kept, whether or not a hold covers that any more; a proposal held for it cites it,
+ *  decided on or not; or the evidence drawn into its copy states it. */
 function restsOn(shelf: Shelf, draft: string, documents: ReadonlySet<string>): boolean {
   const parts = partsOf(shelf, draft);
-  const cites = [...SENTENCE_PARTS, "left_out" as const]
-    .flatMap((part) => sentencesIn(parts, part))
-    .flatMap((one) => one.cites)
-    .concat((parts.people.words ?? []).flatMap((one) => one.cites));
-  if (cites.some((cite) => !isUnseen(cite) && cite.to === "material" && documents.has(cite.document))) return true;
+  const cites = PARTS.flatMap((part) => citedIn(part, parts[part].words)).concat(
+    keptWords(shelf, draft).flatMap(({ part, words }) => citedIn(part, words)),
+    citesProposed(shelf, draft),
+  );
+  if (cites.some((cite) => cite.to === "material" && documents.has(cite.document))) return true;
   const materials = keptOf(shelf, draft)?.evidence.facts.materials ?? [];
   return materials.some(({ document }) => documents.has(String(document)));
 }

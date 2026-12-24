@@ -12,7 +12,7 @@ import {
   transact,
 } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
-import { correctParticipant, importSourceRows, readEvent, TIME_PACKAGE } from "../../contract.ts";
+import { correctParticipant, importSourceRows, readEvent, setStatus, setWhere, TIME_PACKAGE } from "../../contract.ts";
 import { EVENT, PARTICIPANT } from "../../src/tables.ts";
 import {
   act,
@@ -20,8 +20,11 @@ import {
   entity,
   finding,
   flagged,
+  HARBOR,
+  jurisdiction,
   refusedWith,
   testClock,
+  testimony,
   value,
   type World,
   world,
@@ -216,6 +219,72 @@ export const Cases = casesObject({
       assert.equal(value(await act(w, readEvent, { event: id })).status, status);
     }
   },
+
+  // canon:32j4h4 — A canceled meeting is one event with a status, never a missing event
+  // canon:0sqc31 — Nothing is owed for a meeting that did not happen
+  "a row stating the same status again leaves the one a member stated since": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    w.follows.bodies.add(council);
+    const again = { body: council, from: "2026-12-01", to: "2026-12-31", rows: [row("E-1", "2026-12-08")] };
+    const [event] = (await wrote(w, importSourceRows, again)).written;
+    await wrote(w, setStatus, { event, status: "canceled", attestation: testimony("The notice says so.") });
+    await wrote(w, importSourceRows, again);
+    assert.equal(value(await act(w, readEvent, { event })).status, "canceled");
+  },
+
+  // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
+  "an event whose row states the same plain date is read in the team's new zone, and has not moved": async (s) => {
+    const w = await world(s);
+    const council = await entity(w, "body", "Harbor Council");
+    w.follows.bodies.add(council);
+    const rows = [
+      row("E-1", "2026-12-08T18:00"),
+      row("E-2", "2026-12-09T18:00", { status: "rescheduled" }),
+      row("E-3", { value: "2026-12-10", precision: "day", zone: "America/Los_Angeles" }),
+    ];
+    const importing = (given: readonly object[]) =>
+      wrote(w, importSourceRows, { body: council, from: "2026-12-01", to: "2026-12-31", rows: given });
+    const [plainly, putOff, zoned] = (await importing(rows)).written;
+    finding(w, [plainly ?? ""]);
+    w.setJurisdiction(jurisdiction({ ...HARBOR, time_zone: { ...HARBOR.time_zone, value: "America/Denver" } }));
+    assert.deepEqual((await importing(rows)).moved, []);
+    assert.deepEqual(flagged(w), []);
+    const read = async (event: unknown) => value(await act(w, readEvent, { event }));
+    assert.equal((await read(plainly)).when?.zone, "America/Denver");
+    assert.equal((await read(putOff)).putOff, true, "the same day in another zone is no new day");
+    assert.equal((await read(zoned)).when?.zone, "America/Los_Angeles");
+    const restated = row("E-3", { value: "2026-12-10", precision: "day", zone: "America/Denver" });
+    assert.deepEqual((await importing([restated])).moved, [zoned], "the row's own zone is its word");
+  },
+
+  // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
+  "a re-import brings an event to the place its row now states, and one stated again leaves a member's, though it cites that row":
+    async (s) => {
+      const w = await world(s);
+      const council = await entity(w, "body", "Harbor Council");
+      w.follows.bodies.add(council);
+      const importing = (extra: Record<string, unknown>) =>
+        wrote(w, importSourceRows, {
+          body: council,
+          from: "2026-12-01",
+          to: "2026-12-31",
+          rows: [row("E-1", "2026-12-08", extra)],
+        });
+      const [event] = (await importing({ where: "Council Chamber" })).written;
+      const where = async () => value(await act(w, readEvent, { event })).where;
+      assert.deepEqual((await importing({ where: "Library" })).moved, []);
+      assert.deepEqual(await where(), { stated: "Library" });
+      await importing({});
+      assert.deepEqual(await where(), { stated: "Library" });
+      await wrote(w, setWhere, {
+        event,
+        where: { stated: "Library, room 2" },
+        attestation: value(await act(w, readEvent, { event })).attestations[0]?.id,
+      });
+      await importing({ where: "Library" });
+      assert.deepEqual(await where(), { stated: "Library, room 2" });
+    },
 
   // canon:0sqc31 — Nothing is owed for a meeting that did not happen
   "a row that states its event rescheduled leaves it put off until the row states another day, however often it is read":

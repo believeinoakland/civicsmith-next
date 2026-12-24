@@ -5,6 +5,7 @@ import { limitToProjects } from "@civicsmith/intake-capture";
 import type { RunId } from "@civicsmith/kernel-ops";
 import { markCitable } from "@civicsmith/slice-content";
 import { LOOK_DEPTH_MAX, recordLead } from "@civicsmith/slice-looks";
+import { createEntity } from "@civicsmith/substrate-entities";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { DAY, DUES, id, looking, MINE, MINUTE, PAGE, START, TIPS, type World, world } from "./support.ts";
@@ -66,6 +67,33 @@ export const Cases = casesObject({
     assert.equal((await w.looked(step)).length, 1);
     const [act] = (await w.history(step)).filter((one) => one.did === "look_recorded");
     assert.deepEqual([act?.said, act?.wrote?.words, act?.by], [{ look: look.look }, "Asked at the counter too.", "bo"]);
+  },
+
+  // canon:jkjtqp — A row of the log is shown only when the viewer may see every document it names, and rows about things mentioned are fenced alike
+  "a look for a person or an organization stands on the step, before the log has it and after": async (state, env) => {
+    const w = await world(state, env);
+    const { step } = await asked(w);
+    const held = await w.read("The lease, signed.");
+    const made = await w.done("ann", createEntity, { kind: "body", label: "Harbor Board", aliases: [] } as never);
+    const { entity } = made;
+    const subject = { kind: "entity", entity } as const;
+    await w.look(step, { subject });
+    await w.look(step, { subject, state: "present", result: { kind: "record", id: entity } } as never);
+    const shown = async () => (await w.looked(step, "dee")).map((one) => [one.subject, one.state, one.logged !== null]);
+    const both = (logged: boolean) => [
+      [subject, "looked_absent", logged],
+      [subject, "present", logged],
+    ];
+    assert.deepEqual(await shown(), both(false));
+    await w.settle();
+    assert.deepEqual(await shown(), both(true));
+    // An entity is no document, and a document no entity.
+    const passage = { kind: "passage", passage: { document: entity, extent: null } };
+    for (const wrong of [passage, { kind: "entity", entity: held }])
+      assert.equal(
+        await w.refused("bo", C.recordStepLook, { ...looking(step), subject: wrong } as never),
+        "subject_refused",
+      );
   },
 
   // canon:7mz2pk — An absence with no authority behind it is not recordable

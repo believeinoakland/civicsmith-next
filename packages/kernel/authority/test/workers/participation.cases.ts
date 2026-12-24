@@ -24,7 +24,7 @@ import {
   voteOwnerRemoval,
   withdrawRequest,
 } from "../../contract.ts";
-import { actor, refusedWith, world } from "./support.ts";
+import { actor, refusedWith, unnamed, world } from "./support.ts";
 
 const remark = (text: string) => text as Remark;
 const NOWHERE = "PROJ-2026-zzzzzzzzzzzzzzzz" as ProjectId;
@@ -128,7 +128,7 @@ export const Cases = casesObject({
         "removal ends sight at once",
       );
       const entry = (await w.look("session:dee", projectHistory, { project })).at(-1);
-      assert.deepEqual(entry, {
+      assert.deepEqual(unnamed(entry), {
         kind: "participant_removed",
         member: "bea",
         by: "ann",
@@ -211,7 +211,7 @@ export const Cases = casesObject({
     assert.deepEqual(carried.ok && carried.value.written, { outstanding: [], needed: 2, done: true });
     assert.deepEqual(await membersOf(w, "cy", project), ["ann*", "bea*", "cy", "dee"]);
     const removed = (await w.look("session:cy", projectHistory, { project })).at(-1);
-    assert.deepEqual(removed, {
+    assert.deepEqual(unnamed(removed), {
       kind: "owner_removed",
       member: "cy",
       deciders: ["ann", "bea"],
@@ -251,7 +251,7 @@ export const Cases = casesObject({
     await w.done("session:ann", leaveAsOwner, { project });
     assert.deepEqual(await membersOf(w, "bea", project), ["bea*"]);
     const left = (await w.look("session:bea", projectHistory, { project })).at(-1);
-    assert.deepEqual(left, {
+    assert.deepEqual(unnamed(left), {
       kind: "owner_left",
       member: "ann",
       deciders: ["ann"],
@@ -294,7 +294,7 @@ export const Cases = casesObject({
     assert.deepEqual(await membersOf(w, "cy", project), ["ann*", "bea*", "cy*"]);
     assert.equal((await w.look("session:cy", projectStanding, { project })).sight, "hidden");
     const rescued = (await w.look("session:cy", projectHistory, { project })).at(-1);
-    assert.deepEqual(rescued, {
+    assert.deepEqual(unnamed(rescued), {
       kind: "rescued",
       member: "cy",
       by: "fay",
