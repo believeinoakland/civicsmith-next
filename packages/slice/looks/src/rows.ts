@@ -151,19 +151,19 @@ const common = (row: Row, authority: LookAuthority) => ({
 });
 
 /** What stands apart from a row, as the call is told it: `null` once it is gone, and, with `withheld`, while the document
- *  it was taken from is out of use. An import is no document: who may see it answers for the whole look. */
+ *  it was taken from is out of use. An act is no document: who may see it answers for the whole look. */
 // canon:81qzj2 — Nothing captured is read, searched, cited or published until it has a file safety verdict
 function told(
   viewer: Viewer,
   row: Row,
   text: "words" | "found",
-  source: "source" | "found_source",
+  source: Row[string] | undefined,
 ): { readonly text: string | null; readonly withheld?: true } {
-  const [held, from] = [textOrNull(row[text] ?? null), textOrNull(row[source] ?? null)];
+  const [held, from] = [textOrNull(row[text] ?? null), textOrNull(source ?? null)];
   if (held === null || from === null) return { text: held };
   const authority = json<LookAuthority>(row.authority);
-  const isImport = authority.kind === "register" && authority.act === from;
-  return isImport || viewer.inUse(from) ? { text: held } : { text: null, withheld: true };
+  const isAct = "act" in authority && authority.act === from;
+  return isAct || viewer.inUse(from) ? { text: held } : { text: null, withheld: true };
 }
 
 /** An address of a row, as the call is told it. */
@@ -182,16 +182,16 @@ function resultSeen(viewer: Viewer, row: Row): ResultSeen | null {
   if (row.result === null) return null;
   const result = json<ResultSeen | HeldAddress>(row.result);
   return isAddress(result)
-    ? addressSeen(result, told(viewer, row, "found", "found_source"))
+    ? addressSeen(result, told(viewer, row, "found", row.found_source))
     : (result as Exclude<ResultSeen, AddressSeen | CutAddress>);
 }
 
 function subjectSeen(viewer: Viewer, row: Row): SubjectSeen {
   const subject = json<HeldSubject>(row.subject);
   if (subject.kind === "described") return { kind: "described", words: textOrNull(row.words ?? null) };
-  if (isAddress(subject)) return addressSeen(subject, told(viewer, row, "words", "source"));
+  if (isAddress(subject)) return addressSeen(subject, told(viewer, row, "words", row.source));
   if (subject.kind === "reference" && "document" in subject) {
-    const { text, ...withheld } = told(viewer, row, "words", "source");
+    const { text, ...withheld } = told(viewer, row, "words", subject.document);
     return { ...subject, reference: text, ...withheld } as SubjectSeen;
   }
   if (subject.kind === "lead" && "lead" in subject) {

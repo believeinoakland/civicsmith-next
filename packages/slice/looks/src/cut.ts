@@ -28,6 +28,7 @@ import {
   LOOK_FOUND,
   LOOK_WORDS,
   MESSAGE,
+  MESSAGE_FOUND,
   SHARE_REASON,
 } from "./tables.ts";
 
@@ -196,6 +197,12 @@ export function cutLookAddress(
     sql`SELECT * FROM ${MESSAGE} WHERE found_at IS NOT NULL OR look IN (SELECT value FROM json_each(${JSON.stringify([...reached])}))`,
   ))
     if (reached.has(row.look) || names(row.found_at)) replaced(MESSAGE, row, { digest: DIGEST_CUT, found_at: null });
+  for (const { sender = null, message = null, address: found } of runIn(own, sql`SELECT * FROM ${MESSAGE_FOUND}`)) {
+    if (!names(found)) continue;
+    gone(MESSAGE_FOUND, { sender, message });
+    const [row] = runIn(own, sql`SELECT * FROM ${MESSAGE} WHERE sender = ${sender} AND message = ${message}`);
+    if (row !== undefined && row.digest !== DIGEST_CUT) replaced(MESSAGE, row, { digest: DIGEST_CUT });
+  }
 
   for (const [table, columns, held] of [
     [

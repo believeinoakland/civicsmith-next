@@ -44,6 +44,7 @@ import {
   LOOK,
   LOOK_FOUND,
   LOOK_WORDS,
+  MESSAGE_FOUND,
   REMOVED,
   SHARE_REASON,
   SHARED_LEAD,
@@ -58,12 +59,16 @@ type Refused =
 /** How many looks with words are weighed at a time. */
 const BATCH = 200;
 
+/** Whether a ground names the order or the demand it rests on, where it needs one. */
+const isComplete = (ground: ExpungeGround): boolean =>
+  Object.entries(ground).every(([key, value]) => key === "ground" || said(value));
+
 /** What is wrong with the ground by itself: it doesn't name the order or the demand it rests on, or no active profile
  *  lists a demand of its kind. Of a purged thing it is asked before anything is looked for, so that the answer to its
  *  id turns on the ground alone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 function groundRefused(state: LooksState, ground: ExpungeGround): GroundIncomplete | DemandKindUnlisted | null {
-  if (!Object.entries(ground).every(([key, value]) => key === "ground" || said(value))) return "ground_incomplete";
+  if (!isComplete(ground)) return "ground_incomplete";
   return ground.ground === "lawful_demand" && !state.demandKnown(ground.demandKind) ? "demand_kind_unlisted" : null;
 }
 
@@ -178,11 +183,14 @@ function removed(
 export const forgetLookWords: typeof C.forgetLookWords = (looks, tx, source, ground, by, hold) => {
   const state = LooksState.of(looks);
   const own = joinTransaction(tx, state.store);
-  for (const table of [LOOK_WORDS, LOOK_FOUND]) {
+  // Judged before anything is looked for: the store judges neither where it holds nothing, and the source is forgotten
+  // all the same.
+  if (!isComplete(ground)) return refuse("ground_incomplete");
+  if (ground.ground === "confidential" && hold.stands !== false)
+    return refuse(hold.stands === null ? "hold_unknown" : "hold_in_place");
+  for (const table of [LOOK_WORDS, LOOK_FOUND, MESSAGE_FOUND]) {
     const done = expunge(own, table, { source }, ground, by, hold);
     if (done.ok || done.code === "nothing_to_expunge") continue;
-    if (done.code === "ground_incomplete" || done.code === "hold_in_place" || done.code === "hold_unknown")
-      return refuse(done.code);
     throw new TypeError(`looks: an expunging was refused (${done.code})`);
   }
   // One forgotten before holds its key already.

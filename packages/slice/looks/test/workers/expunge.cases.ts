@@ -486,6 +486,42 @@ export const Cases = casesObject({
       assert.ok(!rowsHeld(s).includes("jane"));
     },
 
+  // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
+  // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+  "a message counted on a look that found another address is told from one reused, until its document is expunged or that address cut":
+    async (s) => {
+      const w = await sweeping(s);
+      const held = capture(w, "complaint");
+      const found = (address: string, change: "first" | "unchanged" = "unchanged") =>
+        present(w, held, {
+          authority: { kind: "link", document: held.document },
+          subject: at(LINKED),
+          result: at(address),
+          change,
+        });
+      const hand = (message: string, address: string) =>
+        carryLook(w.looks, STEPS, message, byScheduler(w), found(address));
+      const [first, second] = [`${MOVED}?copy=1`, `${MOVED}?copy=2`];
+      logged(w, found(MOVED, "first"));
+      const answers = [value(hand("m-1", first)), value(hand("m-2", second))];
+      assert.deepEqual(
+        answers.map((one) => one.logged),
+        ["counted", "counted"],
+      );
+      for (const other of [second, MOVED]) refusedWith(hand("m-1", other), "message_reused", other);
+      assert.deepEqual(value(hand("m-1", first)), answers[0]);
+      value(
+        await askHold(w.intakeStore, { form: "whole" }, (hold) =>
+          inTx(w, (tx) => cutLookAddress(w.looks, tx, w.ctx.ann, { address: first, kept: MOVED, hold })),
+        ),
+      );
+      assert.ok(!rowsHeld(s).includes("copy=1"));
+      assert.deepEqual(value(hand("m-1", first)), answers[0]);
+      value(await forget(w, held.document));
+      assert.ok(!rowsHeld(s).includes("jane"));
+      assert.deepEqual(value(hand("m-2", second)), answers[1]);
+    },
+
   // canon:0c6kn6 — Purge
   // canon:arfayn — Purging one record item leaves its observations, withheld from every member
   "a purge of the document takes what looks took from it, and leaves the looks to a call with no member behind it":
@@ -529,13 +565,18 @@ export const Cases = casesObject({
 
   // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
   // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-  "the address asked of a register goes with the import, cut back before or not": async (s) => {
+  "the address asked of a register goes with the import, cut back before or not, and that of one watched too": async (
+    s,
+  ) => {
     const w = await sweeping(s);
-    const authority: LookAuthority = { kind: "register", act: id("RIMP-1") };
-    show(w, "register RIMP-1", "ann");
+    const authority = { kind: "register", act: id("RIMP-1") } as const;
+    const watched: LookAuthority = { kind: "follow", act: authority.act };
+    for (const kind of ["register", "follow"]) show(w, `${kind} RIMP-1`, "ann");
     const [asked, short] = ["https://data.example.gov/rows?licence=4417", "https://data.example.gov/rows"];
     const look = logged(w, absent(w, { authority, subject: at(asked), state: "present", result: at(asked) }));
     const again = logged(w, absent(w, { authority, subject: at("https://data.example.gov/rows?licence=52") }));
+    const weekly = absent(w, { authority: watched, subject: at(asked), state: "present", result: at(asked) });
+    const later = logged(w, weekly);
     value(
       await askHold(w.intakeStore, { form: "whole" }, (hold) =>
         inTx(w, (tx) => cutLookAddress(w.looks, tx, w.ctx.ann, { address: asked, kept: short, hold })),
@@ -547,8 +588,8 @@ export const Cases = casesObject({
     assert.deepEqual(cut.result, subject);
     assert.ok(!rowsHeld(s).includes("4417"));
     value(await forget(w, "RIMP-1"));
-    for (const one of [look, again]) assert.deepEqual(value(readLook(w.looks, w.ctx.ann, one)).subject, GONE);
-    assert.deepEqual(value(readLook(w.looks, w.ctx.ann, look)).result, GONE);
+    for (const one of [look, again, later]) assert.deepEqual(value(readLook(w.looks, w.ctx.ann, one)).subject, GONE);
+    for (const one of [look, later]) assert.deepEqual(value(readLook(w.looks, w.ctx.ann, one)).result, GONE);
     assert.ok(!rowsHeld(s).includes("data.example.gov"));
   },
 
@@ -560,6 +601,10 @@ export const Cases = casesObject({
     const shown = read("ann");
     refusedWith(await forget(w, held.document, CONFIDENTIAL), "hold_in_place");
     assert.deepEqual(read("ann"), shown);
+    const untouched = capture(w, "agenda");
+    refusedWith(await forget(w, untouched.document, CONFIDENTIAL), "hold_in_place", "nothing is held of it yet");
+    const { named, read: readLater } = taken(w, untouched);
+    assert.deepEqual(readLater("ann")[0], [named, null], "so it was not forgotten");
     value(await forget(w, held.document));
     assert.deepEqual(expungings(w)[0], ["look_words", { source: held.document }, true]);
     assert.deepEqual(
@@ -570,36 +615,52 @@ export const Cases = casesObject({
   },
 
   // canon:h6t7f0 — Every change to a package's tables ships with its migration
-  "the words of a look recorded before they named their source are read and expunged as before": async (s) => {
-    const clock = { now: () => OPENED };
-    const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
-    const store = value(openStore(s.storage, value(parseStoreName("oakland-team")), clock, randomness));
-    const tables = LOOKS_PACKAGE.tables
-      .filter(({ name }) => ["look", "look_words"].includes(name))
-      .map((one) =>
-        String(one.name) === "look"
-          ? one
-          : value(declareTable({ ...one, bundleColumn: null, migrations: one.migrations.slice(0, 1) })),
-      );
-    const earlier = value(bindPackage(store, { ...LOOKS_PACKAGE, tables }));
-    const add = (name: string, row: Row) =>
-      value(
-        transact(
-          earlier,
-          { producedBy: { component: LOOKS_PACKAGE.name, version: "0.1.0" }, actor: actor("operator") },
-          (tx) => appendRow(tx, tables.find((one) => String(one.name) === name) as TableDeclaration, row),
-        ),
-      );
-    const [look, authority, subject] = ["look-1", '{"act":"SWP-1","kind":"sweep"}', '{"kind":"described"}'];
-    const made = { at: instant(OPENED), ms: OPENED, made_by: "scheduler", class: "scheduler", level: "documents" };
-    const said = { authority, authority_key: authority, subject, subject_key: look, state: "looked_absent" };
-    const none = { condition: null, bound: null, result: null, change: null, detail: null, first_order: null };
-    const rest = { governed: 0, ends_run: 0, homes: "{}", recorded_at: instant(OPENED) };
-    add("look", { id: look, ...made, ...said, ...none, ...rest });
-    add("look_words", { look, subject, words: WORDS });
-    const w = await sweeping(s);
-    assert.equal(wordsOf(w, look as LookId), WORDS);
-    value(await wipe(w, { look }));
-    assert.equal(wordsOf(w, look as LookId), null);
-  },
+  "words recorded before they named their source are read and expunged as before, and a reference is withheld with its document":
+    async (s) => {
+      const clock = { now: () => OPENED };
+      const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes) };
+      const store = value(openStore(s.storage, value(parseStoreName("oakland-team")), clock, randomness));
+      const tables = LOOKS_PACKAGE.tables
+        .filter(({ name }) => ["look", "look_words"].includes(name))
+        .map((one) =>
+          String(one.name) === "look"
+            ? one
+            : value(declareTable({ ...one, bundleColumn: null, migrations: one.migrations.slice(0, 1) })),
+        );
+      const earlier = value(bindPackage(store, { ...LOOKS_PACKAGE, tables }));
+      const add = (name: string, row: Row) =>
+        value(
+          transact(
+            earlier,
+            { producedBy: { component: LOOKS_PACKAGE.name, version: "0.1.0" }, actor: actor("operator") },
+            (tx) => appendRow(tx, tables.find((one) => String(one.name) === name) as TableDeclaration, row),
+          ),
+        );
+      const [look, authority] = ["look-1", '{"act":"SWP-1","kind":"sweep"}'];
+      const made = { at: instant(OPENED), ms: OPENED, made_by: "scheduler", class: "scheduler", level: "documents" };
+      const said = { authority, authority_key: authority, state: "looked_absent" };
+      const none = { condition: null, bound: null, result: null, change: null, detail: null, first_order: null };
+      const rest = { governed: 0, ends_run: 0, homes: "{}", recorded_at: instant(OPENED) };
+      const document = "DOC-2026-0001";
+      for (const [one, subject, words] of [
+        [look, '{"kind":"described"}', WORDS],
+        ["look-2", `{"document":"${document}","kind":"reference"}`, NAME],
+      ] as const) {
+        add("look", { id: one, subject, subject_key: one, ...made, ...said, ...none, ...rest });
+        add("look_words", { look: one, subject, words });
+      }
+      const w = await sweeping(s);
+      assert.equal(capture(w, "complaint").document, document);
+      const named = { kind: "reference", reference: NAME, document };
+      const read = () => value(readLook(w.looks, w.ctx.ann, "look-2" as LookId)).subject;
+      assert.deepEqual(read(), named);
+      w.held.set(document, { use: "held", code: code("awaiting_scan") });
+      assert.deepEqual(read(), { ...named, reference: null, withheld: true });
+      w.held.delete(document);
+      value(await wipe(w, { look: "look-2" }));
+      assert.deepEqual(read(), { ...named, reference: null });
+      assert.equal(wordsOf(w, look as LookId), WORDS);
+      value(await wipe(w, { look }));
+      assert.equal(wordsOf(w, look as LookId), null);
+    },
 });

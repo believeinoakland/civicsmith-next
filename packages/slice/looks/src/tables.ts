@@ -2,7 +2,7 @@
 // was looked for in, a reference's own, and those a looker or a lead's author wrote stand in tables of their own, so
 // that expunging them removes no row of the log. So does an address taken from a document or a register's import. Any
 // other address is in the row itself: cut back, its row gives way to one with the shorter address, of the same id. Only
-// the two tables of what is taken name a bundle, its source, so that a purge of that one clears what was taken from it;
+// the three tables of what is taken name a bundle, its source, so that a purge of that one clears what was taken from it;
 // no other purge but that of the whole store clears a row here.
 import { declareTable, type ExportClass, type Migration, sql, type TableDeclaration } from "@civicsmith/kernel-store";
 import { must } from "./outcome.ts";
@@ -81,8 +81,9 @@ export const SEEN = table(
 /** What a look's subject says apart from its row, by the look: the words a described one was looked for in, a
  *  reference's own, or an address taken from a source, one cut back as `apartOf` writes it; none once they are gone, and
  *  never those a run searched with (`run_words`). `subject` is the subject as its row holds it, without them, so two
- *  looks are at one subject when both columns agree. `source` is the document or the import they were taken from, `null`
- *  for a described one's, which are the looker's own. */
+ *  looks are at one subject when both columns agree. `source` is the document or the act they were taken from, `null` for
+ *  a described one's, which are the looker's own, and for a reference recorded before the column was there, since a row once
+ *  added is never changed. */
 // canon:arfayn — Purging one record item leaves its observations, withheld from every member
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 export const LOOK_WORDS = table(
@@ -111,11 +112,12 @@ export const LOOK_FOUND = table(
   ]),
 );
 
-/** Each document and import whose words were expunged here, so that a look handed over later is recorded without them. */
+/** Each document and import whose words were expunged here, so that a look handed over later is recorded without them. It
+ *  leaves with an export, or a look handed over in a copy put back would bring them in again. */
 export const FORGOTTEN = table(
   "forgotten",
   "append-only",
-  { key: ["source"], exportClass: "never" },
+  { key: ["source"] },
   created((t) => [sql`CREATE TABLE ${t} (source TEXT NOT NULL)`]),
 );
 
@@ -142,6 +144,20 @@ export const MESSAGE = table(
     ],
     (t) => [sql`ALTER TABLE ${t} ADD COLUMN found_at TEXT`],
   ),
+);
+
+/** The address a look handed over found its subject at, by its message, where it was taken from a source and the look was
+ *  counted on a row that says another: what the message is told by, since its digest leaves out what was taken. None once
+ *  the source is gone or the address was cut back. */
+// canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
+export const MESSAGE_FOUND = table(
+  "message_found",
+  "append-only",
+  { key: ["sender", "message"], bundleColumn: "source" },
+  created((t) => [
+    sql`CREATE TABLE ${t} (sender TEXT NOT NULL, message TEXT NOT NULL, address TEXT NOT NULL, source TEXT NOT NULL)`,
+    sql`CREATE INDEX ${t}_by_source ON ${t} (source)`,
+  ]),
 );
 
 /** Each run that was summed up, with the answer given. */
@@ -282,6 +298,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   FORGOTTEN,
   LEAD_LOOK_WORDS,
   MESSAGE,
+  MESSAGE_FOUND,
   RUN_END,
   OPENING,
   STARTED,

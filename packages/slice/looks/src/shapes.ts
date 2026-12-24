@@ -132,7 +132,8 @@ export function webSearchOf(value: unknown): WebSearchSubject | null {
   return engine === null || isEngine(engine) ? { kind: "web_search", engine } : null;
 }
 
-/** The document or the import that the addresses of a look made under an authority were taken from, or `null`. */
+/** The document or the act that the addresses of a look made under an authority were taken from, or `null`. A register's
+ *  import that is watched is read under `follow`, by its own id. */
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 function sourceOf(authority: LookAuthority): string | null {
   switch (authority.kind) {
@@ -142,6 +143,7 @@ function sourceOf(authority: LookAuthority): string | null {
     case "derivation":
       return authority.from.length === 1 ? (authority.from[0] ?? null) : null;
     case "register":
+    case "follow":
       return authority.act;
     default:
       return null;
@@ -157,7 +159,7 @@ export const apartOf = (part: AddressPart): string =>
 export const addressOf = (kind: AddressPart["kind"], apart: string): AddressPart =>
   kind === "address" ? { kind, address: apart } : { kind, ...json<Omit<CutAddress, "kind">>(apart) };
 
-/** What stands apart from a row, and the document or the import it was taken from, `null` for what is the looker's. */
+/** What stands apart from a row, and the document or the act it was taken from, `null` for what is the looker's. */
 export type Apart = { readonly text: string; readonly source: string | null };
 
 /** A look as its row of the log holds it, and what stands apart from it: its subject's words or address, and the address

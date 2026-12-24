@@ -9,14 +9,16 @@
 // Rule: what is taken from a source. Some of what a look says belongs to a document or to a register's import, its
 // source: a reference, to the document that mentions it; the address of a look made under a link, an extraction or a
 // derivation from one document, as its subject or as what it found, to that document; and that of a look made under the
-// bringing in of a register, to that import, since it may hold what was asked for. It is kept apart from the look's row
-// and goes with its source, by an expunging (`forgetLookWords`) or a purge: from then on no table or index holds it,
+// bringing in of a register, or under something followed, as a watched import is, to that act, since it may hold what was
+// asked for. It is kept apart from the look's row and goes with its source, by an expunging (`forgetLookWords`) or a purge: from then on no table or index holds it,
 // nothing is compared with it, and a look handed over later is recorded without it. The look stays, with everything else
 // it says and the looks it answered or was answered by, and reads `null` there. While the document is not released for
 // use, or was removed from the live record, no call is told it, the scheduler's and the operator's included: it reads
 // `null` and `withheld`, and comes back with the document. Whoever asks how a subject stands by giving those very words
 // is still answered that it was looked at. Any other address is the look's own and stays: a document's, at which it was
-// captured, among them. A passage stays named by its place in its document.
+// captured, among them. A passage stays named by its place in its document. No expunging or
+// purge of a source reaches what a look took from it before looks kept the source beside it: such an address is told as
+// any other; such a reference is withheld as said here, and its words go by `expungeWords`.
 
 import type { SearchLevel } from "@civicsmith/kernel-dimension";
 import type { Branded, Id, IdKind, Instant, InstantMalformed, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
@@ -109,8 +111,9 @@ import { startLooks as startLooksImpl } from "./src/start.ts";
  *  same rows stand a second time, from the moment it is first shared, in one table that is; so a private lead leaves
  *  with no export, and nothing exported tells that one is held. Neither the last position of the feed of answered looks
  *  is exported, nor when looks was first started here until a row that is exported is written: starting looks leaves
- *  every table that is exported empty, so that a team's copy can be put back; nor what `wordsExpungedUnderHold` tells, nor of which sources the words were expunged.
- *  Everything else is exported. No table holds the words a run searched with: the log refuses a look that gives them as
+ *  every table that is exported empty, so that a team's copy can be put back; nor what `wordsExpungedUnderHold` tells.
+ *  Everything else is exported, the ids of the sources whose words were expunged among it, so that a look handed over in
+ *  a copy put back is recorded without them too. No table holds the words a run searched with: the log refuses a look that gives them as
  *  words (`run_words`), and whoever gives one promises that nothing else of it carries them (`WebSearchSubject`). */
 // canon:2frjyx — The log keeps one append site, beside the captures; a look made in another scope joins it a moment later
 // canon:j617gs — The record and the observation log are separate, with different lifetimes
@@ -217,7 +220,8 @@ export type ActAuthorityKind = "run" | "sweep" | "watch" | "follow" | "request" 
 // canon:7senfn — Authority, for a look
 export const ACT_AUTHORITY_KINDS: readonly ActAuthorityKind[] = ACT_AUTHORITY_KINDSImpl;
 
-/** A look made because of an act another package keeps. */
+/** A look made because of an act another package keeps. An address under a `register` or a `follow` is that act's (rule:
+ *  what is taken from a source). */
 export type UnderAct = { readonly kind: ActAuthorityKind; readonly act: Id<string> };
 /** A look at an address because a held document links to it: that document, whose own the address is (rule: what is taken
  *  from a source). */
