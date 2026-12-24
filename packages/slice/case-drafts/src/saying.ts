@@ -1,7 +1,7 @@
 // What readers say: a member's comment and acknowledgment, and a member's recording of what a reader outside sent. What a
 // reader sends stands in the inbox of `intake/sources`, and joins a draft only here, by that member's act.
 
-import { type InboxItem, inboxItem, itemRecorded } from "@civicsmith/intake-sources";
+import { type InboxItem, inboxItem, itemRecorded } from "@civicsmith/intake-inbox";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";

@@ -1,7 +1,7 @@
 // What is done in secret and what a hidden question joined: that no answer of anybody who may not see it is otherwise
 // for it, in any form.
 import assert from "node:assert/strict";
-import { readQuestion } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { asked, type CallerName, MINE, UNLAWFUL, type World, world } from "./support.ts";

@@ -43,7 +43,16 @@
       "path": "../case-document"
     },
     {
+      "path": "../case-facts"
+    },
+    {
+      "path": "../case-judging"
+    },
+    {
       "path": "../network"
+    },
+    {
+      "path": "../public-docket"
     },
     {
       "path": "../publication"

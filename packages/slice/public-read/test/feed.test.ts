@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { deviceKeyOf, type SshPublicKey } from "@civicsmith/found-signatures";
 import { type Id, type Instant, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
-import type { PublishedEntry } from "@civicsmith/slice-publication";
+import type { PublishedEntry } from "@civicsmith/slice-public-docket";
 import { readPublishedKeys } from "@civicsmith/tool-case-checker";
 import { type FeedPage, type FeedWords, writeFeed, writePublishedKeys } from "../contract.ts";
 

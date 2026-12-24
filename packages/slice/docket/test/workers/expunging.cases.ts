@@ -1,7 +1,7 @@
 // Removing for good what a filing, a mark or a suggestion holds: gone from every table, what was done kept, and the
 // inbox said to hold it still.
 import assert from "node:assert/strict";
-import { expungeItem } from "@civicsmith/intake-sources";
+import { expungeItem } from "@civicsmith/intake-inbox";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import {

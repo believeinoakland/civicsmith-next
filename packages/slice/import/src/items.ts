@@ -12,7 +12,7 @@ import {
 } from "@civicsmith/kernel-notice";
 import type { CallContext, ForeignCode } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql } from "@civicsmith/kernel-store";
-import type { EntryBody } from "@civicsmith/slice-publication";
+import type { EntryBody } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { standingAccepted, unstatedOf, unstatedSince } from "./acceptances.ts";
 import { bringingShown, type Held, heldRead } from "./bringings.ts";

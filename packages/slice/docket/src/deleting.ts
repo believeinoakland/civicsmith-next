@@ -5,21 +5,11 @@ import type { AsData } from "@civicsmith/intake-file-safety";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { askHold, sql } from "@civicsmith/kernel-store";
-import {
-  type CaseDocument,
-  type CaseFileEntry,
-  type ChainFinding,
-  readCaseFilePath,
-} from "@civicsmith/slice-case-document";
-import {
-  type CourtOrder,
-  caseFileOf,
-  type FilePlace,
-  type OrderedPart,
-  type OrderRef,
-  placesCarrying,
-  type Withholding,
-} from "@civicsmith/slice-publication";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
+import type { ChainFinding } from "@civicsmith/slice-case-facts";
+import { type CaseFileEntry, readCaseFilePath } from "@civicsmith/slice-case-judging";
+import type { CourtOrder, OrderedPart, OrderRef, Withholding } from "@civicsmith/slice-public-docket";
+import { caseFileOf, type FilePlace, placesCarrying } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
 import { type Case, editionOf, entryAt, signedFacts } from "./cases.ts";
 import { findingsOf } from "./conflicts.ts";

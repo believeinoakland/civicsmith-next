@@ -1,6 +1,8 @@
 // How a document would travel in a published case now, and whether what a prepared case states of it still holds.
-import { archiveEntries, type DocumentUnknown, type NothingCaptured } from "@civicsmith/intake-capture";
+
+import { type DocumentUnknown, type NothingCaptured } from "@civicsmith/intake-capture";
 import { useReader } from "@civicsmith/intake-file-safety";
+import { archiveEntries } from "@civicsmith/intake-gathering";
 import type { Id, Instant, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";

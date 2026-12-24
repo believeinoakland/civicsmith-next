@@ -28,7 +28,7 @@ import {
   releaseClaim,
   sql,
 } from "@civicsmith/kernel-store";
-import { MANIFEST_PATH, type Manifest, type ManifestFile } from "@civicsmith/slice-case-document";
+import { MANIFEST_PATH, type Manifest, type ManifestFile } from "@civicsmith/slice-case-judging";
 import type * as Contract from "../contract.ts";
 import type { EditionRef } from "../contract.ts";
 import { claimOf, deletedBy } from "./deletion.ts";

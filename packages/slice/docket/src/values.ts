@@ -1,6 +1,6 @@
 // Readers of values from outside and from rows. Pure.
 import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { EntryDay } from "@civicsmith/slice-publication";
+import type { EntryDay } from "@civicsmith/slice-public-docket";
 
 export type Loose = { readonly [key: string]: unknown };
 export const isObject = (value: unknown): value is Loose =>

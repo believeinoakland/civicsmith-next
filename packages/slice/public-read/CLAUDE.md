@@ -35,7 +35,7 @@ For the packages above: `teamIdentityOf`, `displayNameOf`, `claimedHost`, `publi
 
 ## Dependencies
 
-`slice/publication`, `slice/network` (`openingsAfter` alone), `slice/seal-format`, `slice/case-document`, `slice/basis`, `tool/case-checker`, `intake/fetch` (`declareService` and `callService`, for the team's own domain), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/notice`, `kernel/record` (a type), `kernel/scheduler`, `found/signatures`, `found/images` (`stripMetadata`, `decodePng` and `decodeJpeg`, for the logo). The owners' keys are given by the composition root. No third-party dependency.
+`slice/publication`, `slice/public-docket`, `slice/network` (`openingsAfter` alone), `slice/seal-format`, `slice/case-document`, `slice/case-facts` (types), `slice/case-judging` (the manifest's address, `readCaseFilePath`), `slice/basis`, `tool/case-checker`, `intake/fetch` (`declareService` and `callService`, for the team's own domain), `kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/notice`, `kernel/record` (a type), `kernel/scheduler`, `found/signatures`, `found/images` (`stripMetadata`, `decodePng` and `decodeJpeg`, for the logo). The owners' keys are given by the composition root. No third-party dependency.
 
 ## Where things are
 

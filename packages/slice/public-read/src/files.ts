@@ -2,13 +2,12 @@
 // is only what Civicsmith itself wrote.
 import { type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { RangeMalformed } from "@civicsmith/kernel-store";
-import { type CaseFormat, MANIFEST_PATH, readCaseFilePath } from "@civicsmith/slice-case-document";
+import { type CaseFormat } from "@civicsmith/slice-case-document";
+import { MANIFEST_PATH, readCaseFilePath } from "@civicsmith/slice-case-judging";
+import { type EditionRef, type EntryRef, type OrderRef } from "@civicsmith/slice-public-docket";
 import {
   caseFileOf,
-  type EditionRef,
-  type EntryRef,
   type FilePlace,
-  type OrderRef,
   publishedEdition,
   publishedFileSize,
   readPublishedFile,

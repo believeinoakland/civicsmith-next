@@ -2,16 +2,23 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
+import * as attestations from "@civicsmith/intake-attestations";
 import * as capture from "@civicsmith/intake-capture";
-import * as fetching from "@civicsmith/intake-fetch";
 import * as fileSafety from "@civicsmith/intake-file-safety";
+import * as gathering from "@civicsmith/intake-gathering";
+import * as inboxOps from "@civicsmith/intake-inbox";
+import * as memberSignIns from "@civicsmith/intake-member-sign-ins";
+import * as review from "@civicsmith/intake-review";
 import * as sources from "@civicsmith/intake-sources";
 import * as authority from "@civicsmith/kernel-authority";
 import * as content from "@civicsmith/slice-content";
+import * as followReadings from "@civicsmith/slice-follow-readings";
 import * as following from "@civicsmith/slice-following";
-import * as inquiry from "@civicsmith/slice-inquiry";
 import * as looks from "@civicsmith/slice-looks";
 import * as operations from "@civicsmith/slice-operations";
+import * as questionReading from "@civicsmith/slice-question-reading";
+import * as standingActs from "@civicsmith/slice-standing-acts";
+import * as sweeps from "@civicsmith/slice-sweeps";
 import * as entities from "@civicsmith/substrate-entities";
 import * as organisations from "@civicsmith/substrate-organisations";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
@@ -104,17 +111,24 @@ const page = (...items: readonly unknown[]) => yes({ items, next: null, standing
 test("each op is asked for by its own name", () => {
   const ops = {
     ...capture,
-    ...fetching,
     ...fileSafety,
     ...authority,
     ...content,
-    ...inquiry,
     ...operations,
     ...sources,
     ...following,
     ...looks,
     ...entities,
     ...organisations,
+    ...gathering,
+    ...review,
+    ...attestations,
+    ...memberSignIns,
+    ...questionReading,
+    ...sweeps,
+    ...standingActs,
+    ...inboxOps,
+    ...followReadings,
   };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
 });

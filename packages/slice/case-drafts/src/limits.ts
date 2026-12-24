@@ -1,5 +1,5 @@
 // The figures the contract states, and those that keep one call and one row within what the platform allows.
-import type { ArrivalBounds } from "@civicsmith/intake-sources";
+import type { ArrivalBounds } from "@civicsmith/intake-inbox";
 
 export const DRAFT_LIMITS = Object.freeze({
   sentence: 2000,

@@ -1,6 +1,6 @@
 // The reader's door: a link opened, and what its reader sends. Whoever holds a live link reads the copy; every link that
 // opens nothing is answered alike, whatever is wrong with it. What is sent goes to the inbox and writes no row here.
-import { receiveItem } from "@civicsmith/intake-sources";
+import { receiveItem } from "@civicsmith/intake-inbox";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql } from "@civicsmith/kernel-store";
 import { isPublished } from "@civicsmith/slice-publication";

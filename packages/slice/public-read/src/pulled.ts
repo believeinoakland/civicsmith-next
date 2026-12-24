@@ -16,9 +16,8 @@ import {
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
 import type { AgainstBar, Bar, FrozenStrength } from "@civicsmith/slice-basis";
-import type { CaseMoment } from "@civicsmith/slice-case-document";
+import type { CaseMoment } from "@civicsmith/slice-case-facts";
 import {
-  type CaseArchives,
   type DeletionGround,
   type EditionRef,
   type EditionStanding,
@@ -28,7 +27,8 @@ import {
   readDocketEntry,
   type Stamp,
   type Withholding,
-} from "@civicsmith/slice-publication";
+} from "@civicsmith/slice-public-docket";
+import { type CaseArchives } from "@civicsmith/slice-publication";
 import type {
   BarShown,
   CasePage,

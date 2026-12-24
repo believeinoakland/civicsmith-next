@@ -7,14 +7,15 @@ import {
   finishUpload,
   putUploadPart,
   UPLOAD_PART_BYTES,
-} from "@civicsmith/intake-capture";
+} from "@civicsmith/intake-gathering";
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import { type Answer, type CallContext, call, type Nature, type Op, serve } from "@civicsmith/kernel-ops";
 import { auditPage } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { adoptBiasSet, createBiasSet, moveBiasSet } from "@civicsmith/slice-bias";
-import { citeLeg, openQuestion, withdrawLeg } from "@civicsmith/slice-inquiry";
+import { citeLeg, withdrawLeg } from "@civicsmith/slice-citing";
+import { openQuestion } from "@civicsmith/slice-inquiry";
 import { createEntity } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";

@@ -1,7 +1,7 @@
 // What somebody outside sends about a case: what they are told, how much they may send, that it waits, and how a member
 // files it or an owner sets a false claim aside.
 import assert from "node:assert/strict";
-import { discardItems, expungeItem, inbox, inboxItem } from "@civicsmith/intake-sources";
+import { discardItems, expungeItem, inbox, inboxItem } from "@civicsmith/intake-inbox";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { publish } from "./editions.ts";

@@ -7,7 +7,7 @@ import { boundOf } from "@civicsmith/found-runtime-limits";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { deleteFile, putFile, type Row, readFile, sql, type Transaction } from "@civicsmith/kernel-store";
-import { type PixelsDigest, startPixelsDigest } from "@civicsmith/slice-case-document";
+import { type PixelsDigest, startPixelsDigest } from "@civicsmith/slice-case-facts";
 import type { Carried, Contents, CopyUnmade, PhotoCopy, PhotoCopyStands, readCopy as ReadCopy } from "../contract.ts";
 import { readBytes, wholeFile } from "./bytes.ts";
 import { type FileIs, isSupplied, lookAt, originsOf } from "./kinds.ts";

@@ -18,9 +18,11 @@
 // tells them what the change was.
 
 import type { Jurisdiction } from "@civicsmith/found-civil-time";
-import type { Capturing, RestingReader } from "@civicsmith/intake-capture";
+import type { Capturing } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import type { ArrivalBounds, InboxId, Removed, Sources } from "@civicsmith/intake-sources";
+import type { ArrivalBounds, InboxId, Removed } from "@civicsmith/intake-inbox";
+import type { Sources } from "@civicsmith/intake-sources";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ArgumentsMalformed,
   CapabilityMissing,
@@ -74,25 +76,21 @@ import type {
 import type { Bias, StatementRef } from "@civicsmith/slice-bias";
 import type {
   CaseDocument,
-  CheckFault,
   Cite,
-  Credit,
   DisclosedContradiction,
-  DocumentCheck,
   FindingRole,
-  HowTheyKnow,
   MachineDraft,
-  Material,
   NamedPerson,
-  RecordCheck,
   RelatedWork,
-  SearchLevel,
   Sentence,
   StatementKind,
 } from "@civicsmith/slice-case-document";
+import type { Credit, HowTheyKnow, Material, SearchLevel } from "@civicsmith/slice-case-facts";
+import type { CheckFault, DocumentCheck, RecordCheck } from "@civicsmith/slice-case-judging";
 import type { Inquiries } from "@civicsmith/slice-inquiry";
+import type { CaseUnknown, EditionRef, EditionUnknown } from "@civicsmith/slice-public-docket";
 import type { InBandStamp, PublicRead } from "@civicsmith/slice-public-read";
-import type { CaseUnknown, EditionRef, EditionUnknown, Publication } from "@civicsmith/slice-publication";
+import type { Publication } from "@civicsmith/slice-publication";
 import {
   acknowledgeStatement as acknowledgeStatementImpl,
   askForDrafting as askForDraftingImpl,

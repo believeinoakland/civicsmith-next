@@ -1,11 +1,6 @@
-import {
-  ACQUISITION_ITEMS,
-  ACQUISITION_PACKAGE,
-  READING_WORK,
-  registerTextIndex,
-  startAcquisition,
-  textReader,
-} from "@civicsmith/intake-acquisition";
+import { ACQUISITION_ITEMS, ACQUISITION_PACKAGE, startAcquisition } from "@civicsmith/intake-acquisition";
+import { READING_WORK } from "@civicsmith/intake-interpretation";
+import { registerTextIndex, textReader } from "@civicsmith/intake-text";
 import { registerTextReader } from "@civicsmith/substrate-ties";
 import { capturingOf } from "./intake-capture.ts";
 import { safetyOf } from "./intake-file-safety.ts";

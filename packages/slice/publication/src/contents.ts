@@ -4,16 +4,14 @@ import { keyOfSignature, type SshPublicKey } from "@civicsmith/found-signatures"
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import {
   type CaseDocument,
-  type CaseFileEntry,
-  type CaseLeg,
-  type ChainFinding,
   type Cite,
   caseEvidence,
-  recordsNamed,
   type Sentence,
   type ShownBy,
   writeFinding,
 } from "@civicsmith/slice-case-document";
+import { type CaseLeg, type ChainFinding } from "@civicsmith/slice-case-facts";
+import { type CaseFileEntry, recordsNamed } from "@civicsmith/slice-case-judging";
 import type { Naming, OwedFile } from "../contract.ts";
 import { covers } from "./paths.ts";
 

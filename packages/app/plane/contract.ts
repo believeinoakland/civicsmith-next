@@ -13,7 +13,7 @@ import type { ProgramsBinding } from "@civicsmith/fleet-provider-programs";
 import type { SheetWorkerBinding } from "@civicsmith/fleet-sheet-worker";
 import type { JsonValue, Refused } from "@civicsmith/kernel-grammar";
 import type { Target } from "@civicsmith/kernel-ops";
-import type { SignedList } from "@civicsmith/slice-ai-accounts";
+import type { SignedList } from "@civicsmith/slice-ai-catalog";
 import type { CheckerBuild, FeedWords } from "@civicsmith/slice-public-read";
 import type { HostingSearch } from "@civicsmith/slice-web-search";
 import type { OwnCivicsmith } from "@civicsmith/tool-team-copy";

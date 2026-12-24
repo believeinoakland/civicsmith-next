@@ -2,7 +2,7 @@
 // from, who may see it, a copy with parts covered, a photo's marks, and taking it out of use or away.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { ExpungeGround } from "@civicsmith/kernel-store";
 import {
   act,

@@ -8,6 +8,9 @@
   "include": ["*.ts"],
   "references": [
     {
+      "path": "../.."
+    },
+    {
       "path": "../../../../fleet/file-scanner"
     },
     {
@@ -35,7 +38,16 @@
       "path": "../../../../intake/file-safety"
     },
     {
+      "path": "../../../../intake/inbox"
+    },
+    {
+      "path": "../../../../intake/interpretation"
+    },
+    {
       "path": "../../../../intake/sources"
+    },
+    {
+      "path": "../../../../intake/text"
     },
     {
       "path": "../../../../kernel/authority"
@@ -54,6 +66,9 @@
     },
     {
       "path": "../../../../kernel/ops"
+    },
+    {
+      "path": "../../../../kernel/passages"
     },
     {
       "path": "../../../../kernel/provenance"
@@ -110,6 +125,9 @@
       "path": "../../../../substrate/money"
     },
     {
+      "path": "../../../../substrate/norm-binding"
+    },
+    {
       "path": "../../../../substrate/norms"
     },
     {
@@ -134,10 +152,13 @@
       "path": "../../../../tool/case-checker"
     },
     {
-      "path": "../.."
+      "path": "../../../../../tools/workers-test/test/workers"
     },
     {
-      "path": "../../../../../tools/workers-test/test/workers"
+      "path": "../../../citing"
+    },
+    {
+      "path": "../../../sweeps"
     }
   ]
 }

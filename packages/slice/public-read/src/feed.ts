@@ -1,7 +1,7 @@
 // A case's feed as the Atom document a feed reader takes. Every word is the edge's, and every text of the page's is
 // written as text.
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
-import type { PublishedEntry } from "@civicsmith/slice-publication";
+import type { PublishedEntry } from "@civicsmith/slice-public-docket";
 import type * as Contract from "../contract.ts";
 import type { FeedPage, FeedWordKey, Stake } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";

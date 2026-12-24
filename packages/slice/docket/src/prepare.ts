@@ -20,7 +20,7 @@ import {
   nextDocketEntry,
   type Withholding,
   writeDocketEntry,
-} from "@civicsmith/slice-publication";
+} from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { type Case, caseOf, editionOf, editionsNamed, entryAt, signedFacts } from "./cases.ts";
 import { copyCarried, filesGoing } from "./deleting.ts";

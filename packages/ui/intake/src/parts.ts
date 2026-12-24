@@ -2,7 +2,8 @@
 // by which held documents are released, set aside or taken up again.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { GradeNote, HeldDocument } from "@civicsmith/intake-capture";
+import type { GradeNote } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
 import {
   type Ask,

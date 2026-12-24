@@ -2,18 +2,18 @@
 // editions and entries, and documents of the record; which conflicts were found on a newest standing edition since it was
 // signed; and which questions each edition answered. The consumer `docket-late` keeps all three from the feeds of the
 // packages below.
-import { type CaptureFeedPosition, documentsGone } from "@civicsmith/intake-capture";
+import type { CaptureFeedPosition } from "@civicsmith/intake-capture";
+import { documentsGone } from "@civicsmith/intake-withholding";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { allocateId, type ExpungeGround, sql, type Transaction } from "@civicsmith/kernel-store";
+import type { EditionRef, PublishedPosition } from "@civicsmith/slice-public-docket";
 import {
-  type EditionRef,
   editionsNaming,
   type FilePlace,
   type Move,
   movesAfter,
-  type PublishedPosition,
   placesCarrying,
   readPosition,
 } from "@civicsmith/slice-publication";

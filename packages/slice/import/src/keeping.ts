@@ -3,7 +3,8 @@
 import { type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { CaseDocument, Manifest } from "@civicsmith/slice-case-document";
+import type { CaseDocument } from "@civicsmith/slice-case-document";
+import type { Manifest } from "@civicsmith/slice-case-judging";
 import type { MatterStake, TeamIdentity } from "@civicsmith/slice-public-read";
 import type { ImportedEditionId, ImportId, WordsExpunged } from "../contract.ts";
 import { type Edition, editionOf, editionsOf } from "./editions.ts";

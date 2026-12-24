@@ -1,14 +1,9 @@
 // What never waits: withdrawals, court orders and deletions for cause, with what an owner is told before each, and who
 // else is told after.
 import assert from "node:assert/strict";
-import { expungeDocument } from "@civicsmith/intake-capture";
-import {
-  destroyedAt,
-  docketEntryAt,
-  publishedEdition,
-  readPublishedFile,
-  whereIs,
-} from "@civicsmith/slice-publication";
+import { expungeDocument } from "@civicsmith/intake-withholding";
+import { docketEntryAt } from "@civicsmith/slice-public-docket";
+import { destroyedAt, publishedEdition, readPublishedFile, whereIs } from "@civicsmith/slice-publication";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { fileOf, publish } from "./editions.ts";

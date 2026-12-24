@@ -1,7 +1,7 @@
 // What leaves for good: words expunged, a document that goes with all said of it, what a purge clears, and what a copy
 // put back works out again.
 import assert from "node:assert/strict";
-import { expungeDocument, limitToProjects } from "@civicsmith/intake-capture";
+import { expungeDocument, limitToProjects } from "@civicsmith/intake-withholding";
 import * as kernelStore from "@civicsmith/kernel-store";
 import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
 import { withdrawFact } from "@civicsmith/substrate-money";

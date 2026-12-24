@@ -2,7 +2,7 @@
 // the themes it was placed in.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   act,
   called,

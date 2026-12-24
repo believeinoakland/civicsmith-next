@@ -10,15 +10,10 @@
 // had never been made. So does a flag, to a call that sees no work of the team's citing what it is on (`Flag`).
 
 import type { SshPublicKey } from "@civicsmith/found-signatures";
-import type {
-  Capturing,
-  DemandKindUnlisted,
-  InformationId,
-  KnownDemand,
-  RestingReader,
-} from "@civicsmith/intake-capture";
+import type { Capturing, InformationId } from "@civicsmith/intake-capture";
 import type { AddressCode, Fetching, FetchRefusal } from "@civicsmith/intake-fetch";
 import type { AsData, FileSafety } from "@civicsmith/intake-file-safety";
+import type { DemandKindUnlisted, KnownDemand, RestingReader } from "@civicsmith/intake-withholding";
 import type {
   ActiveMemberReader,
   ArgumentsMalformed,
@@ -68,16 +63,12 @@ import type {
   LegTarget,
 } from "@civicsmith/slice-basis";
 import type { Bias, LensFingerprint } from "@civicsmith/slice-bias";
-import type {
-  AcceptedWork,
-  CaseCalculation,
-  CaseDocument,
-  FindingRole,
-  LensStatement,
-  Manifest,
-} from "@civicsmith/slice-case-document";
-import type { AcceptedFindingReader, Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
-import type { Behind, Operating, PauseNow } from "@civicsmith/slice-operations";
+import type { CaseDocument, FindingRole, LensStatement } from "@civicsmith/slice-case-document";
+import type { AcceptedWork, CaseCalculation } from "@civicsmith/slice-case-facts";
+import type { Manifest } from "@civicsmith/slice-case-judging";
+import type { Inquiries, QuestionId } from "@civicsmith/slice-inquiry";
+import type { Operating } from "@civicsmith/slice-operations";
+import type { DeletionGround, DocketEntry, EntryBody, EntryDay, OrderRef } from "@civicsmith/slice-public-docket";
 import type {
   MatterStake,
   PublicFormatUnknown,
@@ -86,14 +77,9 @@ import type {
   PublicPageTooLarge,
   TeamIdentity,
 } from "@civicsmith/slice-public-read";
-import type {
-  DeletionGround,
-  DocketEntry,
-  EntryBody,
-  EntryDay,
-  OrderRef,
-  Publication,
-} from "@civicsmith/slice-publication";
+import type { Publication } from "@civicsmith/slice-publication";
+import type { AcceptedFindingReader } from "@civicsmith/slice-question-reading";
+import type { Behind, PauseNow } from "@civicsmith/slice-standing-acts";
 import type {
   CalculationCheck,
   CaseCheck,

@@ -31,7 +31,8 @@ import type {
   TeamSlug,
 } from "@civicsmith/kernel-grammar";
 import type { CallContext, ForeignCode, PackageOps } from "@civicsmith/kernel-ops";
-import type { ProjectReader, RecordHold, RestingReader, TeamReader } from "@civicsmith/kernel-record";
+import type { RestingReader } from "@civicsmith/kernel-passages";
+import type { ProjectReader, RecordHold, TeamReader } from "@civicsmith/kernel-record";
 import type { SchedulerHold } from "@civicsmith/kernel-scheduler";
 import type {
   Actor,
@@ -53,21 +54,16 @@ import type {
 import type { FrozenStrength } from "@civicsmith/slice-basis";
 import type {
   CaseDocument,
-  EntryRef as CaseEntryRef,
-  CaseFileEntry,
   CaseFormatUnknown,
   CaseMalformed,
   CaseMethodUnknown,
-  CaseMoment,
-  OrderRef as CaseOrderRef,
   CasePageDiffers,
   CaseTooLarge,
-  CheckFault,
   FindingRole,
-  Manifest,
   PreviousEdition,
-  RecordNamed,
 } from "@civicsmith/slice-case-document";
+import type { EntryRef as CaseEntryRef, CaseMoment, OrderRef as CaseOrderRef } from "@civicsmith/slice-case-facts";
+import type { CaseFileEntry, CheckFault, Manifest, RecordNamed } from "@civicsmith/slice-case-judging";
 import {
   abandonCarrying as abandonCarryingImpl,
   beginCarrying as beginCarryingImpl,

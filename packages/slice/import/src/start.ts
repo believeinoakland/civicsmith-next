@@ -8,7 +8,7 @@ import { registerActReader } from "@civicsmith/kernel-provenance";
 import { registerRowKind } from "@civicsmith/kernel-record";
 import { type ConsumerSpec, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
 import { fileKindOf } from "@civicsmith/kernel-store";
-import { registerAcceptedFindings } from "@civicsmith/slice-inquiry";
+import { registerAcceptedFindings } from "@civicsmith/slice-question-reading";
 import type * as C from "../contract.ts";
 import { acceptedFindings } from "./acceptances.ts";
 import { acceptRun, keepRun, withdrawRun } from "./accepting.ts";

@@ -16,31 +16,35 @@ import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-b
 import {
   CASE_FORMAT,
   type CaseDocument,
-  type CaseFileEntry,
-  type CaseLeg,
-  type CaseLegFacts,
   CHECKS_VERSION,
-  type ChainFinding,
-  calculationKey,
-  calculationResults,
-  caseFilePath,
   chainFacts,
   type LensStatement,
   lensFingerprint,
+  type Sentence,
+  writeCaseDocument,
+  writeCompleteEdition,
+  writeFinding,
+} from "@civicsmith/slice-case-document";
+import {
+  type CaseLeg,
+  type CaseLegFacts,
+  type ChainFinding,
+  calculationKey,
+  calculationResults,
+  type Material,
+  type RecipeCalculation,
+  writeCalculationInput,
+} from "@civicsmith/slice-case-facts";
+import {
+  type CaseFileEntry,
+  caseFilePath,
   MANIFEST_PATH,
   type Manifest,
   type ManifestFile,
-  type Material,
   partDigest,
-  type RecipeCalculation,
-  type Sentence,
-  writeCalculationInput,
-  writeCaseDocument,
-  writeCompleteEdition,
   writeExtractedText,
-  writeFinding,
   writeManifest,
-} from "@civicsmith/slice-case-document";
+} from "@civicsmith/slice-case-judging";
 import { archiveOf, crc32 } from "../../src/zip.ts";
 
 function value<T, C extends string, D extends object>(outcome: Outcome<T, C, D>): T {

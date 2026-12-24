@@ -2,16 +2,9 @@
 // it, and what a member may do with it.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type {
-  Found,
-  Frequency,
-  FrequencyReason,
-  NamedRequest,
-  Schedule,
-  Sweep,
-  SweepRun,
-  Watch,
-} from "@civicsmith/slice-operations";
+import type { Found, NamedRequest, Schedule, Watch } from "@civicsmith/slice-operations";
+import type { Frequency, FrequencyReason } from "@civicsmith/slice-standing-acts";
+import type { Sweep, SweepRun } from "@civicsmith/slice-sweeps";
 import {
   act,
   called,

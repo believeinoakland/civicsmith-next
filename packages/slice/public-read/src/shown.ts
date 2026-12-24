@@ -4,18 +4,17 @@
 import { ratifyStatement, sha256Hex } from "@civicsmith/found-signatures";
 import type { Id } from "@civicsmith/kernel-grammar";
 import { againstBar, type Bar } from "@civicsmith/slice-basis";
-import { type CaseDocument, readCaseFilePath } from "@civicsmith/slice-case-document";
+import { type CaseDocument } from "@civicsmith/slice-case-document";
+import { readCaseFilePath } from "@civicsmith/slice-case-judging";
+import { type EditionRef, type OrderRef, type Withholding } from "@civicsmith/slice-public-docket";
 import {
-  type EditionRef,
   editionAsSigned,
   editionsOf,
   type FilePlace,
-  type OrderRef,
   type PartSignature,
   type Publication,
   type PublishedEdition,
   publishedEdition,
-  type Withholding,
 } from "@civicsmith/slice-publication";
 import type { BarShown, Deleted, EditionShown, FindingOpening, StrengthShown, Withheld } from "../contract.ts";
 import { must } from "./outcome.ts";

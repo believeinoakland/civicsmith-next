@@ -2,7 +2,7 @@
 // project's shelf, through which that project's rows are read and written. It holds nothing read from storage, so nothing
 // outlives a request.
 
-import type { InboxHold } from "@civicsmith/intake-sources";
+import type { InboxHold } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, instantAt, type Outcome } from "@civicsmith/kernel-grammar";
 import {
   type Actor,

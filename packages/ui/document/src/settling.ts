@@ -3,7 +3,8 @@
 // may name in which respects two sides differ, with its reason, and nothing more.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { SideAsked, TurnedOut } from "@civicsmith/slice-contradiction";
+import type { SideAsked } from "@civicsmith/slice-contradiction";
+import type { TurnedOut } from "@civicsmith/slice-contradiction-acts";
 import {
   type Arguments,
   act,
