@@ -18,6 +18,9 @@ export type Door = typeof programDoor;
  *  of a folder, and of those in it, whose names match. */
 export type Keep = string | { readonly folder: string; readonly names: RegExp };
 
+/** Where a key given to a program is, under its home folder. The program is handed it as it starts. */
+export const KEY_PLACE = ".program-key";
+
 /** The kept files there are, each by its place, with what changes whenever it is written. */
 export type Places = ReadonlyMap<string, string>;
 
@@ -217,6 +220,28 @@ export class Keeper {
     if (status !== 200) return status === 404 ? "unknown" : "unreachable";
     const answer = parsed(said);
     return isFields(answer) && answer.ok === true ? "kept" : "not-whole";
+  }
+
+  /** Has the key the member gave written under a home folder, by the program's own user; false when there is none. What is
+   *  no character of a line is left out: the keyholder ends what it gives with one. */
+  async writeKey(home: string): Promise<boolean> {
+    const file = join(home, KEY_PLACE);
+    const writer = spawn("/bin/sh", ["-c", 'umask 077; tr -cd "[:graph:]" > "$1"', "sh", file], {
+      env: { PATH },
+      stdio: ["pipe", "ignore", "ignore"],
+      ...(this.user === null ? {} : this.user),
+    });
+    const written = new Promise<number | null>((resolve) => {
+      writer.once("error", () => resolve(null));
+      writer.once("close", resolve);
+    });
+    writer.stdin.on("error", () => {});
+    const given = await this.typeCode(writer.stdin);
+    writer.stdin.end();
+    if (given && (await written) === 0) return true;
+    await written;
+    await rm(file, { force: true });
+    return false;
   }
 
   /** Has the code the member gave typed into a program, by the pipe that is the program's own input; false when there is

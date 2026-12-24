@@ -1,18 +1,16 @@
-import { type Adapter, byCommand, byLines, pageIn, together } from "../adapter.mts";
+import { parsed } from "../../src/wire.ts";
+import { type Adapter, byCommand, fields, pageIn, reasonOf, together } from "../adapter.mts";
 
-/** The part of the provider's that answers a person who is not at its own screen. It runs on this machine; what it runs
- *  on the provider's, it is not asked for. */
 export const adapter: Adapter = {
   version: ["oz", "--version"],
-  // Without a place for secrets on the machine it keeps its sign-in in a file of its state folder.
-  keeps: [{ folder: ".local/state/warp-terminal", names: /-User$/ }],
-  env: { WARP_OUTPUT_FORMAT: "ndjson" },
+  // Without a place for secrets on the machine, a file for each, named by what it holds.
+  keeps: [{ folder: ".local/state/warp-terminal/", names: /-User$/ }],
   keyName: "WARP_API_KEY",
 
   signIn: (run) =>
-    byCommand(run, { argv: ["oz", "login", "--output-format=text"] }, (text) => {
+    byCommand(run, { argv: ["oz", "login"] }, (text) => {
       const page = pageIn(text);
-      return page === null ? null : { page, codeToType: null };
+      return page === null ? null : { page, codeToType: text.match(/enter this code: (\S+)/)?.[1] ?? null };
     }),
 
   async *answer(run, ask) {
@@ -20,23 +18,23 @@ export const adapter: Adapter = {
       "oz",
       "agent",
       "run",
-      "--no-computer-use",
+      "--output-format=ndjson",
       ...(ask.model === null ? [] : [`--model=${ask.model}`]),
       `--prompt=${together(ask)}`,
     ];
-    let hasSaid = false;
-    yield* byLines(
-      run,
-      { argv },
-      "",
-      ({ type, text }) => {
-        if (/^tool_/.test(String(type))) return [{ kind: "tool" }];
-        if (type !== "agent" || typeof text !== "string") return [];
-        hasSaid = true;
-        return [{ kind: "text", text }];
-      },
-      () => hasSaid,
-    );
+    const program = run.start({ argv });
+    program.feed("");
+    let besides = "";
+    for await (const line of program.lines()) {
+      const { type, text } = fields(parsed(line));
+      if (type === "agent" && typeof text === "string") yield { kind: "text", text };
+      else if (typeof type === "string" && type.startsWith("tool_")) yield { kind: "tool" };
+      else if (type === undefined) besides = `${besides}${line}\n`.slice(-16_384);
+    }
+    // It says that an answer ended by its own end alone.
+    yield (await program.exited) === 0
+      ? { kind: "done", whole: null }
+      : { kind: "failed", code: reasonOf(besides + program.text) };
   },
 
   signOut: ["oz", "logout"],

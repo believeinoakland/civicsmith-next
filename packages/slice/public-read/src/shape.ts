@@ -23,14 +23,14 @@ export const flag: Shape<boolean> = when((value) => typeof value === "boolean");
 /** A number counted from one. */
 export const ordinal: Shape<number> = when((value) => Number.isSafeInteger(value) && (value as number) >= 1);
 
+/** How many there are of something there may be none of. */
+export const count: Shape<number> = when((value) => Number.isSafeInteger(value) && (value as number) >= 0);
+
 export const word = <W extends string>(only: W): Shape<W> => when((value) => value === only);
 
 /** One of a closed list, given as every word of its type. */
 export const oneOf = <T extends string>(words: Readonly<Record<T, true>>): Shape<T> =>
   when((value) => typeof value === "string" && Object.hasOwn(words, value));
-
-/** Nothing, said as `null`. */
-export const nothing: Shape<null> = when((value) => value === null);
 
 export const orNull =
   <T>(shape: Shape<T>): Shape<T | null> =>

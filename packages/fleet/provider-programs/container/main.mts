@@ -1,5 +1,6 @@
 // The image's entry: the program host for the one program the image holds.
 
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { rootCertificates } from "node:tls";
 import { HOST_PORT } from "../src/wire.ts";
@@ -10,6 +11,8 @@ import type { Door } from "./keeping.mts";
 /** The authority the platform answers a container's requests with, there from the container's start. */
 const PLATFORM_CA = "/etc/cloudflare/certs/cloudflare-containers-ca.crt";
 const TRUSTED = "/run/trusted.crt";
+/** Puts it in the store of a program's own Java, which trusts no other. */
+const KEYTOOL = "/opt/program/bin/junie-app/lib/runtime/bin/keytool";
 
 const program = process.env.PROGRAM ?? "";
 const adapter = adapters[program];
@@ -17,6 +20,10 @@ if (adapter === undefined) throw new Error("the image states no program there is
 
 if (existsSync(PLATFORM_CA)) {
   writeFileSync(TRUSTED, [...rootCertificates, readFileSync(PLATFORM_CA, "utf8")].join("\n"), { mode: 0o644 });
+  if (existsSync(KEYTOOL)) {
+    const args = ["-importcert", "-noprompt", "-cacerts", "-storepass", "changeit", "-alias", "platform"];
+    spawnSync(KEYTOOL, [...args, "-file", PLATFORM_CA], { stdio: "ignore" });
+  }
 }
 
 // The keyholder says where it is found from here: no part of it is the image's own.

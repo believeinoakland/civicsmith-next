@@ -18,7 +18,7 @@ import type {
   WatchBasis,
 } from "../contract.ts";
 import { keyOf } from "./address.ts";
-import { createBundle, moveBundle, recordStop, reviseBundle, type Said, stillMachine } from "./bundles.ts";
+import { createBundle, moveBundle, recordStop, reviseBundle, type Said } from "./bundles.ts";
 import { note } from "./history.ts";
 import type { ActKind } from "./ids.ts";
 import { accept, refuse } from "./outcome.ts";
@@ -108,6 +108,11 @@ export const standBehind = (state: OperationsState, tx: Transaction, ctx: CallCo
     tx,
     sql`UPDATE ${ACT} SET behind = ${ctx.caller}, behind_at = ${state.instant()}, blocked = NULL WHERE act = ${act}`,
   );
+
+/** Which of the texts that stood as a machine proposed them still do once a member wrote others. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+export const stillMachine = ({ fields, machine }: Said, now: object): readonly string[] =>
+  machine.filter((field) => Reflect.get(fields, field) === Reflect.get(now, field));
 
 /** Writes what an act says anew, its caller behind it. */
 export function revise(

@@ -135,7 +135,7 @@ By the checkers' own marks, of the 105 in the two middle rows, about 17 were "de
 | substrate/port/ties V10 | gap | part | V10 fixed in part. New cases: the overlaps hub branch and a walk's refusal carried as its own code (`kind_unregistered`); the consumer's batch of 100 entities a firing; `registration_refused` from the record's check (`check_taken` | Remainder rejected with a reason; not a known fault |
 | substrate/port/time V16 | gap | deferred | V16 question raised. `qyhf3r87j` on c6qy4p asks whether K921 Q7's horizons (183 days, year end, due from 1 November) belong in the canon; the code keeps the first two meanwhile. | Not checked against main |
 ## 3. What is owed (`OWED.md`; `owed/` holds only its README)
-**Mended since:** 2, 5, 6, 8, 11, 12, 15, 19 and 24, and 7 and 22 in part, by pull request 370; 16, 20, 25 and 26 by 383. 21 and 23 were none.
+**Mended since:** 2, 5, 6, 8, 11, 12, 15, 19 and 24, and 7 and 22 in part, by pull request 370; 16, 20, 25 and 26 by 383; 9 by 387. 21 and 23 were none.
 
 198 rows. 5 only sum up others. The rest, sorted by my reading:
 
