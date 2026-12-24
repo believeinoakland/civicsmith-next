@@ -1,4 +1,5 @@
 // Starting: what is registered with other packages, every op provided, and the handle made.
+import { registerPublishedReader } from "@civicsmith/intake-capture";
 import type { JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";
 import { type Nature, type OffendingItems, type Op, provideOp } from "@civicsmith/kernel-ops";
@@ -16,7 +17,7 @@ import { placingsRun } from "./placings.ts";
 import { prepareEntryRun } from "./prepare.ts";
 import { expungeReasonsRun } from "./removing.ts";
 import { type Run, State } from "./state.ts";
-import { lateConsumer } from "./still.ts";
+import { lateConsumer, placesHolding } from "./still.ts";
 import { stopsFiling } from "./underway.ts";
 import { accept, type Parser, refuse } from "./values.ts";
 
@@ -27,6 +28,7 @@ export const startDocketSigning: typeof C.startDocketSigning = (start) => {
   const held: object = state;
   const registrations: readonly (readonly [string, () => Registered])[] = [
     ["slice/docket", () => registerPlacings(start.docket, stopsFiling(state))],
+    ["intake/capture", () => registerPublishedReader(start.capturing, (capture) => placesHolding(state, [capture]))],
     ["kernel/notice", () => registerItemProducer(start.items, producer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, placingConsumer(state))],
     ["kernel/scheduler", () => registerConsumer(start.scheduler, citedConsumer(state))],

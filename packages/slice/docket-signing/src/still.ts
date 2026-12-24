@@ -50,14 +50,22 @@ export type StillOpen = {
 type Told = StillOpen["ground"];
 type Place = { readonly case: Id<"CASE"> } & ({ readonly edition: number } | { readonly entry: number });
 
-/** Each edition, and each entry by its copy, that carries one of these files in public, once. */
+/** Each edition, and each entry by its copy, that carries one of these files in public now, once. */
 export function placesHolding(state: State, files: readonly Sha256Hex[]): readonly Place[] {
-  return placesCarrying(state.given.publication, files).flatMap(({ at }) =>
-    at.flatMap((place): Place | readonly [] => {
-      if ("at" in place) return { ...place.at };
-      return place.as === "captured_copy" ? { ...place.docket } : [];
-    }),
-  );
+  const places = new Map<string, Place>();
+  for (const { at } of placesCarrying(state.given.publication, files))
+    for (const place of at) {
+      if ("at" in place) places.set(`${place.at.case}#edition-${place.at.edition}`, { ...place.at });
+      else if (place.as === "captured_copy")
+        places.set(`${place.docket.case}#entry-${place.docket.entry}`, { ...place.docket });
+    }
+  return [...places.values()];
+}
+/** Whether an edition, or the copy that an entry carries, wasn't deleted since. */
+function isHeld(state: State, place: Place): boolean {
+  if ("entry" in place) return entryAt(state, place.case, place.entry)?.copyDeleted === null;
+  const editions = editionsOf(state.given.publication, place.case);
+  return editions.some(({ edition, standing }) => edition === place.edition && standing.deletedBy === null);
 }
 /** Which removal a row of `STILL` is of, sealed under that row's own id, which travels with it. */
 const sealed = (id: string, removal: string): string => sha256(`${id}\nremoval\n${removal}`);
@@ -103,14 +111,9 @@ export function stillOpen(state: State, ctx: CallContext): readonly StillOpen[] 
     }
     const of = caseOf(state, String(row.case_id));
     if (of === null || !isSession(ctx) || !owns(state, ctx.caller, of.project)) return [];
-    const published = { ...told, about: "published", case: of.case, project: of.project } as const;
-    if (row.edition === null) {
-      const entry = Number(row.entry);
-      return entryAt(state, of.case, entry)?.copyDeleted === null ? { ...published, of: { entry } } : [];
-    }
-    const edition = Number(row.edition);
-    const isThere = of.editions.some((one) => one.edition === edition && one.standing.deletedBy === null);
-    return isThere ? { ...published, of: { edition } } : [];
+    const its = row.edition === null ? { entry: Number(row.entry) } : { edition: Number(row.edition) };
+    if (!isHeld(state, { case: of.case, ...its })) return [];
+    return { ...told, about: "published", case: of.case, project: of.project, of: its };
   });
 }
 
@@ -243,8 +246,6 @@ const carriedAsArchive = (state: State, documents: readonly InformationId[]): re
     .flatMap((document) => state.rows(sql`SELECT case_id, edition FROM ${ARCHIVE} WHERE document = ${document}`))
     .map((row) => ({ case: String(row.case_id) as Id<"CASE">, edition: Number(row.edition) }))
     .filter((at) => isHeld(state, at));
-const isHeld = (state: State, { case: of, edition }: EditionRef): boolean =>
-  editionsOf(state.given.publication, of).some((one) => one.edition === edition && one.standing.deletedBy === null);
 
 const ARCHIVES = "archives carried";
 const movesUnread = (state: State, limit: number) =>
@@ -273,12 +274,13 @@ function keepArchives(state: State, ctx: CallContext): boolean {
 }
 /** Takes a bounded batch of capture's feed of documents expunged, and answers whether there was any. What was published of
  *  such a document, or of another that held its bytes as it went and holds them yet, an archive it was cut from among
- *  them, is told of, and so is each of these that is carried as an archive beside something else cut from it. On the
- *  confidential ground nothing is: what was published is public. */
+ *  them, is told of, and so is each of these that is carried as an archive beside something else cut from it; and each
+ *  place that carried the document's own bytes as it went, by whichever document they came there. On the confidential
+ *  ground nothing is: what was published is public. */
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 function hearRemovals(state: State, ctx: CallContext): boolean {
   const gone = goneAfter(state, BATCH);
-  for (const { position, document, ground: on, at, stillHeld } of gone) {
+  for (const { position, document, ground: on, at, stillHeld, publishedIn } of gone) {
     state.transact(null, (tx) => {
       const { ground } = on;
       if (ground !== "confidential") {
@@ -288,6 +290,7 @@ function hearRemovals(state: State, ctx: CallContext): boolean {
           ...those.flatMap((one) => [...carrying(state, one)].map(({ place }) => place)),
           ...besideWhatWasCut(state, [...new Set(files)]),
           ...carriedAsArchive(state, those),
+          ...(publishedIn ?? []).filter((place) => isHeld(state, place)),
         ];
         stillIn(state, tx, { places, documents: [] }, { removal: document, ground, day: dayOf(state, at) });
       }

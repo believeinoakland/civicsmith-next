@@ -189,8 +189,9 @@ export type DocketSigningStart = {
 export type RegistrationRefused = "registration_refused";
 
 /** Takes what the package is given; registers with the docket what stops a filing's entry (`registerPlacings`), its
- *  producer of items and its consumers; provides every op below; and returns the handle, or refuses. Called once by the
- *  composition root, at startup, after `slice/docket` has started.
+ *  producer of items and its consumers, and with capture what says which published places carry the bytes of a document
+ *  being removed (`registerPublishedReader`); provides every op below; and returns the handle, or refuses. Called once by
+ *  the composition root, at startup, after `slice/docket` has started.
  *
  *  **Who may call.** Every look admits a member's own session alone; every act that signs admits a session of an owner of
  *  the case's project alone, and never an administrator in an owner's place.
@@ -1007,18 +1008,16 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *  owners of that case's project, naming the ground and the day and nothing else of what was removed: not the document,
  *  the other case, or who acted. It offers `beforeDeletion`, but for a lawful demand, which is no ground to delete what
  *  is published; it leaves by `deleteForCause` or by the general "resolve", since the edition may rightly stay. Each
- *  removal raises its own, one of the same ground too and though an earlier one was resolved. On the confidential ground
- *  nothing is said: what was published is public. What the record gave up counts as carried where it is
- *  published as another document of the record, too, that held the same bytes as it was removed and holds them yet
- *  (`intake/capture`'s `documentsGone`), or where it, or an archive it was cut from that is such a document, is carried
- *  as an archive beside something else cut from that; whoever may act on that document is told by `intake/capture`
- *  (`CAPTURE_ITEMS`). Which documents the archives of an edition are is kept as `docket-late` hears of the edition, so
- *  the removal of one raises its own even where what was cut from it is gone; one gone before that raises none. Nor does
- *  one that brought the same archive in only after that, unless another document of the same bytes is held still, since
- *  the record no longer says then which bytes it had, though the edition carries them. A file
- *  cut from an archive that the record gave up first raises one only where the file was published itself, since the
- *  record no longer says then that the archive held it, though the edition may carry the archive still. Where it can't be
- *  told what else holds the bytes, only what stated the document itself raises one.
+ *  removal raises its own, one of the same ground too and though an earlier one was resolved, and none for a place deleted
+ *  since. On the confidential ground nothing is said: what was published is public. What the record gave up counts as
+ *  carried where its own bytes were carried as it was removed, whichever document they came there by and though that one
+ *  is gone, so that a file or an archive brought in again and removed again raises its own; where it is published, or
+ *  another document of the record that held the same bytes as it was removed and holds them yet (`intake/capture`'s
+ *  `documentsGone`), as a copy made of it too; or where one of these, or an archive it was cut from that is such a
+ *  document, is carried as an archive beside something else cut from that; whoever may act on that document is told by
+ *  `intake/capture` (`CAPTURE_ITEMS`). None is raised where a place carries only a copy made of a document of the same
+ *  bytes, or only an archive that held them, and the record gave that document or that archive up before: it no longer
+ *  says then that they were the same.
  *
  *  A To-do for each document of the record that still holds a file marked `cause` in `DeletionTold`, or that its
  *  published copy was made from, or the same bytes as that one, for each deletion of one here, to whoever `intake/capture`'s `holdersOf` says is told, and

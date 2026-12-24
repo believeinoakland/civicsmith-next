@@ -392,6 +392,46 @@ export const Cases = casesObject({
       assert.deepEqual(await open(w, "bo"), []);
     },
 
+  // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
+  // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
+  "a file or an archive given up, brought in again and given up again is told of each time, by the ground and the day":
+    async (s, env) => {
+      const w = world(s, env);
+      const { case: of, paper } = await aCase(w);
+      const letter = await bring(w, "We disagree.\n");
+      await places(w, { place: "filing", filing: await files(w, response(of), letter.document) });
+      const good = bytesOf("A file anybody may hold.\n");
+      const container = packed({ "good.txt": good });
+      const archive = await bring(w, container, { name: "one.zip" });
+      const cut = holdersOf(capturingOf(w), sha256(good)).find(({ document }) => document !== archive.document);
+      const document = cut?.document ?? assert.fail("it was cut from the archive");
+      const other = await inDues(w, [{ document, bytes: good, container }]);
+      await w.settle();
+      const again = [
+        [paper, "The Board approved the lease.\n", of, "edition"],
+        [letter, "We disagree.\n", of, "entry"],
+        [archive, container, other.case, "edition"],
+      ] as const;
+      for (const [first, bytes, its, what] of again) {
+        const told = async () =>
+          publishedOf(await open(w, "ann")).filter(([id, at]) => id === its && Object.hasOwn(at as object, what));
+        const expunges = async (gone: string, ground: "confidential" | "unlawful_to_hold") => {
+          const reason = "It may not be held.";
+          await w.done("ann", expungeDocument, { document: gone as InformationId, ground: { ground }, reason });
+          await w.settle();
+        };
+        const one = [its, { [what]: 1 }, "unlawful_still_published"];
+        await expunges(first.document, "unlawful_to_hold");
+        assert.deepEqual(await told(), [one]);
+        const back = async () =>
+          (await bring(w, bytes, { name: bytes === container ? "again.zip" : "again.txt" })).document;
+        await expunges(await back(), "confidential");
+        assert.deepEqual(await told(), [one]);
+        await expunges(await back(), "unlawful_to_hold");
+        assert.deepEqual(await told(), [one, one]);
+      }
+    },
+
   // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
   "an order to delete a document is ground for the edition that carries it, and its own copy goes as any other": async (
     s,
