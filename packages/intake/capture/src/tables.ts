@@ -171,8 +171,11 @@ export type ActDetails = {
   readonly weighed: C.Weighing;
   readonly set_aside: null;
   readonly restored: null;
-  /** What the member said they sampled, of a document released with others. */
-  readonly released: { readonly alike: string };
+  /** The state is the record's, which answers it under a call's sight alone. These two rows, each written with its
+   *  change of state and by nothing else, are what is read where there is no call (`stateOf`). `alike` is what the member
+   *  said they sampled, of a document released with others. */
+  readonly released: { readonly alike: string | null };
+  readonly retired: null;
   readonly origin: { readonly system: string };
   readonly matched: { readonly posted: C.InformationId };
   readonly limited: null;
@@ -264,6 +267,8 @@ const request = {
   expires: orNone(instants()),
   /** Its place in the feed of ends, for one that is no member's. */
   end_n: orNone(whole<C.CaptureFeedPosition>()),
+  /** What that end was, where the request has gone on since: whoever reads the feed later is still told of it. */
+  end_was: orNone(words<Exclude<C.RequestState, "paused">>()),
   ended_at: orNone(instants()),
   /** It came to where it stands in no call of its member's, who is then told. */
   ended_unattended: flags(),
@@ -360,17 +365,20 @@ const archive = {
   why: orNone(words<C.ArchiveRefused>()),
   limit_n: orNone(whole()),
   count_n: orNone(whole()),
+  /** The mark of the run that is at it, whose claim ends at `next_at`. */
   claim_mark: orNone(words()),
-  claim_until: orNone(instants()),
-  /** Runs in a row that cut nothing: after a few, it is tried once a day. */
+  /** When it next wants to be listed or cut; nothing for one that is done, refused, or can't go on. */
+  next_at: orNone(instants()),
+  /** Runs in a row that settled nothing: after a few, it is tried once a day. */
   idle_runs: whole(),
 };
-export const ARCHIVE = table("archive", archive, { ...exported, ...onDocument, by: [["state"], ["opening"]] });
+export const ARCHIVE = table("archive", archive, { ...exported, ...onDocument, by: [["next_at"]] });
 export type ArchiveRow = RowOf<typeof archive>;
 
 const entry = {
   document: documents(),
   idx: whole(),
+  /** Empty for a compressed file that states none: it is then read from the archive's own name, which may be cut. */
   name: words(),
   bytes: whole(),
   state: words<C.EntryState["entry"]>(),
