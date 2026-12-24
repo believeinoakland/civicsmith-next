@@ -18,6 +18,7 @@ import { buildZip, contentTypes, MAIN, makeZip, odf, opc, prng, TYPES } from "./
 const M: any = C;
 const {
   readContainer,
+  readContainerByRanges,
   readPart,
   walkRels,
   readCoreProperties,
@@ -471,6 +472,39 @@ test("a range source that cannot be read is stated unreadable", async () => {
     (await readPart(ranged(z, { fail: () => true }).source, c, "word/document.xml")).code,
     "source-unreadable",
   );
+});
+
+// canon:pwc60v — A Worker has a 128 MB memory ceiling
+test("a directory read by ranges is the one the whole file gives, and the members are not read for it", async () => {
+  const members = [
+    { name: "a.xml", data: "<a/>" },
+    { name: "media/b.png", data: new Uint8Array(400_000).fill(7), method: 0 },
+  ];
+  for (const [shows, bytes] of [
+    ["plain", makeZip(members)],
+    ["with a comment", makeZip(members, { comment: "a comment" })],
+    ["ZIP64", makeZip(members, { zip64: true })],
+    ["ZIP64, its directory out of the file", makeZip(members, { zip64: true, zip64Record: { cdSize: 1e9 } })],
+    ["a directory over its limit", makeZip(members, { eocd: { cdSize: archiveDirectoryMax + 1 } })],
+    ["no end record", new Uint8Array(400_000).fill(7)],
+    ["too short", enc("PK")],
+  ] as [string, Uint8Array][]) {
+    const { source, reads } = ranged(bytes);
+    assert.deepEqual(await readContainerByRanges(source), readContainer(bytes), shows);
+    assert.ok(reads.reduce((n, [, length]) => n + length, 0) < 70_000, shows);
+  }
+});
+
+test("a file a range of which could not be read has no directory to give, at whichever read it fails", async () => {
+  const bytes = makeZip([{ name: "a", data: "a" }], { zip64: true });
+  // The window, the locator, the record and the directory.
+  for (let fails = 0; fails < 4; fails++)
+    for (const answer of [null, new Uint8Array(1)]) {
+      let reads = 0;
+      const read = async (offset: number, length: number) =>
+        reads++ === fails ? answer : bytes.slice(offset, offset + length);
+      assert.equal(await readContainerByRanges({ size: bytes.length, read }), null, `read ${fails}`);
+    }
 });
 
 const CAFE = "Café résumé — naïve “quoted” €5 ÿ";

@@ -36,8 +36,6 @@ export const AT = {
  *  `publicPath`. */
 export const CASES = "/public/cases";
 export const caseAddress = (id: string): string => `${CASES}/${encodeURIComponent(id)}`;
-/** A finding's own page, with its words in each case that has it. */
-export const findingAddress = (question: string): string => `/public/findings/${encodeURIComponent(question)}`;
 /** The team's logo, as a file. */
 const LOGO_FILE = "/public/logo";
 /** The team's public signing keys, as a file the checker reads. */

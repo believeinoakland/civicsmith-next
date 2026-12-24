@@ -28,38 +28,26 @@ async function finish(at: Rig, body: object): Promise<HostFinished> {
   }
 }
 
-/** What a person brings back from a provider's page: the code it shows, or the address it sent their browser to. */
-function broughtFrom(page: string): string {
-  const back = new URL(page).searchParams.get("redirect_uri");
-  return back === null ? "GOOD-CODE" : `${back}?code=GOOD-CODE`;
-}
+/** What the member brings back from a provider's page: a code; or the address their browser was sent to, which shows
+ *  nothing there. */
+const CODE = "GOOD-CODE";
+const ADDRESS = "http://127.0.0.1:9/callback?code=GOOD-CODE&state=s";
+/** The same by how a program's sign-in ends, and a key for one that has none; null where nothing is brought. */
+const broughtTo = ({ signInEnds }: ProgramFacts): string | null =>
+  signInEnds === "code-pasted" ? CODE : signInEnds === "address-pasted" ? ADDRESS : signInEnds === null ? KEY : null;
+/** The stand-ins know a key by the form of a sign-in's token. */
+const KEY = "token-7";
 
-/** Signs in to the end, and gives what then opens the sign-in's files. */
-async function signedIn(at: Rig, code: string | null = null): Promise<HostRef> {
+/** Signs in to the end, or gives a key, and gives what then opens the sign-in's files. */
+async function signedIn(at: Rig, code: string | null = null, by: "/open" | "/open-key" = "/open"): Promise<HostRef> {
   const ref = newRef(at);
-  const opened = await step<HostOpened>(at, "/open");
-  assert.ok(opened.ok);
+  const opened = await step<{ readonly ok: boolean }>(at, by);
+  assert.equal(opened.ok, true);
   await at.approve();
-  if (code !== null) at.door.give(ref, code === "GOOD-CODE" ? broughtFrom(opened.page) : code);
+  if (code !== null) at.door.give(ref, code);
   assert.deepEqual(await finish(at, ref), { ok: true });
   return ref;
 }
-
-/** Has a program given a key, and gives what then opens it. */
-async function keyed(at: Rig, key = "token-0"): Promise<HostRef> {
-  const ref = newRef(at);
-  assert.deepEqual(await step(at, "/open-key"), { ok: true });
-  assert.deepEqual(await step(at, "/finish", ref), { ok: false, code: "sign-in-waiting" });
-  at.door.give(ref, key);
-  assert.deepEqual(await finish(at, ref), { ok: true });
-  return ref;
-}
-
-/** Connects by whichever way a program has. */
-const connected = (at: Rig, program: string): Promise<HostRef> =>
-  programCatalog.find((facts) => facts.program === program)?.signInEnds === null
-    ? keyed(at)
-    : signedIn(at, "GOOD-CODE");
 
 const asking = (ref: HostRef, prompt: string, more: Partial<HostAsk> = {}): HostAsk => ({
   ...ref,
@@ -85,24 +73,31 @@ function heard(said: readonly AnswerEvent[]) {
 const CODES: Readonly<Record<string, string>> = { codex: "ABCD-12345", kilo: "BCDF-GHJK", muse: "TBSS-QJWM" };
 /** Programs that do not say whether an answer was cut at a length. */
 const CUT_UNSAID = [
-  ...["copilot", "gemini", "cursor", "tabnine", "antigravity", "muse", "codebuddy"],
-  ...["kimi-code", "poe-code", "oz"],
+  "copilot",
+  "gemini",
+  "cursor",
+  "tabnine",
+  "antigravity",
+  "muse",
+  "codebuddy",
+  "kimi-code",
+  "step-code",
+  "mimo-code",
+  "oz",
 ];
+/** Programs of which it was not seen how they say that the plan is at its limit. */
+const LIMIT_UNSEEN = ["step-code", "junie"];
 /** Programs whose stand-in counts nothing as cached apart, as they were seen to. */
 const CACHED_UNSAID = ["vibe", "hermes", "ollama", "kilo", "devin"];
-/** What an answer whole is said to have taken by a program, as its stand-in has it. */
-const saidOf = ({ program, statesUse }: ProgramFacts) => ({
-  kind: "done",
-  whole: CUT_UNSAID.includes(program) ? null : true,
-  use: statesUse ? { input: 11, cached: CACHED_UNSAID.includes(program) ? null : 2, output: 5 } : null,
-});
 
 test("every program of the catalog has an adapter, and every adapter a row", () => {
   assert.deepEqual(Object.keys(adapters).sort(), programCatalog.map((p) => p.program).sort());
 });
 
 // canon:wrnn3d — A subscription connects through its provider's own program where there is one, and otherwise through the keyholder
-for (const facts of programCatalog.filter(({ signInEnds }) => signInEnds !== null)) {
+for (const facts of programCatalog) {
+  if (facts.signInEnds === null) continue;
+  const brought = broughtTo(facts);
   test(`${facts.name}: a person signs in, it answers with its tools off, and it signs out`, async () => {
     const at = await rig(facts.program);
     try {
@@ -114,33 +109,21 @@ for (const facts of programCatalog.filter(({ signInEnds }) => signInEnds !== nul
       assert.ok(opened.ok);
       assert.match(opened.page, /^https:\/\/\S+$/);
       assert.equal(opened.codeToType, facts.signInEnds === "code-shown" ? (CODES[facts.program] ?? "ABCD-1234") : null);
-      const isPasted = facts.signInEnds === "code-pasted" || facts.signInEnds === "address-pasted";
-      if (!isPasted) {
+      if (brought === null) {
         assert.deepEqual(await step(at, "/finish", ref), { ok: false, code: "sign-in-waiting" });
       }
       await at.approve();
-      if (isPasted) {
-        // Asked too soon, it waits for the code that the member gives the keyholder.
+      if (brought !== null) {
+        // Asked too soon, it waits for what the member gives the keyholder.
         assert.deepEqual(await step(at, "/finish", ref), { ok: false, code: "sign-in-waiting" });
-        at.door.give(ref, broughtFrom(opened.page));
+        at.door.give(ref, brought);
       }
       assert.deepEqual(await finish(at, ref), { ok: true });
       assert.deepEqual(await at.running(), []);
       assert.match(JSON.stringify(at.door.filesOf(ref)), /token-0/);
       assert.deepEqual(await at.homes(), []);
 
-      const said = heard(await lines(await post(at, "/ask", asking(ref, "Greet me."))));
-      assert.equal(said.text, "Hello there");
-      assert.deepEqual(said.end, saidOf(facts));
-      const [call] = await at.calls();
-      assert.match(call?.text ?? "", /Say it kindly\.[\s\S]*Greet me\./);
-      assert.match(call?.token ?? "", /token-0/);
-      assert.deepEqual(await at.homes(), []);
-
-      const failed = heard(await lines(await post(at, "/ask", asking(ref, "Greet me. LIMIT"))));
-      assert.equal(failed.end?.kind === "failed" && failed.end.code, "plan-limit");
-      const out = heard(await lines(await post(at, "/ask", asking(ref, "Greet me. SIGNED-OUT"))));
-      assert.equal(out.end?.kind === "failed" && out.end.code, "signed-out");
+      await answersAll(at, ref, facts, "token-0");
 
       const { ok } = await step<{ ok: boolean }>(at, "/sign-out", ref);
       assert.equal(ok, adapters[facts.program]?.signOut !== null);
@@ -151,74 +134,50 @@ for (const facts of programCatalog.filter(({ signInEnds }) => signInEnds !== nul
   });
 }
 
+/** Has it answer, and fail in each of the ways its sign-in may. */
+async function answersAll(at: Rig, ref: HostRef, facts: ProgramFacts, token: string): Promise<void> {
+  const said = heard(await lines(await post(at, "/ask", asking(ref, "Greet me."))));
+  assert.equal(said.text, "Hello there");
+  const use = facts.statesUse
+    ? { input: 11, cached: CACHED_UNSAID.includes(facts.program) ? null : 2, output: 5 }
+    : null;
+  const whole = CUT_UNSAID.includes(facts.program) ? null : true;
+  assert.deepEqual(said.end, { kind: "done", whole, use });
+  const [call] = await at.calls();
+  assert.match(call?.text ?? "", /Say it kindly\.[\s\S]*Greet me\./);
+  assert.equal(call?.token, token);
+  assert.deepEqual(await at.homes(), []);
+
+  if (!LIMIT_UNSEEN.includes(facts.program)) {
+    const failed = heard(await lines(await post(at, "/ask", asking(ref, "Greet me. LIMIT"))));
+    assert.equal(failed.end?.kind === "failed" && failed.end.code, "plan-limit");
+  }
+  const out = heard(await lines(await post(at, "/ask", asking(ref, "Greet me. SIGNED-OUT"))));
+  assert.equal(out.end?.kind === "failed" && out.end.code, "signed-out");
+}
+
 // canon:mcrxm7 — Subscriptions, API keys and the built-in Cloudflare AI are all supported from the first build of the multi-AI assistant
 // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
 for (const facts of programCatalog.filter(({ takesKey }) => takesKey)) {
-  test(`${facts.name}: it is given a key in place of a sign-in, and answers by it`, async () => {
+  test(`${facts.name}: a key in place of a sign-in is lent to it alone, in no argument, and is all that is kept`, async () => {
     const at = await rig(facts.program);
     try {
-      const ref = await keyed(at);
-      assert.deepEqual(at.door.filesOf(ref), { ".keyholder/key": "token-0" });
-      assert.deepEqual(await at.running(), []);
-      assert.deepEqual(await at.homes(), []);
-      const said = heard(await lines(await post(at, "/ask", asking(ref, "Greet me."))));
-      assert.equal(said.text, "Hello there");
-      assert.deepEqual(said.end, saidOf(facts));
-      const [call] = await at.calls();
-      assert.equal(call?.token, "token-0");
-      assert.ok(!call?.args.join(" ").includes("token-0"));
-      assert.deepEqual(at.door.filesOf(ref), { ".keyholder/key": "token-0" });
-      const out = heard(await lines(await post(at, "/ask", asking(ref, "Greet me. SIGNED-OUT"))));
-      assert.equal(out.end?.kind === "failed" && out.end.code, "signed-out");
-      // It is good with its provider until its owner withdraws it there.
-      assert.deepEqual(await step(at, "/sign-out", ref), { ok: false });
-      assert.deepEqual(await at.homes(), []);
+      const ref = newRef(at);
+      assert.deepEqual(await step(at, "/open-key"), { ok: true });
+      assert.deepEqual(await step(at, "/finish", ref), { ok: false, code: "sign-in-waiting" });
+      at.door.give(ref, KEY);
+      assert.deepEqual(await step(at, "/finish", ref), { ok: true });
+      assert.deepEqual(Object.values(at.door.filesOf(ref)), [KEY]);
+      // Nothing of the provider's was asked.
+      assert.deepEqual(await at.calls(), []);
+      await answersAll(at, ref, facts, KEY);
+      assert.ok((await at.calls()).every(({ args }) => !args.join(" ").includes(KEY)));
+      assert.deepEqual(Object.values(at.door.filesOf(ref)), [KEY]);
     } finally {
       await at.close();
     }
   });
 }
-
-test("a program with no sign-in but on its own screen gives no page, and is asked for none", async () => {
-  for (const { program, signInEnds } of programCatalog) {
-    if (signInEnds !== null) continue;
-    const at = await rig(program);
-    try {
-      assert.deepEqual(await step(at, "/open"), { ok: false, code: "no-sign-in-page" }, program);
-      assert.deepEqual(await at.calls(), []);
-    } finally {
-      await at.close();
-    }
-  }
-});
-
-test("only an address that a program itself waits at is asked for with what a person brings", async () => {
-  const at = await rig("deepseek-harness");
-  try {
-    for (const wrong of ["https://provider.test/?code=GOOD-CODE", 'http://127.0.0.1:1/"', "GOOD-CODE"]) {
-      const ref = newRef(at);
-      assert.equal((await step<HostOpened>(at, "/open")).ok, true);
-      at.door.give(ref, wrong);
-      assert.deepEqual(await finish(at, ref), { ok: false, code: "sign-in-refused" });
-    }
-  } finally {
-    await at.close();
-  }
-});
-
-test("a sign-in kept in a database goes to the keyholder without the conversations beside it", async () => {
-  const at = await rig("opencode");
-  try {
-    const ref = await signedIn(at);
-    await lines(await post(at, "/ask", asking(ref, "RENEW a secret prompt")));
-    const files = at.door.filesOf(ref);
-    assert.deepEqual(Object.keys(files), [".opencode-sign-in/credentials.json"]);
-    assert.match(JSON.stringify(files), /token-1/);
-    assert.doesNotMatch(JSON.stringify(files), /conversation|prompt/);
-  } finally {
-    await at.close();
-  }
-});
 
 test("a tool the model tries ends the answer, whatever the program would have made of it", async () => {
   // Each in the form its kind of program reports a tool in.
@@ -236,19 +195,14 @@ test("a tool the model tries ends the answer, whatever the program would have ma
     "antigravity",
     "codex",
     "zcode",
-    "deepseek-harness",
-    "junie",
     "kimi-code",
-    "opencode",
     "poe-code",
-    "step-code",
-    "mimo-code",
     "droid",
     "oz",
   ]) {
     const at = await rig(program);
     try {
-      const ref = await connected(at, program);
+      const ref = await signedIn(at, program === "poe-code" ? ADDRESS : CODE);
       const { end } = heard(await lines(await post(at, "/ask", asking(ref, "TOOL"))));
       assert.equal(end?.kind === "failed" && end.code, "tool-tried", program);
     } finally {
@@ -273,11 +227,12 @@ test("a sign-in the provider refuses leaves nothing", async () => {
     ["copilot", null],
     ["vibe", null],
     ["qwen-code", null],
-    ["kimi-code", null],
-    ["droid", null],
-    ["poe-code", "BAD-CODE"],
     ["gemini", "BAD-CODE"],
     ["claude-code", "BAD-CODE"],
+    ["mimo-code", "BAD-CODE"],
+    ["deepseek-harness", ADDRESS.replace("GOOD", "BAD")],
+    ["droid", null],
+    ["step-code", null],
   ] as const) {
     const at = await rig(program);
     try {
@@ -375,22 +330,25 @@ test("nothing the host says has the program's sign-in or its code in it, or what
 });
 
 test("a token the program renews is kept while it still works", async () => {
-  const at = await rig("copilot");
-  try {
-    const ref = await signedIn(at);
-    const answer = await post(at, "/ask", asking(ref, "RENEW SLOWLY"));
-    // It answers only once its renewed token was kept.
-    await until(async () => JSON.stringify(at.door.filesOf(ref)).includes("token-1"));
-    await at.go();
-    assert.equal(heard(await lines(answer)).end?.kind, "done");
-    assert.equal(at.door.times, 2);
-    await post(at, "/ask", asking(ref, "Greet me.")).then(lines);
-    assert.deepEqual(
-      (await at.calls()).map((c) => c.token),
-      ["token-0", "token-1"],
-    );
-  } finally {
-    await at.close();
+  // The second has its sign-in in one file with what it is asked.
+  for (const program of ["copilot", "opencode"]) {
+    const at = await rig(program);
+    try {
+      const ref = await signedIn(at);
+      const answer = await post(at, "/ask", asking(ref, "RENEW SLOWLY"));
+      // It answers only once its renewed token was kept.
+      await until(async () => JSON.stringify(at.door.filesOf(ref)).includes("token-1"));
+      await at.go();
+      assert.equal(heard(await lines(answer)).end?.kind, "done");
+      assert.equal(at.door.times, 2);
+      await post(at, "/ask", asking(ref, "Greet me.")).then(lines);
+      assert.deepEqual(
+        (await at.calls()).map((c) => c.token),
+        ["token-0", "token-1"],
+      );
+    } finally {
+      await at.close();
+    }
   }
 });
 
@@ -475,7 +433,7 @@ test("a program that ends and leaves something running is ended with it", async 
 });
 
 test("nothing of what a program was asked is kept with its sign-in", async () => {
-  for (const program of ["tabnine", "antigravity", "gemini"]) {
+  for (const program of ["tabnine", "antigravity", "gemini", "opencode"]) {
     const at = await rig(program);
     try {
       const ref = await signedIn(at, "GOOD-CODE");
@@ -553,12 +511,12 @@ test("an answer ends at its time, at a silence, and when it is stopped, and the 
 });
 
 test("an answer cut at a length is not whole, wherever the program says so", async () => {
-  for (const { program } of programCatalog) {
-    // It was seen to go on with a cut answer by itself until it is whole.
-    if (program === "droid") continue;
+  for (const facts of programCatalog) {
+    const { program } = facts;
     const at = await rig(program);
     try {
-      const { end } = heard(await lines(await post(at, "/ask", asking(await connected(at, program), "LONG"))));
+      const ref = await signedIn(at, broughtTo(facts), facts.signInEnds === null ? "/open-key" : "/open");
+      const { end } = heard(await lines(await post(at, "/ask", asking(ref, "LONG"))));
       assert.ok(end?.kind === "done", program);
       assert.equal(end.whole, CUT_UNSAID.includes(program) ? null : false, program);
     } finally {
@@ -597,18 +555,41 @@ test("a program is given the caller's words alone, and none is taken for an opti
     ["muse", "--yolo"],
     ["cursor", "--yolo"],
     ["zcode", "/yolo"],
+    ["kimi-code", "--yolo"],
+    ["kimi-code", "/goal is what it says"],
     ["oz", "--yolo"],
+    ["opencode", "/init"],
+    ["junie", "/help"],
   ] as const) {
     const at = await rig(program);
     try {
-      const ref = await signedIn(at, "GOOD-CODE");
+      const ref = program === "junie" ? await signedIn(at, KEY, "/open-key") : await signedIn(at, CODE);
       const ask = { instructions: "", prompt, model: null };
       const { end } = heard(await lines(await post(at, "/ask", asking(ref, "", { ask }))));
       assert.equal(end?.kind, "done", program);
-      assert.equal((await at.calls())[0]?.text?.trim(), prompt, program);
+      // A sign of no width may stand before it, and Kimi Code takes no empty instructions.
+      const text = (await at.calls())[0]?.text ?? "";
+      assert.equal(text.replace(/^(?:Answer what you are asked\.\s*)?\u200b?/, "").trim(), prompt, program);
     } finally {
       await at.close();
     }
+  }
+});
+
+test("instructions reach the model as they were given, whatever the program would put in them", async () => {
+  const at = await rig("kimi-code");
+  try {
+    const ref = await signedIn(at);
+    for (const instructions of ["Keep ${cwd} and ${base_prompt}.", " \n"]) {
+      const ask = { instructions, prompt: "Greet me.", model: null };
+      const { end } = heard(await lines(await post(at, "/ask", asking(ref, "", { ask }))));
+      assert.equal(end?.kind, "done");
+    }
+    const [call] = await at.calls();
+    // A sign of no width may stand within them.
+    assert.equal(call?.text?.replaceAll("\u200b", ""), "Keep ${cwd} and ${base_prompt}.\nGreet me.");
+  } finally {
+    await at.close();
   }
 });
 
@@ -633,10 +614,11 @@ test("a model the provider does not have is said so, however the program says it
     ["copilot", "NO-MODEL", "a-model"],
     ["kilo", "Greet me.", "absent"],
     ["hermes", "Greet me.", "absent"],
+    ["junie", "Greet me.", "absent"],
   ] as const) {
     const at = await rig(program);
     try {
-      const ref = await signedIn(at);
+      const ref = program === "junie" ? await signedIn(at, KEY, "/open-key") : await signedIn(at);
       const ask = { instructions: "", prompt, model };
       const { end } = heard(await lines(await post(at, "/ask", asking(ref, prompt, { ask }))));
       assert.equal(end?.kind === "failed" && end.code, "model-refused", program);

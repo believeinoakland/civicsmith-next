@@ -21,7 +21,7 @@ export const front: AnyScreen = defineScreen(frontImpl);
 
 /** How the team works, at `/how-we-work`, each step an address of its own (`/how-we-work/2`), the last by whether its
  *  reader is a member. It asks and records nothing. */
-// canon:0yperj — How we work, step by step
+// canon:0yperj — How this team works, step by step
 export const tour: AnyScreen = defineScreen(tourImpl);
 
 /** An invitation opened, at `/join`, or the team's join link, at `/join/team`, each with its secret: the language, the

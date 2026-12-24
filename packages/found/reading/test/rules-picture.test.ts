@@ -1,57 +1,82 @@
-// One picture beside a document's text: what it gives, and why it gives nothing.
-
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { derivationCap } from "@civicsmith/found-text-chain";
-import { type OcrLine, type PictureGiven, readPicture } from "../contract.ts";
+import { derivationCap, type Step } from "@civicsmith/found-text-chain";
+import { type PictureGiven, type PictureRead, readPicture } from "../contract.ts";
+import { failed, ocrAnswer, ocrRefused } from "./machine-support.ts";
+import { by, line } from "./rules-support.ts";
 
-const line = (text: string, value = 0.9): OcrLine => ({
-  text,
-  confidence: { basis: "engine", value },
-  source: { kind: "pdf-page", page: 2, rect: [0, 0, 9, 9], space: "image-px" },
-});
-const engine = { name: "tesseract", version: "5" };
-const read = (more: object = {}): PictureGiven["answer"] => ({
-  ok: true,
-  build: "b1",
-  engine,
-  page: 2,
-  lines: [line("Invoice 12"), line("smudge", 0.1)],
-  legibility: { words: 10, read: 7 },
-  ...more,
-});
-const given = { engine: null, confidenceFloor: 0.5, conversion: null };
+type Read = Extract<PictureGiven["answer"], { readonly ok: true }>;
+
+const TOLD = { engine: null, confidenceFloor: 0.6, conversion: null };
+const PRODUCER = { ...by(3, "ocr-worker", "tess", "5.3"), build: "o1" };
+
+/** The OCR worker's answer for a picture, which states no letter. */
+function read(text: string, more: Partial<Read> = {}): Read {
+  const { cap, measuredBy, ...answer } = ocrAnswer(0, text);
+  return { ...answer, ...more };
+}
+
+const isRead = (got: PictureRead): Extract<PictureRead, { readonly ok: true }> => {
+  assert.ok(got.ok, JSON.stringify(got));
+  return got;
+};
 
 // canon:a6w5vr — Text read off an image cited as itself is separate content with its own chain
-// canon:hcymyz — A step whose fidelity was never measured makes the cap undetermined
-test("a picture's words have a chain of their own with no letter, and leave out what is under the floor", () => {
-  const got = readPicture(read(), given);
-  assert.ok(got.ok);
-  assert.equal(got.text, "Invoice 12");
-  assert.equal(got.partlyLegible, true);
-  assert.deepEqual(got.producer, { tier: 3, program: "ocr-worker", build: "b1", engine: "tesseract", version: "5" });
+test("a picture's words have a chain of their own, whose cap is undetermined, behind the document's conversion", () => {
+  const lines = [line(0, "Revenue", 0.9), line(0, "smudge", 0.1), line(0, "2027", 0.6)];
+  const got = isRead(readPicture(read("", { lines }), TOLD));
+  assert.deepEqual([got.text, got.lines, got.producer], ["Revenue\n2027", [lines[0], lines[2]], PRODUCER]);
   assert.deepEqual(
-    got.chain.map((step) => step.step),
-    ["pixels", "ocr"],
+    got.chain.map(({ step, engine, version }) => [step, engine, version]),
+    [
+      ["pixels", undefined, undefined],
+      ["ocr", "tess", "5.3"],
+    ],
   );
-  assert.deepEqual(derivationCap(got.chain), { letter: null, undetermined: "unmeasured_step", step: "pixels" });
+  const conversion: Step = { step: "convert", engine: "host-export", format: "odt" };
+  const converted = isRead(readPicture(read("Revenue"), { ...TOLD, conversion }));
+  assert.deepEqual(
+    converted.chain.map(({ step }) => step),
+    ["convert", "pixels", "ocr"],
+  );
+  for (const { chain } of [got, converted]) assert.equal(derivationCap(chain).letter, null);
+});
+
+// canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
+test("a picture under four-fifths legible is marked, and one whose words were not rated is not", () => {
+  for (const [legibility, partly] of [
+    [{ words: 10, read: 7 }, true],
+    [{ words: 10, read: 8 }, false],
+    [null, false],
+  ] as const)
+    assert.equal(isRead(readPicture(read("Revenue", { legibility }), TOLD)).partlyLegible, partly);
 });
 
 // canon:ksyp4z — A reader that cannot run or finds nothing yields a failed reading, never an emptied document
-test("a picture that gives nothing says why", () => {
-  const why = (answer: PictureGiven["answer"], more: object = {}) => {
-    const got = readPicture(answer, { ...given, ...more });
-    return got.ok ? "read" : [got.unread, got.refusal, got.producer?.engine ?? null];
-  };
-  assert.deepEqual(why(read({ lines: [line("x", 0.1)] })), ["below-floor", null, "tesseract"]);
-  assert.deepEqual(why(read({ lines: [] })), ["nothing-read", null, "tesseract"]);
-  assert.deepEqual(why(read(), { engine: { name: "tesseract", version: "4" } }), ["engine-differs", null, "tesseract"]);
-  assert.deepEqual(why(read({ engine: { name: "", version: "" } })), ["worker-failed", "step_unnamed", null]);
-  for (const [refused, unread] of [
-    ["not-legible", "not-legible"],
-    ["nothing-read", "nothing-read"],
-    ["page-refused", "refused"],
+test("a picture that gave no words says why, with the worker's code for a refusal or a failure and the engine for a reading", () => {
+  const not = (unread: string, refusal: string | null, producer: object | null = null) => ({
+    ok: false,
+    unread,
+    refusal,
+    producer,
+  });
+  const rated = { words: 10, read: 1 };
+  for (const [answer, expected] of [
+    [ocrRefused("not-legible", "not-legible", rated), not("not-legible", "not-legible")],
+    [ocrRefused("nothing-read", "nothing-read"), not("nothing-read", "nothing-read")],
+    [ocrRefused("page-refused", "picture-not-taken"), not("refused", "picture-not-taken")],
+    [failed({ code: "worker-unreachable" }), not("worker-failed", "worker-unreachable")],
+    [failed({ code: "ended", ended: true }), not("worker-failed", "ended")],
+    [read("", { lines: [line(0, "faint", 0.1)] }), not("below-floor", null, PRODUCER)],
+    [read(" "), not("nothing-read", null, PRODUCER)],
+    [read("Revenue", { engine: undefined } as unknown as Partial<Read>), not("worker-failed", "step_unnamed")],
   ] as const)
-    assert.deepEqual(why({ ok: false, refused, code: "c", legibility: null }), [unread, "c", null]);
-  assert.deepEqual(why({ ok: false, code: "gone", again: false, ended: true }), ["worker-failed", "gone", null]);
+    assert.deepEqual(readPicture(answer, TOLD), expected);
+  const other = { name: "tess", version: "5.4" };
+  assert.deepEqual(
+    readPicture(read("Revenue"), { ...TOLD, engine: other }),
+    not("engine-differs", null, PRODUCER),
+    "read with another engine than the request's first picture was",
+  );
+  assert.ok(readPicture(read("Revenue"), { ...TOLD, engine: { name: "tess", version: "5.3" } }).ok);
 });

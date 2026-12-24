@@ -68,7 +68,7 @@ const UPDATE: Table<RefCode | RunCode | "sign-in-open"> = { ...REF, ...RUN, "sig
 const has = <Code extends string>(table: Table<Code>, code: unknown): code is Code =>
   typeof code === "string" && Object.hasOwn(table, code);
 
-/** What `openSignIn` makes a holder of: 32 bytes in base64url. */
+/** What `openSignIn` and `openKey` make a holder of: 32 bytes in base64url. */
 const HOLDER = /^[\w-]{43}$/;
 
 const UNREADABLE = { ok: false, code: "answer-unreadable" } as const;
@@ -109,7 +109,9 @@ type Answer = Awaited<ReturnType<ProgramsBinding["fetch"]>>;
 const isGive = (v: unknown): boolean =>
   isFields(v) && isText(v.action) && isText(v.ticket) && isText(v.ticketField) && isText(v.givenField);
 
-const isInstant = (v: unknown): boolean => isText(v) && Number.isFinite(Date.parse(v));
+/** What a sign-in and a key begun have alike. */
+const isOpened = (v: Fields): boolean =>
+  isText(v.signIn) && isText(v.holder) && isText(v.lapses) && Number.isFinite(Date.parse(v.lapses));
 
 const STREAM = "ndjson";
 
@@ -179,23 +181,15 @@ export function providerPrograms(binding: ProgramsBinding | null | undefined): P
         request,
         OPEN,
         (v) =>
-          isText(v.signIn) &&
-          isText(v.holder) &&
+          isOpened(v) &&
           isText(v.page) &&
           v.page.startsWith("https://") &&
           textOrNull(v.codeToType) &&
-          (v.give === null || isGive(v.give)) &&
-          isInstant(v.lapses),
+          (v.give === null || isGive(v.give)),
       ),
 
     openKey: (request) =>
-      ask<KeyOpened, OpenKeyCode>(
-        binding,
-        PATHS.openKey,
-        request,
-        OPEN_KEY,
-        (v) => isText(v.signIn) && isText(v.holder) && isGive(v.give) && isInstant(v.lapses),
-      ),
+      ask<KeyOpened, OpenKeyCode>(binding, PATHS.openKey, request, OPEN_KEY, (v) => isOpened(v) && isGive(v.give)),
 
     // canon:mwzw51 — An AI token is a secret: a secrets manager holds and uses it, and Civicsmith's software never has access to it
     finishSignIn: async ({ code = null, ...ref }) =>

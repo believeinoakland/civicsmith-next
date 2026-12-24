@@ -855,6 +855,7 @@ class Running {
       moment: this.#moment,
       age: this.#age,
       place: "",
+      kept: instance.kept,
       folded: (element, place) => this.#folded(instance, element, place),
       made: (content, place) => {
         switch (content.is) {
@@ -1080,7 +1081,10 @@ class Running {
       }
       instance.folds.set(kept, open);
     }
-    const toggle = (_: Event, at: HTMLElement): void => void instance.folds.set(kept, (at as HTMLDetailsElement).open);
+    const toggle = (_: Event, at: HTMLElement): void => {
+      instance.folds.set(kept, (at as HTMLDetailsElement).open);
+      instance.given.center(at);
+    };
     return { ...content, attributes: { ...attributes, "data-opens": open }, on: { ...content.on, toggle } };
   }
 

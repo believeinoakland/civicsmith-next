@@ -26,7 +26,7 @@ import type {
   StandsOutside,
   TypeNotOwned,
 } from "../contract.ts";
-import { edgesHere, edgesInProjects, type HeldEdge } from "./edges.ts";
+import { edgesToAny, type HeldEdge, projectReaches } from "./edges.ts";
 import { Hold, type Kernel } from "./kernel.ts";
 import { accept, refuse } from "./outcome.ts";
 import { rowKindOf } from "./row-kinds.ts";
@@ -62,37 +62,27 @@ function allows(kernel: Kernel, ctx: CallContext, type: string, bundle: Id<strin
   }
 }
 
-/** Every edge not severed that cites what the id names, whoever may see its holder: held in the reaches given and in
- *  each project's scope given. */
-const citing = (
-  kernel: Kernel,
-  reaches: readonly Reach[],
-  id: string,
-  projects: readonly Id<string>[],
-): readonly HeldEdge[] =>
-  [...reaches.flatMap((reach) => edgesHere(reach, id, null)), ...edgesInProjects(kernel, projects, id)].filter(
-    ({ derived }) => derived.edge.status !== "severed",
-  );
-
 /** Whether only who sees one of the projects named sees a bundle of that restriction. */
 const onlyWithin = (restrictedTo: readonly string[] | null, within: readonly string[]): boolean =>
   restrictedTo?.every((project) => within.includes(project)) ?? false;
 
-/** What outside the projects named cites one of the ids: held by a bundle that is none of the documents to be
- *  restricted and that somebody sees who sees none of those projects. */
+/** What outside the projects named cites one of the ids, by an edge not severed: held by a bundle that is none of the
+ *  documents to be restricted and that somebody sees who sees none of those projects. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
-const citedOutside = (
+function citedOutside(
   kernel: Kernel,
   reaches: readonly Reach[],
   cited: readonly Id<string>[],
   { documents, within, projects }: LimitAsked,
-): readonly HeldEdge[] =>
-  cited
-    .flatMap((id) => citing(kernel, reaches, id, projects))
-    .filter(({ derived }) => !documents.includes(derived.from))
-    .filter(({ project, restrictedTo }) =>
-      project === null ? !onlyWithin(restrictedTo, within) : !within.some((one) => one === project),
-    );
+): readonly HeldEdge[] {
+  const limited = new Set(documents);
+  return edgesToAny([...reaches, ...projectReaches(kernel, projects)], cited).filter(
+    ({ derived, project, restrictedTo }) =>
+      derived.edge.status !== "severed" &&
+      !limited.has(derived.from) &&
+      (project === null ? !onlyWithin(restrictedTo, within) : !within.some((one) => one === project)),
+  );
+}
 
 /** The holders of those edges that the caller sees, each once. */
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent

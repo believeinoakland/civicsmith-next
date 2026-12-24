@@ -56,7 +56,7 @@ const STEPS: readonly Step[] = [
   },
 ];
 /** The last step, by where the reader is in joining. */
-// canon:0yperj — How we work, step by step
+// canon:0yperj — How this team works, step by step
 const joining = ({ me }: Tour): Step =>
   me === null
     ? { title: "screen.tour.joining", says: "screen.tour.joining-says" }
@@ -68,7 +68,7 @@ export const stepsInBrief: View = list(
   { numbered: true },
 );
 
-// canon:0yperj — How we work, step by step
+// canon:0yperj — How this team works, step by step
 // canon:jdkw13 — The public reader is spoken to from zero, layer by layer, never sold to
 export const tour: Screen<Reads, Nothing> = {
   id: "tour",
