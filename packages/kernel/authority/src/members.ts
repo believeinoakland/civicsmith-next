@@ -15,6 +15,7 @@ import type {
   InvitationSecret,
   MemberAbsent,
   MemberFacts,
+  MemberSettings,
   NotAnAdministrator,
   NotASession,
   ProjectId,
@@ -38,7 +39,16 @@ import * as H from "./handles.ts";
 import { accept, refuse } from "./outcome.ts";
 import { mustBeSeen, pausesOf } from "./pauses.ts";
 import { inFull, seenBy } from "./seen.ts";
-import { CLAIM, EXPERTISE, HOSTING, INVITATIONS, MEMBER_EVENTS, MEMBERS, PARTICIPANTS } from "./tables.ts";
+import {
+  CLAIM,
+  EXPERTISE,
+  HOSTING,
+  INVITATIONS,
+  MEMBER_EVENTS,
+  MEMBER_SETTINGS,
+  MEMBERS,
+  PARTICIPANTS,
+} from "./tables.ts";
 import { HANDLE_MAX, nameKey, parseFounderHandle, parseHandle, WORKING } from "./values.ts";
 
 /** How many days an invitation an administrator makes stays usable; an invitation through the join link lapses so too,
@@ -81,6 +91,7 @@ type LiveInvitation = {
   readonly administrator: boolean;
   readonly invitedBy: string;
   readonly through: string;
+  readonly expiresAt: Instant;
 };
 
 /** The open, unlapsed invitation a secret opens, or `null`: used, withdrawn, lapsed and never issued answer alike. */
@@ -100,6 +111,7 @@ function liveInvitation(auth: Authority, secret: unknown): LiveInvitation | null
         administrator: Number(row.administrator) === 1,
         invitedBy: String(row.invited_by),
         through: String(row.through),
+        expiresAt: row.expires_at as Instant,
       };
 }
 
@@ -241,6 +253,19 @@ function rosterOf(auth: Authority, reader: MemberRow): readonly RosterEntry[] {
   });
 }
 
+/** A member's settings: what they chose, and for the rest what a member starts with. */
+// canon:4v1g1z — Sounds are each member's own choice and are off to start
+function settingsOf(auth: Authority, member: string): MemberSettings {
+  const row = auth.one(sql`SELECT * FROM ${MEMBER_SETTINGS} WHERE member = ${member}`);
+  if (row === null) return { language: null, pace: "promptly", theme: "device", sounds: false };
+  return {
+    language: row.language as string | null,
+    pace: row.pace as MemberSettings["pace"],
+    theme: row.theme as MemberSettings["theme"],
+    sounds: Number(row.sounds) === 1,
+  };
+}
+
 // ---- the ops ----
 
 /** The codes a deactivation refuses with before what pauses is read. */
@@ -314,6 +339,14 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
           }),
         ),
       );
+    }) ??
+    // The cover stays unsaid, though the invitee is who it was given to: whoever else came by the link reads the same.
+    // canon:f726xp — A used or leaked invitation link reveals nothing
+    provide(pkg, H.readInvitation, args.unknownArgs("invitation"), (_ctx, { invitation }) => {
+      const live = liveInvitation(auth, invitation);
+      if (live === null) return refuse("invitation_unusable");
+      const { administrator, expiresAt } = live;
+      return accept({ capabilities: administrator ? WORKING : live.capabilities, administrator, expiresAt });
     }) ??
     provide(pkg, H.checkHandle, args.unknownArgs("invitation", "handle"), (_ctx, { invitation, handle }) => {
       if (liveInvitation(auth, invitation) === null) return refuse("invitation_unusable");
@@ -595,6 +628,26 @@ export function provideMembers(auth: Authority, pkg: PackageOps): Unprovided | n
       if (!session.ok) return session;
       const own = session.value.member;
       return accept(factsOf(auth, own, own.administrator));
+    }) ??
+    provide(pkg, H.ownSettings, args.noArgs, (ctx) => {
+      const session = auth.session(ctx);
+      return session.ok ? accept(settingsOf(auth, session.value.member.member)) : session;
+    }) ??
+    provide(pkg, H.setOwnSettings, args.settingsArgs, (ctx, given) => {
+      const session = auth.session(ctx);
+      if (!session.ok) return session;
+      const member = session.value.member.member;
+      return auth.write(member, (tx) => {
+        const now = { ...settingsOf(auth, member), ...given };
+        exec(
+          tx,
+          sql`INSERT INTO ${MEMBER_SETTINGS} (member, language, pace, theme, sounds)
+            VALUES (${member}, ${now.language}, ${now.pace}, ${now.theme}, ${now.sounds ? 1 : 0})
+            ON CONFLICT (member) DO UPDATE SET language = excluded.language, pace = excluded.pace,
+              theme = excluded.theme, sounds = excluded.sounds`,
+        );
+        return accept(now);
+      });
     }) ??
     // canon:0p9vnr — Names and the roster
     provide(pkg, H.roster, args.noArgs, (ctx) => {
