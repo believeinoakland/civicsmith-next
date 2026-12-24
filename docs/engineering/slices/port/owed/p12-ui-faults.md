@@ -17,9 +17,7 @@
 
 ## Where the screens differ from their drawings
 
-- `ui/intake`, Add: "Cite a passage" stands under what was captured from an address for a question, and leads to Find in this for that question, as drawn. It has no words for a capture made for none, so there it isn't shown.
-- `ui/document`: the way to the public registers opens them with no name looked for. The drawing has "Register rows that match it", but the registers are searched by a name, and a document's title is none.
-- `ui/settings`, Your account: keeping a key from a file asks for its passphrase, for which the drawing has no place.
+In [`ui-drawings.md`](../ui-drawings.md), brought up to date for Add, Document and Your account.
 
 ## Must act
 
