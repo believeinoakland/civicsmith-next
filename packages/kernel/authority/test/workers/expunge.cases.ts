@@ -128,6 +128,13 @@ export const Cases = casesObject({
     );
     const leaving = async () =>
       (await w.look("session:ann", participants, { project })).find(({ member }) => member === "dan")?.leaving;
+    const earlier = await leaving();
+    await w.done("session:dan", askToLeave, { project, comment: why("dan again") });
+    refusedWith(
+      await wipe("ann", { project, words: nameOf(earlier) }),
+      "nothing_to_expunge",
+      "an earlier request's name",
+    );
     const asked = await leaving();
     value(await wipe("ann", { project, words: nameOf(asked) }));
     assert.deepEqual(await leaving(), { comment: null, at: asked?.at, words: "expunged" });
@@ -135,6 +142,8 @@ export const Cases = casesObject({
     const agreed = await w.done("session:bea", agreeOwner, { project, member: actor("dan"), reason: "yes" as Remark });
     assert.equal(agreed.done, true, "the vote whose reason went still counts");
     const history = await w.look("session:ann", projectHistory, { project });
+    const added = history.find((one) => one.kind === "owner_added" && one.member === "dan");
+    assert.equal(added?.kind === "owner_added" && added.reason, "yes", "the first reason still held is recorded");
     for (const one of history) if (one.words !== null) value(await wipe("ann", { project, words: nameOf(one) }));
     const marks = await w.look("session:ann", projectMarks, { project });
     for (const one of marks.history)

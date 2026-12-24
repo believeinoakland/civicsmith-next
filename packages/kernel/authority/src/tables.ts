@@ -283,7 +283,15 @@ export const PARTICIPANTS = table({
       invited_by TEXT, at TEXT NOT NULL, joined_at TEXT, leave_comment TEXT, leave_at TEXT,
       PRIMARY KEY (project, member))`,
     sql`CREATE INDEX ${t}_by_member ON ${t} (member)`,
-  ]),
+  ]).concat({
+    // The entry of the request to leave that stands, new with each, so that its comment's name never stands for another's.
+    // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
+    step: 2,
+    statements: (t) => [
+      sql`ALTER TABLE ${t} ADD COLUMN leave_entry TEXT`,
+      sql`UPDATE ${t} SET leave_entry = member || '@' || leave_at WHERE leave_at IS NOT NULL`,
+    ],
+  }),
 });
 
 /** A project's history of authority acts: sight settings, removals, ownership changes and rescues. */

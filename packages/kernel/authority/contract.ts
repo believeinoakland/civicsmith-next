@@ -200,7 +200,7 @@ export type HandleReserved = "handle_reserved";
 export const parseHandle: (value: unknown) => Outcome<Actor, HandleMalformed | HandleReserved> = parseHandleImpl;
 
 /** The name of what a member wrote beside an act (rule: words beside an act). It is opaque, and stands only with the
- *  project it was answered of. */
+ *  project it was answered of. A later request has a name of its own: an old name never stands for newer words. */
 export type WordsId = Branded<string, "WordsId">;
 /** The words were expunged. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
@@ -1089,7 +1089,7 @@ export type ExpertiseAbsent = "expertise_absent";
 export type ExpertiseConfirmed = "expertise_confirmed";
 
 /** Takes an expertise label and declares it as the caller's own. Admitted to a member's session.
- *  No rung: the member's own setting, which says something of them alone and gates nothing. */
+ *  Rung: terminal: others see it from then on, and no act takes a label back. */
 // canon:3praea — A member writes the label, an administrator the confirmation
 export const declareExpertise: Op<
   { readonly label: ExpertiseLabel },
@@ -1717,7 +1717,7 @@ export type OwnershipStanding = {
 
 /** Takes a project, a joined participant and a reason, and records the caller's agreement to make them an owner; the
  *  sole owner adds a second alone, and every later addition takes the agreement of every existing owner. The deciders
- *  and the first agreement's reason are recorded. Admitted to an owner's session. */
+ *  and the first agreement's reason, or the first still held where one was expunged, are recorded. Admitted to an owner's session. */
 // canon:pe4434 — A later owner needs the agreement of every existing owner
 // canon:8xk4ea — Ownership is a set of joined participants
 // canon:nf5aww — Ownership changes are recorded with the deciders and a reason

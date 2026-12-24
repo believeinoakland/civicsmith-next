@@ -11,6 +11,7 @@ import {
   OWN_SETTINGS,
   REASONED,
   REVERSIBLE,
+  TERMINAL,
   WHO_MAY_ACT,
 } from "./declare.ts";
 
@@ -101,7 +102,7 @@ export const reactivateMember: typeof C.reactivateMember = authoredOp({
 export const declareExpertise: typeof C.declareExpertise = authoredOp({
   name: "declare_expertise",
   classes: SESSION,
-  weight: OWN_SETTINGS,
+  weight: TERMINAL,
   parse: args.labelArg,
 });
 

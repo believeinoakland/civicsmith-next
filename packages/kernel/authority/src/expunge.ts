@@ -133,12 +133,11 @@ function named(auth: Authority, { member }: Session, project: C.ProjectId, words
   }
   if (seen === null) return null;
   if (at.place === "leave") {
-    if (seen.position !== "owner" && at.entry !== member.member) return null;
     const row = auth.one(
-      sql`SELECT * FROM ${PARTICIPANTS} WHERE project = ${project} AND member = ${at.entry}
+      sql`SELECT * FROM ${PARTICIPANTS} WHERE project = ${project} AND leave_entry = ${at.entry}
         AND leave_comment IS NOT NULL`,
     );
-    return row === null ? null : only(leavingHeld(row));
+    return row === null || (seen.position !== "owner" && row.member !== member.member) ? null : only(leavingHeld(row));
   }
   if (at.place === "mark") {
     const row = auth.one(sql`SELECT * FROM ${MARKS} WHERE project = ${project} AND entry = ${at.entry}`);

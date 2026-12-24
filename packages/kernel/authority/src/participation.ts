@@ -13,6 +13,7 @@ import { accept, refuse } from "./outcome.ts";
 import { recordHistory, requestOf } from "./projects.ts";
 import { judged, ownersOf, participantRow, participantsOf, projectRow, seenBy, standingOf } from "./seen.ts";
 import { OWNER_VOTES, PARTICIPANTS, PROJECTS, REQUESTS } from "./tables.ts";
+import { reasonHeld } from "./words.ts";
 
 /** The votes on an ownership change cast by the project's owners as they stand: a vote by one whose ownership has
  *  since ended no longer counts. */
@@ -174,7 +175,8 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
         return auth.write(member, (tx) => {
           exec(
             tx,
-            sql`UPDATE ${PARTICIPANTS} SET leave_comment = ${comment}, leave_at = ${auth.now()}
+            sql`UPDATE ${PARTICIPANTS} SET leave_comment = ${comment}, leave_at = ${auth.now()},
+              leave_entry = ${auth.entry()}
               WHERE project = ${project} AND member = ${member}`,
           );
           return accept({ project });
@@ -234,8 +236,12 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
           exec(tx, sql`UPDATE ${PARTICIPANTS} SET owner = 1 WHERE project = ${project} AND member = ${member}`);
           exec(tx, sql`DELETE FROM ${OWNER_VOTES} WHERE project = ${project} AND kind = 'add' AND target = ${member}`);
           const deciders = owners.filter((handle) => agreed.has(handle));
-          const first = votes[0] === undefined ? reason : (votes[0].reason as string | null);
-          recordHistory(auth, tx, project, { kind: "owner_added", member, deciders, reason: first });
+          recordHistory(auth, tx, project, {
+            kind: "owner_added",
+            member,
+            deciders,
+            reason: reasonHeld(votes, reason),
+          });
           return accept({ outstanding: [], needed: owners.length, done: true });
         });
       },
@@ -275,8 +281,12 @@ export function provideParticipation(auth: Authority, pkg: PackageOps): Unprovid
           exec(tx, sql`UPDATE ${PARTICIPANTS} SET owner = 0 WHERE project = ${project} AND member = ${member}`);
           clearVotes(tx, project, member);
           const deciders = [...voted].sort();
-          const first = votes[0] === undefined ? reason : (votes[0].reason as string | null);
-          recordHistory(auth, tx, project, { kind: "owner_removed", member, deciders, reason: first });
+          recordHistory(auth, tx, project, {
+            kind: "owner_removed",
+            member,
+            deciders,
+            reason: reasonHeld(votes, reason),
+          });
           return accept({ outstanding: [], needed, done: true });
         });
       },

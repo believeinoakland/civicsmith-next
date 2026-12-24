@@ -2,7 +2,7 @@
 import type { WordsExpunged, WordsId } from "../contract.ts";
 
 /** Where words stand: an entry of a project's history, one of its marks, a request to join or its answer, or a
- *  member's request to leave. */
+ *  request to leave. */
 export type Place = "history" | "mark" | "request" | "answer" | "leave";
 
 const NAME = /^(history|mark|request|answer|leave):(.+)$/;
@@ -13,6 +13,13 @@ export const wordsIn = (place: Place, entry: string, held: unknown, gone: unknow
   if ((held ?? null) !== null) return `${place}:${entry}` as WordsId;
   return (gone ?? null) === null ? null : "expunged";
 };
+
+/** The reason a carried vote is recorded with: the first still held, or that of the vote that carried it. An expunged one
+ *  is empty or `null`. */
+// canon:nf5aww — Ownership changes are recorded with the deciders and a reason
+export const reasonHeld = (votes: readonly { readonly reason?: unknown }[], carrying: string): string =>
+  votes.map((vote) => vote.reason).find((reason): reason is string => typeof reason === "string" && reason !== "") ??
+  carrying;
 
 /** Where the words a name stands for are, or `null` for a text that is no such name. */
 export function placeOf(words: string): { readonly place: Place; readonly entry: string } | null {

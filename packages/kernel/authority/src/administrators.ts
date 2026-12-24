@@ -18,6 +18,7 @@ import { INVITATION_DAYS, issueInvitation, recordEvent } from "./members.ts";
 import { accept, refuse } from "./outcome.ts";
 import { ADDITIONS, ENDORSEMENTS, MEMBERS, REMOVAL_VOTES } from "./tables.ts";
 import { WORKING } from "./values.ts";
+import { reasonHeld } from "./words.ts";
 
 type Candidate = MemberCandidate | InviteeCandidate;
 
@@ -173,9 +174,7 @@ export function provideAdministrators(auth: Authority, pkg: PackageOps): Unprovi
         exec(tx, sql`UPDATE ${MEMBERS} SET administrator = 0 WHERE member = ${member}`);
         closeVotes(tx, member);
         const deciders = votes.map((vote) => String(vote.voter)).sort();
-        // A reason expunged since its vote is kept empty.
-        const first = votes[0] === undefined ? reason : String(votes[0].reason) || null;
-        recordEvent(auth, tx, member, "administrator_removed", voter, first, deciders);
+        recordEvent(auth, tx, member, "administrator_removed", voter, reasonHeld(votes, reason), deciders);
         return accept({ votes: votes.length, needed, removed: true });
       });
     }) ??

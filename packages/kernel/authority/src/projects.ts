@@ -310,7 +310,7 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
       const asked = new Map(
         auth
           .rows(
-            sql`SELECT member, leave_comment, leave_at FROM ${PARTICIPANTS} WHERE project = ${project}
+            sql`SELECT member, leave_comment, leave_at, leave_entry FROM ${PARTICIPANTS} WHERE project = ${project}
               AND leave_at IS NOT NULL`,
           )
           .map((row) => [
@@ -318,7 +318,7 @@ export function provideProjects(auth: Authority, pkg: PackageOps): Unprovided | 
             {
               comment: row.leave_comment as Remark | null,
               at: row.leave_at as Instant,
-              words: wordsIn("leave", String(row.member), row.leave_comment, row.leave_at) ?? "expunged",
+              words: wordsIn("leave", String(row.leave_entry), row.leave_comment, row.leave_at) ?? "expunged",
             },
           ]),
       );

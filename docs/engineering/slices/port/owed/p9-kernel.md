@@ -10,6 +10,10 @@ Faults 7, 15 (authority, instance, provenance), 22, 24 and the kernel's part of 
 - `ui/shell` and the project screens, when built: offer `expungeWords` beside each reason or comment that has `words`, and say "Removed for good" where it reads `expunged`.
 - `slice/projects`: its consumer `project-cascades`, promised in its contract and not built yet, is all that flags what a hidden project keeps when what it cites is retired by somebody who may not see it. `main` has the feed and its replay (`cascadesSetOff`, `replayCascade`).
 
+## For the canon
+
+- `gse9ge`, a sentence at its end (harvest map §6 item 276 (3); `m3nb22`, `ba1qzw`): "A citation in work the caller may not see does not refuse it, since the refusal would disclose that work: the caller is told nothing of it, and what cites the item is flagged to be looked at again."
+
 ## Must act
 
 - `kernel/authority` * -> none: the reasons and comments of a project's history, marks, requests and leaving can read `null`, each beside a new field `words`, and nobody reads them yet; `expungeWords`, `registerDemandKinds` and the feed are new; the rest is only which weight an act publishes.
