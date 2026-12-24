@@ -5,7 +5,7 @@ What `substrate/money`, `norms`, `obligations`, `organisations` and `time` owed 
 ## Owed by others
 
 - Whoever records rulings: item 467 (c) says a released policy stays released unless its material is limited afterward. That can't happen: a released norm is seen outside the projects, so `normsResting` tells it and the limit is refused.
-- `kernel/record` `restingOutside`: it binds the ids of all that is kept to one statement, so past about 90,000 of them it throws. `factsResting` asks it 20,000 at a time; its contract says nothing of a bound, and should, or it should ask in parts itself.
+- `kernel/record` `restingOutside`: it asks for the edges of each kept thing that goes one id and one scope at a time. Right at any size, but slow: with 100,000 facts from a table that names no document, money's case takes 20 seconds, where it took 2 when many ids were asked in one statement. It blocks nothing. Ask many ids a statement, in parts, since one statement can't hold them all (it threw between 46,000 and 100,000 ids).
 
 ## Owes
 
@@ -13,6 +13,7 @@ What `substrate/money`, `norms`, `obligations`, `organisations` and `time` owed 
 
 ## Must act
 
-- `substrate/norms` `releaseNorm` -> `substrate/policies`: `releasePolicy` repeats the sentence that was wrong here, that a release stands unless what it was drawn from is limited afterward. Say that it is never undone, and that what it was drawn from can't be limited afterward while others see the policy (`jppjc8`).
+- `substrate/norms` `releaseNorm` -> none: it says a release is never undone, as the code already had it; `substrate/policies` `releasePolicy` says the same here.
+- `substrate/policies` `releasePolicy` -> none: its comment alone, as above.
 - `substrate/money` `factsResting` -> none: it tells what governs by a passage too (a fund's type, a check's parameter, a detector's version), and `intake/capture` reads every id alike.
 - `substrate/obligations` `dutiesResting` -> none: it tells an obligation whose proposal was read from the document too.

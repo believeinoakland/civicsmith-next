@@ -84,18 +84,6 @@ export function factsOutside(
   };
 }
 
-/** How many kept things the record is asked of at once: it binds their ids to one statement, which holds fewer than a
- *  ledger may have. */
-const ASKED_AT_ONCE = 20_000;
-
-/** What rests on the documents of all that is kept: each kept thing is judged by itself, so the parts add up. */
-function restingAll(state: MoneyState, asked: LimitAsked, kept: readonly KeptOnDocuments[]): readonly Id<string>[] {
-  const told: Id<string>[] = [];
-  for (let from = 0; from < kept.length; from += ASKED_AT_ONCE)
-    for (const id of restingOutside(state.record, asked, kept.slice(from, from + ASKED_AT_ONCE))) told.push(id);
-  return told;
-}
-
 /** What governs for the whole team by a passage of the documents listed, as JSON: a fund's type, told by the fund; a
  *  check's parameter, by the contract it is stated for, or by the check where it is for every contract; and a detector's
  *  current version. One that a later act replaced governs nothing, and is read by nobody. */
@@ -158,8 +146,8 @@ export function factsResting(money: Money, whole: () => CallContext): RestingRea
     for (const id of statedBy(state, limited)) left.add(id);
     for (const id of left) kept.push({ id: id as Id<string>, on: LEFT_BEHIND });
     // What cites a fact that may go with the documents may rest on them.
-    if (restingAll(state, asked, doubtful).length > 0) return null;
-    return restingAll(state, asked, kept);
+    if (restingOutside(state.record, asked, doubtful).length > 0) return null;
+    return restingOutside(state.record, asked, kept);
   };
 }
 
