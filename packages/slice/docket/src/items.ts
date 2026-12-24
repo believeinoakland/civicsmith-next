@@ -303,7 +303,7 @@ const citations: Stage = async (state, ctx) => {
       const [document, address, newer] = [String(row.document), String(row.address), String(row.newer)];
       const passage = edition.passages.find(({ piece }) => piece.document === document && piece.address === address);
       if (passage === undefined || heldNow(state, ctx, newer) === null) continue;
-      const survives = await standsIn(state, ctx, passage.piece, newer);
+      const survives = await standsIn(state, ctx, passage, newer);
       if (affectedBy(survives) === "unaffected") continue;
       const code =
         survives.grade === "not_found" ? "not_found" : survives.grade === "undetermined" ? "undetermined" : "changed";

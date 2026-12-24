@@ -16,6 +16,7 @@
   "dependencies": {
     "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-jurisdictions": "workspace:*",
+    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
     "@civicsmith/intake-capture": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
@@ -38,7 +39,6 @@
   },
   "devDependencies": {
     "@civicsmith/fleet-file-scanner": "workspace:*",
-    "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/intake-acquisition": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/kernel-dimension": "workspace:*",

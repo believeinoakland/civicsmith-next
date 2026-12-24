@@ -4,7 +4,7 @@ import assert from "node:assert/strict";
 import { registerTimelineSource, timeline } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
-import { fileOf, publish } from "./editions.ts";
+import { type About, asCoveredCopy, fileOf, publish } from "./editions.ts";
 import {
   DAY,
   HOUR,
@@ -21,10 +21,10 @@ import {
 } from "./support.ts";
 
 /** A case whose one finding quotes the first paragraph of a page fetched from an address. */
-async function quoting(w: World, body = MINUTES) {
+async function quoting(w: World, body = MINUTES, over: Pick<About, "over"> = {}) {
   const document = await w.fetched("minutes", body);
   const finding = await w.claimed("lease", "The lease was approved without a vote", body, { document, para: 0 });
-  const about = { project: TIPS, findings: [{ ...finding, office: OFFICE }] } as const;
+  const about = { project: TIPS, findings: [{ ...finding, office: OFFICE }], ...over } as const;
   const edition = await publish(w, about);
   await w.settle();
   w.clock.advance(DAY);
@@ -108,6 +108,25 @@ export const Cases = casesObject({
       ["not_found"],
     );
   },
+
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  "a passage of a document carried as a covered copy is compared all the same, though the case names it by a sealed fingerprint":
+    async (state, env) => {
+      const w = await world(state, env);
+      const { edition } = await quoting(w, MINUTES, { over: asCoveredCopy });
+      await w.fetched("minutes", `A new heading.\n\n${MINUTES}`);
+      assert.deepEqual([await moved(w, edition.case), await cited(w)], [[], []]);
+      w.clock.advance(HOUR);
+      await w.fetched("minutes", "The Board approved the lease of pier two.\n");
+      assert.deepEqual(
+        (await moved(w, edition.case)).map(({ survives }) => survives.grade),
+        ["C"],
+      );
+      assert.deepEqual(
+        (await cited(w)).map(({ summary }) => summary.code),
+        ["changed"],
+      );
+    },
 
   // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
   // canon:0tm14p — A and B are unaffected and raise no notice; C and not found are affected; undetermined is notified as undetermined

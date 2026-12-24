@@ -1,5 +1,6 @@
 // The passages a case quotes, set against newer copies of their documents: compared once as a newer copy comes, so that
 // the case's owners are told, and afresh whenever anybody asks. Nothing marks the edition.
+import { contentAddress, type Extent } from "@civicsmith/found-passages";
 import {
   type CaptureFeedPosition,
   documentFacts,
@@ -9,7 +10,7 @@ import {
   type InformationId,
   newerDocuments,
 } from "@civicsmith/intake-capture";
-import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
+import { type Id, type Instant, instantAt, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
 import { sql, type Transaction } from "@civicsmith/kernel-store";
@@ -28,18 +29,26 @@ import { movesFrom, publishedIn } from "./still.ts";
 import { CITED_TOLD, COMPARING } from "./tables.ts";
 import { limitOf } from "./values.ts";
 
-/** A passage an edition quotes: its place in the document cited, and the words as the case has them. */
-export type Quoted = { readonly piece: PieceNamed; readonly quoted: string };
+/** A passage an edition quotes: its place in the document cited, as the case names it; the words as the case has them;
+ *  and, of a document stated by a sealed fingerprint, what its address in the record is made from beside its capture. */
+export type Quoted = {
+  readonly piece: PieceNamed;
+  readonly quoted: string;
+  readonly sealed: { readonly extent: Extent; readonly chain: string | null } | null;
+};
 export type Edition = EditionRef & { readonly preparedAt: string; readonly passages: readonly Quoted[] };
 
 function passagesOf(document: CaseDocument): readonly Quoted[] {
-  const documents = new Map(document.materials.map((one) => [one.sha256 as string, one.document as Id<string>]));
+  const documents = new Map(document.materials.map((one) => [one.sha256 as string, one]));
   const found = new Map<string, Quoted>();
   for (const { legs } of document.chain)
     for (const leg of legs)
-      for (const { capture, address, quoted } of "passages" in leg ? leg.passages : []) {
+      for (const { capture, extent, chain, address, quoted } of "passages" in leg ? leg.passages : []) {
         const cited = documents.get(capture);
-        if (cited !== undefined) found.set(`${cited} ${address}`, { piece: { document: cited, address }, quoted });
+        if (cited === undefined) continue;
+        const sealed = "sealed" in cited && cited.sealed ? { extent, chain } : null;
+        const piece = { document: cited.document, address };
+        found.set(`${cited.document} ${address}`, { piece, quoted, sealed });
       }
   return [...found.values()];
 }
@@ -66,14 +75,25 @@ function newerThan(state: DocketState, cited: string, preparedAt: string): reado
   );
 }
 
+/** The passage as the record names it. A case that carries a copy gives an address made from a sealed fingerprint, by which
+ *  the record knows no passage. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+function inTheRecord(state: DocketState, ctx: CallContext, { piece, sealed }: Omit<Quoted, "quoted">): PieceNamed {
+  const capture = sealed === null ? null : (heldNow(state, ctx, piece.document)?.capture ?? null);
+  return sealed === null || capture === null
+    ? piece
+    : { ...piece, address: contentAddress(capture, sealed.extent, sealed.chain, sha256) };
+}
+
 /** How a passage stands in a newer copy now; where its own document can't be compared, that this can't be told. */
 // canon:vvqztt — Whether a cited passage survives into a newer capture is computed, never stored
 export async function standsIn(
   state: DocketState,
   ctx: CallContext,
-  piece: PieceNamed,
+  passage: Omit<Quoted, "quoted">,
   newer: string,
 ): Promise<Survival> {
+  const piece = inTheRecord(state, ctx, passage);
   const survives = await survivesIn(state.given.contents, ctx, piece, newer as Id<string>);
   if (survives.ok) return survives.value;
   return { grade: "undetermined", why: survives.code === "document_unknown" ? "there_held" : "words_not_kept" };
@@ -89,14 +109,17 @@ export const movedRun: RunOf<typeof C.citationsMoved> = async (state, ctx, args)
   if (refused !== null) return refuse(refused);
   const edition = quotedBy(state, one);
   const all = [];
-  for (const { piece, quoted } of edition?.passages ?? [])
+  for (const passage of edition?.passages ?? []) {
+    const { piece } = passage;
     for (const newer of newerThan(state, piece.document, edition?.preparedAt ?? ""))
       if (heldNow(state, ctx, newer) !== null)
-        all.push({ key: [piece.document, piece.address, newer] as readonly string[], piece, quoted, newer });
+        all.push({ key: [piece.document, piece.address, newer] as readonly string[], passage, newer });
+  }
   // Every pair is compared before a page is cut, so that one which leaves its passage unaffected takes no place.
   const moved: { readonly key: readonly string[]; readonly item: C.CitationMoved }[] = [];
-  for (const { key, piece, quoted, newer } of all) {
-    const survives = await standsIn(state, ctx, piece, newer);
+  for (const { key, passage, newer } of all) {
+    const { piece, quoted } = passage;
+    const survives = await standsIn(state, ctx, passage, newer);
     if (edition !== null && affectedBy(survives) !== "unaffected")
       moved.push({ key, item: { edition: edition.edition, document: piece.document, newer, quoted, survives } });
   }
@@ -191,7 +214,11 @@ async function compareNext(state: DocketState, ctx: CallContext): Promise<boolea
   const again = state.now() + Math.min(2 ** tries * 60_000, 6 * HOUR);
   state.write(null, (tx) => runIn(tx, sql`UPDATE ${COMPARING} SET tries = ${tries}, due = ${again} WHERE n = ${n}`));
   const piece = { document: String(document) as Id<string>, address: String(address) as PieceNamed["address"] };
-  const survives = await standsIn(state, ctx, piece, String(newer));
+  const quoted = signedFacts(state, { case: String(of) as Id<"CASE">, edition: Number(edition) });
+  const passage = (quoted === null ? [] : passagesOf(quoted)).find(
+    (one) => one.piece.document === piece.document && one.piece.address === piece.address,
+  );
+  const survives = await standsIn(state, ctx, passage ?? { piece, sealed: null }, String(newer));
   if (survives.grade === "undetermined" && PASSES.has(survives.why) && tries < TRIES_MOST) return true;
   state.write(null, (tx) => {
     if (affectedBy(survives) !== "unaffected")

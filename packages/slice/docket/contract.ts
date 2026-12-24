@@ -302,7 +302,7 @@ export const DOCKET_TEXT_MAX: {
 /** A text is blank, longer than its bound, on more than one line where it is a name, or not one that can be kept as it
  *  stands; or it holds a telephone number or a street address, whoever's it is, by `found/jurisdictions`'
  *  `contactFinder`, since words do not say whose. It is never cut. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 export type TextMalformed = "text_malformed";
 /** A day is no calendar day, is later than today where the team is, or is one the entry could not bear: earlier than
  *  the edition was published, for a response to it. */
@@ -342,6 +342,9 @@ export const SUBMISSION_BYTES_MAX: 8_388_608 = SUBMISSION_BYTES_MAXImpl;
  *  - `only_you_redact`: only they may leave anything out, and the team may decline what comes with parts blacked out;
  *  - `private_person`: a reply that names a private person is listed as received, with its date, the name they give for
  *    themselves and the reason, and without its text; and may be sent again without the private person's name;
+ *  - `home_details`: their own home address in what they send is public with it. One that gives anyone else's home address,
+ *    or any person's telephone number, their own too, is listed as received in the same way, and may be sent again without
+ *    it;
  *  - `contact_stays`: how to reach them is seen by members and never published;
  *  - `not_evidence`: a response changes no finding by itself. */
 // canon:yz1ber — There are no confidential docket entries
@@ -356,6 +359,7 @@ export type SenderTold =
   | "team_decides"
   | "only_you_redact"
   | "private_person"
+  | "home_details"
   | "contact_stays"
   | "not_evidence";
 
@@ -454,6 +458,18 @@ export type FilingKind = "response" | "statement" | "reaction" | "outcome" | "di
 export type FiledWhere =
   { readonly on: "record_only" } | { readonly on: "public" } | { readonly on: "both"; readonly note: string };
 
+/** What a response or a statement tells of where a person lives and how to reach them, by the member's own reading:
+ *  - `none`: no home address, and no person's telephone number. An office's or an organization's is none;
+ *  - `own_agreed`: the home address of whoever it is from and nothing else of these, and they were told before they sent
+ *    it that it is public with it, as `docketDoor` tells, or said since that it may be;
+ *  - `own_unasked`: the same, but they were not told. A member asks them, by the team's own means, and restates the filing
+ *    with their answer;
+ *  - `not_to_show`: anyone else's home address, or any person's telephone number; or their own address, where they were
+ *    asked and would not have it public. */
+// canon:yq4kcs — Only the submitter redacts its own material
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
+export type HomeDetails = "none" | "own_agreed" | "own_unasked" | "not_to_show";
+
 /** What a member states of an outside response: who it is from; the day it came to the team, or was made public; where
  *  it came from, as the public docket is to say it, or `null` for the address the document was captured at; whether it
  *  contests the edition; whether it names a private person, by the member's own reading; and where it goes. */
@@ -470,6 +486,7 @@ type FromOutside<From extends EntryFrom> = {
 };
 
 /** What a filing states, by its kind, beside the case, the edition it concerns and why it is filed:
+ *  - a response and a statement say what of anyone's home they tell (`HomeDetails`). Of a reaction no copy is public;
  *  - a response also names the receipted filing it is sent in place of, or `null`;
  *  - a reaction may have its summary, in the team's words, or `null` until someone writes one;
  *  - an outcome states what came of the matter, the day, and what is said of it;
@@ -491,8 +508,14 @@ export type FilingStated = {
   readonly edition: number;
   readonly reason: string;
 } & (
-  | ({ readonly kind: "response"; readonly inPlaceOf: FilingId | null } & FromOutside<EntryFrom>)
-  | ({ readonly kind: "statement" } & FromOutside<Extract<EntryFrom, { who: "subject" | "holder" }>>)
+  | ({
+      readonly kind: "response";
+      readonly inPlaceOf: FilingId | null;
+      readonly homeDetails: HomeDetails;
+    } & FromOutside<EntryFrom>)
+  | ({ readonly kind: "statement"; readonly homeDetails: HomeDetails } & FromOutside<
+      Extract<EntryFrom, { who: "subject" | "holder" }>
+    >)
   | ({
       readonly kind: "reaction";
       readonly summary: { readonly words: string; readonly drafted: DraftMark | null } | null;
@@ -627,7 +650,8 @@ export const fileFor: (
 /** Why a filing cannot be placed whole as things stand: its document is out of use, as one that waits for its safety
  *  check is; is limited to projects, and so not public whole; is no longer held; came from a person who gave it and
  *  whom nothing allows showing, or whose withdrawal waits in the inbox, for anything but a response, which its author
- *  sent to be shown; names a private person, so that a receipt alone may be placed; has no copy in a public archive, or no
+ *  sent to be shown; names a private person, or tells of anyone's home what is not to be shown, so that a receipt alone
+ *  may be placed; gives its author's own home address, and they are still to be asked (`HomeDetails`); has no copy in a public archive, or no
  *  summary, for a reaction; has nothing to say where it came from; or states nothing any more, since that was expunged.
  *  A letter or an email has no archive copy, and a response is listed without one. None of it holds back a court
  *  order, whose entry may go without its copy (`OrderAsked`). */
@@ -637,6 +661,7 @@ export const fileFor: (
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+// canon:yq4kcs — Only the submitter redacts its own material
 // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
@@ -646,6 +671,8 @@ export type PlacingBar =
   | "document_gone"
   | "source_protected"
   | "names_private_person"
+  | "tells_home_details"
+  | "sender_not_asked"
   | "archive_copy_missing"
   | "summary_missing"
   | "origin_missing"
@@ -886,7 +913,7 @@ export const markPressure: Op<
 
 /** A document the assistant takes to be a response, a statement or a reaction to an edition: which, from whom, why it
  *  thinks so, and, for a reaction, a summary it drafted, or `null`. Whether it contests the case, whether it names a
- *  private person, where it goes and why are the member's to say. */
+ *  private person or tells of anyone's home, where it goes and why are the member's to say. */
 // canon:3r4djs — How responses are found and placed after publication
 // canon:dfk3b4 — Whether a draft is a justification is decided by the field it is for, not by the kind of draft
 export type ResponseSuggestion = {
@@ -1091,8 +1118,9 @@ export const docketOwes: Op<
  *  - `filing`: a filing, whole, on the public shelf its kind goes to: what was said elsewhere by anyone but the subject
  *    or a holder is among the reactions, and all else is what the team stands behind as accurately listed. The owner
  *    chooses whether it is listed; one whose kind is wrong is taken back and filed again as what it is;
- *  - `receipt`: a filing that names a private person, listed as received: its day, who it is from and why its text is
- *    not shown. The owner asks its sender for one without the name, by their own means;
+ *  - `receipt`: a filing that names a private person, or whose `HomeDetails` are not to be shown, listed as received: its day,
+ *    who it is from and why its text is not shown. The owner asks its sender for one without the name, the address or the
+ *    number, by their own means;
  *  - `new_edition`: a later edition, quoting its statement of what changed, which is taken from it and never written
  *    here;
  *  - `disclosure`: something the case would have had to disclose, in the owner's words, with their mark where they
@@ -1103,6 +1131,7 @@ export const docketOwes: Op<
 // canon:711200 — A published case says, from the record, which of its parts the assistant drafted
 // canon:8p0q9n — The first shelf has a required core, each item a task for the project's owner until done
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
+// canon:yq4kcs — Only the submitter redacts its own material
 // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
 // canon:5zc3q9 — A docket entry is taken back by a later entry with a reason, never deleted
 // canon:cn9keg — The docket has three shelves
@@ -1214,9 +1243,11 @@ export type FilingBarred = "filing_barred";
 // canon:yz1ber — There are no confidential docket entries
 // canon:877fx6 — Consent is obtained for any source identity a case would reveal
 export type DocumentBarred = "document_barred";
-/** A receipt is for a filing that names a private person, and this one is not said to. */
+/** A receipt is for a filing that names a private person, or whose `HomeDetails` are not to be shown, and this one is said
+ *  to do neither. */
 // canon:ytjbfz — A subject's reply naming a private person is listed as received, without its text, and the subject asked to resend
-export type NoPrivatePerson = "no_private_person";
+// canon:yq4kcs — Only the submitter redacts its own material
+export type ReceiptNotFitting = "receipt_not_fitting";
 /** What the entry is to answer is not owed, or no longer. */
 export type NothingOwed = "nothing_owed";
 /** The entry named as the ground of a deletion is no court order that stands and requires deletion of the edition named
@@ -1253,7 +1284,7 @@ export type PrepareRefused =
   | FilingBarred
   | DocumentUnknown
   | DocumentBarred
-  | NoPrivatePerson
+  | ReceiptNotFitting
   | NothingOwed
   | CounselMatter
   | OrderNotFitting

@@ -367,6 +367,7 @@ export const response = ({ case: of, edition }: EditionRef, over: Partial<Respon
   origin: "a letter to the team",
   contests: false,
   namesPrivatePerson: false,
+  homeDetails: "none",
   where: { on: "public" },
   inPlaceOf: null,
   ...over,

@@ -306,11 +306,11 @@ test("the case file carries the covered copy and its own text, and never the ori
 });
 
 // canon:razm7v — A cited register row travels as a labeled extract, with the register file's fingerprint and date
-test("neither digest nor size of an answer that lost a cell or a column as it came is stated, and any other file's are", () => {
+test("neither digest nor size of an answer that lost something as it came is stated, shown or not, and any other file's are", () => {
   const { file } = extract();
-  const stands = (over: object) => {
+  const stands = (over: object, quoted = ROW) => {
     const rows = [{ ...extract(), ...over }];
-    const cited = contentLeg(REGISTER, REGISTER_ID, ROW, { passages: [rowPassage(ROW)] });
+    const cited = contentLeg(REGISTER, REGISTER_ID, ROW, { passages: [rowPassage(quoted)] });
     const doc = caseOf({
       chain: [finding({ legs: [...finding().legs, cited] })],
       materials: [...caseOf().materials, register(...rows)],
@@ -327,4 +327,12 @@ test("neither digest nor size of an answer that lost a cell or a column as it ca
   assert.equal(stands({ file: { ...file, of: "file", bytes: null }, leftOut })[0], false);
   assert.equal(stands({ file: { ...file, of: "file", sha256: null }, leftOut })[0], false);
   assert.equal(stands({ file: { ...file, of: "file" }, leftOut })[0], true);
+  // What was left out may stand in another row of the answer, or in part of a cell, which a mark then tells.
+  const unstated = { ...answer, sha256: null, bytes: null };
+  const note = (written: string) => ({ cells: [{ heading: "note", written }], leftOut: [] });
+  const [whole, marked] = ["Paid in March", "Call [telephone number left out] after six"];
+  assert.equal(stands({ file: unstated, ...note(whole) }, whole)[0], true);
+  assert.equal(stands({ file: answer, ...note(whole) }, whole)[0], true);
+  assert.equal(stands({ file: unstated, ...note(marked) }, marked)[0], true);
+  assert.equal(stands({ file: answer, ...note(marked) }, marked)[0], false);
 });

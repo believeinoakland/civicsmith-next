@@ -68,6 +68,7 @@ const TOLD: readonly C.SenderTold[] = Object.freeze([
   "team_decides",
   "only_you_redact",
   "private_person",
+  "home_details",
   "contact_stays",
   "not_evidence",
 ]);

@@ -707,14 +707,14 @@ export type RegisterExtract = {
 /** What a document may tell of a person that a case doesn't publish: the house number and street of their home, with the
  *  unit; or their telephone number. A town, a postal code and a neighborhood are not such, nor is the address or the
  *  number of an office or an organization. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export type HomeDetail = "home_address" | "phone_number";
 
 /** One thing of a person that a member left visible in a document, and why, in their words: the address of their home, and
  *  never their telephone number, which no case publishes. The reader is told that and the reason, not where it stands,
  *  which would lead them to it, and not who decided it: the case is the publisher's. */
-// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+// canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
 // canon:vdyj3p — The documents a case relies on travel whole and unredacted, but for a person's home address
 export type LeftVisible = { readonly what: "home_address"; readonly reason: string };
 
@@ -2292,7 +2292,7 @@ export type RecordCheck =
    *  archive's, each read with its escapes undone; in a hop of custody, or the name of an author or a source; in a
    *  register's extract, its file's address and its name in an archive included; or in the text of another document
    *  carried, or why something was left visible there. */
-  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address a member leaves visible in a document
+  // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
   | "home_detail_told"
   /** The document names something of the record that is not published by it. What a leg rests on and states is
    *  published by it. */
