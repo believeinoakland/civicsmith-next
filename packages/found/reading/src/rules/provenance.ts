@@ -18,7 +18,7 @@ import { unreadPicturesOf } from "./tiers.ts";
 
 /** The share of a page's words rated as read under which its text is partly legible. */
 // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
-export const LEGIBLE_SHARE = 4 / 5;
+const LEGIBLE_SHARE = 4 / 5;
 
 /** What a page's record is made from: the page as merged; the producers of its text, in chain order; why it has none,
  *  with a worker's refusal code; its pictures' regions; and the words an engine found and rated as read. */

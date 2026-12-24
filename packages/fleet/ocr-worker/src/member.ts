@@ -7,7 +7,6 @@ import type {
   PageReading,
   PageRefusal,
   PageRequest,
-  PictureNamed,
   RequestMalformed,
   RouteUnknown,
 } from "../contract.ts";
@@ -25,25 +24,15 @@ export interface OcrEnv {
   readonly VERSION?: string;
 }
 
-/** Whether the value names a picture, by its rectangle or by its digest and by one of them alone. */
-function isNamed(value: unknown): value is PictureNamed {
-  if (typeof value !== "object" || value === null) return false;
-  const { rect, part } = value as Record<string, unknown>;
-  if (rect === undefined) return typeof part === "string" && /^[0-9a-f]{64}$/.test(part);
-  return part === undefined && Array.isArray(rect) && rect.length === 4 && rect.every(Number.isFinite);
-}
-
 /** The request, or its first malformed part. */
 async function requestOf(request: Request): Promise<PageRequest | RequestMalformed["field"]> {
   const body: unknown = await request.json().catch(() => null);
   if (typeof body !== "object" || body === null || Array.isArray(body)) return "body";
-  const { key, digest, page, picture } = body as Record<string, unknown>;
+  const { key, digest, page } = body as Record<string, unknown>;
   if (typeof key !== "string" || key === "") return "key";
   if (typeof digest !== "string" || !/^[0-9a-f]{64}$/.test(digest)) return "digest";
   if (typeof page !== "number" || !Number.isSafeInteger(page) || page < 0) return "page";
-  if (picture === undefined) return { key, digest: digest as Sha256Hex, page };
-  if (!isNamed(picture)) return "picture";
-  return { key, digest: digest as Sha256Hex, page, picture };
+  return { key, digest: digest as Sha256Hex, page };
 }
 
 /** The Worker's handler over `engine`. */
@@ -57,7 +46,7 @@ export function member(engine: OcrEngine): (request: Request, env: OcrEnv) => Pr
     try {
       const capture = await openCapture(env.CAPTURES, asked.key, asked.digest);
       if (capture === null) return { ok: false, code: "file-not-found" };
-      return await readPage(engine, capture, asked.page, asked.picture ?? null);
+      return await readPage(engine, capture, asked.page);
     } catch (e) {
       return e instanceof DigestMismatched ? { ok: false, code: "digest-mismatch" } : failed("capture", e);
     }

@@ -85,7 +85,7 @@ export const Cases = casesObject({
     });
   },
 
-  // canon:xn4v9a — The OCR worker reads one page, or one picture a member asked for, per call and answers in lines, each with its rectangle
+  // canon:xn4v9a — The OCR worker reads one page per call and answers in lines, each with its rectangle on the page image
   // canon:yjehwf — Confidence is recorded where the engine supplies it, and a confidence the engine did not compute is refused
   // canon:jp2ka4 — A machine reading of a page image carries the rectangle of the image it read
   "a scanned page is read as lines, each with the engine's confidence and its rectangle on the page image": async (
