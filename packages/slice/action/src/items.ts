@@ -140,6 +140,13 @@ function about(eyes: Eyes, action: Action) {
 /** Whether a member can still be told of an action: they are on the team, and in its project. */
 const canBeTold = ({ given }: ActionState, { project }: Action, member: Actor): boolean =>
   given.activeMember(member) && (project === null || given.joined(project, member));
+/** The project an item is filed under for this caller, `null` where they do not work in it: one who found it, or was
+ *  invited to it, may have marked a filing of its case or placed a hold there. */
+// canon:2bsz3c — No answer names material the member may not see, and the bell counts the member's open items
+const filedUnder = ({ ctx }: Eyes, project: Id<string> | null): Item["case"] =>
+  project !== null && (ctx.sight.projects === "all" || ctx.sight.projects.includes(project))
+    ? { kind: "project", id: project }
+    : null;
 const ownersOf = ({ given }: ActionState, project: Id<string>): readonly Actor[] => given.owners(project)?.owners ?? [];
 
 /** To whom what concerns an action's dates goes: its contact, else who started it, else its project's owners, or all
@@ -264,7 +271,8 @@ async function unsaidItem(eyes: Eyes, one: Pressed): Promise<Item<C.HoldUnsaidCo
   const kind = "filing" in at ? "filing" : "entry" in at ? "entry" : "pressure";
   const values = { came: kind };
   const member = state.given.activeMember(marked) ? [toMember(marked)] : [];
-  const project = one.project === null ? [] : [{ to: "owners", project: one.project } as const];
+  const inCase = filedUnder(eyes, one.project);
+  const project = inCase === null ? [] : [{ to: "owners", project: one.project } as const];
   const [first, ...others] = [...member, ...project];
   if (first === undefined) return null;
   return {
@@ -272,7 +280,7 @@ async function unsaidItem(eyes: Eyes, one: Pressed): Promise<Item<C.HoldUnsaidCo
     key: `unsaid:${came}:${one.at}`,
     subject: { kind, id: came, title: null },
     instances: [],
-    case: one.project === null ? null : { kind: "project", id: one.project },
+    case: inCase,
     summary: { code: "hold_unsaid", values },
     detail: { code: "hold_unsaid", values },
     basis: { rests: [{ kind, id: came }], derivation: null },
@@ -310,7 +318,7 @@ function toldItem(
     key,
     subject: { kind: "hold", id: about, title: null },
     instances: [],
-    case: seen && hold.project !== null ? { kind: "project", id: hold.project } : null,
+    case: seen ? filedUnder(eyes, hold.project) : null,
     summary: { code, values },
     detail: { code, values },
     basis: { rests: [{ kind: "hold", id: about }], derivation: null },

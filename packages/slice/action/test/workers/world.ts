@@ -200,6 +200,7 @@ import {
   requestsSent,
   startActions,
 } from "../../contract.ts";
+import { newKey } from "./keys.ts";
 import { keepTime, START, timeless } from "./time.ts";
 
 export * from "./time.ts";
@@ -403,6 +404,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     /** Whether the bucket the published files are in answers. */
     publishedDown: false,
   };
+  /** What bo signs with. */
+  const bosKey = await newKey();
   const credentials = value(
     startCredentials(
       bound(CREDENTIALS_PACKAGE),
@@ -434,9 +437,8 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
       async (_ctx, { member, key }) => {
         here.asked += 1;
         if (here.asked === here.stopsAt) throw new Error("the instance is stopped");
-        void member;
-        void key;
-        return { ok: true, value: { accepted: false, why: "key_absent" as const } };
+        const mine = member === "bo" && (key as string) === bosKey.key;
+        return { ok: true, value: { accepted: mine, why: mine ? null : ("key_absent" as const) } };
       },
       null,
       null,
@@ -1232,6 +1234,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     policies,
     caseDrafts,
     publication,
+    key: bosKey,
     sources,
     safety,
     contradictions,

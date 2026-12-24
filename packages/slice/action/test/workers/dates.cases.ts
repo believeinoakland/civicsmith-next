@@ -1,5 +1,7 @@
 // The dates an action runs under: worked out at each read, noted once as they pass, and the reminders a member asks for.
 import assert from "node:assert/strict";
+import { declareObligation, occurrencesOf } from "@civicsmith/substrate-obligations";
+import { declareProgression } from "@civicsmith/substrate-time";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { actor, DAY, dated, day, MINE, PAGE, received, said, sending, TIPS, world } from "./support.ts";
@@ -230,6 +232,84 @@ export const Cases = casesObject({
     );
     assert.deepEqual([reader.answered(action as never), reader.seen(ctx, action as never)], [false, true]);
   },
+  // canon:xenz0n — One date gives one reminder
+  // canon:yref5t — A body's duty to respond is triggered by the team's own request
+  // canon:687gyk — "Received" is defined once: the counterparty's receipt of the team's request
+  "an adopted duty that the same request set running tells its date in the clock's place, to who may see the request":
+    async (state, env) => {
+      const w = await world(state, env);
+      const office = await w.entity("office", "Town Clerk");
+      const { action, seen } = await w.begin(office, { project: TIPS });
+      const laws = [{ level: "state", citation: said("Test Stat. § 1.100"), norm: null }] as const;
+      const made = await w.done("ann", C.changeWithReason, {
+        action,
+        seen,
+        change: { set: "laws", laws },
+        reason: said("It governs."),
+      });
+      const { entry } = await w.send(action, { at: "2026-12-11T15:00:00Z", receipt: received("2026-12-11T15:00:00Z") });
+      const { obligation } = await w.done("ann", declareObligation, {
+        fields: duty(office),
+        clause: "§ 1.140: answered within five days",
+      });
+      const occurrences = async (who: "ann" | "dee") => {
+        const window = { obligation, asOf: "2026-12-22T10:00:00Z", from: "2026-12-01", to: "2026-12-31" };
+        return (await w.done(who, occurrencesOf, window)).occurrences.map(({ trigger, state: stands }) => [
+          trigger.ref,
+          stands,
+        ]);
+      };
+      assert.deepEqual([await occurrences("ann"), await occurrences("dee")], [[[entry, "overdue"]], []]);
+      const rule = { basis: "rule", rule: "records_answer", anchor: { at: "2026-12-11T15:00:00Z" }, office } as const;
+      const { clock } = await w.date(action, { basis: rule, law: made.action.laws[0]?.law ?? null }, entry);
+      const own = await w.date(action, { ...dated("2026-12-18"), says: said("Call them") }, entry);
+      await w.settle();
+      const listed = (await w.done("ann", C.clocks, { ...CLOCKS, action })).items;
+      const by = new Map(listed.map((one) => [one.clock, one.toldBy?.obligation ?? null]));
+      assert.deepEqual([by.get(clock), by.get(own.clock)], [obligation, null]);
+      assert.deepEqual(
+        (await w.items()).map(({ basis }) => basis.rests[0]?.id),
+        [own.clock],
+      );
+    },
+
+  // canon:70tr0q — A records request's due date cites a governing law, and every law that governs the body and the request is named
+  "an answer that no such record exists meets the stage the request sought, in the office's own words alone": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const office = await w.entity("office", "Town Clerk");
+    const stages = [
+      {
+        key: "signed",
+        name: "Signed",
+        after: [],
+        holds: "one",
+        timing: null,
+        required: "always",
+        obligation: null,
+        relation: null,
+        nature: "temporal",
+      },
+    ];
+    const flow = { key: "lease", name: "A lease", follows: ["contract"], stages, basis: null, revises: null };
+    await w.done("ann", declareProgression, flow);
+    const { action, seen } = await w.begin(office, { project: MINE });
+    const seek = (stage: string) =>
+      ({ action, seen, change: { set: "seeks", seeks: [{ progression: "lease", of: office, stage }] } }) as const;
+    assert.equal(await w.refused("ann", C.changeAction, seek("sealed")), "stage_unknown");
+    await w.done("ann", C.changeAction, seek("signed"));
+    const decided = { outcome: "denied", officeSays: null, status: null, exemptions: null, noneExists: true } as const;
+    await w.reply(action, { decided, saidBy: { undetermined: said("Nobody signed it.") } });
+    const asked = { progression: "lease" as never, of: office, stage: "signed" };
+    const read = async (who: "ann" | "bo") =>
+      C.noneExistsReader(w.actions)(await w.as(who), asked)?.map(({ request }) => request);
+    assert.deepEqual(await read("ann"), []);
+    await w.reply(action, { decided });
+    assert.deepEqual([await read("ann"), await read("bo")], [[action], []]);
+  },
+
   // canon:1j8n2m — A records request and its reply are one round trip
   "a sending refused for the date it carries is not recorded": async (state, env) => {
     const w = await world(state, env);
@@ -242,3 +322,24 @@ export const Cases = casesObject({
 });
 type ArgsAs = { readonly met: string } | { readonly waived: true } | { readonly open: true };
 const CLOCKS = { project: null, action: null, owedBy: null, stands: null, ...PAGE } as const;
+
+/** A duty of an office to answer what the team sent it. */
+const duty = (office: string) => ({
+  modality: "duty",
+  obligor: office,
+  obligee: null,
+  actingFor: null,
+  performance: { act: "answer the request", moneyFacts: [], reaches: [] },
+  source: { kind: "dependency", why: "The request asks for it." },
+  commitsTo: null,
+  trigger: { kind: "source", source: "requests_sent" },
+  due: { basis: "rule", rule: "records_answer", office },
+  exceptions: [],
+  enforcer: null,
+  observers: [],
+  matter: null,
+  reported: [],
+  delegation: null,
+  reviews: null,
+  focus: null,
+});

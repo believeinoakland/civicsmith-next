@@ -2,17 +2,20 @@
 // asked and documents brought in; actions started, and what they sent and got recorded; and time let pass, with what
 // falls due run on the way.
 import assert from "node:assert/strict";
+import type { Extent } from "@civicsmith/found-passages";
 import { beginUpload, type FileStated, finishUpload, putUploadPart } from "@civicsmith/intake-capture";
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems } from "@civicsmith/kernel-notice";
 import { type Answer, type CallContext, call, type Nature, type Op } from "@civicsmith/kernel-ops";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { purge, type Store, transact, type WholeStore } from "@civicsmith/kernel-store";
+import { cite, contentNamed } from "@civicsmith/slice-content";
 import { openQuestion } from "@civicsmith/slice-inquiry";
 import { planStep } from "@civicsmith/slice-steps";
 import { createEntity, type EntityId } from "@civicsmith/substrate-entities";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
+import type { Paper } from "./editions.ts";
 import { really } from "./time.ts";
 import { ABOVE, actor, type CallerName, type Options, value, world as wire } from "./world.ts";
 
@@ -107,6 +110,15 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
         ...given,
       })
     ).question;
+  /** A document read here as a published case cites it. */
+  async function paper(document: Id<string>, body: string): Promise<Paper> {
+    const ctx = await as("ann");
+    const { address } = value(await cite(w.contents, ctx, document, null));
+    const [piece] = contentNamed(w.contents, ctx, [{ document, address }]);
+    assert.ok(piece != null);
+    const { place, chain, text } = piece;
+    return { document, body, address, place: place as Extent, chain, quoted: text.words ?? "the whole of it" };
+  }
   const entity = async (kind: "office" | "body" | "person", label: string): Promise<EntityId> =>
     (await done("ann", createEntity, { kind, label, aliases: [] } as never)).entity;
 
@@ -184,6 +196,7 @@ export async function world(state: DurableObjectState, env: CasesEnv, options: O
     pass,
     read,
     open,
+    paper,
     entity,
     begin,
     shown,

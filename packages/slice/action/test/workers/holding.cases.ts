@@ -1,7 +1,9 @@
 // Litigation holds and pressure: who places one and on what, what it keeps, and who is told.
 import assert from "node:assert/strict";
+import { fileToDocket, markPressure } from "@civicsmith/slice-docket";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
+import { publish } from "./editions.ts";
 import { account, actor, DAY, DUES, id, MINE, PAGE, said, TIPS, UNLAWFUL, value, world } from "./support.ts";
 
 const LEGAL = { kind: "legal", note: said("They say they will sue.") } as const;
@@ -190,6 +192,58 @@ export const Cases = casesObject({
     assert.deepEqual([first?.opened, first?.project], [[question], TIPS]);
   },
 
+  // canon:756rbf — Pressure against the team or its supporters is recorded as evidence wherever it arrives
+  // canon:7vkb7r — Litigation hold
+  "what the docket marked as a legal threat asks for a hold too, before and after its feed is read": async (
+    state,
+    env,
+  ) => {
+    const w = await world(state, env);
+    const words = "The Board approved the lease of pier one.";
+    const document = await w.read(words);
+    const question = await w.open("What is so of the lease?");
+    const paper = await w.paper(document, `${words}\n`);
+    const finding = { key: "lease", question, claim: "The lease was approved without a vote", papers: [paper] };
+    const { case: of, edition } = await publish(w, { project: TIPS, findings: [finding] });
+    const letter = await w.read("Withdraw this or we will sue.");
+    const from = { who: "other", name: "The Gazette" } as const;
+    const states = {
+      kind: "reaction",
+      case: of,
+      edition,
+      reason: "They wrote about it.",
+      from,
+      received: "2026-12-22",
+      origin: "a letter",
+      contests: false,
+      namesPrivatePerson: false,
+      where: { on: "record_only" },
+      summary: null,
+    } as const;
+    const { filing } = await w.done("dee", fileToDocket, {
+      states: states as never,
+      rests: { document: letter } as never,
+    });
+    await w.done("dee", markPressure, { filing, pressure: "legal", note: "From their counsel." });
+    const read = async () =>
+      (await w.done("ann", C.pressures, { project: TIPS, action: null, holdUnsaid: false, ...PAGE })).items.map(
+        ({ came, note, by, hold }) => [came, note.words, by, hold],
+      );
+    const listed = [{ filing, case: of }, "From their counsel.", "dee"];
+    assert.deepEqual(await read(), [[...listed, "nobody_said"]]);
+    await w.settle();
+    assert.deepEqual(await read(), [[...listed, "nobody_said"]]);
+    assert.deepEqual(
+      [await w.told("dee"), await w.told("bo"), await w.told("cy")],
+      [["hold_unsaid"], ["hold_unsaid"], []],
+    );
+    const held = await w.hold({ project: TIPS }, "dee", { filing });
+    assert.deepEqual(held.from, { filing, case: of });
+    assert.deepEqual([await read(), await w.told("bo")], [[[...listed, "stands"]], []]);
+    await w.done("dee", markPressure, { filing, pressure: null, note: "It is no threat." });
+    assert.deepEqual(await read(), []);
+  },
+
   // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
   // canon:7vkb7r — Litigation hold
   "whoever placed a hold and the administrators are told once of its release, and of what went under it as unlawful":
@@ -222,6 +276,11 @@ export const Cases = casesObject({
       assert.deepEqual([await w.told("bo"), await w.told("ann"), await w.told("cy")], [both, both, []]);
       await w.done("ann", C.releaseLitigationHold, { hold: held.hold, why: said("It is over.") });
       assert.deepEqual([...(await w.told("bo"))].sort(), ["hold_released", ...both]);
+      // Cy finds the project and does not work in it; she is told of her own hold there.
+      await w.pass(DAY);
+      const hers = await w.hold({ project: TIPS }, "cy");
+      await w.done("bo", C.releaseLitigationHold, { hold: hers.hold, why: said("It is over.") });
+      assert.deepEqual(await w.told("cy"), ["hold_released"]);
       await w.pass(2 * DAY);
       assert.equal((await w.told("bo")).length, 3);
     },
