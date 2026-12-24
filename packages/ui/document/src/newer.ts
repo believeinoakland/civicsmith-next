@@ -4,6 +4,7 @@
 import { codeWord } from "@civicsmith/edge-words";
 import {
   act,
+  called,
   changed,
   empty,
   layout,
@@ -25,14 +26,13 @@ import {
 } from "@civicsmith/ui-shell";
 import { limitedKnowingly } from "./citing.ts";
 import { OPS } from "./ops.ts";
-import { asText, documentAt, line, placeOf } from "./parts.ts";
-import type { DocumentView, Reads } from "./seen.ts";
+import { asText, documentAt, line, placeOf, space, turning } from "./parts.ts";
+import { type DocumentView, type Reads, turnedIn, turner } from "./seen.ts";
 
 type Leg = Reads["noticed"]["given"]["items"][number];
 type Survival = NonNullable<Extract<Reads["noticed"]["each"][number], { is: "read" }>["value"][number]["survives"]>;
 
-/** The legs asked about: those that still rest here, in a question's live basis. One in a version a member wrote is
- *  moved on the question's own page, since that writes another version beside it. */
+/** The legs asked about: those that still rest here, in a question's live basis. */
 export const legsAsked = (legs: readonly Leg[]): readonly Leg[] =>
   legs.filter(({ live, version }) => live && version === null);
 
@@ -159,21 +159,55 @@ function citationRow(view: DocumentView, leg: Leg, notices: Reads["noticed"]["ea
   };
 }
 
-/** The citations, a row for each. */
+/** A citation in a version a member wrote. It is moved on the question's own page, since that writes another version
+ *  beside it. */
+function versionRow({ readings: { resting } }: DocumentView, { question, leg, version, role }: Leg): RowParts {
+  const read =
+    resting.is === "read"
+      ? resting.value.each.find((one) => one.is === "read" && one.value.question === question)
+      : undefined;
+  return {
+    key: `citation-${question}-${version}-${leg}`,
+    mark: withIcon("question"),
+    words: thing({
+      kind: "question",
+      id: question,
+      name: read?.is === "read" ? written(read.value.words) : said("screen.document.a-question"),
+      card: [said("screen.document.question-card")],
+    }),
+    beneath: [
+      said(codeWord("basis", role)),
+      together(said("screen.document.in-version"), space, called(version ?? "")),
+    ],
+    says: said("screen.document.in-version-says"),
+  };
+}
+
+/** The citations, a row for each, a page of what rests on the document at a time. */
 // canon:a91wgz — Document
 export function citations(view: DocumentView): View {
   return section(
     "screen.document.citations",
     together(
       layout("note", said("screen.document.citations-says")),
-      state(view.readings.noticed, ({ given: { items }, each }) => {
-        const legs = legsAsked(items);
-        return legs.length === 0
-          ? empty("screen.document.citations-none")
-          : together(
-              layout("sheet", ...legs.map((leg, at) => row(citationRow(view, leg, each[at])))),
-              limitedKnowingly(view, "move-limited"),
-            );
+      state(view.readings.noticed, ({ given: { items, next }, each }) => {
+        const [legs, turned] = [legsAsked(items), turnedIn(view.memory, "resting")];
+        const inVersions = items.filter(({ live, version }) => live && version !== null);
+        const rows = [
+          ...legs.map((leg, at) => row(citationRow(view, leg, each[at]))),
+          ...inVersions.map((leg) => row(versionRow(view, leg))),
+        ];
+        return together(
+          rows.length > 0
+            ? layout("sheet", ...rows)
+            : empty(
+                next === null && turned.length === 0
+                  ? "screen.document.citations-none"
+                  : "screen.document.none-on-page",
+              ),
+          legs.length === 0 ? null : limitedKnowingly(view, "move-limited"),
+          turning("citations", turned, next, turner(view, "resting")),
+        );
       }),
     ),
     { means: "screen.document.citations-means" },

@@ -1,6 +1,7 @@
 // Where a document's text is missing or poor: having it read again, having pages transcribed by a model, typing what a
 // page says, and deciding on what was proposed of it.
 
+import { foreignCodeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-capture";
 import {
   act,
@@ -16,11 +17,13 @@ import {
   paragraph,
   press,
   type RowParts,
+  refusal,
   row,
   said,
   state,
   subsection,
   together,
+  turnedAway,
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
@@ -30,6 +33,9 @@ import { line, placeOf, space, turning } from "./parts.ts";
 import { type DocumentView, type Memory, type Reads, type Text, turnedIn, turner } from "./seen.ts";
 
 // ---- reading it again ----
+
+/** Whose act reading again is, by whose words its refusals are said. */
+const READS = "@civicsmith/intake-acquisition";
 
 /** What of a document is asked to be read again. */
 export const rereadAsked = (document: string, what: NonNullable<Memory["reread"]>) => ({
@@ -41,6 +47,14 @@ export const rereadAsked = (document: string, what: NonNullable<Memory["reread"]
         ? ({ again: "unread" } as const)
         : ({ again: "whole" } as const),
 });
+
+/** Why it can't be read again, by the owner's word for it, else as any refusal is said. */
+function cannotAgain(why: { readonly code: string }): View {
+  const word = foreignCodeWord(READS as never, why.code);
+  return word === null
+    ? refusal({ refusal: why, op: { name: OPS.readAgain.name, owner: READS } as never })
+    : turnedAway(said("screen.document.reread-refused"), space, said(word));
+}
 
 /** What the member may have read again, and, once they chose, what that takes. */
 // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
@@ -72,27 +86,31 @@ function again(view: DocumentView, document: string): View | null {
       }),
       reread === null
         ? null
-        : state(readings.rereading, ({ all, seen }) =>
-            together(
-              layout(
-                "small",
-                line(
-                  said({ key: "screen.document.reread-pages", values: { pages: all.pages } }),
-                  all.pictures === 0
-                    ? null
-                    : said({ key: "screen.document.reread-count-pictures", values: { pictures: all.pictures } }),
-                  all.about === null
-                    ? null
-                    : said({ key: "screen.document.reread-about", values: { seconds: Math.ceil(all.about) } }),
+        : state(readings.rereading, ({ each: [asked], all, seen }) =>
+            // Why it would be refused is said before a reason is written, and the act is then not there to press.
+            // canon:33xz5s — Every act has four beats: choose, see what it will refuse, author the reason, get a receipt
+            asked?.outcome.ok === false
+              ? cannotAgain(asked.outcome)
+              : together(
+                  layout(
+                    "small",
+                    line(
+                      said({ key: "screen.document.reread-pages", values: { pages: all.pages } }),
+                      all.pictures === 0
+                        ? null
+                        : said({ key: "screen.document.reread-count-pictures", values: { pictures: all.pictures } }),
+                      all.about === null
+                        ? null
+                        : said({ key: "screen.document.reread-about", values: { seconds: Math.ceil(all.about) } }),
+                    ),
+                  ),
+                  all.stales ? layout("note", said("screen.document.reread-stales")) : null,
+                  act(OPS.readAgain, {
+                    key: document,
+                    args: ({ reason }) => ({ documents: [rereadAsked(document, reread)], seen, reason }),
+                    then: () => remember({ reread: null }),
+                  }),
                 ),
-              ),
-              all.stales ? layout("note", said("screen.document.reread-stales")) : null,
-              act(OPS.readAgain, {
-                key: document,
-                args: ({ reason }) => ({ documents: [rereadAsked(document, reread)], seen, reason }),
-                then: () => remember({ reread: null }),
-              }),
-            ),
           ),
     ),
   );
@@ -172,17 +190,24 @@ function typing(view: DocumentView, document: string, text: Text): View | null {
   const { memory, offers } = view;
   if (!offers(OPS.typePart)) return null;
   const pages = text.reading?.pages ?? null;
+  // Of what was never read, how many pages it has isn't told, and there is no passage to choose.
+  const unread = text.state.text === "not_read" || text.state.text === "waiting";
   const { passage } = memory;
   return fold(
     "type",
     "screen.document.type",
     form(
       layout("note", said("screen.document.type-says")),
-      pages === null
-        ? passage === null
+      pages !== null || unread
+        ? field({
+            name: "type-page",
+            label: "screen.document.type-page",
+            ...(pages === null && { help: "screen.document.type-page-untold" }),
+            takes: "number",
+          })
+        : passage === null
           ? layout("small", said("screen.document.type-whole"))
-          : layout("small", said("screen.document.type-chosen"), space, placeOf(passage.place))
-        : field({ name: "type-page", label: "screen.document.type-page", takes: "number" }),
+          : layout("small", said("screen.document.type-chosen"), space, placeOf(passage.place)),
       field({ name: "typed", label: "screen.document.type-words", takes: "lines", ownWords: true }),
       act(OPS.typePart, {
         on: document,
@@ -191,11 +216,12 @@ function typing(view: DocumentView, document: string, text: Text): View | null {
           const page = Number(typed("type-page"));
           if (pages !== null && !(Number.isInteger(page) && page >= 1 && page <= pages))
             return { missing: { key: "screen.document.type-page-needed", values: { pages } } };
+          const onPage = pages !== null || (unread && typed("type-page").trim() !== "");
+          if (onPage && !(Number.isInteger(page) && page >= 1)) return { missing: "screen.document.type-page-number" };
           if (words.trim() === "") return { missing: "screen.document.type-words-needed" };
-          const place =
-            pages !== null
-              ? { kind: "pdf-page", ref: `page ${page}`, page: page - 1 }
-              : (passage?.place ?? WHOLE_DOCUMENT);
+          const place = onPage
+            ? { kind: "pdf-page", ref: `page ${page}`, page: page - 1 }
+            : ((unread ? null : passage?.place) ?? WHOLE_DOCUMENT);
           return { document, place, typed: words };
         },
       }),
@@ -207,7 +233,7 @@ export const WHOLE_DOCUMENT = { kind: "document", ref: "the document" } as const
 
 /** What members typed so far, each with whether another has checked it, and the way to check it. */
 function typings(view: DocumentView): View | null {
-  const { memory, remember, readings } = view;
+  const { memory, remember, readings, me } = view;
   return state(readings.typings, ({ items, next }) => {
     const turned = turnedIn(memory, "typings");
     if (items.length === 0 && turned.length === 0) return together();
@@ -226,8 +252,9 @@ function typings(view: DocumentView): View | null {
         beneath: said(attestedBy === 0 ? "screen.document.typed-unchecked" : "screen.document.typed-checked"),
         end: press({
           key: content.address,
-          label: "screen.document.see-typing",
-          means: "screen.document.see-typing-means",
+          // Whoever typed it can't check it.
+          label: by === me?.member ? "screen.document.see-own-typing" : "screen.document.see-typing",
+          means: by === me?.member ? "screen.document.see-own-typing-means" : "screen.document.see-typing-means",
           on: opened,
           does: () => remember({ open: opened ? null : { is: "piece", address: content.address } }),
         }),
@@ -245,7 +272,22 @@ function typings(view: DocumentView): View | null {
 // ---- what was proposed ----
 
 type Proposed = Reads["proposals"]["items"][number];
-/** What a proposal says of the document, as far as it can be told in a few lines. */
+type Cell = Extract<Proposed["proposal"]["proposes"], { readonly of: "table" }>["cells"][number];
+/** Every cell of a proposed table, a line for each row, so that nobody takes up one they haven't seen. */
+const rowsOf = (cells: readonly Cell[]): readonly string[] => {
+  const rows = new Map<number, Cell[]>();
+  for (const cell of cells) rows.set(cell.row, [...(rows.get(cell.row) ?? []), cell]);
+  return [...rows]
+    .toSorted(([one], [other]) => one - other)
+    .map(([, all]) =>
+      all
+        .toSorted((one, other) => one.column - other.column)
+        .map(({ text }) => text)
+        .join(" | "),
+    );
+};
+
+/** What a proposal says of the document, all that taking it up would state. */
 function proposes({ proposal: { proposes: what } }: Proposed): View {
   switch (what.of) {
     case "names":
@@ -253,7 +295,10 @@ function proposes({ proposal: { proposes: what } }: Proposed): View {
         what.names.map(({ label, key, quote }) => line(called(label ?? key ?? quoteOf(quote)), called(quoteOf(quote)))),
       );
     case "table":
-      return said({ key: "screen.document.table-size", values: { rows: what.rows, columns: what.columns } });
+      return together(
+        paragraph(said({ key: "screen.document.table-size", values: { rows: what.rows, columns: what.columns } })),
+        list(rowsOf(what.cells).map(called)),
+      );
     case "cleaned":
       return together(paragraph(said("screen.document.proposes-cleaned")), layout("passage", called(what.text)));
     case "parts":

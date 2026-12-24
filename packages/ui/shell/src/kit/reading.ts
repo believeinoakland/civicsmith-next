@@ -63,17 +63,21 @@ const side = ({ title, when, passages }: SideShown): Content =>
   element("div", {}, [
     element("h3", {}, [sayIt(title)]),
     element("span", { class: "mk-date" }, parts(when)),
-    ...passages.map(({ key, words }) =>
-      element(
-        "p",
-        { class: "mk-data" },
-        words.map(({ text, is }) => {
-          const stretch: Content = { is: "text", text };
-          return is === undefined ? stretch : element(TAGS[is], {}, [stretch]);
-        }),
-        { key },
-      ),
-    ),
+    ...passages.flatMap(({ key, words, over }) => {
+      const above = parts(over);
+      return [
+        ...(above.length === 0 ? [] : [element("div", { class: "mk-over" }, above, { key: `over-${key}` })]),
+        element(
+          "p",
+          { class: "mk-data" },
+          words.map(({ text, is }) => {
+            const stretch: Content = { is: "text", text };
+            return is === undefined ? stretch : element(TAGS[is], {}, [stretch]);
+          }),
+          { key },
+        ),
+      ];
+    }),
   ]);
 
 export const compared = (one: SideShown, other: SideShown): View =>

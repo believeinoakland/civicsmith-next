@@ -40,7 +40,7 @@ import {
 import { mayCite, onPassage } from "./citing.ts";
 import { toldApart } from "./diff.ts";
 import { mending } from "./mending.ts";
-import { INTAKE, joined, line, pageAt, pageOf, placeOf, sentences, space, turning } from "./parts.ts";
+import { INTAKE, joined, line, pageAt, pageOf, placeOf, RUNNING, sentences, space, turning } from "./parts.ts";
 import {
   againstOf,
   type BesideKind,
@@ -98,26 +98,29 @@ export function wordsOf({ text, lead, numbers, kind, place, lineRows }: Unit): s
   return lead === "" || goesOn ? numbered : `${lead} ${numbered}`;
 }
 
-/** The kinds of unit that need no word of what they are: the running text itself. */
-const RUNNING: ReadonlySet<Unit["kind"]> = new Set(["body", "heading", "table-row", "table-cell", "sheet-rows"]);
-
-/** One unit as it stands on the page: what it is, where that isn't the running text; that the file hides it; and, where
- *  only some of what is shown was read by a machine, that it was. */
+/** What is said over a unit's words: what it is, where that isn't the running text; that the file hides it; and that a
+ *  machine read it, unless that is said around it. */
 // canon:a91wgz — Document
-function passage(unit: Unit, someByMachine: boolean): PassageShown {
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+function saidOver(unit: Unit, saysMachine: boolean): View | null {
   const { kind, hidden, machineRead, says } = unit;
   const over = [
     ...(RUNNING.has(kind) ? [] : [said(codeWord("acquisition", kind))]),
     ...(says === "envelope" ? [said("screen.document.beside-the-text")] : []),
     ...(hidden ? [said("screen.document.hidden")] : []),
     ...(kind === "sheet-rows" ? [placeOf(unit.place)] : []),
-    ...(machineRead && someByMachine ? [tag("screen.document.machine-read")] : []),
+    ...(machineRead && saysMachine ? [tag("screen.document.machine-read")] : []),
   ];
+  return over.length === 0 ? null : line(...over);
+}
+/** One unit as it stands on the page. `someByMachine` is whether only some of what is shown was read by a machine. */
+function passage(unit: Unit, someByMachine: boolean): PassageShown {
+  const over = saidOver(unit, someByMachine);
   return {
     key: `unit-${unit.unit}`,
     text: wordsOf(unit),
-    heading: kind === "heading",
-    ...(over.length > 0 && { over: line(...over) }),
+    heading: unit.kind === "heading",
+    ...(over !== null && { over }),
   };
 }
 
@@ -239,8 +242,6 @@ function byPage(view: DocumentView, text: Text): View {
 
 // ---- beside another copy ----
 
-const plain = (units: readonly Unit[]): string => units.map(wordsOf).join("\n\n");
-
 /** What changed between the two copies, as the program worked it out. */
 function whatChanged(view: DocumentView): View {
   return state(view.readings.change, ({ verdict, why, changes, pages, readersDiffer }) =>
@@ -275,8 +276,12 @@ function whatChanged(view: DocumentView): View {
 }
 const PAGES_LED_TO = 12;
 
-const keyed = (side: string, passages: readonly Stretch[][]) =>
-  passages.map((words, at) => ({ key: `${side}-${at}`, words }));
+/** One copy's units as they are compared, each under what is said of it. */
+const keyed = (side: string, units: readonly Unit[], passages: readonly (readonly Stretch[])[]) =>
+  units.flatMap((unit, at) => {
+    const [words, over] = [passages[at] ?? [], saidOver(unit, true)];
+    return words.length === 0 ? [] : [{ key: `${side}-${at}`, words, ...(over !== null && { over }) }];
+  });
 
 /** The choice of which other copy stands beside this one. */
 function whichCopy({ address, memory, remember }: DocumentView, versions: Versions): View {
@@ -327,14 +332,14 @@ function setBeside(view: DocumentView, text: Text, versions: Versions, against: 
         const its = onThePage(others, mine.page);
         const [first, second] = against.earlier ? [its, mine] : [mine, its];
         const goesOn = first.next !== null || second.next !== null;
-        const { earlier, later, told } = toldApart(plain(first.units), plain(second.units), goesOn);
+        const { earlier, later, told } = toldApart(first.units.map(wordsOf), second.units.map(wordsOf), goesOn);
         const here = { title: "screen.document.this-copy", when: served(view.address.subject) } as const;
         const there = { title: "screen.document.the-other-copy", when: served(against.document) } as const;
         return together(
           pageBar(view, text, mine.page),
           compared(
-            { ...(against.earlier ? there : here), passages: keyed("earlier", earlier) },
-            { ...(against.earlier ? here : there), passages: keyed("later", later) },
+            { ...(against.earlier ? there : here), passages: keyed("earlier", first.units, earlier) },
+            { ...(against.earlier ? here : there), passages: keyed("later", second.units, later) },
           ),
           layout("note", said(told ? "screen.document.marked-says" : "screen.document.too-different")),
           goesOn ? layout("note", said("screen.document.compared-in-part")) : null,
@@ -711,9 +716,11 @@ function howItWasRead(view: DocumentView, text: Text): View {
 
 // ---- the whole ----
 
-/** Reading the document. Of one that has no text to answer from, the head says why, and nothing more is drawn here but
- *  the way to its file. */
+/** Reading the document. Of one that has no text to answer from, the head says why, and what is drawn here is the way to
+ *  its file, and, unless it is out of use, what a member can do about it: ask for it to be read again, and type it. */
 // canon:a91wgz — Document
+// canon:9ckwj8 — Read a document's extracted text and ask for a re-read
+// canon:315838 — Type a transcription of a part, and have a second member attest it
 export function readIt(view: DocumentView, held: HeldDocument): View {
   const { memory, remember, readings } = view;
   return section(
@@ -724,6 +731,8 @@ export function readIt(view: DocumentView, held: HeldDocument): View {
         return together(
           layout("note", said("screen.document.nothing-to-read")),
           held.capture === null ? null : pageBar(view, text, null),
+          stands === "not_read" || stands === "waiting" ? mending(view, held, text) : null,
+          stands === "not_read" ? subsection("screen.document.how-read", howItWasRead(view, text)) : null,
         );
       return together(
         tabs({

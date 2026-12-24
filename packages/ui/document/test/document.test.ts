@@ -19,6 +19,7 @@ import * as ties from "@civicsmith/substrate-ties";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
 import { contradiction as tension } from "../src/contradiction.ts";
 import { document } from "../src/document.ts";
+import { areaTyped } from "../src/keeping.ts";
 import { OPS } from "../src/ops.ts";
 import { RESPECTS_OFFERED } from "../src/settling.ts";
 import { accountText } from "../src/signing.ts";
@@ -153,6 +154,122 @@ test("words a machine read are labeled so, and the document's own are not", () =
   assert.equal(reading(own, machine).filter((key) => key === "screen.document.machine-read").length, 1);
 });
 
+const PIECE = {
+  address: "A1",
+  document: "INFO-1",
+  place: { kind: "pdf-page", ref: "page 1", page: 0 },
+  part: null,
+  hidden: false,
+  wordsWider: false,
+  machineRead: true,
+  typed: false,
+  madeBy: "member",
+  stale: false,
+  current: true,
+  standing: { axis: "capture", mayClaim: "B" },
+  useLimit: null,
+  heldFrom: null,
+};
+
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+test("what a machine read, and what the file carries beside its text, is labeled in a marked passage and beside another copy", () => {
+  const stretch = { from: 0, to: 4, part: "body", says: "document", hidden: false, machineRead: false };
+  const text = {
+    words: "Own.Read.Said.",
+    digest: "d",
+    whole: true,
+    stretches: [
+      stretch,
+      { ...stretch, from: 4, to: 9, machineRead: true },
+      { ...stretch, from: 9, to: 14, part: "cell-note", says: "envelope" },
+    ],
+  };
+  const { keys } = drawn(document, {
+    memory: { open: { is: "piece", address: "A1" } },
+    readings: {
+      document: holding(),
+      pieces: yes({ given: page({ ...PIECE, machineRead: false }), each: [yes([{ marks: [], more: false }])] }),
+      piece: yes({ ...PIECE, text, attestations: [], releases: [] }),
+      typings: yes(page()),
+    },
+  });
+  assert.equal(keys.filter((key) => key === "screen.document.machine-read").length, 1);
+  assert.equal(keys.filter((key) => key === "screen.document.beside-the-text").length, 1);
+
+  const copies = drawn(document, {
+    memory: { view: "copies", against: { document: "INFO-2", earlier: true } },
+    readings: {
+      document: holding({}, yes(page())),
+      text: yes(TEXT),
+      words: words(unit(0, "Read off a picture.", { machineRead: true })),
+      otherWords: words(unit(0, "Its own.")),
+    },
+  }).keys;
+  assert.equal(copies.filter((key) => key === "screen.document.machine-read").length, 1);
+});
+
+// canon:9ckwj8 — Read a document's extracted text and ask for a re-read
+// canon:315838 — Type a transcription of a part, and have a second member attest it
+test("a document whose reading was refused whole can be read again and typed", () => {
+  const { acts } = drawn(document, {
+    memory: { reread: "whole" },
+    readings: {
+      document: holding(),
+      text: yes({ ...TEXT, bytes: 1, state: { text: "not_read", why: { why: "encrypted" } } }),
+      rereading: yes({
+        each: [{ item: "INFO-1", outcome: { ok: true, value: {} } }],
+        all: { pages: 1, ocrPages: 1, pictures: 0, about: null, stales: false },
+        seen: "s",
+      }),
+    },
+  });
+  assert.ok(acts.includes("read_again") && acts.includes("type_part"));
+});
+
+// canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
+test("the fields for signing how it was captured stand only for the member who captured it", () => {
+  const fields = (...refusals: readonly object[]) =>
+    drawn(document, {
+      readings: { document: holding(), needs: yes([{ op: { name: "add_capture_account" }, refusals }]) },
+    }).keys.includes("screen.document.account-words");
+  assert.ok(fields() && !fields({ code: "not_the_capturer" }));
+});
+
+// canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
+test("a name chosen stays that name once another has left the list", () => {
+  const name = (text: string) => ({
+    reference: { passage: { document: "INFO-1", extent: PIECE.place }, text, key: null, name: text },
+    unresolved: true,
+  });
+  /** The value of the last name offered to be said who it is. */
+  const valueIn = (...names: readonly object[]): string | undefined => {
+    let last: string | undefined;
+    const { text } = drawn(document, { readings: { document: holding(), names: yes({ given: names, each: [] }) } });
+    JSON.parse(text, (_, one) => {
+      if (String(one?.name).startsWith("unmatched-which")) last = one.takes.one.at(-1).value;
+      return one;
+    });
+    return last;
+  };
+  assert.ok(valueIn(name("Second")) !== undefined);
+  assert.equal(valueIn(name("First"), name("Second")), valueIn(name("Second")));
+});
+
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+test("an area marked on a photo is never dropped for a tick that there is nothing to cover", () => {
+  const given = (edge: string) => ({
+    typed: (name: string) => (name.startsWith("area-") && name !== "area-why" ? edge : ""),
+    chosen: () => "person",
+    ticked: () => ["nothing"],
+    file: () => null,
+    picked: () => [],
+    reason: "",
+    password: "",
+  });
+  assert.ok("missing" in areaTyped(given("10")));
+  assert.deepEqual(areaTyped(given("")), []);
+});
+
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 test("a page with no words says why, and shows none of the next page's", () => {
   const { keys, text } = drawn(document, {
@@ -226,6 +343,7 @@ test("what could not be read of a document is never said to be none", () => {
     madeBy: "member",
     stale: false,
     current: true,
+    part: "body",
     standing: { axis: "capture", mayClaim: "B" },
     useLimit: null,
     heldFrom: null,
@@ -245,6 +363,30 @@ test("what could not be read of a document is never said to be none", () => {
   assert.ok(keys.includes("screen.document.marks-unread"));
 });
 
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("a page of a list that holds none is not said to be the whole of it", () => {
+  const more = { items: [], next: "n" };
+  const { keys } = drawn(document, {
+    readings: {
+      document: holding(),
+      noticed: yes({ given: more, each: [] }),
+      drawn: yes({ given: { ...more, truncated: false }, each: [] }),
+    },
+  });
+  for (const none of ["citations-none", "connections-none"]) assert.ok(!keys.includes(`screen.document.${none}`), none);
+
+  const taken = { ...CANDIDATE, state: "taken_up", takenUp: { question: "INQ-1", by: "ana", at: AT } };
+  const versions = (next: string | null) =>
+    drawn(tension, {
+      readings: {
+        candidate: yes(taken),
+        question: yes({ given: taken, each: [yes({ question: "INQ-1", seen: "s", words: "Which?" })] }),
+        versions: yes({ given: taken, each: [yes({ items: [], next })] }),
+      },
+    }).keys.includes("screen.contradiction.no-version");
+  assert.ok(versions(null) && !versions("n"));
+});
+
 // canon:6nq9zr — A stale mark, a qualifier and a tension are read wherever the side is shown, and never written onto it
 test("a passage shows each mark that stands on it, and of a side the member can't see no way to it", () => {
   const marked = (mark: object) =>
@@ -256,6 +398,7 @@ test("a passage shows each mark that stands on it, and of a side the member can'
             address: "A1",
             place: { kind: "document", ref: "the document" },
             madeBy: "member",
+            part: "body",
             standing: { axis: "capture", mayClaim: null },
             useLimit: null,
             heldFrom: null,
@@ -338,6 +481,22 @@ test("a lead alone can be dismissed, and what the team holds is settled by sayin
   assert.ok(
     !offered({ state: "taken_up", takenUp: { question: "INQ-1", by: "ana", at: AT } }).includes("say_one_is_wrong"),
   );
+});
+
+// canon:m3g05t — A world candidate is a lead; an undetermined candidate is a lead, never a duty
+test("a lead between two things the team holds is never left as real, but said to be", () => {
+  const claim = (question: string) => ({
+    ...sideOf("", "It was."),
+    side: { claim: { question, version: "One" } },
+    document: null,
+  });
+  const real = codeWord("contradiction", "real_not_pursued");
+  const lead = (over: object) => {
+    const { keys, acts } = drawn(tension, { readings: { candidate: yes({ ...CANDIDATE, weight: "lead", ...over }) } });
+    return [keys.includes(real), acts.includes("flag_candidate")];
+  };
+  assert.deepEqual(lead({}), [true, false]);
+  assert.deepEqual(lead({ a: claim("INQ-1"), b: claim("INQ-2") }), [false, true]);
 });
 
 // canon:pqp2ac — A conflict with a project the member may not see is told without anything about the other side

@@ -14,8 +14,14 @@ export const accountText = (capture: string, words: string): string => `bio-capt
 
 /** Signing an account of the capture, with what the signature says and what it doesn't. */
 // canon:bxjjh5 — An attested act's surface states what the signature asserts and what it does not
-export function ownAccount({ me, offers }: DocumentView, document: string, capture: string | null): View | null {
+export function ownAccount(view: DocumentView, document: string, capture: string | null): View | null {
+  const { me, offers, readings } = view;
   if (capture === null || me === null || !offers(OPS.addCaptureAccount)) return null;
+  // The fields stand only where the act does: for the member who captured it, as the program says.
+  // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
+  const asked = readings.needs.is === "read" ? readings.needs.value : [];
+  const own = asked.find(({ op }) => op.name === OPS.addCaptureAccount.name);
+  if (own === undefined || own.refusals.some(({ code }) => String(code) === "not_the_capturer")) return null;
   return fold(
     "account",
     "screen.document.sign-account",

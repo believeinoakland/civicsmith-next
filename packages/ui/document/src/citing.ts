@@ -1,6 +1,6 @@
 // What a member does with a passage they chose on the page: cites it in a question, marks it to be cited, or keeps it for
-// a copy with parts covered. And with one that is marked: vouches that its text matches the page, reads it in another
-// language, or says that it contradicts a passage of another document.
+// a copy with parts covered. And with one that is marked: sees its words, with what each stretch of them is; vouches that
+// its text matches the page, reads it in another language, or says that it contradicts a passage of another document.
 
 import { codeWord } from "@civicsmith/edge-words";
 import {
@@ -29,9 +29,9 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { AT, line, placeOf, sentences, space } from "./parts.ts";
+import { AT, line, placeOf, RUNNING, sentences, space, type Turned, turning } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
-import type { DocumentView, PieceRead, PiecesRead } from "./seen.ts";
+import { type DocumentView, type ListName, type PieceRead, type PiecesRead, turnedIn, turner } from "./seen.ts";
 
 /** Whether whoever reads may cite or mark at all, so that the page offers its passages to be chosen. */
 // canon:4vtfh4 — A capability not held is absent from the interface and refused by the operation
@@ -60,7 +60,7 @@ export const limitedKnowingly = ({ readings: { document } }: DocumentView, name:
 // ---- a passage chosen on the page ----
 
 /** The form beneath the chosen passage. How it bears on the question is the member's to say, and nothing is chosen for
- *  them. */
+ *  them: what they said of one passage stands in the fields of that one alone. */
 // canon:jszacq — Nothing is preselected, and no reason or justification is ever prefilled
 export function onPassage(view: DocumentView): View {
   const { address, memory, readings, remember } = view;
@@ -68,20 +68,22 @@ export function onPassage(view: DocumentView): View {
   const document = address.subject;
   if (passage === null || document === null) return together();
   const { key, place } = passage;
+  const of = (field: string): string => `cite-${field}-${key}`;
   return form(
+    layout("small", said("screen.document.cite-whole")),
     state(readings.questions, ({ items, next }) =>
       items.length === 0
         ? layout("small", said("screen.document.no-open-questions"))
         : together(
             field({
-              name: "cite-in",
+              name: of("in"),
               label: "screen.document.cite-in",
               help: next === null ? "screen.document.cite-in-help" : "screen.document.cite-in-latest",
               takes: { one: items.map(({ question, words }) => ({ value: question, words: called(words) })) },
               choices: "menu",
             }),
             field({
-              name: "cite-role",
+              name: of("role"),
               label: "screen.document.cite-role",
               takes: {
                 one: (["supports", "cuts_against"] as const).map((role) => ({
@@ -92,13 +94,13 @@ export function onPassage(view: DocumentView): View {
               choices: "plain",
             }),
             field({
-              name: "cite-note",
+              name: of("note"),
               label: "screen.document.cite-note",
               help: "screen.document.optional",
               takes: "line",
               ownWords: true,
             }),
-            limitedKnowingly(view, "cite-limited"),
+            limitedKnowingly(view, of("limited")),
           ),
     ),
     layout(
@@ -108,7 +110,7 @@ export function onPassage(view: DocumentView): View {
         label: "screen.document.cite-this",
         tone: "primary",
         args: ({ chosen, typed, ticked }) => {
-          const [question, role] = [chosen("cite-in"), chosen("cite-role")];
+          const [question, role] = [chosen(of("in")), chosen(of("role"))];
           if (question === null) return { missing: "screen.document.cite-in-needed" };
           if (role === null) return { missing: "screen.document.cite-role-needed" };
           return {
@@ -117,9 +119,9 @@ export function onPassage(view: DocumentView): View {
             role: role === "supports" ? ("supports" as const) : ("cuts_against" as const),
             stated: { capture: null, connection: null },
             hunch: false,
-            note: typed("cite-note").trim() || null,
+            note: typed(of("note")).trim() || null,
             drafted: null,
-            limited: ticked("cite-limited").includes("yes"),
+            limited: ticked(of("limited")).includes("yes"),
           };
         },
       }),
@@ -140,6 +142,101 @@ export function onPassage(view: DocumentView): View {
 }
 
 // ---- a passage marked ----
+
+type Marked = PiecesRead["given"]["items"][number];
+type Words = Extract<PieceRead["text"], { readonly stretches: unknown }>;
+
+/** What is said of some of a passage's words: what they are, where that isn't the running text; that they are no part of
+ *  the text itself; that the file hides them; and that a machine read them. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:a91wgz — Document
+const saidOf = ({ part, says, hidden, machineRead }: Omit<Words["stretches"][number], "from" | "to">): View | null => {
+  const all = [
+    part === null || RUNNING.has(part) ? null : said(codeWord("acquisition", part)),
+    says === "envelope" ? said("screen.document.beside-the-text") : null,
+    hidden ? said("screen.document.hidden") : null,
+    machineRead ? said("screen.document.machine-read") : null,
+  ];
+  return all.every((one) => one === null) ? null : line(...all);
+};
+
+/** What goes with a passage's words wherever they are shown: that some may stand outside its place, and the limit on how
+ *  they may be used; `null` for neither. */
+export const goesWith = ({ wordsWider, useLimit }: Marked): View | null =>
+  !wordsWider && useLimit === null
+    ? null
+    : sentences(
+        wordsWider ? said("screen.document.words-wider") : null,
+        useLimit === null
+          ? null
+          : together(said("screen.document.use-limit"), space, called(useLimit.law), space, written(useLimit.words)),
+      );
+
+/** The words of a passage, each stretch of them under what is said of it. */
+function wordsShown(piece: PieceRead): View {
+  const { text } = piece;
+  if (text.words === null) return undetermined(said(codeWord("content", text.why)));
+  const { words } = text;
+  const beside = goesWith(piece);
+  return together(
+    ...text.stretches.map((stretch) => {
+      const over = saidOf(stretch);
+      return together(
+        over === null ? null : layout("small", over),
+        layout("passage", written(words.slice(stretch.from, stretch.to))),
+      );
+    }),
+    text.whole ? null : layout("small", said("screen.document.piece-in-part")),
+    beside === null ? null : layout("small", beside),
+  );
+}
+
+/** A passage among several to choose from: its place, its first words, and what is said of any of them. */
+function quoted(piece: Marked, read: Reading<PieceRead> | undefined): View {
+  const text = read?.is === "read" ? read.value.text : null;
+  const stretches = text === null || text.words === null ? [] : text.stretches;
+  return line(
+    placeOf(piece.place),
+    text === null || text.words === null ? null : called(quoteOf(text.words)),
+    saidOf({
+      part: piece.part,
+      says: stretches.some(({ says }) => says === "envelope") ? "envelope" : "document",
+      hidden: piece.hidden,
+      machineRead: piece.machineRead,
+    }),
+  );
+}
+
+/** Choosing one of a document's marked passages, a page of them at a time. */
+export const passageField = (given: {
+  readonly name: string;
+  readonly label: Phrase;
+  readonly read: Reading<PiecesRead>;
+  readonly turned: Turned;
+  readonly turn: (to: Turned) => void;
+}): View =>
+  state(given.read, ({ given: { items, next }, each }) => {
+    const { name, label, turned, turn } = given;
+    const noted = items.flatMap((piece) => {
+      const beside = goesWith(piece);
+      return beside === null ? [] : [sentences(placeOf(piece.place), beside)];
+    });
+    return items.length === 0 && turned.length === 0
+      ? layout("small", strong(said(label)), space, empty("screen.document.mark-first"))
+      : together(
+          field({
+            name,
+            label,
+            takes: { one: items.map((piece, at) => ({ value: piece.address, words: quoted(piece, each[at]) })) },
+            choices: "menu",
+          }),
+          noted.length === 0 ? null : layout("small", list(noted)),
+          turning(name, turned, next, turn),
+        );
+  });
+/** The passage chosen in such a field, where it stands on the page of them that is shown. */
+export const passageIn = (read: Reading<PiecesRead>, address: string | null): Marked | undefined =>
+  read.is === "read" ? read.value.given.items.find((piece) => piece.address === address) : undefined;
 
 /** The languages a passage can be asked for in, each by its own name; any other is written as its tag. */
 const LANGUAGES = [
@@ -200,16 +297,11 @@ function inAnotherLanguage(view: DocumentView, piece: PieceRead): View | null {
  *  acts on it. */
 export function pieceOpened(view: DocumentView): View {
   return state(view.readings.piece, (piece) => {
-    const { document, address, text, attestations, machineRead, typed } = piece;
+    const { attestations } = piece;
     const standing = attestations.filter(({ covers, withdrawn, stale }) => covers && withdrawn === null && !stale);
     return layout(
       "stack",
-      text.words === null
-        ? undetermined(said(codeWord("content", text.why)))
-        : together(
-            layout("passage", written(text.words)),
-            text.whole ? null : layout("small", said("screen.document.piece-in-part")),
-          ),
+      wordsShown(piece),
       standing.length === 0
         ? null
         : list(
@@ -221,11 +313,27 @@ export function pieceOpened(view: DocumentView): View {
               ),
             ),
           ),
-      // Only what a machine read or a member typed is anybody's reading of the page.
-      text.words === null || !(machineRead || typed) ? null : attesting(document, address, text.digest),
+      checking(view, piece),
       inAnotherLanguage(view, piece),
     );
   });
+}
+
+/** Vouching that a passage matches the page, for a member who can: whoever typed it can't, nor whoever has already, nor
+ *  anybody where the page was read otherwise since, or where not all of it is shown here. */
+// canon:315838 — Type a transcription of a part, and have a second member attest it
+function checking({ me, readings: { typings } }: DocumentView, piece: PieceRead): View | null {
+  const { document, address, text, attestations, machineRead, typed, current } = piece;
+  // Only what a machine read or a member typed is anybody's reading of the page.
+  if (text.words === null || !(machineRead || typed) || me === null) return null;
+  const typing = typings.is === "read" ? typings.value.items.find(({ content }) => content.address === address) : null;
+  if (typing?.by === me.member) return layout("small", said("screen.document.compared-says"));
+  if (!current) return layout("small", said("screen.document.checked-not-now"));
+  if (!text.whole) return layout("small", said("screen.document.checked-in-parts"));
+  const already = attestations.some(
+    ({ by, covers, withdrawn, stale }) => by === me.member && covers && withdrawn === null && !stale,
+  );
+  return already ? null : attesting(document, address, text.digest);
 }
 
 /** Vouching that a text matches the page: what the member compared is the reason. */
@@ -254,24 +362,6 @@ const attesting = (document: string, address: string, shown: string): View =>
 
 // ---- two passages that contradict each other ----
 
-const offeredPieces = (name: string, label: Phrase, read: Reading<PiecesRead>): View =>
-  state(read, ({ each }) => {
-    const pieces = each.flatMap((one) => (one.is === "read" && one.value.text.words !== null ? [one.value] : []));
-    return pieces.length === 0
-      ? layout("small", strong(said(label)), space, empty("screen.document.mark-first"))
-      : field({
-          name,
-          label,
-          takes: {
-            one: pieces.map(({ address, place, text }) => ({
-              value: address,
-              words: line(placeOf(place), called(quoteOf(text.words ?? ""))),
-            })),
-          },
-          choices: "menu",
-        });
-  });
-
 /** Saying that a passage here and one of another document can't both be true. */
 // canon:a91wgz — Document
 export function contradicts(view: DocumentView): View | null {
@@ -280,6 +370,10 @@ export function contradicts(view: DocumentView): View | null {
   if (document === null || !offers(OPS.flagCandidate)) return null;
   const opened = memory.open?.is === "contradicts";
   const other = chosenFor(memory, "contradicts");
+  // The other document's passage is chosen anew for each document: the same address may stand in two of the same bytes.
+  const there = `contradicts-there-${other?.id}`;
+  const offered = (name: string, label: Phrase, read: Reading<PiecesRead>, list: ListName): View =>
+    passageField({ name, label, read, turned: turnedIn(memory, list), turn: turner(view, list) });
   return subsection(
     "screen.document.contradicts",
     layout("note", said("screen.document.contradicts-says")),
@@ -296,7 +390,7 @@ export function contradicts(view: DocumentView): View | null {
       ? null
       : layout(
           "box",
-          offeredPieces("contradicts-here", "screen.document.contradicts-here", readings.mine),
+          offered("contradicts-here", "screen.document.contradicts-here", readings.mine, "mine"),
           finder(view, {
             name: "contradicts",
             label: "screen.document.contradicts-other",
@@ -305,7 +399,7 @@ export function contradicts(view: DocumentView): View | null {
           }),
           other === null
             ? null
-            : offeredPieces("contradicts-there", "screen.document.contradicts-there", readings.theirs),
+            : offered(there, "screen.document.contradicts-there", readings.theirs, `theirs-${other.id}`),
           form(
             field({
               name: "contradicts-why",
@@ -318,15 +412,16 @@ export function contradicts(view: DocumentView): View | null {
               label: "screen.document.contradicts-act",
               reason: "own",
               args: ({ chosen, typed }) => {
-                const [here, there] = [chosen("contradicts-here"), chosen("contradicts-there")];
+                const here = passageIn(readings.mine, chosen("contradicts-here"));
+                const theirs = passageIn(readings.theirs, chosen(there));
                 const reason = typed("contradicts-why").trim();
-                if (here === null || there === null || other === null)
+                if (here === undefined || theirs === undefined || other === null)
                   return { missing: "screen.document.contradicts-both-needed" };
                 return reason === ""
                   ? { missing: "screen.document.contradicts-why-needed" }
                   : {
-                      a: { passage: { document, address: here } },
-                      b: { passage: { document: other.id, address: there } },
+                      a: { passage: { document, address: here.address } },
+                      b: { passage: { document: other.id, address: theirs.address } },
                       reason,
                     };
               },

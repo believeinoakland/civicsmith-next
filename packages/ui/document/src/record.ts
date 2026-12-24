@@ -65,7 +65,8 @@ export function fingerprint({ capture, bytes }: HeldDocument): View {
 // ---- how it came ----
 
 type Arrival = Reads["arrivals"]["arrivals"][number];
-/** Who gave one arrival, apart from the member who brought it in, whose name is told to nobody here. */
+/** Who gave one arrival, apart from the member who brought it in, whose name is told to nobody here. That no person gave
+ *  it says neither that the team captured it nor whose it is, so what came with another team's case says that. */
 // canon:a91wgz — Document
 const arrivalRow = (view: DocumentView, held: HeldDocument, { arrived, own, gave, source }: Arrival): RowParts => ({
   key: `arrival-${arrived}`,
@@ -75,7 +76,7 @@ const arrivalRow = (view: DocumentView, held: HeldDocument, { arrived, own, gave
     gave === "person"
       ? said("screen.document.given-by-person")
       : gave === "no_one"
-        ? said("screen.document.given-by-no-one")
+        ? said(held.grade.rests === "imported" ? "screen.document.came-with-case" : "screen.document.given-by-no-one")
         : said("screen.document.giver-unstated"),
     own ? said("screen.document.you-brought-it") : null,
   ],

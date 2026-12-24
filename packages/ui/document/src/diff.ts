@@ -54,35 +54,34 @@ function wayBack(
   return steps.reverse();
 }
 
-/** One side's words, those marked that the other lacks, in paragraphs. */
-function paragraphs(words: readonly string[], marked: readonly boolean[], is: "added" | "removed") {
-  const all: Stretch[][] = [[]];
-  words.forEach((word, at) => {
-    const differs = marked[at] === true;
-    for (const [index, line] of word.split(/\n{2,}/).entries()) {
-      if (index > 0 && (all.at(-1) as Stretch[]).length > 0) all.push([]);
-      if (line === "") continue;
-      const last = all.at(-1) as Stretch[];
-      const before = last.at(-1);
+/** One side's words, those marked that the other lacks, in the passages they came in. */
+function passages(words: readonly (readonly string[])[], marked: readonly boolean[], is: "added" | "removed") {
+  let at = 0;
+  return words.map((all) => {
+    const stretches: Stretch[] = [];
+    for (const word of all) {
+      const differs = marked[at] === true;
+      at += 1;
+      const before = stretches.at(-1);
       if (before !== undefined && (before.is !== undefined) === differs)
-        last[last.length - 1] = { ...before, text: before.text + line };
-      else last.push({ text: line, ...(differs && { is }) });
+        stretches[stretches.length - 1] = { ...before, text: before.text + word };
+      else stretches.push({ text: word, ...(differs && { is }) });
     }
+    return stretches;
   });
-  return all.filter((one) => one.length > 0);
 }
 
-/** Two texts as they are to be read beside each other, the earlier first: each in paragraphs, what the other lacks
- *  marked. `cut` says that either goes on beyond what is given, so that what differs at the very end is not marked, as it
+/** Two texts as they are to be read beside each other, the earlier first, each given and answered in its passages, one
+ *  for one, so that what is said of a passage can stand over it; what the other lacks is marked. `cut` says that either goes on beyond what is given, so that what differs at the very end is not marked, as it
  *  may only be further on in the other. `told` is whether anything is marked at all: not where the two are too different
  *  for marks to help. */
 export function toldApart(
-  earlier: string,
-  later: string,
+  earlier: readonly string[],
+  later: readonly string[],
   cut: boolean,
 ): { readonly earlier: readonly Stretch[][]; readonly later: readonly Stretch[][]; readonly told: boolean } {
-  const [before, after] = [wordsOf(earlier), wordsOf(later)];
-  const steps = edits(before, after);
+  const [before, after] = [earlier.map(wordsOf), later.map(wordsOf)];
+  const steps = edits(before.flat(), after.flat());
   const marks = { removed: [] as boolean[], added: [] as boolean[] };
   const lastSame = steps?.lastIndexOf("same") ?? -1;
   steps?.forEach((step, at) => {
@@ -91,8 +90,8 @@ export function toldApart(
     if (step !== "removed") marks.added.push(step === "added" && counts);
   });
   return {
-    earlier: paragraphs(before, marks.removed, "removed"),
-    later: paragraphs(after, marks.added, "added"),
+    earlier: passages(before, marks.removed, "removed"),
+    later: passages(after, marks.added, "added"),
     told: steps !== null,
   };
 }

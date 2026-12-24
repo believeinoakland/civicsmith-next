@@ -2,6 +2,7 @@
 // and the pages of a list.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
+import type { UnitShown } from "@civicsmith/intake-acquisition";
 import type { GradeNote, HeldDocument, HeldFrom } from "@civicsmith/intake-capture";
 import {
   called,
@@ -56,6 +57,15 @@ export const line = (...all: readonly (View | null)[]): View =>
     " · ",
   );
 
+/** The value of a choice among things that have no id of their own, made of what tells each from the others. A place in
+ *  the list would name another thing once the list is read again, and the choice would pass to it unseen. */
+// canon:vdg0d2 — Nothing is chosen for a member unseen: any default is visible and changeable at the moment it applies
+export const valueOf = (...made: readonly unknown[]): string => JSON.stringify(made);
+/** Each of several once, by its value. */
+export const onceEach = <T>(all: readonly T[], value: (one: T) => string): readonly T[] => [
+  ...new Map(all.map((one) => [value(one), one])).values(),
+];
+
 // ---- pages of a list ----
 
 /** The positions a member has turned to in a list, the last being the page before them; none for its first page. */
@@ -95,6 +105,22 @@ export const documentAt = (document: string, words: Phrase = "screen.intake.open
   thing({ kind: "document", id: document, name: said(words), card: [said("screen.intake.document-card")] });
 
 const KIBIBYTE = 1_024;
+/** What states something, by its id: a document, a question or a project by the way to it, anything else by its id. */
+export function statedBy(id: string, words: Phrase = "screen.document.a-document"): View {
+  if (id.startsWith("INFO-")) return documentAt(id, words);
+  if (id.startsWith("INQ-"))
+    return thing({
+      kind: "question",
+      id,
+      name: said("screen.document.a-question"),
+      card: [said("screen.document.question-card")],
+    });
+  return isProject(id) ? projectNamed(id) : identifier(id);
+}
+/** A project, of which no op tells the name. */
+export const projectNamed = (id: string): View =>
+  thing({ kind: "project", id, name: said("screen.held.a-project"), card: [said("screen.add.project-card")] });
+
 /** A size as people read one. */
 export function sizeOf(bytes: number): View {
   if (bytes < KIBIBYTE) return said({ key: "screen.intake.size-small", values: { size: bytes } });
@@ -138,6 +164,15 @@ export const heldWhy = (why: HeldFrom): View => {
     foreignCodeWord("@civicsmith/kernel-record" as never, why);
   return word === null ? undetermined(said("screen.document.held-unworded")) : said(word);
 };
+
+/** The kinds of unit that need no word of what they are: the running text itself. */
+export const RUNNING: ReadonlySet<UnitShown["kind"]> = new Set([
+  "body",
+  "heading",
+  "table-row",
+  "table-cell",
+  "sheet-rows",
+]);
 
 // ---- a place in a document ----
 

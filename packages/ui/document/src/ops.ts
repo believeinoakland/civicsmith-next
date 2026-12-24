@@ -106,12 +106,14 @@ type Owned = Pick<
     | "citeLeg"
     | "keepCited"
     | "newerCopiesNoticed"
+    | "personsNamed"
     | "questions"
     | "readQuestion"
+    | "readVersion"
     | "restingOn"
     | "versionsOf"
   > &
-  Pick<typeof operations, "watchDocument"> &
+  Pick<typeof operations, "checkNow" | "watchDocument" | "watches"> &
   Pick<typeof entities, "labelsOf" | "reportWrongResolution" | "resolutionsFor" | "subjectsNamed" | "testify"> &
   Pick<
     typeof ties,
@@ -140,6 +142,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   besideText: opRef("beside_text"),
   candidateHistory: opRef("candidate_history"),
   captureAccounts: opRef("capture_accounts"),
+  checkNow: opRef("check_now"),
   chooseMention: opRef("choose_mention"),
   citeLeg: opRef("cite_leg"),
   compareCaptures: opRef("compare_captures"),
@@ -179,6 +182,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   pagesOf: opRef("pages_of"),
   partsOf: opRef("parts_of"),
   passOverCandidates: opRef("pass_over_candidates"),
+  personsNamed: opRef("persons_named"),
   photoMarks: opRef("photo_marks"),
   picturesOf: opRef("pictures_of"),
   placeInTheme: opRef("place_in_theme"),
@@ -190,6 +194,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   readQuestion: opRef("read_question"),
   readText: opRef("read_text"),
   readTheme: opRef("read_theme"),
+  readVersion: opRef("read_question_version"),
   recordGiver: opRef("record_giver"),
   redactDocument: opRef("redact_document"),
   redactionsOf: opRef("redactions_of"),
@@ -224,6 +229,7 @@ export const OPS: { readonly [Name in keyof Owned]: RefOf<Owned[Name]> } = {
   unseenConflicts: opRef("unseen_conflicts"),
   versionsOf: opRef("versions_of_question"),
   watchDocument: opRef("watch_document"),
+  watches: opRef("watches"),
   withdrawConnection: opRef("withdraw_connection"),
   withdrawFromTheme: opRef("withdraw_from_theme"),
   withdrawMark: opRef("withdraw_photo_mark"),

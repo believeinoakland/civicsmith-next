@@ -26,9 +26,9 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import type { Candidate, Conflict, TensionView } from "./contradiction.ts";
-import { projectNamed, sideShown } from "./contradiction.ts";
+import { sideShown } from "./contradiction.ts";
 import { OPS } from "./ops.ts";
-import { line, sentences, space, turning } from "./parts.ts";
+import { line, projectNamed, sentences, space, turning } from "./parts.ts";
 
 type Asking = Pick<Candidate["asking"][number], "asked" | "askedByAnother" | "named" | "everyoneAsked">;
 

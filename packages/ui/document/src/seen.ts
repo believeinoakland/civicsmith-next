@@ -1,7 +1,7 @@
 // What the screen Document reads and remembers, for the files that draw its parts.
 
 import type { HeldDocument } from "@civicsmith/intake-capture";
-import type { Reading, ScreenView } from "@civicsmith/ui-shell";
+import type { Ask, needs, Phrase, Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 import type { Placed, Turned } from "./parts.ts";
 import type { Finds } from "./picking.ts";
@@ -61,11 +61,14 @@ export type Reads = {
   readonly newer: Answer<"newerCopiesOf">;
   /** Whom its words name, with what each is called; and the documents that name one of them too. */
   readonly names: With<Answer<"resolutionsFor">, Answer<"labelsOf">>;
-  readonly naming: Answer<"documentsNaming">;
+  readonly naming: With<Answer<"documentsNaming">, HeldDocument>;
   readonly asserted: With<Answer<"asserted">, HeldDocument>;
   readonly drawn: With<Answer<"connectionsOf">, HeldDocument>;
   readonly placed: With<Answer<"connectionsOf">, Answer<"readTheme">>;
   readonly redactions: Answer<"redactionsOf">;
+  /** Who watches its address, as far as the member sees; and what each act on it needs of them. */
+  readonly watches: Answer<"watches">;
+  readonly needs: ReturnType<typeof needs> extends Ask<infer Needs> ? Needs : never;
   readonly photo: Answer<"photoMarks">;
   /** What was looked for by name: documents, subjects or themes. */
   readonly found: Answer<"search">;
@@ -78,7 +81,8 @@ export type Reads = {
 export type PieceRead = Answer<"readContent">;
 export type PiecesRead = With<Answer<"contentOfDocument">, PieceRead>;
 
-/** What of a list is shown: the pages turned to. */
+/** What of a list is shown: the pages turned to. The passages of another document (`theirs`) are turned by its id, since a
+ *  position in one says nothing in the next. */
 export type ListName =
   | "unread"
   | "resting"
@@ -92,7 +96,10 @@ export type ListName =
   | "holds"
   | "readings"
   | "pages"
-  | "versions";
+  | "versions"
+  | "mine"
+  | `theirs-${string}`
+  | "naming";
 
 export type Memory = {
   readonly view: "page" | "copies";
@@ -119,14 +126,21 @@ export type Memory = {
    *  shown. */
   readonly reread: "unread" | "pictures" | "whole" | null;
   readonly transcribe: { readonly pages: readonly number[]; readonly account: string } | null;
-  /** How many of the names are shown. */
+  /** How many of the names are shown; and how many times the member said here who one is, by which the fields for the
+   *  next begin empty. */
   readonly names: number;
-  /** What is to be covered in a copy, as far as the member has said. */
+  readonly testified: number;
+  /** What is to be covered in a copy, as far as the member has said; how many times something was added to it, by which
+   *  the fields for the next begin empty; and what was missing as they last pressed to add. */
   readonly covers: readonly Cover[];
+  readonly coversAdded: number;
+  readonly coverMissing: Phrase | null;
   /** What came of the last asking for a timestamp or a public copy; and a passage in another language, which is kept
    *  nowhere else. */
   readonly attested: Answer<"requestTimestamp"> | Answer<"requestArchiveSave"> | null;
   readonly translated: Answer<"translateContent"> | null;
+  /** What came of removing it for good, which nothing here can answer afterwards. */
+  readonly expunged: Answer<"expungeDocument"> | null;
 };
 /** A passage of the page: its key there, its place, and its words. */
 export type Chosen = { readonly key: string; readonly place: Placed; readonly text: string };
@@ -163,9 +177,13 @@ export const BEGINS: Memory = {
   reread: null,
   transcribe: null,
   names: NAMES,
+  testified: 0,
   covers: [],
+  coversAdded: 0,
+  coverMissing: null,
   attested: null,
   translated: null,
+  expunged: null,
 };
 
 /** What it takes to set another copy beside this one: the two told apart by when their source served them. */

@@ -12,6 +12,8 @@ import {
   grade,
   layout,
   moment,
+  origin,
+  paragraph,
   type Reading,
   type RowParts,
   row,
@@ -20,6 +22,7 @@ import {
   state,
   strong,
   subsection,
+  tag,
   thing,
   together,
   type View,
@@ -28,9 +31,9 @@ import {
 } from "@civicsmith/ui-shell";
 import { quoteOf } from "./citing.ts";
 import { WHOLE_DOCUMENT } from "./mending.ts";
-import { isMatch, labelsIn, subjectNamed } from "./naming.ts";
+import { isMatch, labelsIn, type Match, subjectNamed } from "./naming.ts";
 import { OPS } from "./ops.ts";
-import { documentAt, documentNamed, line, placeOf, turning } from "./parts.ts";
+import { documentAt, documentNamed, line, onceEach, placeOf, space, turning, valueOf } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
 import { type DocumentView, type Reads, turnedIn, turner } from "./seen.ts";
 
@@ -66,6 +69,8 @@ const endShown = (id: string, named: Named, view: DocumentView): View => {
       : subjectNamed(id, labelsIn(view));
 };
 
+const mentionValue = ({ reference }: Pick<Match, "reference">): string =>
+  valueOf(reference.passage.extent, reference.text, reference.key);
 /** Choosing which mention of somebody the connection rests on, at this document's end. */
 function whichMention(view: DocumentView, { id, through }: Connection, document: string): View | null {
   const { names } = view.readings;
@@ -77,8 +82,8 @@ function whichMention(view: DocumentView, { id, through }: Connection, document:
       name,
       label: "screen.document.which-mention",
       takes: {
-        one: mentions.map(({ reference }, at) => ({
-          value: String(at),
+        one: onceEach(mentions, mentionValue).map(({ reference }) => ({
+          value: mentionValue({ reference }),
           words: line(called(quoteOf(reference.text)), placeOf(reference.passage.extent)),
         })),
       },
@@ -88,7 +93,7 @@ function whichMention(view: DocumentView, { id, through }: Connection, document:
       key: id,
       label: "screen.document.choose-mention",
       args: ({ chosen }) => {
-        const one = mentions[Number(chosen(name) ?? "-1")];
+        const one = mentions.find((each) => mentionValue(each) === chosen(name));
         return one === undefined
           ? { missing: "screen.document.which-mention-needed" }
           : { connection: id, end: document, reference: one.reference };
@@ -97,12 +102,16 @@ function whichMention(view: DocumentView, { id, through }: Connection, document:
   );
 }
 
+/** One connection: what is at its other end, how it is known and who says so. What the program inferred is marked as its
+ *  work, with what a member judged of it and whether the document still gives it. */
+// canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
+// canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
 function connectionRow(view: DocumentView, one: Connection, named: Named, document: string): RowParts {
-  const { id, kind, through, basis, at, assertedBy } = one;
+  const { id, kind, through, basis, at, assertedBy, inferred, judgment } = one;
   const own = assertedBy.by === "member" && assertedBy.member === view.me?.member;
   return {
     key: `connection-${id}`,
-    mark: withIcon("connection"),
+    mark: inferred ? origin({ by: "machine" }) : withIcon("connection"),
     words: endShown(otherEnd(one, document), named, view),
     beneath: [
       one.grade.letter === null ? null : grade({ scale: "connection", letter: one.grade.letter, short: true }),
@@ -111,9 +120,26 @@ function connectionRow(view: DocumentView, one: Connection, named: Named, docume
       assertedBy.by === "member"
         ? said({ key: "screen.document.said-by", values: { member: assertedBy.member } })
         : null,
+      one.stale === undefined ? null : tag("screen.document.given-no-longer", { as: "attention" }),
       moment(at),
     ],
-    says: together(basis === null ? null : written(basis), whichMention(view, one, document)),
+    says: together(
+      basis === null ? null : written(basis),
+      judgment === null
+        ? null
+        : paragraph(
+            said({
+              key:
+                judgment.verdict === "confirmed"
+                  ? "screen.document.member-confirmed"
+                  : "screen.document.member-rejected",
+              values: { member: judgment.by },
+            }),
+            space,
+            written(judgment.reason),
+          ),
+      whichMention(view, one, document),
+    ),
     ...(own && {
       end: act(OPS.withdrawConnection, {
         key: id,
@@ -181,22 +207,30 @@ export function connections(view: DocumentView, document: string): View {
     "screen.document.connections",
     together(
       state(readings.drawn, ({ given: { items, next, truncated }, each }) => {
-        const drawn = drawnHere(items);
+        const [drawn, turned] = [drawnHere(items), turnedIn(memory, "drawn")];
+        // A page may hold only what is listed apart, and others follow it.
+        // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+        const none = next === null && turned.length === 0 && !truncated;
         return together(
           drawn.length === 0
-            ? empty("screen.document.connections-none")
+            ? empty(none ? "screen.document.connections-none" : "screen.document.none-on-page")
             : layout("sheet", ...drawn.map((one) => row(connectionRow(view, one, each, document)))),
           truncated ? layout("small", said("screen.document.connections-cut")) : null,
-          turning("drawn", turnedIn(memory, "drawn"), next, turner(view, "drawn")),
+          turning("drawn", turned, next, turner(view, "drawn")),
         );
       }),
       subsection(
         "screen.document.asserted",
         state(readings.asserted, ({ given: { member, source, containment }, each }) => {
-          const all = [...member, ...source, ...containment];
-          return all.length === 0
-            ? empty("screen.document.asserted-none")
-            : layout("sheet", ...all.map((one) => row(connectionRow(view, one, each, document))));
+          const rows = (all: readonly Connection[]): View =>
+            layout("sheet", ...all.map((one) => row(connectionRow(view, one, each, document))));
+          const stated = [...member, ...source];
+          return together(
+            stated.length === 0 ? empty("screen.document.asserted-none") : rows(stated),
+            containment.length === 0
+              ? null
+              : together(layout("note", said("screen.document.belongs-to")), rows(containment)),
+          );
         }),
         assertion(view, document),
       ),

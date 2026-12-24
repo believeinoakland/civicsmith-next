@@ -11,13 +11,14 @@ import {
   event,
   field,
   form,
-  gap,
   identifier,
   layout,
   link,
   moment,
   paragraph,
   press,
+  type RowParts,
+  row,
   said,
   screenAddress,
   section,
@@ -25,11 +26,13 @@ import {
   strong,
   tag,
   together,
+  undetermined,
   type View,
+  withIcon,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { documentAt, INTAKE, isProject, line, pageAt, space, turning } from "./parts.ts";
-import { againstOf, type DocumentView, turnedIn, turner, type Version, type Versions } from "./seen.ts";
+import { documentAt, INTAKE, isProject, line, pageAt, projectNamed, space, turning } from "./parts.ts";
+import { againstOf, type DocumentView, type Reads, turnedIn, turner, type Version, type Versions } from "./seen.ts";
 
 /** What stands beside a copy: that it is this one, or repeats another, and the way to read it beside this one. */
 function versionShown(view: DocumentView, one: Version, own: Version | undefined): View {
@@ -66,7 +69,9 @@ function versionShown(view: DocumentView, one: Version, own: Version | undefined
 /** Whether the publisher still has what is held here, as somebody last looked. */
 // canon:a91wgz — Document
 function atItsSource({ source }: HeldDocument): View {
-  if (source === null) return paragraph(gap("nobody"), space, said("screen.document.source-not-looked"));
+  // A project that looked and found it the same is not told of here, so it can't be said that nobody has.
+  // canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+  if (source === null) return paragraph(undetermined(said("screen.document.source-not-looked")));
   const { status, at } = source;
   const word = codeWord("capture", status);
   return paragraph(
@@ -79,11 +84,37 @@ function atItsSource({ source }: HeldDocument): View {
   );
 }
 
+type Watch = Reads["watches"]["items"][number];
+/** Whether a watch still stands: one a member stopped, or whose last day has passed, is asked for anew. */
+const stillStands = ({ running }: Watch): boolean =>
+  running.runs || !running.why.some((why) => why === "stopped" || why === "ended");
+
+/** Who watches the address, as far as the member sees, when it was last looked at, and having it looked at now. */
+// canon:a91wgz — Document
+const watchRow = (one: Watch): RowParts => ({
+  key: `watch-${one.watch}`,
+  mark: withIcon("clock"),
+  words:
+    one.project === null
+      ? said("screen.document.watched-by-team")
+      : together(said("screen.document.watched-by-project"), space, projectNamed(one.project)),
+  beneath: [
+    one.running.runs ? null : said("screen.document.watch-not-running"),
+    one.last === null
+      ? said("screen.watched.never")
+      : together(said("screen.watched.checked"), space, moment(one.last.at)),
+    one.last?.flagged === true ? withIcon("changed", said("screen.watched.flagged")) : null,
+  ],
+  end: act(OPS.checkNow, { on: one.watch, tone: "quiet", args: () => ({ act: one.watch }) }),
+});
+
 /** Having the address looked at from now on. How a page is to be taken is the member's to say; a file is taken as its
  *  source sends it. */
 // canon:a91wgz — Document
+// canon:n22xc8 — Anything that becomes visible outside the team says so at the moment it is taken
 function watching({ address: { within }, offers }: DocumentView, { document, page }: HeldDocument): View | null {
   if (!offers(OPS.watchDocument)) return null;
+  const project = within !== null && isProject(within) ? within : null;
   const HOW = ["as_seen", "as_served"] as const;
   return form(
     page === null
@@ -94,21 +125,47 @@ function watching({ address: { within }, offers }: DocumentView, { document, pag
           takes: { one: HOW.map((value) => ({ value, words: said(codeWord("capture", value)) })) },
           choices: "plain",
         }),
+    // Whether an archive is asked is the member's own choice here, so that no setting they aren't told of publishes it.
+    field({
+      name: "watch-save",
+      label: "screen.add.save",
+      help: "screen.add.save-tells",
+      takes: {
+        one: [
+          { value: "ask", words: said("screen.document.watch-save") },
+          { value: "declined", words: said("screen.document.watch-save-not") },
+        ],
+      },
+      choices: "plain",
+    }),
     act(OPS.watchDocument, {
       label: "screen.document.watch",
       args: ({ chosen }) => {
         const how = page === null ? "as_served" : HOW.find((one) => one === chosen("watch-page"));
-        return how === undefined
-          ? { missing: "screen.document.watch-page-needed" }
-          : {
-              document,
-              project: within !== null && isProject(within) ? within : null,
-              page: how,
-              archiveSave: "team_setting" as const,
-              until: null,
-            };
+        const save = SAVES.find((one) => one === chosen("watch-save"));
+        if (how === undefined) return { missing: "screen.document.watch-page-needed" };
+        return save === undefined
+          ? { missing: "screen.document.watch-save-needed" }
+          : { document, project, page: how, archiveSave: save, until: null };
       },
     }),
+  );
+}
+
+const SAVES = ["ask", "declined"] as const;
+
+/** Every watch of the address, and the way to have it watched where the team, or the project the document was opened
+ *  from, doesn't watch it yet. */
+function watched(view: DocumentView, held: HeldDocument): View {
+  const { within } = view.address;
+  const project = within !== null && isProject(within) ? within : null;
+  return state(view.readings.watches, ({ items }) =>
+    together(
+      items.length === 0
+        ? layout("note", said("screen.document.watched-by-none"))
+        : layout("sheet", ...items.map((one) => row(watchRow(one)))),
+      items.some((one) => one.project === project && stillStands(one)) ? null : watching(view, held),
+    ),
   );
 }
 
@@ -132,7 +189,7 @@ export function versions(view: DocumentView, held: HeldDocument): View {
               turning("versions", turnedIn(memory, "versions"), next, turner(view, "versions")),
             );
           }),
-          watching(view, held),
+          watched(view, held),
           layout("links", link(screenAddress(INTAKE.watched), said("screen.document.see-watched"))),
         ),
     { means: "screen.document.versions-means" },

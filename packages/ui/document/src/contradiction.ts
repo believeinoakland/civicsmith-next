@@ -28,6 +28,7 @@ import {
   state,
   strong,
   tag,
+  taken,
   tension,
   thing,
   together,
@@ -37,7 +38,20 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { type Answer, OPS } from "./ops.ts";
-import { AT, asText, isProject, joined, line, pageAt, sentences, space, type Turned, turning } from "./parts.ts";
+import {
+  AT,
+  asText,
+  isProject,
+  joined,
+  line,
+  pageAt,
+  projectNamed,
+  sentences,
+  space,
+  statedBy,
+  type Turned,
+  turning,
+} from "./parts.ts";
 import { documentsFound, type Finds } from "./picking.ts";
 import type { PiecesRead, With } from "./seen.ts";
 import { acts } from "./settling.ts";
@@ -61,6 +75,12 @@ export type Reads = {
   readonly found: Answer<"search">;
   /** The marked passages of a document named to show a difference. */
   readonly showing: PiecesRead;
+  /** Of each side that is a passage or a question, whether not everybody may see it. */
+  readonly limited: With<Candidate, boolean>;
+  /** The persons in no public role that the question the member is writing names. */
+  readonly persons: Answer<"personsNamed">;
+  /** The version the member concludes on, with its legs. */
+  readonly concludedOn: With<Candidate, Answer<"readVersion">>;
 };
 export type Memory = {
   readonly finds: Finds;
@@ -69,6 +89,13 @@ export type Memory = {
   readonly responses: Turned;
   /** What it turned out to be, as the member is about to conclude: which fields are drawn hangs on it. */
   readonly kind: string | null;
+  /** The accepted version they conclude on, and the pages turned to of the question's versions. */
+  readonly version: string | null;
+  readonly versions: Turned;
+  /** The pages turned to of the marked passages of each document, by its id. */
+  readonly showing: Readonly<Record<string, Turned>>;
+  /** The question the member last wrote here, by its field, to be told whom it names. */
+  readonly asked: { readonly field: string; readonly words: string } | null;
 };
 export type TensionView = ScreenView<Reads, Memory>;
 
@@ -130,7 +157,11 @@ export function sideShown(title: Phrase, one: Side, held: boolean): View {
           : "undetermined" in date
             ? together(said("screen.contradiction.dated"), space, unstated(date.undetermined))
             : together(said("screen.contradiction.dated"), space, dateShown(date.value.value)),
-        kind === null ? null : "undetermined" in kind ? null : kindWord(kind.value),
+        kind === null
+          ? null
+          : "undetermined" in kind
+            ? together(said("screen.contradiction.kind-of-document"), space, unstated(kind.undetermined))
+            : (kindWord(kind.value) ?? undetermined(said("screen.contradiction.kind-unworded"))),
         by === null ? null : said({ key: "screen.contradiction.held-by", values: { member: by } }),
       ),
     ),
@@ -173,14 +204,29 @@ const whoRaised = ({ raised }: Candidate): View =>
         paragraph(wordsOr(raised.reason)),
       );
 
-/** What the record states of both that bears on how they may differ. It is the documents' word and answers nothing. */
-function factRow({ what, a, b, same }: Candidate["facts"][number]): RowParts {
+/** What the record states of both that bears on how they may differ, each with what states it. It is the documents' word
+ *  and answers nothing. */
+// canon:8x26f7 — Two documents in tension
+function factRow({ what, a, b, same }: Candidate["facts"][number], sides: Pick<Candidate, "a" | "b">): RowParts {
+  /** The side whose own document states it, by its name on this screen. */
+  const named = (id: string): Phrase =>
+    id === sides.a.document?.id
+      ? "screen.contradiction.first"
+      : id === sides.b.document?.id
+        ? "screen.contradiction.second"
+        : "screen.document.a-document";
   const value = (one: typeof a): View =>
     "undetermined" in one
       ? unstated(one.undetermined)
-      : what === "document_kind"
-        ? (kindWord(one.value) ?? undetermined(said("screen.contradiction.kind-unworded")))
-        : dateShown(one.value);
+      : together(
+          what === "document_kind"
+            ? (kindWord(one.value) ?? undetermined(said("screen.contradiction.kind-unworded")))
+            : dateShown(one.value),
+          space,
+          said("screen.contradiction.stated-by"),
+          space,
+          statedBy(one.from, named(one.from)),
+        );
   return {
     key: `fact-${what}`,
     mark: withIcon(what === "document_date" ? "timeline" : "document"),
@@ -230,7 +276,7 @@ function whyTogether(candidate: Candidate): View {
       facts.length === 0
         ? null
         : together(
-            layout("sheet", ...facts.map((one) => row(factRow(one)))),
+            layout("sheet", ...facts.map((one) => row(factRow(one, candidate)))),
             layout("note", said("screen.contradiction.facts-say")),
           ),
     ),
@@ -341,10 +387,6 @@ function standing({ readings: { question } }: TensionView, candidate: Candidate)
     { means: "screen.contradiction.stands-means" },
   );
 }
-/** A project, of which no op tells the name. */
-export const projectNamed = (id: string): View =>
-  thing({ kind: "project", id, name: said("screen.held.a-project"), card: [said("screen.add.project-card")] });
-
 /** What was done on it, newest first. */
 function history({ memory, remember, readings }: TensionView): View {
   return section(
@@ -375,6 +417,15 @@ function history({ memory, remember, readings }: TensionView): View {
 
 const PAGE = 25;
 
+/** What is asked of a side to tell whether not everybody may see it. */
+const limitOf = ({ side, document }: Side): readonly Ask<boolean>[] => {
+  if (document !== null)
+    return [taken(look(OPS.heldDocument, { document: document.id }), ({ limitedTo }) => limitedTo !== null)];
+  const question =
+    "claim" in side ? asText(side.claim.question) : "conclusion" in side ? asText(side.conclusion.question) : null;
+  return question === null ? [] : [taken(look(OPS.readQuestion, { question }), ({ limited }) => limited)];
+};
+
 function asks(
   candidate: string,
   within: string | null,
@@ -397,8 +448,15 @@ function asks(
     versions: each(read, ({ takenUp, state: stands }) =>
       takenUp === null || stands !== "taken_up"
         ? []
-        : [look(OPS.versionsOf, { question: takenUp.question, after: null, limit: PAGE })],
+        : [look(OPS.versionsOf, { question: takenUp.question, after: pageAt(memory.versions), limit: PAGE })],
     ),
+    concludedOn: each(read, ({ takenUp }) =>
+      takenUp === null || memory.version === null
+        ? []
+        : [look(OPS.readVersion, { question: takenUp.question, version: memory.version })],
+    ),
+    limited: each(read, ({ a, b }) => [a, b].flatMap(limitOf)),
+    ...(memory.asked !== null && { persons: look(OPS.personsNamed, { text: memory.asked.words, subjects: [] }) }),
     ...(project !== null && {
       unseen: look(OPS.unseenConflicts, { project, after: pageAt(memory.unseen), limit: 200 }),
       responses: look(OPS.conflictResponses, { project, candidate, after: pageAt(memory.responses), limit: PAGE }),
@@ -407,7 +465,11 @@ function asks(
       found: documentsFound(finds.words),
       ...(finds.chosen !== null && {
         showing: each(
-          look(OPS.contentOfDocument, { document: finds.chosen.id, after: null, limit: PAGE }),
+          look(OPS.contentOfDocument, {
+            document: finds.chosen.id,
+            after: pageAt(memory.showing[finds.chosen.id] ?? []),
+            limit: PAGE,
+          }),
           ({ items }) => items.map(({ document, address }) => look(OPS.readContent, { document, address })),
         ),
       }),
@@ -445,7 +507,17 @@ export const contradiction: Screen<Reads, Memory> = {
             to: screenAddress(["app", "project", ":subject"], { subject: within }),
           },
         ],
-  memory: { finds: null, history: [], unseen: [], responses: [], kind: null },
+  memory: {
+    finds: null,
+    history: [],
+    unseen: [],
+    responses: [],
+    kind: null,
+    version: null,
+    versions: [],
+    showing: {},
+    asked: null,
+  },
   asks: ({ subject, within }, memory) =>
     (subject === null ? {} : asks(subject, within, memory)) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {

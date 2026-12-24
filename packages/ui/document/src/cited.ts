@@ -4,7 +4,6 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { Reading } from "@civicsmith/ui-shell";
 import {
-  called,
   empty,
   expunged,
   grade,
@@ -29,8 +28,8 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
-import { pieceOpened } from "./citing.ts";
-import { heldWhy, joined, placeOf, sentences, space, turning } from "./parts.ts";
+import { goesWith, pieceOpened } from "./citing.ts";
+import { heldWhy, joined, placeOf, RUNNING, sentences, space, turning } from "./parts.ts";
 import { type DocumentView, type Pieces, type Resting, turnedIn, turner } from "./seen.ts";
 
 // ---- questions ----
@@ -141,16 +140,13 @@ export function markShown(mark: Mark): View {
 
 function pieceRow(view: DocumentView, piece: Piece, marks: readonly Mark[], more: boolean): RowParts {
   const { memory, remember } = view;
-  const { address, place, madeBy, stale, current, typed, wordsWider, useLimit, heldFrom, standing, hidden } = piece;
+  const { address, place, madeBy, stale, current, typed, heldFrom, standing, hidden, part, machineRead } = piece;
   const opened = memory.open?.is === "piece" && memory.open.address === address;
   const says: ViewPart[] = [
-    opened ? pieceOpened(view) : null,
+    // Opened, its words say it themselves.
+    opened ? pieceOpened(view) : goesWith(piece),
     ...marks.map((mark) => paragraph(markShown(mark))),
     more ? said("screen.document.more-marks") : null,
-    wordsWider ? said("screen.document.words-wider") : null,
-    useLimit === null
-      ? null
-      : together(said("screen.document.use-limit"), space, called(useLimit.law), space, written(useLimit.words)),
   ].filter((one) => one !== null);
   return {
     key: `piece-${address}`,
@@ -164,6 +160,8 @@ function pieceRow(view: DocumentView, piece: Piece, marks: readonly Mark[], more
             letter: standing.mayClaim,
             short: true,
           }),
+      part === null || RUNNING.has(part) ? null : said(codeWord("acquisition", part)),
+      machineRead ? tag("screen.document.machine-read") : null,
       typed ? said("screen.document.typed") : null,
       stale && !current ? tag("screen.document.read-otherwise-since", { as: "attention" }) : null,
       hidden ? said("screen.document.hidden") : null,

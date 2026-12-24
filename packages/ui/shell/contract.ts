@@ -644,11 +644,12 @@ export const pageText: (given: PageText) => View = pageTextImpl;
 /** A stretch of words: whether the other side lacks it (`added`), or the other side has something in its place
  *  (`removed`); where nothing is said, the two agree. */
 export type Stretch = { readonly text: string; readonly is?: "added" | "removed" };
-/** One side of two that are read beside each other: what it is, when and by whom it came, and its passages. */
+/** One side of two that are read beside each other: what it is, when and by whom it came, and its passages, each with what
+ *  is said of it alone, over it, such as that a machine read it. */
 export type SideShown = {
   readonly title: Phrase;
   readonly when: ViewPart;
-  readonly passages: readonly { readonly key: string; readonly words: readonly Stretch[] }[];
+  readonly passages: readonly { readonly key: string; readonly words: readonly Stretch[]; readonly over?: ViewPart }[];
 };
 /** Two sides beside each other, on a phone one under the other. What differs is marked by more than its color. */
 // canon:02fp31 — See the versions the record holds of one address

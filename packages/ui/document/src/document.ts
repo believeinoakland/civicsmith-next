@@ -10,6 +10,7 @@ import {
   layout,
   look,
   moment,
+  needs,
   refreshed,
   type Screen,
   said,
@@ -20,10 +21,10 @@ import {
   written,
 } from "@civicsmith/ui-shell";
 import { passagesMarked, questionsIn, whatCitesIt } from "./cited.ts";
-import { cameFrom, thisCopy } from "./keeping.ts";
+import { cameFrom, removedForGood, thisCopy } from "./keeping.ts";
 import { carriedLinks } from "./links.ts";
 import { rereadAsked } from "./mending.ts";
-import { isMatch, itNames, namedIds } from "./naming.ts";
+import { isMatch, itNames, namedIds, namedIn } from "./naming.ts";
 import { citations, legsAsked } from "./newer.ts";
 import { OPS } from "./ops.ts";
 import { AT, isProject, namedAs, pageAt, space } from "./parts.ts";
@@ -43,13 +44,15 @@ const LABELS = 500;
 
 function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?: Ask<Reads[K]> } {
   const { open, finds, passage } = memory;
-  const piecesOf = (one: string) =>
-    each(look(OPS.contentOfDocument, { document: one, after: null, limit: ASKED_ABOUT }), ({ items }) =>
+  const piecesOf = (one: string, name: ListName) =>
+    each(look(OPS.contentOfDocument, { ...listed(name, ASKED_ABOUT), document: one }), ({ items }) =>
       items.map(({ address }) => look(OPS.readContent, { document: one, address })),
     );
   const others = (ids: readonly string[]) => ids.map((one) => look(OPS.heldDocument, { document: one }));
   const listed = (name: ListName, limit = PAGE) => ({ document, after: pageAt(turnedIn(memory, name)), limit });
-  const from = readFrom(memory);
+  // Beside another copy both begin at one place, however far the member read on in this one.
+  // canon:02fp31 — See the versions the record holds of one address
+  const from = readFrom(memory.view === "copies" ? { page: memory.page, on: [] } : memory);
   return {
     document: each(look(OPS.heldDocument, { document }), ({ address, addressCut }) =>
       // What was cut back names no one document, so nothing else is a version of it.
@@ -119,7 +122,17 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     placed: each(look(OPS.connectionsOf, { of: document, after: null, limit: LABELS }), ({ items }) =>
       themesAt(items, document).map((theme) => look(OPS.readTheme, { theme, limit: LABELS })),
     ),
-    redactions: look(OPS.redactionsOf, { document }),
+    // Why a copy was refused, and that one can be used, come after the asking.
+    redactions: refreshed(look(OPS.redactionsOf, { document })),
+    watches: look(OPS.watches, {
+      which: "all",
+      project: null,
+      address: null,
+      document,
+      after: null,
+      limit: ASKED_ABOUT,
+    }),
+    needs: needs({ kind: "document", id: document }),
     photo: look(OPS.photoMarks, { document }),
     payers: look(OPS.myAi, { project: null }),
     ...(passage !== null && {
@@ -128,15 +141,19 @@ function asks(document: string, memory: Memory): { readonly [K in keyof Reads]?:
     ...(open?.is === "piece" && { piece: look(OPS.readContent, { document, address: open.address }) }),
     ...(open?.is === "newer" && { newer: look(OPS.newerCopiesOf, { document, address: open.address }) }),
     ...(open?.is === "name" && {
-      naming: look(OPS.documentsNaming, {
-        names: open.key === null ? { label: open.label } : { key: open.key },
-        after: null,
-        limit: PAGE,
-      }),
+      naming: each(
+        look(OPS.documentsNaming, {
+          names: open.key === null ? { label: open.label } : { key: open.key },
+          after: pageAt(turnedIn(memory, "naming")),
+          limit: ASKED_ABOUT,
+        }),
+        ({ items }) => others(namedIn(items, document)),
+      ),
     }),
     ...(open?.is === "contradicts" && {
-      mine: piecesOf(document),
-      ...(finds?.for === "contradicts" && finds.chosen !== null && { theirs: piecesOf(finds.chosen.id) }),
+      mine: piecesOf(document, "mine"),
+      ...(finds?.for === "contradicts" &&
+        finds.chosen !== null && { theirs: piecesOf(finds.chosen.id, `theirs-${finds.chosen.id}`) }),
     }),
     ...(finds !== null &&
       (finds.for === "who"
@@ -207,6 +224,7 @@ export const document: Screen<Reads, Memory> = {
         heading("screen.document.purpose", "screen.document.title"),
         layout("note", said("screen.document.none-named")),
       );
+    if (view.memory.expunged !== null) return together(headed(view), removedForGood(view.memory.expunged));
     return together(
       headed(view),
       state(view.readings.document, ({ given: held }) =>

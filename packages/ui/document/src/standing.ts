@@ -4,6 +4,7 @@ import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import type { HeldDocument } from "@civicsmith/intake-capture";
 import {
   act,
+  called,
   type FactShown,
   figure,
   fold,
@@ -12,6 +13,7 @@ import {
   link,
   list,
   moment,
+  origin,
   type Phrase,
   paragraph,
   quiet,
@@ -22,14 +24,26 @@ import {
   sideBySide,
   state,
   strong,
-  thing,
   together,
   type View,
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
 import { OPS } from "./ops.ts";
-import { asText, documentAt, gradeOf, heldWhy, INTAKE, joined, line, sentences, space, whyGrade } from "./parts.ts";
+import {
+  asText,
+  documentAt,
+  gradeOf,
+  heldWhy,
+  INTAKE,
+  joined,
+  line,
+  projectNamed,
+  sentences,
+  sizeOf,
+  space,
+  whyGrade,
+} from "./parts.ts";
 import type { DocumentView, Text } from "./seen.ts";
 
 const SHOWN = 4;
@@ -71,10 +85,27 @@ const stalledSays = ({ code, next }: NonNullable<Going["stalled"]>): View => {
   );
 };
 
+const fileSize = (bytes: number): View =>
+  together(said("screen.document.file-size"), space, sizeOf(bytes), called("."));
+/** The limit that kept a document from being read, with its size: in the measure the limit is of, which is told as a size
+ *  only where it counts bytes, and else beside the size of the file. */
+// canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+function overLimit(refusal: object, bytes: number | null): View | null {
+  const { key, limit, size } = refusal as Partial<Record<"key" | "limit" | "size", unknown>>;
+  if (typeof limit !== "number") return null;
+  const inBytes = typeof key === "string" && key.endsWith("bytes");
+  const measured = (value: number): View => (inBytes ? sizeOf(value) : figure(value));
+  return sentences(
+    bytes === null || (inBytes && typeof size === "number") ? null : fileSize(bytes),
+    typeof size === "number" ? together(said("screen.document.limit-size"), space, measured(size), called(".")) : null,
+    together(said("screen.document.limit-most"), space, measured(limit), called(".")),
+  );
+}
+
 /** Where its text stands: the word for the head, and what more there is to say of it. */
 // canon:a91wgz — Document
 // canon:9ckwj8 — Read a document's extracted text and ask for a re-read
-export function textStands({ state: stands }: Text): FactShown {
+export function textStands({ state: stands, bytes }: Text): FactShown {
   const name = "screen.document.its-text";
   switch (stands.text) {
     case "held":
@@ -102,10 +133,19 @@ export function textStands({ state: stands }: Text): FactShown {
                 ? "screen.document.text-but-pictures"
                 : "screen.document.text-partial",
         ),
-        ...(stands.overLimit && { says: said("screen.document.over-limit") }),
+        ...(stands.overLimit && {
+          says: sentences(said("screen.document.over-limit"), bytes === null ? null : fileSize(bytes)),
+        }),
       };
     case "not_read":
-      return { name, value: said("screen.document.text-not-read"), says: said(codeWord("reading", stands.why.why)) };
+      return {
+        name,
+        value: said("screen.document.text-not-read"),
+        says: sentences(
+          together(said(codeWord("reading", stands.why.why)), called(".")),
+          stands.why.why === "refused" ? overLimit(stands.why.refusal, bytes) : null,
+        ),
+      };
     case "register_rows":
       return { name, value: said("screen.document.text-register") };
     case "no_capture":
@@ -177,13 +217,10 @@ export function atItsHead({ readings: { text } }: DocumentView, held: HeldDocume
   );
 }
 
-const project = (id: string): View =>
-  thing({ kind: "project", id, name: said("screen.held.a-project"), card: [said("screen.add.project-card")] });
-
 /** Every state of the document that a member has to know of before they rely on it, each a row. */
 // canon:88x0zb — Show what matters at this level, named, signaled and with its consequences
 function states(view: DocumentView, held: HeldDocument, text: Text | null): readonly RowParts[] {
-  const { document, state: stands, setAside, heldFrom, limitedTo, uncaptured, redacted, page } = held;
+  const { document, state: stands, setAside, heldFrom, limitedTo, uncaptured, redacted, page, grade: note } = held;
   const toFile = link(screenAddress(INTAKE.file, { subject: document }), said("screen.document.about-the-file"));
   return [
     ...(heldFrom === null
@@ -197,6 +234,15 @@ function states(view: DocumentView, held: HeldDocument, text: Text | null): read
             end: toFile,
           },
         ]),
+    // canon:yqe3tz — The origin family: the team's own work carries no mark, and everything else says who made it
+    ...(note.rests === "imported"
+      ? [
+          {
+            mark: origin({ by: "elsewhere", team: said("screen.document.another-team") }),
+            words: strong(said("screen.document.came-with-case")),
+          },
+        ]
+      : []),
     ...(uncaptured === null
       ? []
       : [
@@ -240,7 +286,9 @@ function states(view: DocumentView, held: HeldDocument, text: Text | null): read
             words: together(
               strong(said("screen.document.limited")),
               space,
-              limitedTo.length === 0 ? said("screen.document.limited-nobody-named") : joined(limitedTo.map(project)),
+              limitedTo.length === 0
+                ? said("screen.document.limited-nobody-named")
+                : joined(limitedTo.map(projectNamed)),
             ),
             says: said("screen.document.limited-says"),
           },

@@ -3,7 +3,7 @@
 // may name in which respects two sides differ, with its reason, and nothing more.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { TurnedOut } from "@civicsmith/slice-contradiction";
+import type { SideAsked, TurnedOut } from "@civicsmith/slice-contradiction";
 import {
   type Arguments,
   act,
@@ -30,11 +30,10 @@ import {
   type View,
   written,
 } from "@civicsmith/ui-shell";
-import { quoteOf } from "./citing.ts";
+import { passageField, passageIn, quoteOf } from "./citing.ts";
 import type { Candidate, TensionView } from "./contradiction.ts";
-import { projectNamed } from "./contradiction.ts";
 import { OPS } from "./ops.ts";
-import { isProject, line, placeOf, sentences, space } from "./parts.ts";
+import { asText, isProject, line, projectNamed, sentences, space, statedBy, turning } from "./parts.ts";
 import { asDocuments, chosenFor, finder } from "./picking.ts";
 import { asking, betweenProjects } from "./unseen.ts";
 
@@ -121,8 +120,22 @@ const respectField = (candidate: Candidate): View =>
     choices: "plain",
   });
 
+/** The fields for a passage of a document that shows a difference, and for what it shows; of each document their own. */
+const showingFields = (document: string) =>
+  ({ passage: `shown-passage-${document}`, respects: `shown-respects-${document}` }) as const;
+/** What a reason or a passage shows, of all in which the two may differ. */
+const showsField = (name: string, candidate: Candidate): View =>
+  field({
+    name,
+    label: "screen.contradiction.this-shows",
+    takes: { any: worded(respectsFor(candidate), (one) => codeWord("contradiction", one)) },
+    choices: "plain",
+  });
+
 /** What shows the difference: what the documents themselves state, or a marked passage of a document. */
-function whatShows(view: TensionView, { facts }: Candidate): View {
+function whatShows(view: TensionView, one: Candidate): View {
+  const { facts } = one;
+  const { memory, remember } = view;
   const stated = facts.filter(({ same }) => same === false);
   const document = chosenFor(view.memory, "shows");
   return layout(
@@ -148,38 +161,37 @@ function whatShows(view: TensionView, { facts }: Candidate): View {
     }),
     document === null
       ? null
-      : state(view.readings.showing, ({ given: { items }, each }) =>
-          items.length === 0
-            ? layout("small", said("screen.document.mark-first"))
-            : field({
-                name: "shown-passage",
-                label: "screen.contradiction.which-passage",
-                takes: {
-                  one: items.map(({ place }, at) => {
-                    const read = each[at];
-                    const words = read?.is === "read" ? read.value.text.words : null;
-                    return {
-                      value: String(at),
-                      words: line(placeOf(place), words === null ? null : called(quoteOf(words))),
-                    };
-                  }),
-                },
-                choices: "menu",
-              }),
+      : together(
+          passageField({
+            name: showingFields(document.id).passage,
+            label: "screen.contradiction.which-passage",
+            read: view.readings.showing,
+            turned: memory.showing[document.id] ?? [],
+            turn: (to) => remember({ showing: { ...memory.showing, [document.id]: to } }),
+          }),
+          showsField(showingFields(document.id).respects, one),
         ),
   );
 }
 
-/** What was named to show a respect: a fact of the record for that respect alone, and a passage for each. */
-function shownBy(view: TensionView, { facts }: Candidate, { ticked, chosen }: Given, respect: Respect) {
-  const { showing } = view.readings;
-  const at = chosen("shown-passage");
-  const piece = at === null || showing.is !== "read" ? undefined : showing.value.given.items[Number(at)];
-  return [
-    ...facts
-      .filter((one) => one.respect === respect && ticked("shown-by").includes(one.what))
-      .map(({ what }) => ({ fact: what })),
-    ...(piece === undefined ? [] : [{ passage: { document: piece.document, place: piece.place } }]),
+/** What was named to show the difference, by the respect it was named for, or what is missing. Nothing named is left out
+ *  unsaid: what shows a respect the member didn't say the two differ in is asked about. */
+function showings(view: TensionView, { facts }: Candidate, { ticked, chosen }: Given, respects: readonly Respect[]) {
+  const missing = (phrase: Phrase): Missing => ({ missing: phrase });
+  const document = chosenFor(view.memory, "shows");
+  const names = showingFields(document?.id ?? "");
+  const piece = document === null ? undefined : passageIn(view.readings.showing, chosen(names.passage));
+  const passageFor = document === null ? [] : ticked(names.respects);
+  const stated = facts.filter(({ what }) => ticked("shown-by").includes(what));
+  if (piece === undefined && passageFor.length > 0) return missing("screen.contradiction.which-passage-needed");
+  if (piece !== undefined && passageFor.length === 0) return missing("screen.contradiction.this-shows-needed");
+  if (![...passageFor, ...stated.map(({ respect }) => respect)].every((one) => respects.some((each) => each === one)))
+    return missing("screen.contradiction.shows-another");
+  return (respect: Respect) => [
+    ...stated.filter((one) => one.respect === respect).map(({ what }) => ({ fact: what })),
+    ...(piece === undefined || !passageFor.includes(respect)
+      ? []
+      : [{ passage: { document: piece.document, place: piece.place } }]),
   ];
 }
 
@@ -207,9 +219,16 @@ function sayDiffer(view: TensionView, one: Candidate): View {
             // One's own words may be left out only where every respect was taken from a recommendation.
             if (words === null && respects.some(({ accepted }) => accepted === null))
               return { missing: "screen.contradiction.differ-words-needed" };
+            const shown = showings(
+              view,
+              one,
+              given,
+              respects.map(({ respect }) => respect),
+            );
+            if (typeof shown !== "function") return shown;
             return {
               candidate,
-              respects: respects.map((each) => ({ ...each, shownBy: shownBy(view, one, given, each.respect) })),
+              respects: respects.map((each) => ({ ...each, shownBy: shown(each.respect) })),
               words,
               said: { a: orNull(given.typed("said-a")), b: orNull(given.typed("said-b")) },
             };
@@ -253,14 +272,21 @@ const nothingExplains = ({ candidate }: Candidate): View =>
 // ---- a lead, dismissed ----
 
 const DISMISSED = ["same_fact", "not_same_matter", "real_not_pursued"] as const;
-const dismissing = ({ candidate }: Candidate): View =>
-  section(
+/** Whether both sides are what the team itself holds: a claim of a question, or a project's conclusion. */
+const bothHeld = ({ a, b }: Candidate): boolean => [a, b].every(({ side }) => "claim" in side || "conclusion" in side);
+
+/** Dismissing a lead. That it is real and not followed up is no reason between two things the team itself holds. */
+// canon:m3g05t — A world candidate is a lead; an undetermined candidate is a lead, never a duty
+function dismissing(one: Candidate): View {
+  const { candidate } = one;
+  const reasons = DISMISSED.filter((as) => as !== "real_not_pursued" || !bothHeld(one));
+  return section(
     "screen.contradiction.dismiss",
     form(
       field({
         name: "dismiss-as",
         label: "screen.contradiction.dismiss-why",
-        takes: { one: worded(DISMISSED, (one) => codeWord("contradiction", one)) },
+        takes: { one: worded(reasons, (as) => codeWord("contradiction", as)) },
         choices: "plain",
       }),
       lines("dismiss-words", "screen.contradiction.dismiss-words", "screen.document.optional"),
@@ -268,7 +294,7 @@ const dismissing = ({ candidate }: Candidate): View =>
       act(OPS.dismissLead, {
         reason: "own",
         args: ({ chosen, typed }) => {
-          const as = DISMISSED.find((one) => one === chosen("dismiss-as"));
+          const as = reasons.find((each) => each === chosen("dismiss-as"));
           return as === undefined
             ? { missing: "screen.contradiction.dismiss-why-needed" }
             : { candidate, as, words: orNull(typed("dismiss-words")) };
@@ -276,15 +302,85 @@ const dismissing = ({ candidate }: Candidate): View =>
       }),
     ),
   );
+}
+
+/** A side as an op is given it. */
+const asAsked = ({ side }: Candidate["a"]): Arguments<SideAsked> =>
+  "conclusion" in side
+    ? { conclusion: { question: asText(side.conclusion.question), project: asText(side.conclusion.project) } }
+    : (side as unknown as Arguments<SideAsked>);
+/** Saying of a lead between two things the team holds that the two do contradict each other, which makes it one the team
+ *  has to settle. */
+// canon:m3g05t — A world candidate is a lead; an undetermined candidate is a lead, never a duty
+const doContradict = (view: TensionView, { a, b }: Candidate): View | null =>
+  view.offers(OPS.flagCandidate)
+    ? section(
+        "screen.contradiction.do-contradict",
+        form(
+          layout("note", said("screen.contradiction.do-contradict-says")),
+          act(OPS.flagCandidate, {
+            label: "screen.contradiction.do-contradict-act",
+            args: ({ reason }) => ({ a: asAsked(a), b: asAsked(b), reason }),
+          }),
+        ),
+      )
+    : null;
 
 // ---- a question of it ----
 
-const takingUp = ({ address: { within } }: TensionView, { candidate }: Candidate): View =>
-  section(
+/** The names of the persons a question may not name unsaid, as they are ticked beside the question's field. */
+const personsField = (question: string): string => `persons-${question}`;
+/** Writing a question, one line, and saying of each person in no public role whom it names that they are meant. */
+// canon:cvxbqn — Informing once, at the act, is respect
+function questionField(
+  { memory, remember, readings }: TensionView,
+  name: string,
+  label: Phrase,
+  help?: FieldOptions["help"],
+): View {
+  return together(
+    field({
+      name,
+      label,
+      ...(help !== undefined && { help }),
+      takes: "line",
+      ownWords: true,
+      paused: (value) => remember({ asked: value.trim() === "" ? null : { field: name, words: value.trim() } }),
+    }),
+    memory.asked?.field !== name
+      ? null
+      : state(readings.persons, ({ persons }) =>
+          persons.length === 0
+            ? null
+            : field({
+                name: personsField(name),
+                label: "screen.contradiction.names-persons",
+                help: "screen.contradiction.names-persons-help",
+                takes: { any: persons.map(({ person, label: who }) => ({ value: person, words: called(who) })) },
+                choices: "plain",
+              }),
+        ),
+  );
+}
+/** The persons the member said they mean to name, of those the question names as it stands. */
+const personsMeant = ({ memory, readings: { persons } }: TensionView, name: string, { ticked }: Given) =>
+  memory.asked?.field === name && persons.is === "read"
+    ? persons.value.persons
+        .map(({ person }) => String(person))
+        .filter((one) => ticked(personsField(name)).includes(one))
+    : [];
+
+/** Taking it up, which is where a member goes who finds that the two do contradict each other, or can't tell. */
+// canon:pqp298 — A tension mark opens a short clarifier
+function takingUp(view: TensionView, { candidate }: Candidate): View {
+  const { within } = view.address;
+  const { limited } = view.readings;
+  const someLimited = limited.is === "read" && limited.value.each.some((one) => one.is === "read" && one.value);
+  return section(
     "screen.contradiction.take-up",
     form(
       layout("small", said("screen.contradiction.take-up-says")),
-      lines("question", "screen.contradiction.question", "screen.contradiction.question-help"),
+      questionField(view, "question", "screen.contradiction.question", "screen.contradiction.question-help"),
       field({
         name: "around",
         label: "screen.contradiction.around",
@@ -292,8 +388,17 @@ const takingUp = ({ address: { within } }: TensionView, { candidate }: Candidate
         takes: { one: WHICH },
         choices: "plain",
       }),
+      someLimited
+        ? field({
+            name: "take-up-limited",
+            label: "screen.contradiction.limited",
+            takes: { any: [{ value: "yes", words: said("screen.document.limited-cite-yes") }] },
+            choices: "plain",
+          })
+        : null,
       act(OPS.takeUpCandidate, {
-        args: ({ typed, chosen }) => {
+        args: (given) => {
+          const { typed, chosen, ticked } = given;
           const [words, around] = [typed("question").trim(), sideOf(chosen("around"))];
           if (words === "") return { missing: "screen.contradiction.question-needed" };
           return around === null
@@ -305,13 +410,14 @@ const takingUp = ({ address: { within } }: TensionView, { candidate }: Candidate
                 drafted: null,
                 project: within !== null && isProject(within) ? within : null,
                 about: [],
-                acknowledged: [],
-                limited: false,
+                acknowledged: personsMeant(view, "question", given),
+                limited: ticked("take-up-limited").includes("yes"),
               };
         },
       }),
     ),
   );
+}
 
 /** The working view of the question: each respect in which the two may differ, and how far anybody looked into it. */
 // canon:cbck84 — Four neighbors of Undetermined, each visibly different: Withheld, Unrated, Nobody looked, Refused
@@ -363,16 +469,17 @@ function assumptions(view: TensionView, question: string): View {
     { means: "screen.contradiction.assumptions-means" },
   );
 }
-function exploring({ address: { within }, offers }: TensionView, question: string, respect: Respect): View | null {
-  if (!offers(OPS.exploreRespect)) return null;
+function exploring(view: TensionView, question: string, respect: Respect): View | null {
+  const { within } = view.address;
+  if (!view.offers(OPS.exploreRespect)) return null;
   const name = `explore-${respect}`;
   return form(
-    field({ name, label: "screen.contradiction.explore", takes: "line", ownWords: true }),
+    questionField(view, name, "screen.contradiction.explore"),
     act(OPS.exploreRespect, {
       key: respect,
       tone: "quiet",
-      args: ({ typed }) => {
-        const words = typed(name).trim();
+      args: (given) => {
+        const words = given.typed(name).trim();
         return words === ""
           ? { missing: "screen.contradiction.question-needed" }
           : {
@@ -382,7 +489,7 @@ function exploring({ address: { within }, offers }: TensionView, question: strin
               drafted: null,
               project: within !== null && isProject(within) ? within : null,
               about: [],
-              acknowledged: [],
+              acknowledged: personsMeant(view, name, given),
             };
       },
     }),
@@ -407,41 +514,64 @@ const KINDS = [
 ] as const;
 type Kind = (typeof KINDS)[number][0];
 
+/** The accepted versions on the page of them that is shown. */
+const acceptedOn = ({ readings: { versions } }: TensionView) => {
+  const read = versions.is === "read" ? versions.value.each[0] : undefined;
+  return read?.is === "read" ? read.value.items.filter(({ state: stands }) => stands === "accepted") : [];
+};
+
+const legField = (leg: string): string => `leg-${leg}`;
+/** The legs of the version concluded on that may show a difference: all but the two sides' own, and what rests on the
+ *  same as one of those. */
+function legsThatMayShow({ readings: { concludedOn, looked } }: TensionView) {
+  const read = concludedOn.is === "read" ? concludedOn.value.each[0] : undefined;
+  const sides = looked.is === "read" ? looked.value.each[0] : undefined;
+  if (read?.is !== "read" || sides?.is !== "read") return [];
+  const { a, b } = sides.value.legs;
+  const { legs } = read.value.basis;
+  const targets = legs.filter(({ leg }) => leg === a || leg === b).map(({ target }) => JSON.stringify(target));
+  return legs.filter(({ target }) => !targets.includes(JSON.stringify(target)));
+}
+
+/** What of the version concluded on shows each difference, said of every leg by itself. */
+const legsShowing = (view: TensionView, one: Candidate): View =>
+  view.memory.version === null
+    ? layout("small", said("screen.contradiction.version-first"))
+    : state(view.readings.concludedOn, () => {
+        const legs = legsThatMayShow(view);
+        return legs.length === 0
+          ? layout("small", said("screen.contradiction.nothing-shows"))
+          : together(
+              strong(said("screen.contradiction.what-shows")),
+              ...legs.map(({ leg, note, target }, at) =>
+                layout(
+                  "box",
+                  paragraph(
+                    line(
+                      said({ key: "screen.contradiction.reason-number", values: { number: at + 1 } }),
+                      "document" in target ? statedBy(asText(target.document)) : null,
+                      note === null ? null : written(quoteOf(note)),
+                    ),
+                  ),
+                  showsField(legField(leg), one),
+                ),
+              ),
+            );
+      });
+
 /** The fields a kind asks for beside the conclusion itself. */
 function forKind(view: TensionView, one: Candidate): View | null {
   const saidOfEach = together(
     short("concluded-a", "screen.contradiction.holds-first"),
     short("concluded-b", "screen.contradiction.holds-second"),
   );
-  const { question } = view.readings;
-  const read = question.is === "read" ? question.value.each[0] : undefined;
-  const legs = read?.is === "read" ? read.value.basis.legs : [];
   switch (view.memory.kind as Kind | null) {
     case null:
     case "reversal":
     case "irreconcilable":
       return null;
     case "differ":
-      return together(
-        respectField(one),
-        legs.length <= 2
-          ? null
-          : field({
-              name: "legs",
-              label: "screen.contradiction.what-shows",
-              takes: {
-                any: legs.map(({ leg, note }, at) => ({
-                  value: String(leg),
-                  words:
-                    note === null
-                      ? said({ key: "screen.contradiction.reason-number", values: { number: at + 1 } })
-                      : called(quoteOf(note)),
-                })),
-              },
-              choices: "plain",
-            }),
-        saidOfEach,
-      );
+      return together(respectField(one), legsShowing(view, one), saidOfEach);
     case "two_opinions":
       return saidOfEach;
     case "misquoted":
@@ -479,17 +609,27 @@ function forKind(view: TensionView, one: Candidate): View | null {
 }
 
 /** What it turned out to be, from what the member gave, or what is missing. */
-function turnedOut(kind: Kind | null, one: Candidate, given: Given): Missing | Arguments<TurnedOut> {
+function turnedOut(view: TensionView, kind: Kind | null, one: Candidate, given: Given): Missing | Arguments<TurnedOut> {
   const { chosen, typed, ticked } = given;
   const saidOfEach = { a: orNull(typed("concluded-a")), b: orNull(typed("concluded-b")) };
   switch (kind) {
     case null:
       return { missing: "screen.contradiction.kind-needed" };
     case "differ": {
-      const respects = respectsGiven(one, given).map((each) => ({ ...each, shownBy: ticked("legs") }));
-      return respects.length === 0
-        ? { missing: "screen.contradiction.respects-needed" }
-        : { kind, respects, said: saidOfEach, wrongSubject: [] };
+      const respects = respectsGiven(one, given);
+      const legs = legsThatMayShow(view).map(({ leg }) => ({ leg: String(leg), shows: ticked(legField(leg)) }));
+      if (respects.length === 0) return { missing: "screen.contradiction.respects-needed" };
+      if (legs.some(({ shows }) => shows.some((one) => !respects.some(({ respect }) => respect === one))))
+        return { missing: "screen.contradiction.shows-another" };
+      return {
+        kind,
+        respects: respects.map((each) => ({
+          ...each,
+          shownBy: legs.filter(({ shows }) => shows.includes(each.respect)).map(({ leg }) => leg),
+        })),
+        said: saidOfEach,
+        wrongSubject: [],
+      };
     }
     case "two_opinions":
       return { kind, said: saidOfEach };
@@ -535,28 +675,40 @@ function concluding(view: TensionView, one: Candidate): View {
                 choices: "menu",
                 atOnce: { stands: memory.kind ?? "", choose: (kind) => remember({ kind }) },
               }),
-              forKind(view, one),
               state(readings.versions, ({ each: [versions] }) =>
                 versions === undefined
                   ? null
-                  : state(versions, ({ items }) => {
-                      const accepted = items.filter((version) => version.state === "accepted");
-                      return accepted.length === 0
-                        ? layout("note", said("screen.contradiction.no-version"))
-                        : field({
-                            name: "version",
-                            label: "screen.contradiction.version",
-                            help: "screen.contradiction.version-help",
-                            takes: {
-                              one: accepted.map(({ name, claim }) => ({
-                                value: name,
-                                words: line(called(name), claim === null ? null : called(quoteOf(claim))),
-                              })),
-                            },
-                            choices: "plain",
-                          });
+                  : state(versions, ({ next }) => {
+                      const accepted = acceptedOn(view);
+                      const first = memory.versions.length === 0;
+                      return together(
+                        accepted.length > 0
+                          ? field({
+                              name: "version",
+                              label: "screen.contradiction.version",
+                              help: "screen.contradiction.version-help",
+                              takes: {
+                                one: accepted.map(({ name, claim }) => ({
+                                  value: name,
+                                  words: line(called(name), claim === null ? null : called(quoteOf(claim))),
+                                })),
+                              },
+                              choices: "plain",
+                              atOnce: { stands: memory.version ?? "", choose: (version) => remember({ version }) },
+                            })
+                          : layout(
+                              "note",
+                              said(
+                                next === null && first
+                                  ? "screen.contradiction.no-version"
+                                  : "screen.contradiction.no-version-on-page",
+                              ),
+                            ),
+                        turning("versions", memory.versions, next, (to) => remember({ versions: to })),
+                      );
                     }),
               ),
+              forKind(view, one),
               lines("falsifier", "screen.contradiction.falsifier", "screen.contradiction.falsifier-help"),
               field({
                 name: "no-falsifier",
@@ -569,10 +721,11 @@ function concluding(view: TensionView, one: Candidate): View {
                 tone: "primary",
                 reason: "none",
                 args: (given) => {
-                  const what = turnedOut(KINDS.find(([kind]) => kind === memory.kind)?.[0] ?? null, one, given);
+                  const what = turnedOut(view, KINDS.find(([kind]) => kind === memory.kind)?.[0] ?? null, one, given);
                   if ("missing" in what) return what;
-                  const [version, stated] = [given.chosen("version"), given.typed("falsifier").trim()];
-                  if (version === null) return { missing: "screen.contradiction.version-needed" };
+                  const stated = given.typed("falsifier").trim();
+                  const version = acceptedOn(view).find(({ name }) => name === memory.version)?.name;
+                  if (version === undefined) return { missing: "screen.contradiction.version-needed" };
                   if (stated === "" && !given.ticked("no-falsifier").includes("none"))
                     return { missing: "screen.contradiction.falsifier-needed" };
                   return {
@@ -594,6 +747,17 @@ function concluding(view: TensionView, one: Candidate): View {
 
 // ---- the whole ----
 
+/** Whether a member's act stands that a member may undo: one that settled it, or that made a lead or two projects' answers
+ *  something the team has to settle, after which it stands open. */
+function mayReopen({ state: stands, resolved, saidToConflict, weight, a, b }: Candidate): boolean {
+  if (stands === "dismissed" || stands === "explained") return true;
+  if (stands === "resolved") return resolved?.question === null;
+  // Two projects' answers to one question are a duty only once a member found nothing that lets both stand.
+  const oneQuestion =
+    "conclusion" in a.side && "conclusion" in b.side && a.side.conclusion.question === b.side.conclusion.question;
+  return stands === "open" && (saidToConflict !== null || (weight === "duty" && oneQuestion));
+}
+
 /** The acts that belong where the matter stands, for a member who sees both sides. */
 // canon:m71rfn — A candidate a member takes up becomes an inquiry, with every obligation of a conclusion
 export function acts(view: TensionView, one: Candidate): View {
@@ -604,11 +768,12 @@ export function acts(view: TensionView, one: Candidate): View {
     undecided && weight === "duty" ? sayWrong(one) : null,
     undecided && weight === "plurality" ? nothingExplains(one) : null,
     undecided && weight === "lead" ? dismissing(one) : null,
+    undecided && weight === "lead" && bothHeld(one) ? doContradict(view, one) : null,
     undecided ? takingUp(view, one) : null,
     stands === "taken_up" && takenUp !== null
       ? together(assumptions(view, takenUp.question), concluding(view, one))
       : null,
-    stands === "dismissed" || stands === "explained" || (stands === "resolved" && one.resolved?.question === null)
+    mayReopen(one)
       ? section(
           "screen.contradiction.reopen",
           act(OPS.reopenCandidate, { args: ({ reason }) => ({ candidate, reason }) }),

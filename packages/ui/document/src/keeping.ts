@@ -7,6 +7,7 @@ import type { ExpungeGround } from "@civicsmith/kernel-store";
 import {
   act,
   called,
+  checked,
   empty,
   field,
   fileAddress,
@@ -19,6 +20,7 @@ import {
   type Missing,
   moment,
   outward,
+  type Phrase,
   paragraph,
   picture,
   press,
@@ -139,6 +141,7 @@ function whoIssued(view: DocumentView, { document, capture }: HeldDocument): Vie
         label: "screen.document.authority-act",
         args: ({ typed }) => {
           const [issuer, otherOrigins] = [typed("issuer").trim(), linesOf(typed("other-origins"))];
+          if (issuer !== "" && otherOrigins.length > 0) return { missing: "screen.document.authority-one" };
           if (issuer !== "") return { capture, document, outcome: { status: "determined" as const, issuer } };
           return otherOrigins.length === 0
             ? { missing: "screen.document.authority-needed" }
@@ -278,17 +281,50 @@ const coverRow = (
   says: written(reason),
 });
 
+/** The names of the fields for the next place to cover. Each place added has its own, so that nothing said of one stands
+ *  there for the next. */
+const coverFields = ({ coversAdded }: Memory) =>
+  ({
+    class: `cover-class-${coversAdded}`,
+    why: `cover-why-${coversAdded}`,
+    page: `cover-page-${coversAdded}`,
+  }) as const;
+
+/** Adds a place to what is to be covered, of the class and for the reason the member gave, or says what is missing. */
+// canon:3y9hax — Every button answers a press in four states: pressed, working, answered, refused
+function takeCover(
+  { memory, remember }: DocumentView,
+  place: Cover["place"] | Missing,
+  { typed, chosen }: Given,
+): void {
+  const names = coverFields(memory);
+  const [kind, reason] = [chosen(names.class), typed(names.why).trim()];
+  if ("missing" in place) return remember({ coverMissing: place.missing });
+  if (kind === null || !isClass(kind) || reason === "")
+    return remember({ coverMissing: "screen.document.cover-needed" });
+  remember({
+    covers: [...memory.covers, { place, class: kind, reason }],
+    coversAdded: memory.coversAdded + 1,
+    coverMissing: null,
+  });
+}
+
 /** What is to be covered, put together one place at a time: the passage chosen on the page, or a whole page. */
-function covering({ memory, remember, readings }: DocumentView): View {
-  const { passage, covers } = memory;
+function covering(view: DocumentView): View {
+  const { memory, readings } = view;
+  const { passage, coverMissing } = memory;
+  const names = coverFields(memory);
   const pages = readings.text.is === "read" ? (readings.text.value.reading?.pages ?? null) : null;
-  const take = ({ typed, chosen }: Given): void => {
-    const [kind, reason, page] = [chosen("cover-class"), typed("cover-why").trim(), Number(typed("cover-page"))];
-    const whole = pages !== null && Number.isInteger(page) && page >= 1 && page <= pages;
-    if (kind === null || !isClass(kind) || reason === "" || (!whole && passage === null)) return;
-    const place: Cover["place"] =
-      whole || passage === null ? { at: "page", page: page - 1 } : { at: "extent", extent: passage.place };
-    remember({ covers: [...covers, { place, class: kind, reason }] });
+  /** The page typed, else the passage chosen. A page that isn't one is never passed over for the passage. */
+  const placeGiven = ({ typed }: Given): Cover["place"] | Missing => {
+    const [text, page] = [typed(names.page).trim(), Number(typed(names.page))];
+    if (pages !== null && text !== "")
+      return Number.isInteger(page) && page >= 1 && page <= pages
+        ? { at: "page", page: page - 1 }
+        : { missing: { key: "screen.document.type-page-needed", values: { pages } } };
+    return passage === null
+      ? { missing: "screen.document.cover-place-needed" }
+      : { at: "extent", extent: passage.place };
   };
   return layout(
     "stack",
@@ -305,25 +341,33 @@ function covering({ memory, remember, readings }: DocumentView): View {
     pages === null
       ? null
       : field({
-          name: "cover-page",
+          name: names.page,
           label: "screen.document.cover-page",
           help: "screen.document.cover-page-help",
           takes: "number",
         }),
     field({
-      name: "cover-class",
+      name: names.class,
       label: "screen.document.cover-class",
       takes: { one: CLASSES.map((value) => ({ value, words: said(codeWord("capture", value)) })) },
       choices: "menu",
     }),
     field({
-      name: "cover-why",
+      name: names.why,
       label: "screen.document.cover-why",
       help: "screen.document.cover-why-help",
       takes: "line",
       ownWords: true,
     }),
-    layout("acts", press({ label: "screen.document.cover-add", means: "screen.document.cover-add-means", does: take })),
+    layout(
+      "acts",
+      press({
+        label: "screen.document.cover-add",
+        means: "screen.document.cover-add-means",
+        does: (given) => takeCover(view, placeGiven(given), given),
+      }),
+    ),
+    coverMissing === null ? null : checked(false, said(coverMissing)),
   );
 }
 
@@ -371,20 +415,62 @@ function flagged(
 }
 
 type Redaction = Reads["redactions"]["redactions"][number];
-/** A copy that was made: what it covers, what of it may still be read, and approving it, once it was looked at. */
+/** Places of a document, each as it is said. */
+const placesOf = (all: readonly unknown[]): View => list(all.map((one) => placeOf(one as Placed)));
+
+/** What the redactor says of a copy, so that whoever judges it is told each thing that was not proved: where covered
+ *  words still show, where the copy could not be read, which removals were not looked for in the rest of it, and what
+ *  else it leaves out. */
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+function toldOfCopy({ told, removals }: Redaction): View | null {
+  if (told === null) return null;
+  const { stillShown, unread, unsought, leftOut } = told;
+  return together(
+    stillShown.length === 0
+      ? null
+      : together(
+          turnedAway(said({ key: "screen.document.still-shown", values: { count: stillShown.length } })),
+          placesOf(stillShown),
+        ),
+    unread.length === 0
+      ? null
+      : together(
+          layout("note", said({ key: "screen.document.copy-unread", values: { count: unread.length } })),
+          placesOf(unread),
+        ),
+    unsought.length === 0
+      ? null
+      : together(
+          layout("note", said("screen.document.copy-unsought")),
+          list(
+            unsought.flatMap((index) => {
+              const removal = removals[index];
+              return removal === undefined ? [] : [coverPlace(removal)];
+            }),
+          ),
+        ),
+    leftOut.length === 0
+      ? null
+      : together(
+          layout("small", said("screen.document.copy-left-out")),
+          list(leftOut.map((one) => said(codeWord("redaction", one)))),
+        ),
+  );
+}
+
+/** A copy that was made: what it covers, what of it may still be read, and approving it.
+ *
+ *  Nothing gives the bytes of a copy before it is approved, and this says so at the act. So it is approved here only for
+ *  whoever may see the original, who learn nothing by it. It then has a page of its own, where it is read before
+ *  anybody vouches for it or opens it to more. */
 function copyMade(one: Redaction): View {
-  const { redaction, approved, told, heldFrom, removals, by, at } = one;
+  const { redaction, approved, heldFrom, removals, by, at } = one;
   return layout(
     "box",
     paragraph(said({ key: "screen.document.copy-made-by", values: { member: by } }), space, moment(at)),
     layout("small", line(said(codeWord("capture", one.made)), sizeOf(one.bytes))),
     layout("sheet", ...removals.map((removal, index) => row(coverRow(removal, `${redaction}-${index}`)))),
-    told === null || told.stillShown.length === 0
-      ? null
-      : turnedAway(said({ key: "screen.document.still-shown", values: { count: told.stillShown.length } })),
-    told === null || told.unread.length === 0
-      ? null
-      : layout("note", said({ key: "screen.document.copy-unread", values: { count: told.unread.length } })),
+    toldOfCopy(one),
     approved !== null
       ? paragraph(
           said({ key: "screen.document.copy-approved", values: { member: approved.by } }),
@@ -393,27 +479,12 @@ function copyMade(one: Redaction): View {
         )
       : heldFrom !== null
         ? layout("note", said("screen.document.copy-waits"))
-        : form(
-            field({
-              name: `copy-to-${redaction}`,
-              label: "screen.document.copy-to",
-              takes: {
-                one: [
-                  { value: "team", words: said("screen.document.copy-to-team") },
-                  { value: "as_original", words: said("screen.document.copy-to-same") },
-                ],
-              },
-              choices: "plain",
-            }),
+        : together(
+            layout("note", said("screen.document.copy-not-seen")),
             act(OPS.approveRedaction, {
               key: redaction,
               reason: "asked",
-              args: ({ chosen, reason }) => {
-                const to = chosen(`copy-to-${redaction}`);
-                return to === null
-                  ? { missing: "screen.document.copy-to-needed" }
-                  : { redaction, copyTo: to === "team" ? ("team" as const) : ("as_original" as const), reason };
-              },
+              args: ({ reason }) => ({ redaction, copyTo: "as_original" as const, reason }),
             }),
           ),
   );
@@ -475,21 +546,51 @@ function covered(view: DocumentView, { document, capture }: HeldDocument): View 
                   },
             then: () => remember({ covers: [] }),
           }),
-          refused === null
-            ? null
-            : turnedAway(
-                said("screen.document.copy-refused"),
-                space,
-                moment(refused.at),
-                called(". "),
-                refusedWhy(refused.why),
-              ),
+          refused === null ? null : copyRefused(view, refused),
           ...redactions.map(copyMade),
         ),
       ),
     ),
   );
 }
+
+type Refused = NonNullable<Reads["redactions"]["refused"]>;
+/** Why the last copy asked for could not be made: which of the places asked for it concerns, and each place where words
+ *  to be covered still stand, which the member can cover too. */
+// canon:3m9ae9 — A passage to be removed that still stands elsewhere in the document stops the copy, unless the member lets it stand
+const copyRefused = (view: DocumentView, { at, why, place, shownAt }: Refused): View =>
+  together(
+    turnedAway(
+      said("screen.document.copy-refused"),
+      space,
+      moment(at),
+      called(". "),
+      refusedWhy(why),
+      ...(place === null ? [] : [space, said({ key: "screen.document.refused-place", values: { number: place + 1 } })]),
+    ),
+    shownAt.length === 0
+      ? null
+      : together(
+          layout("small", said("screen.document.still-stands")),
+          layout(
+            "sheet",
+            ...shownAt.map((one, index) => {
+              const extent = one as Placed;
+              return row({
+                key: `stands-${index}`,
+                mark: withIcon("noticed"),
+                words: placeOf(extent),
+                end: press({
+                  key: `stands-${index}`,
+                  label: "screen.document.cover-add",
+                  means: "screen.document.cover-add-means",
+                  does: (given) => takeCover(view, { at: "extent", extent }, given),
+                }),
+              });
+            }),
+          ),
+        ),
+  );
 const refusedWhy = (why: string): View => {
   const word = foreignCodeWord("@civicsmith/intake-capture" as never, why);
   return word === null ? identifier(why) : said(word);
@@ -507,10 +608,13 @@ const SIDE_WORDS = {
 } as const;
 
 /** An area as the member typed it, or what is missing; none, where they say that there is nothing to cover. */
-function areaTyped({ typed, chosen, ticked }: Given) {
-  if (ticked("photo-nothing").includes("nothing")) return [];
+export function areaTyped({ typed, chosen, ticked }: Given) {
   const sides = SIDES.map((side) => typed(`area-${side}`));
   const [shows, reason] = [SHOWS.find((one) => one === chosen("area-shows")), typed("area-why").trim()];
+  if (ticked("photo-nothing").includes("nothing"))
+    return reason === "" && sides.every((one) => one === "")
+      ? []
+      : ({ missing: "screen.document.area-or-nothing" } satisfies Missing);
   const [x0, y0, x1, y1] = sides.map(Number) as [number, number, number, number];
   if (sides.some((one) => one === "") || shows === undefined)
     return { missing: "screen.document.area-needed" } satisfies Missing;
@@ -633,6 +737,18 @@ function groundGiven({ chosen, typed }: Given): Missing | ExpungeGround {
   }
 }
 
+/** What came of removing a document for good, and what still holds the same file or was taken out of it. */
+export const removedForGood = ({ cutFrom, stillHeld, underHold }: NonNullable<Memory["expunged"]>): View => {
+  const listed = (words: Phrase, all: readonly string[]): View | null =>
+    all.length === 0 ? null : together(paragraph(said(words)), list(all.map((one) => documentAt(one))));
+  return together(
+    paragraph(strong(said("screen.document.removed"))),
+    underHold ? layout("note", said("screen.document.removed-under-hold")) : null,
+    listed("screen.document.removed-still-held", stillHeld),
+    listed("screen.document.removed-cut-from", cutFrom),
+  );
+};
+
 function away({ document, state: stands }: HeldDocument, view: DocumentView): View {
   return together(
     stands !== "verified" || !view.offers(OPS.retireDocument)
@@ -680,6 +796,7 @@ function away({ document, state: stands }: HeldDocument, view: DocumentView): Vi
                 const ground = groundGiven(given);
                 return "missing" in ground ? ground : { document, ground, reason: given.reason };
               },
+              then: ({ written: expunged }) => view.remember({ expunged }),
             }),
           ),
         ),
