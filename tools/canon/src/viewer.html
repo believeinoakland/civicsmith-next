@@ -71,6 +71,7 @@
   .card { overflow-wrap:anywhere; }
   .qh { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:.1rem .9rem; }
   .qh a { flex:1 1 16rem; font-weight:600; color:var(--accent); text-decoration:none; } .qh a:hover { text-decoration:underline; }
+  .qk { font:.85rem ui-monospace, Menlo, monospace; color:var(--ink); user-select:all; -webkit-user-select:all; }
   #qf { width:100%; max-width:24rem; margin:.6rem 0 0; padding:.35rem .6rem; border:1px solid var(--line); border-radius:6px; font:inherit; }
   /* At phone width the tree sits above the panel rather than beside it. */
   @media (max-width: 640px) {
@@ -260,7 +261,7 @@ async function refreshCounts(st) {
 // After this page answers or asks a question, or rejects a change: redraw the tree (its ?n badges come
 // with it) and the counts at once, and take the new stamp as the baseline so the next poll does not redo it.
 async function afterOwnChange() {
-  showCache.clear();
+  showCache.clear(); qLists.clear();
   await load();
   lastStamp = await api("/api/stamp");
 }
@@ -280,6 +281,7 @@ async function poll() {
   const treeChanged = st.applied !== prev.applied, changesChanged = st.changes !== prev.changes, qChanged = st.questions !== prev.questions, nChanged = st.notices !== prev.notices;
   if (!treeChanged && !changesChanged && !qChanged && !nChanged) return;
   showCache.clear();
+  if (treeChanged || qChanged) qLists.clear();
   if (treeChanged || qChanged) await load(); else await refreshCounts(st); // the tree carries each entry's open questions
   if (!typing() && panel) {
     if (panel === "pending" && (changesChanged || treeChanged)) $("bp").click();
@@ -414,6 +416,7 @@ $("q").addEventListener("input", () => {
   searchTimer = setTimeout(async () => {
     document.querySelectorAll(".n.hit").forEach((n) => n.classList.remove("hit"));
     const words = $("q").value.trim(); if (!words) return;
+    if (questionKey(words)) return showQuestion(questionKey(words)); // a question's key, which no entry has
     const hits = await api("/api/find?limit=50&q=" + encodeURIComponent(words));
     const d = $("detail");
     d.replaceChildren(el("div", null, el("h2", null, hits.length + " found"), el("ul", null, hits.map((h) => el("li", null, kindBadge(h.kind), " ", keyLink(h.key, h.title), el("div", { class: "meta" }, h.path))))));
@@ -509,18 +512,25 @@ $("bp").addEventListener("click", async () => {
 });
 // Questions and challenges: each with the entry it is about, its text in full, and a way for Bob to answer.
 const KIND_WORD = { question: "Question", challenge: "Challenge: two sources disagree", lapse: "Lapse: code does not match the canon" };
-// Light formatting for a question's text: paragraphs, "- " lists, **bold**.
-function richText(t) {
+const QSTATE_WORD = { open: "Open", answered: "Answered, not yet applied", folded: "Applied" };
+// A question's key, as newId in vocab.js makes it. The letters it leaves out keep it from matching any English word.
+const QKEY = "q[0-9a-hjkmnp-tv-z]{8}";
+// Text in which each question's key is a link to that question; opening one that doesn't exist says so.
+const linkKeys = (t) => String(t || "").split(new RegExp("\\b(" + QKEY + ")\\b")).map((part, i) => (i % 2 ? el("a", { class: "k", href: "#question:" + part }, part) : part));
+// The key that a search consists of, alone, in quotes or as the end of a question's address; else null.
+const questionKey = (t) => new RegExp("^(?:\\S*#question:|\\W*)(" + QKEY + ")\\W*$").exec(t.trim().toLowerCase())?.[1] || null;
+// Light formatting for a question's text: paragraphs, "- " lists, **bold**. `plain` renders the text between.
+function richText(t, plain = (x) => x) {
   const blocks = String(t || "").split(/\n{2,}/);
   return el("div", { class: "rich" }, blocks.map((b) => {
     const lines = b.split("\n");
-    const inline = (x) => x.split(/(\*\*[^*]+\*\*)/).map((part) => part.startsWith("**") && part.endsWith("**") ? el("b", null, part.slice(2, -2)) : part);
+    const inline = (x) => x.split(/(\*\*[^*]+\*\*)/).map((part) => part.startsWith("**") && part.endsWith("**") ? el("b", null, plain(part.slice(2, -2))) : plain(part));
     if (lines.every((l) => /^\s*[-*] /.test(l))) return el("ul", null, lines.map((l) => el("li", null, inline(l.replace(/^\s*[-*] /, "")))));
     return el("p", null, lines.map((l, i) => [i ? el("br") : null, inline(l)]));
   }));
 }
-// A question is named by its first sentence, which links to its own address, #question:<id> (Bob, 24 December 2026:
-// its id alone is no use to him).
+// A question is named by its first sentence, which links to its own address, #question:<key>, with its key beside it,
+// so that a key named elsewhere can be found here (Bob, 24 December 2026).
 function firstSentence(t) {
   const first = String(t || "").replace(/\*\*/g, "").split("\n").map((l) => l.replace(/^\s*[-*] /, "").trim()).find(Boolean) || "";
   return (/^.*?[.?!]["')\]]*(?=\s+["'(]?[A-Z]|$)/.exec(first) || [first])[0];
@@ -528,15 +538,27 @@ function firstSentence(t) {
 const localWhen = (t) => (t ? new Date(t).toLocaleString(undefined, { weekday: "short", day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" }) : "");
 // What is typed in each answer box and not yet sent, by question, so that redrawing the panel loses none of it.
 const drafts = new Map();
+const questionHead = (x) => el("div", { class: "qh" }, el("a", { href: "#question:" + x.id }, firstSentence(x.text) || "A question without text"),
+  el("span", { class: "qk", title: "This question's key" }, x.id), el("time", { class: "meta", datetime: x.at }, localWhen(x.at)));
+// The questions of each state, kept until the refresh sees a change, so that a search or a link loads each once.
+const qLists = new Map();
+function questionsIn(state, fresh) {
+  if (fresh || !qLists.has(state)) {
+    const got = api("/api/questions?state=" + state).then((l) => l.sort((a, b) => b.at.localeCompare(a.at)));
+    qLists.set(state, got);
+    got.catch(() => { if (qLists.get(state) === got) qLists.delete(state); });
+  }
+  return qLists.get(state);
+}
 async function questionCard(x, state) {
   const e = x.key ? await getShow(x.key).catch(() => null) : null;
   const card = el("div", { class: "card" },
-    el("div", { class: "qh" }, el("a", { href: "#question:" + x.id }, firstSentence(x.text) || "A question without text"), el("time", { class: "meta", datetime: x.at }, localWhen(x.at))),
+    questionHead(x),
     el("div", { class: "meta" }, (KIND_WORD[x.kind] || x.kind) + " · raised by " + x.by),
     e ? el("div", { class: "why" }, el("div", { class: "meta" }, "About this entry, in " + (e.path.map((p) => p.title).join(" › ") || "the top of the tree") + " · ", keyLink(e.key, "open it")),
       el("div", null, kindBadge(e.kind), " ", el("b", null, e.title), " ", el("span", { class: "meta" }, "(" + e.standing + ")")),
       el("div", { class: "body", style: "margin:.3rem 0 0" }, e.body)) : el("div", { class: "meta" }, "About the canon as a whole."),
-    el("h3", null, "The question"), richText(x.text));
+    el("h3", null, "The question"), richText(x.text, linkKeys));
   if (state === "open") {
     const box = el("textarea", { placeholder: "Your answer, in your own words (or use the button for the recommendation)." });
     box.value = drafts.get(x.id) || "";
@@ -553,50 +575,71 @@ async function questionCard(x, state) {
         el("button", { class: "primary", onclick: () => send("As recommended.") }, "As recommended"), " ",
         el("button", { onclick: () => send(box.value) }, "Send my answer")));
   } else {
-    card.append(el("h3", null, "Answer"), el("div", { class: "body" }, x.answer || ""),
+    card.append(el("h3", null, "Answer"), el("div", { class: "body" }, linkKeys(x.answer)),
       el("div", { class: "meta" }, "Answered by " + (x.answered_by || "?") + (x.answered_at ? " · " + localWhen(x.answered_at) : "") + (state === "folded" ? " · applied to the canon" : " · not yet applied")));
   }
   return card;
 }
-// The box that narrows the list to the questions holding every word typed, in their text or as their id. It is one
-// element for the page's life, so a redraw of the panel keeps what it holds.
-const qFind = el("input", { id: "qf", type: "search", placeholder: "Find a question by its words", "aria-label": "Find a question by its words", oninput: () => findQuestions() });
-let qShown = []; // the questions listed: { text, card }
-function findQuestions() {
-  const words = qFind.value.toLowerCase().split(/\s+/).filter(Boolean);
-  let n = 0;
-  for (const q of qShown) { q.card.hidden = !words.every((w) => q.text.includes(w)); if (!q.card.hidden) n++; }
-  $("qnone").hidden = n > 0;
-  $("qnone").textContent = qShown.length ? "None of these questions holds those words." : "None.";
+// The box that finds questions holding every word typed, in their text or key, or the one whose whole key it holds.
+// The open tab's list is narrowed; what the other tabs hold follows it, each with its state. It is one element for the
+// page's life, so a redraw of the panel keeps what it holds.
+const qFind = el("input", { id: "qf", type: "search", placeholder: "Find a question by its words or key", "aria-label": "Find a question by its words or key", oninput: () => findQuestions() });
+let qShown = [], qState = "open"; // the open tab's questions, { x, card }, and its state
+let qRun = 0;
+async function findQuestions() {
+  const run = ++qRun, none = $("qnone"), rest = $("qrest");
+  const key = questionKey(qFind.value), words = qFind.value.toLowerCase().split(/\s+/).filter(Boolean);
+  const holds = (x) => { const t = (x.text + " " + x.id).toLowerCase(); return (key ? [key] : words).every((w) => t.includes(w)); };
+  const narrow = (test) => { let n = 0; for (const q of qShown) if (!(q.card.hidden = !test(q.x))) n++; return n; };
+  const say = (t) => { none.hidden = !t; none.textContent = t; };
+  const isKey = (x) => x.id === key;
+  let n = narrow(key ? isKey : holds);
+  if (!words.length || (key && n)) { rest.replaceChildren(); return say(n ? "" : "None."); }
+  if (!n) { rest.replaceChildren(); say("Looking on the other tabs…"); }
+  let others;
+  try { others = (await Promise.all(Object.keys(QSTATE_WORD).filter((s) => s !== qState).map((s) => questionsIn(s)))).flat(); }
+  catch (e) { if (run === qRun) { rest.replaceChildren(); say("The other tabs could not be searched: " + e.message); } return; }
+  if (run !== qRun) return;
+  const here = new Set(qShown.map((q) => q.x.id));
+  others = others.filter((x) => !here.has(x.id));
+  const known = key && others.some(isKey);
+  if (key && !known) n = narrow(holds); // no question has that key: those that name it
+  const found = others.filter(known ? isKey : holds);
+  rest.replaceChildren(...(found.length ? [el("h3", null, "On the other tabs"), ...found.map((x) => el("div", { class: "card" }, questionHead(x),
+    el("div", { class: "meta" }, el("span", { class: "pill" }, QSTATE_WORD[x.state]), " " + (KIND_WORD[x.kind] || x.kind) + " · raised by " + x.by)))] : []));
+  const any = n + found.length;
+  say(key && !known ? "No question has the key “" + key + "”." + (any ? " Those shown name it." : "") : any ? "" : "No question holds those words, whether open, answered or applied.");
 }
 // `refresh`: the 15-second refresh redraws the view, which it gives up if an answer was begun meanwhile.
 async function showQuestions(state, refresh) {
   const from = panel, p = "questions:" + state;
   setPanel(p);
-  const list = (await api("/api/questions?state=" + state)).sort((a, b) => b.at.localeCompare(a.at));
+  const list = await questionsIn(state, true);
   const cards = await Promise.all(list.map((x) => questionCard(x, state)));
   if (panel !== p || (refresh && typing())) return;
   const tab = (s, label) => el("button", { "aria-pressed": String(s === state), onclick: () => showQuestions(s) }, label);
   const finding = document.activeElement === qFind;
   $("detail").replaceChildren(el("div", null, el("h2", null, "Questions and challenges"),
-    el("div", null, tab("open", "Open"), " ", tab("answered", "Answered, not yet applied"), " ", tab("folded", "Applied")),
+    el("div", null, Object.entries(QSTATE_WORD).map(([s, label]) => [tab(s, label), " "])),
     qFind,
     state === "open" ? el("p", { class: "meta" }, "Sessions raise these where the sources disagree and the most recent entry does not settle it, or where they need your word. Each shows the entry it is about, both sides, and a recommendation.") : null,
-    cards, el("p", { class: "meta", id: "qnone" })));
-  qShown = list.map((x, i) => ({ text: (x.text + " " + x.id).toLowerCase(), card: cards[i] }));
+    el("p", { class: "meta", id: "qnone" }), cards, el("div", { id: "qrest" })));
+  qShown = list.map((x, i) => ({ x, card: cards[i] })); qState = state;
   findQuestions();
   if (finding) qFind.focus();
   // Back from one question: the list stands where that question is.
   const i = from?.startsWith("question:") ? list.findIndex((x) => x.id === from.slice(9)) : -1;
   if (i >= 0) cards[i].querySelector(".qh").scrollIntoView({ block: "center" });
 }
-// One question by its id, whatever its state.
+// One question by its key, whatever its state.
 async function showQuestion(id, refresh) {
   const p = "question:" + id;
   setPanel(p);
-  const lists = await Promise.all(["open", "answered", "folded"].map((s) => api("/api/questions?state=" + s)));
-  const x = lists.flat().find((q) => q.id === id);
-  const card = x ? await questionCard(x, x.state) : el("p", null, "No question has the id “" + id + "”. The link may be mistyped.");
+  const kept = qLists.size > 0;
+  const find = async () => (await Promise.all(Object.keys(QSTATE_WORD).map((s) => questionsIn(s)))).flat().find((q) => q.id === id);
+  let x = await find();
+  if (!x && kept) { qLists.clear(); x = await find(); } // raised since the lists were loaded, perhaps
+  const card = x ? await questionCard(x, x.state) : el("p", null, "No question has the key “" + id + "”. It may be mistyped.");
   if (panel !== p || (refresh && typing())) return;
   const LIST = { open: "All open questions", answered: "All questions answered, not yet applied", folded: "All questions applied" };
   const state = x ? x.state : "open";

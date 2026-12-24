@@ -152,7 +152,7 @@ export async function stamp(db) {
     (SELECT COUNT(*) FROM change) AS changes,
     (SELECT COUNT(*) FROM question WHERE state = 'open') AS open,
     (SELECT COUNT(*) FROM notice WHERE state = 'open') AS notices,
-    (SELECT COUNT(*) FROM question) || '/' || (SELECT COUNT(*) FROM question WHERE state != 'open') AS questions`);
+    (SELECT COUNT(*) FROM question) || '/' || (SELECT COUNT(*) FROM question WHERE state != 'open') || '/' || (SELECT COUNT(*) FROM question WHERE state = 'folded') AS questions`);
 }
 
 export async function pending(db) {
