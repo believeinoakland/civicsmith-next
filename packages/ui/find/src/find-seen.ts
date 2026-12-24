@@ -54,8 +54,13 @@ export type Memory = {
   readonly kind: string | null;
   readonly only: Narrowed;
   readonly theme: string | null;
-  /** Whether all of the words must be found, and nothing wider is tried. */
-  readonly allOfThem: boolean;
+  readonly themesOn: Turned;
+  /** By which reading the words are looked for: all of them and nothing wider (`all`), as to look on where that look was
+   *  cut; any of them (`any`), as where an answer that was widened is narrowed; or `null` for all of them, and any of
+   *  them where that finds nothing. */
+  readonly join: "all" | "any" | null;
+  /** How often the words were changed here other than by typing them, so that the line to search by shows them. */
+  readonly rewritten: number;
   readonly as: "list" | "table";
   readonly order: "changed" | "name" | "kind" | "state";
   readonly turned: Turned;
@@ -68,6 +73,8 @@ export type Memory = {
   readonly held: Answer<"holdSelection"> | null;
   readonly opened: Shown | null;
   readonly let: number | null;
+  /** Whether the item the member last asked a second look at awaited one already, so that their note was not taken. */
+  readonly flagStood: boolean;
   readonly cited: readonly string[];
   readonly frontier: { readonly level: Level; readonly part: Part; readonly turned: Turned } | null;
   /** What was missing as the member last pressed something here. */
@@ -80,7 +87,9 @@ export const BEGINS: Memory = {
   kind: null,
   only: null,
   theme: null,
-  allOfThem: false,
+  themesOn: [],
+  join: null,
+  rewritten: 0,
   as: "list",
   order: "changed",
   turned: [],
@@ -90,6 +99,7 @@ export const BEGINS: Memory = {
   held: null,
   opened: null,
   let: null,
+  flagStood: false,
   cited: [],
   frontier: null,
   missing: null,
@@ -100,10 +110,25 @@ export type FindView = ScreenView<Reads, Memory>;
 /** The words looked for: those the member gave here, else those the screen was opened with. */
 export const wordsOf = ({ secret }: Address, { words }: Memory): string => (words ?? secret ?? "").trim();
 
+/** The set held together that is looked in, by its id. */
+export const setLookedIn = ({ where }: Pick<Memory, "where">): string | null =>
+  where === null || where === "whole" || where === "focus" ? null : where;
+/** What changes as a set is let go, or every one (`null`): one that is held no more is looked in no more. */
+export const letGoOf = (memory: Memory, selection: string | null, released: number): Partial<Memory> => {
+  const lookedIn = setLookedIn(memory);
+  return {
+    let: released,
+    opened: null,
+    held: null,
+    ...(lookedIn !== null && (selection === null || selection === lookedIn) && { ...ASKED_ANEW, where: null }),
+  };
+};
 /** Where the member looks. Whoever opens it from a project begins with what that project is focused on. */
 // canon:ejktdf — Search, traversal and the assistant's looking start inside the project's selection, with the whole record one visible step away
-export function within({ subject }: Address, { where }: Memory) {
-  if (where !== null && where !== "whole" && where !== "focus") return { in: "selection", selection: where } as const;
+export function within({ subject }: Address, memory: Memory) {
+  const { where } = memory;
+  const selection = setLookedIn(memory);
+  if (selection !== null) return { in: "selection", selection } as const;
   return subject !== null && where !== "whole"
     ? ({ in: "focus", project: subject } as const)
     : ({ in: "whole", from: subject } as const);
@@ -123,7 +148,7 @@ export const askOf = (address: Address, memory: Memory) => ({
   only: onlyOf(memory),
   lanes: memory.part === null ? null : [memory.part],
   on: null,
-  join: memory.allOfThem ? ("all" as const) : null,
+  join: memory.join,
 });
 
 /** What changes with another ask: the pages, the counts and what was opened of the last answer. */
@@ -132,5 +157,5 @@ export const ASKED_ANEW = {
   on: null,
   counted: false,
   by: null,
-  allOfThem: false,
+  join: null,
 } as const satisfies Partial<Memory>;

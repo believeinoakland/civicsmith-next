@@ -14,6 +14,7 @@ import {
   searchBox,
   state,
   strong,
+  together,
   type View,
 } from "@civicsmith/ui-shell";
 import { quoted } from "./find-results.ts";
@@ -31,7 +32,10 @@ export type Chosen = {
 export type Among = "subjects" | "documents" | "passages" | "team";
 type Found = Answer<"search">;
 
+/** How many of each part are shown, and how many are asked for: among what the team wrote only its questions can be
+ *  chosen, and other things may come before them. */
 const MOST = 8;
+const ASKED = 50;
 /** What is asked while the member looks for something: only the parts of the record it may be in. */
 export const lookedFor = (looking: Looking, among: readonly Among[]): Ask<Found> | null =>
   looking === null || looking.words === ""
@@ -46,60 +50,72 @@ export const lookedFor = (looking: Looking, among: readonly Among[]): Ask<Found>
           join: null,
         },
         after: null,
-        limit: MOST,
+        limit: ASKED,
       });
 
-/** Each thing found, by what it is and what choosing it takes. */
-function foundAmong({ lanes, documents }: Found): readonly (Chosen & { readonly shown: View; readonly says: View })[] {
-  return lanes.flatMap((lane): readonly (Chosen & { readonly shown: View; readonly says: View })[] => {
-    if (!lane.searched) return [];
-    switch (lane.of) {
-      case "subjects":
-        return lane.hits.map(({ subject }) => ({
-          id: asText(subject.id),
-          name: subject.label,
+type Offered = Chosen & { readonly shown: View; readonly says: View };
+/** Each thing found, by what it is and what choosing it takes; and whether that is all there is, as far as is known. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+// canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut
+function foundAmong(found: Found): { readonly shown: readonly Offered[]; readonly whole: boolean } {
+  const each = found.lanes.map((lane) => offeredIn(found, lane));
+  return {
+    shown: each.flatMap((all) => all.slice(0, MOST)),
+    whole:
+      each.every((all) => all.length <= MOST) &&
+      found.lanes.every((lane) =>
+        lane.searched ? lane.looked === "whole" && lane.next === null : lane.not.why !== "unreadable",
+      ),
+  };
+}
+function offeredIn({ documents }: Found, lane: Found["lanes"][number]): readonly Offered[] {
+  if (!lane.searched) return [];
+  switch (lane.of) {
+    case "subjects":
+      return lane.hits.map(({ subject }) => ({
+        id: asText(subject.id),
+        name: subject.label,
+        place: null,
+        shown: called(subject.label),
+        says: said(kindNamed("subject")),
+      }));
+    case "documents":
+      return documents
+        .filter(({ document }) => lane.hits.some((hit) => hit.document === document))
+        .map((held) => ({
+          id: asText(held.document),
+          name: namedAs(held),
           place: null,
-          shown: called(subject.label),
-          says: said(kindNamed("subject")),
+          shown: documentNamed(held),
+          says: said(kindNamed("document")),
         }));
-      case "documents":
-        return documents
-          .filter(({ document }) => lane.hits.some((hit) => hit.document === document))
-          .map((held) => ({
-            id: asText(held.document),
+    case "passages":
+      return lane.hits.flatMap(({ document, place, excerpt }) => {
+        const held = documents.find((one) => one.document === document);
+        if (held === undefined || place === null || excerpt === null) return [];
+        return [
+          {
+            id: asText(document),
             name: namedAs(held),
-            place: null,
-            shown: documentNamed(held),
-            says: said(kindNamed("document")),
-          }));
-      case "passages":
-        return lane.hits.flatMap(({ document, place, excerpt }) => {
-          const held = documents.find((one) => one.document === document);
-          if (held === undefined || place === null || excerpt === null) return [];
-          return [
-            {
-              id: asText(document),
-              name: namedAs(held),
-              place,
-              shown: quoted(excerpt),
-              says: line(documentNamed(held), placeOf(place)),
-            },
-          ];
-        });
-      case "team":
-        return lane.hits
-          .filter(({ type }) => type === "inquiry")
-          .map(({ item, title }) => ({
-            id: asText(item),
-            name: title ?? "",
-            place: null,
-            shown: title === null ? said("screen.find.no-title") : called(title),
-            says: said(kindNamed("inquiry")),
-          }));
-      default:
-        return [];
-    }
-  });
+            place,
+            shown: quoted(excerpt),
+            says: line(documentNamed(held), placeOf(place)),
+          },
+        ];
+      });
+    case "team":
+      return lane.hits
+        .filter(({ type }) => type === "inquiry")
+        .map(({ item, title }) => ({
+          id: asText(item),
+          name: title ?? "",
+          place: null,
+          shown: title === null ? said("screen.find.no-title") : called(title),
+          says: said(kindNamed("inquiry")),
+        }));
+    default:
+      return [];
+  }
 }
 
 /** A line to look by for one choice (`name`), and what it found. `chosen` stands above it once something is. */
@@ -144,33 +160,43 @@ export function choosing(given: {
         label: "screen.find.look",
         means: "screen.find.look-means",
         icon: "search",
+        tone: "primary",
         does: ({ typed }) => search({ for: name, words: typed(`look-${name}`).trim() }),
       }),
     ),
     looking?.for !== name || looking.words === ""
       ? null
       : state(asked(given.found), (answer) => {
-          const all = foundAmong(answer);
+          const { shown: all, whole } = foundAmong(answer);
           return all.length === 0
-            ? layout("small", said({ key: "screen.find.look-none", values: { words: looking.words } }))
-            : layout(
-                "sheet",
-                ...all.map(({ shown, says, ...one }, at) =>
-                  row({
-                    key: `${one.id}-${at}`,
-                    words: shown,
-                    beneath: says,
-                    end: press({
-                      key: `${name}-${one.id}-${at}`,
-                      label: "screen.find.choose-it",
-                      means: "screen.find.choose-it-means",
-                      does: () => {
-                        search(null);
-                        choose(one);
-                      },
+            ? layout(
+                "small",
+                said({
+                  key: whole ? "screen.find.look-none" : "screen.find.look-none-so-far",
+                  values: { words: looking.words },
+                }),
+              )
+            : together(
+                layout(
+                  "sheet",
+                  ...all.map(({ shown, says, ...one }, at) =>
+                    row({
+                      key: `${one.id}-${at}`,
+                      words: shown,
+                      beneath: says,
+                      end: press({
+                        key: `${name}-${one.id}-${at}`,
+                        label: "screen.find.choose-it",
+                        means: "screen.find.choose-it-means",
+                        does: () => {
+                          search(null);
+                          choose(one);
+                        },
+                      }),
                     }),
-                  }),
+                  ),
                 ),
+                whole ? null : layout("small", said("screen.find.look-more")),
               );
         }),
   );

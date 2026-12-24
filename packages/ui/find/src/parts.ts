@@ -269,19 +269,20 @@ export const exploring = (id: string): string => screenAddress(AT.explore, { sub
 // ---- citing something in a question ----
 
 type Questions = Answer<"questions">;
-/** The question something is cited in, or recorded for. `none` is said where no question is open. */
-export const questionField = (
-  name: string,
-  label: Phrase,
-  { items, next }: Questions,
-  help: Phrase = next === null ? "screen.document.cite-in-help" : "screen.document.cite-in-latest",
-): View =>
+/** The question something is cited in, or recorded for. Where there are more than are listed, that is said beside any
+ *  other help; and where none is open, that. */
+// canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut
+export const questionField = (name: string, label: Phrase, { items, next }: Questions, help?: Phrase): View =>
   items.length === 0
     ? layout("small", said("screen.document.no-open-questions"))
     : field({
         name,
         label,
-        help,
+        help: [
+          ...(help === undefined ? [] : [help]),
+          ...(next !== null ? (["screen.document.cite-in-latest"] as const) : []),
+          ...(help === undefined && next === null ? (["screen.document.cite-in-help"] as const) : []),
+        ],
         takes: { one: items.map(({ question, words }) => ({ value: question, words: called(words) })) },
         choices: "menu",
       });

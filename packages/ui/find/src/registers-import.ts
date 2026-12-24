@@ -29,12 +29,14 @@ import {
 import { choosing } from "./choosing.ts";
 import { OPS } from "./ops.ts";
 import { asked, asText, line, sentences, space, turning } from "./parts.ts";
+import { limitOf } from "./registers-listed.ts";
 import {
+  askedSaid,
   figureSaid,
   filterFields,
   filterOf,
-  filterSaid,
   type Import,
+  inPart,
   missing,
   type Plan,
   projectOf,
@@ -73,7 +75,7 @@ function planned(view: RegistersView, plan: Plan): View {
         ),
         says: layout(
           "stack",
-          paragraph(filterSaid(plan.filter)),
+          paragraph(askedSaid(plan, registerIn(view.readings, asText(plan.register)))),
           paragraph(
             plan.minutes === null
               ? undetermined(said("screen.registers.minutes-untold"))
@@ -152,6 +154,7 @@ function wanted(view: RegistersView, chosen: Register): View {
   if (columns.every(({ keeps }) => !keeps)) return layout("note", said("screen.registers.columns-unsaid"));
   const prefill = readings.prefill;
   const filled = project !== null && prefill?.is === "read" ? prefill.value : null;
+  const unread = project !== null && (prefill?.is === "refused" || prefill?.is === "unreached");
   // The fields are drawn once what fills them has come, since a field keeps what stood in it first.
   if (project !== null && prefill?.is === "waiting") return state(prefill, () => null);
   const name = `rows-${id}-${project ?? "team"}`;
@@ -209,7 +212,7 @@ function wanted(view: RegistersView, chosen: Register): View {
                 ? said({ key: "screen.registers.filled-in", values: { project: readings.project.value.name } })
                 : said("screen.registers.filled-in-untold"),
             ),
-        filled?.unread ? layout("small", said("screen.registers.project-unread")) : null,
+        filled?.unread || unread ? layout("small", said("screen.registers.project-unread")) : null,
         filled !== null && filled.without.length > 0
           ? layout("small", said({ key: "screen.registers.without", values: { count: filled.without.length } }))
           : null,
@@ -294,14 +297,46 @@ export function bringingIn(view: RegistersView): View {
 
 // ---- what was brought in ----
 
+/** Reading an import again from a newer document, which a member captured or was given. */
+// canon:r449qm — A register behind a member's account or a fee is read only at that member's act
+const fromNewer = ({ memory, readings, remember }: RegistersView, id: string): View =>
+  layout(
+    "box",
+    choosing({
+      name: "newer",
+      label: "screen.registers.newer-document",
+      chosen: memory.newer,
+      looking: memory.looking,
+      found: readings.looked,
+      look: (looking) => remember({ looking }),
+      choose: (newer) => remember({ newer }),
+    }),
+    layout(
+      "acts",
+      act(OPS.readImportAgain, {
+        on: id,
+        key: "document",
+        label: "screen.registers.read-from-it",
+        args: () =>
+          memory.newer === null
+            ? missing("screen.registers.document-needed")
+            : { import: id, from: { at: "document" as const, document: memory.newer.id } },
+        then: () => remember({ again: null, newer: null }),
+      }),
+    ),
+  );
+
 /** One import: whose it is, what was asked, how its last reading went, whether it is watched, and what is done with
  *  it. */
 // canon:mz962p — A follow that is not being read says so, with the reason, wherever follows are listed
 function importRow(view: RegistersView, one: Import): View {
-  const { address, readings } = view;
+  const { address, memory, readings, remember } = view;
   const id = asText(one.import);
   const { last, watched } = one;
   const register = registerIn(readings, asText(one.register));
+  // The source of one behind an account or a fee is asked nothing, and one no longer listed is not read again.
+  const closed = register !== null && register.access !== "open";
+  const unlisted = register?.listed.from === "no_longer_listed";
   const project = one.for === "team" ? null : one.for.project;
   const going = last.ended === null;
   const mine = project !== null && project === projectOf(address);
@@ -332,7 +367,7 @@ function importRow(view: RegistersView, one: Import): View {
       paragraph(
         said(watched.watched ? "screen.registers.asked-for" : "screen.registers.asked"),
         called(" "),
-        filterSaid(one.filter),
+        askedSaid(one, register),
       ),
       paragraph(
         said({ key: "screen.registers.rows-added", values: { count: rows.added } }),
@@ -340,6 +375,12 @@ function importRow(view: RegistersView, one: Import): View {
         said({ key: "screen.registers.rows-changed", values: { count: rows.changed } }),
         space,
         said({ key: "screen.registers.rows-gone", values: { count: rows.gone } }),
+        rows.notFound === 0
+          ? null
+          : together(space, said({ key: "screen.registers.rows-not-found", values: { count: rows.notFound } })),
+        rows.passedOver === 0
+          ? null
+          : together(space, said({ key: "screen.registers.rows-passed-over", values: { count: rows.passedOver } })),
         rows.undetermined === 0
           ? null
           : together(space, said({ key: "screen.registers.rows-unread", values: { count: rows.undetermined } })),
@@ -365,10 +406,21 @@ function importRow(view: RegistersView, one: Import): View {
         "acts",
         going
           ? act(OPS.stopReading, { on: id, label: "screen.registers.stop-reading", args: () => ({ import: id }) })
-          : act(OPS.readImportAgain, {
-              on: id,
-              label: "screen.registers.read-again",
-              args: () => ({ import: id, from: { at: "source" as const } }),
+          : unlisted || closed
+            ? null
+            : act(OPS.readImportAgain, {
+                on: id,
+                label: "screen.registers.read-again",
+                args: () => ({ import: id, from: { at: "source" as const } }),
+              }),
+        going || unlisted || !(closed || last.cut?.why === "source_whole")
+          ? null
+          : press({
+              key: id,
+              label: "screen.registers.read-newer",
+              means: "screen.registers.read-newer-means",
+              on: memory.again === id,
+              does: () => remember({ again: memory.again === id ? null : id, newer: null }),
             }),
         watched.watched
           ? act(OPS.setWatched, {
@@ -384,6 +436,8 @@ function importRow(view: RegistersView, one: Import): View {
               })
             : null,
       ),
+      unlisted ? layout("small", said(codeWord("registers", "no_longer_listed"))) : null,
+      memory.again !== id || going || unlisted ? null : fromNewer(view, id),
     ),
   });
 }
@@ -397,7 +451,7 @@ export function heldHere(view: RegistersView): View {
       state(readings.all, ({ items }) => {
         const held = items.flatMap((one) => (one.held === null ? [] : [{ ...one, held: one.held }]));
         return held.length === 0
-          ? layout("note", said("screen.registers.held-none"))
+          ? layout("note", said(inPart(view) ? "screen.registers.held-none-here" : "screen.registers.held-none"))
           : layout(
               "sheet",
               ...held.map((one) =>
@@ -410,6 +464,7 @@ export function heldHere(view: RegistersView): View {
                     together(figure(one.held.rows), space, said("screen.registers.rows")),
                     together(said("screen.registers.read-on"), space, moment(asText(one.held.lastRead))),
                   ),
+                  says: limitOf(one.useLimit),
                 }),
               ),
             );

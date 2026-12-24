@@ -66,6 +66,8 @@ const FIRST = 3;
 const MANY = 200;
 const PAGE = 20;
 const NEWS = 10;
+/** The most of a member's standing questions that are answered at once. */
+const QUESTIONS = 100;
 /** The most documents asked for by their ids to say what they are called. */
 const NAMED = 50;
 
@@ -78,6 +80,8 @@ type Reads = {
   readonly found: Answer<"search">;
   readonly counts: Answer<"countMatches">;
   readonly kept: Answer<"standingQuestions">;
+  /** The member's questions, as many as are read at once, by which what turned up says which it answers. */
+  readonly named: Answer<"standingQuestions">;
   readonly news: {
     readonly given: Answer<"standingNews">;
     readonly each: readonly Reading<HeldDocument>[];
@@ -119,6 +123,7 @@ function asks(address: Address, memory: Memory) {
       found: look(OPS.search, { ask, after: null, limit: FIRST }),
       counts: look(OPS.countMatches, { ask }),
     }),
+    named: look(OPS.standingQuestions, { running: false, after: null, limit: QUESTIONS }),
     kept: look(OPS.standingQuestions, { running: false, after: pageAt(memory.turned), limit: PAGE }),
     news: each(
       refreshed(look(OPS.standingNews, { question: null, after: pageAt(memory.told), limit: NEWS })),
@@ -151,7 +156,13 @@ function answered(view: AskView, answer: Answer<"search">): View {
     warnings.length === 0 ? null : layout("sheet", ...warnings.map(warned)),
     widened(answer, () => remember({ allOfThem: true })),
     some.length === 0
-      ? nothing(words, answer)
+      ? together(
+          nothing(words, answer),
+          // A part whose look was cut is gone on with where its pages are.
+          answer.lanes.some((lane) => lane.searched && lane.looked === "bounded")
+            ? layout("links", link(withWords("/app/find", words), withIcon("search", said("screen.ask.look-on"))))
+            : null,
+        )
       : together(
           ...some.map((lane) =>
             section(
@@ -365,8 +376,10 @@ function keptOne({ memory, remember }: AskView, kept: Kept): View {
 }
 
 /** What one look found new: each thing by its name where it has one here, and where it was found. */
-function newsOf({ readings: { kept, news } }: AskView, { news: id, question, at, things, more }: News): View {
-  const from = kept.is === "read" ? kept.value.items.find((one) => one.question === question) : undefined;
+function newsOf({ readings: { kept, named, news } }: AskView, { news: id, question, at, things, more }: News): View {
+  const from = [kept, named]
+    .flatMap((one) => (one.is === "read" ? one.value.items : []))
+    .find((one) => one.question === question);
   const documents = news.is === "read" ? news.value.each : [];
   return row({
     key: asText(id),
@@ -376,7 +389,7 @@ function newsOf({ readings: { kept, news } }: AskView, { news: id, question, at,
         said({ key: more ? "screen.ask.news-at-least" : "screen.ask.news-count", values: { count: things.length } }),
       ),
       space,
-      from === undefined ? null : askedAs(from),
+      from !== undefined ? askedAs(from) : named.is === "waiting" ? null : said("screen.ask.news-other"),
     ],
     end: moment(asText(at)),
     says: layout(

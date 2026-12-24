@@ -1,6 +1,6 @@
 // What a search found: each part of the record by itself, how the words were read, what was looked in and what was not.
 
-import { codeWord } from "@civicsmith/edge-words";
+import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
 import {
   act,
   called,
@@ -338,21 +338,31 @@ function partOf(view: FindView, answer: Found, lane: Searched, turned: Turned): 
     laneNamed(lane.lane),
     together(
       layout("note", sentences(said(laneLooks(lane.lane)), ordered(lane), countOf(view, lane.lane))),
-      found(view, answer, lane),
+      lane.hits.length === 0
+        ? layout("note", said(isCut(lane) ? "screen.find.part-none-so-far" : "screen.find.part-none-more"))
+        : found(view, answer, lane),
       lane.looked === "bounded" ? layout("small", cutBy(lane)) : null,
       turning(lane.lane, turned, lane.next, (to) =>
         remember({ on: to.length === 0 ? null : { lane: lane.lane, turned: to } }),
       ),
-      byValue(view, lane.lane),
+      byValue(view, lane.lane, answer.joined),
     ),
   );
 }
 
-/** What cut a look short, so that nothing found is said of what was looked at alone. */
+/** Whether there may be more of a part than an answer has. */
+const isCut = ({ looked, next }: Searched): boolean => looked === "bounded" || next !== null;
+
+/** What cut a look short, and whether the part's pages go on from there, so that nothing found is said of what was looked at alone. */
 // canon:xy94zf — An answer is an envelope that states the limit applied and whether it was cut
 const cutBy = (lane: Extract<Searched, { readonly looked: "bounded" }>): View =>
   sentences(
     said("screen.find.cut"),
+    lane.order.by === "field"
+      ? said("screen.find.cut-no-page")
+      : lane.next === null
+        ? null
+        : said("screen.find.cut-goes-on"),
     ...lane.cuts.map((cut) =>
       cut.by === "narrowing"
         ? together(said(codeWord("find", "narrowing")), space, called("("), said(laneNamed(cut.lane)), called(")"))
@@ -364,7 +374,7 @@ const cutBy = (lane: Extract<Searched, { readonly looked: "bounded" }>): View =>
 
 /** The values of a field among what matches, with how many hold each; choosing one adds it to the words. */
 // canon:crnvxr — Find
-function byValue(view: FindView, lane: string): View | null {
+function byValue(view: FindView, lane: string, joined: Found["joined"]): View | null {
   const { address, memory, readings, remember } = view;
   const { by } = memory;
   if (by?.lane !== lane) return null;
@@ -406,7 +416,9 @@ function byValue(view: FindView, lane: string): View | null {
                         means: "screen.find.only-these-means",
                         does: () =>
                           remember({
-                            words: `${wordsOf(address, memory)} ${by.field}:"${value.replaceAll('"', "")}"`,
+                            words: narrowedTo(wordsOf(address, memory), `${by.field}:"${value.replaceAll('"', "")}"`),
+                            join: joined === "any" ? "any" : memory.join,
+                            rewritten: memory.rewritten + 1,
                             on: null,
                             by: null,
                             counted: false,
@@ -427,6 +439,10 @@ function byValue(view: FindView, lane: string): View | null {
         ),
   );
 }
+/** The words with something more that is wanted. What was typed is kept together, so that this is wanted of all of it,
+ *  whether all of the words are looked for, any of them, or either side of an `OR`. */
+const narrowedTo = (words: string, wanted: string): string =>
+  `${/\s/.test(words) ? `(${words})` : words} AND ${wanted}`;
 /** Only what holds one of a list, a letter or an id can be listed by its values. */
 const canCount = (holds: string): boolean => holds === "closed" || holds === "grade";
 const FIELDS: Readonly<Record<string, Phrase>> = {
@@ -529,15 +545,22 @@ function textRead(tally: Tally): View {
       ...none.map(({ why, documents }) =>
         together(figure(documents), space, said("screen.find.text-none"), space, said(codeWord("find", why))),
       ),
-      ...said1(
-        "screen.find.text-held",
-        held.reduce((sum, { documents }) => sum + documents, 0),
+      ...held.map(({ why, documents }) =>
+        together(
+          figure(documents),
+          space,
+          said("screen.find.text-held"),
+          space,
+          said(foreignCodeWord("@civicsmith/intake-file-safety" as never, why) ?? "screen.find.held-unworded"),
+        ),
       ),
       ...said1("screen.find.text-uncaptured", tally.uncaptured),
       ...said1("screen.find.text-undetermined", tally.undetermined),
       ...said1("screen.find.text-better", Math.max(0, ...tally.readBetter.map(({ documents }) => documents))),
     ]),
-    tally.nothingReads === null ? null : paragraph(said("screen.find.nothing-reads")),
+    tally.nothingReads === null
+      ? null
+      : paragraph(said("screen.find.nothing-reads"), space, said(codeWord("acquisition", tally.nothingReads))),
   );
 }
 
@@ -570,9 +593,13 @@ export function covered(answer: Found, counting: { readonly on: boolean; readonl
         sentences(
           said(whereTold(within)),
           ...lanes.flatMap((lane) =>
-            lane.searched || lane.not.why === "nothing_asked"
-              ? []
-              : [together(said(laneNamed(lane.lane)), called(": "), said(codeWord("find", lane.not.why)))],
+            lane.searched
+              ? lane.looked === "whole"
+                ? []
+                : [together(said(laneNamed(lane.lane)), called(": "), said("screen.find.none-in-part"), called("."))]
+              : lane.not.why === "nothing_asked"
+                ? []
+                : [together(said(laneNamed(lane.lane)), called(": "), said(codeWord("find", lane.not.why)))],
           ),
           notSearched.length === 0 ? null : said("screen.find.kinds-not-searched"),
           unread ? said("screen.find.unread") : null,
@@ -594,7 +621,8 @@ export function covered(answer: Found, counting: { readonly on: boolean; readonl
     ),
   );
 }
-const whereTold = (within: Found["within"]): Phrase => {
+/** Where an answer looked. */
+export const whereTold = (within: Found["within"]): Phrase => {
   switch (within.in) {
     case "whole":
       return within.widenedFrom === null ? "screen.find.looked-whole" : "screen.find.looked-widened";
@@ -612,18 +640,23 @@ export function answered(view: FindView, answer: Found): View {
   const { address, memory, readings } = view;
   const { on } = memory;
   const warnings = answer.read.warnings;
-  const some = answer.lanes.filter(isSearched).filter(({ hits }) => hits.length > 0);
+  const searched = answer.lanes.filter(isSearched);
+  const some = searched.filter(({ hits }) => hits.length > 0);
+  // A part whose look was cut before it found anything stands too, since its next page looks on.
+  const cut = searched.filter((lane) => lane.hits.length === 0 && isCut(lane));
   return together(
     warnings.length === 0 ? null : layout("sheet", ...warnings.map(warned)),
-    widened(answer, () => view.remember({ allOfThem: true, on: null, counted: false, by: null })),
+    memory.join === "any" ? layout("small", said("screen.find.any-of-your-words")) : null,
+    widened(answer, () => view.remember({ join: "all", on: null, counted: false, by: null })),
     on !== null
       ? // One part read further on stands alone, with the way back to all of them.
         state(asked(readings.more), (more) =>
           together(...more.lanes.filter(isSearched).map((lane) => partOf(view, more, lane, on.turned))),
         )
-      : some.length === 0
-        ? nothing(wordsOf(address, memory), answer)
-        : together(...some.map((lane) => partOf(view, answer, lane, []))),
+      : together(
+          some.length === 0 ? nothing(wordsOf(address, memory), answer) : null,
+          ...[...some, ...cut].map((lane) => partOf(view, answer, lane, [])),
+        ),
     covered(answer, { on: memory.counted, turn: () => view.remember({ counted: !memory.counted }) }),
   );
 }

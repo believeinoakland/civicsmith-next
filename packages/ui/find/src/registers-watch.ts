@@ -11,6 +11,7 @@ import {
   layout,
   list,
   moment,
+  type Phrase,
   paragraph,
   row,
   said,
@@ -18,12 +19,13 @@ import {
   state,
   strong,
   together,
+  undetermined,
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
 import { everyChosen, everyField, oftenAs } from "./keeping.ts";
 import { type Answer, OPS } from "./ops.ts";
-import { asText, line, orNull, sentences, space } from "./parts.ts";
+import { asText, line, orNull, sentences, space, turning } from "./parts.ts";
 import { type IdentifierIs, missing, projectOf, type RegistersView, registerIn } from "./registers-seen.ts";
 
 type Followed = Answer<"follows">["items"][number];
@@ -44,12 +46,38 @@ const whyNot = (owner: string, why: readonly string[]): View =>
     }),
   );
 
+/** What the last reading found changed. That nothing did is said only where every row could be set against the one
+ *  before. */
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+// canon:8ghvb1 — Undetermined is a first-class answer
+function changesOf(last: Followed["last"]): View | null {
+  if (last === null || last.rows === null) return null;
+  if ("why" in last.rows) return undetermined(said(UNREAD[last.rows.why]));
+  const { added, changed, removed, undetermined: unmatched } = last.rows;
+  const changes = added + changed + removed;
+  return sentences(
+    changes > 0
+      ? strong(said({ key: "screen.registers.changes", values: { count: changes } }))
+      : unmatched === 0 && last.whole
+        ? said("screen.registers.no-change-last")
+        : null,
+    unmatched === 0 ? null : said({ key: "screen.registers.rows-unmatched", values: { count: unmatched } }),
+  );
+}
+type Unread = Extract<NonNullable<NonNullable<Followed["last"]>["rows"]>, { readonly why: unknown }>["why"];
+const UNREAD: Readonly<Record<Unread, Phrase>> = {
+  no_rows: "screen.registers.unread-no-rows",
+  over_limit: "screen.registers.unread-over-limit",
+  words_lacking: "screen.registers.unread-words-lacking",
+  not_readable: "screen.registers.unread-not-readable",
+  not_the_same_list: "screen.registers.unread-other-list",
+};
+
 function followedRow(one: Followed): View | null {
   const { subject, running, last } = one;
   if (subject.of !== "register_query") return null;
   const id = asText(one.follow);
-  const rows = last?.rows ?? null;
-  const changes = rows !== null && "added" in rows ? rows.added + rows.changed + rows.removed : null;
+  const { lastReached, failing } = one;
   return row({
     key: id,
     mark: withIcon("clock"),
@@ -59,18 +87,24 @@ function followedRow(one: Followed): View | null {
       oftenAs(one.settings.every),
       last === null
         ? said("screen.registers.not-read-yet")
-        : together(said("screen.registers.read-on"), space, moment(asText(last.settled ?? last.began))),
+        : lastReached === null
+          ? said("screen.registers.never-reached")
+          : together(said("screen.registers.read-on"), space, moment(asText(lastReached))),
       until(one.until),
     ),
     says: together(
       layout(
         "small",
         sentences(
-          changes === null
+          failing === null || failing.times === 0
             ? null
-            : changes === 0
-              ? said("screen.registers.no-change")
-              : strong(said({ key: "screen.registers.changes", values: { count: changes } })),
+            : together(
+                strong(said({ key: "screen.registers.failing", values: { count: failing.times } })),
+                space,
+                moment(asText(failing.since)),
+                called("."),
+              ),
+          changesOf(last),
           running.runs ? null : whyNot("@civicsmith/slice-following", running.why),
           one.reliedOn ? said("screen.registers.relied-on") : null,
         ),
@@ -110,7 +144,10 @@ function alertRow(one: Alert): View {
         "small",
         sentences(
           told === null
-            ? said("screen.registers.no-change")
+            ? // Until the service has answered once, nothing is known of any change.
+              one.asked === null
+              ? null
+              : said("screen.registers.no-change")
             : together(
                 strong(said({ key: "screen.registers.entries-told", values: { count: told.entries } })),
                 space,
@@ -140,10 +177,14 @@ export function watched(view: RegistersView): View {
     "screen.registers.watch",
     together(
       layout("small", said("screen.registers.watch-says")),
-      state(readings.followed, ({ items }) =>
-        items.length === 0
-          ? layout("note", said("screen.registers.watch-none"))
-          : layout("sheet", ...items.map(followedRow)),
+      memory.stood === "number" ? layout("note", said("screen.registers.stood-number")) : null,
+      state(readings.followed, ({ items, next }) =>
+        together(
+          items.length === 0
+            ? layout("note", said("screen.registers.watch-none"))
+            : layout("sheet", ...items.map(followedRow)),
+          turning("followed", memory.followedOn, next, (followedOn) => remember({ followedOn })),
+        ),
       ),
       state(readings.all, ({ items }) => {
         const can = items.filter(({ asksOne }) => asksOne.length > 0);
@@ -222,6 +263,7 @@ export function watched(view: RegistersView): View {
                         ...asNumbered(args.subject),
                       }),
                     }),
+                    then: ({ written: { stood } }) => remember({ stood: stood ? "number" : null }),
                   }),
                 ),
               ),
@@ -245,12 +287,18 @@ const asNumbered = (subject: object): { readonly is: IdentifierIs; readonly valu
 
 /** The outside services that tell of new entries on a docket, each on the team's own free key. */
 export function outsideAlerts(view: RegistersView): View {
-  const { address, readings } = view;
+  const { address, memory, readings, remember } = view;
   return section(
     "screen.registers.alerts",
     together(
       layout("small", said("screen.registers.alerts-says")),
-      state(readings.alerts, ({ items }) => (items.length === 0 ? null : layout("sheet", ...items.map(alertRow)))),
+      memory.stood === "docket" ? layout("note", said("screen.registers.stood-docket")) : null,
+      state(readings.alerts, ({ items, next }) =>
+        together(
+          items.length === 0 ? null : layout("sheet", ...items.map(alertRow)),
+          turning("alerts", memory.alertsOn, next, (alertsOn) => remember({ alertsOn })),
+        ),
+      ),
       state(readings.services, (services) =>
         together(
           ...services.map(({ service, host, connected, most, full }) =>
@@ -320,6 +368,7 @@ export function outsideAlerts(view: RegistersView): View {
                                       until: orNull(typed(`docket-until-${service}`)),
                                     };
                               },
+                              then: ({ written: { stood } }) => remember({ stood: stood ? "docket" : null }),
                             }),
                           ),
                         ),

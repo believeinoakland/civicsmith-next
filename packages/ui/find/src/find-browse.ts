@@ -4,12 +4,12 @@
 import {
   act,
   called,
-  day,
   field,
   fold,
   layout,
   link,
   type Missing,
+  moment,
   type Phrase,
   paragraph,
   row,
@@ -26,6 +26,7 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { whereTold } from "./find-results.ts";
 import type { Browsed, FindView, Reads } from "./find-seen.ts";
 import { OPS } from "./ops.ts";
 import {
@@ -34,6 +35,7 @@ import {
   asText,
   documentAmong,
   itemNamed,
+  joined,
   kindNamed,
   line,
   markedKind,
@@ -129,6 +131,7 @@ function onPicked({ remember }: FindView, items: readonly Listed[], picked: read
                 const missing: Missing = { missing: "screen.find.flag-note-needed" };
                 return note === "" ? missing : { item: named, note };
               },
+              then: ({ written: { stood } }) => remember({ flagStood: stood }),
             }),
           ),
         ),
@@ -136,11 +139,18 @@ function onPicked({ remember }: FindView, items: readonly Listed[], picked: read
 }
 
 const changedOn = ({ changed }: Listed): View =>
-  changed === null
-    ? undetermined(said("screen.find.changed-untold"))
-    : day(asText(changed).slice(0, "2026-01-01".length));
+  changed === null ? undetermined(said("screen.find.changed-untold")) : moment(asText(changed));
 
 const EMPTY: Phrase = "screen.find.nothing-listed";
+
+/** Where the list looked, and whether it is all of that: it says that it lists everything only where it does. */
+// canon:ejktdf — Search, traversal and the assistant's looking start inside the project's selection, with the whole record one visible step away
+function listedFrom({ memory }: FindView, within: Browsed["within"]): View {
+  const narrowed = memory.kind !== null || memory.only !== null;
+  return !narrowed && within.in === "whole" && within.widenedFrom === null
+    ? said("screen.find.browse-says")
+    : sentences(said(whereTold(within)), narrowed ? said("screen.find.browse-narrowed") : null);
+}
 
 /** All that is held, as the member narrowed it. */
 export function browsing(view: FindView): View {
@@ -150,7 +160,8 @@ export function browsing(view: FindView): View {
     const { items, next, total, awaitingReview, leftOut, within, unread } = listed;
     const hold = { acts: (picked: readonly string[]) => onPicked(view, items, picked) };
     return together(
-      layout("small", said("screen.find.browse-says")),
+      memory.flagStood ? layout("note", said("screen.find.flag-stood")) : null,
+      layout("small", listedFrom(view, within)),
       layout(
         "small",
         line(
@@ -165,14 +176,11 @@ export function browsing(view: FindView): View {
             together(
               said("screen.find.left-out-kinds"),
               space,
-              ...leftOut.map((kind) => said(kindNamed(kind))),
+              joined(leftOut.map((kind) => said(kindNamed(kind)))),
               called("."),
             ),
           ),
       unread ? layout("small", said("screen.find.unread")) : null,
-      within.in === "focus" && within.documents + within.others === 0
-        ? layout("note", said("screen.find.looked-focus-empty"))
-        : null,
       memory.as === "table"
         ? table({
             name: "all",

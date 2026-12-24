@@ -48,10 +48,11 @@ import {
 } from "./parts.ts";
 import { limitOf } from "./registers-listed.ts";
 import {
+  askedSaid,
   asksNothing,
   filterFields,
   filterOf,
-  filterSaid,
+  inPart,
   type Labeled,
   missing,
   type RegistersView,
@@ -110,7 +111,11 @@ function rowShown(view: RegistersView, one: Row, labels: Labeled): View {
   const piece = memory.cited[id];
   const numbers = latest.cells.filter(
     ({ heading, role, written: text }) =>
-      role.holds === "identifier" && text !== null && !matches.some((match) => match.heading === heading),
+      // A number of no space the registry keeps would join the row to nobody (`name_alone`).
+      role.holds === "identifier" &&
+      role.space !== null &&
+      text !== null &&
+      !matches.some((match) => match.heading === heading),
   );
   const { matching } = memory;
   return row({
@@ -328,7 +333,14 @@ function answered(view: RegistersView): View | null {
                   words: strong(called(nameOf(asText(register)))),
                   beneath: together(said("screen.registers.read-on"), space, moment(asText(lastRead))),
                   says: together(
-                    ...by.map(({ filter }) => paragraph(said("screen.registers.came-by"), space, filterSaid(filter))),
+                    limitOf(registerIn(readings, asText(register))?.useLimit ?? null),
+                    ...by.map((asked) =>
+                      paragraph(
+                        said("screen.registers.came-by"),
+                        space,
+                        askedSaid(asked, registerIn(readings, asText(register))),
+                      ),
+                    ),
                     layout("small", said(codeWord("registers", "not_told"))),
                   ),
                 }),
@@ -349,7 +361,11 @@ export function searching(view: RegistersView): View {
       layout("small", said("screen.registers.search-says")),
       state(readings.all, ({ items }) => {
         const held = items.filter((one) => one.held !== null);
-        if (held.length === 0) return layout("note", said("screen.registers.search-none"));
+        if (held.length === 0)
+          return layout(
+            "note",
+            said(inPart(view) ? "screen.registers.held-none-here" : "screen.registers.search-none"),
+          );
         const one = held.find(({ register }) => register === memory.within);
         const among = one === undefined ? held : [one];
         const name = `search-${memory.within ?? EVERY}`;

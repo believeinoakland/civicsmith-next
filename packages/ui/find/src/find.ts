@@ -33,11 +33,12 @@ import {
   type NarrowedBy,
   onlyOf,
   type Reads,
+  setLookedIn,
   within,
   wordsOf,
 } from "./find-seen.ts";
 import { OPS } from "./ops.ts";
-import { AT, asText, isDocument, isProject, kindNamed, kindsAmong, laneNamed, pageAt } from "./parts.ts";
+import { AT, asText, isDocument, isProject, kindNamed, kindsAmong, laneNamed, pageAt, turning } from "./parts.ts";
 
 /** How much of each part of the record is shown at first, and how much on a page of one. */
 const AT_FIRST = 10;
@@ -62,7 +63,7 @@ function asks(address: Address, memory: Memory) {
     ...(words && on !== null && { more: look(OPS.search, { ask, after: pageAt(on.turned), limit: PAGE }) }),
     ...(words && memory.counted && { counts: look(OPS.countMatches, { ask }) }),
     ...(words && by !== null && { values: look(OPS.countValues, { ask, ...by }) }),
-    ...(!words && { themes: look(OPS.themes, { words: null, after: null, limit: MANY }) }),
+    ...(!words && { themes: look(OPS.themes, { words: null, after: pageAt(memory.themesOn), limit: MANY }) }),
     // What a colleague brings in shows by itself while the list stands on the screen.
     ...(!words &&
       theme === null && {
@@ -114,21 +115,29 @@ function asks(address: Address, memory: Memory) {
 
 /** The line to search by. What is typed there is told to nobody but the search. */
 // canon:x2ecqv — A member's own search, view or read is not an observation
-const searching = ({ address, memory, remember }: FindView): View =>
-  layout(
+function searching({ address, memory, remember }: FindView): View {
+  const words = wordsOf(address, memory);
+  // A field keeps what stands in it, so words that were changed here stand in a field of their own.
+  const name = `words-${memory.rewritten}`;
+  return layout(
     "stack",
     searchBox(
-      { name: "words", label: "screen.find.words", most: 1_000, starts: wordsOf(address, memory) },
+      { name, label: "screen.find.words", most: 1_000, starts: words },
       press({
         label: "screen.find.search",
         means: "screen.find.search-means",
         icon: "search",
         tone: "primary",
-        does: ({ typed }) => remember({ ...ASKED_ANEW, words: typed("words").trim() }),
+        does: ({ typed }) => {
+          const now = typed(name).trim();
+          // The same words are looked for by the same reading as before.
+          remember({ ...ASKED_ANEW, words: now, ...(now === words && { join: memory.join }) });
+        },
       }),
     ),
-    layout("small", said(wordsOf(address, memory) === "" ? "screen.find.empty-browses" : "screen.find.empty-returns")),
+    layout("small", said(words === "" ? "screen.find.empty-browses" : "screen.find.empty-returns")),
   );
+}
 
 const NARROWED: readonly NarrowedBy[] = ["day", "week", "month", "watched", "flagged", "awaiting_review"];
 const DAY = 86_400_000;
@@ -144,6 +153,7 @@ function choices(view: FindView): View {
   const kinds =
     vocabulary.is === "read" ? (vocabulary.value.fields.find(({ name }) => name === "type")?.values ?? []) : [];
   const held = mine.is === "read" ? mine.value : [];
+  const lookedIn = setLookedIn(memory);
   const where: readonly Choice[] = [
     ...(address.subject === null
       ? []
@@ -161,113 +171,124 @@ function choices(view: FindView): View {
       value: selection,
       words: said({ key: "screen.find.where-held", values: { count: picked } }),
     })),
+    // A set ends by itself within minutes. The choice it was stays in sight, so that another can be made.
+    ...(lookedIn === null || held.some(({ selection }) => selection === lookedIn)
+      ? []
+      : [{ value: lookedIn, words: said("screen.find.where-ended") }]),
   ];
-  return layout(
-    "columns",
-    words
-      ? field({
-          name: "part",
-          label: "screen.find.look-in",
-          help: "screen.find.look-in-help",
-          takes: {
-            one: [
-              { value: EVERYTHING, words: said("screen.find.everything") },
-              ...(vocabulary.is === "read" ? vocabulary.value.lanes : []).map(({ lane }) => ({
-                value: lane,
-                words: said(laneNamed(lane)),
-              })),
-            ],
-          },
-          choices: "menu",
-          atOnce: {
-            stands: memory.part ?? EVERYTHING,
-            choose: (part) => remember({ ...ASKED_ANEW, part: part === EVERYTHING ? null : part }),
-          },
-        })
-      : field({
-          name: "kind",
-          label: "screen.find.show",
-          takes: {
-            one: [
-              { value: EVERYTHING, words: said("screen.find.everything") },
-              ...kindsAmong(kinds).map((kind) => ({ value: kind, words: said(kindNamed(kind)) })),
-            ],
-          },
-          choices: "menu",
-          atOnce: {
-            stands: memory.kind ?? EVERYTHING,
-            choose: (kind) => remember({ ...ASKED_ANEW, theme: null, kind: kind === EVERYTHING ? null : kind }),
-          },
-        }),
-    field({
-      name: "only",
-      label: "screen.find.only",
-      takes: {
-        one: [
-          { value: EVERYTHING, words: said("screen.find.anything") },
-          ...NARROWED.map((is) => ({ value: is, words: said(`screen.find.only-${is}`) })),
-        ],
-      },
-      choices: "menu",
-      atOnce: {
-        stands: memory.only?.is ?? EVERYTHING,
-        choose: (chosen) => {
-          const is = NARROWED.find((one) => one === chosen);
-          const back = is === undefined ? undefined : BACK[is];
-          remember({
-            ...ASKED_ANEW,
-            theme: null,
-            only:
-              is === undefined
-                ? null
-                : { is, since: back === undefined ? null : new Date(now() - back * DAY).toISOString() },
-          });
+  const more =
+    themes?.is === "read"
+      ? turning("themes", memory.themesOn, themes.value.next, (themesOn) => remember({ themesOn, theme: null }))
+      : null;
+  return together(
+    layout(
+      "columns",
+      words
+        ? field({
+            name: "part",
+            label: "screen.find.look-in",
+            help: "screen.find.look-in-help",
+            takes: {
+              one: [
+                { value: EVERYTHING, words: said("screen.find.everything") },
+                ...(vocabulary.is === "read" ? vocabulary.value.lanes : []).map(({ lane }) => ({
+                  value: lane,
+                  words: said(laneNamed(lane)),
+                })),
+              ],
+            },
+            choices: "menu",
+            atOnce: {
+              stands: memory.part ?? EVERYTHING,
+              choose: (part) => remember({ ...ASKED_ANEW, part: part === EVERYTHING ? null : part }),
+            },
+          })
+        : field({
+            name: "kind",
+            label: "screen.find.show",
+            takes: {
+              one: [
+                { value: EVERYTHING, words: said("screen.find.everything") },
+                ...kindsAmong(kinds).map((kind) => ({ value: kind, words: said(kindNamed(kind)) })),
+              ],
+            },
+            choices: "menu",
+            atOnce: {
+              stands: memory.kind ?? EVERYTHING,
+              choose: (kind) => remember({ ...ASKED_ANEW, theme: null, kind: kind === EVERYTHING ? null : kind }),
+            },
+          }),
+      field({
+        name: "only",
+        label: "screen.find.only",
+        takes: {
+          one: [
+            { value: EVERYTHING, words: said("screen.find.anything") },
+            ...NARROWED.map((is) => ({ value: is, words: said(`screen.find.only-${is}`) })),
+          ],
         },
-      },
-    }),
-    where.length === 1
-      ? null
-      : field({
-          name: "where",
-          label: "screen.find.where",
-          help: "screen.find.where-help",
-          takes: { one: where },
-          choices: "menu",
-          atOnce: {
-            stands: memory.where ?? (address.subject === null ? "whole" : "focus"),
-            choose: (chosen) => remember({ ...ASKED_ANEW, theme: null, where: chosen }),
+        choices: "menu",
+        atOnce: {
+          stands: memory.only?.is ?? EVERYTHING,
+          choose: (chosen) => {
+            const is = NARROWED.find((one) => one === chosen);
+            const back = is === undefined ? undefined : BACK[is];
+            remember({
+              ...ASKED_ANEW,
+              theme: null,
+              only:
+                is === undefined
+                  ? null
+                  : { is, since: back === undefined ? null : new Date(now() - back * DAY).toISOString() },
+            });
           },
-        }),
-    words
-      ? null
-      : field({
-          name: "as",
-          label: "screen.find.show-as",
-          help: "screen.find.show-as-help",
-          takes: {
-            one: (["list", "table"] as const).map((as) => ({ value: as, words: said(`screen.find.as-${as}`) })),
-          },
-          choices: "menu",
-          atOnce: { stands: memory.as, choose: (as) => remember({ as: as === "table" ? "table" : "list" }) },
-        }),
-    words || themes?.is !== "read" || themes.value.items.length === 0
-      ? null
-      : field({
-          name: "theme",
-          label: "screen.find.theme",
-          help: "screen.find.theme-help",
-          takes: {
-            one: [
-              { value: EVERYTHING, words: said("screen.find.any-theme") },
-              ...themes.value.items.map(({ id, name }) => ({ value: id, words: called(name) })),
-            ],
-          },
-          choices: "menu",
-          atOnce: {
-            stands: memory.theme ?? EVERYTHING,
-            choose: (theme) => remember({ ...ASKED_ANEW, theme: theme === EVERYTHING ? null : theme }),
-          },
-        }),
+        },
+      }),
+      where.length === 1
+        ? null
+        : field({
+            name: "where",
+            label: "screen.find.where",
+            help: "screen.find.where-help",
+            takes: { one: where },
+            choices: "menu",
+            atOnce: {
+              stands: memory.where ?? (address.subject === null ? "whole" : "focus"),
+              choose: (chosen) => remember({ ...ASKED_ANEW, theme: null, where: chosen }),
+            },
+          }),
+      words
+        ? null
+        : field({
+            name: "as",
+            label: "screen.find.show-as",
+            help: "screen.find.show-as-help",
+            takes: {
+              one: (["list", "table"] as const).map((as) => ({ value: as, words: said(`screen.find.as-${as}`) })),
+            },
+            choices: "menu",
+            atOnce: { stands: memory.as, choose: (as) => remember({ as: as === "table" ? "table" : "list" }) },
+          }),
+      words || themes?.is !== "read" || themes.value.items.length === 0
+        ? null
+        : field({
+            name: "theme",
+            label: "screen.find.theme",
+            help: "screen.find.theme-help",
+            takes: {
+              one: [
+                { value: EVERYTHING, words: said("screen.find.any-theme") },
+                ...themes.value.items.map(({ id, name }) => ({ value: id, words: called(name) })),
+              ],
+            },
+            choices: "menu",
+            atOnce: {
+              stands: memory.theme ?? EVERYTHING,
+              choose: (theme) => remember({ ...ASKED_ANEW, theme: theme === EVERYTHING ? null : theme }),
+            },
+          }),
+    ),
+    words || more === null ? null : layout("stack", layout("small", said("screen.find.themes-more")), more),
   );
 }
 

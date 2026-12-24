@@ -26,11 +26,13 @@ import {
   withIcon,
   written,
 } from "@civicsmith/ui-shell";
+import { choosing } from "./choosing.ts";
 import { OPS } from "./ops.ts";
-import { asText, line, orNull, space } from "./parts.ts";
+import { asText, line, orNull, space, turning } from "./parts.ts";
 import {
   type FoundFile,
   figureSaid,
+  inPart,
   missing,
   type Register,
   type RegistersView,
@@ -89,7 +91,7 @@ function listedRow({ remember }: RegistersView, one: Register): View {
               label: "screen.registers.correct",
               means: "screen.registers.correct-means",
               tone: "quiet",
-              does: () => remember({ naming: id, file: null, fileAt: null, named: null }),
+              does: () => remember({ naming: id, fileIn: null, file: null, fileAt: null, named: null }),
             })
           : null,
       ),
@@ -143,9 +145,32 @@ const HOLDS: readonly (readonly [value: string, words: Phrase, role: (currency: 
   ["words", codeWord("registers", "words"), () => ({ holds: "words" })],
 ];
 
+/** What of a role tells one choice from another, whatever its currency or space. */
+const kindOfRole = (role: Role): string =>
+  [
+    role.holds,
+    "is" in role ? role.is : null,
+    "part" in role ? (role.part?.is ?? null) : null,
+    "order" in role ? role.order : null,
+  ].join(" ");
+/** What was said of a column before, beside where it is said again. */
+function saidBefore(old: Register | null, heading: string): View | null {
+  const column = old?.columns.find((one) => one.heading === heading);
+  if (column === undefined || !column.keeps) return null;
+  const before = HOLDS.find(([, , role]) => kindOfRole(role("")) === kindOfRole(column.role));
+  return together(
+    called(" · "),
+    said("screen.registers.said-before"),
+    space,
+    said(before === undefined ? codeWord("registers", column.role.holds) : before[1]),
+  );
+}
+/** Whether anything was said of what a register's columns hold. */
+const described = (one: Register | null): boolean => one?.columns.some(({ keeps }) => keeps) ?? false;
+
 /** What each column of the file holds, as the member says it. A column nobody says anything of is never kept. */
 // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
-const columnsOf = (name: string, file: FoundFile): View =>
+const columnsOf = (name: string, file: FoundFile, old: Register | null): View =>
   layout(
     "stack",
     strong(said("screen.registers.columns")),
@@ -160,6 +185,7 @@ const columnsOf = (name: string, file: FoundFile): View =>
           paragraph(
             strong(called(heading)),
             reads === "address" ? together(called(" · "), said("screen.registers.reads-address")) : null,
+            saidBefore(old, heading),
           ),
           field({
             name: `${name}-column-${at}`,
@@ -201,7 +227,10 @@ function statedBy(name: string, given: Given, memory: RegistersView["memory"]) {
   if (access === undefined) return missing("screen.registers.access-needed");
   const [law, words] = [read("law"), read("limit")];
   if ((law === null) !== (words === null)) return missing("screen.registers.limit-needed");
-  const { file, fileAt } = memory;
+  const { file } = memory;
+  // A file that was looked at in a document has its address, where the register is open, from the member.
+  const fileAt = memory.fileAt ?? read("file");
+  if (file !== null && access === "open" && fileAt === null) return missing("screen.registers.file-needed");
   const shown = file?.columns.filter(({ reads }) => reads !== "phone") ?? [];
   const chosen = shown.flatMap(({ heading }, at) => {
     const holds = HOLDS.find(([value]) => value === given.chosen(`${name}-column-${at}`));
@@ -233,10 +262,10 @@ function statedBy(name: string, given: Given, memory: RegistersView["memory"]) {
 // canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
 function naming(view: RegistersView): View {
   const { memory, readings, remember } = view;
-  const { file } = memory;
+  const { file, fileIn } = memory;
   const old = registerIn(readings, memory.naming);
   const name = `naming-${memory.naming ?? "new"}`;
-  const line1 = (part: string, label: Phrase, starts?: string, help?: Phrase): View =>
+  const line1 = (part: string, label: Phrase, starts?: string, help?: Phrase | readonly Phrase[]): View =>
     field({
       name: `${name}-${part}`,
       label,
@@ -244,84 +273,128 @@ function naming(view: RegistersView): View {
       ...(starts !== undefined && { starts }),
       ...(help !== undefined && { help }),
     });
-  return form(
-    layout("small", said("screen.registers.name-says")),
-    layout("small", said("screen.registers.no-people-search")),
-    line1("name", "screen.registers.name", old?.name),
-    line1("source", "screen.registers.publisher", old?.source),
-    line1("address", "screen.registers.address", old?.address, "screen.registers.address-help"),
-    field({
-      name: `${name}-kind`,
-      label: "screen.registers.kind",
-      takes: { one: KINDS.map((kind) => ({ value: kind, words: said(codeWord("registers.register-kind", kind)) })) },
-      choices: "menu",
-    }),
-    field({
-      name: `${name}-access`,
-      label: "screen.registers.access",
-      takes: { one: ACCESS.map((access) => ({ value: access, words: said(codeWord("following", access)) })) },
-      choices: "plain",
-    }),
-    line1("law", "screen.registers.law", old?.useLimit?.law, "screen.registers.law-help"),
-    line1("limit", "screen.registers.limit", old?.useLimit?.words),
-    line1("file", "screen.registers.file", undefined, "screen.registers.file-help"),
-    line1("inside", "screen.registers.inside", undefined, "screen.registers.inside-help"),
-    layout(
-      "acts",
-      act(OPS.lookAtRegister, {
-        label: "screen.registers.look-at-file",
-        args: ({ typed }) => {
-          const at = orNull(typed(`${name}-file`));
-          return at === null
-            ? missing("screen.registers.file-needed")
-            : { file: { address: at }, inside: orNull(typed(`${name}-inside`)), form: null };
-        },
-        next: async (_answer, { typed }) => remember({ fileAt: orNull(typed(`${name}-file`)) }),
-        then: ({ written: found }) => remember({ file: found }),
+  return together(
+    form(
+      layout("small", said("screen.registers.name-says")),
+      layout("small", said("screen.registers.no-people-search")),
+      line1("name", "screen.registers.name", old?.name),
+      line1("source", "screen.registers.publisher", old?.source),
+      line1("address", "screen.registers.address", old?.address, "screen.registers.address-help"),
+      field({
+        name: `${name}-kind`,
+        label: "screen.registers.kind",
+        takes: { one: KINDS.map((kind) => ({ value: kind, words: said(codeWord("registers.register-kind", kind)) })) },
+        choices: "menu",
       }),
+      field({
+        name: `${name}-access`,
+        label: "screen.registers.access",
+        takes: { one: ACCESS.map((access) => ({ value: access, words: said(codeWord("following", access)) })) },
+        choices: "plain",
+      }),
+      line1("law", "screen.registers.law", old?.useLimit?.law, "screen.registers.law-help"),
+      line1("limit", "screen.registers.limit", old?.useLimit?.words),
+      line1("file", "screen.registers.file", undefined, ["screen.registers.file-help", "screen.registers.file-pages"]),
+      line1("inside", "screen.registers.inside", undefined, "screen.registers.inside-help"),
+      layout(
+        "acts",
+        act(OPS.lookAtRegister, {
+          label: "screen.registers.look-at-file",
+          args: ({ typed }) => {
+            const at = orNull(typed(`${name}-file`));
+            return at === null
+              ? missing("screen.registers.file-needed")
+              : { file: { address: at }, inside: orNull(typed(`${name}-inside`)), form: null };
+          },
+          next: async (_answer, { typed }) => remember({ fileAt: orNull(typed(`${name}-file`)) }),
+          then: ({ written: found }) => remember({ file: found }),
+        }),
+      ),
     ),
-    file === null ? layout("small", said("screen.registers.no-file")) : columnsOf(name, file),
-    layout(
-      "acts",
-      old === null
-        ? act(OPS.nameRegister, {
-            label: "screen.registers.list-it",
-            tone: "primary",
-            args: (given) => statedBy(name, given, memory),
-            then: ({ written: made }) => remember({ named: made.name, file: null, fileAt: null }),
-          })
-        : act(OPS.correctRegister, {
-            label: "screen.registers.correct-it",
-            tone: "primary",
-            args: (given) => {
-              const stated = statedBy(name, given, memory);
-              return "missing" in stated ? stated : { register: asText(old.register), stated };
-            },
-            then: ({ written: made }) => remember({ named: made.name, naming: null, file: null, fileAt: null }),
+    // One behind an account or a fee is looked at in the document that a member brought in.
+    choosing({
+      name: "file-in",
+      label: "screen.registers.file-in",
+      help: "screen.registers.file-in-help",
+      chosen: fileIn,
+      looking: memory.looking,
+      found: readings.looked,
+      look: (looking) => remember({ looking }),
+      choose: (chosen) => remember({ fileIn: chosen }),
+    }),
+    fileIn === null
+      ? null
+      : layout(
+          "acts",
+          act(OPS.lookAtRegister, {
+            key: "document",
+            label: "screen.registers.look-at-document",
+            args: ({ typed }) => ({
+              file: { document: fileIn.id },
+              inside: orNull(typed(`${name}-inside`)),
+              form: null,
+            }),
+            then: ({ written: found }) => remember({ file: found, fileAt: null }),
           }),
-      old === null
-        ? null
-        : press({
-            label: "screen.registers.correct-not",
-            means: "screen.registers.correct-not-means",
-            tone: "quiet",
-            does: () => remember({ naming: null, file: null, fileAt: null }),
-          }),
+        ),
+    form(
+      file !== null
+        ? columnsOf(name, file, old)
+        : described(old)
+          ? layout("note", said("screen.registers.look-first-says"))
+          : layout("small", said("screen.registers.no-file")),
+      layout(
+        "acts",
+        old === null
+          ? act(OPS.nameRegister, {
+              label: "screen.registers.list-it",
+              tone: "primary",
+              args: (given) => statedBy(name, given, memory),
+              then: ({ written: made }) => remember({ named: made.name, fileIn: null, file: null, fileAt: null }),
+            })
+          : act(OPS.correctRegister, {
+              label: "screen.registers.correct-it",
+              tone: "primary",
+              args: (given) => {
+                // What is saved takes the place of all that was said, what the columns hold among it.
+                if (file === null && described(old)) return missing("screen.registers.look-first");
+                const stated = statedBy(name, given, memory);
+                return "missing" in stated ? stated : { register: asText(old.register), stated };
+              },
+              then: ({ written: made }) =>
+                remember({ named: made.name, naming: null, fileIn: null, file: null, fileAt: null }),
+            }),
+        old === null
+          ? null
+          : press({
+              label: "screen.registers.correct-not",
+              means: "screen.registers.correct-not-means",
+              tone: "quiet",
+              does: () => remember({ naming: null, fileIn: null, file: null, fileAt: null }),
+            }),
+      ),
     ),
   );
 }
 
 /** Every register there is to bring in, whether or not the team holds any of it. */
 export function listed(view: RegistersView): View {
-  const { memory, readings } = view;
+  const { memory, readings, remember } = view;
   return section(
     "screen.registers.listed",
     together(
       layout("small", said("screen.registers.listed-says")),
-      state(readings.all, ({ items }) =>
-        items.length === 0
-          ? layout("note", said("screen.registers.listed-none"))
-          : layout("sheet", ...items.map((one) => listedRow(view, one))),
+      state(readings.all, ({ items, next }) =>
+        together(
+          items.length === 0
+            ? layout("note", said("screen.registers.listed-none"))
+            : layout("sheet", ...items.map((one) => listedRow(view, one))),
+          inPart(view) ? layout("small", said("screen.registers.listed-more")) : null,
+          // The lists to choose from hold the registers of this page, so what was chosen of another goes.
+          turning("listed", memory.listedOn, next, (listedOn) =>
+            remember({ listedOn, register: null, plan: null, begun: null, within: null, sought: null, watching: null }),
+          ),
+        ),
       ),
       memory.named === null
         ? null

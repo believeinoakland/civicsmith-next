@@ -246,7 +246,13 @@ export function graph({ trail, things, steps, choose }: GraphShown): View {
     const between = [text(`${nameOf(one.from)} → `), ...word, text(` → ${nameOf(one.to)}`)];
     return element(
       "g",
-      { class: "edge", role: "img", "aria-label": { words: [...between, text(`, ${one.grade}`)] } },
+      {
+        class: "edge",
+        role: "img",
+        "aria-label": {
+          words: [...between, text(", "), one.grade === null ? sayIt("mark.gap.unrated.name") : text(one.grade)],
+        },
+      },
       [
         element("line", { class: "hit", ...ends }),
         ...lineOf(one.kind, ends),
@@ -260,7 +266,7 @@ export function graph({ trail, things, steps, choose }: GraphShown): View {
           },
           word,
         ),
-        chip(text(one.grade), chipX, chipY, one.kind === "same"),
+        ...(one.grade === null ? [] : [chip(text(one.grade), chipX, chipY, one.kind === "same")]),
       ],
       {
         key: `s-${one.key}`,
@@ -269,7 +275,7 @@ export function graph({ trail, things, steps, choose }: GraphShown): View {
           element("span", {}, between),
           ...parts(one.card),
           sayIt(means),
-          sayIt("screen.shell.graph-grade-means"),
+          ...(one.grade === null ? [] : [sayIt("screen.shell.graph-grade-means")]),
         ),
       },
     );

@@ -11,6 +11,7 @@ import {
   look,
   type Phrase,
   type Reading,
+  type ScreenDesk,
   type ScreenView,
   said,
   taken,
@@ -52,7 +53,11 @@ export type Settings = {
   readonly on: string | null;
   readonly depth: number | null;
 };
+/** A chain something is opened for, and where on the screen it stands, since one chain may stand there twice. */
+export type OpenedChain = { readonly at: string; readonly path: Path };
 export type Memory = {
+  /** The day it was in the team's zone as the screen was opened, `null` until that is known. */
+  readonly today: string | null;
   readonly from: Chosen | null;
   readonly to: Chosen | null;
   readonly looking: Looking;
@@ -65,8 +70,8 @@ export type Memory = {
   readonly steps: Readonly<Record<string, readonly Hop[]>>;
   readonly kept: readonly Passed[];
   /** The chain that is checked, the one whose sources are shown, the one a source is attached to, and the passage. */
-  readonly checking: Path | null;
-  readonly opened: Path | null;
+  readonly checking: OpenedChain | null;
+  readonly opened: OpenedChain | null;
   readonly sourcing: string | null;
   readonly passage: Chosen | null;
   readonly attached: boolean;
@@ -75,6 +80,7 @@ export type Memory = {
   readonly question: string | null;
 };
 export const BEGINS: Memory = {
+  today: null,
   from: null,
   to: null,
   looking: null,
@@ -119,10 +125,32 @@ export const FROM_ONE = 2;
 export const BETWEEN = 8;
 export const FARTHEST = 10;
 
-/** The day the chains must hold on, as a moment of it. */
+/** The day the chains must hold on, as a moment of it: the one the member gave, else today where the team is. */
 // canon:fhtf5y — There is one read across every registered owner, bounded and answering as of a date
-export const dayOf = ({ on }: Settings, now: () => number): string => on ?? new Date(now()).toISOString().slice(0, 10);
-const momentOf = (settings: Settings, now: () => number): string => `${dayOf(settings, now)}T12:00:00.000Z`;
+export const dayOf = ({ settings, today }: Pick<Memory, "settings" | "today">, now: () => number): string =>
+  settings.on ?? today ?? dayIn("UTC", now());
+/** The local day of a moment in a zone, `YYYY-MM-DD`. */
+function dayIn(zone: string, at: number): string {
+  const parts = new Intl.DateTimeFormat("en", {
+    timeZone: zone,
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(at);
+  const of = (type: Intl.DateTimeFormatPartTypes): string => parts.find((part) => part.type === type)?.value ?? "";
+  return `${of("year")}-${of("month")}-${of("day")}`;
+}
+/** Learns which day it is where the team is, once; in UTC where the team has stated no zone, or that can't be read, as
+ *  everything the shell shows is then. */
+export function begins({ ask, remember, now }: ScreenDesk<Memory>): () => void {
+  let left = false;
+  void ask(look(OPS.teamZone, {})).then((zone) => {
+    if (!left) remember({ today: dayIn((zone.is === "read" ? zone.value.zone : null) ?? "UTC", now()) });
+  });
+  return () => {
+    left = true;
+  };
+}
 
 const IS: Readonly<Record<string, GraphThing["is"]>> = {
   person: "person",
@@ -218,7 +246,9 @@ export function asks(address: Address, memory: Memory, now: () => number) {
   const start = startOf(address, memory);
   const trail = trailOf(address, memory);
   const center = trail.at(-1);
-  const [kinds, at] = [kindsOf(settings.kinds), momentOf(settings, now)];
+  const [kinds, at] = [kindsOf(settings.kinds), `${dayOf(memory, now)}T12:00:00.000Z`];
+  // Nothing is walked until the day to walk on is known.
+  const walks = memory.today !== null || settings.on !== null;
   const built = builtOf(address, memory);
   const inquiry = start !== null && isQuestion(start) ? start : null;
   const walk = (from: string, end: string | null, depth: number) =>
@@ -226,19 +256,21 @@ export function asks(address: Address, memory: Memory, now: () => number) {
   const looked = lookedFor(looking, looking?.for === "passage" ? ["passages"] : ["subjects", "documents", "team"]);
   return {
     ...(start !== null && { start: firstOf(start) }),
-    ...(center !== undefined && {
-      around: walk(center, null, to === null ? (settings.depth ?? FROM_ONE) : FROM_ONE),
-    }),
-    ...(start !== null && to !== null && { between: walk(start, to.id, settings.depth ?? BETWEEN) }),
-    ...(start !== null &&
+    ...(walks &&
+      center !== undefined && {
+        around: walk(center, null, to === null ? (settings.depth ?? FROM_ONE) : FROM_ONE),
+      }),
+    ...(walks && start !== null && to !== null && { between: walk(start, to.id, settings.depth ?? BETWEEN) }),
+    ...(walks &&
+      start !== null &&
       center !== undefined &&
       built.length > 1 && { shorter: walk(start, center, Math.min(built.length, FARTHEST)) }),
     ...(looked !== null && { looked }),
-    ...(checking !== null && { checked: look(OPS.verifyChain, { chain: checkedAs(checking) }) }),
+    ...(checking !== null && { checked: look(OPS.verifyChain, { chain: checkedAs(checking.path) }) }),
     ...(start !== null &&
       opened !== null && {
         cited: each(look(OPS.labelsOf, { ids: [start] }), () =>
-          citedBy(opened.hops)
+          citedBy(opened.path.hops)
             .slice(0, ONE_BY_ONE)
             .map((document) => look(OPS.heldDocument, { document })),
         ),

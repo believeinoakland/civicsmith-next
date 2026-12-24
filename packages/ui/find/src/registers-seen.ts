@@ -55,6 +55,10 @@ export type Reads = {
   readonly alerts: Answer<"alerts">;
 };
 export type Memory = {
+  /** The pages turned to of the registers, of the numbers watched and of the alerts. */
+  readonly listedOn: Turned;
+  readonly followedOn: Turned;
+  readonly alertsOn: Turned;
   /** The register that is brought in, `null` until one is chosen here, when the one the address names stands. */
   readonly register: string | null;
   readonly plan: Plan | null;
@@ -62,6 +66,9 @@ export type Memory = {
   readonly document: Chosen | null;
   readonly looking: Looking;
   readonly turned: Turned;
+  /** The import that is read again from a newer document, and that document. */
+  readonly again: string | null;
+  readonly newer: Chosen | null;
   /** Searching what is held: in which register, what was asked, and the page. */
   readonly within: string | null;
   readonly sought: Sought | null;
@@ -73,19 +80,28 @@ export type Memory = {
   readonly entity: Chosen | null;
   /** Watching by number: in which register. */
   readonly watching: string | null;
-  /** Naming a register: the one that is corrected, and what was found in its file. */
+  /** What the member last asked to be watched and was watched already, so that what they gave with it was not taken. */
+  readonly stood: "number" | "docket" | null;
+  /** Naming a register: the one that is corrected; the document its file is looked at in, where it is not at an address;
+   *  and what was found in the file, with the address it was looked at. */
   readonly naming: string | null;
+  readonly fileIn: Chosen | null;
   readonly file: FoundFile | null;
   readonly fileAt: string | null;
   readonly named: string | null;
 };
 export const BEGINS: Memory = {
+  listedOn: [],
+  followedOn: [],
+  alertsOn: [],
   register: null,
   plan: null,
   begun: null,
   document: null,
   looking: null,
   turned: [],
+  again: null,
+  newer: null,
   within: null,
   sought: null,
   on: [],
@@ -94,7 +110,9 @@ export const BEGINS: Memory = {
   matching: null,
   entity: null,
   watching: null,
+  stood: null,
   naming: null,
+  fileIn: null,
   file: null,
   fileAt: null,
   named: null,
@@ -115,7 +133,7 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
   const looked = lookedFor(memory.looking, [memory.looking?.for === "entity" ? "subjects" : "documents"]);
   return {
     ...(project !== null && { project: look(OPS.projectStanding, { project }) }),
-    all: look(OPS.registers, { which: "all", after: null, limit: MANY }),
+    all: look(OPS.registers, { which: "all", after: pageAt(memory.listedOn), limit: MANY }),
     imports: refreshed(
       look(OPS.imports, {
         register: null,
@@ -143,11 +161,11 @@ export function asks(address: Address, memory: Memory): { readonly [K in keyof R
       of: "register_query",
       project: null,
       about: null,
-      after: null,
+      after: pageAt(memory.followedOn),
       limit: MANY,
     }),
     services: look(OPS.alertServices, {}),
-    alerts: look(OPS.alerts, { project: null, after: null, limit: MANY }),
+    alerts: look(OPS.alerts, { project: null, after: pageAt(memory.alertsOn), limit: MANY }),
   };
 }
 
@@ -283,4 +301,26 @@ export function filterSaid(filter: Filter): View {
     "; ",
   );
 }
+/** What was asked of a register: the filter and, where not every part of it was asked for, which parts. */
+// canon:3gq50j — Public registers brought in whole or in part, mechanically, unassisted first
+export const askedSaid = (
+  { parts, filter }: { readonly parts: readonly string[] | null; readonly filter: Filter },
+  register: Register | null,
+): View =>
+  joined(
+    [
+      filterSaid(filter),
+      parts === null
+        ? null
+        : together(
+            said("screen.registers.of-parts"),
+            space,
+            called(parts.map((part) => register?.parts.find((one) => one.part === part)?.name ?? part).join(", ")),
+          ),
+    ],
+    "; ",
+  );
+/** Whether the registers read are part of all there are, so that one that isn't among them may still be listed. */
+export const inPart = ({ memory, readings: { all } }: RegistersView): boolean =>
+  memory.listedOn.length > 0 || (all.is === "read" && all.value.next !== null);
 export const missing = (what: Phrase): Missing => ({ missing: what });

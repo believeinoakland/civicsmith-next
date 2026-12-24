@@ -29,7 +29,16 @@ import {
 } from "@civicsmith/ui-shell";
 import { choosing } from "./choosing.ts";
 import { type Hop, type Path, stepWord, type Walked } from "./explore-kinds.ts";
-import { citedBy, dayOf, type ExploreView, keyOf, type Passed, passedIn, passedShown } from "./explore-seen.ts";
+import {
+  citedBy,
+  dayOf,
+  type ExploreView,
+  keyOf,
+  type OpenedChain,
+  type Passed,
+  passedIn,
+  passedShown,
+} from "./explore-seen.ts";
 import { OPS } from "./ops.ts";
 import {
   asked,
@@ -67,7 +76,7 @@ const chainSaid = (hops: readonly Hop[], passed: (id: string) => Passed): View =
   );
 
 /** The letter a step stands at, `null` where it has none. */
-const letterOf = ({ presented }: Hop) =>
+export const letterOf = ({ presented }: Hop) =>
   presented.presented === "graded" ? presented.grade.letter : presented.presented === "declared" ? "D" : null;
 /** How sure a chain is: as sure as its weakest step. */
 // canon:tmvq8b — Every hop is cited and graded, and the weakest hop governs the path
@@ -86,13 +95,18 @@ const chainGrade = ({ hops, grade: weakest }: Pick<Path, "hops" | "grade">): Vie
 
 const endOf = ({ hops }: Pick<Path, "hops">): string => asText(hops.at(-1)?.reaches ?? hops[0]?.leaves ?? "");
 
-/** One chain as a row: its steps, how sure it is, what can be done with it, and the ways on from its end. */
-export function chainRow(view: ExploreView, path: Path, options: { readonly direct?: true } = {}): View {
+/** Where on the screen a chain stands: among every one found from the start or between the two ends, as the most direct of
+ *  those, as the one the member built, or among those shorter than it. */
+type Stands = "found" | "direct" | "built" | "shorter";
+/** One chain as a row: its steps, how sure it is, what can be done with it, and the ways on from its end. The same chain
+ *  may stand in more than one place at once, and what is opened in one opens there alone. */
+export function chainRow(view: ExploreView, path: Path, stands: Stands): View {
   const { memory, remember } = view;
   const passed = passedIn(view);
   const { hops, lead } = path;
-  const key = `${options.direct ? "direct-" : ""}${keyOf(path)}`;
-  const isOpen = (one: Path | null): boolean => one !== null && !options.direct && keyOf(one) === key;
+  const key = `${stands} ${keyOf(path)}`;
+  const direct = stands === "direct";
+  const isOpen = (one: OpenedChain | null): boolean => one?.at === key;
   const end = passed(endOf(path));
   const declared = hops.filter(({ presented }) => presented.presented === "declared");
   return row({
@@ -100,7 +114,7 @@ export function chainRow(view: ExploreView, path: Path, options: { readonly dire
     mark: chainGrade(path),
     words: chainSaid(hops, passed),
     beneath: line(
-      options.direct ? said("screen.explore.most-direct") : null,
+      direct ? said("screen.explore.most-direct") : null,
       said({ key: "screen.explore.steps", values: { count: hops.length } }),
       lead ? tag("screen.explore.lead", { means: "screen.explore.lead-means" }) : null,
       path.undetermined ? undetermined(said("screen.explore.day-untold")) : null,
@@ -123,7 +137,7 @@ export function chainRow(view: ExploreView, path: Path, options: { readonly dire
       ),
     ),
     says: together(
-      options.direct
+      direct
         ? null
         : layout(
             "acts",
@@ -132,7 +146,7 @@ export function chainRow(view: ExploreView, path: Path, options: { readonly dire
               label: "screen.explore.check",
               means: "screen.explore.check-means",
               on: isOpen(memory.checking),
-              does: () => remember({ checking: isOpen(memory.checking) ? null : path }),
+              does: () => remember({ checking: isOpen(memory.checking) ? null : { at: key, path } }),
             }),
             press({
               key: `open-${key}`,
@@ -140,7 +154,7 @@ export function chainRow(view: ExploreView, path: Path, options: { readonly dire
               label: "screen.explore.sources",
               means: "screen.explore.sources-means",
               on: isOpen(memory.opened),
-              does: () => remember({ opened: isOpen(memory.opened) ? null : path }),
+              does: () => remember({ opened: isOpen(memory.opened) ? null : { at: key, path } }),
             }),
             declared.length === 0
               ? null
@@ -161,17 +175,18 @@ export function chainRow(view: ExploreView, path: Path, options: { readonly dire
               does: () => remember({ asking: memory.asking === key ? null : key, question: null }),
             }),
           ),
-      isOpen(memory.checking) ? checked(view) : null,
+      isOpen(memory.checking) ? checked(view, path) : null,
       isOpen(memory.opened) ? sourcesOf(view, path) : null,
-      memory.sourcing === key && !options.direct ? attaching(view, declared) : null,
-      memory.asking === key && !options.direct ? questionFrom(view, path) : null,
+      memory.sourcing === key ? attaching(view, key, declared) : null,
+      memory.asking === key ? questionFrom(view, key, path) : null,
     ),
   });
 }
 
 /** Whether a chain holds, each step that was worked out being worked out again. */
 // canon:2ydqg7 — A derived connection has a deterministic id from its kind, ends, as-of date and method
-const checked = ({ readings }: ExploreView): View =>
+// canon:8ghvb1 — Undetermined is a first-class answer
+const checked = ({ readings }: ExploreView, path: Path): View =>
   layout(
     "box",
     state(asked(readings.checked), ({ hops, matches, lead }) => {
@@ -181,7 +196,10 @@ const checked = ({ readings }: ExploreView): View =>
         again.length === 0
           ? said("screen.explore.checked-cited")
           : matches
-            ? strong(said("screen.explore.checked-holds"))
+            ? // That each step comes out as it did says nothing of whether its dates settle the day.
+              path.undetermined
+              ? undetermined(said("screen.explore.day-untold"))
+              : strong(said("screen.explore.checked-holds"))
             : untold
               ? undetermined(said("screen.explore.checked-untold"))
               : strong(said("screen.explore.checked-not")),
@@ -220,7 +238,7 @@ function sourcesOf(view: ExploreView, { hops }: Path): View {
 
 /** Attaching the passage that states a declared step, which makes it evidence. */
 // canon:77x9wk — The member attaches a source to a declared step to make it evidence
-function attaching(view: ExploreView, declared: readonly Hop[]): View {
+function attaching(view: ExploreView, chain: string, declared: readonly Hop[]): View {
   const { memory, readings, remember } = view;
   const passed = passedIn(view);
   const { passage } = memory;
@@ -246,7 +264,7 @@ function attaching(view: ExploreView, declared: readonly Hop[]): View {
               layout(
                 "acts",
                 act(OPS.attachStepSource, {
-                  key: asText(hop.id),
+                  key: `${chain} ${hop.id}`,
                   label: "screen.explore.attach-it",
                   args: () =>
                     passage?.place
@@ -267,12 +285,12 @@ function attaching(view: ExploreView, declared: readonly Hop[]): View {
 
 /** Asking a question of the team's about what a chain joins, in the member's own words. */
 // canon:87nzj6 — The member opens a question from a chain; no finding rests on a declared or hunch step
-function questionFrom(view: ExploreView, path: Path): View {
+function questionFrom(view: ExploreView, chain: string, path: Path): View {
   const { memory, remember } = view;
   const passed = passedIn(view);
   const ends = [asText(path.hops[0]?.leaves ?? ""), endOf(path)].map(passed);
   const persons = ends.filter(({ person }) => person);
-  const fields = `question-${keyOf(path)}`;
+  const fields = `question-${chain}`;
   if (memory.question !== null)
     return layout(
       "box",
@@ -392,7 +410,7 @@ export function between(view: ExploreView): View {
                 ? together(
                     said({ key: "screen.explore.none", values: { count: depth } }),
                     space,
-                    day(dayOf(memory.settings, now)),
+                    day(dayOf(memory, now)),
                     called("."),
                   )
                 : undetermined(said("screen.explore.none-untold")),
@@ -405,7 +423,7 @@ export function between(view: ExploreView): View {
       section(
         "screen.explore.direct",
         together(
-          layout("sheet", chainRow(view, direct, { direct: true })),
+          layout("sheet", chainRow(view, direct, "direct")),
           layout("small", said("screen.explore.direct-says")),
         ),
         { means: "screen.explore.direct-means" },
@@ -414,7 +432,8 @@ export function between(view: ExploreView): View {
         "screen.explore.every",
         together(
           layout("note", said({ key: "screen.explore.every-count", values: { count: paths.length, steps: depth } })),
-          layout("sheet", ...paths.map((path) => chainRow(view, path))),
+          layout("small", said("screen.explore.not-every-way")),
+          layout("sheet", ...paths.map((path) => chainRow(view, path, "found"))),
           limits,
           truncated === null && walk.atDepth.length > 0
             ? further(depth, (to) => remember({ settings: { ...memory.settings, depth: to } }))
@@ -453,11 +472,11 @@ export function built(view: ExploreView, hops: readonly Hop[]): View | null {
   const under = (title: "screen.explore.evidenced" | "screen.explore.leads", all: readonly Path[]): View | null =>
     all.length === 0
       ? null
-      : together(strong(said(title)), layout("sheet", ...all.map((path) => chainRow(view, path))));
+      : together(strong(said(title)), layout("sheet", ...all.map((path) => chainRow(view, path, "shorter"))));
   return section(
     "screen.explore.built",
     together(
-      layout("sheet", chainRow(view, mine)),
+      layout("sheet", chainRow(view, mine, "built")),
       hops.length > 1 ? state(asked(readings.shorter), () => null) : null,
       best === undefined
         ? null

@@ -20,14 +20,16 @@ import {
   strong,
   tag,
   together,
+  undetermined,
   type View,
 } from "@civicsmith/ui-shell";
 import { type Chosen, choosing } from "./choosing.ts";
-import { between, bounds, built, chainRow, further } from "./explore-chains.ts";
+import { between, bounds, built, chainRow, further, letterOf } from "./explore-chains.ts";
 import { drawnAs, GROUPS, type Group, groupNamed, type Hop, stepWord, type Walked } from "./explore-kinds.ts";
 import {
   asks,
   BEGINS,
+  begins,
   builtOf,
   dayOf,
   type ExploreView,
@@ -40,7 +42,7 @@ import {
   trailOf,
   WALKED_ANEW,
 } from "./explore-seen.ts";
-import { AT, asText, orNull, sentences, space } from "./parts.ts";
+import { AT, asked, asText, orNull, sentences, space } from "./parts.ts";
 
 /** The presets: each ticks the kinds of one well-trodden way. */
 // canon:qyacpe — Following a flow is a preset of the one exploration, each hop cited and graded
@@ -80,7 +82,7 @@ function settings(view: ExploreView): View {
           label: "screen.explore.on",
           help: "screen.explore.on-help",
           takes: "day",
-          starts: dayOf(memory.settings, now),
+          ...(memory.today !== null && { starts: dayOf(memory, now) }),
         }),
         field({ name: "depth", label: "screen.explore.depth", help: "screen.explore.depth-help", takes: "number" }),
       ),
@@ -121,6 +123,7 @@ function settings(view: ExploreView): View {
 
 /** The connections around the center, two steps out, as a picture that the member walks through. */
 // canon:y0f0b8 — Follow from here: every connection within bounds, and the most direct path by a fact-based order
+// canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
 function drawn(view: ExploreView, { paths, hubs, truncated }: Walked): View | null {
   const { address, memory, remember } = view;
   const passed = passedIn(view);
@@ -148,14 +151,14 @@ function drawn(view: ExploreView, { paths, hubs, truncated }: Walked): View | nu
     things,
     steps: [...hops.values()].map((hop) => {
       const { presented } = hop;
-      const letter = presented.presented === "graded" ? presented.grade.letter : "D";
+      const letter = letterOf(hop);
       return {
         key: asText(hop.id),
         from: asText(hop.forward ? hop.leaves : hop.reaches),
         to: asText(hop.forward ? hop.reaches : hop.leaves),
         kind: drawnAs(hop),
         word: said(stepWord(hop)),
-        grade: letter ?? "D",
+        grade: letter,
         card: [
           said(stepWord(hop)),
           presented.presented === "graded"
@@ -184,13 +187,21 @@ function drawn(view: ExploreView, { paths, hubs, truncated }: Walked): View | nu
 function around(view: ExploreView): View {
   const { address, memory, readings, remember } = view;
   const center = trailOf(address, memory).at(-1) ?? "";
-  return state(readings.around, ({ given: walk }) => {
-    const { paths, depth, atDepth, truncated } = walk;
+  return state(asked(readings.around), ({ given: walk }) => {
+    const { paths, hubs, depth, atDepth, truncated } = walk;
     const limits = bounds(view, walk);
     return together(
       section(
         "screen.explore.graph",
-        paths.length === 0 ? layout("note", said("screen.explore.nothing-joined")) : (drawn(view, walk) ?? together()),
+        paths.length > 0
+          ? (drawn(view, walk) ?? together())
+          : layout(
+              "note",
+              // That nothing is joined is said only where all that is joined was looked through.
+              hubs.length === 0 && truncated === null
+                ? said("screen.explore.nothing-joined")
+                : undetermined(said("screen.explore.joined-untold")),
+            ),
         { means: "screen.explore.graph-means" },
       ),
       memory.to !== null || paths.length === 0
@@ -206,7 +217,8 @@ function around(view: ExploreView): View {
                 called(". "),
                 said({ key: "screen.explore.chains-count", values: { count: paths.length, steps: depth } }),
               ),
-              layout("sheet", ...paths.map((path) => chainRow(view, path))),
+              layout("small", said("screen.explore.not-every-way")),
+              layout("sheet", ...paths.map((path) => chainRow(view, path, "found"))),
               limits,
               truncated === null && atDepth.length > 0
                 ? further(depth, (to) => remember({ settings: { ...memory.settings, depth: to } }))
@@ -227,6 +239,7 @@ export const explore: Screen<Reads, Memory> = {
   title: "screen.explore.title",
   place: "people",
   memory: BEGINS,
+  begins,
   asks: (address, memory, _me, _beside, now) =>
     asks(address, memory, now) as { readonly [K in keyof Reads]: Ask<Reads[K]> },
   draw: (view) => {
@@ -259,7 +272,7 @@ export const explore: Screen<Reads, Memory> = {
             called(", "),
             said("screen.explore.as-of"),
             space,
-            day(dayOf(memory.settings, now)),
+            day(dayOf(memory, now)),
             called("."),
           ),
           ...(memory.settings.kinds.length === 0
@@ -274,7 +287,10 @@ export const explore: Screen<Reads, Memory> = {
           label: "screen.explore.start-elsewhere",
           means: "screen.explore.start-elsewhere-means",
           tone: "quiet",
-          does: () => (address.subject === null ? remember(BEGINS) : view.go(screenAddress(AT.explore))),
+          does: () =>
+            address.subject === null
+              ? remember({ ...BEGINS, today: memory.today })
+              : view.go(screenAddress(AT.explore)),
         }),
       ),
       around(view),

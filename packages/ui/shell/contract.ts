@@ -614,15 +614,15 @@ export type GraphThing = {
 };
 /** A step between two things of a graph, by their keys: its own key; what kind it is, `source` where a member backed a
  *  declared step with a passage, and `lead` where it is declared or a hunch and nothing backs it; its word; its grade,
- *  on the subject-match scale for `same` and on that of connections for every other; and what its card says, its citation
- *  among it. */
+ *  on the subject-match scale for `same` and on that of connections for every other, `null` where it has none, when no
+ *  letter is drawn and it is read out as unrated; and what its card says, its citation among it. */
 export type Connection = {
   readonly key: string;
   readonly from: string;
   readonly to: string;
   readonly kind: "position" | "part" | "money" | "mention" | "same" | "source" | "lead";
   readonly word: View;
-  readonly grade: GradeLetter;
+  readonly grade: GradeLetter | null;
   readonly card: readonly ViewPart[];
 };
 /** A graph: the trail of what was its center, by their keys, the last being the center now; what there is to draw, each

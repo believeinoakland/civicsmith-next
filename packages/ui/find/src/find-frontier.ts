@@ -16,6 +16,7 @@ import {
   state,
   tabs,
   together,
+  undetermined,
   type View,
   withIcon,
   written,
@@ -68,15 +69,23 @@ function subjectOf(subject: Subject | Extract<Entry, { readonly looked: true }>[
 function entered(entry: Entry): View {
   if (!entry.looked) {
     const { subject, channel, foundIn, throughHunch, missing } = entry;
+    const nobody = missing.missing === "nobody_looked";
     return row({
       key: valueOf(subject, channel, foundIn),
-      mark: nobodyLooked,
+      // That nobody looked is said only where that is what is known.
+      mark: nobody ? nobodyLooked : withIcon("question"),
       words: subjectOf(subject),
       beneath: line(
         said(codeWord("looks.frontier-channel", channel)),
         foundIn !== null && isDocument(asText(foundIn)) ? documentAt(asText(foundIn)) : null,
         throughHunch ? said("screen.find.through-hunch") : null,
-        missing.missing === "nobody_looked" ? null : said(codeWord("looks", missing.missing)),
+        missing.missing === "nobody_looked"
+          ? null
+          : undetermined(
+              said(
+                missing.missing === "undetermined" ? "screen.find.frontier-untold" : codeWord("looks", missing.missing),
+              ),
+            ),
       ),
     });
   }

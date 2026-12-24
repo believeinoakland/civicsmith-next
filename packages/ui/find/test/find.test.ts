@@ -159,6 +159,29 @@ test("nothing found is said of the whole only where all of it was looked through
     lanes: [lane(), { lane: "money", searched: false, not: { why: "unreadable", code: "failed" } }],
   });
   assert.ok(unread.says("screen.find.nothing-so-far"));
+  // A part whose look was cut stands with the way on, also where another part found something.
+  const some = searched({
+    lanes: [
+      lane({ hits: [{ key: "d", undetermined: [], document: "INFO-1" }] }),
+      lane({ lane: "money", of: "records", looked: "bounded", cuts: [{ by: "own_bound" }], next: "n" }),
+    ],
+  });
+  assert.ok(some.says("screen.find.part-none-so-far") && some.says("screen.intake.page-next"));
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("where something is looked for to choose, that nothing matches is said only once all was looked through", () => {
+  const looked = (over: object) =>
+    drawn(explore, {
+      memory: { looking: { for: "from", words: "ortega" } },
+      readings: { looked: yes(answer({ lanes: [lane(over)] })) },
+    });
+  assert.ok(looked({}).says("screen.find.look-none"));
+  const cut = looked({ looked: "bounded", cuts: [{ by: "own_bound" }] });
+  assert.ok(cut.says("screen.find.look-none-so-far") && !cut.says("screen.find.look-none"));
+  // Things that can't be chosen may stand before a question that can.
+  const plans = [{ key: "t", item: "PLAN-1", type: "plan", title: "A plan", undetermined: [] }];
+  assert.ok(looked({ lane: "team", of: "team", hits: plans, next: "n" }).says("screen.find.look-none-so-far"));
 });
 
 // canon:crnvxr — Find
@@ -341,6 +364,40 @@ test("that nothing joins two ends is said only where the whole of the look was m
   const cut = chainsTo({ reached: null, truncated: { bound: "nodes", cut: [] } });
   assert.ok(cut.says("screen.explore.none-untold") && !cut.says("screen.explore.none"));
   assert.ok(cut.says("screen.explore.stopped"));
+  const from = (over: object) => drawn(explore, { subject: "ENT-1", readings: { around: walked(over) } });
+  assert.ok(from({}).says("screen.explore.nothing-joined"));
+  const hub = from({
+    hubs: [{ node: "ENT-1", owner: "@civicsmith/substrate-entities", kind: "proxy_for", setSize: 9 }],
+  });
+  assert.ok(hub.says("screen.explore.joined-untold") && !hub.says("screen.explore.nothing-joined"));
+});
+
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("a chain whose dates don't settle the day is never said to hold", () => {
+  const checked = (undetermined: boolean) => {
+    const path = { hops: [hop("REL-1", "ENT-1", "ENT-2", GRADED)], grade: null, lead: false, undetermined };
+    return drawn(explore, {
+      subject: "ENT-1",
+      memory: { to: END, checking: { at: "found REL-1", path } },
+      readings: {
+        between: walked({ reached: true, paths: [path] }),
+        checked: yes({ hops: [{ rederived: true, matches: true, undetermined: false }], matches: true, lead: false }),
+      },
+    });
+  };
+  assert.ok(checked(false).says("screen.explore.checked-holds"));
+  assert.ok(!checked(true).says("screen.explore.checked-holds"));
+});
+
+// canon:87nzj6 — The member opens a question from a chain; no finding rests on a declared or hunch step
+test("a chain that stands twice on the screen is acted on where the member opened it alone", () => {
+  const step = hop("REL-1", "ENT-1", "ENT-2", GRADED);
+  const { acts } = drawn(explore, {
+    subject: "ENT-1",
+    memory: { trail: ["ENT-1", "ENT-2"], steps: { "ENT-2": [step] }, asking: "built REL-1" },
+    readings: { around: walked({ paths: [{ hops: [step], grade: null, lead: false, undetermined: false }] }) },
+  });
+  assert.deepEqual(acts, ["open_question"]);
 });
 
 // canon:em9qzk — A declared hop is presented at D, a hunch hop is ungraded and walked only in its inquiry, and a path through either is a lead
@@ -457,4 +514,55 @@ test("a row shows the limit on its use, and that nothing was found is said of th
   assert.ok(found([row]).says("screen.registers.use-limit"));
   assert.ok(found([row]).acts.includes("cite_register_row"));
   assert.ok(found([]).says("screen.registers.none") && found([]).says("screen.registers.none-says"));
+});
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("that nothing changed is said of a watched number only once it was read, and all of it compared", () => {
+  const alert = (asked: string | null) =>
+    drawn(registers, {
+      readings: {
+        alerts: yes({
+          items: [
+            {
+              alert: "RALERT-1",
+              service: "courtlistener",
+              identifier: "1",
+              running: { runs: true },
+              until: null,
+              asked,
+              told: null,
+            },
+          ],
+          next: null,
+        }),
+      },
+    });
+  assert.ok(alert(AT).says("screen.registers.no-change"));
+  assert.ok(!alert(null).says("screen.registers.no-change"));
+  const followed = (rows: object, failing: object | null = null) =>
+    drawn(registers, {
+      readings: {
+        followed: yes({
+          items: [
+            {
+              follow: "FOLLOW-1",
+              subject: { of: "register_query", address: "https://example.org/", identifier: "1", is: "filer" },
+              settings: { every: "weekly" },
+              running: { runs: true },
+              until: null,
+              last: { began: AT, settled: AT, whole: failing === null, rows },
+              lastReached: AT,
+              failing,
+              reliedOn: false,
+            },
+          ],
+          next: null,
+        }),
+      },
+    });
+  const same = { added: 0, changed: 0, removed: 0, undetermined: 0 };
+  assert.ok(followed(same).says("screen.registers.no-change-last"));
+  assert.ok(!followed({ ...same, undetermined: 2 }).says("screen.registers.no-change-last"));
+  assert.ok(followed({ why: "no_rows" }).says("screen.registers.unread-no-rows"));
+  assert.ok(followed(same, { times: 2, since: AT, heldBack: 0 }).says("screen.registers.failing"));
 });

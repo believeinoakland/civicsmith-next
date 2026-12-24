@@ -20,7 +20,7 @@ import {
   type View,
   withIcon,
 } from "@civicsmith/ui-shell";
-import type { FindView, Held, Shown } from "./find-seen.ts";
+import { type FindView, type Held, letGoOf, type Shown } from "./find-seen.ts";
 import { OPS } from "./ops.ts";
 import {
   AT,
@@ -125,7 +125,7 @@ function heldSet(view: FindView, held: Held): View {
             label: "screen.find.held-let-go",
             tone: "quiet",
             args: () => ({ selection: id }),
-            then: ({ written: { released } }) => remember({ let: released, opened: null, held: null }),
+            then: ({ written: { released } }) => remember(letGoOf(memory, id, released)),
           }),
         ),
         opened === null ? null : inside(view, opened),
@@ -232,7 +232,7 @@ export function heldTogether(view: FindView): View | null {
                       label: "screen.find.held-let-all",
                       tone: "quiet",
                       args: () => ({ selection: null }),
-                      then: ({ written: { released } }) => remember({ let: released, opened: null, held: null }),
+                      then: ({ written: { released } }) => remember(letGoOf(memory, null, released)),
                     }),
                   ),
             ),
