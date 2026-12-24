@@ -17,7 +17,7 @@ import {
 } from "../../contract.ts";
 import { producer } from "../../src/items.ts";
 import { undisclosed } from "../../src/owed.ts";
-import { aCase, itemsOf, nothingLate, places, signs } from "./signing.ts";
+import { aCase, itemsOf, places, signs } from "./signing.ts";
 import { docketOf, world } from "./world.ts";
 
 const OWNED = {
@@ -45,7 +45,6 @@ export const Cases = casesObject({
   ) => {
     const w = world(s, env, OWNED);
     const one = await aCase(w);
-    nothingLate(w);
     const { question } = one.about;
     const hidden = async (words: string, claim: string) => {
       const other = await concluded(w, words, claim, one.paper.document);
@@ -104,14 +103,16 @@ export const Cases = casesObject({
     const one = await aCase(w);
     const { question } = one.about;
     assert.deepEqual((await w.done("ann", docketOwes, all)).untold, ["other_disclosures"]);
+    const unread = async (who: string) =>
+      (await itemsOf(w, who, "docket-2")).map(({ summary, raised }) => [summary.code, summary.values, raised.at]);
+    // While nobody is registered to tell, no owner is asked for what they can't do.
+    assert.deepEqual(await unread("ann"), []);
     const late = (key: string): LateDisclosure =>
       ({ key, code: "tie_undisclosed", values: {}, since: one.state.instant() }) as unknown as LateDisclosure;
     let given: readonly LateDisclosure[] | null = null;
     assert.ok(registerLateDisclosures(docketOf(w), async () => given).ok);
     assert.equal(registerLateDisclosures(docketOf(w), async () => []).ok, false);
     assert.deepEqual((await w.done("ann", docketOwes, all)).untold, ["other_disclosures"]);
-    const unread = async (who: string) =>
-      (await itemsOf(w, who, "docket-2")).map(({ summary, raised }) => [summary.code, summary.values, raised.at]);
     const { publishedAt } = value(publishedEdition(publicationOf(w), { case: one.case as never, edition: 1 }));
     const values = { edition: 1, contradictions: false, other_disclosures: true };
     const said = [["not_looked_for", values, publishedAt]];

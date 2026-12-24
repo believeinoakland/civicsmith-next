@@ -1748,8 +1748,9 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
  *
  *  Of the same kind, one To-do for each case, to the owners, while something could not be looked for that its newest
  *  standing edition may have to disclose: which, as `docketOwes` names it in `untold`; raised as of when that edition
- *  was published. It leads to `placeEntry`, for a disclosure an owner knows of all the same, and leaves by itself alone,
- *  once all is looked for.
+ *  was published. While no reader of late disclosures is registered, which no owner can mend, `docketOwes` alone says
+ *  that they were not looked for. It leads to `placeEntry`, for a disclosure an owner knows of all the same, and leaves
+ *  by itself alone, once all is looked for.
  *
  *  A To-do for each placing that stopped, to who signed it and the owners; it leaves by an act that places the same, or
  *  by the general "resolve".

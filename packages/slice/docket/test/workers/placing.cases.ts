@@ -17,19 +17,7 @@ import {
   restateFiling,
   sendToDocket,
 } from "../../contract.ts";
-import {
-  aCase,
-  files,
-  inPublic,
-  itemsOf,
-  kindsOf,
-  nothingLate,
-  places,
-  response,
-  sent,
-  signs,
-  stands,
-} from "./signing.ts";
+import { aCase, files, inPublic, itemsOf, kindsOf, places, response, sent, signs, stands } from "./signing.ts";
 import { world } from "./world.ts";
 
 const CONTACT = "clerk@port.example.org";
@@ -43,7 +31,6 @@ export const Cases = casesObject({
   "an entry is public by an owner's signature over exactly its text, once, and names no member": async (s, env) => {
     const w = world(s, env);
     const one = await aCase(w);
-    nothingLate(w);
     const { receipt } = await w.done(STRANGER, sendToDocket, {
       case: one.case,
       edition: 1,
@@ -167,7 +154,6 @@ export const Cases = casesObject({
   "a reaction is public as its archive copy and the team's words, and never as the article itself": async (s, env) => {
     const w = world(s, env);
     const one = await aCase(w);
-    nothingLate(w);
     const address = "https://post.example.org/lease";
     const page = await capture(w, address, "Nobody voted, the Post has learned.\n");
     const words = "The Post says that nobody voted.";

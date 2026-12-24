@@ -307,7 +307,8 @@ async function* dueOf(
   const given = await lateOf(state, ctx, of, now);
   if (given === null) {
     untold.add("other_disclosures");
-    untoldHere.add("other_disclosures");
+    // canon:yj3j5p — The member is respected
+    if (state.late !== null) untoldHere.add("other_disclosures");
   }
   const late = (given ?? []).filter(({ key }) => !isLateAnswered(closings, key));
   yield* inOrder(
