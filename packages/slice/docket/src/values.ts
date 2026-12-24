@@ -1,60 +1,82 @@
-// Readers of values from outside and from rows. Pure.
-import { canonicalJson, type Id, type JsonValue } from "@civicsmith/kernel-grammar";
-import type { EntryDay } from "@civicsmith/slice-publication";
+// Makers of the shared result shapes, and readers of values from outside. Pure.
+import {
+  type Accepted,
+  canonicalJson,
+  frontMatterCarries,
+  type JsonValue,
+  type Outcome,
+  type Refused,
+  sha256,
+} from "@civicsmith/kernel-grammar";
 
-export type Loose = { readonly [key: string]: unknown };
-export const isObject = (value: unknown): value is Loose =>
+export const accept = <T>(value: T): Accepted<T> => ({ ok: true, value });
+export function refuse<C extends string>(code: C): Refused<C>;
+export function refuse<C extends string, D extends object>(code: C, detail: D): Refused<C, D>;
+export function refuse(code: string, detail: object = {}): Refused<string, object> {
+  return { ok: false, code, ...detail };
+}
+/** An outcome's value; a refusal where none can arise is a defect and throws. */
+export function must<T>(
+  outcome: { readonly ok: true; readonly value: T } | { readonly ok: false; readonly code: string },
+  what: string,
+): T {
+  if (!outcome.ok) throw new TypeError(`docket: ${what} was refused (${outcome.code})`);
+  return outcome.value;
+}
+/** The one digest of a value: the same for whatever is equal as JSON. */
+export const digestOf = (value: unknown) => sha256(canonicalJson(value as JsonValue));
+
+// ---- what a parser checks ----
+
+export type Check = (value: unknown) => boolean;
+/** Text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
+export const text: Check = (value) => typeof value === "string" && !/\p{Cs}/u.test(value);
+export const number: Check = (value) => typeof value === "number" && Number.isFinite(value);
+/** A number something is counted by, from one. */
+export const count: Check = (value) => Number.isSafeInteger(value) && Number(value) >= 1;
+export const flag: Check = (value) => typeof value === "boolean";
+export const word =
+  (...words: readonly string[]): Check =>
+  (value) =>
+    typeof value === "string" && words.includes(value);
+export const orNull =
+  (check: Check): Check =>
+  (value) =>
+    value === null || check(value);
+export const either =
+  (...checks: readonly Check[]): Check =>
+  (value) =>
+    checks.some((check) => check(value));
+export const some =
+  (check: Check): Check =>
+  (value) =>
+    Array.isArray(value) && value.length > 0 && value.every(check);
+export const isObject = (value: unknown): value is Readonly<Record<string, unknown>> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
+/** An object that holds exactly the fields named. */
+export const exactly =
+  (fields: Readonly<Record<string, Check>>): Check =>
+  (value) =>
+    isObject(value) &&
+    Object.keys(value).every((key) => Object.hasOwn(fields, key)) &&
+    Object.entries(fields).every(([key, check]) => Object.hasOwn(value, key) && check(value[key]));
 
-/** Whether a value is text that can be held and read back as sent: half of a surrogate pair has no UTF-8 form. */
-export const isText = (value: unknown): value is string => typeof value === "string" && !/\p{Cs}/u.test(value);
+export type Parser<A> = (input: unknown) => Outcome<A, "arguments_malformed">;
+/** It checks what each argument is; the act judges what it holds. */
+export const parserOf =
+  <A>(check: Check): Parser<A> =>
+  (input) =>
+    check(input) ? accept(input as A) : refuse("arguments_malformed");
 
-/** Whether a text shows anything: more than white space, controls and invisible marks. */
-const shows = (text: string): boolean => /[^\s\p{Cc}\p{Cf}]/u.test(text);
+// ---- texts and limits ----
 
-/** A text as it is kept, the space around it dropped; or `null` for one that is blank, longer than its bound in
- *  characters, or holds a control character other than a tab or a line break. It is never cut. */
-export function wordsOf(value: string, most: number): string | null {
-  const text = value.trim();
-  return isText(text) && shows(text) && [...text].length <= most && !/[^\P{Cc}\t\n\r]/u.test(text) ? text : null;
-}
-/** As `wordsOf`, for a text on one line. */
+/** A text as it was written, the space around it dropped; `null` for one that is blank, too long or can't be kept. */
 export function lineOf(value: string, most: number): string | null {
-  const text = wordsOf(value, most);
-  return text === null || /[\n\r\u2028\u2029]/.test(text) ? null : text;
+  const line = value.trim();
+  const shows = /[^\s\p{Cc}\p{Cf}]/u.test(line);
+  return shows && [...line].length <= most && frontMatterCarries(line) ? line : null;
 }
-
-/** A page's limit: a larger one is read as the most, and one that is no positive whole number as 1. */
 export const limitOf = (value: number, most: number): number =>
-  value > most ? most : Number.isSafeInteger(value) && value >= 1 ? value : 1;
-
-export const textOrNull = <T extends string = string>(value: unknown): T | null =>
-  value === null || value === undefined ? null : (String(value) as T);
-export const idOf = (value: unknown): Id<string> => String(value) as Id<string>;
-export const caseId = (value: unknown): Id<"CASE"> => String(value) as Id<"CASE">;
-export const bit = (value: unknown): boolean => Number(value) === 1;
-export const json = <T>(value: unknown): T => JSON.parse(String(value)) as T;
-export const jsonOrNull = <T>(value: unknown): T | null => (value === null || value === undefined ? null : json(value));
-/** A value of a contract's shape as the plain JSON it is. */
-export const plain = <T extends JsonValue = JsonValue>(value: unknown): T => value as T;
-/** The text two equal values share, whatever the order of their fields. */
-export const keyOf = (value: unknown): string => canonicalJson(plain(value));
-
-const DAY_MS = 86_400_000;
-/** Whether a text is a day of the calendar, `YYYY-MM-DD`. */
-export function isDay(value: string): value is EntryDay {
-  const at = /^\d{4}-\d{2}-\d{2}$/.test(value) ? Date.parse(`${value}T00:00:00Z`) : Number.NaN;
-  return !Number.isNaN(at) && new Date(at).toISOString().slice(0, 10) === value;
-}
-export const dayBefore = (day: EntryDay): EntryDay =>
-  new Date(Date.parse(`${day}T00:00:00Z`) - DAY_MS).toISOString().slice(0, 10);
-/** The first day it was anywhere on earth at an instant. */
-export const earliestDay = (instant: string): EntryDay =>
-  new Date(Date.parse(instant) - DAY_MS / 2).toISOString().slice(0, 10);
-
-// What both runtimes give and the language does not declare.
-declare const TextEncoder: new () => { encode(text: string): Uint8Array };
-declare const TextDecoder: new () => { decode(bytes: Uint8Array): string };
-/** A text's bytes as UTF-8, and back. */
-export const utf8 = (text: string): Uint8Array => new TextEncoder().encode(text);
-export const fromUtf8 = (bytes: Uint8Array): string => new TextDecoder().decode(bytes);
+  Number.isSafeInteger(value) && value >= 1 ? Math.min(value, most) : 1;
+/** Text in which only the words count: neither the space between them nor the case of a letter. */
+export const plain = (value: string): string => value.normalize("NFC").replace(/\s+/gu, " ").trim().toLowerCase();

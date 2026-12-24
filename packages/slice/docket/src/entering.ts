@@ -1,195 +1,168 @@
-// Filing to the team's record: by a member, from a document or from what somebody sent; and by a package above, in the
-// commit that records what it files.
+// Filing to the team's record: what a member files from a document of the record, and what somebody sent.
 import { arrivalsOf } from "@civicsmith/intake-capture";
-import type { AsData } from "@civicsmith/intake-file-safety";
-import { type FileItemCode, fileItem, itemRecorded } from "@civicsmith/intake-sources";
-import type { CapabilityMissing, NotASession } from "@civicsmith/kernel-authority";
-import type { Id } from "@civicsmith/kernel-grammar";
-import type { CallContext } from "@civicsmith/kernel-ops";
-import { arm } from "@civicsmith/kernel-scheduler";
-import { allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
+import { arrivalsGiven, type FileItemCode, fileItem, type InboxId, itemRecorded } from "@civicsmith/intake-sources";
+import type { Id, Outcome } from "@civicsmith/kernel-grammar";
+import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
+import { sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import {
-  columnsOf,
-  type Filing,
-  filingHeld,
-  filingRead,
-  hasStanding,
-  type ItemStated,
-  keepAct,
-  type Stated,
-  standsOf,
-  tellMoved,
-} from "./filing.ts";
-import { FILING_ID } from "./ids.ts";
-import { type Sent, sentItem } from "./inbox.ts";
-import { alreadyFiled, filedBefore, judgeStated } from "./judge.ts";
-import { type Answer, accept, type Judged, must, refuse } from "./outcome.ts";
-import type { RunOf } from "./runs.ts";
-import { actRefused, DocketState, owns, runIn } from "./state.ts";
-import { CLAIM_ASIDE, FILING, STATED } from "./tables.ts";
-import { keyOf } from "./values.ts";
+import { arrivalChosen, type Came } from "./arrival.ts";
+import { isRestsHeld, isStated } from "./declare.ts";
+import { submissionOf } from "./door.ts";
+import { arrivalsTaken, filedAlready, filedAs, fileIn, filingsOfItem, seenOf, statedJudged } from "./filing.ts";
+import { caseOf } from "./record.ts";
+import { actRefused, isSession, owns, type Run, State } from "./state.ts";
+import { CLAIM } from "./tables.ts";
+import { accept, refuse } from "./values.ts";
 
-export const filedAs = (state: DocketState, one: Filing): C.Filed => ({ filing: one.id, stands: standsOf(state, one) });
-export function filedNow(state: DocketState, id: string): C.Filed {
-  const one = filingHeld(state, id);
-  if (one === null) throw new TypeError("docket: a filing just written is not held");
-  return filedAs(state, one);
-}
+type States = C.FilingStated;
+type FileRefused =
+  C.StatedRefused | C.ArrivalUnclear | "arrival_unknown" | C.FiledAlready | "not_a_session" | "capability_missing";
 
-export type Entering = {
-  readonly states: Stated;
-  readonly document: string | null;
-  readonly item: string | null;
-  readonly found: C.FoundBy;
+export const arrivalsToNameRun: Run<typeof C.arrivalsToName> = async (state, ctx, { document }) => {
+  if (!isSession(ctx)) return refuse("not_a_session");
+  const given = arrivalsGiven(state.given.sources, ctx, document as Id<string>);
+  if (!given.ok) return refuse("document_unknown");
+  const arrivals = given.value.arrivals.map(({ of, at, reached, throughInbox, own }) => ({
+    of,
+    at,
+    reached,
+    throughInbox,
+    own,
+  }));
+  return accept({ arrivals, whole: given.value.whole });
 };
-/** Files what is stated, in an open transaction of a member's own act. */
-// canon:x05w58 — Any member files to the team's record; only an owner places an entry in public, with their registered key
-// canon:3f6drk — A docket entry never makes anything evidence
-export function enter(
-  state: DocketState,
+
+// ---- filing ----
+
+/** What a filing is made on: a document of the record, with the arrival a member names, or what an item became. */
+type FiledOn =
+  | { readonly document: Id<string> | null; readonly item: null; readonly named: C.CameNamed | null }
+  | { readonly document: Id<string>; readonly item: InboxId; readonly came: Came | null };
+/** Judges and files, in the open transaction. */
+function fileHere(
+  state: State,
   tx: Transaction,
   ctx: CallContext,
-  { states: given, document, item, found }: Entering,
-): Judged<C.FilingId, C.StatedRefused | C.FiledAlready> {
-  const judged = judgeStated(state, ctx, given, document);
-  if (!judged.ok) return judged;
-  const { one, states } = judged.value;
-  const before = filedBefore(state, states, document);
-  if (before !== null) return alreadyFiled(before);
-  const at = state.instant();
-  const id: C.FilingId = must(allocateId(tx, FILING_ID, Number(at.slice(0, 4)), null), "a filing's id");
-  const { goes, owes, contests, private: names } = columnsOf(states);
-  runIn(
-    tx,
-    sql`INSERT INTO ${FILING} (filing, case_id, edition, project, kind, document, item, found, by_actor, at, goes, owes, contests, private, acts) VALUES (${id}, ${one.id}, ${states.edition}, ${one.project}, ${states.kind}, ${document}, ${item}, ${found}, ${ctx.caller}, ${at}, ${goes}, ${owes}, ${contests}, ${names}, 0)`,
-  );
-  const act = keepAct(state, tx, ctx, id, { did: "filed", reason: states.reason });
-  runIn(tx, sql`INSERT INTO ${STATED} (act, filing, states) VALUES (${act}, ${id}, ${keyOf(states)})`);
-  if (contests === 1)
-    tellMoved(state, tx, { filing: id, edition: states.edition }, { happened: "contests", stands: true });
-  return accept(id);
-}
-
-/** How a document came to the team's notice, as its arrival tells it. */
-// canon:3r4djs — How responses are found and placed after publication
-function foundOf(state: DocketState, document: string | null): C.FoundBy {
-  if (document === null) return "member";
-  const [first] = arrivalsOf(state.given.capturing, document as Id<string>);
-  // Nobody stood behind what a watch or a sweep fetched.
-  return first !== undefined && first.came === "fetched" && first.by === null ? "watch" : "member";
-}
-
-// canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
-// canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
-export function fileFor(
-  docket: C.Docket,
-  open: Transaction,
-  ctx: CallContext,
-  given: AsData<C.FilingStated>,
-  document: Id<string> | null,
-): Judged<C.Filed, NotASession | CapabilityMissing | C.StatedRefused | C.FiledAlready> {
-  const state = DocketState.of(docket);
+  states: States,
+  on: FiledOn,
+): Outcome<C.Filed, FileRefused, OffendingItems> {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
-  const states = given as unknown as Stated;
-  const filed = enter(state, state.join(open), ctx, { states, document, item: null, found: foundOf(state, document) });
-  return filed.ok ? accept(filedNow(state, filed.value)) : filed;
-}
-
-/** The filing an inbox item was filed as and that nobody has taken back, `null` for none. */
-export function filedFrom(state: DocketState, item: string): Filing | null {
-  const row = state.row(
-    sql`SELECT * FROM ${FILING} WHERE item = ${item} AND (ended IS NULL OR ended <> 'taken_back') ORDER BY n DESC LIMIT 1`,
-  );
-  return row === null ? null : filingRead(state, row);
-}
-
-type ItemRefused =
-  | C.SubmissionUnknown
-  | C.SubmissionStanding
-  | C.SubmissionOther
-  | C.OwnerDecides
-  | "arguments_malformed"
-  | "files_unavailable"
-  | NotASession
-  | CapabilityMissing;
-/** A refusal of the inbox's to file an item, as this package says it. */
-function itemRefusal(code: FileItemCode): ItemRefused {
-  switch (code) {
-    case "not_a_session":
-    case "capability_missing":
-      return code;
-    case "item_unknown":
-      return "submission_unknown";
-    // The bytes were held openly before, or wait no longer: the item stands as nothing can be filed from.
-    case "item_standing":
-    case "file_not_waiting":
-    case "held_openly":
-      return "submission_standing";
-    default:
-      return "arguments_malformed";
-  }
-}
-
-/** Files an item somebody sent: as a document first, in the corpus' own commit, then here, and then the inbox is told.
- *  Stopped between any two, the same call finds what was done and goes on. */
-// canon:9e8382 — What a non-member sends to the docket waits in the inbox until a member acts on it
-// canon:rmtktn — The consequences of a change are written before the record of the change
-async function fileSent(
-  state: DocketState,
-  ctx: CallContext,
-  states: Stated,
-  item: string,
-  weighed: ItemStated,
-): Answer<C.Filed, ItemRefused | C.StatedRefused | C.FiledAlready> {
-  const found = await sentItem(state, ctx, item);
-  if (found === null) return refuse("submission_unknown");
-  const { sent, hold, inboxItem } = found;
-  const before = filedFrom(state, inboxItem.item);
-  if (before !== null) {
-    itemRecorded(hold, ctx, inboxItem.item);
-    return accept(filedAs(state, before));
-  }
-  const isAside = state.row(sql`SELECT 1 AS held FROM ${CLAIM_ASIDE} WHERE item = ${inboxItem.item}`) !== null;
-  if (isAside || inboxItem.status === "expunged") return refuse("submission_standing");
-  if (states.case !== sent.case || states.edition !== sent.edition) return refuse("submission_other");
-  const judged = judgeStated(state, ctx, states, "to_come");
+  const { document, item } = on;
+  const rests = { document, own: null };
+  const judged = statedJudged(state, ctx, states, rests);
   if (!judged.ok) return judged;
-  if (!isClaimKept(sent, states) && !owns(state, ctx.caller, judged.value.one.project)) return refuse("owner_decides");
-  const filed = await fileItem(hold, ctx, inboxItem.item, {
-    ...weighed,
-    purpose: { question: null, project: null },
-    limitedTo: null,
-  });
-  if (!filed.ok) return refuse(itemRefusal(filed.code));
-  const { document } = filed.value;
-  const done = state.transact(ctx.caller, (tx) => {
-    // Another call may have filed it while the document was made.
-    const meanwhile = filedFrom(state, inboxItem.item);
-    if (meanwhile !== null) return accept(meanwhile.id);
-    return enter(state, tx, ctx, { states, document, item: inboxItem.item, found: "sent" });
-  });
-  if (!done.ok) return done;
-  itemRecorded(hold, ctx, inboxItem.item);
-  await arm(state.given.scheduler);
-  return accept(filedNow(state, done.value));
+  const kept = judged.value.states;
+  let came: Came | null = null;
+  if (on.item !== null) came = on.came;
+  else if (kept.kind === "response" && document !== null) {
+    const { received } = kept;
+    const taken = arrivalsTaken(state, kept, document);
+    const chosen = arrivalChosen(state, ctx, { document, received, named: on.named, taken });
+    if (!chosen.ok) return chosen;
+    came = chosen.value;
+  }
+  const already = filedAlready(state, ctx, kept, rests, came);
+  if (already !== null) return refuse("filed_already", { items: [already] });
+  const found = item === null ? foundBy(state, document) : "sent";
+  const given = { ...judged.value, document, item, came, suggestion: null, found };
+  return accept(filedAs(state, fileIn(state, tx, ctx, given)));
 }
-/** Whether what is stated of an item takes its sender for whom they say they are, or they claimed no standing. */
-// canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
-const isClaimKept = ({ as }: Sent, states: Stated): boolean =>
-  as === "other" || (states.kind === "response" && hasStanding(states.from));
+/** `watch` where the arrival itself proves it: it was fetched with no member behind it. */
+function foundBy(state: State, document: Id<string> | null): C.FoundBy {
+  const first = document === null ? undefined : arrivalsOf(state.given.capturing, document)[0];
+  return first?.came === "fetched" && first.by === null ? "watch" : "member";
+}
 
-export const fileRun: RunOf<typeof C.fileToDocket> = async (state, ctx, { states: given, rests }) => {
-  const states = given as unknown as Stated;
-  const refused = actRefused(state, ctx);
-  if (refused !== null) return refuse(refused);
-  if (rests !== null && "item" in rests) return fileSent(state, ctx, states, rests.item, rests.stated);
-  const document = rests === null ? null : rests.document;
-  const done = state.transact(ctx.caller, (tx) =>
-    enter(state, tx, ctx, { states, document, item: null, found: foundOf(state, document) }),
-  );
-  if (!done.ok) return done;
-  await arm(state.given.scheduler);
-  return accept(filedNow(state, done.value));
+const heldOf = (rests: C.RestsHeld): FiledOn => ({
+  document: (rests?.document ?? null) as Id<string> | null,
+  item: null,
+  named: rests?.came ?? null,
+});
+export const fileToDocketRun: Run<typeof C.fileToDocket> = async (state, ctx, { states, rests }) =>
+  rests !== null && "item" in rests
+    ? fileSent(state, ctx, states as States, rests)
+    : state.transact(ctx, (tx) => fileHere(state, tx, ctx, states as States, heldOf(rests)));
+
+export const fileFor: typeof C.fileFor = (docket, tx, ctx, states, rests) => {
+  if (!isStated(states) || !isRestsHeld(rests))
+    throw new TypeError("docket: a package states a filing in another shape");
+  const state = State.of(docket);
+  return fileHere(state, state.join(tx), ctx, states, heldOf(rests));
 };
+
+const NOT_MADE: Partial<
+  Record<FileItemCode, "not_a_session" | "capability_missing" | C.SubmissionUnknown | C.SubmissionStanding>
+> = {
+  not_a_session: "not_a_session",
+  capability_missing: "capability_missing",
+  item_unknown: "submission_unknown",
+  item_standing: "submission_standing",
+  file_not_waiting: "submission_standing",
+};
+
+/** Files what somebody sent: its document is made first, in the inbox's own commit; then it is filed here; and then the
+ *  inbox is told. Stopped between any two, the same call goes on from there, since the inbox answers the document it
+ *  made, and a filing names its item. */
+// canon:5mwm51 — Recovery from interruption, and overlapping runs
+async function fileSent(
+  state: State,
+  ctx: CallContext,
+  states: States,
+  { item, stated }: Extract<C.FilingRests, { item: string }>,
+): ReturnType<typeof fileToDocketRun> {
+  const refused = actRefused(state, ctx);
+  if (refused !== null) return refuse(refused);
+  const sent = await submissionOf(state, ctx, item);
+  if (sent === null) return refuse("submission_unknown");
+  if (state.inbox === null) throw new TypeError("docket: its kinds of inbox item are not bound");
+  const claims = sent.as !== "other";
+  const hold = claims ? state.inbox.response : state.inbox.submission;
+  /** What became of the item here: the filing it is; or what one taken back has left it, its document and the arrival. */
+  const judged = () => {
+    const [last] = filingsOfItem(state, sent.item);
+    if (last !== undefined && last.ended?.did !== "taken_back")
+      return seenOf(state, ctx, [last]).length === 0
+        ? refuse("submission_unknown")
+        : accept({ filed: last.filing, left: null });
+    const isSetAside = state.rows(sql`SELECT 1 FROM ${CLAIM} WHERE item = ${sent.item}`).length > 0;
+    if (isSetAside || (last === undefined && !sent.waits)) return refuse("submission_standing");
+    if (states.case !== sent.case || states.edition !== sent.edition) return refuse("submission_other");
+    const isTheirs = states.kind === "response" && states.from.who !== "other";
+    const project = caseOf(state, sent.case)?.project;
+    if (claims && !isTheirs && (project === undefined || !owns(state, ctx.caller, project)))
+      return refuse("owner_decides");
+    const document = last?.filedOn ?? null;
+    return accept({ filed: null, left: document === null ? null : { document, came: last?.came ?? null } });
+  };
+
+  const first = judged();
+  if (!first.ok) return first;
+  let made: { readonly document: Id<string>; readonly came: Came | null } | null = first.value.left;
+  if (first.value.filed === null && made === null) {
+    // What can be judged is, before a document is made that nothing would rest on.
+    const sound = statedJudged(state, ctx, states, { document: null, own: null, isComing: true });
+    if (!sound.ok) return sound;
+    const purpose = { question: null, project: null };
+    const became = await fileItem(hold, ctx, sent.item, { ...stated, purpose, limitedTo: null });
+    if (!became.ok) {
+      const code = NOT_MADE[became.code];
+      if (code === undefined) throw new TypeError(`docket: what was sent can't be made a document (${became.code})`);
+      return refuse(code);
+    }
+    const { document, arrival } = became.value;
+    made = { document, came: { arrival, broughtAt: null } };
+  }
+  const done = state.transact(ctx, (tx) => {
+    const now = judged();
+    if (!now.ok) return now;
+    if (now.value.filed !== null) return accept(filedAs(state, now.value.filed));
+    // Another call may have filed it meanwhile, and that filing been taken back.
+    const on = now.value.left ?? made;
+    if (on === null) throw new TypeError(`docket: ${sent.item} has no document to be filed on`);
+    return fileHere(state, tx, ctx, states, { ...on, item: sent.item });
+  });
+  // The same thing sent twice: nobody could discard the second any more. One that claims standing waits for an owner.
+  if (done.ok || (done.code === "filed_already" && !claims)) itemRecorded(hold, ctx, sent.item);
+  return done;
+}

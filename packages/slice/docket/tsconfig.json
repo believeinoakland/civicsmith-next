@@ -13,12 +13,6 @@
       "path": "../../found/jurisdictions"
     },
     {
-      "path": "../../found/passages"
-    },
-    {
-      "path": "../../found/signatures"
-    },
-    {
       "path": "../../intake/capture"
     },
     {
@@ -55,22 +49,10 @@
       "path": "../../kernel/work"
     },
     {
-      "path": "../../slice/case-document"
-    },
-    {
       "path": "../../slice/content"
     },
     {
-      "path": "../../slice/contradiction"
-    },
-    {
-      "path": "../../slice/inquiry"
-    },
-    {
       "path": "../../slice/publication"
-    },
-    {
-      "path": "../../substrate/time"
     }
   ]
 }
