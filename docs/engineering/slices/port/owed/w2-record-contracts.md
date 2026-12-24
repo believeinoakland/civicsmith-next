@@ -1,0 +1,29 @@
+# w2-record-contracts: the contracts on paper of the three pieces of the record
+
+The papers are in [`../../splits/contracts/`](../../splits/contracts/). No package has changed. Sizes in bytes, formatted, and with what binding the code adds: `kernel-record-declared.ts` 60,180 and 62,014; `kernel-record.ts` 86,078 and 88,864; `kernel-passages.ts` 18,188 and 18,716.
+
+## Owes
+
+- `kernel/record-declared`, `kernel/record`, `kernel/passages`: the papers become their contracts, each with its code and in that order. Whoever writes the code binds each `declare const`, and changes no other word without a line in its page.
+- `kernel/record`: 1,136 bytes are left under 90,000. What must be added there is first weighed against what may go down to `kernel/record-declared`.
+- `kernel/record-declared`: how its items are met. One class each for the kernel, a hold and a projector, each holding the record's mark; `declaredIn` ends the startup and gives the same frozen value from then on. `src/` takes `types.ts`, `catalog.ts` (but for the form `own`), `operations.ts`, `addCheck` and `applies` of `checks.ts`, `registerAuditCheck` of `audit.ts`, `openProjector` of `projector.ts`, the lookup of a row's kind, `outcome.ts`, `isLowerWords` and `isStated`, and every `register…` but the two of passages. `tools/lint/handles.grit` gets `RecordMark` in both its lists, or `tools/checks/test/lint.test.ts` fails.
+- `kernel/record`: how it finds its own from a hold. It keeps beside the mark (a `WeakMap`, which holds nothing once the kernel is gone) the kernel, the clock, the randomness and each bound package's handle; `holdDeclared` gives the package, the scope and the project, and `projectStore` opens the handle at each use, as `handleOn` does today. A hold whose mark it doesn't know is a defect and throws. A type is the hold's own where `Declared.type(name)?.owner` is the hold's `owner`. The record's own checks, their form `own` and what they are given stay here, and run before the declared ones, at the gate and in the audit.
+- `kernel/record`: `OperationValue.of` goes. A write's operation is a genuine one where `Declared.operation(owner, name)` is the same value, and any other is a defect and throws, as today.
+- `kernel/record`: `restrictBundles` and `citedOutside` share one body, and `seenOutside` the predicate they use (`onlyWithin`, `heldInProject` of `src/restrict.ts`).
+- `kernel/record`: `found/passages` is no longer among its dependencies; `bounds.ts`, `newer.ts` and the passage part of `held.ts` go up.
+- `kernel/passages`: how a call finds its readers. `startingRecord` gives the mark at registering, and refuses a late one; `holdDeclared` gives it at a call; the two readers and the reader of versions stand beside it. `openVersionReader` is taken as the passage reader is registered, after the test that there is none yet and that it is a function. No test world has anything new to call, and a hold with no reader beside it is answered `passages_unreadable`. `heldFor` is taken off a version before the passage reader is shown it.
+- `kernel/passages`: `documentOutside` is `goes` for one of the documents, else `apart` or `hidden` by `seenOutside`; `restingOutside` adds `citedOutside` of what goes; `standsOutside` tells a row's kind by `rowKinds`.
+- `kernel/passages`: the passages' cases of `kernel/record`'s tests (`held.cases.ts`, `newer.cases.ts`, `use.cases.ts`, `capture.cases.ts`, and those of `documentOutside`, `standsOutside` and `restingOutside` in `restrict.cases.ts`) go with the code.
+- `kernel/passages`: on `main` its contract passes on 25 items of `kernel/record`, and every user but `kernel/record`'s own tests already takes them from there: no user has an import to move.
+- `app/plane`: nothing changes in what it calls. It gets the dependency and the package's entry, if its lists of packages name each one.
+- `edge/words`: it words one code of the record, `uses_unreadable`, whose type is `kernel/record-declared`'s now. `kernel/record` still gives it by its name, so nothing has to change.
+- `kernel/passages`: `tools/template/README.md`, point 4, still says that `readPassage` is `kernel/record`'s; it is mended with the code.
+- `slice/inquiry`, `slice/projects`, `slice/understanding`, `slice/filings`, `slice/following`: what they ask of `wholeRestriction` is answered in its comment on paper, and the code does it today. An expunged bundle: as it was limited, `null` if it was open. The id of a registered row, and a project's own bundle: always `null`, which never says "open", so the limit kept when the thing was named governs. In a copy put back: the same.
+- `slice/inquiry`, `slice/projects`, `slice/understanding`: a thing purged answers `null` too, and must stay withheld from every member (`arfayn`). `purgedBundle` tells it, but not in a copy put back. So the limit they keep needs a third word, purged, written while it can still be told. On `main` `slice/inquiry` has this fault: flaw notice on `BasisShown`.
+- `slice/following`: a follow's bundle limited to a project may be deleted by a caller who sees it, and its limit then stands for good; its history can be expunged in the same transaction, and `wholeRestriction` and the focus reader are asked still. It is said at `deleteBundle` on paper.
+
+## For the canon
+
+- `kernel/record-declared`: an entry of its own, a package of the tier kernel. "What packages tell the record as it starts: their bundle types and states, their kinds of edge and of row, their checks and mechanical operations, and the readers and judges the record asks. It keeps no table and has no handle on the store."
+- `kernel/record` (`3va2xz`): "Slices contribute their checks through the seam" becomes "Slices contribute their checks through the seam of `kernel/record-declared`, which stands beneath it".
+- `kernel/passages` (`5x2y68`): its last sentence, on passing on until the record is split, goes once its code lands.
