@@ -351,9 +351,9 @@ function setBeside(view: DocumentView, text: Text, versions: Versions, against: 
 
 // ---- what was not read ----
 
-/** One thing that is not in the text, or is there in part, and why. */
-function unreadRow(item: Unread["items"][number], index: number): RowParts {
-  const row = { key: `unread-${index}`, mark: withIcon("undetermined") };
+/** One thing that is not in the text, or is there in part, and why; or that its reader states of a text read whole. */
+function unreadRow(item: Unread["items"][number], key: string): RowParts {
+  const row = { key, mark: withIcon("undetermined") };
   switch (item.of) {
     case "page":
       return {
@@ -400,19 +400,33 @@ function unreadRow(item: Unread["items"][number], index: number): RowParts {
   }
 }
 
-/** Everything of the document that is not in its text. */
+/** Everything of the document that is not in its text, and apart from it what its reader states by which no words are
+ *  missing. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+// canon:8ghvb1 — Undetermined is a first-class answer
 function notRead(view: DocumentView): View {
   return state(view.readings.unread, ({ items, next }) => {
-    const turned = turnedIn(view.memory, "unread");
-    return items.length === 0 && turned.length === 0
-      ? together()
-      : subsection(
-          "screen.document.not-read",
-          layout("note", said("screen.document.not-read-says")),
-          layout("sheet", ...items.map((item, at) => row(unreadRow(item, at)))),
-          turning("unread", turned, next, turner(view, "unread")),
-        );
+    const missing = items.filter((item) => item.of !== "part" || item.textLost);
+    const noted = items.filter((item) => item.of === "part" && !item.textLost);
+    const sheet = (told: typeof items, name: string) =>
+      layout("sheet", ...told.map((item, at) => row(unreadRow(item, `${name}-${at}`))));
+    return together(
+      missing.length === 0
+        ? null
+        : subsection(
+            "screen.document.not-read",
+            layout("note", said("screen.document.not-read-says")),
+            sheet(missing, "unread"),
+          ),
+      noted.length === 0
+        ? null
+        : subsection(
+            "screen.document.text-noted",
+            layout("note", said("screen.document.text-noted-says")),
+            sheet(noted, "noted"),
+          ),
+      turning("unread", turnedIn(view.memory, "unread"), next, turner(view, "unread")),
+    );
   });
 }
 

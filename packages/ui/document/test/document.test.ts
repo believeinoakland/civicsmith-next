@@ -332,6 +332,21 @@ test("a page with no words says why, and shows none of the next page's", () => {
   assert.ok(!text.includes("Words of page eight."));
 });
 
+// canon:8ghvb1 — Undetermined is a first-class answer
+test("what a reader could not tell of a text it read whole is shown, and never among the words not read", () => {
+  const part = { of: "part", part: null, at: null, detail: null, count: null } as const;
+  const showing = (...items: readonly object[]) =>
+    drawn(document, {
+      readings: { document: holding(), text: yes(TEXT), words: words(unit(0, "Words.")), unread: yes(page(...items)) },
+    }).keys;
+  const untold = { ...part, code: "hidden-words-untold", textLost: false };
+  const whole = showing(untold);
+  assert.ok(whole.includes("screen.document.text-noted") && !whole.includes("screen.document.not-read"));
+  assert.ok(whole.includes(codeWord("acquisition", "hidden-words-untold")));
+  const both = showing(untold, { ...part, code: "part-unreadable", textLost: true });
+  assert.ok(both.includes("screen.document.text-noted") && both.includes("screen.document.not-read"));
+});
+
 // canon:gh4hs4 — A captured page's outbound links are evidence, never blanked and never left live
 test("a link out of the record opens only from the warning that the member is about to leave it", () => {
   const link = {

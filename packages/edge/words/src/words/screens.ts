@@ -3610,6 +3610,8 @@ export const SCREEN_WORDS = {
   "screen.document.not-read-says": {
     en: "These words can't be searched or cited yet. The file itself keeps everything.",
   },
+  "screen.document.text-noted": { en: "What else to know of its text" },
+  "screen.document.text-noted-says": { en: "No words are missing for any of this." },
   "screen.document.nothing-to-read": { en: "There are no words to show here. What stands above says why." },
   "screen.document.of-its-file": { en: "This copy's file" },
   "screen.document.only-version": { en: "This is the only copy held of this address." },

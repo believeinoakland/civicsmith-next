@@ -521,8 +521,9 @@ export const localReader: (source: Source, options?: { readonly yieldNow?: () =>
 // ---- what is read ----
 
 /** The counts completeness rests on: units given, those of pages kept or standing as held included; what a document's
- *  reader stated unread, pages unread for good, and pages read whose pictures could not be listed, which no later
- *  reading would list either (`skipped`); pages, and pictures of any document, those beside a page's text included,
+ *  reader stated by which text may be missing (`textLost`), a PDF's in its notes, each once and pages it did not find
+ *  by their number, pages unread for good, and pages read whose pictures could not be listed, which no later reading
+ *  would list either (`skipped`); pages, and pictures of any document, those beside a page's text included,
  *  that a later reading may read (`owed`); and the rest of a document whose reading failed part way (`failed`). A page
  *  some of whose text was not decoded, or was not legible, is in none of them for that: its marks and the words say
  *  so. */
