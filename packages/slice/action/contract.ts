@@ -74,8 +74,9 @@ import type {
   WorkHold,
   WorkKind,
 } from "@civicsmith/kernel-work";
-import type { OutwardAct, RiskTier } from "@civicsmith/slice-case-document";
 import type { CaseDraftId, CaseDrafts } from "@civicsmith/slice-case-drafts";
+import type { OutwardAct, RiskTier } from "@civicsmith/slice-case-facts";
+import type { QuestionOpener } from "@civicsmith/slice-citing";
 import type {
   BreachStands,
   DeterminationId,
@@ -89,35 +90,27 @@ import type {
 import type { Docket, FilingId, PressureKind } from "@civicsmith/slice-docket";
 import type { TeamText } from "@civicsmith/slice-find";
 import type { ActionKindReader, JurisdictionReader } from "@civicsmith/slice-guides";
-import type {
-  Inquiries,
-  PersonUnacknowledged,
-  QuestionId,
-  QuestionOpener,
-  QuestionUnknown,
-} from "@civicsmith/slice-inquiry";
+import type { Inquiries, PersonUnacknowledged, QuestionId, QuestionUnknown } from "@civicsmith/slice-inquiry";
 import type { DemandKindReader, NoneExistsReader, OpenedReader } from "@civicsmith/slice-projects";
-import type { CaseUnknown } from "@civicsmith/slice-publication";
+import type { CaseUnknown } from "@civicsmith/slice-public-docket";
 import type { ActionReader, StepId, StepNotStarted, Steps, StepUnknown } from "@civicsmith/slice-steps";
 import type { PursuitSource } from "@civicsmith/slice-understanding";
-import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
-import type { NormId, Norms, NormUnknown } from "@civicsmith/substrate-norms";
-import type { ObligationId, Obligations, OccurrenceKey, TriggerSource } from "@civicsmith/substrate-obligations";
-import type { Organisations } from "@civicsmith/substrate-organisations";
-import type { TextOriginCheck } from "@civicsmith/substrate-policies";
 import type {
   DueAsk,
   DueDate,
-  EventUnknown,
   LiveDeadlineSource,
   ProgressionKey,
   ProgressionUnknown,
   RuleUnknown,
   StageUnknown,
-  Time,
-  TimelineSource,
   VenueUnknown,
-} from "@civicsmith/substrate-time";
+} from "@civicsmith/substrate-calendar";
+import type { AsJson, Entities, EntityId, EntityUnknown } from "@civicsmith/substrate-entities";
+import type { NormId, Norms, NormUnknown } from "@civicsmith/substrate-norms";
+import type { ObligationId, Obligations, OccurrenceKey, TriggerSource } from "@civicsmith/substrate-obligations";
+import type { Organisations } from "@civicsmith/substrate-organisations";
+import type { TextOriginCheck } from "@civicsmith/substrate-policies";
+import type { EventUnknown, Time, TimelineSource } from "@civicsmith/substrate-time";
 
 // ---- binding ----
 

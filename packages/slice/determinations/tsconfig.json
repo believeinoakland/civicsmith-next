@@ -73,10 +73,19 @@
       "path": "../../substrate/money"
     },
     {
+      "path": "../../substrate/norm-binding"
+    },
+    {
       "path": "../../substrate/norms"
     },
     {
       "path": "../../substrate/time"
+    },
+    {
+      "path": "../citing"
+    },
+    {
+      "path": "../public-docket"
     }
   ]
 }
