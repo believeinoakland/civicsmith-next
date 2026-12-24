@@ -9,7 +9,8 @@ import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { type ClauseRef, clauseAt, type VersionNumber } from "@civicsmith/substrate-contracts";
 import { type CitedPassage, type EntityId, entityOf, type Page } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
-import { type Binding, binds, type Norm, type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
+import { type Binding, binds } from "@civicsmith/substrate-norm-binding";
+import { type Norm, type NormId, normOf, portionOf } from "@civicsmith/substrate-norms";
 import { type Line, linesOf, sectorsOf } from "@civicsmith/substrate-organisations";
 import type { EventKind } from "@civicsmith/substrate-time";
 import type {

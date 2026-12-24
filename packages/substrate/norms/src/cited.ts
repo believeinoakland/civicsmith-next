@@ -4,7 +4,8 @@
 // admitted, and held beside the fact so that its reads say so.
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems } from "@civicsmith/kernel-ops";
-import { type DocumentNotInUse, heldAndVisible, readBundle, readPassage } from "@civicsmith/kernel-record";
+import { type DocumentNotInUse, readPassage } from "@civicsmith/kernel-passages";
+import { heldAndVisible, readBundle } from "@civicsmith/kernel-record";
 import { append, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { CitedPassage, UncheckedBound } from "@civicsmith/substrate-entities";
 import type * as C from "../contract.ts";

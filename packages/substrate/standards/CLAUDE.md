@@ -21,4 +21,4 @@ What each op that admits the assistant tells a model, its purpose and its argume
 
 ## Dependencies
 
-`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `found/passages`, `found/calc` (a target's figure is judged by its `figureReading`; decision D1 of the port report), `substrate/entities`, `substrate/norms`. No third-party dependency.
+`kernel/grammar`, `kernel/store`, `kernel/ops`, `kernel/dimension`, `found/passages`, `found/calc` (a target's figure is judged by its `figureReading`; decision D1 of the port report), `substrate/entities`, `substrate/norms`, `substrate/norm-binding`. No third-party dependency. Tests also use `kernel/passages`.

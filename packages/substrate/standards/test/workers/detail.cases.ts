@@ -2,15 +2,12 @@
 // force, and a body's adoption of an edition; and an adoption's detail as standards reads it.
 import assert from "node:assert/strict";
 import type { CallContext } from "@civicsmith/kernel-ops";
+import { type Adoption, adoptionsOf, readNorm, recordAdoption } from "@civicsmith/substrate-norm-binding";
 import {
-  type Adoption,
   type AdoptionJudged,
-  adoptionsOf,
   declareNorm,
   holdPortion,
   normsOfKinds,
-  readNorm,
-  recordAdoption,
   recordForce,
   withdrawFact,
 } from "@civicsmith/substrate-norms";

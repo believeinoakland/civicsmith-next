@@ -16,15 +16,13 @@ import {
 import { canonicalJson, type Instant, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { type CallContext, call, type ForeignCode, type OffendingItems } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
+import { type DueAsk, type DueDate, dueDate } from "@civicsmith/substrate-calendar";
 import type { Period as ContractPeriod } from "@civicsmith/substrate-contracts";
 import type { AsJson } from "@civicsmith/substrate-entities";
 import { factOf, type MoneyFactId } from "@civicsmith/substrate-money";
 import {
   type AttestationId,
-  type DueAsk,
-  type DueDate,
   dateGiven,
-  dueDate,
   EVENTS_CONCERNING_MAX,
   type Event,
   type EventId,
