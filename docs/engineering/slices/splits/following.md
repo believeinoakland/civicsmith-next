@@ -1,5 +1,7 @@
 # Splitting `slice/following`
 
+> **Mended on reading all the drawings together, 24 December 2026.** One name still pointed upward: `FollowOrder`, in `follow-readings`, names `FollowedId`, which stood in `following`. The three id types (1.2 KB) move down to `follow-readings`; the id kinds, by which ids are made, stay above. Due dates and expected meetings come from `substrate/calendar`, standing acts from `slice/standing-acts`.
+
 **In short.** Yes, into three. `slice/follow-readings` (what a source was asked, what came and what differed), about 64 KB; `slice/following` (what members follow, and the policies watched), about 62 KB; `slice/watches` (watches and the plans behind them, marks, flags, whose meetings a document is about), about 39 KB. Today 124 KB, about 128 with the mends its design asks for.
 
 Taking `slice/watches` out is clean, but not enough: about 109 KB would be left. So the reading must come away from the follow, and that is the dearer cut.
@@ -60,7 +62,7 @@ By the design's numbers. **`follow-readings`:** the turn and why not (F2), the s
 | `ui/intake` | `Follow`, its pages, `follows`, `stopFollow`, `takeOverFollow`, `readFollowNow` | `following`; the last from `follow-readings` |
 | `ui/find` | ops | marks and flags from `watches`; any op on a follow from `following` |
 | `app/plane`, `edge/words` | all | three packages |
-| `slice/action` | what was expunged under a hold | two feeds in place of one |
+| `slice/litigation-holds` (by the root) | what was expunged under a hold | two feeds in place of one |
 
 ## Order, and what is not known
 
@@ -85,9 +87,9 @@ Bytes, comments and citations included. Checked by script: 175 items, none missi
 - `watches`, new 3.7 KB: expunging a note and its feed 2.4, mend C 0.4, consumer and items 0.9.
 
 
-### `slice/follow-readings`: 58 items, 44413 bytes assigned, about 64,440 in all
+### `slice/follow-readings`: 61 items, 45643 bytes assigned, about 65,670 in all
 
-- binding (4242): `RegistrationRefused` 188, `FollowingConsumer` 4054
+- binding (5472): `RegistrationRefused` 188, `FollowingConsumer` 4054, `FollowId` 59, `PolicyWatchId` 82, `FollowedId` 1089
 - shared by the ops (1008): `FollowUnknown` 411, `FollowingPage` 597
 - what may be followed (6400): `FollowPeriod` 389, `RegisterAbout` 795, `IdentifierIs` 239, `FollowSubject` 2849, `FOLLOW_LIMITS` 324, `FollowCadence` 369, `FollowAccess` 678, `FollowSettings` 481, `BodyUnread` 276
 - a follow, and whether it is being read (2813): `NotRead` 1261, `FollowRunning` 653, `BodyProgress` 899
@@ -95,9 +97,9 @@ Bytes, comments and citations included. Checked by script: 175 items, none missi
 - the slots (5787): `SlotFilled` 82, `StatedInterest` 524, `InterestRead` 600, `InterestSource` 1675, `registerInterestSource` 394, `InterestNotRead` 392, `InterestTurn` 433, `InterestTurns` 168, `interestTurns` 323, `FollowOrder` 751, `registerFollowOrder` 445
 - for the packages below and above (1884): `watchedReader` 623, `followsResting` 666, `publisherRoutes` 595
 
-### `slice/following`: 68 items, 47575 bytes assigned, about 62,491 in all
+### `slice/following`: 65 items, 46345 bytes assigned, about 61,261 in all
 
-- binding (9457): `FOLLOWING_PACKAGE` 822, `FOLLOW_ID` 236, `POLICY_WATCH_ID` 259, `FollowId` 59, `PolicyWatchId` 82, `FollowedId` 1089, `FOLLOW_BUNDLE` 852, `Following` 163, `FOLLOW_TEAM_TEXT` 1207, `FOLLOWING_READINGS` 351, `followingRebuild` 677, `FollowingStart` 1984, `startFollowing` 1676
+- binding (8227): `FOLLOWING_PACKAGE` 822, `FOLLOW_ID` 236, `POLICY_WATCH_ID` 259, `FOLLOW_BUNDLE` 852, `Following` 163, `FOLLOW_TEAM_TEXT` 1207, `FOLLOWING_READINGS` 351, `followingRebuild` 677, `FollowingStart` 1984, `startFollowing` 1676
 - shared by the ops (723): `ProjectUnknown` 137, `FollowMovedOn` 112, `FollowStanding` 156, `PolicyStands` 318
 - what may be followed (2475): `EntityUnknown` 195, `PeriodMalformed` 123, `AsksByName` 1123, `IdentifierUnnamed` 319, `KeyMalformed` 87, `PortalMalformed` 178, `StandardUnknown` 140, `SubjectRefused` 310
 - a follow, and whether it is being read (11446): `Follow` 1647, `followSubject` 1987, `OtherSubject` 165, `changeFollow` 1510, `setFollowEnd` 856, `stopFollow` 935, `takeOverFollow` 1073, `follows` 1100, `FollowEntry` 1708, `followHistory` 465

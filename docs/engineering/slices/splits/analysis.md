@@ -1,5 +1,7 @@
 # How `substrate/analysis` is split
 
+> **Mended on reading all the drawings together, 24 December 2026.** Drawn from `main`. Pull request 396 brings the contract to 109,192 bytes and the assigned part of `analysis` to 71.7 KB, of `datasets` to 31.8; its one new item, `EstimateOver`, goes with `spotCheck` to `datasets`. `analysis` then comes to about 77 KB: two checkers, or the patterns go out as well.
+
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (105,386 bytes), item by item, by script. The whole contract was read, and which source file reads which table.*
 
 **In short**

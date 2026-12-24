@@ -1,5 +1,7 @@
 # How `slice/action` is split
 
+> **Mended on reading all the drawings together, 24 December 2026.** Counted again: the 9.5 KB of new promises of `slice/action` are some 22 functions and one type, about 19 KB at the usual length. The piece then comes to about **94 KB**, and grows about 1 KB with each mend. Its contract is written first; if it passes 90 KB, the second line (what an action says, and its course) is cut before any code.
+
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (131,780 bytes), item by item, by script. Two earlier pages (`faults-splitting.md`, `action-build.md`) took the holds out and found no second line. There is one.*
 
 **In short.** Yes, it can be cut, into three packages of about **84, 34 and 53 KB**: the action with its correspondence; litigation holds and pressure; the action's dates, with the page that shows it all. The first stays above 75 KB, so its job needs two checkers; it is under the limit, with some 15 KB to spare. No cycle. The worst cost: recording a letter *with* the date of the next step writes in two packages, still in one commit. Nothing members see changes.

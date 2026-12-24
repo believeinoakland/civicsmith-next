@@ -1,5 +1,7 @@
 # `slice/publication` split (126.3 KB, branch `claude/p11-docket`)
 
+> **Mended on reading all the drawings together, 24 December 2026.** `slice/public-docket` counted again: the slot is about eight answers and what is offered to `publication` about seven, some 13 KB with their usual length and not 6.5. That gives about **72 KB**, still under 75. It is cut from 401's code after `intake/capture`, and before the docket's pieces, not after them (`ORDER.md`): they then meet the new names once.
+
 **In short**
 - Yes, into two: about 76 and 65 KB. It is the hardest cut of the four.
 - `slice/publication` keeps the published editions, their files and every read of them. `slice/public-docket` takes the docket's entries and all that an entry does: withdraw, order, end an order, delete.

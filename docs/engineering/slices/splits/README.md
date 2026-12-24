@@ -1,21 +1,21 @@
 # How the packages over 100 KB are split
 
-Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is built, and nobody but the workers who drew it has read the drawings against the contracts. Every exported item was assigned to exactly one piece by script. Heads, bindings and new promises are estimates, and so are the sizes below, in KB of contract. Names are proposals.
+Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is built. One reader has since read all the drawings together (below); nobody but the workers who drew them has read them against the contracts whole. Every exported item is assigned to exactly one piece, checked again by script for all 23 that are divided anew. **The order of building and what becomes of the held pull requests: [`ORDER.md`](ORDER.md).** Heads, bindings and new promises are estimates, and so are the sizes below, in KB of contract. Names are proposals. A figure in brackets was counted again by hand.
 
 **To be written, or written anew**
 
 | Package | Now | Pieces |
 |---|---|---|
 | [inquiry](inquiry.md) | 170 | `inquiry` 73, `question-reading` 66, `citing` 66 |
-| [registers](registers.md) | 115 | `registers` 74, `register-imports` 61 |
-| [capture](capture.md) | 222 | `capture` 75, `gathering` 69, `review` 57, `withholding` 60 |
+| [registers](registers.md) | 115 | `registers` 74, `register-imports` 61, and `found/register-files` about 15 |
+| [capture](capture.md) | 222 | `capture` 75 (84), `gathering` 69, `review` 57, `withholding` 60 |
 | [acquisition](acquisition.md) | 177 | `text` 74, `interpretation` 69, `acquisition` 64 |
 | [sources](sources.md) | 119 | `inbox` 55, `sources` 76 |
 | [understanding](understanding.md) | 112 | `understanding` 74, `reevaluation` 34, `aspirations` 39 |
 | [projects](projects.md) | 149 | `project-stances` 70, `project-journal` 49, `projects` 72 |
-| [action](action.md) | 132 | `action` 84, `litigation-holds` 34, `action-dates` 53 |
+| [action](action.md) | 132 | `action` 84 (94), `litigation-holds` 34, `action-dates` 53 |
 | [case-preparation](case-preparation.md) | 116 | `case-evidence` 54, `case-checks` 65, `case-preparation` 44 |
-| [following](following.md) | 124 | `follow-readings` 64, `following` 62, `watches` 39 |
+| [following](following.md) | 124 | `follow-readings` 66, `following` 61, `watches` 39 |
 | [docket](docket.md) | divided | `docket` 95, `docket-signing` 75; the line stands |
 
 **On `main`, for upkeep**
@@ -26,19 +26,32 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is b
 | [ai-accounts](ai-accounts.md) | 168 | `ai-catalog` 66, `ai-accounts` 74, `ai-use` 54 |
 | [record](record.md) | 150 | `record-declared` 52, `record` 90, `passages` 19 |
 | [operations](operations.md) | 130 | `standing-acts` 54, `operations` 69, `sweeps` 35 |
-| [fetch](fetch.md) | 129 | `fetch` 89, `member-sign-ins` 27, `attestations` 31 |
+| [fetch](fetch.md) | 129 | `fetch` 89 (93), `member-sign-ins` 27, `attestations` 31 |
 | [import](import.md) | 127 | `import` 81, `import-arrivals` 48, `import-lens` 26 |
-| [publication](publication.md) | 126 | `public-docket` 65, `publication` 76 |
+| [publication](publication.md) | 126 | `public-docket` 65 (72), `publication` 76 |
 | [contradiction](contradiction.md) | 118 | `contradiction` 78, `contradiction-acts` 54 |
 | [authority](authority.md) | 118 | `members` 65, `authority` 65 |
 | [content](content.md) | 113 | `content` 80, `renditions` 43 |
 | [case-drafts](case-drafts.md) | 113 | `case-drafts` 65, `review-copies` 62 |
 | [time](time.md) | 111 | `time` 66, `calendar` 54 |
-| [analysis](analysis.md) | 105 | `datasets` 42, `analysis` 74 |
-| [organisations](organisations.md) | 100 | a trim of two clauses to 99,975 bytes; at its next growth `interest-checks` |
+| [analysis](analysis.md) | 105 | `datasets` 42, `analysis` 74 (77, with 396) |
+| [organisations](organisations.md) | 100 | `organisations` 92, `interest-checks` 15; the trim doesn't last |
+
+**Read together** (24 December 2026)
+
+- **No cycle.** By script over all 117 packages and the five held branches, the 23 divided anew replaced by their pieces: 155 packages, no circle in what they run on, none with the tests' uses added, none on a higher tier. Each user was taken to use from *every* piece of its own whatever the whole uses today, so the answer holds however the source is divided. New uses that only the drawings state were added by hand. One name still pointed upward inside a package (`FollowedId`, in `following.md`), and is moved.
+- **The sizes.** The bytes assigned are right to within 3 KB. The new promises are the weak part: a function that isn't an op takes about 870 bytes in the contracts as they are (255 counted in nine), and some drawings allowed 400 to 600. The brackets above are the result. No piece passes 100; `action` comes nearest, with `docket` at 95.
+- **What was mended** stands at the head of each drawing. Most were users named by the undivided package, since the drawings were made side by side.
+- **Names.** An op's name is held once in the whole program, a consumer's and an item kind's too. So where a drawing says that a piece "gets its own" op or writes one again, it gets its own name: the words of a member in `members`, the three of `understanding`, the three of `projects` (`wordsKept`), `markPressure` and `askFromAction` in `litigation-holds`, the expunging ops of `action`, `case-preparation`, `import` and `following`. Pairs that `OWED.md` lists meet here too: `readText` (`text`, `filings`), `releaseHold` (`file-safety`, `litigation-holds`), `readPlan` (`register-imports`, `plans`), `markPressure` (`docket`). The package, handle and start that bear today's name stay with the piece that keeps it.
 
 **Open**
 
-- Cycles were checked within each worker's group, and by some against all of today's packages, but not over all the drawings together.
+- **`substrate/norms` is the twenty-sixth.** It has 98,738 bytes on `main` and 100,586 on pull request 396. *Recommended:* draw its split before 396's code lands; a trim would last as long as the one of `organisations`.
+- **`substrate/organisations` is divided now** and not at its next growth, since the split of the record is that growth. The session's to overturn: about 30 bytes more taken from its comments would do for a while.
+- **`slice/action`:** cut into four at once, or only if its written contract passes 90 KB? *Recommended:* the second; it costs one contract job if it fails.
+- **`follows` in the order of what is due** (`following.md`): *recommended,* `follow-readings` gives the order and `following` filters it.
+- **The slot between `public-docket` and `publication`** must be written out in full, and read, before either is built.
+- **`intake/file-safety`** (96,925 bytes) and **`slice/assistant`** (95,324) are close to the limit, and both are asked for more. Measure them before anything is added.
+- **What each divided feed of removals under a hold becomes:** `litigation-holds` is given more feeds by the root, one for each piece that expunges. *Recommended:* leave it; each is one line in `app/plane`.
 - Most cuts move tables from one package to another. That is free while nothing is installed; no contract says how it is done where a team's data exists.
-- The size of the source, and not of the contract, may still make a job too large: `gathering` replaces about 345 KB.
+- The size of the source, and not of the contract, may still make a job too large; `ORDER.md` names the likeliest.

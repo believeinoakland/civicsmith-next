@@ -1,5 +1,7 @@
 # `intake/capture` split (222 KB, branch `claude/p10-capture`)
 
+> **Mended on reading all the drawings together, 24 December 2026.** It was drawn against `intake/fetch` undivided. `capture` calls `intake/attestations` as it files (`oweAttestations`), `gathering` takes hand-overs from `intake/member-sign-ins`, and `withholding` calls `intake/attestations` to forget and to cut. `review` and `withholding` take from `kernel/passages` what stood in `kernel/record`. The 10 KB of new promises are 17 functions; by what such functions take in this contract today (1,034 bytes on average) they come to about 19, so `intake/capture` to about **84 KB**: two checkers.
+
 **In short**
 - Yes, it can be cut: four packages of about 75, 69, 57 and 60 KB. No piece passes 100 KB; the first is at the 75 KB line.
 - `intake/capture` keeps the document, its files and its arrivals. `intake/gathering` brings things in. `intake/review` reads and releases. `intake/withholding` limits, redacts and removes.
@@ -46,8 +48,8 @@ One present rule is reworded: the bytes leave by `rawFiles`, "given to `intake/f
 | `openToTeam`, `limitToProjects`, `handOver` | `capture` (holder, limits), `review` (links seen) | `withholding` opens it, judges all, and calls down. It keeps no row for these; it reads archives and redactions to know what goes with a document |
 | `approveRedaction`, `giveWayToCopy` | `withholding`, `capture`, `gathering` | `withholding` opens it and calls the filing, then the removal |
 | `redactDocument` with a member's own copy | `withholding`, `gathering` (the upload), `capture` | the same |
-| `expungeDocument` | all four, and every package above that keeps something | `withholding` opens it, calls the three below by name and the others by today's `registerDocumentForgetter` |
-| `cutPaidAddress` | `capture`, `gathering`, `review`, fetch, the log, provenance | called in the transaction of `intake/sources`; `withholding` calls each |
+| `expungeDocument` | all four, `intake/attestations` (`forgetDocument`), and every package above that keeps something | `withholding` opens it, calls the three below by name and the others by today's `registerDocumentForgetter` |
+| `cutPaidAddress` | `capture`, `gathering`, `review`, `intake/attestations` (its one door, `cutAddress`, which reaches the other two pieces of fetch), the log, provenance | called in the transaction of `intake/sources`; `withholding` calls each |
 | A set-aside | `review`, `capture` (its feed) | `review` opens it and marks the change |
 
 ## Facts with one holder
@@ -71,7 +73,7 @@ Counted by the canon's record of uses on `main` (items used of each piece: captu
 
 ## Order of building
 
-`capture`, `gathering`, `review`, `withholding`; then `intake/file-safety` changes its imports. After that the inbox and acquisition families go on side by side. The families together make no cycle: `fetch` → `capture` → `gathering` → `review` → `withholding`, then on one side `inbox` → `sources`, and on the other `file-safety` → `text` → `interpretation` → `acquisition`. Nothing passes between the two sides. What goes back down is by the present slots (`registerFileUse`, `registerPaidReader`, `registerDocumentForgetter`).
+`capture`, `gathering`, `review`, `withholding`; then `intake/file-safety` changes its imports. After that the inbox and acquisition families go on side by side. The families together make no cycle: `fetch` → `member-sign-ins` → `attestations` → `capture` → `gathering` → `review` → `withholding`, then on one side `inbox` → `sources`, and on the other `file-safety` → `text` → `interpretation` → `acquisition`. Nothing passes between the two sides. What goes back down is by the present slots (`registerFileUse`, `registerPaidReader`, `registerDocumentForgetter`).
 
 ## What is not known
 

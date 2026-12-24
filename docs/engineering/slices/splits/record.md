@@ -1,5 +1,7 @@
 # How `kernel/record` is split
 
+> **Mended on reading all the drawings together, 24 December 2026.** Passing on is done today already, by `slice/registers`. Beside the 14, 17 more packages name an item of `kernel/passages` in their tests and move an import there. The moved import takes 53 bytes in each user's contract: `substrate/norms` and `substrate/organisations` stand at the limit (see the README).
+
 *Paper only, 24 December 2026, under ruling 528. Measured from `contract.ts` (149,643 bytes), item by item, by script. The whole contract was read, and the source where a cut would pass.*
 
 **In short**
@@ -59,9 +61,9 @@ None writes in two: only `kernel/record` writes. Registering writes in no table.
 | Cut | Who moves | How |
 |---|---|---|
 | `kernel/record-declared`, below | nobody | `kernel/record` passes its items on in its own contract, one line each (2.1 KB). Only `edge/words` divides its codes, by package |
-| `kernel/passages`, above | `intake/capture`; `substrate/` analysis, contracts, money, norms, obligations, organisations, ties, time; `slice/` bias, content, publication, registers; and `app/plane` | an import moves and a dependency is added. The record can't pass these on: it would be a cycle |
+| `kernel/passages`, above | `intake/review` and `intake/withholding` (of `intake/capture`); `substrate/` analysis, contracts, money, norms, obligations, organisations, ties, time; `slice/` bias, content, publication, registers; and `app/plane` | an import moves and a dependency is added. The record can't pass these on: it would be a cycle |
 
-No contract passes on another package's items in this way today, though `kernel/dimension` binds some of `kernel/grammar`'s again as its own. The canon's tools read such lines already.
+`slice/registers` passes four types on in this way today (`UseLimit`, `InterestNotRead`, `InterestTurn`, `InterestTurns`), and `kernel/dimension` binds some of `kernel/grammar`'s again as its own. The canon's tools read such lines already.
 
 **The cut that disturbs fewest** is the first alone, with the declarations and types of passages put below too: two pieces of 61 and **97 KB**, and nobody moves. I don't advise stopping there: at 97 the next ruling takes the record over the line again.
 

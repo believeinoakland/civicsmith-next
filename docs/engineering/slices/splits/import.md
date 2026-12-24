@@ -1,5 +1,7 @@
 # Splitting `slice/import`
 
+> **Mended on reading all the drawings together, 24 December 2026.** The slot of `import-lens` is filled by `slice/project-stances`, not by `slice/projects`. `import` reads editions from `slice/publication`, and `import-arrivals` entries from `slice/public-docket`.
+
 **In short.** Yes, into three. It was judged to have no seam because the edition held touches every section. That is so, but nearly everything touches it in one direction. `slice/import` keeps the edition, its check, its acceptances and flags: about 80 KB. `slice/import-arrivals`, above it, does all that asks a publisher or takes files, and the docket: about 48 KB. `slice/import-lens`, also above, sets a case under this team's lens: about 26 KB. Today 127 KB.
 
 **Worst cost.** Bringing a case in ends with one write in `slice/import` that takes the edition and names its files. The files are put in the store before that, by the upper package, through six or so new promises of the lower one.
@@ -12,7 +14,7 @@
 |---|---|---|---|---|
 | `slice/import` | each case and edition, its files, its check, findings and gaps; the publisher's moves and keys; acceptances, flags, history; documents filed with capture | 66.2 + 14.3 = **80** | 265 | two small slots |
 | `slice/import-arrivals` | cases being brought in, files being sent; watches of a docket, its entries, its readings; every item members are told | 37.1 + 10.9 = **48** | 163 | `import` |
-| `slice/import-lens` | statements applied, reruns, findings paired with own questions | 16.7 + 9.4 = **26** | 49 | `import`; the slot `slice/projects` fills today |
+| `slice/import-lens` | statements applied, reruns, findings paired with own questions | 16.7 + 9.4 = **26** | 49 | `import`; the slot that `slice/project-stances` will fill |
 
 All three live in the meaning scope, so one transaction can span them. The source shows the seam already: `keeping.ts` has one `keepEdition` that takes a whole edition as a value, and `docket.ts` hands `moves.ts` what an entry does. `weighing.ts` and `rerunning.ts` only read the edition.
 
@@ -55,7 +57,7 @@ All three live in the meaning scope, so one transaction can span them. The sourc
 | User | Then |
 |---|---|
 | `slice/case-preparation`, `slice/determinations`, `slice/filings`, `slice/understanding` | `import`, unchanged |
-| `slice/projects` | `ProjectsReader`, `registerProjects` from `import-lens` (1 file, 1 test) |
+| `slice/project-stances` | `ProjectsReader`, `registerProjects` from `import-lens`: `importReader`, which answers them, stands there in `projects.md` |
 | `slice/inquiry`, `intake/capture` (given readers at the root) | `import`, unchanged |
 | `app/plane` | three packages started, two slots filled |
 | `edge/words` | 13 names in 1 file; its generated code list becomes three |
