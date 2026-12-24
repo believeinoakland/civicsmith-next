@@ -9,7 +9,7 @@ import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Carried, CONTENT_PAGE_MAX, carriageLapsed, carry, originalSeal } from "@civicsmith/slice-content";
 import { type EntryCapture, type EntryCopy, orderOver, unlawfulOver } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { isCovered, senderAsked } from "./arrival.ts";
+import { originalsOf, senderAsked } from "./arrival.ts";
 import { filingHeld, filingSeen, type Seen } from "./filing.ts";
 import { cameBy } from "./record.ts";
 import { State } from "./state.ts";
@@ -128,10 +128,10 @@ function ownBars(
 ): C.PlacingBar[] {
   const bars: C.PlacingBar[] = [];
   if (printed === null) bars.push("home_not_looked_for");
-  // `covered` is true of a redacted copy, of a file cut from one, and of a photo that goes as a copy in which areas are
-  // covered.
+  // `covered` is true of a redacted copy, and of a photo that goes as a copy in which areas are covered. Of a file cut from
+  // a redacted archive it is not: whether the original held the same file can't be told where that was never read whole.
   const showsAll = its?.is === "capture" || (its?.is === "copy" && !(its.copy.as === "photo_copy" && its.copy.covered));
-  const isSo = () => !showsAll || held === null || isCovered(state, ctx, held.document);
+  const isSo = () => !showsAll || held === null || originalsOf(state, held.document).length > 0;
   if (printed?.is === "to_cover" || (printed?.is === "covered" && !isSo())) bars.push("home_to_cover");
   if (held !== null && its?.is === "none") bars.push(its.bar);
   return bars;

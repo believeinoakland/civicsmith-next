@@ -19,6 +19,7 @@ import {
   mayPublish,
   type NotPublished,
   readFiling,
+  restateFiling,
   type ToPublish,
   weigh,
 } from "../../contract.ts";
@@ -290,7 +291,7 @@ export const Cases = casesObject({
 
   // canon:vkn739 — No import bulk-copies home addresses or phone numbers, and none is published, but for a home address in two cases
   // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
-  "a file cut from an archive that a member covered is covered, and is told as supplied though the archive was fetched":
+  "a file cut from an archive that a member covered is never taken for covered, and is told as supplied though the archive was fetched":
     async (s, env) => {
       const w = world(s, env);
       const { case: of } = await aCase(w);
@@ -304,6 +305,15 @@ export const Cases = casesObject({
       s.storage.sql.exec(`UPDATE "${String(arrivals.name)}" SET came = 'fetched' WHERE document = ?`, document);
       const cut = await fileOf(w, await redacted(w, document, await zipped(bytesOf("The vote was held."))));
       const filing = await files(w, outcome(of, { printed: { is: "covered" } }), cut);
+      const { bars, seen } = await w.done("ann", readFiling, { filing });
+      assert.deepEqual(bars, ["home_to_cover"]);
+      await w.done("bo", restateFiling, {
+        filing,
+        seen,
+        states: outcome(of),
+        why: "Nothing is left in it.",
+        copy: null,
+      });
       assert.equal((await may(w, { filing, as: "whole" })).file?.supplied, true);
     },
 
