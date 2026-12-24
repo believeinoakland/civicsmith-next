@@ -10,6 +10,8 @@
     "test": "node ../../../tools/build-cache/src/suite.ts"
   },
   "dependencies": {
+    "@civicsmith/found-calc": "workspace:*",
+    "@civicsmith/found-civil-time": "workspace:*",
     "@civicsmith/found-passages": "workspace:*",
     "@civicsmith/intake-file-safety": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
@@ -21,6 +23,7 @@
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/kernel-store": "workspace:*",
     "@civicsmith/kernel-work": "workspace:*",
+    "@civicsmith/slice-basis": "workspace:*",
     "@civicsmith/slice-case-document": "workspace:*",
     "@civicsmith/slice-content": "workspace:*",
     "@civicsmith/slice-contradiction": "workspace:*",

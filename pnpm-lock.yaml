@@ -2919,6 +2919,12 @@ importers:
 
   packages/slice/determinations:
     dependencies:
+      '@civicsmith/found-calc':
+        specifier: workspace:*
+        version: link:../../found/calc
+      '@civicsmith/found-civil-time':
+        specifier: workspace:*
+        version: link:../../found/civil-time
       '@civicsmith/found-passages':
         specifier: workspace:*
         version: link:../../found/passages
@@ -2952,6 +2958,9 @@ importers:
       '@civicsmith/kernel-work':
         specifier: workspace:*
         version: link:../../kernel/work
+      '@civicsmith/slice-basis':
+        specifier: workspace:*
+        version: link:../basis
       '@civicsmith/slice-case-document':
         specifier: workspace:*
         version: link:../case-document

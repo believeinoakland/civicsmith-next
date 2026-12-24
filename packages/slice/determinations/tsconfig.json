@@ -7,6 +7,12 @@
   "include": ["contract.ts", "src"],
   "references": [
     {
+      "path": "../../found/calc"
+    },
+    {
+      "path": "../../found/civil-time"
+    },
+    {
       "path": "../../found/passages"
     },
     {
@@ -38,6 +44,9 @@
     },
     {
       "path": "../../kernel/work"
+    },
+    {
+      "path": "../../slice/basis"
     },
     {
       "path": "../../slice/case-document"
