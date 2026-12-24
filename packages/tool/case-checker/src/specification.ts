@@ -214,13 +214,13 @@ The first three are all by one key, that of the owner who published. The last is
 
 **Several signed together.** A device may ask its owner at every signature, so one signature may be made over several of these lines at once. Each file of a signature then holds that same armored signature, followed by lines that lead from its own line to what was signed. The first is \`civicsmith-together\`; each after it is \`left <digest>\` or \`right <digest>\`, at least one and at most 64. To check one:
 
-1. Take the digest of the bytes the signature is for, as the table gives them, the newline included.
+1. Take the digest of the line \`civicsmith-statement\`, a newline, and then the bytes the signature is for, as the table gives them, the newline included.
 2. For each \`left <other>\` or \`right <other>\` in order, take the digest of one line that ends in a newline: \`civicsmith-pair <other> <digest so far>\` for \`left\`, \`civicsmith-pair <digest so far> <other>\` for \`right\`.
 3. The signature is over the line \`civicsmith-together <last digest>\` and a newline.
 
 \`ssh-keygen\` passes over what follows an armored signature, so it takes the file as it stands, and a shell can do the rest:
 
-    digest=$(sha256sum < line | cut -d' ' -f1)
+    digest=$( (echo civicsmith-statement; cat line) | sha256sum | cut -d' ' -f1)
     while read -r side other; do
       case $side in
         left) digest=$(printf 'civicsmith-pair %s %s\\n' "$other" "$digest" | sha256sum | cut -d' ' -f1) ;;
@@ -231,7 +231,7 @@ The first three are all by one key, that of the owner who published. The last is
 
 Here \`keys\` holds the line \`owner <kind> <key>\`. The lines tell nothing of the other things signed but digests, and any one can be checked without them. Where no \`civicsmith-together\` follows the signature, it is over the line of the table itself.
 
-**A device's signature** is the browser's answer (W3C Web Authentication, algorithm ES256) in the form OpenSSH gives it, \`webauthn-sk-ecdsa-sha2-nistp256@openssh.com\`. In SSH's wire form it holds that name, the two numbers of the signature, one byte of flags, a counter of four bytes, the page's origin, the browser's client data, and the extensions. The device signs the digest of the address its key was made for, which is the last field of the key; the flags; the counter; and the digest of the client data, whose \`challenge\` is, in base64url, what an SSH signature signs. A checker also refuses one whose flags don't say that somebody was there (bit 0) or say that more follows (bits 6 and 7); that has any extensions; whose origin is not an \`https\` page at the key's address or beneath it (\`http\` for \`localhost\` alone); or that was made inside another site's page (\`crossOrigin\` true). Nothing in it names the device.
+**A device's signature** is the browser's answer (W3C Web Authentication, algorithm ES256) in the form OpenSSH gives it, \`webauthn-sk-ecdsa-sha2-nistp256@openssh.com\`. In SSH's wire form it holds that name, the two numbers of the signature, one byte of flags, a counter of four bytes, the page's origin, the browser's client data, and the extensions. The device signs the digest of the address its key was made for, which is the last field of the key; the flags; the counter; and the digest of the client data, whose \`challenge\` is, in base64url, what an SSH signature signs. A checker also refuses one whose flags don't say that somebody was there (bit 0) or say that more follows (bits 6 and 7); that has any extensions; whose origin is not an \`https\` page at the key's address or beneath it (\`http\` for \`localhost\` alone); or whose client data is anything but one JSON object with no white space between its parts, of \`type\` (\`webauthn.get\`), \`challenge\` and \`origin\` in that order, then \`crossOrigin\` if it is there, which must be \`false\`, since \`true\` says that it was made inside another site's page, and then \`other_keys_can_be_added_here\` if it is there, which some browsers add with the words \`do not compare clientDataJSON against a template. See https://goo.gl/yabPex\`. What a reader learns of the device is its counter and its flags: whether it knew its owner by a finger, a face or a PIN or only felt a touch (bit 2), and whether the key can be, and is, on other devices too (bits 3 and 4). Nothing in it names the device.
 
 The team's public page lists its keys. A key that is in the file and not on a list taken since the case was published is a stranger's. The file cannot show whether a key since revoked signed before or after.
 

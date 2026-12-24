@@ -114,12 +114,17 @@ test("an answer is refused where nobody was there, from another address, or with
     "a site whose name only ends alike": { origin: "https://evil-oversight.example.org" },
     "no secure connection": { origin: `http://${ADDRESS}` },
     "inside another site's page": { rest: '"crossOrigin":true,"topOrigin":"https://evil.example"' },
+    "inside another site's page, said later": { rest: '"topOrigin":"https://evil.example","crossOrigin":true' },
+    "a field that tells of the device": { rest: '"crossOrigin":false,"androidPackageName":"com.android.chrome"' },
     "an extension's output": { flags: 0x85, more: Uint8Array.of(0xa0) },
     "an extension told and not given": { flags: 0x85 },
     "an account of the device": { flags: 0x45 },
   };
   for (const [name, o] of Object.entries(refused)) assert.equal((await packed(o)).ok, false, name);
   assert.equal((await packed({ origin: `https://www.${ADDRESS}:8443` })).ok, true);
+  // Chromium's `client_data_json.cc` adds this to one answer in five.
+  const added = `"other_keys_can_be_added_here":"do not compare clientDataJSON against a template. See https://goo.gl/yabPex"`;
+  assert.equal((await packed({ rest: `"crossOrigin":false,${added}` })).ok, true);
   // Bound to another address, or answering another challenge: well formed, and not this key's signature of this.
   for (const o of [{ address: "evil.example" }, { challenge: enc("another") }]) {
     const made = await packed(o);
@@ -184,6 +189,32 @@ test("a damaged account of what a statement was signed with is refused, and no s
   assert.deepEqual(await stateTogether([]), { ok: false, code: "malformed" });
 });
 
+// canon:28se92 — Publishing is one signing: one confirmation signs the edition, its findings and their evidence
+test("one signature over several statements is over no pair of them, nor of any a statement names", async () => {
+  const { key, armored } = device();
+  const hex = (text: string) => createHash("sha256").update(text).digest("hex");
+  const marked = (text: string) => hex(`civicsmith-statement\n${text}`);
+  const isTaken = async (signature: string, message: string) =>
+    (await verifySshsig(signature, enc(message), NS_RATIFY, [key])).ok;
+
+  const texts = ["a\n", "b\n", "c\n", "d\n"];
+  const joined = await stateTogether(texts.map(enc));
+  assert.ok(joined.ok);
+  const [token, , ...above] = (joined.after[0] ?? "").split("\n");
+  const fromPair = `${await armored(joined.statement)}${[token, ...above].join("\n")}`;
+  for (const digest of [hex, marked])
+    assert.equal(await isTaken(fromPair, `civicsmith-pair ${digest("a\n")} ${digest("b\n")}\n`), false);
+
+  const hidden = `civicsmith-pair ${marked("a\n")} ${marked("b\n")}\n`;
+  const naming = await stateTogether([enc(hidden), enc("c\n")]);
+  assert.ok(naming.ok);
+  const own = `${await armored(naming.statement)}${naming.after[0]}`;
+  assert.equal(await isTaken(own, hidden), true);
+  const beneath = own.replace("civicsmith-together\n", `civicsmith-together\nright ${marked("b\n")}\n`);
+  assert.equal(await isTaken(beneath, "a\n"), false);
+  assert.equal((await stateTogether([enc(`civicsmith-together ${hex(hidden)}\n`)])).ok, false);
+});
+
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 test("a shell, sha256sum and ssh-keygen are enough to check one of several statements signed together", {
   skip: NO_SSH_KEYGEN,
@@ -194,7 +225,7 @@ test("a shell, sha256sum and ssh-keygen are enough to check one of several state
   assert.ok(joined.ok);
   const once = await armored(joined.statement);
   const script = `
-    digest=$(sha256sum < statement | cut -d' ' -f1)
+    digest=$( (echo civicsmith-statement; cat statement) | sha256sum | cut -d' ' -f1)
     while read -r side other; do
       case $side in
         left) digest=$(printf 'civicsmith-pair %s %s\\n' "$other" "$digest" | sha256sum | cut -d' ' -f1) ;;

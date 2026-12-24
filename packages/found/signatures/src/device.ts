@@ -7,9 +7,10 @@
 //   the browser's challenge:  the very bytes an SSHSIG's signature covers
 //   the device signs:         SHA-256(application) | byte flags | uint32 counter | extensions | SHA-256(clientData)
 //
-// All of it is signed, so all of it is needed to check: nothing of it can be left out, and the counter with it. It holds
-// no name, make or number of the device. What a device could add, an attestation or an extension, is refused, so that
-// none is ever published.
+// All of it is signed, so all of it is needed to check, and nothing of it can be left out: the counter tells how often a
+// security key has signed, and the flags whether the owner was known by more than a touch (0x04) and whether the key can
+// be, and is, on other devices too (0x08, 0x10). It holds no name, make or number of the device. What could, an
+// attestation, an extension or a further field of the client data, is refused, so that none is ever published.
 
 import type { DeviceAnswer } from "../contract.ts";
 import { concat, latin1, toBase64Url, utf8 } from "./bytes.ts";
@@ -31,14 +32,16 @@ export interface Answered {
   readonly clientData: Uint8Array;
 }
 
-// Web Authentication fixes the order and the spelling of these three fields, and OpenSSH reads them just so.
+// The whole of the client data of a page that stands by itself. Web Authentication fixes the order and the spelling of
+// its fields, and OpenSSH reads the first three just so; a browser may leave out `crossOrigin`. Chromium adds the last one
+// to one answer in five, always with these words, so to refuse it would fail a member now and then for nothing. Any other
+// field is refused, since it may tell of the device, as Android's `androidPackageName` does.
 const CLIENT_DATA =
-  /^\{"type":"webauthn\.get","challenge":"([A-Za-z0-9_-]+)","origin":"([^"\\]+)"(,"crossOrigin":true)?/;
+  /^\{"type":"webauthn\.get","challenge":"([A-Za-z0-9_-]+)","origin":"([^"\\]+)"(?:,"crossOrigin":false)?(?:,"other_keys_can_be_added_here":"do not compare clientDataJSON against a template\. See https:\/\/goo\.gl\/yabPex")?\}$/;
 
 function readClientData(bytes: Uint8Array) {
-  const [, challenge, origin, isFramed] = CLIENT_DATA.exec(latin1(bytes)) ?? [];
-  if (challenge === undefined || origin === undefined) return null;
-  return { challenge, origin, isFramed: isFramed !== undefined };
+  const [, challenge, origin] = CLIENT_DATA.exec(latin1(bytes)) ?? [];
+  return challenge === undefined || origin === undefined ? null : { challenge, origin };
 }
 
 /** Whether a page at the origin may use a key made for the address: it is there, or beneath it, and came over a secure
@@ -79,7 +82,7 @@ export function readAnswer(field: Uint8Array, application: string): Answered | n
     if (first === null || second === null || !numbers.ended || !r.ended || extensions.length > 0) return null;
     if ((flags & PRESENT) === 0 || (flags & CARRIES_MORE) !== 0) return null;
     const client = readClientData(clientData);
-    if (client === null || client.origin !== origin || client.isFramed || !isOriginOf(origin, application)) return null;
+    if (client === null || client.origin !== origin || !isOriginOf(origin, application)) return null;
     return {
       signature: concat(padded(first), padded(second)),
       flags,

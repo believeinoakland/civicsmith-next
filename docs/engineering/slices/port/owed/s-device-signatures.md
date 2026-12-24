@@ -13,7 +13,8 @@
 ## For the canon
 
 - `28se92`: "Where a device asks its owner at every signature, it signs once a digest of the edition, its findings and their evidence together, and each is given that signature with the way from it to what was signed, so a reader still checks any one alone, with ordinary tools, and learns nothing of the others."
-- A rule beside `16eptb`: "A device's signature is taken in the form OpenSSH gives one made in a browser. It counts only where the device says that somebody was there, at the address its key was made for and not inside another site's page. Nothing that names the device, its make or its number is asked for, taken or published. Whether the owner was known by a finger, a face, a PIN or a touch is graded nowhere."
+- A rule beside `16eptb`: "A device's signature is taken in the form OpenSSH gives one made in a browser. It counts only where the device says that somebody was there, at the address its key was made for and not inside another site's page. Nothing that names the device, its make or its number is asked for, taken or published. A reader does learn, since the signature covers it, how often the device has signed, whether it knew its owner by more than a touch, and whether the key can be on other devices too. Whether the owner was known by a finger, a face, a PIN or a touch is graded nowhere."
+- `5m423h`, which says that the package "verifies and never makes" signatures: "Signatures in the SSH signature format, which it verifies, and timestamp statements. It holds no private key and never signs; what a device has signed in a browser it writes in that format."
 - `t1np75`, the ratify key: "It is a personal key, or one that a device or a security key holds."
 - `ext5xa`: "makes a personal key opened by a passphrase, or has a device make one".
 

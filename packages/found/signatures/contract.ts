@@ -1,6 +1,7 @@
 // The contract of `found/signatures`: verifying SSHSIG signatures over the statements this system signs, the keys that
 // sign a release, and RFC 3161 timestamp requests and responses. Pure: no storage, no clock, no network.
-// It verifies and never signs: a release is signed by stock `ssh-keygen -Y sign` in the locked signing environment.
+// It verifies and never signs: a release is signed by stock `ssh-keygen -Y sign` in the locked signing environment, and
+// what a device has signed in a browser is only written here in the form of an SSH signature.
 
 import * as keys from "./src/keys.ts";
 import * as release from "./src/release.ts";
@@ -19,7 +20,8 @@ export type SshPublicKey = string & { readonly [sshPublicKey]: true };
 /** The kinds of key a signature may be by. `personal`: an `ssh-ed25519` key, held in a file or by a browser. `device`:
  * one a device holds and uses only where its owner confirms it there, by a fingerprint, a face or a PIN, or by touching a
  * security key; it is OpenSSH's `sk-ecdsa-sha2-nistp256@openssh.com`, as a browser makes one by Web Authentication with
- * the algorithm ES256. Which device it is, a built-in one or a security key, nothing here tells. */
+ * the algorithm ES256. A built-in device and a security key are one kind, though a signature may let a reader tell them
+ * apart, by what `armorDeviceAnswer` says it holds. */
 // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
 export type KeyKind = "personal" | "device";
 
@@ -46,10 +48,12 @@ export type Namespace =
 
 /** The input is not what it must be: not a version-1 SSHSIG by a key of either kind with a sha512 or sha256 inner
  * hash; by a device's key, one whose answer does not say that somebody was there, was made at another address than the
- * key's or inside another site's page, or carries more of the device than is needed to check it, or a key that is no point of its curve; one followed by a
- * damaged account of what it was signed together with; no statement at all where some must be; a message that is not bytes, a timestamp response that is not DER of a TimeStampResp, or a token that is not
- * DER of signed data over a version-1 TSTInfo or, where its instant is asked for, states no UTC instant that
- * exists. */
+ * key's or inside another site's page, or carries more of the device than is needed to check it (an attestation, an
+ * extension, or a field of the client data that a browser need not write), or a key that is no point of its curve; one
+ * followed by a damaged account of what it was signed together with; no statement at all where some must be, or one
+ * given alone that reads as the line of several signed together; a message that is not bytes, a timestamp response that
+ * is not DER of a TimeStampResp, or a token that is not DER of signed data over a version-1 TSTInfo or, where its
+ * instant is asked for, states no UTC instant that exists. */
 export interface Malformed {
   readonly ok: false;
   readonly code: "malformed";
@@ -380,9 +384,10 @@ export const deviceChallenge: (message: Uint8Array, namespace: Namespace) => Pro
 
 // canon:16eptb — The signature is in a standard form a stranger verifies with ordinary tools
 /** A device's answer to `deviceChallenge` as the armored SSHSIG that `verifySshsig` takes, and `ssh-keygen -Y verify`
- * too. It verifies nothing: an answer by another key, or to another challenge, is found out by `verifySshsig`. It holds
- * the page the member signed at and the device's count of its signatures, which the signature covers; neither names the
- * device. */
+ * too. It verifies nothing: an answer by another key, or to another challenge, is found out by `verifySshsig`. Whoever
+ * reads it learns the page the member signed at, the device's count of its signatures, whether the device knew its owner by
+ * a finger, a face or a PIN or only felt a touch, and whether the key can be, and is, on other devices too. The signature
+ * covers them all, so none can be left out. None names the device, its make or its number. */
 export const armorDeviceAnswer: (key: SshPublicKey, namespace: Namespace, answer: DeviceAnswer) => Armored | Malformed =
   sshsig.armorDeviceAnswer;
 

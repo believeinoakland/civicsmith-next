@@ -7,8 +7,9 @@
 //   signature: string "ssh-ed25519" | string sig(64), or as `device.ts` says
 //   signed:    byte[6] "SSHSIG" | string namespace | string reserved | string hash_algorithm | string H(message)
 //
-// Stock `ssh-keygen -Y verify` is the reference: whatever this accepts must agree with it. This only verifies; a
-// release is signed by `ssh-keygen -Y sign` outside every shipped package.
+// Stock `ssh-keygen -Y verify` is the reference: whatever this accepts must agree with it. This holds no
+// private key and makes no signature: it verifies, and writes what a device has signed in this form. A release is signed
+// by `ssh-keygen -Y sign` outside every shipped package.
 // Every other key type, version or inner hash is refused rather than half supported.
 
 // canon:h0xddj — An installed copy only verifies a release's signature and carries no way to sign one
