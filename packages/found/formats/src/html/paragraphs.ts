@@ -8,8 +8,9 @@ import { type TextView, WINDOW, type Window } from "../text/view.ts";
 import { countWords, isVisible, paraPlace, stating } from "../units.ts";
 import { readable } from "./entities.ts";
 import type { Plan } from "./furniture.ts";
-import { headingOf, holdsPicture, isBlock, isCell, isRowPart } from "./names.ts";
-import { Scan, type Tokens, textEnd } from "./scan.ts";
+import type { Links } from "./links.ts";
+import { headingOf, holdsPicture, isBlock, isCell, isRowPart, showsPicture } from "./names.ts";
+import { type Rest, Scan, type Tokens, textEnd } from "./scan.ts";
 
 /** Where a paragraph begins, and what must be known there: the cells of the row begun, how many are open, the heading
  * it stands in, and what the page before it held. */
@@ -19,6 +20,8 @@ export type Start = {
   readonly open: number;
   readonly level: number;
   readonly para: number;
+  /** One more than the number of the last paragraph that shows something, or 0. */
+  readonly shown: number;
   readonly seq: number;
   readonly words: number;
   readonly aside: number;
@@ -26,7 +29,7 @@ export type Start = {
 /** Where a piece begins: a paragraph's start, and how many of its units were given. */
 export type Place = Start & { readonly given: number };
 
-const FIELDS = ["at", "cells", "open", "level", "para", "seq", "words", "aside", "given"] as const;
+const FIELDS = ["at", "cells", "open", "level", "para", "shown", "seq", "words", "aside", "given"] as const;
 export const stateOf = (place: Place): CursorState => FIELDS.map((f) => place[f]);
 export function placeOf(state: CursorState, size: number): Place | null {
   if (!Array.isArray(state) || state.length !== FIELDS.length || !state.every(isCount)) return null;
@@ -40,6 +43,7 @@ export class Paragraphs implements Tokens {
   private readonly view: TextView;
   private readonly plan: Plan;
   private readonly scan: Scan;
+  private readonly links: Links | null;
   // How far the page was gone over, and the first place set aside that is not past.
   private at: number;
   private next = 0;
@@ -55,6 +59,7 @@ export class Paragraphs implements Tokens {
   private open: number;
   private level: number;
   private para: number;
+  private lastShown: number;
   private seq: number;
   private words: number;
   private aside: number;
@@ -78,12 +83,14 @@ export class Paragraphs implements Tokens {
   private pictures: { readonly from: number; readonly para: number | null; count: number }[] = [];
   private between = false;
 
-  constructor(view: TextView, plan: Plan, place: Place | null) {
+  /** `links` is told of the page's links, for a reading of what is beside the text. */
+  constructor(view: TextView, plan: Plan, place: Place | null, links: Links | null = null) {
     this.view = view;
     this.plan = plan;
+    this.links = links;
     this.scan = new Scan(this, "raw");
     const { given, ...start } = place ?? {
-      ...{ at: view.start, cells: 0, open: 0, level: 0, para: 0, seq: 0, words: 0, aside: 0 },
+      ...{ at: view.start, cells: 0, open: 0, level: 0, para: 0, shown: 0, seq: 0, words: 0, aside: 0 },
       given: 0,
     };
     this.begins = start;
@@ -93,6 +100,7 @@ export class Paragraphs implements Tokens {
     this.open = start.open;
     this.level = start.level;
     this.para = start.para;
+    this.lastShown = start.shown;
     this.seq = start.seq;
     this.words = start.words;
     this.aside = start.aside;
@@ -127,6 +135,7 @@ export class Paragraphs implements Tokens {
     this.pictures = left;
     return stating(
       "picture-unread",
+      true,
       given.map(({ para, count }) => ({
         at: para === null ? null : paraPlace(para),
         count: para === null || count > 1 ? count : null,
@@ -136,7 +145,10 @@ export class Paragraphs implements Tokens {
   private shows(para: number | null, count: number, from: number = this.begins.at): void {
     if (count === 0) return;
     const last = this.pictures.at(-1);
-    if (para === null && this.between && last?.para === null) last.count += count;
+    // Those on the two sides of where the next stretch begins are stated apart, each side by its own stretch.
+    const next = this.links?.next?.at ?? 0;
+    const parted = last !== undefined && last.from < next && from >= next;
+    if (para === null && this.between && last?.para === null && !parted) last.count += count;
     else this.pictures.push({ from, para, count });
     this.between = para === null;
   }
@@ -207,9 +219,14 @@ export class Paragraphs implements Tokens {
   gap(from: number): void {
     if (!this.isAside(from)) this.space = true;
   }
-  start(name: string, attributes: string, _closes: boolean, from: number, to: number): void {
-    const picture = holdsPicture(attributes);
-    if (this.isAside(from)) {
+  start(name: string, attributes: string, _closes: boolean, from: number, to: number, rest: Rest | null): void {
+    const picture = rest === null ? holdsPicture(attributes) : rest.picture || showsPicture(attributes);
+    const aside = this.isAside(from);
+    if (this.links !== null) {
+      const after = this.shown ? this.para + 1 : this.lastShown;
+      this.links.start(name, attributes, to - from, { aside, after, begins: this.begins });
+    }
+    if (aside) {
       if (picture) this.besides++;
       return;
     }
@@ -231,6 +248,7 @@ export class Paragraphs implements Tokens {
     } else if (name === "br") this.line(to);
   }
   end(name: string, from: number, to: number): void {
+    this.links?.end(name);
     if (this.isAside(from)) return;
     if (headingOf(name) > 0) this.level = 0;
     if (!this.tag(name, to) && isCell(name) && this.open > 0) this.open--;
@@ -265,7 +283,10 @@ export class Paragraphs implements Tokens {
       this.any = true;
       this.space = false;
       this.lineEnded = false;
-      this.shown ||= isVisible(words);
+      if (isVisible(words)) {
+        this.shown = true;
+        this.links?.words(this.para);
+      }
       if (this.held.length > WINDOW) this.cut(false);
     }
     this.space ||= text.endsWith(" ");
@@ -302,14 +323,18 @@ export class Paragraphs implements Tokens {
   /** Ends the paragraph; the next begins at `at`. White space alone is no paragraph, and one that shows nothing is a
    * paragraph and no element. */
   private ends(at: number): void {
+    // A piece may begin with a paragraph that shows something, so what is set aside in it is stated apart from before it.
+    if (this.shown) this.between = false;
     this.shows(null, this.besides + (this.shown ? 0 : this.inHand));
     if (this.shown) {
       this.shows(this.para, this.inHand);
       this.between = false;
     }
     this.inHand = this.besides = 0;
+    this.links?.ends(this.shown ? this.para : null);
     if (this.any) {
       this.cut(true);
+      if (this.shown) this.lastShown = this.para + 1;
       this.para++;
       if (this.shown) this.seq++;
       this.skip = 0;
@@ -318,7 +343,7 @@ export class Paragraphs implements Tokens {
     this.tabbed = this.space = this.lineEnded = this.any = this.shown = false;
     this.seam = NO_SEAM;
     this.made = 0;
-    const { cells, open, level, para, seq, words, aside } = this;
-    this.begins = { at, cells, open, level, para, seq, words, aside };
+    const { cells, open, level, para, lastShown: shown, seq, words, aside } = this;
+    this.begins = { at, cells, open, level, para, shown, seq, words, aside };
   }
 }

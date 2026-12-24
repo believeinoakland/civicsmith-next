@@ -312,7 +312,9 @@ export function cellOf(
   c: Pick<PendingCell, "column" | "type" | "error" | "value" | "formula">,
   display: string,
 ): WalkedCell {
-  const base = { row: 0, column: c.column, formula: c.formula, array: null, undetermined: null };
+  // Words with no type said of them are text.
+  const asText = !c.error && (c.type === "string" || c.type === null);
+  const base = { row: 0, column: c.column, formula: c.formula, array: null, undetermined: null, asText };
   if (c.error) return { ...base, text: display, kind: "error", stored: display };
   if (c.formula !== null && c.value === null && display === "")
     return { ...base, text: null, kind: null, stored: null, undetermined: "formula-uncached" };

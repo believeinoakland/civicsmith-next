@@ -34,8 +34,8 @@ import {
   unitsNamed,
   unreadOf,
 } from "../../contract.ts";
-import { container } from "./made.ts";
-import { DUES, FOR_TIPS, id, MINUTE, sha, value, WEEK, world } from "./support.ts";
+import { container, docx, pdf } from "./made.ts";
+import { DUES, FOR_TIPS, from, id, MINUTE, sha, value, WEEK, world } from "./support.ts";
 
 const page = { after: null, limit: 200 };
 const PLACE = { kind: "doc-para", ref: "¶1", para: 0 };
@@ -92,6 +92,36 @@ export const Cases = casesObject({
     );
     // Nobody is told of a reading that ended soon and stopped at nothing.
     assert.deepEqual(await w.items("ann"), []);
+  },
+
+  // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
+  // canon:8ghvb1 — Undetermined is a first-class answer
+  "a reader's own word tells whether text may be missing, and what costs none is told as such": async (state, env) => {
+    const w = await world(state, env);
+    const told = async (document: string) => {
+      const stands = await w.stands(document);
+      const { items } = await w.done("ann", unreadOf, { document, ...page });
+      return [
+        stands.text === "read" && stands.complete,
+        items.map((one) => one.of === "part" && [one.code, one.count, one.textLost]),
+      ];
+    };
+    const hiding = 'Shown </w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:t xml:space="preserve">and hidden';
+    assert.deepEqual(await told(await w.read(docx([hiding]))), ["whole", [["hidden-words-kept", null, false]]]);
+    // The file says that it has three pages, and holds one.
+    const short = new TextDecoder("latin1").decode(pdf([{ text: ["The only page"] }])).replace("/Count 1", "/Count 3");
+    const bytes = Uint8Array.from(short, (one) => one.charCodeAt(0));
+    assert.deepEqual(await told(await w.read(bytes)), ["partial", [["part-unreadable", 2, true]]]);
+  },
+
+  "a web page's links are capture's to list, and are said to be not looked for here": async (state, env) => {
+    const w = await world(state, env);
+    const document = await w.read(
+      '<!doctype html><html><head><title>A page</title></head><body><p>See the <a href="/report.pdf">report</a>.</p></body></html>',
+      { mediaType: "text/html", ...from("https://records.port-ellery.example/page") },
+    );
+    const { items, lookedFor } = await w.done("ann", besideText, { document, what: "link", ...page });
+    assert.deepEqual([items, lookedFor], [[], false]);
   },
 
   // canon:88715r — The index is maintained in the same write that changes what it indexes

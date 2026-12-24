@@ -9,6 +9,7 @@ import type { DraftMark } from "@civicsmith/kernel-work";
 import { orderedWords } from "@civicsmith/slice-case-document";
 import { personsNamedIn } from "@civicsmith/slice-inquiry";
 import {
+  type CapturedAsSent,
   DOCKET_ENTRY_MAX,
   DOCKET_FORMAT,
   type DocketEntry,
@@ -85,12 +86,14 @@ function captureOf<Carried extends boolean>(
   document: string,
   origin: string | null,
   carried: Carried,
-): (EntryCapture & { readonly carried: Carried }) | null {
+): (Omit<CapturedAsSent, "carried"> & { readonly carried: Carried }) | null {
   const held = heldNow(state, ctx, document);
   const from = origin ?? held?.address ?? null;
   if (held === null || held.capture === null || from === null) return null;
   return {
     sha256: held.capture,
+    sealed: false,
+    copy: null,
     origin: from,
     grade: gradeOf(held),
     archived: archivedCopy(state, ctx, held),

@@ -95,7 +95,7 @@ async function readChart(
   into: Unread[],
 ): Promise<{ readonly ok: true; readonly text: string | null } | DocumentRefusal> {
   const over = () => {
-    into.push(unread("part-unreadable", { part, detail: "over-limit" }));
+    into.push(unread("part-unreadable", true, { part, detail: "over-limit" }));
     return { ok: true, text: null } as const;
   };
   const declared = file.container.byName.get(part)?.uncompressedSize ?? 0;
@@ -108,7 +108,7 @@ async function readChart(
   if (typeof read !== "boolean") return read;
   // Another document kept in this one is not opened, whatever state it is in.
   if (!words.found) {
-    into.push(...(read ? [unread("part-not-opened", { part })] : notes));
+    into.push(...(read ? [unread("part-not-opened", true, { part })] : notes));
     return { ok: true, text: null };
   }
   into.push(...notes);
@@ -131,8 +131,8 @@ export async function readObject(
   const locked = encrypted(manifest, part);
   if (locked === null && hasPart(file, part) && part !== name) return readChart(file, part, into);
   if (locked !== null) into.push(unreadOf(locked, part));
-  else if (!hasPart(file, part)) into.push(unread("part-unreadable", { part, detail: "part-absent" }));
+  else if (!hasPart(file, part)) into.push(unread("part-unreadable", true, { part, detail: "part-absent" }));
   // An object kept as one member is another program's own.
-  else into.push(unread("part-not-opened", { part }));
+  else into.push(unread("part-not-opened", true, { part }));
   return { ok: true, text: null };
 }

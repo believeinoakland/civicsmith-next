@@ -1538,7 +1538,7 @@ export type StandingWordsExpunged = { readonly expunged: true; readonly remains:
  *  stands, or it cannot be told, the confidential ground is refused: a hold on the act, or on the project of a proposal
  *  or a declining, and any hold in the team for what belongs to no project. The other grounds proceed, the tombstone
  *  saying that a hold stood; a lawful demand only of a kind an active profile lists. Admitted to a member's session.
- *  Rung: irreversible. */
+ *  Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

@@ -50,18 +50,28 @@ export const nameOf = ({ identity: { team } }: Pick<TeamPage, "identity">): stri
 export const logoOf = (team: Reading<TeamPage>): string | null =>
   team.is === "read" && team.value.identity.logo !== null ? LOGO_FILE : null;
 
-/** The screens at work in the team that a line here says to go to, each as a way to it: its address, name and icon. */
+type IconName = Parameters<typeof withIcon>[0];
+/** The screens at work in the team that a line here says to go to, each as a way to it: its address, name and icon; or
+ *  `null` while no such screen stands. This is the one place that says so: given its way here, a screen is led to by every
+ *  line that names it, and until then those lines say what holds without it. */
 const WORK = {
   account: ["/app/account", "screen.account.title", "subject"],
   add: ["/app/add", "screen.add.title", "add"],
+  people: null,
+  places: ["/app/places", "screen.places.title", "group"],
+  providers: null,
   security: ["/app/security", "screen.security.title", "status"],
   settings: ["/app/settings", "screen.settings.title", "settings"],
-} as const;
-/** The way to one of them, for a member, under the line that names it. */
-export const wayTo = (screen: keyof typeof WORK): View => {
-  const [address, name, icon] = WORK[screen];
-  return layout("links", link(address, withIcon(icon, said(name))));
+} as const satisfies Readonly<Record<string, readonly [address: string, name: Phrase, icon: IconName] | null>>;
+type Work = keyof typeof WORK;
+/** The way to one of them, for a member, under the line that names it; `null` where it doesn't stand. */
+export const wayTo = (screen: Work): View | null => {
+  const way: readonly [string, Phrase, IconName] | null = WORK[screen];
+  return way === null ? null : layout("links", link(way[0], withIcon(way[2], said(way[1]))));
 };
+/** What a line says that turns on one of them: the words that send a member there, or those for while it doesn't stand. */
+export const whetherStands = (screen: Work, there: Phrase, until: Phrase): Phrase =>
+  WORK[screen] === null ? until : there;
 
 export const toFront: View = link(screenAddress(AT.front), said("screen.front.to"));
 

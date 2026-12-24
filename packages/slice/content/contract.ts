@@ -1144,7 +1144,7 @@ export type DemandKindUnlisted = "demand_kind_unlisted";
  *  was removed; past published editions stay. The litigation hold is asked as for a document (`intake/capture`'s
  *  `expungeDocument`): under one, or where it cannot be asked, the confidential ground is refused and the other three
  *  proceed, recording it. Admitted to a session of a member who holds contribute and may see the observation, its
- *  author or not. Rung: irreversible. */
+ *  author or not. Rung: terminal; it can never be undone. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone

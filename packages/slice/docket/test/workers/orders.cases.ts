@@ -123,6 +123,8 @@ export const Cases = casesObject({
       const { captured } = says.entry.body;
       assert.deepEqual(captured, {
         sha256: fileOf(ORDER),
+        sealed: false,
+        copy: null,
         origin: "served on the team",
         grade: "B",
         archived: null,

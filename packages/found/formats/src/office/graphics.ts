@@ -237,7 +237,7 @@ export async function readGraphic(
 ): Promise<{ readonly ok: true; readonly text: string } | DocumentRefusal> {
   const none = { ok: true, text: "" } as const;
   const over = (): typeof none => {
-    into.push(unread("part-unreadable", { part, detail: "over-limit" }));
+    into.push(unread("part-unreadable", true, { part, detail: "over-limit" }));
     return none;
   };
   const declared = file.container.byName.get(part)?.uncompressedSize ?? 0;
@@ -251,7 +251,7 @@ export async function readGraphic(
   into.push(...notes);
   if (!read) return none;
   if (words.root === null || !/^(?:chartSpace|dataModel|userShapes)$/.test(words.root)) {
-    into.push(unread("part-not-opened", { part }));
+    into.push(unread("part-not-opened", true, { part }));
     return none;
   }
   const text = words.all;

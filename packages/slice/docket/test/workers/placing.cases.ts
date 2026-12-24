@@ -72,7 +72,15 @@ export const Cases = casesObject({
       shelf: "listed",
       from: { who: "subject", name: OFFICE },
       received: "2026-12-22",
-      captured: { sha256: fileOf(LETTER), origin: "a letter to the team", grade: "B", archived: null, carried: true },
+      captured: {
+        sha256: fileOf(LETTER),
+        sealed: false,
+        copy: null,
+        origin: "a letter to the team",
+        grade: "B",
+        archived: null,
+        carried: true,
+      },
     });
     assert.equal(await servedOf(w, LETTER), LETTER);
     assert.ok(!text.includes('bo"') && !text.includes("dee"), "no member is named");

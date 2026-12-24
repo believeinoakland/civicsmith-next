@@ -5,26 +5,30 @@
 import { readBounds } from "@civicsmith/found-runtime-limits";
 import type { TextView, Window } from "../text/view.ts";
 import { begunIn } from "./entities.ts";
-import { HEAD_CONTENT, HEAD_RAW, isVoid, RAW } from "./names.ts";
+import { HEAD_CONTENT, HEAD_RAW, holdsPicture, isLink, isVoid, PICTURE_CHARS, RAW, showsPicture } from "./names.ts";
 
 /** What a scan tells. Places are units of the file, `to` the first after the token. A text longer than a window comes
  * in parts, each ended after white space where it holds any, and in no reference or template token of fewer than `AHEAD`
  * characters. */
 export interface Tokens {
   text(window: Window, from: number, to: number): void;
-  /** `closes` is false for an element that has no end tag by its kind or its own `/`. */
-  start(name: string, attributes: string, closes: boolean, from: number, to: number): void;
+  /** `closes` is false for an element that has no end tag by its kind or its own `/`. `rest` is of a tag longer than
+   * `TAG`, whose `attributes` are cut there. */
+  start(name: string, attributes: string, closes: boolean, from: number, to: number, rest: Rest | null): void;
   end(name: string, from: number, to: number): void;
   gap(from: number, to: number): void;
 }
+
+/** What is told of a tag past its first characters: whether a picture's own bytes begin there. */
+export type Rest = { readonly picture: boolean };
 
 // The most characters of a name, and what of a tag must be in hand for its name to be told.
 const NAME_CHARS = 256;
 const AHEAD = 1024;
 const NAME = new RegExp(`[A-Za-z][A-Za-z0-9:-]{0,${NAME_CHARS - 1}}`, "y");
 const QUOTE_OR_END = /[>"']/g;
-// What of a tag is read, so that a picture written in one is not held.
-const TAG: number = readBounds.reading.page_tag.standard;
+/** What of a tag is read, so that a picture written in one is not held. */
+export const TAG: number = readBounds.reading.page_tag.standard;
 
 const rawEnd = (name: string): RegExp => new RegExp(`</${name}[ \\t\\n\\f\\r\\v]*>`, "gi");
 
@@ -39,7 +43,8 @@ export function textEnd(marks: string, limit: number): number {
 
 /** A token longer than the window it begins in, gone over without being held. */
 type Going =
-  | { readonly in: "tag"; readonly from: number; readonly tag: string; quote: string }
+  /** `seen` is the last characters gone over, in which a picture may begin, and `picture` whether one did before. */
+  | { readonly in: "tag"; readonly from: number; readonly tag: string; quote: string; seen: string; picture: boolean }
   /** `name` is the element's, empty for a comment. `closing` is set where all but the `>` of its end tag was seen. */
   | { readonly in: "gap"; readonly from: number; readonly name: string; readonly end: RegExp; closing: boolean };
 
@@ -53,8 +58,8 @@ export class Scan {
   literal: number | null = null;
   /** Whether a comment, or an element whose content is no text, never ends. */
   unended = false;
-  /** The tags longer than what is read of one, those that hold nothing left out: what an element is, its last attributes
-   * may have said. */
+  /** The tags longer than what is read of one, those that hold nothing left out but for links: what an element is, or
+   * where it leads, its last attributes may have said. */
   overlong = 0;
   private readonly tokens: Tokens;
   private readonly seeksHead: boolean;
@@ -105,7 +110,12 @@ export class Scan {
           this.going = going;
           return this.kept(marks, token.from, going);
         }
-        this.going = { in: "tag", from: window.at, tag: marks.slice(0, TAG), quote: token.quote };
+        const going: Going = {
+          ...{ in: "tag", from: window.at, tag: marks.slice(0, TAG), quote: token.quote },
+          ...{ seen: "", picture: false },
+        };
+        this.going = going;
+        this.passed(going, marks.slice(TAG - PICTURE_CHARS), false);
         return n;
       }
       this.tell(token, window, at, token.to);
@@ -180,7 +190,9 @@ export class Scan {
     const end = token.to - 1;
     const attributes = is === "start" ? marks.slice(token.from, Math.min(end, at + TAG)) : "";
     const closed = marks.charCodeAt(end - 1) === 0x2f && end > token.from;
-    this.tellTag(is, name, attributes, closed, window.at + at, window.at + to);
+    const rest = is === "start" && to - at > TAG ? marks.slice(at + TAG - PICTURE_CHARS, end) : null;
+    const past = rest === null ? null : { picture: holdsPicture(rest) };
+    this.tellTag(is, name, attributes, closed, window.at + at, window.at + to, past);
   }
   /** Whether a token is a part of the page's head, its end tag too. One that cannot be in a head ends it. */
   private staysInHead(is: Token["is"], name: string, from: number, to: number): boolean {
@@ -190,14 +202,22 @@ export class Scan {
     this.endHead(ends ? to : from);
     return ends;
   }
-  private tellTag(is: Token["is"], name: string, attributes: string, closed: boolean, from: number, to: number): void {
+  private tellTag(
+    is: Token["is"],
+    name: string,
+    attributes: string,
+    closed: boolean,
+    from: number,
+    to: number,
+    rest: Rest | null,
+  ): void {
     if (is === "start" && this.opensHead(name)) {
       this.head = { from, to };
       this.inHead = true;
     } else if (is === "start") {
       const closes = !closed && !isVoid(name);
-      if (closes && to - from > TAG) this.overlong++;
-      this.tokens.start(name, attributes, closes, from, to);
+      if ((closes || isLink(name)) && to - from > TAG) this.overlong++;
+      this.tokens.start(name, attributes, closes, from, to, rest);
     } else if (is === "end") this.tokens.end(name, from, to);
     else this.tokens.gap(from, to);
   }
@@ -279,11 +299,13 @@ export class Scan {
       p = mark.index + 1;
       if (mark[0] === ">") {
         this.going = null;
-        this.longTag(going.tag, marks.charCodeAt(p - 2) === 0x2f, going.from, window.at + p);
+        this.passed(going, marks.slice(i, p), true);
+        this.longTag(going, marks.charCodeAt(p - 2) === 0x2f, window.at + p);
         return p;
       }
       going.quote = mark[0];
     }
+    this.passed(going, marks.slice(i), false);
     if (last) {
       this.going = null;
       this.isText(going.from);
@@ -291,9 +313,18 @@ export class Scan {
     return n;
   }
 
+  // Looks for a picture in what of a tag is gone over. Its last characters are seen again with what follows.
+  private passed(going: Extract<Going, { readonly in: "tag" }>, part: string, ended: boolean): void {
+    if (going.picture) return;
+    const seen = going.seen + part;
+    going.picture = ended ? holdsPicture(seen) : showsPicture(seen);
+    going.seen = seen.slice(-PICTURE_CHARS);
+  }
+
   // A tag longer than a window, told by its first characters. One that opens what is no text is a gap, and so is what
   // it opens, whose end is sought next.
-  private longTag(tag: string, closed: boolean, from: number, to: number): void {
+  private longTag(going: Extract<Going, { readonly in: "tag" }>, closed: boolean, to: number): void {
+    const { tag, from, picture } = going;
     const closing = tag.charCodeAt(1) === 0x2f;
     NAME.lastIndex = closing ? 2 : 1;
     const name = NAME.exec(tag)?.[0].toLowerCase() ?? "";
@@ -302,7 +333,7 @@ export class Scan {
     const raw = is === "start" && this.opensRaw(name, closed);
     if (!this.staysInHead(raw ? "gap" : is, name, from, to)) {
       if (raw) this.tokens.gap(from, to);
-      else this.tellTag(is, name, attributes, closed, from, to);
+      else this.tellTag(is, name, attributes, closed, from, to, { picture });
     }
     if (raw) this.going = { in: "gap", from: to, name, end: rawEnd(name), closing: false };
   }

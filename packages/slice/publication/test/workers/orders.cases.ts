@@ -19,6 +19,7 @@ import {
   movesAfter,
   nextEdition,
   type OrderedPart,
+  placesCarrying,
   publishedCases,
   publishedEdition,
   publishedFileSize,
@@ -29,6 +30,7 @@ import {
 import {
   at,
   CLAIM,
+  captured,
   caseOf,
   clearing,
   clearingEntry,
@@ -317,7 +319,15 @@ export const Cases = casesObject({
     const minutes = file("the minutes of the port board");
     const same: EntryBody = {
       ...(response() as Extract<EntryBody, { kind: "response" }>),
-      captured: { sha256: minutes, origin: "a second copy", grade: null, archived: null, carried: true },
+      captured: {
+        sha256: minutes,
+        sealed: false,
+        copy: null,
+        origin: "a second copy",
+        grade: null,
+        archived: null,
+        carried: true,
+      },
     };
     const brought = await place(w, two, same);
     const by = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: MINUTES }])) };
@@ -786,6 +796,54 @@ export const Cases = casesObject({
     await place(w, of, unseal(second));
     assert.equal(publishedCases(w.publication, null, null, 5).items[0]?.title, "The harbor lease");
   },
+
+  // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+  "an entry that carries a copy made of its document is found by that file's digest and by the sealed fingerprint":
+    async (state, env) => {
+      const w = await world(state, env);
+      const [one, two] = [newCase(w), newCase(w)];
+      await publish(w, caseOf(one, rich(one)));
+      await publish(w, caseOf(two, rich(two)));
+      const [cleaned, sealed] = [file("the letter, cleaned"), sha256("the line its original is sealed in")];
+      const disclosure = (over: object): EntryBody => ({
+        kind: "disclosure",
+        shelf: "listed",
+        says: "We learned more",
+        captured: { ...captured("the letter"), sha256: sealed, sealed: true, ...over },
+      });
+      const carrying = disclosure({ copy: { as: "cleaned_copy", copy: cleaned, nothingToClean: false } });
+      const docket = { case: one, entry: await place(w, one, carrying) };
+      const stating = { case: two, entry: await place(w, two, disclosure({ carried: false })) };
+      const places = [{ docket, as: "captured_copy" }];
+      assert.deepEqual(placesCarrying(w.publication, [cleaned, sealed]), [
+        { file: cleaned, at: places },
+        { file: sealed, at: [] },
+      ]);
+
+      // Each of the two digests names it to an order, which reaches both entries on the document by the fingerprint.
+      const by = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: sealed }])) };
+      refused(whereIs(w.publication, cleaned), "file_withheld", { order: by });
+      for (const its of [docket, stating])
+        assert.ok("withheld" in value(docketEntryAt(w.publication, its.case, its.entry)).says);
+      refused(await clearingEntry(w, entryOf(w, two, disclosure({ carried: false }))), "material_under_order", {
+        file: sealed,
+        order: by,
+      });
+      await place(w, one, unseal(by.entry));
+      const again = { case: one, entry: await place(w, one, order("seal", [{ part: "material", material: cleaned }])) };
+      refused(whereIs(w.publication, cleaned), "file_withheld", { order: again });
+      for (const its of [docket, stating])
+        assert.ok("withheld" in value(docketEntryAt(w.publication, its.case, its.entry)).says);
+
+      // An edition that states the fingerprint is reached by the file of an entry too.
+      const other = file("the minutes, cleaned");
+      const copy = { as: "cleaned_copy", copy: other, nothingToClean: false };
+      await place(w, two, disclosure({ sha256: MINUTES, copy }));
+      const before = value(publishedEdition(w.publication, at(one))).document;
+      assert.equal(before.shown, "whole");
+      await place(w, two, order("seal", [{ part: "material", material: other }]));
+      assert.equal(value(publishedEdition(w.publication, at(one))).document.shown, "in_part");
+    },
 
   // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
   "an order over an entry withholds its text, its captured copy and the reason it put on a stamp": async (

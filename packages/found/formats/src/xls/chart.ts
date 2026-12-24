@@ -7,7 +7,7 @@ import { Taken } from "../rows/held.ts";
 import { isVisible } from "../units.ts";
 import { errorText, numeral } from "./formula.ts";
 import { f64, ID, KEPT, type Records, u16 } from "./records.ts";
-import { roughly, type Texts } from "./strings.ts";
+import { roughly, type Texts, type Told } from "./strings.ts";
 
 // What the figures that follow a mark are of their series: its values, its categories, or its bubbles' sizes.
 const VALUES = 1;
@@ -20,8 +20,8 @@ const NAME = 0;
 export class Chart {
   /** Records of its words or figures that could not be read. */
   broken = 0;
-  /** Whether it keeps figures that nothing says what they are of, as before Excel 5 none does. */
-  untold = false;
+  /** Words that hold a character that could not be read. */
+  rough = 0;
   private readonly texts: Texts;
   private readonly gathered = new Taken();
   private readonly titles: string[] = [];
@@ -60,7 +60,7 @@ export class Chart {
           this.broken++;
           return;
         }
-        const text = roughly(told).trim();
+        const text = this.read(told);
         if (this.depth === 0) this.says(text);
         else if (this.link === NAME && this.names.at(-1) === "") {
           this.gathered.text(text.length);
@@ -82,10 +82,15 @@ export class Chart {
       case ID.label: {
         const told = this.texts.long(data, 6);
         if (told === null) this.broken++;
-        else this.keeps(data, roughly(told).trim());
+        else this.keeps(data, this.read(told));
         return;
       }
     }
+  }
+
+  private read(told: Told): string {
+    if (told.text === null) this.rough++;
+    return roughly(told).trim();
   }
 
   /** Takes a title, a label or a shape's words. */
@@ -95,10 +100,6 @@ export class Chart {
   }
 
   private keeps(data: Uint8Array, value: string): void {
-    if (this.what === 0) {
-      this.untold = true;
-      return;
-    }
     this.gathered.object();
     this.gathered.text(value.length);
     if (!isVisible(value) || this.gathered.refusal !== null) return;

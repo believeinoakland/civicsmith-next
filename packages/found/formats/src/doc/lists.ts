@@ -29,7 +29,11 @@ function textsFrom(
 
 /** A list of texts; none for a file that has not the list. `oldExtra` is the bytes Word 6 puts after each of this list's
  * texts, which that form does not state. */
-export function textsOf(b: Uint8Array | null, { old, tablesPage }: Fib, oldExtra = 0): readonly string[] {
+export function textsOf(
+  b: Uint8Array | null,
+  { old, tablesPage }: Pick<Fib, "old" | "tablesPage">,
+  oldExtra = 0,
+): readonly string[] {
   if (b === null) return [];
   // Word 6 states the list's bytes, itself among them.
   if (old) return textsFrom(b.subarray(0, u16(b, 0)), 2, false, tablesPage, oldExtra, Number.POSITIVE_INFINITY);

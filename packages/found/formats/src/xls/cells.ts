@@ -7,11 +7,11 @@ import { columnLetters } from "../address.ts";
 import { roomOf, Taken } from "../rows/held.ts";
 import type { HiddenRun, WalkedCell } from "../sheet.ts";
 import { serialToIso } from "../xlsx.ts";
-import { type Book, GRID_COLUMNS, gridRows, malformed, recordsOf, type XlsSheet } from "./book.ts";
+import { type Book, GRID_COLUMNS, gridRows, malformed, ownOf, recordsOf, type XlsSheet } from "./book.ts";
 import { type At, errorText, numeral, rangeName, type Scope, spell } from "./formula.ts";
 import { Links } from "./links.ts";
 import { f64, ID, KEPT, KIND, type Records, u16, u32, walkSubstream } from "./records.ts";
-import { textOver } from "./strings.ts";
+import { type Texts, textOver } from "./strings.ts";
 
 /** What a cell holds before its style is asked: a number; a shared string by its number; a text; a boolean or an error
  * by its code; a formula's value that was not kept; or a text or a value that cannot be told. */
@@ -73,11 +73,10 @@ const holdsCells = (kind: number): boolean => kind === KIND.sheet || kind === KI
 
 /** Counts a sheet's cells without reading what they hold. */
 export async function survey(
-  whole: Book,
+  book: Book,
   sheet: XlsSheet,
   breathe?: () => Promise<void>,
 ): Promise<Survey | DocumentRefusal> {
-  const book = whole.within(sheet);
   const rows = new Uint32Array(gridRows(book.texts));
   const used = { row: 0, column: 0 };
   let ordered = true;
@@ -147,13 +146,12 @@ export type CellsWalked = { readonly ok: true; readonly again: number; readonly 
 /** Gives a sheet's cells in the order of its rows and columns. */
 // canon:cf3tg4 — An empty cell keeps its column, and each row keeps the row number its sheet gave it
 export async function walkCells(
-  whole: Book,
+  book: Book,
   sheet: XlsSheet,
   surveyed: Survey,
   asked: CellsAsked,
 ): Promise<CellsWalked | DocumentRefusal> {
-  const book = whole.within(sheet);
-  const give = (cell: Cell): void => asked.cell(cellOf(cell, book));
+  const give = (cell: Cell): void => asked.cell(cellOf(cell, ownOf(book, sheet)));
   if (surveyed.used.row === 0) return onePass(book, sheet, asked, null, () => {});
   if (surveyed.ordered) return onePass(book, sheet, asked, null, give);
   let again = 0;
@@ -194,12 +192,13 @@ const covers = ({ data }: Master, { row, column }: At): boolean =>
 
 /** One walk of a sheet, giving the cells of the rows asked as they come. */
 async function onePass(
-  book: Book,
+  workbook: Book,
   sheet: XlsSheet,
   asked: CellsAsked,
   rows: readonly [number, number] | null,
   give: (cell: Cell) => void,
 ): Promise<CellsWalked | DocumentRefusal> {
+  const book = ownOf(workbook, sheet);
   const { texts } = book;
   const lastRow = gridRows(texts);
   const hiddenRows = new Set<number>();
@@ -238,25 +237,29 @@ async function onePass(
     const say = (formula: Written): void => give({ row, column, style, held, ...formula });
     if (!asked.formulas) return say(formulaOf(""));
     // A cell of a shared formula or an array holds only the place of the one it is.
-    if (tokens[0] !== 0x01 && tokens[0] !== 0x02) return say(formulaOf(spell(tokens, extra, at, scope())));
+    if (tokens[0] !== 0x01 && tokens[0] !== 0x02)
+      return say(formulaOf(spell(tokens, extra, at, scope(), book.textsOf(style))));
     const named = placeOf(u16(tokens, 1), u16(tokens, 3));
     const corner = corners.get(named);
     const master = masters.get(named) ?? (corner != null && covers(corner, at) ? corner : undefined);
-    say(master === undefined ? formulaOf(null) : writtenOf(master, at));
+    say(master === undefined ? formulaOf(null) : writtenOf(master, at, book.textsOf(style)));
   };
-  const writtenOf = (master: Master, at: At): Written => {
+  const writtenOf = (master: Master, at: At, texts: Texts): Written => {
     const { id, data } = master;
-    if (id === ID.shrFmla) return formulaOf(spelled(data, 10, u16(data, 8), at));
+    if (id === ID.shrFmla) return formulaOf(spelled(data, 10, u16(data, 8), at, texts));
     master.written ??=
       id === ID.table
         ? formulaOf(data.length < 16 ? null : tableText(data), rangeOf(data))
-        : formulaOf(spelled(data, 14, u16(data, 12), { row: u16(data, 0), column: data[4] ?? 0 }), rangeOf(data));
+        : formulaOf(
+            spelled(data, 14, u16(data, 12), { row: u16(data, 0), column: data[4] ?? 0 }, texts),
+            rangeOf(data),
+          );
     return master.written;
   };
   /** The formula of `size` bytes of tokens at `from`, null where the record ends before they do. */
-  const spelled = (data: Uint8Array, from: number, size: number, at: At): string | null => {
+  const spelled = (data: Uint8Array, from: number, size: number, at: At, texts: Texts): string | null => {
     const end = from + size;
-    return end > data.length ? null : spell(data.subarray(from, end), data.subarray(end), at, scope());
+    return end > data.length ? null : spell(data.subarray(from, end), data.subarray(end), at, scope(), texts);
   };
   const keep = (id: number, data: Uint8Array): undefined | false => {
     const master: Master = { id, data: data.slice(), written: null };
@@ -321,12 +324,9 @@ async function onePass(
             add(row, column + i, u16(data, 4 + 6 * i), { is: "number", n: packed(u32(data, 6 + 6 * i)) });
           return undefined;
         case ID.label:
-        case ID.rString: {
-          if (!inside(row, column)) return undefined;
-          const told = texts.long(data, 6);
-          add(row, column, style, told === null ? { is: "unknown" } : { is: "text", text: told.text });
+        case ID.rString:
+          if (inside(row, column)) add(row, column, style, textOf(book, data, style, id === ID.rString));
           return undefined;
-        }
         case ID.boolErr:
           add(row, column, style, { is: data[7] === 0 ? "boolean" : "error", n: data[6] ?? 0 });
           return undefined;
@@ -362,7 +362,7 @@ async function onePass(
 
   async function stringOf(r: Records): Promise<string | null> {
     const { data } = r;
-    if (!texts.biff8) return texts.long(data, 0)?.text ?? null;
+    if (!texts.biff8) return (open === null ? texts : book.textsOf(open.style)).long(data, 0)?.text ?? null;
     return textOver(data.subarray(2), u16(data, 0), () => r.continued());
   }
 }
@@ -370,6 +370,29 @@ async function onePass(
 const NONE = new Uint8Array(0);
 // Tokens that are cut short: a token no formula has.
 const CUT = Uint8Array.of(0);
+
+/** The text a cell's own record holds. In BIFF5 its bytes are in the code page of the font they are shown in: the cell's,
+ * or, where `runs` says that places in the text and their fonts stand after it, from each place on that one's. */
+function textOf(book: Book, data: Uint8Array, style: number, runs: boolean): Held {
+  let texts = book.textsOf(style);
+  const told = texts.long(data, 6);
+  if (told === null) return { is: "unknown" };
+  const { raw, end } = told;
+  if (texts.biff8 || !runs) return { is: "text", text: told.text };
+  const parts: (string | null)[] = [];
+  let from = 0;
+  const after = Math.min(end + 1 + 2 * (data[end] ?? 0), data.length - 1);
+  for (let at = end + 1; at < after; at += 2) {
+    const next = book.textsIn(data[at + 1] ?? 0);
+    if (next === texts) continue;
+    const to = Math.max(from, data[at] ?? 0);
+    parts.push(texts.bytes(raw.subarray(from, to)));
+    from = to;
+    texts = next;
+  }
+  parts.push(texts.bytes(raw.subarray(from)));
+  return { is: "text", text: parts.includes(null) ? null : parts.join("") };
+}
 
 const rangeOf = (data: Uint8Array): string => rangeName(u16(data, 0), data[4] ?? 0, u16(data, 2), data[5] ?? 0);
 
@@ -443,6 +466,7 @@ function cellOf({ row, column, style, held, formula, unspelled, array }: Cell, b
     unspelled,
     kind: null,
     stored: null,
+    asText: held.is === "text" || held.is === "shared",
     undetermined: null,
   };
   switch (held.is) {

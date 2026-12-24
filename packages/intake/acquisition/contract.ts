@@ -475,10 +475,11 @@ export type Stalled =
   { readonly code: ForeignCode; readonly next: Instant } | { readonly code: NothingReads; readonly next: null };
 
 /** How much of a document read to its end was read, judged from what `unreadOf` lists and from nothing else. `whole`:
- *  all its text, nothing being listed. `partial`: pages or parts were skipped, are owed or were lost; a page was read
- *  only in part, too little of it legible or some of its characters not decoded; or it shows a picture whose words
- *  were not read, one beside a page's own text included. `none`: nothing is unread and it holds no text. The words are
- *  those of `found/reading`'s `Completeness`, whose `stated` is a state of its own here (`not_read`). */
+ *  all its text, nothing being listed that says text may be missing (`textLost`). `partial`: pages or parts were
+ *  skipped, are owed or were lost; a page was read only in part, too little of it legible or some of its characters not
+ *  decoded; or it shows a picture whose words were not read, one beside a page's own text included. `none`: no text is
+ *  missing and it holds none. The words are those of `found/reading`'s `Completeness`, whose `stated` is a state of its
+ *  own here (`not_read`). */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 // canon:vv4y3c — A scanned page is turned upright; under a fifth legible it yields no text, stated, and under four-fifths it is marked partly legible
 // canon:8ghvb1 — Undetermined is a first-class answer
@@ -720,7 +721,11 @@ export const textStatesOf: (
  *  how many of its pictures stand unread, whether its pictures could not be listed, so that nobody can tell whether it
  *  shows one (`picturesUndetermined`), and whether under four-fifths of its words were legible or some characters could
  *  not be decoded; a part, by its reader's code, a picture in a document without pages among them; or the rest of a
- *  document whose reader failed part way. */
+ *  document whose reader failed part way. Not every part listed means text missing: where `textLost` is `false` all its
+ *  words were read, and what is told is something else, such as that a list's numbers or its properties could not be
+ *  read, that a web page's menus stand among its text, or that nobody can tell which words of an older Word document
+ *  are hidden or deleted. The part's reader says which it is, and one `code` may come with either, so nobody judges it
+ *  by the code. Every other item means that text is missing, or may be. */
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
 // canon:6jpmbz — An instance with no OCR worker claims nothing about a scan's text
 // canon:cacyfj — With no PDF worker, the text read without it stands, and pages that needed it are listed for a later read
@@ -751,6 +756,7 @@ export type UnreadItem =
       readonly at: AsData<Extent> | null;
       readonly detail: Unread["detail"];
       readonly count: number | null;
+      readonly textLost: boolean;
     }
   | { readonly of: "rest"; readonly code: "reader-ended" | ForeignCode };
 
@@ -761,10 +767,10 @@ export type TextWaiting = "text_waiting";
 /** Why a document in use has no text to answer from: refused whole, still waiting, or a source never captured. */
 export type NoText = TextNotRead | TextWaiting | NothingCaptured;
 
-/** Takes a document, a position (or `null`) and a limit, and answers everything of it that was not read, in the
- *  document's order: every picture unread is here, with the page or the place that shows it, and `picturesOf` names
- *  each that can be asked for. Of a document that is `whole`, or that holds no text, it lists nothing. Admitted to a
- *  member's session and to the assistant. */
+/** Takes a document, a position (or `null`) and a limit, and answers everything of it that was not read, and what else
+ *  its reader states of it (`textLost`), in the document's order: every picture unread is here, with the page or the
+ *  place that shows it, and `picturesOf` names each that can be asked for. Of a document that is `whole`, or that holds
+ *  no text, it lists only what costs no text. Admitted to a member's session and to the assistant. */
 // canon:x48v7a — Every document is held whole and its text read whole, every part searchable and citable
 // canon:1f6hez — A page the OCR worker did not read keeps its "no text layer" mark, and the capture stays listed for a later read
 export const unreadOf: Op<
@@ -950,7 +956,9 @@ export type ReadKind = UnitKind | "picture-words";
  *  text, never cut; what stands before a seam and is not in it; the numbers its lists show its paragraphs with, which
  *  are not in it either, absent where it has none; whether the file hides it, by a hidden slide, one the deck's order
  *  leaves out, a hidden shape or sheet, or words formatted as hidden (a sheet's hidden rows and columns, which stand
- *  among others that show, are told by `BesideItem`); a heading's level; the table cell it stands in; where in the body
+ *  among others that show, are told by `BesideItem`), where `false` does not say that it shows if the file is an older
+ *  Word document of which nobody can tell which words are hidden (`Unit.hidden` of `found/formats`); a heading's
+ *  level; the table cell it stands in; where in the body
  *  a unit outside it hangs; the row numbers of a sheet's lines; who produced it, this program where it read text as
  *  text; and whether a machine read it from a picture.
  *
@@ -2232,7 +2240,8 @@ export const passageText: (
   { readonly characters?: number } & Partial<PlaceFinding>
 > = passageTextImpl;
 
-/** One piece of the text at a place, as `PassageText` gives it, and whether the file hides it. */
+/** One piece of the text at a place, as `PassageText` gives it, and whether the file hides it, `false` meaning what it
+ *  does in `UnitShown`. */
 export type PassagePart = PassageText["parts"][number] & { readonly hidden: boolean };
 /** Takes what `passageText` takes, and returns the pieces of the text there, however long it is, read one after another
  *  as they are walked; or refuses. A picture whose words were not read has none, and is not refused. They are walked at
@@ -2262,7 +2271,7 @@ export const textReader: (acquiring: Acquiring) => TextReader = textReaderImpl;
 
 /** One unit as the text index is given it, with what a search may know it by that is not in its text: its `lead`, and
  *  the `numbers` its lists show its paragraphs with, each at its paragraph's place in the text; and whether a machine
- *  read it from a picture. */
+ *  read it from a picture. `hidden` means what it does in `UnitShown`. */
 // canon:t4242x — Extracted text is indexed as one unit per addressable part, whose address is an extent
 // canon:0xnnfv — Machine work is labeled as machine work wherever it is shown
 export type UnitIndexed = {

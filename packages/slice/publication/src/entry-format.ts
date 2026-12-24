@@ -11,12 +11,14 @@ import {
   type TeamSlug,
 } from "@civicsmith/kernel-grammar";
 import type {
+  CapturedAsSent,
   CourtOrder,
   DeletionGround,
   DocketEntry,
   DocketFormat,
   EntryBody,
   EntryCapture,
+  EntryCopy,
   EntryFrom,
   EntryMalformed,
   OrderEffect,
@@ -28,6 +30,7 @@ import {
   type Fields,
   flag,
   isRow,
+  none,
   object,
   ordinal,
   orNull,
@@ -62,15 +65,22 @@ const fromStanding = tagged<Extract<EntryFrom, { who: "subject" | "holder" }>, "
   holder: fromHolder,
 });
 
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+const copy: Shape<EntryCopy> = tagged<EntryCopy, "as">("as", {
+  photo_copy: object({ as: word("photo_copy"), copy: digest, pixels: digest, covered: flag }),
+  cleaned_copy: object({ as: word("cleaned_copy"), copy: digest, nothingToClean: flag }),
+});
 const captureFields: Fields<EntryCapture> = {
   sha256: digest,
+  sealed: flag,
+  copy: orNull(copy),
   origin: text,
   grade: orNull(when<GradeLetter>((value) => value === "A" || value === "B" || value === "C" || value === "D")),
   archived: orNull(text),
   carried: flag,
 };
 const capture = object<EntryCapture>(captureFields);
-const captureCarried = object<EntryCapture & { readonly carried: true }>({ ...captureFields, carried: word(true) });
+const captureSent = object<CapturedAsSent>({ ...captureFields, sealed: word(false), copy: none, carried: word(true) });
 
 const part: Shape<OrderedPart> = tagged<OrderedPart, "part">("part", {
   edition: object({ part: word("edition") }),
@@ -98,20 +108,20 @@ const ground: Shape<DeletionGround> = tagged<DeletionGround, "is">("is", {
 const listed = { shelf: word("listed") } as const;
 const outcomes: Readonly<Record<string, true>> = { success: true, harm_addressed: true, cure: true };
 const body: Shape<EntryBody> = tagged<EntryBody, "kind">("kind", {
-  response: object({ kind: word("response"), ...listed, from, received: day, captured: captureCarried }),
+  response: object({ kind: word("response"), ...listed, from, received: day, captured: captureSent }),
   statement: object({
     kind: word("statement"),
     ...listed,
     from: fromStanding,
     received: day,
-    captured: captureCarried,
+    captured: object({ ...captureFields, carried: word(true) }),
   }),
   reaction: object({
     kind: word("reaction"),
     shelf: word("reactions"),
     from,
     received: day,
-    captured: object({ ...captureFields, archived: text, carried: word(false) }),
+    captured: object({ ...captureFields, copy: none, archived: text, carried: word(false) }),
     summary: text,
   }),
   receipt: object({ kind: word("receipt"), ...listed, from, received: day, reason: text }),
@@ -150,6 +160,19 @@ const fields: Shape<Omit<DocketEntry, never>> = object<{ readonly [K in keyof Do
   body,
 });
 
+/** A copy that is not the captured file has its original's fingerprint sealed; one that is, or no copy, has it plain. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+function capturedMisjoined({ sha256, sealed, copy, carried }: EntryCapture): string | null {
+  if (copy === null) return sealed && carried ? "body.captured.sealed" : null;
+  if (!carried) return "body.captured.carried";
+  const isItself = copy.as === "cleaned_copy" && copy.nothingToClean;
+  if ((copy.copy === sha256) !== isItself) return "body.captured.copy.copy";
+  return sealed === isItself ? "body.captured.sealed" : null;
+}
+
+/** The file an entry carries of what it brings, or, where it carries none, the fingerprint it states. */
+export const fileOf = ({ sha256, copy }: EntryCapture): Sha256Hex => copy?.copy ?? sha256;
+
 /** What one field must be because of another, or the path of the one that is not. */
 // canon:4b2epr — A withdrawal is an owner's signed docket entry, naming one edition or all, with a published reason
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
@@ -157,6 +180,8 @@ function misjoined({ entry, previous, edition, body }: DocketEntry): string | nu
   if ((entry === 1) !== (previous === null)) return "previous";
   if (typeof edition !== "number" && body.kind !== "withdrawal" && body.kind !== "court_order") return "edition";
   if (body.kind === "copy_deletion" && body.entry >= entry) return "body.entry";
+  const captured = "captured" in body && body.captured !== null ? capturedMisjoined(body.captured) : null;
+  if (captured !== null) return captured;
   // A newer edition is newer than the one its entry is about.
   return body.kind === "new_edition" && typeof edition === "number" && body.newer <= edition ? "body.newer" : null;
 }

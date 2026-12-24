@@ -126,7 +126,8 @@ export const LINK_TARGET = "watch_link";
 type Weighed = { readonly rung: Rung } | { readonly rung: null; readonly ground: Ground };
 const rung = (of: Rung): Weighed => ({ rung: of });
 
-/** Declares an act of a member's in their own session. `reaches` says that its effect cannot be taken back outside. */
+/** Declares an act of a member's in their own session. `reaches` says that its effect cannot be taken back outside; the
+ *  terminal one, an expunging, can never be undone. */
 function authored<A, T extends JsonValue, Codes extends string>(
   name: string,
   weight: Weighed,
@@ -146,7 +147,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       target: more.on ?? null,
       dryRun: false,
       nature: "authored",
-      weight: { ...weight, neverUndone: weight.rung === "irreversible", effectOutside: more.reaches === true },
+      weight: { ...weight, neverUndone: weight.rung === "terminal", effectOutside: more.reaches === true },
       asksPassword: more.asksPassword,
       parse,
     }),
@@ -238,7 +239,7 @@ export const followHistory: typeof C.followHistory = look(
 
 export const expungeFollowWords: typeof C.expungeFollowWords = authored(
   "expunge_follow_words",
-  rung("irreversible"),
+  rung("terminal"),
   parser<Args<typeof C.expungeFollowWords>>({ item: read(shape.followWords), ground: read(shape.expungeGround) }),
   { asksPassword: true },
 );

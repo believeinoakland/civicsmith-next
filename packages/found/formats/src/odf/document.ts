@@ -589,7 +589,7 @@ async function loadMasters<B extends Body>(
   const walk = new Masters(STYLES_PART, gathered, kind.deck, (piece) => places.of(piece));
   const answer = await walkSidePart(file, STYLES_PART, walk, gathered, besides);
   if (typeof answer !== "boolean") return answer;
-  if (answer && !walk.found) besides.push(unread("part-malformed", { part: STYLES_PART }));
+  if (answer && !walk.found) besides.push(unread("part-malformed", true, { part: STYLES_PART }));
   if (!answer || !walk.found) return without(null, besides.at(-1) ?? null);
   for (const piece of walk.pieces) places.give(piece, piece.name);
   return without(walk, null);
@@ -638,7 +638,9 @@ async function load<B extends Body>(
 
   const read = kind.read(body, masters, places, held, before ?? NOTHING_BEFORE);
   for (const missed of held ? (masters?.missed ?? []) : [])
-    besides.push(unread(missed.code, { part: STYLES_PART, at: missed.in === null ? null : places.at(missed.in) }));
+    besides.push(
+      unread(missed.code, true, { part: STYLES_PART, at: missed.in === null ? null : places.at(missed.in) }),
+    );
   if (masters !== null) besides.push(...symbolsUnread(STYLES_PART, masters.symbols));
   const drawn = placesOf(body, masters, places);
   const objects = objectsOf(file, held ? drawn.keys() : []);
@@ -675,7 +677,7 @@ async function load<B extends Body>(
       here: [
         ...body.missed
           .filter(({ asked }) => asked?.() !== false)
-          .map((m) => unread(m.code, { part: body.part, at: m.at() })),
+          .map((m) => unread(m.code, true, { part: body.part, at: m.at() })),
         ...unopened,
       ],
       masters: besides,
