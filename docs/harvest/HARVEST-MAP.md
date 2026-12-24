@@ -1394,6 +1394,7 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **523** [The docket may be mended and checked again](rulings/523.md). 24 December, Bob
 - **524** [Sessions merge finished pull requests that the permission check had refused](rulings/524.md). 24 December, Bob
 - **525** [A package with known flaws isn't merged, and the question is why its builder can't produce one without them](rulings/525.md). 24 December, Bob
+- **526** [Workers get enough context and not too much: a map of the package and what the item at hand cites; and nothing is held true without its ground](rulings/526.md). 24 December, Bob
 
 ### Leaning, not yet firm
 

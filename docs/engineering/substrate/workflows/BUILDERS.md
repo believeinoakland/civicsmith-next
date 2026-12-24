@@ -21,6 +21,7 @@ By a workflow (`units.js`) or by a session of its own ([`session.md`](session.md
 15. **Nothing is added to a built package before its design is read against the whole contract,** and what is added is checked (496).
 16. **Each fact has one holder** (497). Before a large package is coded, one worker lists the facts that its contract asks for in more than one place (who gave this, which document is this, may this be shown), and names for each the one place that answers; everything else asks there. Ten of the docket's 15 serious faults were such a fact worked out anew, and dividing the package wouldn't have prevented one of them.
 17. **What goes through several states has one table of them** (517): each state, what moves it on, what is counted and put back. The code follows the table, and one test walks every transition from it. Before code, the design names what needs one.
+18. **A tradeoff that lets a promise of the contract fail is a fault** (526). Whoever meets one mends it, or raises it if it can't be kept; it isn't written down and left. A checker, once its own findings are written, reads the builder's account and judges every tradeoff and open point in it by the contract.
 
 ## A question to a research worker
 
@@ -44,3 +45,5 @@ A session's worker stays reachable, and the builder asks it again as the work go
 ## State (remove once proven)
 
 The trial of building by a session, `slice/docket` (483), met its size and not its quality: nobody was compacted, and two blind checkers found 19 faults, 7 of them serious, all before anything merged. Of the 13 in the new code none came from a question, two from an answer, eleven from the code. Rules 11 to 13 come from it. Bob's word on it (492): the docket's faults are mended and two fresh checkers read it again; the other packages over 100 KB start by session, each checked in halves. The second check still found four. While Bob is away the session decided that the large packages go on under rules 14 and 15, at most three being built at once until three have merged (496). The third reading found four more, so the docket is being divided (497). Serious is: somebody sees what they may not, something is lost or recorded wrongly, somebody is told something false, or a promised act doesn't work. The next two or three such builds are watched as further proof (486), and flaws found are mended here.
+
+On trial since 24 December (526): giving workers a map of the package and a page for each fact that is asked in more than one place, with nothing held true without its ground. First on paper. Until it is settled with Bob, no large package is built or mended.
