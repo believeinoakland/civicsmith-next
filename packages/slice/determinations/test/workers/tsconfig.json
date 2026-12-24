@@ -1,0 +1,74 @@
+{
+  "extends": "../../../../../tsconfig.base.json",
+  "compilerOptions": {
+    "outDir": "../../dist/test/workers",
+    "rootDir": ".",
+    "types": ["@cloudflare/workers-types", "node"]
+  },
+  "include": ["*.ts"],
+  "references": [
+    {
+      "path": "../../../../substrate/traverse"
+    },
+    {
+      "path": "../../../../substrate/ties"
+    },
+    {
+      "path": "../../../../substrate/policies"
+    },
+    {
+      "path": "../../../../substrate/organisations"
+    },
+    {
+      "path": "../../../../substrate/obligations"
+    },
+    {
+      "path": "../../../../substrate/contracts"
+    },
+    {
+      "path": "../../../../slice/public-read"
+    },
+    {
+      "path": "../../../../slice/operations"
+    },
+    {
+      "path": "../../../../slice/looks"
+    },
+    {
+      "path": "../../../../slice/bias"
+    },
+    {
+      "path": "../../../../kernel/provenance"
+    },
+    {
+      "path": "../../../../kernel/credentials"
+    },
+    {
+      "path": "../../../../intake/sources"
+    },
+    {
+      "path": "../../../../intake/fetch"
+    },
+    {
+      "path": "../../../../intake/capture"
+    },
+    {
+      "path": "../../../../intake/acquisition"
+    },
+    {
+      "path": "../../../../found/signatures"
+    },
+    {
+      "path": "../../../../found/jurisdictions"
+    },
+    {
+      "path": "../../../../fleet/file-scanner"
+    },
+    {
+      "path": "../../../../../tools/workers-test/test/workers"
+    },
+    {
+      "path": "../.."
+    }
+  ]
+}
