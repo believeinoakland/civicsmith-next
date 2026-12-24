@@ -2,7 +2,7 @@
 // set or else by the language of the Word that wrote it; a run's own character set, or its font's, goes before it.
 
 import type { TextEncodingRead } from "../../contract.ts";
-import { codePageDecoder, encodingOfCodePage } from "../ole/text.ts";
+import { codePageDecoder, DOS_UNKNOWN, encodingOfCodePage } from "../ole/text.ts";
 import type { Decoder } from "../platform.ts";
 
 // The code page Windows gives each language, by the language's number without its country. Every other is written in
@@ -33,8 +33,8 @@ function ofLanguage(language: number): number {
 }
 
 // The code page of each character set Windows gives a font. ANSI (0), the default (1) and the Macintosh's (77) say no
-// more than the head does. The last is that of DOS, whose own code page depends on the country and is in no file; what
-// is read of it is ASCII.
+// more than the head does. The last is that of DOS, whose own code page depends on the country and is in no file: it is
+// given the page that says so, of which ASCII alone is read.
 const OF_CHARSET: ReadonlyMap<number, number> = new Map([
   [128, 932],
   [129, 949],
@@ -50,7 +50,7 @@ const OF_CHARSET: ReadonlyMap<number, number> = new Map([
   [204, 1251],
   [222, 874],
   [238, 1250],
-  [255, 437],
+  [255, DOS_UNKNOWN],
 ]);
 
 /** The character set of a font of symbols, whose characters are its own and stand for no text. */
@@ -64,14 +64,18 @@ export const pageOfCharset = (charset: number): number | null => OF_CHARSET.get(
 export const pageOfHead = (charset: number, language: number): number =>
   charset === MACINTOSH ? 10000 : (pageOfCharset(charset) ?? ofLanguage(language));
 
-/** How such a text is decoded where no font says otherwise: assumed where the head gives its language alone. */
-// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
-export const encodingRead = (charset: number, codePage: number): TextEncodingRead => ({
+/** How a text in a code page is decoded where no font says otherwise, and whether the page is assumed. */
+export const encodingIn = (codePage: number, assumed: boolean): TextEncodingRead => ({
   encoding: encodingOfCodePage(codePage) ?? codePageDecoder(codePage).encoding,
-  assumed: charset !== MACINTOSH && pageOfCharset(charset) === null,
+  assumed,
   replaced: 0,
   disagree: null,
 });
+
+/** The same as a Word 6 file's head says it: assumed where it gives its language alone. */
+// canon:qna2sa — A decoding choice made before any text exists is found by signature, or read from the bytes and recorded as assumed
+export const encodingRead = (charset: number, codePage: number): TextEncodingRead =>
+  encodingIn(codePage, charset !== MACINTOSH && pageOfCharset(charset) === null);
 
 /** Whether a code page writes some characters in two bytes. */
 export const isEastAsian = (codePage: number): boolean => [932, 936, 949, 950, 1361].includes(codePage);

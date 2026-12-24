@@ -1527,6 +1527,8 @@ test("a Word 6 file's code page is told: the head's own character set, or its la
   assert.deepEqual(await told(file(0)), ["windows-1252", true, "body ¶1: cafŽ"]);
   assert.deepEqual(await told(file(0, 0x0419)), ["windows-1251", true, "body ¶1: cafЋ"]);
   assert.deepEqual(await told(file(204)), ["windows-1251", false, "body ¶1: cafЋ"]);
+  // The character set of DOS says no code page, so none is guessed.
+  assert.deepEqual(await told(file(255)), ["code page 1", false, "body ¶1: caf\ufffd"]);
   // A later file states it of each piece of its text.
   assert.equal((await open(body(p("x")).bytes, "doc")).head.encoding, null);
 });
@@ -1780,7 +1782,7 @@ test("a file's own properties are read as it writes them, and where they are dam
     assert.deepEqual(await unreadOf(bytes), ["properties-unread \u0005SummaryInformation"]);
   }
   // Of a text in a code page that is not read, what is not ASCII is not guessed at; the rest is given.
-  for (const page of [437, 10006, 10029, 37]) {
+  for (const page of [1, 10006, 10029, 37]) {
     const bytes = file(
       set(
         property(1, [...u32(2), ...u16(page), 0, 0]),
