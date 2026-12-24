@@ -129,8 +129,8 @@ export const TARGET = "standing_act";
 type Weighed = { readonly rung: Rung } | { readonly rung: null; readonly ground: Ground };
 const rung = (of: Rung): Weighed => ({ rung: of });
 
-/** Declares an act of a member's in their own session. `reaches` says that its effect cannot be taken back outside; one
- *  of the last rung can never be undone. */
+/** Declares an act of a member's in their own session. `reaches` says that its effect cannot be taken back outside; the
+ *  terminal one, an expunging, can never be undone. */
 function authored<A, T extends JsonValue, Codes extends string>(
   name: string,
   weight: Weighed,
@@ -146,7 +146,7 @@ function authored<A, T extends JsonValue, Codes extends string>(
       target: more.on ?? null,
       dryRun: false,
       nature: "authored",
-      weight: { ...weight, neverUndone: weight.rung === "irreversible", effectOutside: more.reaches === true },
+      weight: { ...weight, neverUndone: weight.rung === "terminal", effectOutside: more.reaches === true },
       asksPassword: more.asksPassword,
       parse,
     }),
@@ -351,7 +351,7 @@ export const actHistory: typeof C.actHistory = look(
 // canon:0ww3af — Changing administrators, giving someone access, destroying something for good, releasing a policy and publishing ask for the member's password again
 export const expungeStandingWords: typeof C.expungeStandingWords = authored(
   "expunge_standing_words",
-  rung("irreversible"),
+  rung("terminal"),
   parser<Args<typeof C.expungeStandingWords>>({
     item: (value) => standingWordsItem(value) ?? undefined,
     ground: (value) => expungeGround(value) ?? undefined,

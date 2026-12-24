@@ -74,7 +74,7 @@ test("expunging alone can never be undone, says so, and asks for the password", 
     described
       .filter(({ weight, asksPassword }) => weight?.neverUndone === true || asksPassword !== "never")
       .map(({ name, weight, asksPassword }) => [String(name), weight, asksPassword]),
-    [["expunge_standing_words", { rung: "irreversible", neverUndone: true, effectOutside: false }, "always"]],
+    [["expunge_standing_words", { rung: "terminal", neverUndone: true, effectOutside: false }, "always"]],
   );
 });
 

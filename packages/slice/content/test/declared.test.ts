@@ -55,7 +55,7 @@ test("every act is a member's at its rung, an account on the ground of an observ
   });
   assert.deepEqual(weighed.sort(), [
     ["attest_text", "reasoned", false],
-    ["expunge_observation", "irreversible", false],
+    ["expunge_observation", "terminal", false],
     ["mark_citable", "reversible", false],
     ["mark_photo", "reversible", false],
     ["open_observation", "reasoned", false],
