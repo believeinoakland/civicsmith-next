@@ -52,6 +52,7 @@ A key given in place of a sign-in is one more such file, `.program-key` under th
 2. Its lockfile in `container/locks/`, where it is a package. A program its provider gives as a file has no version in its row: the deployment states it.
 3. Name in its adapter the files its sign-in is in, never a folder it also writes conversations to. Where its provider's host serves more than models, name the paths it was seen to call: GitHub's serves its remote tools and agents beside them, and OpenAI's the member's conversations.
 4. Run the unmodified program against a stand-in for its provider and **look at what it offers the model, and at what it says of an answer the provider cut at a length** (`whole` is null where it says nothing), at every new version: Grok Build, Vibe and Kilo each kept tools on under a switch that reads as if it turned them all off. `known` in its row says how far it was looked at.
+   Look too at **how it ends when its provider refuses**: at a limit of the plan's, by 401 to a sign-in it could renew, and by 429 with a long `Retry-After`. Some give the reason in their log alone (Kimi Code, MiMo Code), some say that the turn ended well (MiMo Code, DeepSeek Harness), and several try on in silence, which a member is then told as `time-limit`. A reason that can't be known is `program-failed`.
 5. Its stand-in in `test/programs/stand-in.mjs`, printing what it was seen to print.
 
 Three things some programs need:

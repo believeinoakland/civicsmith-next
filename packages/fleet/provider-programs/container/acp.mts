@@ -2,7 +2,7 @@
 // input and output. The host declares no file system and no terminal, so a program that keeps to the protocol has none;
 // one that asks for either, or for leave to use a tool, is refused.
 
-import type { Ask } from "../contract.ts";
+import type { AnswerFailure, Ask } from "../contract.ts";
 import { parsed } from "../src/wire.ts";
 import { endOf, type Fields, fields, type Heard, list, type Run, together, useApart, useWithin } from "./adapter.mts";
 import type { Command, Program } from "./process.mts";
@@ -95,6 +95,9 @@ export interface AcpForm {
   readonly isAside?: (update: Fields) => boolean;
   /** Whether a turn it says ended by itself did. Some say so whatever the provider said. */
   readonly statesEnd?: boolean;
+  /** For a program that says a turn ended by itself also when its provider refused it: why it failed, or null where it did
+   *  not. It is told whether there was any text. */
+  readonly whyFailed?: (program: Program, said: boolean) => Promise<AnswerFailure | null>;
 }
 
 /** What an update of a session says of an answer. */
@@ -121,18 +124,21 @@ export async function* byAcp(
   run: Run,
   command: Omit<Command, "home">,
   ask: Ask,
-  { cachedApart = false, isAside = () => false, statesEnd = true }: AcpForm = {},
+  { cachedApart = false, isAside = () => false, statesEnd = true, whyFailed }: AcpForm = {},
 ): AsyncGenerator<Heard, void> {
   const acp = new Acp(run, command);
   let asides = "";
+  let hasText = false;
   const heard: Heard[] = [];
   let wake: () => void = () => {};
   acp.onMessage((method, params) => {
     const update = fields(params.update);
     const what = method === "session/update" ? hears(update) : null;
     if (what?.kind === "text" && isAside(update)) asides = `${asides}${what.text}\n`.slice(-16_384);
-    else if (what !== null) heard.push(what);
-    else if (/^(?:session\/request_permission|fs\/|terminal\/)/.test(method)) heard.push({ kind: "tool" });
+    else if (what !== null) {
+      hasText ||= what.kind === "text";
+      heard.push(what);
+    } else if (/^(?:session\/request_permission|fs\/|terminal\/)/.test(method)) heard.push({ kind: "tool" });
     wake();
   });
   let ended = false;
@@ -158,6 +164,8 @@ export async function* byAcp(
                 : useWithin(inputTokens, cachedReadTokens, outputTokens),
             ];
       if (stopReason === "cancelled") return [...used, endOf(asides)];
+      const failed = (await whyFailed?.(acp.program, hasText)) ?? null;
+      if (failed !== null) return [...used, { kind: "failed", code: failed }];
       return [...used, { kind: "done", whole: stopReason !== "end_turn" ? false : statesEnd ? true : null }];
     } catch (e) {
       const { code, message } = e as AcpError;

@@ -76,8 +76,11 @@ export const orMoment = (ended: Promise<unknown>): Promise<unknown> =>
 /** What a failed program printed, read for the reasons the contract tells apart. Only a failure is read so: an answer may
  *  say any of these words. */
 export function reasonOf(said: string): AnswerFailure {
+  // Providers answer 429 also when they themselves are short of room, which is no limit of the member's plan.
+  const isCrowded = /\boverloaded\b|\bat capacity\b/i.test(said);
   if (
-    /usage limit|rate.?limit|quota|limit (?:was |has been )?(?:reached|exceeded)|too many requests|\b429\b|out of (?:credits|tokens)|insufficient (?:credits|balance)/i.test(
+    !isCrowded &&
+    /usage limit|rate.?limit|quota|limit (?:was |has been )?(?:reached|exceeded)|too many requests|\b429\b|out of (?:credits|tokens)|insufficient (?:account )?(?:credits|balance)/i.test(
       said,
     )
   ) {

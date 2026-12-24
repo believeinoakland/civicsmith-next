@@ -201,6 +201,9 @@ async function pasted(text, stays = false) {
   }
 }
 
+/** The words of a provider that is short of room itself. */
+const CROWDED = "429 The service is at capacity right now. Too many requests";
+
 /** The Agent Client Protocol, as the programs that offer it were seen to speak it. `on` says whether the model is offered
  *  tools; `commands`, that a prompt that begins with a slash is taken for a command; and `ends` has the endings a program
  *  gives in a way of its own, each the result or the error it answers with, and what it says before. */
@@ -223,7 +226,7 @@ async function acp({ methods = [], authenticate, usage, on = false, commands = f
       else send({ id, result: {} });
     } else if (method === "session/prompt") {
       const said = params.prompt[0].text;
-      const own = Object.entries({ limit: "LIMIT", out: "SIGNED-OUT", long: "LONG" }).find(
+      const own = Object.entries({ limit: "LIMIT", crowded: "CROWDED", out: "SIGNED-OUT", long: "LONG" }).find(
         ([end, word]) => ends[end] !== undefined && (said.includes(word) || (end === "out" && token() === null)),
       )?.[0];
       if (own !== undefined) {
@@ -757,11 +760,27 @@ const RUNS = {
     if (/^\/goal(\s|$)/.test(prompt.trim())) fail("it works at a goal without end");
     const text = `${told.replace(/\$\{(cwd|os|base_prompt)\}/g, "its own")}\n${prompt}`;
     print({ role: "meta", type: "system.version", version: "2.10.2" });
+    const failed = "error: failed to run prompt: Prompt turn ended with reason: failed";
+    // It names the model before what went wrong.
+    const refused = (name, message, status) => {
+      const said = `errorName=${name} errorMessage="${message}" statusCode=${status}`;
+      const line = `2026-12-24T14:59:36.605Z WARN  llm request failed  turnStep=0.1 model=kimi-code/m ${said}\n`;
+      keep(".kimi-code/sessions/wd_work_1/session_1/logs/kimi-code.log", line);
+      fail(failed);
+    };
+    if (text.includes("CROWDED")) refused("overloaded", "The engine is currently overloaded", 429);
+    if (text.includes("UNKNOWN")) refused("status", "Invalid request", 400);
+    if (text.includes("STILL-RENEWED")) refused("auth", "The API Key appears to be invalid", 401);
+    if (text.includes("WAITS")) {
+      const step = { delay_ms: 3_600_000, error_name: "rate_limit", error_message: "too often", status_code: 429 };
+      print({ role: "meta", type: "turn.step.retrying", ...step });
+      await sleep(600_000);
+    }
     await asked(text, {
-      limit: () => fail("error: failed to run prompt: rate_limit_exceeded: You have reached your usage limit"),
+      limit: () => refused("auth", "You have reached your usage limit for this billing cycle.", 403),
       out() {
         keep(FILE, JSON.stringify({ access_token: "", refresh_token: "" }, null, 2));
-        fail("error: failed to run prompt: Prompt turn ended with reason: failed");
+        fail(failed);
       },
     });
     if (text.includes("TOOL") || !agent.includes("\ntools: []\n")) {
@@ -895,6 +914,13 @@ const RUNS = {
       commands: true,
       usage: { inputTokens: 9, outputTokens: 5, totalTokens: 16, cachedReadTokens: 2, cachedWriteTokens: 0 },
       ends: {
+        limit: {
+          error: {
+            code: -32010,
+            message: "Insufficient account balance. All tokens in your account have been spent.",
+            data: { reason: "insufficient_account_balance" },
+          },
+        },
         out: {
           error: { code: -32000, message: "Authentication is required before this operation can be performed." },
         },
@@ -918,20 +944,43 @@ const RUNS = {
       else keep(FILE);
       return sleep(600_000);
     }
+    const failed = (message) => ({ error: { code: -32603, message: `Internal error: turn failed: ${message}` } });
     // Of an answer cut short too it says that it ended.
     await acp({
       on: offers("--no-tools"),
-      ends: { out: { error: { code: -32000, message: "Authentication required" } } },
+      ends: {
+        // Unless it is told not to, it tries on for ten minutes.
+        limit: kept(".stepcode/config.toml")?.includes("[retry]\nrateLimitMaxRetries = 0\n")
+          ? failed("429 Your Step usage limit was reached. request limit")
+          : {},
+        crowded: failed(CROWDED),
+        out: { error: { code: -32000, message: "Authentication required" } },
+      },
     });
   },
   async mimo() {
     if (args[0] === "auth") {
       return pasted(`Browser didn't open? Use the url below to sign in:\n${DEVICE}\nPaste the code:`);
     }
-    // Of an answer cut short too it says that it ended.
+    const { permission, retry } = settings(".config/mimocode/mimocode.json");
+    const usage = { inputTokens: 9, outputTokens: 5, totalTokens: 16, cachedReadTokens: 2 };
+    // Of an answer cut short too it says that it ended, and of one its provider refused, which only its log tells apart.
+    const ended = { result: { stopReason: "end_turn", usage } };
+    const logs = (status, message) => () => {
+      if (line.includes("--print-logs --log-level=ERROR")) {
+        const cause = JSON.stringify([{ name: "AI_APICallError", message, statusCode: status }]);
+        process.stderr.write(
+          `ERROR 2026-12-24T15:24:29 +1ms service=llm modelID=m causes=${cause} stream error\nERROR 2026-12-24T15:24:29 +5ms service=session.processor session.id=s error=${message} stack=AI_APICallError: ${message}\n`,
+        );
+      }
+      return { sessionUpdate: "usage_update", used: 1, size: 2 };
+    };
     await acp({
-      on: settings(".config/mimocode/mimocode.json").permission !== "deny",
-      usage: { inputTokens: 9, outputTokens: 5, totalTokens: 16, cachedReadTokens: 2 },
+      on: permission !== "deny",
+      usage,
+      // Unless it is told not to, it tries on without end.
+      ends: { limit: retry?.rateLimit?.maxRetries === 0 ? ended : {}, crowded: ended, out: ended },
+      says: { limit: logs(429, "used up"), crowded: logs(429, CROWDED), out: logs(401, "Invalid API Key") },
     });
   },
   async oz() {
