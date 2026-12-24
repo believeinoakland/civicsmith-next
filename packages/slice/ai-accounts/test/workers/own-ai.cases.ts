@@ -1,6 +1,7 @@
 // A team's own AI: what an administrator states of it, its test in the locked container, how it serves, and its going.
 import assert from "node:assert/strict";
 import type { TestFound } from "@civicsmith/fleet-ai-tester";
+import type { GatewayProvider } from "@civicsmith/fleet-keyholder";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   type AiId,
@@ -42,6 +43,7 @@ const fact = <T>(value: T) => ({
 const STATED = {
   name: "Our own",
   address: "https://ai.oakland-watch.org/v1",
+  gateway: "custom-ours" as GatewayProvider,
   model: "local-7",
   adapter: "south",
   host: "Oakland Watch",
@@ -88,6 +90,8 @@ export const Cases = casesObject({
     refusedWith(await save(w, { adapter: "nobody" }), "adapter_unknown");
     refusedWith(await save(w, {}, from("own-none")), "ai_unknown");
     refusedWith(await save(w, { checks: {} }), "arguments_malformed");
+    for (const gateway of ["openai", "custom-", "custom-Ours", ""])
+      refusedWith(await save(w, { gateway }), "arguments_malformed", gateway);
     for (const address of [
       "http://ai.example.org/",
       "https://localhost/",
@@ -148,6 +152,9 @@ export const Cases = casesObject({
       [chosen.ai, chosen.address, chosen.adapter.name, chosen.recipient],
       [own.ai, STATED.address, "south", own.recipient],
     );
+    // The gateway adds the key by its own name for who serves the AI, which goes with each step.
+    // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+    assert.deepEqual(chosen.door, { gateway: STATED.gateway });
     refusedWith(await w.choose(w.fay, w.asked("fay", { part: "draft" })), "no_ai_offered");
     const { plans, providers } = await w.look(w.fay, aiCatalog, { project: null });
     assert.ok(plans.some((plan) => plan.plan === own.plan && plan.money === "priced"));
@@ -162,6 +169,27 @@ export const Cases = casesObject({
     value(await w.choose(w.fay, w.asked("fay", { part: "draft" })));
     await w.done(w.fay, allowAis, { for: { kind: "team" }, ais: [LARGE] });
     refusedWith(await w.choose(w.fay, w.asked("fay")), "no_ai_offered");
+  },
+
+  // canon:b0zwn2 — A provider key reaches the gateway through Civicsmith's own screen and is never kept by the application
+  "one the gateway has no name for is connected by no key there, and an account that was serves nothing": async (
+    state,
+  ) => {
+    const w = await world(state);
+    const own = await saved(w);
+    const { account } = await w.account(w.fay, { kind: "team" }, { plan: own.plan, told: [own.recipient] });
+    const { hold } = value(await w.seam.chooseToTest(await w.admit(w.fay), account));
+    await saved(w, { gateway: null }, own.ai);
+    const connect = (given: object) =>
+      w.act(w.fay, connectAccount, {
+        ...{ owner: { kind: "team" }, plan: own.plan, name: "Again", password: PASSWORD, told: [], limitsTold: LIMITS },
+        given: given as never,
+      });
+    for (const way of ["key", "key_at_gateway"]) refusedWith(await connect({ way }), "way_not_offered", way);
+    value(await connect({ way: "built_in" }));
+    refusedWith(await w.seam.credential(await w.admit(w.fay), hold, true), "no_ai_offered");
+    const refusal = refusedWith(await w.seam.chooseToTest(await w.admit(w.fay), account), "no_ai_offered");
+    assert.ok(JSON.stringify(refusal.notOffered).includes("way_ended"));
   },
 
   // canon:fystn8 — A member is told before first use that their questions and the material read go to the provider and its host

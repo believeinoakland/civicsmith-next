@@ -76,12 +76,18 @@ export function findDeclared(state: NormsState): FindDeclaration | null {
 // ---- the norms a call may be answered ----
 
 /** Every passage a norm rests on: its declaration's and its detail's. */
-function restsOn(state: NormsState, row: Row): readonly CitedPassage[] {
+export function restsOn(state: NormsState, row: Row): readonly CitedPassage[] {
   const basis = row.basis === null ? null : json<C.VersionBasis>(row.basis);
   return [
     ...passagesNamed(json(row.held), json(row.copy), json(row.period), basis),
     ...namedPassages(namesOf(state, text(row.id))),
   ];
+}
+
+/** Every event a norm names: its declaration's and its detail's. */
+export function eventsOf(state: NormsState, row: Row): readonly string[] {
+  const basis = row.basis === null ? null : json<C.VersionBasis>(row.basis);
+  return [...eventsNamed(json(row.period), basis), ...namedEvents(namesOf(state, text(row.id)))];
 }
 
 /** Whether the call may see the norm and everything it rests on: each passage's document, each event, and its text
@@ -93,9 +99,7 @@ function wholeSeen(state: NormsState, ctx: CallContext, row: Row): boolean {
   if (state.normRow(ctx, row.id) === null) return false;
   if (row.held_state === "text" && !textReadable(state, ctx, text(row.kind), json(row.detail))) return false;
   if (!restsOn(state, row).every((one) => state.sees(ctx, one.document))) return false;
-  const basis = row.basis === null ? null : json<C.VersionBasis>(row.basis);
-  const events = [...eventsNamed(json(row.period), basis), ...namedEvents(namesOf(state, text(row.id)))];
-  return events.every((one) => state.seesEvent(ctx, one));
+  return eventsOf(state, row).every((one) => state.seesEvent(ctx, one));
 }
 
 /** The norms after a place that the call may see whole, in the order they were declared, one at a time, read in

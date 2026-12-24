@@ -65,5 +65,9 @@ test("with nothing else to name a plan's provider, its door does, and a plan wit
     asked,
     keyDoors.map(({ gateway }) => gateway),
   );
+  // The door of a team's own AI is the gateway's own name for its provider.
+  const gateway = "custom-ours" as GatewayProvider;
+  assert.ok((await keys.form?.(PLACE, plan({ plan: KEYS, keyDoor: { gateway } })))?.ok);
+  assert.equal(asked.at(-1), gateway);
   assert.deepEqual(await keys.form?.(PLACE, plan({ plan: KEYS })), no);
 });

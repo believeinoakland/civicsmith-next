@@ -44,21 +44,6 @@ export const edgesHere = (reach: Reach, bundle: string, sight: Sight | null): re
     bundle,
   );
 
-/** The live bundles that hold an edge, not severed, to any of the ids given, where the reach is and nowhere else, each
- *  with where its sight stops. */
-export const citingAny = (
-  reach: Reach,
-  targets: readonly string[],
-): readonly (Pick<HeldEdge, "project" | "restrictedTo"> & { readonly from: Id<string> })[] =>
-  query(
-    reach,
-    statement`SELECT DISTINCT e.source, e.project, r.projects AS restricted FROM ${EDGES} AS e LEFT JOIN ${RESTRICTIONS} AS r ON r.bundle = e.source AND NOT EXISTS (SELECT 1 FROM ${RELEASES} AS l WHERE l.bundle = r.bundle AND l.turn = r.turn) WHERE e.target IN (SELECT value FROM json_each(${JSON.stringify(targets)})) AND e.status <> 'severed' AND e.project IS ${reach.project} ORDER BY e.source`,
-  ).map((row) => ({
-    from: String(row.source) as Id<string>,
-    project: row.project === null ? null : String(row.project),
-    restrictedTo: restrictionIn(row.restricted),
-  }));
-
 /** Every edge whose target the bundle is, held where the reach is and in each team-wide scope the kernel reaches, from
  *  holders in the sight given (`null` for every holder, the record's own read), the sight applied in each statement. */
 // canon:qa6me6 — An edge is written on the object that depends on its target
