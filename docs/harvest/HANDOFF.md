@@ -7,12 +7,7 @@ As of 24 December 2026, kept by Port #8, for Port #9. **This is one page of abou
 - **Built:** the kernel, the substrate, the foundations, the fleet (its worker for the assistant is called by nobody yet), intake, and 25 slices.
 - **Merged since the last handoff:** signing with a member's own key (`ui/signing`) and the checks of a device's (475, 476); what the entry screens need of the kernel (477); the entry screens, rebuilt to the approved design (`ui/entry`, 471, 478); the interface joined into one program (`ui/interface`, 479); the 23 rules every AI is told (461, 474); the password asked at the door (462); the open notices.
 - **Thrown out:** the code of five slices, never merged (481).
-- **On `main`, and not known to be solid.** Large packages had one writer and one blind checker each. On 24 December five were checked again in halves, and 34 to 55 more faults were found in each: many tell a reader what they may not see, and few come from a compaction. So size is the danger, compacted or not. What is merged and was written the same way (988 workers of ten sessions looked at; pull requests in brackets):
-  - *By a writer that was compacted:* `slice/inquiry` (293), `following` (297), `docket` (315), `registers` (318), `ai-accounts` with `fleet/keyholder`, `fleet/provider-programs` and `dist/ai-list` (279); `s-below9`, changes in about 17 packages (303); `intake/acquisition` with `found/reading` (283); `intake/capture` (211; 287 added to it); the readers of old Word and Excel files (228); `substrate/analysis` (155).
-  - *By one that passed 800,000 tokens:* `import`, `case-document` with `publication`, `public-read` and `tool/case-checker` (216), `operations`, `case-form2`, `cover-hold`, `find`, `contradiction`, `file-safety`, `content`, `restore-owners`, `resting-readers2`, `intake/fetch`, `found/images`.
-  - The kernel as first built had neither. The rest of `main` had the ordinary single check. What is done about all this is Bob's, with the plan (481).
-- **Contract alone:** `case-signing`, `filings`, `escalation`, `plans`, `assistant`, `ui/feed`, `dist/installer`. Thirteen of the fourteen packages of screens, and `app/browser-tool`, don't exist.
-- **Seen working:** the parts with code start as one program, in which a document is read, found and cited, a question concluded, and a copy put back. No Civicsmith was ever deployed from here.
+- **On `main`, by a writer that was compacted, and so not to be trusted** (Bob, 482; 988 workers of ten sessions looked at; pull requests in brackets): `slice/inquiry` (293), `following` (297), `docket` (315), `registers` (318), `ai-accounts` with `fleet/keyholder`, `fleet/provider-programs` and `dist/ai-list` (279); `s-below9`, changes in about 17 packages (303); `intake/acquisition` with `found/reading` (283); `intake/capture` (211; 287 added to it); the readers of old Word and Excel files (228); `substrate/analysis` (155). Nothing is rewritten before his plan for keeping builders from compaction. He has said nothing against what other builders wrote.
 
 ## Running
 
@@ -49,7 +44,7 @@ Held: no secret scanning (422); no search engine's results page is fetched (382)
 
 | What | Where |
 |---|---|
-| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 482 |
+| Decisions | [`rulings/`](rulings/), indexed in [`HARVEST-MAP.md`](HARVEST-MAP.md) §6. Next free: 483 |
 | What is owed, and what only Bob can do | [`OWED.md`](../engineering/slices/port/OWED.md) and [`owed/`](../engineering/slices/port/owed/README.md) |
 | What every slice contract keeps | [`RULES.md`](../engineering/slices/contracts/RULES.md) |
 | How to run units, with lessons | [`workflows/README.md`](../engineering/substrate/workflows/README.md) |
