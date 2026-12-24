@@ -109,7 +109,8 @@ export const docketHomeDetails = vocabulary<Codes<Docket.HomeDetails>>()({
   none: "Nobody's home address or personal phone number (an office's number is fine)",
   own_agreed: "The sender's own home address, and they know that it will be public",
   own_unasked: "The sender's own home address, and nobody has asked them yet",
-  not_to_show: "Somebody else's home address, anybody's personal phone number, or an address its sender does not want public",
+  not_to_show:
+    "Somebody else's home address, anybody's personal phone number, or an address its sender does not want public",
 });
 export const docketPressureKind = vocabulary<Codes<Docket.PressureKind>>()({
   legal: "A legal threat",
