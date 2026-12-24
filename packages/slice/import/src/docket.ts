@@ -5,8 +5,8 @@ import { type Id, type Instant, type Sha256Hex, sha256 } from "@civicsmith/kerne
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import { readCaseDocument } from "@civicsmith/slice-case-document";
+import { type DocketEntry, type PublishedEntry, readDocketEntry } from "@civicsmith/slice-public-docket";
 import type { DocketPage } from "@civicsmith/slice-public-read";
-import { type DocketEntry, type PublishedEntry, readDocketEntry } from "@civicsmith/slice-publication";
 import type { DocketRead, DocketUnread, EntryFault, EntrySeen } from "../contract.ts";
 import { type Asking, askPage, type Nothing, nextTry, type PageCame } from "./asking.ts";
 import { editionsOf, type Imported } from "./editions.ts";

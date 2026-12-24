@@ -64,18 +64,15 @@ import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-b
 import {
   CASE_FORMAT,
   type CaseDocument,
-  type CaseLeg,
   CHECKS_VERSION,
-  type ChainFinding,
-  type CitedPassage,
   chainFacts,
   type FindingRole,
   lensFingerprint,
-  type Material,
   type Sentence,
   writeCaseDocument,
   writeFinding,
 } from "@civicsmith/slice-case-document";
+import { type CaseLeg, type ChainFinding, type CitedPassage, type Material } from "@civicsmith/slice-case-facts";
 import type { CasesEnv } from "@civicsmith/workers-test/cases";
 import {
   appendDocketEntry,

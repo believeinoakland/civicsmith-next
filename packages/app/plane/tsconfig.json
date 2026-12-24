@@ -62,7 +62,25 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/inbox"
+    },
+    {
+      "path": "../../intake/interpretation"
+    },
+    {
+      "path": "../../intake/member-sign-ins"
+    },
+    {
+      "path": "../../intake/review"
+    },
+    {
       "path": "../../intake/sources"
+    },
+    {
+      "path": "../../intake/text"
+    },
+    {
+      "path": "../../intake/withholding"
     },
     {
       "path": "../../kernel/authority"
@@ -86,6 +104,9 @@
       "path": "../../kernel/ops"
     },
     {
+      "path": "../../kernel/passages"
+    },
+    {
       "path": "../../kernel/provenance"
     },
     {
@@ -104,16 +125,25 @@
       "path": "../../slice/ai-accounts"
     },
     {
+      "path": "../../slice/ai-catalog"
+    },
+    {
       "path": "../../slice/bias"
     },
     {
       "path": "../../slice/case-drafts"
     },
     {
+      "path": "../../slice/citing"
+    },
+    {
       "path": "../../slice/content"
     },
     {
       "path": "../../slice/contradiction"
+    },
+    {
+      "path": "../../slice/contradiction-acts"
     },
     {
       "path": "../../slice/docket"
@@ -125,6 +155,9 @@
       "path": "../../slice/find"
     },
     {
+      "path": "../../slice/follow-readings"
+    },
+    {
       "path": "../../slice/following"
     },
     {
@@ -132,6 +165,9 @@
     },
     {
       "path": "../../slice/import"
+    },
+    {
+      "path": "../../slice/import-arrivals"
     },
     {
       "path": "../../slice/inquiry"
@@ -152,16 +188,37 @@
       "path": "../../slice/publication"
     },
     {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/register-imports"
+    },
+    {
       "path": "../../slice/registers"
+    },
+    {
+      "path": "../../slice/renditions"
     },
     {
       "path": "../../slice/restore"
     },
     {
+      "path": "../../slice/review-copies"
+    },
+    {
       "path": "../../slice/standing"
     },
     {
+      "path": "../../slice/standing-acts"
+    },
+    {
       "path": "../../slice/steps"
+    },
+    {
+      "path": "../../slice/sweeps"
+    },
+    {
+      "path": "../../slice/watches"
     },
     {
       "path": "../../slice/web-search"
@@ -170,7 +227,13 @@
       "path": "../../substrate/analysis"
     },
     {
+      "path": "../../substrate/calendar"
+    },
+    {
       "path": "../../substrate/contracts"
+    },
+    {
+      "path": "../../substrate/datasets"
     },
     {
       "path": "../../substrate/entities"
@@ -183,6 +246,9 @@
     },
     {
       "path": "../../substrate/money"
+    },
+    {
+      "path": "../../substrate/norm-binding"
     },
     {
       "path": "../../substrate/norms"

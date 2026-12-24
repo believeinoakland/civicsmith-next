@@ -1,12 +1,14 @@
 // A filing as it is held: what it states now, how it stands, what keeps it from being placed, and what was done on it;
 // and the reads that answer it.
-import type { FileStated, InformationId } from "@civicsmith/intake-capture";
+
+import type { InformationId } from "@civicsmith/intake-capture";
 import type { AsData } from "@civicsmith/intake-file-safety";
-import type { InboxId, Removed } from "@civicsmith/intake-sources";
+import type { FileStated } from "@civicsmith/intake-gathering";
+import type { InboxId, Removed } from "@civicsmith/intake-inbox";
 import { type Id, type Instant, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { EntryFrom } from "@civicsmith/slice-publication";
+import type { EntryFrom } from "@civicsmith/slice-public-docket";
 import type * as C from "../contract.ts";
 import { caseOf, entryAt } from "./cases.ts";
 import { archivedCopy, documentBars, gradeOf, heldNow, seesDocument } from "./documents.ts";

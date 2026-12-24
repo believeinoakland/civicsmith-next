@@ -1,14 +1,10 @@
 // The documents filings and entries rest on: who may see one, now or once it is gone, and what an entry states of its
 // copy.
-import {
-  type HeldDocument,
-  heldDocuments,
-  INFORMATION,
-  INFORMATION_ID,
-  type InformationId,
-} from "@civicsmith/intake-capture";
-import { attestationsOf } from "@civicsmith/intake-fetch";
+
+import { attestationsOf } from "@civicsmith/intake-attestations";
+import { INFORMATION, INFORMATION_ID, type InformationId } from "@civicsmith/intake-capture";
 import { useOf } from "@civicsmith/intake-file-safety";
+import { type HeldDocument, heldDocuments } from "@civicsmith/intake-review";
 import { restsOf, withdrawalsWaiting } from "@civicsmith/intake-sources";
 import { type GradeLetter, type Id, parseId } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";

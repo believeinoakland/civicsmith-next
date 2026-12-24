@@ -1,6 +1,6 @@
 // What the screen Find reads and remembers, and what it asks of the record.
 
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import type { Address, Phrase, Reading, ScreenView } from "@civicsmith/ui-shell";
 import type { Answer } from "./ops.ts";
 import type { Turned } from "./parts.ts";

@@ -2,13 +2,9 @@
 // what the edition published of each, and what came of recreating it.
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { FrozenStrength } from "@civicsmith/slice-basis";
-import {
-  type CaseDocument,
-  caseFilePath,
-  type FindingRole,
-  type Manifest,
-  type Material,
-} from "@civicsmith/slice-case-document";
+import type { CaseDocument, FindingRole } from "@civicsmith/slice-case-document";
+import type { Material } from "@civicsmith/slice-case-facts";
+import { caseFilePath, type Manifest } from "@civicsmith/slice-case-judging";
 import { isPublished, type Publication } from "@civicsmith/slice-publication";
 import type { FindingMark, ImportedFindingId, MarkCounts } from "../contract.ts";
 import type { Beneath, OursLeg } from "./gaps.ts";

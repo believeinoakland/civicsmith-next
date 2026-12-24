@@ -1,7 +1,8 @@
 // What a capture came to: a new document, one held already, one still under way, or nothing and why.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { AlreadyHeld, Captured, CaptureRequest, GoingOn, NotCaptured } from "@civicsmith/intake-capture";
+import type { AlreadyHeld, Captured } from "@civicsmith/intake-capture";
+import type { CaptureRequest, GoingOn, NotCaptured } from "@civicsmith/intake-gathering";
 import {
   called,
   fold,

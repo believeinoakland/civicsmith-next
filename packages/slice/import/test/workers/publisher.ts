@@ -3,7 +3,6 @@
 import assert from "node:assert/strict";
 import { docketStatement, NS_DOCKET, NS_RATIFY } from "@civicsmith/found-signatures";
 import { canonicalJson, type JsonValue, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
-import { type PageTarget, PUBLIC_FORMAT, publicDataPath, publicPath } from "@civicsmith/slice-public-read";
 import {
   DOCKET_FORMAT,
   type DocketEntry,
@@ -11,7 +10,8 @@ import {
   type PublishedEntry,
   type Withholding,
   writeDocketEntry,
-} from "@civicsmith/slice-publication";
+} from "@civicsmith/slice-public-docket";
+import { type PageTarget, PUBLIC_FORMAT, publicDataPath, publicPath } from "@civicsmith/slice-public-read";
 import { CASE, type Key, newKey, overDigest, type Packed, pathOf, sign, TEAM } from "./case.ts";
 import type { Page, World } from "./world.ts";
 

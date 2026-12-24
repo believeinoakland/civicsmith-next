@@ -6,7 +6,7 @@ import { readBounds } from "@civicsmith/found-runtime-limits";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { fire, heal } from "@civicsmith/kernel-scheduler";
 import { fileKey, parseStoreName } from "@civicsmith/kernel-store";
-import { MANIFEST_PATH, partDigest, readManifest, writeManifest } from "@civicsmith/slice-case-document";
+import { MANIFEST_PATH, partDigest, readManifest, writeManifest } from "@civicsmith/slice-case-judging";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   armCaseFiles,

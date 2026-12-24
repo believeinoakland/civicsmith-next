@@ -1,23 +1,18 @@
 // What the cases share: ops called by a caller named, as another package would; documents brought in; claims of the
 // team's own made and accepted; candidates over them; and time let pass, with what falls due run on the way.
 import assert from "node:assert/strict";
-import { beginUpload, CAPTURE_PACKAGE, type FileStated, finishUpload, putUploadPart } from "@civicsmith/intake-capture";
+import { CAPTURE_PACKAGE } from "@civicsmith/intake-capture";
+import { beginUpload, type FileStated, finishUpload, putUploadPart } from "@civicsmith/intake-gathering";
 import { type Id, type JsonValue, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import { itemReader, type ReadItem, readItems, readItemsAfter } from "@civicsmith/kernel-notice";
 import { type Answer, type CallContext, call, type Nature, type Op, serve } from "@civicsmith/kernel-ops";
 import { restrictBundles } from "@civicsmith/kernel-record";
 import { fire } from "@civicsmith/kernel-scheduler";
 import { purge, type Store, transact, type WholeStore } from "@civicsmith/kernel-store";
+import { citeLeg, concludeQuestion, moveVersion, readVersion, writeVersion } from "@civicsmith/slice-citing";
 import { markCitable } from "@civicsmith/slice-content";
-import {
-  citeLeg,
-  concludeQuestion,
-  moveVersion,
-  openQuestion,
-  readQuestion,
-  readVersion,
-  writeVersion,
-} from "@civicsmith/slice-inquiry";
+import { openQuestion } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { createEntity, resolve } from "@civicsmith/substrate-entities";
 import { recordFact } from "@civicsmith/substrate-money";
 import { declareNorm, holdPortion } from "@civicsmith/substrate-norms";

@@ -1,7 +1,7 @@
 // What an inbox item of this package's kind is about, as it is kept with the item in this package's own terms: the
 // project, the draft and the grant it came through, and whether it is a comment or an acknowledgment. The reader's own
 // words are the item's, never here.
-import type { InboxItem } from "@civicsmith/intake-sources";
+import type { InboxItem } from "@civicsmith/intake-inbox";
 import type { Id } from "@civicsmith/kernel-grammar";
 import type { CaseDraftId, DraftPart, GrantId } from "../contract.ts";
 import { isObject, keyOf } from "./values.ts";

@@ -19,7 +19,13 @@
       "path": "../../intake/file-safety"
     },
     {
+      "path": "../../intake/inbox"
+    },
+    {
       "path": "../../intake/sources"
+    },
+    {
+      "path": "../../intake/withholding"
     },
     {
       "path": "../../kernel/authority"
@@ -56,6 +62,15 @@
     },
     {
       "path": "../../slice/publication"
+    },
+    {
+      "path": "../case-facts"
+    },
+    {
+      "path": "../case-judging"
+    },
+    {
+      "path": "../public-docket"
     }
   ]
 }

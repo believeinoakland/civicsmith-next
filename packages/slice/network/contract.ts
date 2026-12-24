@@ -7,7 +7,8 @@
 // what was opened, which is public; to a member of a project, which of its weeks a case would open; to administrators,
 // that a week has long gone without its proof; and, for operating the copy, whether a week waits.
 
-import type { AttestFailure, Fetching, HostHeld } from "@civicsmith/intake-fetch";
+import type { AttestFailure } from "@civicsmith/intake-attestations";
+import type { Fetching, HostHeld } from "@civicsmith/intake-fetch";
 import type { Branded, Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext, Op, PackageOps } from "@civicsmith/kernel-ops";
 import type { Projector, RecordHold, TeamReader } from "@civicsmith/kernel-record";
@@ -21,7 +22,8 @@ import type {
   PackageStore,
   Randomness,
 } from "@civicsmith/kernel-store";
-import type { EditionRef, Publication } from "@civicsmith/slice-publication";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
+import type { Publication } from "@civicsmith/slice-publication";
 import type { SealedWork, SealWeek } from "@civicsmith/slice-seal-format";
 import { armWeeklySeal as armWeeklySealImpl } from "./src/consumer.ts";
 import { gatherWorked as gatherWorkedImpl } from "./src/gather.ts";

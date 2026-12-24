@@ -2,7 +2,7 @@
 // goes as it ends, but for what an edition took.
 import type { Id, Instant, Sha256Hex, TeamSlug } from "@civicsmith/kernel-grammar";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { Withholding } from "@civicsmith/slice-publication";
+import type { Withholding } from "@civicsmith/slice-public-docket";
 import type { OpenRefused } from "@civicsmith/tool-case-checker";
 import type { BringInto, Bringing, BringingId, BringingWaits, FileGiven, ImportId } from "../contract.ts";
 import { editionOf, refOf } from "./editions.ts";

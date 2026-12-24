@@ -9,7 +9,9 @@ import {
 } from "@civicsmith/found-signatures";
 import { type Instant, sha256, type TeamSlug } from "@civicsmith/kernel-grammar";
 import { hasFile, parseFileUpload } from "@civicsmith/kernel-store";
-import { type CaseDay, type CaseDocument, checkManifest, writeCaseDocument } from "@civicsmith/slice-case-document";
+import { type CaseDocument, writeCaseDocument } from "@civicsmith/slice-case-document";
+import { type CaseDay } from "@civicsmith/slice-case-facts";
+import { checkManifest } from "@civicsmith/slice-case-judging";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {
   abandonCarrying,

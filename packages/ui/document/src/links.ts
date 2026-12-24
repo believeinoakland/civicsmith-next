@@ -2,7 +2,7 @@
 // none of them live until the member has read what leaving the record means.
 
 import { codeWord, foreignCodeWord, type WordKey } from "@civicsmith/edge-words";
-import type { HeldDocument } from "@civicsmith/intake-capture";
+import type { HeldDocument } from "@civicsmith/intake-review";
 import {
   empty,
   gap,

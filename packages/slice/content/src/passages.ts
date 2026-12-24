@@ -2,8 +2,8 @@
 // document is a member's own account, for the package that keeps commitments.
 import { checkExtentBounds, type Extent } from "@civicsmith/found-passages";
 import type { Id } from "@civicsmith/kernel-grammar";
+import type { NotCitable, PassageReader } from "@civicsmith/kernel-passages";
 import { receiptsOf } from "@civicsmith/kernel-provenance";
-import type { NotCitable, PassageReader } from "@civicsmith/kernel-record";
 import type { TextOriginCheck } from "@civicsmith/substrate-policies";
 import type { Contents } from "../contract.ts";
 import { wordsKept } from "./content.ts";

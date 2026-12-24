@@ -1,6 +1,7 @@
 // Whether a passage stands in a newer copy of its document, by its words alone.
 import assert from "node:assert/strict";
-import { arrivalsOf, cutPaidAddress } from "@civicsmith/intake-capture";
+import { arrivalsOf } from "@civicsmith/intake-capture";
+import { cutPaidAddress } from "@civicsmith/intake-withholding";
 import type { JsonValue } from "@civicsmith/kernel-grammar";
 import { askHold, transact } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";

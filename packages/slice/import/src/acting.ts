@@ -1,6 +1,6 @@
 // The members' acts on what is brought in: asking for a case by its address, sending files, giving a document the team
 // holds, taking a bringing in up or stopping it, and having an edition checked again.
-import { CAPTURE_LIMITS, heldDocuments } from "@civicsmith/intake-capture";
+import { CAPTURE_LIMITS } from "@civicsmith/intake-capture";
 import {
   type AddressCode,
   type FetchRefusal,
@@ -9,6 +9,7 @@ import {
   readPublicAddress,
 } from "@civicsmith/intake-fetch";
 import { readForUse } from "@civicsmith/intake-file-safety";
+import { heldDocuments } from "@civicsmith/intake-review";
 import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { heldAndVisible } from "@civicsmith/kernel-record";

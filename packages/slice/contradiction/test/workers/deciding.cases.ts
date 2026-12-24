@@ -2,7 +2,8 @@
 import assert from "node:assert/strict";
 import { type JsonValue, sha256 } from "@civicsmith/kernel-grammar";
 import { recordObservation, withdrawObservation } from "@civicsmith/slice-content";
-import { readQuestion, reopenQuestion } from "@civicsmith/slice-inquiry";
+import { reopenQuestion } from "@civicsmith/slice-inquiry";
+import { readQuestion } from "@civicsmith/slice-question-reading";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import * as C from "../../contract.ts";
 import { asked, DAY, DIFFERS, WEEK, world } from "./support.ts";

@@ -1,8 +1,9 @@
 // Adding a document from its address: capturing it now or asking for it later, what came of it, and watching it.
 
 import { codeWord } from "@civicsmith/edge-words";
-import type { PageAs, Weighing } from "@civicsmith/intake-capture";
+import type { Weighing } from "@civicsmith/intake-capture";
 import type { ArchiveSaveChoice } from "@civicsmith/intake-fetch";
+import type { PageAs } from "@civicsmith/intake-gathering";
 import {
   act,
   called,

@@ -3,7 +3,7 @@ import type { DocumentUnknown, NothingCaptured } from "@civicsmith/intake-captur
 import type { Id, Outcome, Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
-import { type OriginalSecret, sealedFingerprint } from "@civicsmith/slice-case-document";
+import { type OriginalSecret, sealedFingerprint } from "@civicsmith/slice-case-facts";
 import type { Contents, NeverSealed, OriginalSeal } from "../contract.ts";
 import { accept, refuse } from "./outcome.ts";
 import { add, ContentState, runIn } from "./state.ts";

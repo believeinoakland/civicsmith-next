@@ -1,9 +1,10 @@
 // Held captures: what nobody has vouched for yet, how old it is, and what a member does with it.
 
 import { codeWord, foreignCodeWord } from "@civicsmith/edge-words";
-import type { CapturePage, HeldCapture, HeldSuggestion, reviewForRelease } from "@civicsmith/intake-capture";
+import type { CapturePage } from "@civicsmith/intake-capture";
+import type { HeldCapture, HeldSuggestion, reviewForRelease } from "@civicsmith/intake-review";
 import type { ProjectStanding } from "@civicsmith/kernel-authority";
-import type { InquiryPage, QuestionListed, QuestionShown } from "@civicsmith/slice-inquiry";
+import type { InquiryPage, QuestionListed, QuestionShown } from "@civicsmith/slice-question-reading";
 import {
   type Ask,
   act,

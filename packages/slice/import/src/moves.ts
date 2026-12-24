@@ -5,7 +5,7 @@ import type { Instant } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { cascade } from "@civicsmith/kernel-record";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
-import type { DeletionGround } from "@civicsmith/slice-publication";
+import type { DeletionGround } from "@civicsmith/slice-public-docket";
 import type { EntryKey, PublisherMove, PublisherStanding } from "../contract.ts";
 import { type Edition, editionRead, editionsOf } from "./editions.ts";
 import { must } from "./outcome.ts";

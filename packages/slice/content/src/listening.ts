@@ -3,7 +3,7 @@
 
 import type { ContentAddress } from "@civicsmith/found-passages";
 import { type CanonicalChain, canonicalChain } from "@civicsmith/found-text-chain";
-import type { ReadingChanged } from "@civicsmith/intake-acquisition";
+import type { ReadingChanged } from "@civicsmith/intake-text";
 import type { Instant } from "@civicsmith/kernel-grammar";
 import { type Row, sql, type Transaction } from "@civicsmith/kernel-store";
 import type { Contents, StalePosition } from "../contract.ts";

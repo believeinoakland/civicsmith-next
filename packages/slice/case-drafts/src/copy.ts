@@ -1,6 +1,6 @@
 // The review copy: a draft as a reader is shown it, what is missing from it as that reader may be told, and its file.
 import { canonicalJson, type Instant } from "@civicsmith/kernel-grammar";
-import type { Credit } from "@civicsmith/slice-case-document";
+import type { Credit } from "@civicsmith/slice-case-facts";
 import { stampRendering } from "@civicsmith/slice-public-read";
 import type * as C from "../contract.ts";
 import { type Draft, reach } from "./drafts.ts";

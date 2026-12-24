@@ -1,6 +1,6 @@
 // What the packages above ask by the handle: what changed between two sides; and the reader the composition root gives
 // capture of what rests here on a document.
-import type { RestingReader } from "@civicsmith/intake-capture";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import type { Id, Instant } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";

@@ -3,8 +3,9 @@
 import { codeWord } from "@civicsmith/edge-words";
 import type { AlreadyHeld, Captured, CapturePage } from "@civicsmith/intake-capture";
 import type { WaitingView } from "@civicsmith/intake-file-safety";
-import type { Gatekeeper, givenBy, InboxItem, Source, SourceExpunged, TurnedAway } from "@civicsmith/intake-sources";
-import type { InquiryPage, QuestionListed } from "@civicsmith/slice-inquiry";
+import type { Gatekeeper, InboxItem, SourceExpunged, TurnedAway } from "@civicsmith/intake-inbox";
+import type { givenBy, Source } from "@civicsmith/intake-sources";
+import type { InquiryPage, QuestionListed } from "@civicsmith/slice-question-reading";
 import {
   type Ask,
   act,

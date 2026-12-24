@@ -8,21 +8,19 @@ import { freezeStrength, gradeFinding, readLegTarget } from "@civicsmith/slice-b
 import {
   CASE_FORMAT,
   type CaseDocument,
-  type CaseLeg,
   CHECKS_VERSION,
-  type ChainFinding,
   chainFacts,
   lensFingerprint,
-  type Material,
   type Sentence,
   writeCaseDocument,
   writeFinding,
 } from "@civicsmith/slice-case-document";
+import type { CaseLeg, ChainFinding, Material } from "@civicsmith/slice-case-facts";
+import type { EditionRef } from "@civicsmith/slice-public-docket";
 import {
   carryFile,
   clearEdition,
   drawCaseId,
-  type EditionRef,
   filesOwed,
   findingEdition,
   nextEdition,

@@ -1,14 +1,16 @@
 // What the packages above and the composition root ask by the handle: what moved here, what was removed under a hold,
 // what rests on a document, and the published lane of the timeline.
 import { type DateTime, localDay } from "@civicsmith/found-civil-time";
-import { documentFacts, type RestingReader } from "@civicsmith/intake-capture";
-import type { InboxId } from "@civicsmith/intake-sources";
+import { documentFacts } from "@civicsmith/intake-capture";
+import type { InboxId } from "@civicsmith/intake-inbox";
+import type { RestingReader } from "@civicsmith/intake-withholding";
 import { type Id, type Instant, instantAt } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type ExpungeGround, sql } from "@civicsmith/kernel-store";
 import type { WorkProposalId } from "@civicsmith/kernel-work";
 import { questionOf } from "@civicsmith/slice-inquiry";
-import { type EntryDay, editionsOf } from "@civicsmith/slice-publication";
+import type { EntryDay } from "@civicsmith/slice-public-docket";
+import { editionsOf } from "@civicsmith/slice-publication";
 import type { TimelineItem, TimelineSource } from "@civicsmith/substrate-time";
 import type * as C from "../contract.ts";
 import { entriesOf, entryAt, everyCase } from "./cases.ts";

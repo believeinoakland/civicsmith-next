@@ -11,16 +11,19 @@
       "path": "../../edge/words"
     },
     {
-      "path": "../../intake/acquisition"
+      "path": "../../intake/interpretation"
     },
     {
-      "path": "../../intake/capture"
+      "path": "../../intake/review"
     },
     {
       "path": "../../kernel/authority"
     },
     {
       "path": "../../kernel/instance"
+    },
+    {
+      "path": "../../slice/citing"
     },
     {
       "path": "../../slice/find"
@@ -35,13 +38,22 @@
       "path": "../../slice/looks"
     },
     {
+      "path": "../../slice/question-reading"
+    },
+    {
+      "path": "../../slice/register-imports"
+    },
+    {
       "path": "../../slice/registers"
     },
     {
       "path": "../../slice/standing"
     },
     {
-      "path": "../../substrate/analysis"
+      "path": "../../slice/watches"
+    },
+    {
+      "path": "../../substrate/datasets"
     },
     {
       "path": "../../substrate/entities"

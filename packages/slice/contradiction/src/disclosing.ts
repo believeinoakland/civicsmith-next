@@ -1,11 +1,12 @@
 // What a case resting on a finding must disclose, as whoever publishes may be told it; and whether a document is caught
 // in a conflict.
-import type { ContestedReader } from "@civicsmith/intake-capture";
+import type { ContestedReader } from "@civicsmith/intake-review";
 import type { Id, Outcome } from "@civicsmith/kernel-grammar";
 import { type CallContext, call } from "@civicsmith/kernel-ops";
 import { sql } from "@civicsmith/kernel-store";
 import type { LegTarget } from "@civicsmith/slice-basis";
-import { type LegKey, readVersion } from "@civicsmith/slice-inquiry";
+import { readVersion } from "@civicsmith/slice-citing";
+import { type LegKey } from "@civicsmith/slice-inquiry";
 import type * as C from "../contract.ts";
 import { type Candidate, candidateHeld, type Standing, seesWhole, standingOf } from "./candidate.ts";
 import { DISCLOSED_MOST } from "./limits.ts";

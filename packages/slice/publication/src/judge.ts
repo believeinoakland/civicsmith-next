@@ -10,14 +10,9 @@ import {
   type Sha256Hex,
 } from "@civicsmith/kernel-grammar";
 import { type Row, recordId, sql } from "@civicsmith/kernel-store";
-import {
-  type CaseDocument,
-  type CaseMoment,
-  caseFilePath,
-  dayOf,
-  orderedWords,
-  type PreviousEdition,
-} from "@civicsmith/slice-case-document";
+import { type CaseDocument, orderedWords, type PreviousEdition } from "@civicsmith/slice-case-document";
+import { type CaseMoment, dayOf } from "@civicsmith/slice-case-facts";
+import { caseFilePath } from "@civicsmith/slice-case-judging";
 import type {
   CourtOrder,
   EditionRef,

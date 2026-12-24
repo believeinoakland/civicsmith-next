@@ -1,15 +1,14 @@
-import { registerContested, registerRestingReader } from "@civicsmith/intake-capture";
+import { registerContested } from "@civicsmith/intake-review";
+import { registerRestingReader } from "@civicsmith/intake-withholding";
+import { bindQuestionOpener } from "@civicsmith/slice-citing";
 import {
-  CONTRADICTION_ITEMS,
   CONTRADICTION_PACKAGE,
-  CONTRADICTION_WORK,
   contestedReader,
-  flagCandidate,
   restingReader,
   type SideAsked,
   startContradiction,
 } from "@civicsmith/slice-contradiction";
-import { bindQuestionOpener } from "@civicsmith/slice-inquiry";
+import { CONTRADICTION_ITEMS, CONTRADICTION_WORK, flagCandidate } from "@civicsmith/slice-contradiction-acts";
 import { acquiringOf } from "./intake-acquisition.ts";
 import { capturingOf } from "./intake-capture.ts";
 import { dimensionOf } from "./kernel-dimension.ts";

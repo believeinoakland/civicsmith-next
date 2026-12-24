@@ -15,12 +15,12 @@ import {
   type Stretch,
 } from "@civicsmith/found-redaction";
 import { boundOf } from "@civicsmith/found-runtime-limits";
-import { passageParts } from "@civicsmith/intake-acquisition";
-import type { RemovalPlace } from "@civicsmith/intake-capture";
+import { passageParts } from "@civicsmith/intake-text";
+import type { RemovalPlace } from "@civicsmith/intake-withholding";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Row, sql } from "@civicsmith/kernel-store";
-import { COVERED_MARK, type ExtractedUnit, type HomeDetail } from "@civicsmith/slice-case-document";
+import { COVERED_MARK, type ExtractedUnit, type HomeDetail } from "@civicsmith/slice-case-facts";
 import type * as C from "../contract.ts";
 import { wholeFile } from "./bytes.ts";
 import { keepFile } from "./copies.ts";

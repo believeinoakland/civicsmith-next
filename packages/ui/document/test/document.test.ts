@@ -4,17 +4,26 @@ import test from "node:test";
 import { codeWord } from "@civicsmith/edge-words";
 import { captureAccountStatement } from "@civicsmith/found-signatures";
 import * as acquisition from "@civicsmith/intake-acquisition";
+import * as attestations from "@civicsmith/intake-attestations";
 import * as capture from "@civicsmith/intake-capture";
-import * as fetching from "@civicsmith/intake-fetch";
+import * as gathering from "@civicsmith/intake-gathering";
+import * as interpretation from "@civicsmith/intake-interpretation";
+import * as review from "@civicsmith/intake-review";
 import * as sources from "@civicsmith/intake-sources";
+import * as text from "@civicsmith/intake-text";
+import * as withholding from "@civicsmith/intake-withholding";
 import * as authority from "@civicsmith/kernel-authority";
 import * as provenance from "@civicsmith/kernel-provenance";
-import * as aiAccounts from "@civicsmith/slice-ai-accounts";
+import * as aiUse from "@civicsmith/slice-ai-use";
+import * as citing from "@civicsmith/slice-citing";
 import * as content from "@civicsmith/slice-content";
 import * as contradiction from "@civicsmith/slice-contradiction";
+import * as contradictionActs from "@civicsmith/slice-contradiction-acts";
 import * as find from "@civicsmith/slice-find";
 import * as inquiry from "@civicsmith/slice-inquiry";
 import * as operations from "@civicsmith/slice-operations";
+import * as questionReading from "@civicsmith/slice-question-reading";
+import * as renditions from "@civicsmith/slice-renditions";
 import * as entities from "@civicsmith/substrate-entities";
 import * as ties from "@civicsmith/substrate-ties";
 import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
@@ -132,16 +141,25 @@ test("each op is asked for by its own name", () => {
     ...authority,
     ...acquisition,
     ...capture,
-    ...fetching,
     ...sources,
     ...content,
     ...contradiction,
     ...inquiry,
     ...find,
     ...operations,
-    ...aiAccounts,
     ...entities,
     ...ties,
+    ...interpretation,
+    ...text,
+    ...review,
+    ...withholding,
+    ...gathering,
+    ...attestations,
+    ...aiUse,
+    ...renditions,
+    ...contradictionActs,
+    ...citing,
+    ...questionReading,
   };
   assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
 });

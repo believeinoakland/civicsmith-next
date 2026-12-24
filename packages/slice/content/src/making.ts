@@ -3,8 +3,8 @@
 
 import type { Extent } from "@civicsmith/found-passages";
 import { type Chain, stepCovers, stepKinds } from "@civicsmith/found-text-chain";
-import { type PassagePart, passageParts } from "@civicsmith/intake-acquisition";
 import type { DocumentUnknown } from "@civicsmith/intake-capture";
+import { type PassagePart, passageParts } from "@civicsmith/intake-text";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type {

@@ -29,10 +29,10 @@ import type {
   RangeMalformed,
 } from "@civicsmith/kernel-store";
 import type { AgainstBar, Bar, FrozenStrength } from "@civicsmith/slice-basis";
-import type { CaseFormat, Credit, FindingRole } from "@civicsmith/slice-case-document";
+import type { CaseFormat, FindingRole } from "@civicsmith/slice-case-document";
+import type { Credit } from "@civicsmith/slice-case-facts";
 import type { Network } from "@civicsmith/slice-network";
 import type {
-  CaseArchives,
   CaseUnknown,
   DocketFormat,
   EditionRef,
@@ -41,17 +41,20 @@ import type {
   EntryBody,
   EntryRef,
   EntryUnknown,
+  OrderRef,
+  PositionUnknown,
+  PublishedEntry,
+} from "@civicsmith/slice-public-docket";
+import type {
+  CaseArchives,
   FileDeleted,
   FileLost,
   FilePlace,
   FileUnknown,
   FileWithheld,
-  OrderRef,
-  PositionUnknown,
   Publication,
   PublishedCase,
   PublishedEdition,
-  PublishedEntry,
 } from "@civicsmith/slice-publication";
 import type { SealFormat, SealWeek } from "@civicsmith/slice-seal-format";
 import type { CheckerVersion } from "@civicsmith/tool-case-checker";
