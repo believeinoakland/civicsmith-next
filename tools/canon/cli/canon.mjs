@@ -565,7 +565,7 @@ async function main() {
     case "notices-done": return print(await api("POST", "/api/notices/done", { ids: rest.join(",").split(",").filter(Boolean), by: args.pr }), (d) => `${d.done} closed`);
     case "package-keys": {
       // The list a package's CLAUDE.md holds between its markers is made here and never written by hand.
-      const { withKeys } = await checks(), { packageDir } = await extraction();
+      const { onlyPassesOn, withKeys } = await checks(), { packageDir } = await extraction();
       const pkgs = await api("GET", "/api/packages"), root = git("rev-parse", "--show-toplevel");
       const here = [...new Set((await checkout()).list("packages").map(packageDir).filter(Boolean))];
       const given = rest.map((p) => folderOf(packageArg(p, pkgs), pkgs));
@@ -573,9 +573,11 @@ async function main() {
       // a package that was removed has no list; one that is here has to have one
       const dirs = !args.check ? given.slice(0, 1) : given.length ? given : args.since ? (await changedDirs(args.since, "HEAD")).filter((d) => here.includes(d)) : here;
       if (!dirs.length && !args.check) throw new Error("name the package's folder");
-      const lists = [];
+      const lists = [], names = [];
       for (const dir of dirs) {
         const file = join(root, dir, "CLAUDE.md"), pkg = packageOf(`${dir}/`, pkgs);
+        // A name made ahead of its package's entry (docs/engineering/slices/splits/ORDER.md) has no list to compare yet.
+        if (!pkg && args.check && existsSync(join(root, dir, "contract.ts")) && onlyPassesOn(readFileSync(join(root, dir, "contract.ts"), "utf8"))) { names.push(dir); continue; }
         if (!pkg) throw new Error(`no package entry is titled for ${dir}`);
         if (!existsSync(file)) throw new Error(`${dir} has no CLAUDE.md. Write one that names its contract, with <!-- canon:keys --> and <!-- /canon:keys --> on lines of their own, then run \`node tools/canon/cli/canon.mjs package-keys ${dir}\``);
         const list = await api("GET", `/api/implements?key=${enc(pkg)}`), text = readFileSync(file, "utf8");
@@ -590,7 +592,7 @@ async function main() {
       return print(lists, () => old.length
         ? [`${old.length} of ${lists.length} key lists are not what the canon says. For each, run the command and commit what it writes:`,
           ...old.map((l) => `  node tools/canon/cli/canon.mjs package-keys ${l.dir}`)].join("\n")
-        : `${lists.length} key lists are what the canon says`);
+        : [`${lists.length} key lists are what the canon says`, ...names.map((d) => `${d} has no package entry yet, and only passes on others' items: not compared`)].join("\n"));
     }
     case "tiers": {
       const { dependencies, lostOf, upward } = await checks();
