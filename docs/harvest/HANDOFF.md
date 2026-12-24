@@ -39,7 +39,7 @@ With his word they merge in this order, `ci` green and the compaction check pass
 
 - **In the viewer:** the merges (above); and, each decided under 494 and built so, `q0dzrhs8j` with `q2ng70h2c` (what is written anew), `qbsjzg1pd` (a device's key built now), `qa60sa6pq` (a sender's withdrawal ends the duty to list), `q682qz4dd` (a team's own AI at the gateway), `qgkh85mgh` (the large packages go on), `qw3xp18ne` and `qqq4wz4tw` (the docket's split).
 - **Mentioned to him, not decided:** files handed in at the doorbell are limited to 8 megabytes; whether clearing one's own standing question for good should ask the password (462 says yes); and where he sees the marks against AIs on the published list.
-- **He is away** (490, 494). Technical, for you: an expunging's rung is `terminal` in the kernel and the template and `irreversible` in `slice/operations`, `slice/looks` and `intake/capture`; Port #10 would make it `terminal` everywhere.
+- **He is away** (490, 494). Technical, for you: an expunging's rung is `terminal` in the kernel and the template and `irreversible` in `slice/operations`, `slice/looks` and `intake/capture`; Port #10 would make it `terminal` everywhere. And a recipe from outside should be held to `found/calc`'s `cells` bound, with a figure in `found/runtime-limits`.
 
 Held: no secret scanning (422); no search engine's results page is fetched (382); publishing at a set time waits until after the beta (82); the browser tool goes to no store until he confirms it (377); StepFun's, Xiaomi's and Warp's programs, and a key for Cursor, aren't offered before they are tried.
 
