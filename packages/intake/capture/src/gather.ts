@@ -1,6 +1,7 @@
 // Taking up a page's parts: from what its rendering loaded, from an earlier capture of the same host, and else from the
 // source. Each part lands by a transaction of its own, with the plan as it then stands, so that a call that is cut off
-// loses at most the one it was at.
+// loses at most the one it was at. The plan is the page's, and calls for several of its requests may be at it at once:
+// a part is whose settles it first, and what another has in hand of it by then is let go.
 import {
   type CapturePlan,
   captureLimits,
@@ -49,13 +50,15 @@ import {
   partRows,
   partsNamed,
   planHeld,
+  planOf,
+  planText,
   whyOf,
   writePart,
   writeParts,
   writePlan,
 } from "./plan.ts";
 import { rowOf } from "./rows.ts";
-import { happened } from "./settle.ts";
+import { bringing, happened } from "./settle.ts";
 import { cameBy, docRow, limitsOf } from "./sight.ts";
 import { runMember } from "./slots.ts";
 import type { State } from "./state.ts";
@@ -151,7 +154,8 @@ export async function workParts(state: State, ctx: CallContext, row: RequestRow,
 /** What a part's file is, and what is told to the plan of it. */
 type Found = { readonly outcome: FetchOutcome; readonly part: Omit<NewPart, FixedPart>; readonly kept?: Kept };
 type FixedPart = "document" | "seq" | "address" | "address_norm" | "kind";
-/** A part that is settled, or what stands in the way. `anew`: what stood in for it is gone, and it is asked for. */
+/** A part that is settled, by this call or by another meanwhile, or what stands in the way. `anew`: what stood in for it
+ *  is gone, and it is asked for. */
 type Taken = "settled" | "anew" | PartsWorked;
 
 class Work {
@@ -161,7 +165,6 @@ class Work {
     readonly document: C.InformationId;
     readonly how: How;
     readonly loads: Loads;
-    readonly plan: CapturePlan;
     /** The page the plan was begun with. */
     readonly html: string;
     /** The arrival of the request that is worked, which the parts come with. */
@@ -169,8 +172,12 @@ class Work {
   };
   /** Each visit is good for some minutes, so more than one new one for a part is a defect of what gave it. */
   private visits = 0;
-  constructor(on: Work["on"]) {
+  private plan: CapturePlan;
+  /** The text the plan was read from, or written as: `null` before it was compared at all. */
+  private text: string | null = null;
+  constructor({ plan, ...on }: Work["on"] & { readonly plan: CapturePlan }) {
     this.on = on;
+    this.plan = plan;
   }
 
   /** The request's row, while it is this call's and parts of its page may come; else nothing more is written. */
@@ -191,6 +198,26 @@ class Work {
     });
     return mine;
   }
+  /** The part the plan asks for now, `null` for none. The plan is read again where another call has settled any of it. */
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  private next(): FetchStep | null {
+    const { state, document } = this.on;
+    const text = planText(state, document);
+    if (text !== null && text !== this.text) {
+      this.plan = planOf(text) ?? this.plan;
+      this.text = text;
+    }
+    return nextFetch(this.plan, { fence: fenceOf(state.given.fetching), at: state.instant() });
+  }
+  /** Writes what is so of a part, as `land` does, but not where another call has settled that meanwhile: `settled`. */
+  private landOf(step: FetchStep, work: (tx: Transaction, row: RequestRow) => void): "landed" | "settled" | "over" {
+    let isNext = false;
+    const mine = this.land((tx, row) => {
+      isNext = this.next()?.url === step.url;
+      if (isNext) work(tx, row);
+    });
+    return !mine ? "over" : isNext ? "landed" : "settled";
+  }
   /** Has an event happen to the request; `false` where nothing is written any more. */
   private happens<E extends keyof Given>(event: E, given: Given[E]): boolean {
     const { state, ctx } = this.on;
@@ -198,18 +225,23 @@ class Work {
   }
 
   async run(): Promise<PartsWorked> {
-    const { state, document, how, plan, loads } = this.on;
+    const { state, document, how } = this.on;
     if (!this.keepPlace()) return { parts: "refused", code: "member_gone" };
-    const fence = fenceOf(state.given.fetching);
     let asked = 0;
     for (let taken = 0; ; taken += 1) {
-      if (this.standing() === null) return DONE;
-      const step = nextFetch(plan, { fence, at: state.instant() });
+      const row = this.standing();
+      if (row === null) return DONE;
+      const step = this.next();
       if (step === null) {
-        this.land((tx) => endPlan(tx, state, document, plan, this.named(), loadsOf(state, loadsOfPage(document))));
+        this.land((tx) => endPlan(tx, state, document, this.plan, this.named(), loadsOf(state, loadsOfPage(document))));
         return DONE;
       }
       if (asked >= MOST_ASKED || taken >= MOST_TAKEN || state.now() >= how.until) return later(null);
+      if (spent(row, "part_begun")) {
+        this.lose(step, "fetch_failed");
+        continue;
+      }
+      if (!this.happens("part_begins", {})) return DONE;
       let done = await this.withoutAsking(step);
       if (done === "anew") {
         asked += 1;
@@ -237,23 +269,23 @@ class Work {
   // ---- settling ----
 
   private named() {
-    const { state, plan, html } = this.on;
-    return partsNamed(plan, html, state.instant());
+    const { state, html } = this.on;
+    return partsNamed(this.plan, html, state.instant());
   }
 
   /** Settles the step as held, under bytes that are held as the row is written; `null` where they no longer are. */
   private keep(step: FetchStep, { outcome, part, kept }: Found): Taken {
-    const { state, ctx, document, plan } = this.on;
+    const { state, ctx, document } = this.on;
     const { capture = null } = part;
     let gone = false;
-    const landed = this.land((tx, row) => {
+    const landed = this.landOf(step, (tx, row) => {
       // What an earlier copy held may have been removed since it was found, and what was just put, cleared.
       if (capture === null || !isHeld(state, capture)) {
         gone = true;
         return;
       }
       // Of bytes that are held already the plan has nothing to keep.
-      const keep = settleFetch(plan, outcome).keep || outcome.outcome === "reused";
+      const keep = settleFetch(this.plan, outcome).keep || outcome.outcome === "reused";
       const { kind } = step.reference;
       const before =
         part.unprotected && !partRows(state, document).some((one) => one.unprotected && one.capture !== null);
@@ -267,31 +299,34 @@ class Work {
       // The page is worth no more than the least of it, and neither is a part of it that is a document by itself.
       if (keep && before) keepGradesFrom(tx, state, ctx, document);
     });
-    if (kept !== undefined && (gone || !landed)) giveUp(state, kept);
+    if (kept !== undefined && (gone || landed !== "landed")) giveUp(state, kept);
     if (gone) return "anew";
-    return landed ? "settled" : DONE;
+    return landed === "over" ? DONE : "settled";
   }
   /** Settles the step as not held. */
   private lose(step: FetchStep, reason: string | null, status: number | null = null): Taken {
-    const { state, document, plan, how } = this.on;
+    const { state, document, how } = this.on;
     const at = state.instant();
     const why = whyOf(reason ?? "source_refused");
-    const landed = this.land((tx, row) => {
-      settleFetch(plan, { outcome: "failed", status, ...(reason === null ? {} : { reason }), fetchedAt: at });
+    const landed = this.landOf(step, (tx, row) => {
+      settleFetch(this.plan, { outcome: "failed", status, ...(reason === null ? {} : { reason }), fetchedAt: at });
       const { kind } = step.reference;
       const signed_in = how.order.signIn !== null;
       writePart(tx, state, document, step.url, { ...NEW_PART, kind, why, status, signed_in, fetched_at: at });
       this.settled(tx, row, step);
     });
-    return landed ? "settled" : DONE;
+    return landed === "over" ? DONE : "settled";
   }
   private settled(tx: Transaction, row: RequestRow, step: FetchStep): void {
-    const { state, ctx, document, plan, how } = this.on;
+    const { state, ctx, document, how } = this.on;
     how.answered();
     // A stylesheet names parts of its own, and takes from what is left of the page's bounds.
     if (step.reference.kind === "stylesheet") writeParts(tx, state, document, this.named());
-    writePlan(tx, document, plan, true);
+    this.text = writePlan(tx, document, this.plan, true);
     happened({ tx, state, ctx }, row, "part_settled", {});
+    // What the page's other requests had counted was of this part.
+    for (const one of bringing(state, document))
+      if (one.request !== row.request && one.tries !== null) happened({ tx, state, ctx }, one, "part_settled", {});
   }
 
   // ---- what needs no source ----
@@ -326,9 +361,7 @@ class Work {
       const read = await readBytes(this.on.state, capture, 0, size);
       // Its file may be lost for good, for all that the store says: then the source is asked.
       if (!read.ok)
-        return (
-          (read.code === "files_unavailable" ? this.again("part_store", "part_store", 10 * MINUTE) : null) ?? "anew"
-        );
+        return (read.code === "files_unavailable" ? this.again(step, "part_store", 10 * MINUTE) : null) ?? "anew";
       bytes = read.value;
     }
     return this.keep(step, { outcome: { outcome: "reused", known, ...(bytes === null ? {} : { bytes }) }, part });
@@ -367,11 +400,7 @@ class Work {
   // ---- asking ----
 
   private async ask(step: FetchStep): Promise<Taken> {
-    const { state, ctx, how, plan } = this.on;
-    const row = this.standing();
-    if (row === null) return DONE;
-    if (spent(row, "part_begun")) return this.lose(step, "fetch_failed");
-    if (!this.happens("part_begins", {})) return DONE;
+    const { state, ctx, how } = this.on;
     this.visits = 0;
     const bounds = { mostBytes: captureLimits.partBytes, answerWithinMs: ANSWER_MS };
     for (;;) {
@@ -381,7 +410,7 @@ class Work {
         if (anew !== null) return this.answered(anew);
         continue;
       }
-      const served = await fetchPart(state.given.fetching, ctx, how.order, visit, plan, bounds);
+      const served = await fetchPart(state.given.fetching, ctx, how.order, visit, this.plan, bounds);
       if (served.ok) {
         how.answered();
         return this.serve(step, served.value);
@@ -468,7 +497,7 @@ class Work {
     switch (refused.code) {
       // It stopped at this very part, which is asked for so three times in all.
       case "browser_down":
-        return this.again("part_stopped", "part_stopped", 10 * MINUTE, "browser_down") ?? this.lose(step, refused.code);
+        return this.again(step, "part_stopped", 10 * MINUTE, "browser_down") ?? this.lose(step, refused.code);
       case "source_refused":
         return this.lose(step, null, refused.status);
       case "sign_in_asked":
@@ -481,16 +510,21 @@ class Work {
         return this.lose(step, refused.code);
     }
   }
-  /** Counts what went wrong, and puts the rest off; `null` the last time. */
+  /** Counts what went wrong with a part, and puts the rest off; `null` the last time. */
   private again(
-    event: "part_stopped" | "part_store" | "page_failed",
-    count: "part_stopped" | "part_store" | "part_page",
+    step: FetchStep,
+    count: "part_stopped" | "part_store",
     milliseconds: number,
     browser: C.GoingOn["browser"] = null,
   ): Taken | null {
-    const row = this.standing();
-    if (row === null || !this.happens(event, {})) return DONE;
-    return isLast(row, count) ? null : later(this.on.state.later(milliseconds), browser);
+    const { state, ctx } = this.on;
+    let last = false;
+    const landed = this.landOf(step, (tx, row) => {
+      last = isLast(row, count);
+      happened({ tx, state, ctx }, row, count, {});
+    });
+    if (landed !== "landed") return landed === "over" ? DONE : "settled";
+    return last ? null : later(state.later(milliseconds), browser);
   }
 
   // ---- the visit ----
@@ -535,11 +569,10 @@ class Work {
   private pageRefused(refused: FetchRefusal): Taken {
     const waits = this.waits(refused);
     if (waits !== null) return waits;
-    if (refused.code === "source_failed" || refused.code === "browser_down")
-      return (
-        this.again("page_failed", "part_page", HOUR, refused.code === "browser_down" ? refused.code : null) ?? DONE
-      );
-    return DONE;
+    if (refused.code !== "source_failed" && refused.code !== "browser_down") return DONE;
+    const row = this.standing();
+    if (row === null || !this.happens("page_failed", {}) || isLast(row, "part_page")) return DONE;
+    return later(this.on.state.later(HOUR), refused.code === "browser_down" ? refused.code : null);
   }
 }
 

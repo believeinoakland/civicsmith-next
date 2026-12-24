@@ -13,10 +13,11 @@ import type { ActReader, DirectingAct } from "@civicsmith/kernel-provenance";
 import { type Actor, allocateId, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { type AddressRead, addressOf } from "./address.ts";
-import { workRequest } from "./advance.ts";
+import { isClaimed, workRequest } from "./advance.ts";
 import { leftOf } from "./held.ts";
 import { CAPTURE_REQUEST_ID, requestId } from "./ids.ts";
 import { brings, endTold, isForAlarm, placeOf, signedIn } from "./life.ts";
+import { notCaptured } from "./outcomes.ts";
 import { outstanding } from "./parts.ts";
 import { rowOf } from "./rows.ts";
 import { begun, happened } from "./settle.ts";
@@ -287,6 +288,27 @@ const NAMED_HERE = { directed: "none" } as const;
  *  stands as what it is, and is never gone on with publicly. Answers the order's refusal, where nobody was asked. */
 const workSignedIn = (state: State, ctx: CallContext, request: C.CaptureRequestId, signIn: SignIn) =>
   workRequest(state, ctx, request, { signIn, until: state.now() + SIGNED_IN_MS });
+/** Has a request go on with a login. A call that was at it signed in is counted first, as one that was cut off: its claim
+ *  goes, and nothing else would ever count it. Answers the request as it stood when the login was given, or `null` where
+ *  that call was the last there may be, and ended it. */
+// canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+function goesOnSigned(
+  within: Parameters<typeof happened>[0],
+  row: RequestRow,
+  expires: RequestRow["expires"],
+): RequestRow | null {
+  const at = placeOf(row);
+  let now = row;
+  if (at === "work_parts" || (at === "work" && signedIn(row))) {
+    const { sign_place } = row;
+    const answer = notCaptured("capture_stopped");
+    happened(within, row, "cut_off", { claim_mark: null, claim_until: null, sign_place, signs: false, answer });
+    now = rowNow(within.state, row.request);
+    if (placeOf(now) !== "login" && placeOf(now) !== "login_parts") return null;
+  }
+  happened(within, now, "login_given", { expires });
+  return now;
+}
 /** Puts a request back as it stood before a call went on with it signed in, whose login was refused before anybody was
  *  asked: but one that needed a login already now says why this one was refused. */
 function putBack(state: State, ctx: CallContext, before: RequestRow, word: OrderCode): void {
@@ -357,20 +379,23 @@ export const requestCaptureRun: Run<typeof C.requestCapture> = async (state, ctx
   if (!read.ok) return read;
   const before = madeByRun(state, run.id, read.value.norm);
   // A document that is in is what the run asked for, and a page held as it came publicly gets the rest of it publicly
-  // too. One that came signed in and is still to be filed is asked for no more: the alarm files it.
+  // too. One that came signed in and is still to be filed is asked for no more: the alarm files it. And one that a call
+  // of the run's is at signed in is that call's, until its claim runs out.
   const isIn =
     before !== null &&
     (before.state === "needs_login"
       ? false
-      : before.document !== null || (before.state === "working" && signedIn(before) && isForAlarm(before)));
+      : before.document !== null ||
+        (before.state === "working" && signedIn(before) && (isForAlarm(before) || isClaimed(state, before))));
   if (before !== null && (signIn === null || isIn)) return accept(answered(state, ctx, before.request));
   const directedBy = { directed: "act", kind: "run", act: run.id as string as Id<string> } as const;
   const order = judged(state, ctx, address, directedBy, signIn);
   if (!order.ok) return order;
   const expires = state.later(DAY);
+  let stood = before;
   const request = state.transact(ctx, (tx) => {
     if (before !== null) {
-      happened({ tx, state, ctx }, before, "login_given", { expires });
+      stood = goesOnSigned({ tx, state, ctx }, before, expires);
       return accept(before.request);
     }
     const { kind } = run.context;
@@ -388,8 +413,9 @@ export const requestCaptureRun: Run<typeof C.requestCapture> = async (state, ctx
     });
     return accept(made.request);
   }).value;
-  const refused = signIn === null ? null : await workSignedIn(state, ctx, request, signIn);
-  if (refused !== null && before !== null) putBack(state, ctx, before, refused);
+  const isOver = before !== null && stood === null;
+  const refused = signIn === null || isOver ? null : await workSignedIn(state, ctx, request, signIn);
+  if (refused !== null && stood !== null) putBack(state, ctx, stood, refused);
   // There is then no request that the run could be told of later.
   if (refused !== null && before === null)
     state.transact(ctx, (tx) => {
@@ -435,14 +461,14 @@ export const retryRun: Run<typeof C.retryCaptureRequest> = async (state, ctx, { 
   if (signIn === null) keepBrowser(state.given.fetching, ctx);
   const order = judged(state, ctx, row.address, NAMED_HERE, signIn);
   if (!order.ok) return order;
-  state.transact(ctx, (tx) => {
+  const { value: stood } = state.transact(ctx, (tx) => {
     const within = { tx, state, ctx };
-    if (signIn === null) happened(within, row, "tried_again", {});
-    else happened(within, row, "login_given", { expires: row.expires });
-    return accept(true);
+    if (signIn !== null) return accept(goesOnSigned(within, row, row.expires));
+    happened(within, row, "tried_again", {});
+    return accept(null);
   });
-  const over = signIn === null ? null : await workSignedIn(state, ctx, row.request, signIn);
-  if (over !== null) putBack(state, ctx, row, over);
+  const over = signIn === null || stood === null ? null : await workSignedIn(state, ctx, row.request, signIn);
+  if (over !== null && stood !== null) putBack(state, ctx, stood, over);
   await armAll(state);
   if (over !== null) return refuse(over);
   const now = requestRow(state, row.request);

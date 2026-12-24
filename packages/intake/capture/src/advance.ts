@@ -72,7 +72,7 @@ function take(state: State, ctx: CallContext, request: string, signIn: SignInGiv
   });
   return taken ? mark : null;
 }
-const isClaimed = (state: State, { claim_mark, claim_until }: RequestRow): boolean =>
+export const isClaimed = (state: State, { claim_mark, claim_until }: RequestRow): boolean =>
   claim_mark !== null && claim_until !== null && Date.parse(claim_until) > state.now();
 /** Whether anything of the request is left that such a call may go on with. One whose call was cut off is taken from
  *  it, if only to rest as one that waits for its login. */

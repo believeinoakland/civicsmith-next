@@ -40,27 +40,34 @@ import {
 /** The most of a plan's text one row holds, in characters of up to three bytes: the store holds two megabytes in one. */
 const PIECE = 600_000;
 
+/** The text of a page's plan as it stands, `null` where there is none: another one says that a part was settled since. */
+export function planText(state: State, document: string): string | null {
+  const rows = state.rows(sql`SELECT plan FROM ${PLAN} WHERE document = ${document} ORDER BY idx`);
+  return rows.length === 0 ? null : rows.map((row) => String(row.plan)).join("");
+}
+export function planOf(text: string): CapturePlan | null {
+  const read = readPlan(JSON.parse(text));
+  return read.ok ? read.plan : null;
+}
 /** A page's plan as it stands, and whether parts may still come; `null` where there is none, as in a copy put back. */
 export function planHeld(
   state: State,
   document: string,
 ): { readonly plan: CapturePlan; readonly open: boolean } | null {
-  const rows = state
-    .rows(sql`SELECT * FROM ${PLAN} WHERE document = ${document} ORDER BY idx`)
-    .map((row) => rowOf(PLAN, row));
-  const [first] = rows;
-  if (first === undefined) return null;
-  const read = readPlan(JSON.parse(rows.map((row) => row.plan).join("")));
-  return read.ok ? { plan: read.plan, open: first.open } : null;
+  const text = planText(state, document);
+  const plan = text === null ? null : planOf(text);
+  return plan === null ? null : { plan, open: isOpen(state, document) };
 }
 export const isOpen = (state: State, document: string): boolean =>
   state.rows(sql`SELECT 1 AS open FROM ${PLAN} WHERE document = ${document} AND open = 1 LIMIT 1`).length > 0;
 
-export function writePlan(tx: Transaction, document: C.InformationId, plan: CapturePlan, open: boolean): void {
+/** Writes a page's plan, and answers its text. */
+export function writePlan(tx: Transaction, document: C.InformationId, plan: CapturePlan, open: boolean): string {
   const text = JSON.stringify(planJson(plan));
   remove(tx, PLAN, { document });
   for (let idx = 0; idx * PIECE < text.length; idx += 1)
     insert(tx, PLAN, { document, idx, plan: text.slice(idx * PIECE, (idx + 1) * PIECE), open });
+  return text;
 }
 /** Keeps a plan that was made again from the page itself, once it is settled by the rows. A page whose parts have no
  *  rows gets them of it; and what was still to come as its team's copy was taken is said to be not held. */

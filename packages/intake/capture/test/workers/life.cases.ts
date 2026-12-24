@@ -3,7 +3,7 @@
 // table; and every line must be seen.
 import assert from "node:assert/strict";
 import { fetchAddress, keepBrowser, type Mandate, openSourceSignIn } from "@civicsmith/intake-fetch";
-import type { Id } from "@civicsmith/kernel-grammar";
+import { type Id, sha256 } from "@civicsmith/kernel-grammar";
 import { askHold, sql } from "@civicsmith/kernel-store";
 import { type Case, type CasesEnv, casesObject } from "@civicsmith/workers-test/cases";
 import {
@@ -30,11 +30,13 @@ import {
   type InformationId,
   registerRunReader,
   requestCapture,
+  requestsEnded,
   retryCaptureRequest,
   takeOverCaptureRequest,
   withdrawCaptureRequest,
 } from "../../contract.ts";
 import { cutRequests, workOn, workRequests } from "../../src/advance.ts";
+import { intended, putWhole } from "../../src/keep.ts";
 import {
   type Count,
   type Happening,
@@ -47,7 +49,7 @@ import {
   signedIn,
 } from "../../src/life.ts";
 import { notCaptured } from "../../src/outcomes.ts";
-import { isOpen } from "../../src/plan.ts";
+import { closePlan, isOpen, partRows } from "../../src/plan.ts";
 import { insert, rowOf, update } from "../../src/rows.ts";
 import { arrivalRows, requestRow } from "../../src/sight.ts";
 import { ARRIVAL, LOAD, REQUEST, type RequestRow } from "../../src/tables.ts";
@@ -128,6 +130,7 @@ function faults(line: Line, before: RequestRow | null, after: RequestRow | null)
     holds(after.ended_at !== null, "when it ended");
     holds((after.end_n !== before.end_n) === (after.asked_by !== "member"), "its place in the feed");
     holds(line.item === true || !after.ended_unattended, "an item");
+    holds(after.end_was === null, "no end of before");
   }
   return found;
 }
@@ -810,7 +813,19 @@ const DRIVES: {
   part_begins: { counted: alarm((walk: Walk) => answerOf(walk.w, { type: "image/png", body: "a picture" })) },
   part_answered: { counted: alarm((walk: Walk) => walk.full(), { tries: ONCE }) },
   part_settled: {
-    next: alarm((walk: Walk) => answerOf(walk.w, { type: "image/png", body: "a seal" }), { tries: ONCE }),
+    next: async (walk, from, now) => {
+      const served = (on: Walk) => answerOf(on.w, { type: "image/png", body: "a seal" });
+      if (from === "work_parts") return alarm(served, { tries: ONCE })(walk, from, now);
+      // Another request of the page brings the part in, about which this one had counted.
+      const { mine, theirs, address } = await together(walk);
+      const { place } = await walk.signIn();
+      const signed = { state: "needs_login", until_at: null, sign_place: place, public_only: false } as const;
+      walk.hand(theirs, { tries: ONCE, ...(from === "login_parts" ? signed : {}) });
+      walk.hand(mine, { until_at: at(walk.w.clock.now()) });
+      walk.says(`${address}.png`, served(walk));
+      now();
+      await walk.works(mine);
+    },
   },
   part_stopped: { counted: alarm(STOPPED) },
   part_store: {
@@ -979,21 +994,28 @@ async function cuts(...[walk, from, now]: Parameters<Drive>): Promise<void> {
   });
   assert.equal(walk.row(request).address, `${HOST}/`);
 }
+/** Two members' requests of one page, each at an address of its own, whose one part is still to come, or more. */
+async function together(walk: Walk, more = "") {
+  const { w } = walk;
+  const [address, other] = [walk.address(), walk.address()];
+  const same = html(`<p>${address}</p><img src="${address}.png">${more}`);
+  walk.says(`${address}.png`, walk.full());
+  for (const one of [address, other]) serves(w, one, same);
+  await walk.captures(address);
+  const mine = walk.requestAt(address);
+  const document = walk.documentOf(mine);
+  w.clock.advance(MINUTE);
+  await walk.captures(other, {}, "bo");
+  const theirs = walk.requestAt(other);
+  assert.equal(walk.documentOf(theirs), document);
+  return { mine, theirs, document, address };
+}
 /** One member's address is cut back as another's call brings in the parts of the same page at an address of its own. */
 function cutsPage(signed: boolean): Drive {
   return async (walk, _from, now) => {
     const { w, state } = walk;
-    const [mine, theirs] = [walk.address(), walk.address()];
-    const same = html(`<p>${mine}</p><img src="${mine}.png">`);
-    walk.says(`${mine}.png`, walk.full());
-    for (const one of [mine, theirs]) serves(w, one, same);
-    await walk.captures(mine);
-    const document = walk.documentOf(walk.requestAt(mine));
+    const { theirs: request, document } = await together(walk);
     const arrived = arrivalRows(state, document)[0]?.at ?? assert.fail("no arrival");
-    w.clock.advance(MINUTE);
-    await walk.captures(theirs, {}, "bo");
-    const request = walk.requestAt(theirs);
-    assert.equal(walk.documentOf(request), document);
     const { place } = await walk.signIn();
     walk.hand(request, {
       claim_mark: "a call of Bo's",
@@ -1032,4 +1054,109 @@ const walked = Object.entries(LIFE).map(([event, lines]): readonly [string, Case
   },
 ]);
 
-export const Cases = casesObject(Object.fromEntries(walked));
+/** A case that needs what the walk has, and what no single line shows. */
+const walking =
+  (work: (walk: Walk) => Promise<void>): Case =>
+  async (state, env) => {
+    const walk = new Walk(state, env);
+    await walk.begins();
+    await work(walk);
+  };
+
+export const Cases = casesObject({
+  ...Object.fromEntries(walked),
+
+  // canon:3n1hvc — An assistant run waiting on an expiring request is woken once, on the alarm that expires it
+  "a run's request that was refused, then captured, is told as captured once its document is expunged": walking(
+    async (walk) => {
+      await walk.runsFor();
+      await walk.signIn();
+      const address = walk.address();
+      serves(walk.w, address, { status: 403 });
+      const request = await walk.asked("run", {}, address);
+      await walk.works(request);
+      const told = () => requestsEnded(capturingOf(walk.w), null, 9).ended.map((one) => one.state);
+      assert.deepEqual(told(), ["refused"]);
+      // A host that refused is held for a while.
+      walk.w.clock.advance(MINUTE);
+      walk.shows("for subscribers");
+      await walk.runAsks(address, true);
+      await walk.works(request);
+      assert.deepEqual(told(), ["captured"]);
+      await walk.expunges(walk.documentOf(request));
+      assert.deepEqual(told(), ["captured"]);
+    },
+  ),
+
+  // canon:p5p0rd — Every part of the system that runs unattended assumes it can be stopped at any instant
+  "a signed-in call that was cut off counts though its asker is back before its claim ends, and one that runs is left":
+    walking(async (walk) => {
+      const { w } = walk;
+      const signIn = await walk.signIn();
+      const sign_place = signIn.place;
+      let asked = 0;
+      walk.visits(() => {
+        asked += 1;
+        return STOPPED;
+      });
+      // A page's part, at which two calls were cut off before: it is told as not held, and the source isn't asked.
+      const parts = { state: "needs_login", public_only: false, sign_place } as const;
+      const its = await walk.stands("work_parts", "member", { ...parts, tries: { ...LAST, part_begun: 1 } });
+      const page = value(await w.ask("ann", retryCaptureRequest, { request: its, signIn }));
+      assert.partialDeepStrictEqual(page, { state: "captured", outstanding: 0 });
+
+      // A run's: while the claim runs the call may be alive, and keeps what it has.
+      const request = await walk.stands("work", "run", { sign_place, tries: LAST });
+      const { address } = walk.row(request);
+      const before = walk.row(request);
+      assert.partialDeepStrictEqual(await walk.runAsks(address, true), { value: { state: "working" } });
+      assert.deepEqual(walk.row(request), before);
+      w.clock.advance(2 * HOUR);
+      const third = { state: "refused", refusal: { why: "capture_stopped" } };
+      assert.partialDeepStrictEqual(await walk.runAsks(address, true), { value: third });
+      assert.equal(asked, 0);
+    }),
+
+  // canon:mqs8ht — A failed supporting file is recorded as failed
+  "a part taken from what the rendering loaded that ends each call loses that part alone": walking(async (walk) => {
+    const { state } = walk;
+    const request = await walk.page();
+    const address = `${walk.row(request).address}.png`;
+    const { digest, bytes } = value(await putWhole(state, bytesOf("a picture the browser loaded")));
+    const load = { request, seq: 0, address, kind: "Image", outcome: "completed", capture: digest, bytes } as const;
+    state.transact(null, (tx) => {
+      insert(tx, LOAD, load);
+      return { ok: true as const, value: intended(tx, [digest]) };
+    });
+    walk.hand(request, { until_at: at(walk.w.clock.now()), tries: LAST });
+    await walk.whilePartsCannotLand(() => assert.rejects(walk.works(request)));
+    assert.equal(placeOf(walk.row(request)), "due_parts");
+    assert(isOpen(state, walk.documentOf(request)));
+  }),
+
+  // canon:c4p7nt — Overlapping executions are normal; an operation that can create something first takes a self-expiring claim
+  "a part that one call brought in stays as it came, whatever another call for the same page then meets": walking(
+    async (walk) => {
+      const { w, state } = walk;
+      const last = `${HOST}/last.png`;
+      walk.says(last, walk.full());
+      const { mine, theirs, document, address } = await together(walk, `<img src="${last}">`);
+      for (const one of [mine, theirs]) walk.hand(one, { until_at: at(w.clock.now()) });
+      let asked = 0;
+      walk.says(`${address}.png`, async () => {
+        asked += 1;
+        if (asked > 1) return answerOf(w, { type: "image/png", body: "a seal" });
+        await walk.works(theirs);
+        return answerOf(w, { status: 404 });
+      });
+      await walk.works(mine);
+      assert.equal(asked, 2);
+      const [seal, other] = partRows(state, document);
+      assert.partialDeepStrictEqual(seal, { capture: sha256(bytesOf("a seal")), why: null, status: 200 });
+      assert.partialDeepStrictEqual(other, { capture: null, why: null });
+      // And once the rest is given up, which goes by the plan.
+      state.transact(null, (tx) => ({ ok: true as const, value: closePlan(tx, state, document, "fetch_failed") }));
+      assert.deepEqual(partRows(state, document)[0], seal);
+    },
+  ),
+});
