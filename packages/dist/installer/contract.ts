@@ -123,7 +123,8 @@ export type PermissionAsked = {
 };
 /** `account`: name the accounts and read what one holds. `programs`: put up, bind and remove Workers. `files`: make the
  *  two file stores. `containers`: put up the containers and their images. `gateways`: make the two AI gateways,
- *  and tell the account's gateway of the listed AI providers it doesn't know by itself. `network`: bind a connection to the organization's own network. `logs`: read which logging jobs the account has. */
+ *  and tell the account's gateway of the listed AI providers it doesn't know by itself. `network`: bind a connection to
+ *  the organization's own network. `logs`: read which logging jobs the account has. */
 export type PermissionReason = "account" | "programs" | "files" | "containers" | "gateways" | "network" | "logs";
 export declare const PERMISSIONS: readonly PermissionAsked[];
 
