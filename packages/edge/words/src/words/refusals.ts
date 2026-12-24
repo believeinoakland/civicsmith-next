@@ -324,7 +324,7 @@ export const REFUSALS = {
     "Use this only for something a person gave you or you collected yourself.",
   ],
   not_posted: [
-    "The posted copy did not come from its publisher or an archive, is limited to certain projects, or is this same document.",
+    "The posted copy did not come from its publisher or an archive, is limited to certain projects, was retired, or is this same document.",
     "Capture the copy at its public address first, then link the two.",
   ],
   not_the_capturer: ["You did not capture this document.", "Ask the member who did."],
@@ -412,7 +412,10 @@ export const REFUSALS = {
   system_unknown: ["The places your team works in name no such records system.", "Choose one of the systems offered."],
   upload_incomplete: ["Part of the file has not arrived yet.", "Let the upload finish, then try again."],
   upload_unknown: ["You have no upload under way by that name.", "Start the upload again."],
-  words_malformed: ["The text is empty, or longer than fits here.", "Write something, or shorten it."],
+  words_malformed: [
+    "The text is empty, or doesn't fit here.",
+    "Write something, or shorten it. Some reasons must be a single line.",
+  ],
   act_not_in_force: [
     "There is no request or watch in force that asks for this fetch.",
     "Open the request or watch to see whether it has ended.",

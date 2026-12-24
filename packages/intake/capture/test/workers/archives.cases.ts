@@ -20,11 +20,12 @@ import {
   CAPTURE_PACKAGE,
   expungeDocument,
   gradeOf,
+  heldCaptures,
   holdersOf,
   type InformationId,
   type LargeArchives,
 } from "../../contract.ts";
-import { entriesHolding, filesCut, filesLeft, filesMissing, nextArchive } from "../../src/archives.ts";
+import { entriesHolding, filesLeft, filesLyingIn, filesMissing, nextArchive } from "../../src/archives.ts";
 import { type Filed, type Filing, file } from "../../src/filing.ts";
 import { keepStream, kindOf } from "../../src/keep.ts";
 import { update } from "../../src/rows.ts";
@@ -267,9 +268,9 @@ export const Cases = casesObject({
       waits: null,
       entries: { items: [] },
     });
-    assert.deepEqual(filesCut(state, top.document, false), [b]);
+    assert.deepEqual(filesLyingIn(state, top.document, false), [b]);
     const all = [b, c, d, await inside(b, "b.txt"), await inside(c, "c.txt")];
-    assert.deepEqual(new Set(filesCut(state, top.document, true)), new Set(all));
+    assert.deepEqual(new Set(filesLyingIn(state, top.document, true)), new Set(all));
     assert.deepEqual([filesLeft(state, top.document), filesMissing(state, top.document)], [0, 1]);
     assert.deepEqual(new Set(entriesHolding(state, docRow(state, d)?.capture as never)), new Set([c, b, top.document]));
 
@@ -343,6 +344,16 @@ export const Cases = casesObject({
     assert.deepEqual(entries.items.map(said), ["already_held", "filed", "filed"]);
     assert.equal(heldAs(entries.items[0]), agenda.document);
     assert.equal(arrivalRows(state, agenda.document).length, 1);
+    // So it is listed by itself, and is no file that stands under the archive.
+    const asked = { of: null, which: "held", after: null, limit: 9 } as const;
+    const listed = (await w.done("bo", heldCaptures, asked)).items;
+    assert.deepEqual(
+      listed.map((one) => [one.held.document, one.filesHeld]),
+      [
+        [agenda.document, 0],
+        [document, 2],
+      ],
+    );
     const letters = entries.items.slice(1).map((one) => docRow(state, heldAs(one)));
     assert.deepEqual(
       letters.map((one) => [one?.received_by, one?.holder]),
@@ -393,7 +404,7 @@ export const Cases = casesObject({
     const ctx = await w.as(SCHEDULER);
     // The outer one is listed; and then cut, and the inner one listed.
     for (let i = 0; i < 2; i += 1) assert.equal(await workArchives(state, ctx, w.clock.now() + MINUTE), true);
-    const [document = assert.fail("the inner archive is not filed")] = filesCut(state, outer.document, false);
+    const [document = assert.fail("the inner archive is not filed")] = filesLyingIn(state, outer.document, false);
     assert.equal(filesLeft(state, document), 1);
     const ground = { ground: "unlawful_to_hold" } as const;
     await w.done("ann", expungeDocument, { document: outer.document, ground, reason: "It was stolen." });
@@ -414,8 +425,8 @@ export const Cases = casesObject({
     const inner = zip({ name: "x.txt", file: "a letter that may not be held" });
     const outer = await bring(w, "cy", zip({ name: "inner.zip", file: inner }), "outer.zip");
     await w.settle();
-    const [inside = assert.fail("the inner archive is not filed")] = filesCut(state, outer.document, false);
-    const [letter = assert.fail("its file is not filed")] = filesCut(state, inside, false);
+    const [inside = assert.fail("the inner archive is not filed")] = filesLyingIn(state, outer.document, false);
+    const [letter = assert.fail("its file is not filed")] = filesLyingIn(state, inside, false);
     const digest = docRow(state, letter)?.capture ?? assert.fail("it holds nothing");
     const remove = (document: InformationId, ground: "confidential" | "unlawful_to_hold") =>
       w.done("ann", expungeDocument, { document, ground: { ground }, reason: "It may not be held." });

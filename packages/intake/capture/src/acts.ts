@@ -17,7 +17,7 @@ import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
 import { INFORMATION } from "./ids.ts";
 import { insert, rowOf, update } from "./rows.ts";
-import { arrivalRows, documentStanding, inUse, limitsOf, seenDoc, seesQuestion } from "./sight.ts";
+import { arrivalRows, documentStanding, inUse, limitsOf, seenDoc, seesQuestion, servingsOf } from "./sight.ts";
 import { changed, latestAct, nextNumber, page, type Run, type Standing, State, writeAct } from "./state.ts";
 import { ACCOUNT, ACT, type ActRow, DOCUMENT, type DocRow, PURPOSE } from "./tables.ts";
 import { accept, must, refuse, WORDS_MAX, wordsOf } from "./values.ts";
@@ -179,7 +179,7 @@ const inHand = (state: State, ctx: CallContext, row: DocRow): boolean =>
   );
 /** Whether a document is a copy that its publisher or an archive served, and is open to the team. */
 const isPosted = (state: State, row: DocRow): boolean =>
-  limitsOf(state, row.document) === null && arrivalRows(state, row.document).some((one) => one.came === "fetched");
+  limitsOf(state, row.document) === null && servingsOf(arrivalRows(state, row.document)).length > 0;
 
 export const corroborateStanding: Standing<typeof C.corroborateCopy> = (state, ctx, target) => {
   const refused = documentStanding(state, ctx, target, "contribute");

@@ -9,10 +9,10 @@ import type * as C from "../contract.ts";
 import { expungeDocument } from "./declare.ts";
 import { keptBeside, remainsOf } from "./expunge.ts";
 import { CAPTURE_ITEMS } from "./items.ts";
-import { holderTold } from "./limited.ts";
 import { ON_DOCUMENT } from "./names.ts";
+import { holderTold } from "./people.ts";
 import { rowOf } from "./rows.ts";
-import { limitsOf, limitsShown, seenDoc } from "./sight.ts";
+import { limitsShown, seenDoc } from "./sight.ts";
 import { page, type State } from "./state.ts";
 import { type DocRow, GONE } from "./tables.ts";
 import { accept, refuse } from "./values.ts";
@@ -68,22 +68,12 @@ function toldTo(state: State, ctx: CallContext): readonly Told[] {
 
 /** Whose the item is, naming the call only projects it sees. */
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
-function addressed(state: State, ctx: CallContext, { row, ground }: Told): Item["addressed"] {
-  const { document } = row;
+function addressed(state: State, ctx: CallContext, { document }: DocRow): Item["addressed"] {
   const tell = holderTold(state, document);
   if (tell === "administrators") return [{ to: "administrators" }];
+  if ("member" in tell) return [{ to: "member", member: tell.member }];
   const owners = (limitsShown(state, ctx, document) ?? []).map((project): Addressee => ({ to: "owners", project }));
-  const member = "member" in tell ? tell.member : null;
-  // A holder who has left every project it is limited to sees neither it nor this, and what may not be held can't wait.
-  const cutOff =
-    member !== null &&
-    ground === "unlawful_to_hold" &&
-    limitsOf(state, document)?.every((project) => !state.given.joined(project, member)) === true;
-  const all: readonly Addressee[] = [
-    ...(member === null ? [] : [{ to: "member", member } as const]),
-    ...(member === null || cutOff ? owners : []),
-  ];
-  const [first, ...rest] = all;
+  const [first, ...rest] = owners;
   return first === undefined ? "nobody_yet" : [first, ...rest];
 }
 
@@ -105,7 +95,7 @@ function itemOf(state: State, ctx: CallContext, told: Told): Item<C.BytesHeldCod
     options: [{ op: expungeDocument, on: document }],
     raised: { at: raised },
     deadline: null,
-    addressed: addressed(state, ctx, told),
+    addressed: addressed(state, ctx, row),
   };
 }
 

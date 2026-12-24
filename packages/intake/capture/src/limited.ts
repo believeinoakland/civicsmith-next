@@ -12,13 +12,14 @@ import {
 } from "@civicsmith/kernel-record";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import type * as C from "../contract.ts";
-import { filesCut } from "./archives.ts";
+import { archivesCutInto, filesLyingIn } from "./archives.ts";
 import { markDue } from "./derive.ts";
-import { holdersOfBytes } from "./held.ts";
+import { openHolders } from "./held.ts";
 import { documentId } from "./ids.ts";
 import { dropEdgesTo, dropEdgesUnseen } from "./links.ts";
+import { holderNow, holds } from "./people.ts";
 import { rowOf, sqlOf, update } from "./rows.ts";
-import { arrivalRows, docRow, hasLeft, isActive, limitsOf, limitsShown, ownSession, seenDoc } from "./sight.ts";
+import { arrivalRows, docRow, isActive, limitsOf, limitsShown, ownSession, seenDoc } from "./sight.ts";
 import {
   armAll,
   changed,
@@ -43,7 +44,7 @@ import {
   REDACTION,
   type SweepWhat,
 } from "./tables.ts";
-import { accept, must, refuse, wordsOf } from "./values.ts";
+import { accept, must, REASON_MAX, refuse, wordsOf } from "./values.ts";
 
 export { registerRestingReader } from "./slots.ts";
 
@@ -70,16 +71,17 @@ const originals: Step = step(
 );
 const products: Step = step(
   (batch) => sqlOf`SELECT d.document AS document FROM ${DOCUMENT} AS d JOIN ${ARRIVAL} AS a
-    ON a.document = d.document WHERE a.from_document IN ${batch}`,
+    ON a.document = d.document WHERE a.came <> 'register_part' AND a.from_document IN ${batch}`,
+);
+const registerParts: Step = step(
+  (batch) => sqlOf`SELECT d.document AS document FROM ${DOCUMENT} AS d JOIN ${ARRIVAL} AS a
+    ON a.document = d.document WHERE a.came = 'register_part' AND a.from_document IN ${batch}`,
 );
 const approved: Step = step(
   (batch) => sqlOf`SELECT d.document AS document FROM ${DOCUMENT} AS d JOIN ${REDACTION} AS r
     ON r.approved_as = d.document WHERE r.document IN ${batch}`,
 );
-const containers: Step = step(
-  (batch) => sqlOf`SELECT d.document AS document FROM ${DOCUMENT} AS d JOIN ${ARRIVAL} AS a
-    ON a.from_document = d.document WHERE a.came = 'unpacked' AND a.document IN ${batch}`,
-);
+const containers: Step = (state, from) => from.flatMap((one) => archivesCutInto(state, one as Doc));
 const copied: Step = step(
   (batch) => sqlOf`SELECT d.document AS document FROM ${DOCUMENT} AS d JOIN ${ARRIVAL} AS a
     ON a.document = d.document WHERE a.came = 'redacted' AND a.from_document IN ${batch}`,
@@ -96,13 +98,12 @@ function reached(state: State, from: readonly Doc[], ...steps: readonly Step[]):
   }
   return [...seen].slice(new Set(from).size);
 }
-/** The held documents cut or made from one, by every arrival and approval, at every remove, with no sight applied. */
+/** The held documents cut or made from one, by every arrival and approval, at every remove, with no sight applied. The
+ *  part kept of a public register's file is not among them: it is a document that rests on this one. */
 const madeInto = (state: State, document: Doc): readonly Doc[] => reached(state, [document], products, approved);
 
 // ---- who holds it, and who may open it ----
 
-const holds = (state: State, ctx: CallContext, document: Id<string>): boolean =>
-  ownSession(ctx) && docRow(state, document)?.holder === ctx.caller;
 const sees = (state: State, ctx: CallContext, document: Id<string>): boolean =>
   heldAndVisible(state.given.record, ctx, document).ok;
 
@@ -121,7 +122,7 @@ export const restrictionJudge =
 /** The limited documents whose bytes would open with a document: itself, and what the files of an archive are held as. */
 const opening = (state: State, document: Doc): readonly Doc[] => [
   document,
-  ...filesCut(state, document, true).filter((file) => limitsOf(state, file) !== null),
+  ...filesLyingIn(state, document, true).filter((file) => limitsOf(state, file) !== null),
 ];
 /** Whether the caller could open a document they see to the team now, an archive with all its files; `true` for one that
  *  is open. */
@@ -130,10 +131,6 @@ export const mayOpen = (state: State, ctx: CallContext, document: Doc): boolean 
   limitsOf(state, document) === null ||
   (holds(state, ctx, document) &&
     opening(state, document).every((one) => holds(state, ctx, one) && sees(state, ctx, one)));
-
-/** The member who holds it, until they are known to have left the team: nobody stands in for them then. */
-const holderNow = (state: State, { holder }: DocRow): Actor | null =>
-  holder === null || hasLeft(state, holder) ? null : holder;
 
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
 // canon:f36f29 — Material limited to named projects goes to an outside security company only by the member who could open it to the team
@@ -153,17 +150,6 @@ function whomToAsk(state: State, ctx: CallContext, row: DocRow): Actor | null {
     .filter((one) => one === null || one.holder !== holder)
     .map((one) => (one === null ? null : holderNow(state, one)));
   return others.includes(null) ? null : (others[0] ?? holder);
-}
-
-/** Who is told that a document still holds bytes removed elsewhere, with no sight applied: the member,
- *  until they are known to have left. */
-// canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
-export function holderTold(state: State, document: Doc): C.HolderTold {
-  const row = docRow(state, document);
-  const limits = limitsOf(state, document);
-  const member = row === null ? null : limits === null ? row.received_by : row.holder;
-  if (member !== null && !hasLeft(state, member)) return { member };
-  return limits === null ? "administrators" : { ownersOf: limits };
 }
 
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
@@ -296,7 +282,7 @@ export const openToTeamRun: Run<typeof C.openToTeam> = async (state, ctx, args) 
   const documents = idsOf(args.documents);
   if (documents === null) return refuse("arguments_malformed");
   if (!ownSession(ctx)) return refuse("not_a_session");
-  const reason = wordsOf(args.reason);
+  const reason = wordsOf(args.reason, REASON_MAX);
   if (reason === null) return refuse("words_malformed");
 
   type Opened = ItemOutcome<{ readonly opened: readonly Doc[] }, HeldRefused>;
@@ -348,7 +334,7 @@ export const handOverStanding: Standing<typeof C.handOver> = (_state, ctx) =>
  *  these, that the caller holds and sees. What another holds stays with them, and is not spoken of. */
 function goingWith(state: State, ctx: CallContext, document: Doc): readonly Doc[] {
   const own = (one: Doc): boolean => limitsOf(state, one) !== null && holds(state, ctx, one) && sees(state, ctx, one);
-  const files = [document, ...filesCut(state, document, true).filter(own)];
+  const files = [document, ...filesLyingIn(state, document, true).filter(own)];
   return [...files, ...reached(state, files, (at, from) => [...copied(at, from), ...approved(at, from)].filter(own))];
 }
 // canon:zfxwwe — A member who is leaving hands off the confidential material they hold first, since otherwise nobody can open it
@@ -424,9 +410,9 @@ function toLimit(state: State, ctx: CallContext, named: readonly Doc[]) {
   const open = all
     .flatMap((one) => {
       const capture = docRow(state, one)?.capture ?? null;
-      return capture === null ? [] : holdersOfBytes(state, capture).map(({ document }) => document);
+      return capture === null ? [] : openHolders(state, capture);
     })
-    .filter((holder) => !all.includes(holder) && limitsOf(state, holder) === null);
+    .filter((holder) => !all.includes(holder));
   if (open.length > 0) return no("held_openly", [...new Set(open)]);
   return accept(all);
 }
@@ -450,7 +436,8 @@ function broughtByOthers(state: State, document: Doc, family: readonly Doc[]): r
   return family.filter((one) => [...bringers([one])].some((member) => !own.has(member)));
 }
 
-/** What rests on any of the documents outside the projects, as the packages above answer: those the caller sees, and
+/** What rests on any of the documents outside the projects, as the packages above answer, and each part kept of one as of a
+ *  public register's file that is not limited to those projects itself: those the caller sees, and
  *  whether there may be any. One that can't tell is as one that found something. */
 // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:jppjc8 — A policy captured from confidential material keeps that material's sight, and to others is answered as absent
@@ -468,7 +455,10 @@ function restingElsewhere(
       return null;
     }
   });
-  const ids = answers.flatMap((answer) => answer ?? []);
+  const parts = reached(state, documents, registerParts).filter(
+    (part) => limitsOf(state, part)?.every((project) => within.includes(project)) !== true,
+  );
+  const ids = [...parts, ...answers.flatMap((answer) => answer ?? [])];
   return { may: ids.length > 0 || answers.includes(null), ids };
 }
 
@@ -482,7 +472,7 @@ export const limitToProjectsRun: Run<typeof C.limitToProjects> = async (state, c
   const documents = idsOf(args.documents);
   if (documents === null) return refuse("arguments_malformed");
   if (!ownSession(ctx)) return refuse("not_a_session");
-  const reason = wordsOf(args.reason);
+  const reason = wordsOf(args.reason, REASON_MAX);
   if (reason === null) return refuse("words_malformed");
   const restrictedTo = args.projects as readonly Id<string>[];
   const { record, everyProject } = state.given;
@@ -497,7 +487,7 @@ export const limitToProjectsRun: Run<typeof C.limitToProjects> = async (state, c
     for (const document of limited) {
       dropEdgesTo(tx, state, ctx, document);
       // Written first, since the record then asks of each whether the caller holds it.
-      update(tx, DOCUMENT, { document }, { holder: ctx.caller, limited: true, was_shut: true });
+      update(tx, DOCUMENT, { document }, { holder: ctx.caller, limited: true });
     }
     const restricted = restrictBundles(record, tx, ctx, { bundles: limited, restrictedTo, projects, reason });
     if (!restricted.ok && restricted.code !== "restriction_cited") {

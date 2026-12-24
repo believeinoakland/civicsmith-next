@@ -46,17 +46,35 @@ export function seenDoc(state: State, ctx: CallContext, asked: string): DocRow |
 /** Every arrival of a document, the first first, with no sight applied: who sees the document sees that each was. */
 export const arrivalRows = (state: State, document: string): readonly ArrivalRow[] =>
   state.rows(sql`SELECT * FROM ${ARRIVAL} WHERE document = ${document} ORDER BY n`).map((row) => rowOf(ARRIVAL, row));
-/** A document's arrival of an instant, which names it; `null` for none. */
-export const arrivalAt = (state: State, document: string, at: Instant | null): ArrivalRow | null =>
-  arrivalRows(state, document).find((one) => one.at === at) ?? null;
-/** The arrival whose address a document is of: the first that stands whole, and else the first that was cut back. */
+/** The arrival by which a document was brought in, `null` for one that is not held: who brought it, and as what, is
+ *  that one's to say, whoever brought the same again. */
+export const firstArrival = (state: State, document: string): ArrivalRow | null =>
+  arrivalRows(state, document)[0] ?? null;
+/** What names one arrival of a document: its instant here, or that of its receipt, which provenance knows it by. Neither
+ *  names one without its document. */
+type ArrivalAsked = { readonly document: string } & ({ readonly at: Instant } | { readonly receiptAt: Instant });
+/** The one arrival that is meant; `null` where the document has none so named, and never another of its arrivals. */
+export const arrivalOf = (state: State, asked: ArrivalAsked): ArrivalRow | null =>
+  arrivalRows(state, asked.document).find((one) =>
+    "at" in asked ? one.at === asked.at : one.receipt_at === asked.receiptAt,
+  ) ?? null;
+
+/** Where a document stands: its arrivals of an address that is whole, by which it is found, compared and asked for; and
+ *  those of one that was cut back, which only says where it came from. */
+type Standing = { readonly whole: readonly ArrivalRow[]; readonly cut: readonly ArrivalRow[] };
 // canon:pv4be6 — A paid or account-gated result is marked only by its capturer
-export function documentAddress(arrivals: readonly ArrivalRow[]): ArrivalRow | null {
+export function standingAt(arrivals: readonly ArrivalRow[]): Standing {
   const named = arrivals.filter((one) => one.address !== null);
-  return named.find((one) => !one.cut) ?? named[0] ?? null;
+  return { whole: named.filter((one) => !one.cut), cut: named.filter((one) => one.cut) };
 }
-/** Whether an address of a document was ever cut back, though it stands whole by another arrival. */
-export const everCut = (state: State, document: string): boolean => arrivalRows(state, document).some((one) => one.cut);
+export const standsAt = (state: State, document: string): Standing => standingAt(arrivalRows(state, document));
+/** The arrival whose address a document is told to be of: the first that stands whole, and else the first that was cut. */
+export const addressedBy = ({ whole, cut }: Standing): ArrivalRow | null => whole[0] ?? cut[0] ?? null;
+/** What the addresses a document stands at are compared by, each once. */
+// canon:1aq6vs — The address is stored in normalized form beside the raw form, never in place of it
+export const normsOf = ({ whole }: Standing): readonly string[] => [
+  ...new Set(whole.flatMap((one) => one.address_norm ?? [])),
+];
 type Serving = Pick<ArrivalRow, "n" | "document"> & { readonly at: Instant; readonly by: "publisher" | "archive" };
 /** When a source or an archive is known to have served what came. What a member says was published says no instant. */
 export const servingsOf = (arrivals: readonly ArrivalRow[]): readonly Serving[] =>
@@ -66,11 +84,23 @@ export const servingsOf = (arrivals: readonly ArrivalRow[]): readonly Serving[] 
 /** Every project a document is limited to, `null` for one that is open. It is for judging, and is told to nobody. */
 export const limitsOf = (state: State, document: Id<string>): readonly Id<string>[] | null =>
   wholeRestriction(state.given.record, document);
-/** Whether whoever may see one document may see the other: it is open, or limited to at least each project the one is. */
+/** Whether the projects of two documents are the same, `null` standing for the whole team. */
+export const sameLimits = (a: readonly string[] | null, b: readonly string[] | null): boolean =>
+  a === null || b === null ? a === b : a.length === b.length && a.every((one) => b.includes(one));
+/** Who of those that see one document sees the other too. */
+export type AlsoSeen =
+  /** Every call does: the other is open, or limited to the very same projects. */
+  | "every_caller"
+  /** Every member does, the other being limited to more projects than the one; but not a call from which the material
+   *  of one of those is kept away. It is enough only where the call itself is asked whether it sees the other. */
+  | "members"
+  | "no";
 // canon:m3nb22 — A count is a disclosure
-export function seenByReadersOf(state: State, other: Id<string>, one: Id<string>): boolean {
+export function readersAlso(state: State, other: Id<string>, one: Id<string>): AlsoSeen {
   const theirs = limitsOf(state, other);
-  return theirs === null || (limitsOf(state, one)?.every((project) => theirs.includes(project)) ?? false);
+  const ours = limitsOf(state, one);
+  if (theirs === null || sameLimits(theirs, ours)) return "every_caller";
+  return ours?.every((project) => theirs.includes(project)) === true ? "members" : "no";
 }
 /** The projects it is limited to that the call sees, which may be shown it; `null` for one that is open. */
 export function limitsShown(state: State, ctx: CallContext, document: Id<string>): readonly Id<string>[] | null {
@@ -122,7 +152,7 @@ export function requestRow(state: State, request: string): RequestRow | null {
 /** The arrival by which a request's document came, or was found held, and which the parts taken up for it come with. */
 export function cameBy(state: State, document: string, request: string): ArrivalRow | null {
   const at = requestRow(state, request)?.arrived ?? null;
-  return at === null ? null : arrivalAt(state, document, at);
+  return at === null ? null : arrivalOf(state, { document, at });
 }
 
 // ---- questions and projects ----

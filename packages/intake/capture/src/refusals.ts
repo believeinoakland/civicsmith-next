@@ -15,7 +15,6 @@ import {
   restTill,
   signedIn,
   type Turn,
-  tried,
   triesOf,
   unattended,
 } from "./settle.ts";
@@ -67,7 +66,7 @@ export function orderRefused(job: Job, row: RequestRow, code: OrderCode): Turn {
 export function storeDown(job: Job, row: RequestRow): Turn {
   const atOnce = (signedIn(row) && !isForAlarm(row)) || row.asked_by === "act";
   if (atOnce || triesOf(row, "store") + 1 >= MOST) return endWith(job, notCaptured("files_unavailable"));
-  return rest(job, job.state.later(10 * MINUTE), { to: { tries: tried(row, "store") } });
+  return rest(job, job.state.later(10 * MINUTE), { counts: "store" });
 }
 
 /** What goes with a refusal of fetch's: what else was tried, and what could be done next. */
@@ -129,17 +128,17 @@ export function browserHeld(
   }
   const kind = `stopped_${row.step}`;
   if (triesOf(row, kind) + 1 >= MOST) return null;
-  return rest(job, state.later(10 * MINUTE), { browser: "browser_down", to: { tries: tried(row, kind) } });
+  return rest(job, state.later(10 * MINUTE), { browser: "browser_down", counts: kind });
 }
 
 /** The source failed, and did not refuse: it is asked again an hour on, then a day on, and `null` the third time, for
- *  the caller to say what is left. An act counts its own failures, and nobody is there to ask again signed in: `null`
- *  at once. */
+ *  the caller to say what is left; for another package's act as for a member. Nobody is there to ask
+ *  again signed in: `null` at once. */
 export function failedOnce(job: Job, row: RequestRow, answer: C.NotCaptured): Turn | null {
   const times = triesOf(row, "failed") + 1;
-  if (signedIn(row) || row.asked_by === "act" || times >= MOST) return null;
+  if (signedIn(row) || times >= MOST) return null;
   const failed = failedLook(job.state, job.ctx, row, answer);
-  return rest(job, job.state.later(times === 1 ? HOUR : DAY), { to: { failed, tries: tried(row, "failed") } });
+  return rest(job, job.state.later(times === 1 ? HOUR : DAY), { counts: "failed", to: { failed } });
 }
 
 /** What fetch refused as the address itself was asked. */
@@ -148,7 +147,7 @@ export function fetchRefused(job: Job, row: RequestRow, refused: FetchRefusal & 
   if (answer === null) return orderRefused(job, row, refused.code as OrderCode);
   switch (refused.code) {
     case "host_held":
-      // An act counts its own failures, but this is none: where its own cadence asks, it waits as any other does. A member
+      // This is no failure of the source's: where an act's own cadence asks, it waits as any other does. A member
       // who asks for it there is told at once.
       // canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
       if (!signedIn(row) && (row.asked_by !== "act" || job.ctx.class === "scheduler"))

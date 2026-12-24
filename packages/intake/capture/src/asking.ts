@@ -78,9 +78,8 @@ export const captureAddressRun: Run<typeof C.captureAddress> = async (state, ctx
   if (!order.ok) return order;
   const { value: row } = state.transact(ctx, (tx) =>
     accept(
-      newRequest(tx, state, {
+      newRequest(tx, state, read.value, {
         ...begun(state, { asked: state.instant() }, signIn),
-        address: read.value.raw,
         asked_by: "member",
         member: ctx.caller,
         first_member: ctx.caller,
@@ -111,9 +110,8 @@ export const captureUnder: typeof C.captureUnder = async (capturing, ctx, order)
   if (!judged.ok) return judged;
   const { value: row } = state.transact(ctx, (tx) =>
     accept(
-      newRequest(tx, state, {
+      newRequest(tx, state, read.value, {
         ...begun(state, { asked: state.instant() }, null),
-        address: read.value.raw,
         asked_by: "act",
         act_kind: directedBy.kind,
         act: directedBy.act,

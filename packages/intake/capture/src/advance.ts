@@ -11,6 +11,7 @@ import { RUN_CLAIM } from "./keep.ts";
 import { heldThere, notCaptured, recordLook } from "./outcomes.ts";
 import { remove, rowOf, update } from "./rows.ts";
 import {
+  brings,
   endRequest,
   finishParts,
   type Job,
@@ -111,7 +112,7 @@ const isClaimed = (state: State, { claim_mark, claim_until }: RequestRow): boole
 function goesOn(row: RequestRow, signs: boolean): boolean {
   // One whose call was cut off is taken from it, only to rest again as one that waits for its login.
   if (row.state === "needs_login") return signs || row.claim_mark !== null;
-  if (row.state === "captured") return row.until_at !== null || row.claim_mark !== null;
+  if (row.document !== null) return brings(row);
   return row.state === "waiting" || row.state === "working";
 }
 /** Ends a request that calls were cut off at each time: what it asks for may be what ends them. The source may have
@@ -170,7 +171,7 @@ function stumbled(job: Job): void {
   const row = still(job);
   if (row === null) return;
   const deaths = triesOf(row, "died") + 1;
-  rest(job, job.state.later(5 * MINUTE * deaths), { to: { tries: tried(row, "died", deaths) } });
+  rest(job, job.state.later(5 * MINUTE * deaths), { counts: "died" });
 }
 
 /** Works a request as far as it goes until `until`, in milliseconds by the clock: under its claim, and not at all while
@@ -318,7 +319,7 @@ export function cutRequests(
   const kept = normOf(keep) ?? keep;
   for (const row of rows.filter(whose)) {
     if (row.document !== null) {
-      if (goesOn(row, true)) finishParts(tx, state, row, "address_cut_back");
+      if (brings(row)) finishParts(tx, state, row, "address_cut_back");
       else letLoadsGo(tx, state, row.request);
     } else if ((OPEN as readonly string[]).includes(row.state))
       endRequest(tx, state, row.n, { state: "withdrawn" }, false);

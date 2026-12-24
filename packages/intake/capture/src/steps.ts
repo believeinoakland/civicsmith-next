@@ -98,11 +98,11 @@ const judge: Step = async (job, row) => {
   const came = cameTo(row);
   if (came === null || came.digest === null) return startAnew(job);
   const kept = keptOf({ digest: came.digest, bytes: came.bytes });
-  const { mediaType, statedBytes, unprotected } = came.observed;
+  const { mediaType, unprotected } = came.observed;
   const kind = await kindOf(state, kept, mediaType, nameOf(row));
   if (!kind.ok) return storeDown(job, row);
   const { format, page, sized } = kind.value;
-  if (overLimit(sized, kept.bytes) !== null) return tooLarge(job, came, sized, statedBytes ?? kept.bytes);
+  if (overLimit(sized, kept.bytes) !== null) return tooLarge(job, came, sized, kept.bytes);
   // canon:jzd4tr — A sweep names a scope, source constraints, a cadence and a breadth budget
   if (row.formats !== null && (format === null || !row.formats.includes(format)))
     return endWith(job, notCaptured("format_not_taken", { format }));
@@ -207,7 +207,7 @@ async function notRendered(job: Job, row: RequestRow, came: Came, refused: NotRe
       return restTill(job, refused.until);
     case "browser_down":
     case "browser_full":
-      return browserHeld(job, row, refused) ?? unrendered(job, came, {}, "browser_stopped");
+      return browserHeld(job, row, refused) ?? unrendered(job, came, { reason: "browser_stopped" });
     case "sign_in_asked":
       return loginInstead(job, came, pageAddress(came), came.observed.unprotected);
     case "source_failed": {
@@ -300,6 +300,9 @@ function filingOf(row: RequestRow, came: Came, kept: Kept, kind: FileKind): Fili
     rendered: rendered?.ended ?? null,
     limitedTo: null,
     receivedBy: row.asked_by === "member" ? by : null,
+    // Whoever the fetch presented as holds it, though they brought nothing in: asked to limit it, they are told that it
+    // is public, and not that it is another's.
+    holder: by,
     observed: observationOf(row, came),
     evidence: null,
     letter: null,

@@ -16,11 +16,11 @@ import {
 import type * as C from "../contract.ts";
 import { CAPTURE_PACKAGE } from "./declare.ts";
 import { told } from "./filing.ts";
-import { arrivalsAt, capturedAt } from "./held.ts";
+import { arrivalsAt } from "./held.ts";
 import { insert, remove, rowOf } from "./rows.ts";
 import { cameBy, docRow, limitsOf } from "./sight.ts";
 import { nextNumber, type State } from "./state.ts";
-import { type FailedLook, LOOK_OWED, type RequestRow, type ServedKept } from "./tables.ts";
+import { type ArrivalRow, type FailedLook, LOOK_OWED, REQUEST, type RequestRow, type ServedKept } from "./tables.ts";
 import { accept, must } from "./values.ts";
 
 // ---- why nothing came ----
@@ -98,16 +98,20 @@ type LookedAt =
  *  anything there, and the document last fetched from it in the same way. A copy that a member said was published there
  *  shows nothing of what the address served, and a limited one is told to nobody. */
 export function heldThere(state: State, row: RequestRow, signedIn: boolean): HeldBefore {
-  const open = new Set(
-    capturedAt(state, row.address_norm)
-      .map((one) => one.document)
-      .filter((document) => limitsOf(state, document) === null),
-  );
-  const latest = arrivalsAt(state, row.address_norm).findLast(
-    (one) => open.has(one.document) && one.came === "fetched" && one.signed_in === signedIn,
-  );
-  return { held: open.size > 0, latest: latest?.document ?? null };
+  const open = [...arrivalsAt(state, row.address_norm), ...fromArchiveAt(state, row.address_norm)]
+    .filter((one) => (docRow(state, one.document)?.capture ?? null) !== null && limitsOf(state, one.document) === null)
+    .sort((a, b) => a.n - b.n);
+  const latest = open.findLast((one) => one.came === "fetched" && one.signed_in === signedIn);
+  return { held: open.length > 0, latest: latest?.document ?? null };
 }
+/** What came by the address of an archive's own copy. Such an arrival stands at the address the copy is of, among what
+ *  that served itself and what other copies of it did, so the requests alone tell which came by this one. */
+const fromArchiveAt = (state: State, norm: string): readonly ArrivalRow[] =>
+  state
+    .rows(sql`SELECT * FROM ${REQUEST} WHERE address_norm = ${norm} AND cut = 0 AND document IS NOT NULL`)
+    .map((row) => rowOf(REQUEST, row))
+    .flatMap((one) => (one.document === null ? [] : (cameBy(state, one.document, one.request) ?? [])))
+    .filter((one) => one.route === "archive" && !one.cut && one.address_norm !== norm);
 
 type Found = Pick<LookGiven, "state" | "governed" | "condition" | "change" | "result">;
 const TEAMS_OWN: ReadonlySet<C.NotCaptured["why"]> = new Set(["host_held"]);
