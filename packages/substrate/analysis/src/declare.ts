@@ -232,9 +232,6 @@ const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: 
 /** An act that another act of this package, or the same one again, takes back. */
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
-/** An act that ends in a state no act leads out of. */
-// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-const TERMINAL: Weight = { rung: "terminal", neverUndone: false, effectOutside: false };
 /** An act that records what was observed, and that no act takes back. */
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
 const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
@@ -311,8 +308,8 @@ export const tableValidOn: typeof C.tableValidOn = lookOp("table_valid_on", pars
 
 // ---- money from tables ----
 
-export const parseAdoptBinding = parser<Args<typeof C.adoptBinding>>({ table: "text", roles: "any" });
-export const adoptBinding: typeof C.adoptBinding = authoredOp("adopt_money_binding", parseAdoptBinding, OBSERVATION);
+export const parseAdoptBinding = parser<Args<typeof C.adoptBinding>>({ table: "text", roles: "any", reason: "text" });
+export const adoptBinding: typeof C.adoptBinding = authoredOp("adopt_money_binding", parseAdoptBinding);
 
 const parseWriteFields = parser<{
   readonly binding: string;
@@ -366,11 +363,8 @@ export const createCalculation: typeof C.createCalculation = authoredOp("create_
 export const trialEvaluation: typeof C.trialEvaluation = lookOp("trial_evaluation", parseTrial);
 
 export const parseCalculation = parser<{ readonly calculation: string }>({ calculation: "text" });
-export const acceptCalculation: typeof C.acceptCalculation = authoredOp(
-  "accept_calculation",
-  parseCalculation,
-  TERMINAL,
-);
+export const parseAcceptCalculation = parser<Args<typeof C.acceptCalculation>>({ calculation: "text", reason: "text" });
+export const acceptCalculation: typeof C.acceptCalculation = authoredOp("accept_calculation", parseAcceptCalculation);
 export const readCalculation: typeof C.readCalculation = lookOp("read_calculation", parseCalculation);
 export const exportCalculation: typeof C.exportCalculation = lookOp("export_calculation", parseCalculation);
 
@@ -539,10 +533,18 @@ export const openAnalysisProposals: typeof C.openAnalysisProposals = lookOp(
   parseOpenProposalsAsked,
 );
 
+/** Reads an acceptance, and the member's reason beside it. */
+export function parseAcceptAnalysisProposal(
+  input: unknown,
+): Outcome<Args<typeof C.acceptAnalysisProposal>, C.ArgumentsMalformed> {
+  if (!isObject(input) || typeof input.reason !== "string") return { ok: false, code: "arguments_malformed" };
+  const { reason, ...rest } = input;
+  const read = parseAcceptance<C.AnalysisProposal>(rest);
+  return read.ok ? { ok: true, value: { ...read.value, reason } } : read;
+}
 export const acceptAnalysisProposal: typeof C.acceptAnalysisProposal = authoredOp(
   "accept_analysis_proposal",
-  parseAcceptance<C.AnalysisProposal>,
-  TERMINAL,
+  parseAcceptAnalysisProposal,
 );
 
 export const setAsideAnalysisProposal: typeof C.setAsideAnalysisProposal = authoredOp(

@@ -145,12 +145,19 @@ export async function adoptBindingRun(
   given: unknown,
 ): Answer<
   MoneyBinding,
-  "arguments_malformed" | "not_a_member" | "table_unknown" | "binding_roles_refused" | "hypotheses_unreadable"
+  | "arguments_malformed"
+  | "text_malformed"
+  | "not_a_member"
+  | "table_unknown"
+  | "binding_roles_refused"
+  | "hypotheses_unreadable"
 > {
   const args = parseAdoptBinding(given);
   if (!args.ok) return args;
   if (!isMember(ctx)) return refuse("not_a_member");
   if (state.hypothesis === null) return refuse("hypotheses_unreadable");
+  const reason = memberText(args.value.reason);
+  if (reason === null) return refuse("text_malformed");
   const table = tableRow(state, ctx, args.value.table);
   if (table === null) return refuse("table_unknown");
   const roles = rolesOf(args.value.roles, json<readonly Column[]>(table.columns));
@@ -165,6 +172,7 @@ export async function adoptBindingRun(
         declaration: Number(table.seq),
         data_table: text(table.key),
         roles: canonicalJson(roles as unknown as JsonValue),
+        reason,
         author: ctx.caller,
         made_at: state.now(),
       }),

@@ -1139,8 +1139,9 @@ export const followFlow: Op<
 export type FundTypeAbsent = "fund_type_absent";
 
 /** Takes a fund (an entity of kind `fund`), a type and the passage that states it (or `null` for the member's own
- *  word), and sets the fund's type in money's own table, as the caller's act; the latest act governs, every earlier
- *  one kept. Rung: reversible, by setting it again. */
+ *  word), and sets the fund's type in money's own table, as the caller's act; the latest act governs, every earlier one
+ *  kept. It records what the passage, or the member, says the type is. It carries no rung, on the ground of an
+ *  observation. */
 // canon:44bnqh — A fund's type is held by the money dimension, set by a member's act
 export const setFundType: Op<
   { readonly fund: string; readonly type: string; readonly basis: unknown },
@@ -1223,7 +1224,8 @@ export type AmountCheck =
 export type ParameterUnknown = "parameter_unknown";
 
 /** Takes a check, a parameter's name and value, its citation, and the contract it is stated for (or `null` for every
- *  contract), and states it, as the caller's act; the latest governs. Rung: reversible, by stating it again. */
+ *  contract), and states it, as the caller's act; the latest governs. It records what the source cited says. It carries
+ *  no rung, on the ground of an observation. */
 // canon:g5cxf1 — A check's threshold or share is a cited parameter of its definition, never a default
 export const stateCheckParameter: Op<
   {
@@ -1401,8 +1403,8 @@ export const detectorResults: Op<
 // ---- what the assistant proposes ----
 
 /** What the assistant proposes in money, labeled as its own until a member keeps it: a fact read from a passage, or a
- *  fact's inclusion in a trail (never an attribution) with the reason proposed for it, which the member who takes it
- *  up, as proposed or edited, makes their own. Never a sweep over every budget book. */
+ *  fact's inclusion in a trail (never an attribution) with the reason proposed for it; the member who takes it up
+ *  gives their own. Never a sweep over every budget book. */
 // canon:frem8t — A money trail is declared by a member, each inclusion and exclusion with a reason
 // canon:j63jg6 — Who does what in money: the member, the system and the assistant
 // canon:g27nkw — The machine may propose trail inclusions, labeled
@@ -1451,10 +1453,11 @@ export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept: a fact
  *  through `recordFact`, an inclusion through `actInSet`, each refusing as that act does, after `kernel/work`'s
- *  `judgeUptake`. Rung: reversible, by `withdrawFact` for a fact and `actInSet` for an inclusion. */
+ *  `judgeUptake`. The member gives their own reason, which is kept with the uptake and is the inclusion's reason in
+ *  place of the one proposed. Rung: reasoned, the heaviest of the acts it performs. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const acceptMoneyProposal: Op<
-  Acceptance<MoneyProposal>,
+  Acceptance<MoneyProposal> & { readonly reason: string },
   { readonly made: MoneyFactId | null },
   | ArgumentsMalformed
   | NotAMember

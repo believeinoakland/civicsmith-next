@@ -302,13 +302,13 @@ export type PeriodInverted = "period_inverted";
 // ---- acts ----
 
 /** Takes a contract entity and a kind, and creates the contract's record, as the caller's act. No party is required.
- *  Rung: reversible, by `setKind`, since the kind is all it states. */
+ *  The caller gives their reason, which is kept. Rung: reasoned. */
 // canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const recordContract: Op<
-  { readonly contract: string; readonly kind: string },
+  { readonly contract: string; readonly kind: string; readonly reason: string },
   ContractRecord,
-  ArgumentsMalformed | NotAContract | RecordHeld | KindUnknown,
+  ArgumentsMalformed | NotAContract | RecordHeld | KindUnknown | TextMalformed,
   "authored"
 > = recordContractImpl;
 

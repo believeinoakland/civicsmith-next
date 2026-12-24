@@ -926,7 +926,7 @@ export async function contractClause(
   restricted = false,
 ): Promise<{ readonly contract: EntityId; readonly clause: ClauseRef; readonly document: string }> {
   const made = await entity(w, "contract", "Harbour waste franchise");
-  await wrote(w, recordContract, { contract: made, kind: "franchise" });
+  await wrote(w, recordContract, { contract: made, kind: "franchise", reason: "It is so." });
   const doc = captured(w, restricted);
   await wrote(w, holdTerms, {
     contract: made,

@@ -138,6 +138,7 @@ export const Cases = casesObject({
         entity: council,
         stage: "meeting",
         item: past.id,
+        reason: "It is so.",
       });
       assert.equal(instance.version, 1);
       assert.deepEqual(
@@ -155,6 +156,7 @@ export const Cases = casesObject({
         entity: other,
         stage: "meeting",
         item: coming.id,
+        reason: "It is so.",
       });
       assert.deepEqual(
         upcoming.stages.map((r) => [r.stage, r.state, r.due?.value ?? null]),
@@ -181,6 +183,7 @@ export const Cases = casesObject({
           entity: bodies[i],
           stage: "meeting",
           item: meeting.id,
+          reason: "It is so.",
         });
       const agendas = async () =>
         Promise.all(
@@ -219,7 +222,13 @@ export const Cases = casesObject({
     const person = await entity(w, "person", "Sam Ortiz");
     const meeting = await event(w, "meeting", "2026-12-01");
     refusedWith(
-      await act(w, placeInStage, { progression: "meetings", entity: person, stage: "meeting", item: meeting.id }),
+      await act(w, placeInStage, {
+        progression: "meetings",
+        entity: person,
+        stage: "meeting",
+        item: meeting.id,
+        reason: "It is so.",
+      }),
       "arguments_malformed",
       "the flow follows bodies",
     );
@@ -238,7 +247,7 @@ export const Cases = casesObject({
       ];
       await wrote(w, declareProgression, declare("ordinance", stages));
       const place = async (key: string, item: string, body = council) =>
-        wrote(w, placeInStage, { progression: "ordinance", entity: body, stage: key, item });
+        wrote(w, placeInStage, { progression: "ordinance", entity: body, stage: key, item, reason: "It is so." });
       await place("notice", (await event(w, "statement", "2026-12-10")).id);
       const hearing = await event(w, "hearing", "2026-12-10");
       const same = await place("hearing", hearing.id);
@@ -291,6 +300,7 @@ export const Cases = casesObject({
         entity: council,
         stage: "vote",
         item: vote.id,
+        reason: "It is so.",
       });
       assert.deepEqual(
         read.stages.map((r) => [r.stage, r.state, r.why, r.level]),
@@ -317,6 +327,7 @@ export const Cases = casesObject({
         entity: council,
         stage: "meeting",
         item: canceled.id,
+        reason: "It is so.",
       });
       assert.deepEqual(
         owed.stages.map((r) => r.state),
@@ -329,6 +340,7 @@ export const Cases = casesObject({
         entity: board,
         stage: "meeting",
         item: postponed.id,
+        reason: "It is so.",
       });
       assert.deepEqual(
         putOff.stages.map((r) => [r.state, r.why, r.due]),
@@ -357,7 +369,12 @@ export const Cases = casesObject({
       const council = await entity(w, "body", "Harbor Council");
       await wrote(w, declareProgression, declare("meetings", MEETING));
       const place = (item: string, ctx = w.ctx.ann) =>
-        act(w, placeInStage, { progression: "meetings", entity: council, stage: "agenda", item }, ctx);
+        act(
+          w,
+          placeInStage,
+          { progression: "meetings", entity: council, stage: "agenda", item, reason: "It is so." },
+          ctx,
+        );
       const [hidden, open] = [document(w, true), document(w)];
       value(await place(hidden));
       const placed = value(await place(open, w.ctx.bo)).written;
@@ -384,6 +401,7 @@ export const Cases = casesObject({
         entity: council,
         stage: "meeting",
         item: meeting.id,
+        reason: "It is so.",
       });
       assert.deepEqual(first.grade, { scale: "testimony", letter: "D", author: "ann" });
       assert.equal(first.entity, council);
@@ -393,6 +411,7 @@ export const Cases = casesObject({
         entity: council,
         stage: "agenda",
         item: agenda,
+        reason: "It is so.",
       });
       assert.deepEqual(placed.stages[0]?.placed, [agenda]);
       assert.deepEqual(
@@ -405,22 +424,47 @@ export const Cases = casesObject({
         entity: council,
         stage: "agenda",
         item: agenda,
+        reason: "It is so.",
       });
       assert.deepEqual(again, placed, "an item placed again is held once");
       refusedWith(
-        await act(w, placeInStage, { progression: "meetings", entity: council, stage: "agenda", item: document(w) }),
+        await act(w, placeInStage, {
+          progression: "meetings",
+          entity: council,
+          stage: "agenda",
+          item: document(w),
+          reason: "It is so.",
+        }),
         "stage_full",
       );
       refusedWith(
-        await act(w, placeInStage, { progression: "meetings", entity: council, stage: "summary", item: agenda }),
+        await act(w, placeInStage, {
+          progression: "meetings",
+          entity: council,
+          stage: "summary",
+          item: agenda,
+          reason: "It is so.",
+        }),
         "stage_unknown",
       );
       refusedWith(
-        await act(w, placeInStage, { progression: "audits", entity: council, stage: "agenda", item: agenda }),
+        await act(w, placeInStage, {
+          progression: "audits",
+          entity: council,
+          stage: "agenda",
+          item: agenda,
+          reason: "It is so.",
+        }),
         "progression_unknown",
       );
       refusedWith(
-        await act(w, placeInStage, { progression: "meetings", entity: "ENT-2026-9999", stage: "agenda", item: agenda }),
+        await act(w, placeInStage, {
+          progression: "meetings",
+          entity: "ENT-2026-9999",
+          stage: "agenda",
+          item: agenda,
+          reason: "It is so.",
+        }),
         "entity_unknown",
       );
       refusedWith(
@@ -429,6 +473,7 @@ export const Cases = casesObject({
           entity: council,
           stage: "minutes",
           item: "EVT-2026-zzzzzzzzzzzzzzzz",
+          reason: "It is so.",
         }),
         "event_unknown",
       );
@@ -436,7 +481,7 @@ export const Cases = casesObject({
         await act(
           w,
           placeInStage,
-          { progression: "meetings", entity: council, stage: "minutes", item: document(w, true) },
+          { progression: "meetings", entity: council, stage: "minutes", item: document(w, true), reason: "It is so." },
           w.ctx.bo,
         ),
         "passage_unknown",
@@ -445,18 +490,30 @@ export const Cases = casesObject({
         await act(
           w,
           placeInStage,
-          { progression: "meetings", entity: council, stage: "minutes", item: agenda },
+          { progression: "meetings", entity: council, stage: "minutes", item: agenda, reason: "It is so." },
           w.ctx.sessionless,
         ),
         "not_a_member",
       );
       refusedWith(
-        await act(w, placeInStage, { progression: "meetings", entity: council, stage: "minutes", item: "a b" }),
+        await act(w, placeInStage, {
+          progression: "meetings",
+          entity: council,
+          stage: "minutes",
+          item: "a b",
+          reason: "It is so.",
+        }),
         "arguments_malformed",
       );
       w.hypotheses.add(council);
       refusedWith(
-        await act(w, placeInStage, { progression: "meetings", entity: council, stage: "minutes", item: agenda }),
+        await act(w, placeInStage, {
+          progression: "meetings",
+          entity: council,
+          stage: "minutes",
+          item: agenda,
+          reason: "It is so.",
+        }),
         "hypothesis_cited",
       );
       assert.deepEqual(value(await act(w, readInstance, { progression: "meetings", entity: council })), again);
@@ -469,7 +526,13 @@ export const Cases = casesObject({
     const council = await entity(w, "body", "Harbor Council");
     await wrote(w, declareProgression, declare("meetings", MEETING));
     refusedWith(
-      await act(w, placeInStage, { progression: "meetings", entity: council, stage: "agenda", item: document(w) }),
+      await act(w, placeInStage, {
+        progression: "meetings",
+        entity: council,
+        stage: "agenda",
+        item: document(w),
+        reason: "It is so.",
+      }),
       "hypotheses_unreadable",
     );
   },
@@ -512,6 +575,7 @@ export const Cases = casesObject({
         entity: council,
         stage: "meeting",
         item: (await event(w)).id,
+        reason: "It is so.",
       });
       const decided = await wrote(w, decideQuestion, {
         progression: "meetings",
@@ -613,6 +677,7 @@ export const Cases = casesObject({
       entity: council,
       stage: "meeting",
       item: (await event(w)).id,
+      reason: "It is so.",
     });
     const read = value(await act(w, readInstance, { progression: "meetings", entity: council }));
     assert.deepEqual([read.stages[1]?.state, read.stages[1]?.why], ["undetermined", "basis_undetermined"]);
@@ -634,7 +699,13 @@ export const Cases = casesObject({
       [a, "hearings"],
       [b, "meetings"],
     ] as const)
-      await wrote(w, placeInStage, { progression: flow, entity: who, stage: "meeting", item: (await event(w)).id });
+      await wrote(w, placeInStage, {
+        progression: flow,
+        entity: who,
+        stage: "meeting",
+        item: (await event(w)).id,
+        reason: "It is so.",
+      });
     const first = value(await act(w, instancesFor, { over: [a, b], after: null, limit: 2 }));
     assert.deepEqual(
       first.items.map((i) => [i.entity, i.progression]),

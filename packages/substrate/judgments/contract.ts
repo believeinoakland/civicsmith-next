@@ -278,8 +278,8 @@ export type ProceedingHeld = "proceeding_held";
 export type ProceedingAbsent = "proceeding_absent";
 
 /** Takes a proceeding entity, its forum, number, kind, neutral description and caption (or `null`), and records its
- *  facet, as the caller's act. Its parties are recorded as organisations' `party_to` lines, never here. Rung:
- *  reversible, by `correctProceeding`, which states every field anew. */
+ *  facet, as the caller's act. Its parties are recorded as organisations' `party_to` lines, never here. The caller
+ *  gives their reason, which is kept, as a correction's is. Rung: reasoned. */
 // canon:p3dmzw — A proceeding is registered with its forum, number, kind and parties by role, and labeled neutrally
 export const registerProceeding: Op<
   {
@@ -289,6 +289,7 @@ export const registerProceeding: Op<
     readonly kind: string;
     readonly description: string;
     readonly caption: unknown;
+    readonly reason: string;
   },
   ProceedingFacet,
   | ArgumentsMalformed

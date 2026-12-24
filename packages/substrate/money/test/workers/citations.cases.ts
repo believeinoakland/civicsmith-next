@@ -258,7 +258,7 @@ export const Cases = casesObject({
       open.items.map((one) => [one.id, "fact" in one.proposal ? one.proposal.fact.passage : null]),
       [[proposal, { ...onPage(doc), ...UNCHECKED }]],
     );
-    const take = { proposal, taken: { uptake: "as_proposed" } };
+    const take = { proposal, taken: { uptake: "as_proposed" }, reason: "It is so." };
     refusedWith(await act(w, acceptMoneyProposal, take), "document_not_in_use");
     w.heldFor.delete(doc);
     const { made } = await wrote(w, acceptMoneyProposal, take);
@@ -274,7 +274,7 @@ export const Cases = casesObject({
     const fund = await entity(w, "fund", "General Fund");
     const { proposal } = await looked(w, proposeToMoney, proposed(doc), w.ctx.assistant);
     heldWhileJudged(w, doc);
-    const take = { proposal, taken: { uptake: "as_proposed" } };
+    const take = { proposal, taken: { uptake: "as_proposed" }, reason: "It is so." };
     const all = { ...acts(w, fund, doc), "an uptake": () => act(w, acceptMoneyProposal, take) };
     for (const [what, run] of Object.entries(all)) {
       w.heldFor.delete(doc);
@@ -334,7 +334,11 @@ export const Cases = casesObject({
     const doc = document(w);
     const { proposal } = await looked(w, proposeToMoney, proposed(doc), w.ctx.assistant);
     w.inside.set(doc, false);
-    const answer = await act(w, acceptMoneyProposal, { proposal, taken: { uptake: "as_proposed" } });
+    const answer = await act(w, acceptMoneyProposal, {
+      proposal,
+      taken: { uptake: "as_proposed" },
+      reason: "It is so.",
+    });
     assert.deepEqual(answer, { ok: false, code: "passage_outside_document", items: [doc], outside: OUTSIDE });
   },
 });

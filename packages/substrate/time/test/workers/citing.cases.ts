@@ -112,7 +112,7 @@ async function citing(w: World, doc: string) {
       ),
   };
   const documents: Record<string, () => Answered> = {
-    placeInStage: () => act(w, placeInStage, { ...place, stage: "contract", item: doc }),
+    placeInStage: () => act(w, placeInStage, { ...place, stage: "contract", item: doc, reason: "It is so." }),
     dischargeStage: () => act(w, dischargeStage, { ...place, stage: "award", document: doc, reason: "Emergency." }),
     attest: () => act(w, attest, { event: a.id, attestation: { datedFact: fact.id, passage: null } }),
   };
@@ -196,7 +196,15 @@ export const Cases = casesObject({
     const { contract, passages } = await citing(w, hidden);
     w.passages.set(hidden, "untold");
     value(await (passages.dischargeStage as () => Answered)());
-    value(await act(w, placeInStage, { progression: "award", entity: contract, stage: "contract", item: document(w) }));
+    value(
+      await act(w, placeInStage, {
+        progression: "award",
+        entity: contract,
+        stage: "contract",
+        item: document(w),
+        reason: "It is so.",
+      }),
+    );
     const stage = async (ctx = w.ctx.ann) =>
       value(await act(w, readInstance, { progression: "award", entity: contract }, ctx)).stages[1];
     assert.deepEqual((await stage())?.unchecked, UNCHECKED);

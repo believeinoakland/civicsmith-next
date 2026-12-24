@@ -376,7 +376,7 @@ export const followFlow: typeof C.followFlow = lookOp("follow_flow", parseFollow
 // ---- funds ----
 
 export const parseSetFundType = parser<Args<typeof C.setFundType>>({ fund: "text", type: "text", basis: "any" });
-export const setFundType: typeof C.setFundType = authoredOp("set_fund_type", parseSetFundType, REVERSIBLE);
+export const setFundType: typeof C.setFundType = authoredOp("set_fund_type", parseSetFundType, OBSERVATION);
 
 export const parseFundTypeOf = parser<Args<typeof C.fundTypeOf>>({ fund: "text" });
 export const fundTypeOf: typeof C.fundTypeOf = lookOp("fund_type_of", parseFundTypeOf);
@@ -393,7 +393,7 @@ export const parseStateParameter = parser<Args<typeof C.stateCheckParameter>>({
 export const stateCheckParameter: typeof C.stateCheckParameter = authoredOp(
   "state_check_parameter",
   parseStateParameter,
-  REVERSIBLE,
+  OBSERVATION,
 );
 
 export const parseContractChecks = parser<Args<typeof C.contractChecks>>({ contract: "text" });
@@ -471,10 +471,18 @@ export const proposeToMoney: typeof C.proposeToMoney = must(
 
 export const openMoneyProposals: typeof C.openMoneyProposals = lookOp("open_money_proposals", parseOpenProposalsAsked);
 
+/** Reads an acceptance, and the member's reason beside it. */
+export function parseAcceptMoneyProposal(
+  input: unknown,
+): Outcome<Args<typeof C.acceptMoneyProposal>, C.ArgumentsMalformed> {
+  if (!isObject(input) || typeof input.reason !== "string") return { ok: false, code: "arguments_malformed" };
+  const { reason, ...rest } = input;
+  const read = parseAcceptance<C.MoneyProposal>(rest);
+  return read.ok ? { ok: true, value: { ...read.value, reason } } : read;
+}
 export const acceptMoneyProposal: typeof C.acceptMoneyProposal = authoredOp(
   "accept_money_proposal",
-  parseAcceptance<C.MoneyProposal>,
-  REVERSIBLE,
+  parseAcceptMoneyProposal,
 );
 
 export const setAsideMoneyProposal: typeof C.setAsideMoneyProposal = authoredOp(

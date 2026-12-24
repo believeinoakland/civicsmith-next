@@ -385,11 +385,11 @@ export const Cases = casesObject({
     const w = await world(s);
     const t = value(await table(w, CSV, COLUMNS)).written;
     const made = await wrote(w, createCalculation, args([{ name: "requests", ref: { table: t.key } }]));
-    const accepted = await wrote(w, acceptCalculation, { calculation: made.id });
+    const accepted = await wrote(w, acceptCalculation, { calculation: made.id, reason: "It is so." });
     assert.deepEqual([accepted.calculation, accepted.by], [made.id, "ann"]);
     const read = await looked(w, readCalculation, { calculation: made.id });
     assert.deepEqual([read.status, read.accepted?.by], ["agrees", "ann"]);
-    refusedWith(await act(w, acceptCalculation, { calculation: made.id }), "already_accepted");
+    refusedWith(await act(w, acceptCalculation, { calculation: made.id, reason: "It is so." }), "already_accepted");
     const town = await entity(w, "body", "Town of Ellery");
     const vendor = await entity(w, "institution", "Acme Paving");
     const fact = await payment(w, town, vendor);
@@ -399,10 +399,16 @@ export const Cases = casesObject({
       args([{ name: "paid", ref: { moneyFacts: [fact] } }], { kind: "total" }),
     );
     await wrote(w, withdrawFact, { fact, reason: "a duplicate" });
-    refusedWith(await act(w, acceptCalculation, { calculation: paid.id }), "recompute_differs");
+    refusedWith(await act(w, acceptCalculation, { calculation: paid.id, reason: "It is so." }), "recompute_differs");
     assert.equal((await looked(w, readCalculation, { calculation: paid.id })).accepted, null);
-    refusedWith(await act(w, acceptCalculation, { calculation: paid.id }, w.ctx.sessionless), "not_a_member");
-    refusedWith(await act(w, acceptCalculation, { calculation: "CALC-2026-9999" }), "calculation_unknown");
+    refusedWith(
+      await act(w, acceptCalculation, { calculation: paid.id, reason: "It is so." }, w.ctx.sessionless),
+      "not_a_member",
+    );
+    refusedWith(
+      await act(w, acceptCalculation, { calculation: "CALC-2026-9999", reason: "It is so." }),
+      "calculation_unknown",
+    );
   },
 
   // canon:wh3v52 — A calculation with any input the viewer may not see is withheld whole, answered as an absent one

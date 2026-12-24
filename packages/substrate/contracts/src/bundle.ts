@@ -126,10 +126,16 @@ function landed(outcome: ReturnType<typeof promote>): Promoted {
   return outcome.value;
 }
 
-/** Creates the contract's bundle holding its record, and indexes it. */
+/** Creates the contract's bundle holding its record, and indexes it, with why the member recorded it. */
 // canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
 // canon:rv8nb9 — A contract is identified by its entity, and its record has no identity of its own
-export function createRecord(state: ContractsState, tx: Transaction, ctx: CallContext, held: HeldRecord): Promoted {
+export function createRecord(
+  state: ContractsState,
+  tx: Transaction,
+  ctx: CallContext,
+  held: HeldRecord,
+  reason: string,
+): Promoted {
   const made = landed(
     promote(state.record, tx, ctx, {
       target: { create: CONTRACT_TYPE, year: state.year(), slug: null },
@@ -144,7 +150,7 @@ export function createRecord(state: ContractsState, tx: Transaction, ctx: CallCo
   const { key, unpublished } = columnsOf(held.instrument);
   runIn(
     tx,
-    sql`INSERT INTO ${CONTRACT} (entity, bundle, kind, instrument, unpublished) VALUES (${held.contract}, ${made.bundle}, ${held.kind}, ${key}, ${unpublished})`,
+    sql`INSERT INTO ${CONTRACT} (entity, bundle, kind, instrument, unpublished, reason) VALUES (${held.contract}, ${made.bundle}, ${held.kind}, ${key}, ${unpublished}, ${reason})`,
   );
   return made;
 }

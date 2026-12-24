@@ -183,6 +183,11 @@ export type ContractArgs = { readonly contract: string };
 export type OfKindArgs = { readonly kind: string | null; readonly after: string | null; readonly limit: number };
 
 export const parseKind = parser<KindArgs>({ contract: "text", kind: "text" });
+export const parseRecordContract = parser<KindArgs & { readonly reason: string }>({
+  contract: "text",
+  kind: "text",
+  reason: "text",
+});
 export const parseTerms = parser<TermsArgs>({
   contract: "text",
   citation: "text",
@@ -266,11 +271,11 @@ function lookOp<A, T extends JsonValue, C extends string>(
 // canon:zhr87p — A contract's own record is one per contract entity, keyed by that entity, with its kind
 // canon:p0bxjx — A contract needs no recorded party, and a subcontract is joined to its contract by a relationship from contract to contract
 export const recordContract: Op<
-  KindArgs,
+  KindArgs & { readonly reason: string },
   ContractRecord,
-  ArgumentsMalformed | NotAContract | RecordHeld | KindUnknown,
+  ArgumentsMalformed | NotAContract | RecordHeld | KindUnknown | TextMalformed,
   "authored"
-> = authoredOp("record_contract", parseKind, REVERSIBLE);
+> = authoredOp("record_contract", parseRecordContract);
 
 export const setKind: Op<
   KindArgs,

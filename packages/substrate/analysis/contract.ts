@@ -611,14 +611,13 @@ export type BindingRolesRefused = "binding_roles_refused";
 export type BindingUnknown = "binding_unknown";
 
 /** Takes a table and the roles, and adopts the binding, as the caller's act; the same roles again answer the binding
- *  held, where it was adopted over a declaration of the table the caller may see, and else adopt it as the caller's. It
- *  says what the captured table's own columns hold, and writes no fact. It carries no rung, on the ground of an
- *  observation. */
+ *  held, where it was adopted over a declaration of the table the caller may see, and else adopt it as the caller's.
+ *  The caller gives their reason, which is kept. Rung: reasoned. */
 // canon:883tks — Money facts are written from a table only at a member's request, from adopted column roles, for rows whose payer and payee resolve
 export const adoptBinding: Op<
-  { readonly table: string; readonly roles: unknown },
+  { readonly table: string; readonly roles: unknown; readonly reason: string },
   MoneyBinding,
-  ArgumentsMalformed | NotAMember | TableUnknown | BindingRolesRefused | HypothesesUnreadable,
+  ArgumentsMalformed | NotAMember | TableUnknown | BindingRolesRefused | HypothesesUnreadable | TextMalformed,
   "authored"
 > = adoptBindingImpl;
 
@@ -999,15 +998,15 @@ export type RecomputeDiffers = "recompute_differs";
 /** The calculation is already accepted. */
 export type AlreadyAccepted = "already_accepted";
 
-/** Takes a calculation, recomputes it, and records the caller's acceptance where the recompute agrees; one that
- *  differs is refused, nothing written. Results are recomputed at acceptance, at publication and in the checker, never
- *  on a read. No act takes an acceptance back. Rung: terminal. */
+/** Takes a calculation, recomputes it, and records the caller's acceptance where the recompute agrees; one that differs
+ *  is refused, nothing written. Results are recomputed at acceptance, at publication and in the checker, never on a
+ *  read. The caller gives their reason, which is kept; no act takes an acceptance back. Rung: reasoned. */
 // canon:dd3db8 — Acceptance recomputes, and a recompute that differs refuses acceptance with nothing written
 // canon:jcjy2y — Results are recomputed at acceptance, at publication and in the checker, never on a read
 export const acceptCalculation: Op<
-  { readonly calculation: string },
+  { readonly calculation: string; readonly reason: string },
   { readonly calculation: CalculationId; readonly by: Actor; readonly at: Instant },
-  ArgumentsMalformed | NotAMember | CalculationUnknown | RecomputeDiffers | AlreadyAccepted,
+  ArgumentsMalformed | NotAMember | CalculationUnknown | RecomputeDiffers | AlreadyAccepted | TextMalformed,
   "authored"
 > = acceptCalculationImpl;
 
@@ -1818,13 +1817,14 @@ export const openAnalysisProposals: Op<
 export type ProposalUnknown = "proposal_unknown";
 
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own (a recipe by
- *  `createCalculation`, a table's types or structure by `declareTable`, an explanation of lint by `noteLint`),
- *  refused with that act's codes, the uptake judged by `kernel/work`'s `judgeUptake` and kept. The assistant never
- *  accepts. Rung: terminal; the proposal is decided for good, and no act takes back the calculation it makes. */
+ *  `createCalculation`, a table's types or structure by `declareTable`, an explanation of lint by `noteLint`), refused
+ *  with that act's codes, the uptake judged by `kernel/work`'s `judgeUptake` and kept. The member's reason is kept with
+ *  the uptake, and is the method note of a calculation it makes. The assistant never accepts. Rung: reasoned, the
+ *  heaviest of the acts it performs. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 // canon:1jm62j — The assistant never accepts; every write it makes is a proposal
 export const acceptAnalysisProposal: Op<
-  Acceptance<AnalysisProposal>,
+  Acceptance<AnalysisProposal> & { readonly reason: string },
   { readonly made: CalculationId | TableKey | null },
   | ArgumentsMalformed
   | OwnWordsRequired

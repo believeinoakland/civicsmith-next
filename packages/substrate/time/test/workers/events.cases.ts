@@ -632,16 +632,26 @@ export const Cases = casesObject({
   "an old act's identifier becomes an alias of one event, and is read back to it": async (s) => {
     const w = await world(s);
     const held = await event(w, "discretion");
-    const aliased = await wrote(w, aliasAct, { act: "ACT-2025-0042", event: held.id });
+    const aliased = await wrote(w, aliasAct, { act: "ACT-2025-0042", event: held.id, reason: "It is so." });
     assert.deepEqual(aliased.aliases, ["ACT-2025-0042"]);
     assert.deepEqual(value(await act(w, eventForAct, { act: "ACT-2025-0042" })), { event: held.id });
     assert.deepEqual(value(await act(w, eventForAct, { act: "ACT-2025-0043" })), { event: null });
-    assert.deepEqual(await wrote(w, aliasAct, { act: "ACT-2025-0042", event: held.id }), aliased, "given again");
+    assert.deepEqual(
+      await wrote(w, aliasAct, { act: "ACT-2025-0042", event: held.id, reason: "It is so." }),
+      aliased,
+      "given again",
+    );
     const other = await event(w);
-    refusedWith(await act(w, aliasAct, { act: "ACT-2025-0042", event: other.id }), "act_aliased");
-    refusedWith(await act(w, aliasAct, { act: "ACT 1", event: other.id }), "arguments_malformed");
-    refusedWith(await act(w, aliasAct, { act: "ACT-1", event: "EVT-2026-zzzzzzzzzzzzzzzz" }), "event_unknown");
-    refusedWith(await act(w, aliasAct, { act: "ACT-1", event: other.id }, w.ctx.sessionless), "not_a_member");
+    refusedWith(await act(w, aliasAct, { act: "ACT-2025-0042", event: other.id, reason: "It is so." }), "act_aliased");
+    refusedWith(await act(w, aliasAct, { act: "ACT 1", event: other.id, reason: "It is so." }), "arguments_malformed");
+    refusedWith(
+      await act(w, aliasAct, { act: "ACT-1", event: "EVT-2026-zzzzzzzzzzzzzzzz", reason: "It is so." }),
+      "event_unknown",
+    );
+    refusedWith(
+      await act(w, aliasAct, { act: "ACT-1", event: other.id, reason: "It is so." }, w.ctx.sessionless),
+      "not_a_member",
+    );
   },
 
   "attesting refuses an unknown event, a member's absence, an unseen passage and a hypothesis": async (s) => {

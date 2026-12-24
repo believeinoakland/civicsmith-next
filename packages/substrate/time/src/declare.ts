@@ -224,9 +224,6 @@ const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: 
 /** An act that another act of this package, or the same one again, takes back. */
 // canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
 const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
-/** An act that ends in a state no act leads out of. */
-// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-const TERMINAL: Weight = { rung: "terminal", neverUndone: false, effectOutside: false };
 /** An act that records what was observed, and that no act takes back. */
 // canon:fxwaxk — An act with no rung states one of four grounds: machinery, who may act, your own settings, or an observation
 const OBSERVATION: Weight = { rung: null, ground: "observation", neverUndone: false, effectOutside: false };
@@ -383,8 +380,8 @@ export const withdrawEventRelation: typeof C.withdrawEventRelation = authoredOp(
   parseWithdrawRelation,
 );
 
-export const parseAliasAct = parser<Args<typeof C.aliasAct>>({ act: "text", event: "text" });
-export const aliasAct: typeof C.aliasAct = authoredOp("alias_act", parseAliasAct, TERMINAL);
+export const parseAliasAct = parser<Args<typeof C.aliasAct>>({ act: "text", event: "text", reason: "text" });
+export const aliasAct: typeof C.aliasAct = authoredOp("alias_act", parseAliasAct);
 
 export const parseImport = parser<Args<typeof C.importSourceRows>>({
   body: "text",
@@ -451,7 +448,6 @@ export const parseDeclareProgression = parser<Args<typeof C.declareProgression>>
 export const declareProgression: typeof C.declareProgression = authoredOp(
   "declare_progression",
   parseDeclareProgression,
-  REVERSIBLE,
 );
 
 export const parseReadProgression = parser<Args<typeof C.readProgression>>({ key: "text", version: "number?" });
@@ -462,8 +458,9 @@ export const parsePlace = parser<Args<typeof C.placeInStage>>({
   entity: "text",
   stage: "text",
   item: "text",
+  reason: "text",
 });
-export const placeInStage: typeof C.placeInStage = authoredOp("place_in_stage", parsePlace, TERMINAL);
+export const placeInStage: typeof C.placeInStage = authoredOp("place_in_stage", parsePlace);
 
 export const parseDischarge = parser<Args<typeof C.dischargeStage>>({
   progression: "text",

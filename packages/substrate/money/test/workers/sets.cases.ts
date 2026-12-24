@@ -360,7 +360,7 @@ export const Cases = casesObject({
         await act(
           w,
           acceptMoneyProposal,
-          { proposal: factProposal, taken: { uptake: "as_proposed" } },
+          { proposal: factProposal, taken: { uptake: "as_proposed" }, reason: "It is so." },
           w.ctx.assistant,
         ),
         "assistant_fenced",
@@ -369,21 +369,36 @@ export const Cases = casesObject({
         await act(
           w,
           acceptMoneyProposal,
-          { proposal: factProposal, taken: { uptake: "as_proposed" } },
+          { proposal: factProposal, taken: { uptake: "as_proposed" }, reason: "It is so." },
           w.ctx.sessionless,
         ),
         "not_a_member",
       );
-      const made = await wrote(w, acceptMoneyProposal, { proposal: factProposal, taken: { uptake: "as_proposed" } });
+      const made = await wrote(w, acceptMoneyProposal, {
+        proposal: factProposal,
+        taken: { uptake: "as_proposed" },
+        reason: "It is so.",
+      });
       const read = await looked(w, readFact, { fact: made.made });
       assert.deepEqual([read.fact.figure.asRead, read.fact.method, read.fact.by], ["$12,000", "reader", "ann"]);
       refusedWith(
-        await act(w, acceptMoneyProposal, { proposal: factProposal, taken: { uptake: "as_proposed" } }),
+        await act(w, acceptMoneyProposal, {
+          proposal: factProposal,
+          taken: { uptake: "as_proposed" },
+          reason: "It is so.",
+        }),
         "proposal_unknown",
       );
-      assert.deepEqual(await wrote(w, acceptMoneyProposal, { proposal: inclusion, taken: { uptake: "as_proposed" } }), {
-        made: null,
-      });
+      assert.deepEqual(
+        await wrote(w, acceptMoneyProposal, {
+          proposal: inclusion,
+          taken: { uptake: "as_proposed" },
+          reason: "It is so.",
+        }),
+        {
+          made: null,
+        },
+      );
       const after = await looked(w, readSet, { set, at: null });
       assert.deepEqual([after.included.map((one) => one.fact), after.proposed], [[a], []]);
       const { proposal: lent } = await looked(
@@ -396,6 +411,7 @@ export const Cases = casesObject({
         await act(w, acceptMoneyProposal, {
           proposal: lent,
           taken: { uptake: "edited", content: { fact: { ...proposed, kind: "loan" } } },
+          reason: "It is so.",
         }),
         "vocabulary_unknown",
       );
@@ -406,7 +422,7 @@ export const Cases = casesObject({
         w.ctx.assistant,
       );
       refusedWith(
-        await act(w, acceptMoneyProposal, { proposal: again, taken: { uptake: "as_proposed" } }),
+        await act(w, acceptMoneyProposal, { proposal: again, taken: { uptake: "as_proposed" }, reason: "It is so." }),
         "act_standing",
       );
     },
@@ -446,7 +462,7 @@ export const Cases = casesObject({
       [1, [ids[0], ids[2]]],
       [2, [ids[0]]],
     ] as const) {
-      await wrote(w, acceptMoneyProposal, { proposal: ids[n], taken: { uptake: "as_proposed" } });
+      await wrote(w, acceptMoneyProposal, { proposal: ids[n], taken: { uptake: "as_proposed" }, reason: `job ${n}` });
       assert.deepEqual(
         (await proposed()).map((one) => one.proposal),
         left,
@@ -504,11 +520,16 @@ export const Cases = casesObject({
       const propose = (request: number, inclusion: Record<string, unknown>) =>
         act(w, proposeToMoney, { request: requestId(request), proposal: { inclusion } }, w.ctx.assistant);
       const first = value(await propose(1, { set, fact: a, reason: "the same paving job" })).proposal;
-      const second = value(await propose(2, { set, fact: b, reason: "the same paving job" })).proposal;
-      await wrote(w, acceptMoneyProposal, { proposal: first, taken: { uptake: "as_proposed" } });
+      const second = value(await propose(2, { set, fact: b, reason: "it looks alike" })).proposal;
+      await wrote(w, acceptMoneyProposal, {
+        proposal: first,
+        taken: { uptake: "as_proposed" },
+        reason: "the same paving job",
+      });
       await wrote(w, acceptMoneyProposal, {
         proposal: second,
-        taken: { uptake: "edited", content: { inclusion: { set, fact: b, reason: "the second invoice of that job" } } },
+        taken: { uptake: "edited", content: { inclusion: { set, fact: b, reason: "the same paving job" } } },
+        reason: "the second invoice of that job",
       });
       const read = await looked(w, readSet, { set, at: null });
       assert.deepEqual(
@@ -590,11 +611,13 @@ export const Cases = casesObject({
       refusedWith(await act(w, openMoneyProposals, { request: null, after: null, limit: 0 }), "arguments_malformed");
       for (const taken of [{ uptake: "as_proposed" }, { uptake: "edited", content: plain }])
         refusedWith(
-          await act(w, acceptMoneyProposal, { proposal: first, taken }, w.ctx.bo),
+          await act(w, acceptMoneyProposal, { proposal: first, taken, reason: "It is so." }, w.ctx.bo),
           "proposal_unknown",
           taken.uptake,
         );
-      value(await act(w, acceptMoneyProposal, { proposal: first, taken: { uptake: "as_proposed" } }));
+      value(
+        await act(w, acceptMoneyProposal, { proposal: first, taken: { uptake: "as_proposed" }, reason: "It is so." }),
+      );
       assert.deepEqual(await ids(null), [[second, again], null], "one decided is no longer open");
       const aside = (proposal: string, reason: string | null, ctx = w.ctx.ann) =>
         act(w, setAsideMoneyProposal, { proposal, reason }, ctx);
@@ -606,7 +629,7 @@ export const Cases = casesObject({
       const kept = value(await aside(second, " Read wrong. ")).written;
       assert.deepEqual(kept, { proposal: second, by: "ann", at: kept.at, reason: "Read wrong." });
       refusedWith(
-        await act(w, acceptMoneyProposal, { proposal: second, taken: { uptake: "as_proposed" } }),
+        await act(w, acceptMoneyProposal, { proposal: second, taken: { uptake: "as_proposed" }, reason: "It is so." }),
         "proposal_unknown",
       );
       for (const decided of [first, second]) refusedWith(await aside(decided, null), "proposal_unknown");
@@ -658,7 +681,8 @@ export const Cases = casesObject({
     ];
     for (const proposal of proposals) {
       const id = (await looked(w, proposeToMoney, { request: null, proposal }, w.ctx.assistant)).proposal;
-      const accept = () => act(w, acceptMoneyProposal, { proposal: id, taken: { uptake: "as_proposed" } });
+      const accept = () =>
+        act(w, acceptMoneyProposal, { proposal: id, taken: { uptake: "as_proposed" }, reason: "It is so." });
       const before = await held();
       const mend = failUptakes(s);
       await assert.rejects(accept(), TypeError);

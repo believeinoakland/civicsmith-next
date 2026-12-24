@@ -211,10 +211,13 @@ export const PROPOSAL = table(
   "exported",
   "mutable",
   [],
-  created((t) => [
-    sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, money_set TEXT, fact TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
-    sql`CREATE INDEX ${t}_by_set ON ${t} (money_set, fact)`,
-  ]),
+  created(
+    (t) => [
+      sql`CREATE TABLE ${t} (seq INTEGER PRIMARY KEY, id TEXT NOT NULL UNIQUE, request TEXT, proposal TEXT NOT NULL, money_set TEXT, fact TEXT, proposer TEXT NOT NULL, machine INTEGER NOT NULL, made_at TEXT NOT NULL, uptake TEXT, taken_by TEXT, taken_at TEXT, made TEXT, aside_by TEXT, aside_at TEXT, aside_reason TEXT)`,
+      sql`CREATE INDEX ${t}_by_set ON ${t} (money_set, fact)`,
+    ],
+    (t) => [sql`ALTER TABLE ${t} ADD COLUMN taken_reason TEXT`],
+  ),
 );
 
 export const TABLES: readonly TableDeclaration[] = Object.freeze([

@@ -408,7 +408,7 @@ export const importSourceLines: typeof C.importSourceLines = authoredOp(
 );
 
 export const parseSetSector = parser<Args<typeof C.setSector>>({ entity: "text", sector: "text", basis: "any" });
-export const setSector: typeof C.setSector = authoredOp("set_sector", parseSetSector, REVERSIBLE);
+export const setSector: typeof C.setSector = authoredOp("set_sector", parseSetSector, OBSERVATION);
 export const parseSectorsOf = parser<Args<typeof C.sectorsOf>>({ entity: "text" });
 export const sectorsOf: typeof C.sectorsOf = lookOp("sectors_of", parseSectorsOf);
 
@@ -464,7 +464,7 @@ export const parseMemberArgs = parser<Args<typeof C.tiesOf>>({ member: "text?" }
 export const tiesOf: typeof C.tiesOf = lookOp("ties_of", parseMemberArgs);
 
 export const parseAttestTies = parser<Args<typeof C.attestTies>>({ work: "text", entities: "texts" });
-export const attestTies: typeof C.attestTies = authoredOp("attest_ties", parseAttestTies, REVERSIBLE);
+export const attestTies: typeof C.attestTies = authoredOp("attest_ties", parseAttestTies, OBSERVATION);
 
 export const parseDiscloseTie = parser<Args<typeof C.discloseTie>>({
   tie: "text",
@@ -474,7 +474,7 @@ export const parseDiscloseTie = parser<Args<typeof C.discloseTie>>({
 export const discloseTie: typeof C.discloseTie = authoredOp("disclose_tie", parseDiscloseTie, {
   rung: "terminal",
   neverUndone: false,
-  effectOutside: true,
+  effectOutside: false,
 });
 
 export const tieDisclosuresOf: typeof C.tieDisclosuresOf = lookOp("tie_disclosures_of", parseMemberArgs);
@@ -565,8 +565,9 @@ export const parseDefineCheck = parser<Args<typeof C.defineCheck>>({
   name: "text",
   condition: "any",
   denominator: "text",
+  reason: "text",
 });
-export const defineCheck: typeof C.defineCheck = authoredOp("define_check", parseDefineCheck, REVERSIBLE);
+export const defineCheck: typeof C.defineCheck = authoredOp("define_check", parseDefineCheck);
 
 export const parseSwitchCheck = parser<Args<typeof C.switchCheck>>({ check: "text", project: "text", on: "boolean" });
 export const switchCheck: typeof C.switchCheck = authoredOp("switch_check", parseSwitchCheck, REVERSIBLE);

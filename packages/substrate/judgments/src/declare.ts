@@ -160,9 +160,6 @@ type Args<O> = O extends Op<infer A, JsonValue, string, "look" | "authored" | "p
 /** An act to which no rung is assigned. */
 // canon:bw2r6f — An act whose rung is not yet assigned is treated as reasoned
 const REASONED: Weight = { rung: "reasoned", neverUndone: false, effectOutside: false };
-/** An act that another act of this package, or the same one again, takes back. */
-// canon:21ce86 — The rungs, in order: reversible, reasoned, terminal, attested, irreversible
-const REVERSIBLE: Weight = { rung: "reversible", neverUndone: false, effectOutside: false };
 
 /** Declares an authored op, admitted to a member's own session only. */
 function authoredOp<A, T extends JsonValue, Codes extends string>(
@@ -216,11 +213,10 @@ const FACET_FIELDS = {
   caption: "any",
 } as const;
 
-export const parseRegisterProceeding = parser<Args<typeof C.registerProceeding>>(FACET_FIELDS);
+export const parseRegisterProceeding = parser<Args<typeof C.registerProceeding>>({ ...FACET_FIELDS, reason: "text" });
 export const registerProceeding: typeof C.registerProceeding = authoredOp(
   "register_proceeding",
   parseRegisterProceeding,
-  REVERSIBLE,
 );
 
 export const parseCorrectProceeding = parser<Args<typeof C.correctProceeding>>({ ...FACET_FIELDS, reason: "text" });

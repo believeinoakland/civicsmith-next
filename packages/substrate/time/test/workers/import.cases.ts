@@ -24,7 +24,6 @@ import {
   jurisdiction,
   refusedWith,
   testClock,
-  testimony,
   value,
   type World,
   world,
@@ -246,7 +245,7 @@ export const Cases = casesObject({
   },
 
   // canon:kf1hnz — An event holds its kind, status, when, where, participants, what it concerns, the larger event it is within, and its attestations
-  "a re-import brings an event to the place its row now states, and one stated again leaves a member's standing":
+  "a re-import brings an event to the place its row now states, and one stated again leaves a member's, though it cites that row":
     async (s) => {
       const w = await world(s);
       const council = await entity(w, "body", "Harbor Council");
@@ -267,7 +266,7 @@ export const Cases = casesObject({
       await wrote(w, setWhere, {
         event,
         where: { stated: "Library, room 2" },
-        attestation: testimony("I was there."),
+        attestation: value(await act(w, readEvent, { event })).attestations[0]?.id,
       });
       await importing({ where: "Library" });
       assert.deepEqual(await where(), { stated: "Library, room 2" });

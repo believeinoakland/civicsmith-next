@@ -919,12 +919,12 @@ export const withdrawEventRelation: Op<
 export type ActAliased = "act_aliased";
 
 /** Takes an old identifier of an act a determination judges and an event, and makes the identifier an alias of the
- *  event. No act parts them again. Rung: terminal. */
+ *  event. The caller gives their reason, which the event's history keeps; no act parts them again. Rung: reasoned. */
 // canon:ca7gvc — The act a determination judges is an event
 export const aliasAct: Op<
-  { readonly act: string; readonly event: string },
+  { readonly act: string; readonly event: string; readonly reason: string },
   Event,
-  ArgumentsMalformed | NotAMember | EventUnknown | ActAliased,
+  ArgumentsMalformed | NotAMember | EventUnknown | ActAliased | TextMalformed,
   "authored"
 > = aliasActImpl;
 
@@ -934,22 +934,23 @@ export type BodyNotFollowed = "body_not_followed";
 export type FollowsUnreadable = "follows_unreadable";
 
 /** Takes a followed body, or the proceeding whose register is followed, a period and the rows the source itself
- *  publishes, each with the source's own identifier (`{ system, key, kind, date, status, where, within,
- *  participants }`: the identifier, the event's kind, the date the row states or `null`, its status, the words of
- *  where, the key of the row of the larger event, and each participant's entity, role and vote), and writes the events they state, attested by those rows, each concerning the
- *  body; a row dated outside the period is refused as not followed; a row already imported is matched by its
- *  identifier, and where its date moved, the cascade is set off over the event's direct dependents. A date the row
- *  writes plainly, with no zone of its own, has not moved where only the team's zone changed: the event is read in the
- *  new zone, and nothing is set off. Where the row now states another place, that one takes the place of the one it
- *  stated before and is the latest stated; one that states no place says nothing against the one held. Where it now
- *  states another vote of somebody whose vote it stated before, or another mover or seconder than the one it stated,
- *  that participant is corrected forward: another takes its place, the one before is kept as replaced with when and
- *  why, and the cascade is set off as `correctParticipant` sets it off; whom a member resolved the participant to
- *  stays, but where the row names somebody else. Of two votes it once stated of one person, the one it no longer states
- *  gives way likewise to the other. A participant or a vote the row no longer states stays, since a row may be read in
- *  part. It answers the events written, those whose date moved, those of whom a participant was corrected, and what the
- *  cascade reached and could not reach. The only way the machine writes an event by itself. It carries no rung, on the
- *  ground of machinery. */
+ *  publishes, each with the source's own identifier (`{ system, key, kind, date, status, where, within, participants
+ *  }`: the identifier, the event's kind, the date the row states or `null`, its status, the words of where, the key of
+ *  the row of the larger event, and each participant's entity, role and vote), and writes the events they state,
+ *  attested by those rows, each concerning the body; a row dated outside the period is refused as not followed; a row
+ *  already imported is matched by its identifier, and where its date moved, the cascade is set off over the event's
+ *  direct dependents. A date the row writes plainly, with no zone of its own, has not moved where only the team's zone
+ *  changed since it was last read plainly: the event is read in the new zone, and nothing is set off. Where the row now
+ *  states another place, that one takes the place of the one it stated before and is the latest stated; one that states
+ *  no place says nothing against the one held, and a place a member stated is never taken away. Where it now states
+ *  another vote of somebody whose vote it stated before, or another mover or seconder than the one it stated, that
+ *  participant is corrected forward: another takes its place, the one before is kept as replaced with when and why, and
+ *  the cascade is set off as `correctParticipant` sets it off; whom a member resolved the participant to stays, but
+ *  where the row names somebody else. Of two votes it once stated of one person, the one it no longer states gives way
+ *  likewise to the other. A participant or a vote the row no longer states stays, since a row may be read in part. It
+ *  answers the events written, those whose date moved, those of whom a participant was corrected, and what the cascade
+ *  reached and could not reach. The only way the machine writes an event by itself. It carries no rung, on the ground
+ *  of machinery. */
 // canon:cfje48 — The machine writes events by itself only from a source's own rows, with the source's own identifiers, for a body and period a member follows
 // canon:fn7snk — When a re-import moves event dates, each dependent finding is flagged, never rewritten silently
 // canon:vydbpq — A participant resolved again to a different entity is corrected forward, and what depended on it is noticed
@@ -1291,11 +1292,11 @@ export type BasisMissing = "basis_missing";
 /** The version named is not the current one; the member reads again. */
 export type VersionNotCurrent = "version_not_current";
 
-/** Takes a key, a name, the entity kinds an instance follows, the stages (each as `Stage`, `obligation` and
- *  `relation` absent for none and `nature` referential by default), the basis (`{ statement, cites }`, a passage or
- *  `{ norm }`; `null`, on a first version only) and the version it revises (`null` for a first), and writes the next
- *  version as the member's act. A re-definition that
- *  changes nothing writes nothing. Rung: reversible, by the next version. */
+/** Takes a key, a name, the entity kinds an instance follows, the stages (each as `Stage`, `obligation` and `relation`
+ *  absent for none and `nature` referential by default), the basis (`{ statement, cites }`, a passage or `{ norm }`;
+ *  `null`, on a first version only) and the version it revises (`null` for a first), and writes the next version as the
+ *  member's act. A re-definition that changes nothing writes nothing. Rung: reasoned: the basis's statement is the
+ *  reason, which a first version alone may leave out. */
 // canon:1re6ad — A revision writes a new version with author, date and basis, and is refused without both parts of the basis
 // canon:eqp3bt — The earlier version stands and reads back, and a re-definition that changes nothing writes nothing
 // canon:v82hmg — The kinds of connection to look for are data members can view and edit
@@ -1420,11 +1421,18 @@ export type DocumentNotInUse = "document_not_in_use";
 /** Takes a progression, the entity an instance follows, a stage and an event or document, and places it there as the
  *  member's act. An entity of a kind the definition does not follow is an argument not of its type. A stage that holds
  *  one is not refused for an item the caller may not see: both stand, and whoever may see both reads that the stage is
- *  over (`StageReading`). No act takes it out of the stage. Rung: terminal. */
+ *  over (`StageReading`). The caller gives their reason, which is kept; no act takes it out of the stage. Rung:
+ *  reasoned. */
 // canon:vh3ss6 — Each stage states what it presupposes, how many documents it holds, when its absence is overdue, and whether it is required
 // canon:1t7tht — An instance is assembled by following one entity
 export const placeInStage: Op<
-  { readonly progression: string; readonly entity: string; readonly stage: string; readonly item: string },
+  {
+    readonly progression: string;
+    readonly entity: string;
+    readonly stage: string;
+    readonly item: string;
+    readonly reason: string;
+  },
   Instance,
   | ArgumentsMalformed
   | NotAMember
@@ -1436,7 +1444,8 @@ export const placeInStage: Op<
   | PassageUnknown
   | DocumentNotInUse
   | HypothesisCited
-  | HypothesesUnreadable,
+  | HypothesesUnreadable
+  | TextMalformed,
   "authored"
 > = placeInStageImpl;
 
@@ -1897,8 +1906,9 @@ export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept. An event,
  *  a participant or a relation taken up is attested through the dated fact of the passage's document, never as the
  *  member's testimony: the fact drawn from that passage, else the document's one dated fact; `part_unknown` where the
- *  document holds none, or several and none drawn from the passage. As the acts it performs, it carries no rung, on the
- *  ground of an observation; a relation is withdrawn by `withdrawEventRelation`. */
+ *  document holds none, or several and none drawn from the passage. It weighs as the heaviest of the acts it performs,
+ *  `holdEvent`, though a relation can be withdrawn by `withdrawEventRelation`: it carries no rung, on the ground of an
+ *  observation. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const acceptTimeProposal: Op<
   Acceptance<TimeProposal>,

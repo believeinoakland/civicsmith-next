@@ -700,6 +700,16 @@ export const ACTS = {
     "What rests on these findings becomes undetermined. The acceptance stays in the history.",
   ],
   add_workbook: ["Add a workbook", "It is held as a calculation of yours, which others can check."],
+  accept_analysis_proposal: [
+    "Accept",
+    "What was proposed is done as your own act. The proposal is decided for good, and a calculation made this way stays.",
+  ],
+  accept_calculation: [
+    "Accept this calculation",
+    "It is worked out again first, and accepted only if it comes to the same result. Your acceptance can't be taken back.",
+  ],
+  alias_act: ["Say that this act is the same event", "The event is found by it too. The two can't be parted again."],
+  place_in_stage: ["Place in this stage", "It is shown there, and can't be taken out again."],
   adopt_money_binding: ["Say which columns hold the money", "Figures are read from this table by it."],
   bind_workbook_input: ["Say where these cells come from", "The cells are tied to their source."],
   create_calculation: ["Make a calculation", "It is worked out now from what it names."],
@@ -870,20 +880,10 @@ export const ACTS = {
 /** The acts that are signed, final, irreversible or outward: what each does is the warning before it. */
 // canon:a7gkpc — What an act does is protected where the act is signed, terminal, irreversible or outward, since it is the warning before the act
 export const WARNED_ACTS = {
-  accept_analysis_proposal: [
-    "Accept",
-    "What was proposed is done as your own act. The proposal is decided for good, and a calculation made this way stays.",
-  ],
-  accept_calculation: [
-    "Accept this calculation",
-    "It is worked out again first, and accepted only if it comes to the same result. Your acceptance can't be taken back.",
-  ],
   disclose_tie: [
     "Tell this project about your tie",
     "Its members can read it from now on. What you told them can't be taken back.",
   ],
-  alias_act: ["Say that this act is the same event", "The event is found by it too. The two can't be parted again."],
-  place_in_stage: ["Place in this stage", "It is shown there, and can't be taken out again."],
   open_observation: ["Open to the whole team", "Every member can read this account from now on. This can't be undone."],
   expunge_organisations_item: [
     "Remove this for good",

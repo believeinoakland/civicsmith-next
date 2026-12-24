@@ -695,6 +695,7 @@ export const facetArgs = (proceeding: string, forum: string, over: Record<string
   kind: "commitment_suit",
   description: "Suit on the harbour dredging commitment",
   caption: null,
+  reason: "It is so.",
   ...over,
 });
 

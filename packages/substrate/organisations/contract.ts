@@ -771,8 +771,9 @@ export const importSourceLines: Op<
   "authored"
 > = importSourceLinesImpl;
 
-/** Takes an organisation (an entity of kind institution, body or movement), a sector and the passage that states it
- *  (or `null` for a member's word), and sets its sector, as the caller's act. Rung: reversible, by setting it again. */
+/** Takes an organisation (an entity of kind institution, body or movement), a sector and the passage that states it (or
+ *  `null` for a member's word), and sets its sector, as the caller's act. It records what the passage, or the member,
+ *  says the sector is. It carries no rung, on the ground of an observation. */
 // canon:kk7x03 — Every organization carries a sector from a closed list
 export const setSector: Op<
   { readonly entity: string; readonly sector: string; readonly basis: unknown },
@@ -1079,7 +1080,7 @@ export type TieAttestation = {
 /** Takes a work product and the entities it names (its subjects and the vendors named in its money facts), and records
  *  the caller's attestation that they hold no undeclared tie to any, as their own act; answers it with their declared
  *  ties to those entities, to be disclosed. A later attestation for the same work product takes the place of the
- *  caller's earlier one. Rung: reversible, by attesting again. */
+ *  caller's earlier one. It records what the member says. It carries no rung, on the ground of an observation. */
 // canon:ebenw9 — Before publication, each publishing member attests that they have no undeclared tie
 export const attestTies: Op<
   { readonly work: string; readonly entities: readonly string[] },
@@ -1136,9 +1137,9 @@ export type DisclosedTie = {
 /** Takes one of the caller's standing declared ties, a project whose sight the call holds and that concerns the tied
  *  entity (among its entities, or the payee of a money fact it holds), and an attribution, and discloses the tie to
  *  that project's participants at that attribution, as the caller's own act in their own session, before the project
- *  publishes. Nobody else discloses a member's tie, an administrator included; the machine and the assistant never
- *  do. Without this act the tie keeps its narrow sight. No act takes a disclosure back, and what was read can't be
- *  called back. Rung: terminal, its effect outside the record. */
+ *  publishes. Nobody else discloses a member's tie, an administrator included; the machine and the assistant never do.
+ *  Without this act the tie keeps its narrow sight. No act takes a disclosure back, and what was read can't be called
+ *  back. Rung: terminal. */
 // canon:g8h2z0 — A member may disclose a declared tie to a project that concerns the tied entity, before publication, at the attribution level they choose
 // canon:0acjgk — Each member declares their own ties; nobody declares another's
 // canon:ttfbje — A member's ties are seen by that member and by administrators
@@ -1673,11 +1674,18 @@ export type PositionsUnreadable = "positions_unreadable";
 export type GateMalformed = "gate_malformed";
 
 /** Takes a check's id (or `null` for a new one), a name, a condition and a denominator, and defines the check, or its
- *  next version, as the caller's act. Rung: reversible, by defining the next version. */
+ *  next version, as the caller's act. The caller gives their reason, which is kept with the version. A new version is
+ *  shown once its own gate is recorded, so no act takes it back. Rung: reasoned. */
 // canon:7a88x9 — A member may add checks, switch any off per project, and decides which "Noticed" items to pursue
 // canon:jwnkvm — A check is data-defined, naming line kinds and reaching at most two hops through "related to" and "associate of"
 export const defineCheck: Op<
-  { readonly check: string | null; readonly name: string; readonly condition: unknown; readonly denominator: string },
+  {
+    readonly check: string | null;
+    readonly name: string;
+    readonly condition: unknown;
+    readonly denominator: string;
+    readonly reason: string;
+  },
   { readonly check: CheckId; readonly version: number },
   | ArgumentsMalformed
   | NotAMember
@@ -1784,8 +1792,8 @@ export type ProposalUnknown = "proposal_unknown";
 /** Takes the acceptance of a proposal and performs the act it proposes as the member's own, the uptake kept, after
  *  `kernel/work`'s `judgeUptake`: a person through `substrate/entities`' `createEntity`, a line through `recordLine`,
  *  each refusing as that act does; a match becomes an identity claim only with the member's basis and grade, in
- *  `claimIdentity`, so accepting it makes nothing. As the acts it performs, it carries no rung, on the ground of an
- *  observation; a line is withdrawn by `withdrawLine`. */
+ *  `claimIdentity`, so accepting it makes nothing. It weighs as the heaviest of the acts it performs, `createEntity`,
+ *  though a line can be withdrawn by `withdrawLine`: it carries no rung, on the ground of an observation. */
 // canon:vf1wqe — The machine looks, finds, proposes and prepares; a member declares, adopts, determines, files and sends
 export const acceptOrganisationsProposal: Op<
   Acceptance<OrganisationsProposal>,
