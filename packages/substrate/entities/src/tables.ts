@@ -30,7 +30,14 @@ export const ENTITY = table(
   created((t) => [
     sql`CREATE TABLE ${t} (id TEXT NOT NULL, kind TEXT NOT NULL, label TEXT NOT NULL, label_fold TEXT NOT NULL, author TEXT NOT NULL, made_at TEXT NOT NULL)`,
     sql`CREATE INDEX ${t}_by_kind ON ${t} (kind, id)`,
-  ]),
+  ]).concat({
+    step: 2,
+    // The directory reads a page of each kind in either order; without these a page reads every entity of the kind.
+    statements: (t) => [
+      sql`CREATE INDEX ${t}_by_made ON ${t} (kind, made_at, id)`,
+      sql`CREATE INDEX ${t}_by_name ON ${t} (kind, label_fold, id)`,
+    ],
+  }),
 );
 
 /** Every alias an entity was given, in the order given, folded for comparison, and its withdrawal when withdrawn. */
