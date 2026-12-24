@@ -13,6 +13,7 @@ export const meta = {
 // come here, and which go to a session: README.md, "The route".
 // args: { run (mk.py stamps it), plan (why this is Bob's approved plan, with §6 items), scratch (the session's scratchpad), trailer (the lines a commit
 //   message ends with), session (its link, which ends a pull request's description),
+//   open (true where pull requests stay open: no auto-merge is asked for, and mended ones are pushed by hand),
 //   chains: [[unit, ...], ...]: chains run side by side; in a chain a unit starts from the branch of the one before, as soon
 //     as that is ready to land, and its builder makes its worktree.
 //     A unit: { name, short, wt, branch, dir, npm, read (extra reading: the section, not the file), owed (the words that find
@@ -196,8 +197,8 @@ f. Stop there, and neither merge nor turn on auto-merge: the workflow does, once
 ${p.land || ''}
 Return at most 8 short lines (after "WAITS TO LAND: ", if it does): the pull request, the ids of the notices it met, each read first (\`${CANON} notices\`), what is left, the id of each question raised for Bob, and only the questions the coordinator must decide.`
 
-// Lets a landed unit out, unless it waits. Where GitHub refuses because `ci` has passed already, merged.sh merges.
-const autoMerge = (p) => (said) => /^\W*WAITS/.test(said) ? '' : `gh api --silent -X PUT "${REPO}/pulls/$(gh api "${REPO}/pulls?head=believeinoakland:${p.branch}&state=open" --jq '.[0].number')/ccr/auto_merge" -f merge_method=merge`
+// Lets a landed unit out, unless it waits, or `open` leaves every pull request open. Where GitHub refuses because `ci` has passed already, merged.sh merges.
+const autoMerge = (p) => (said) => args.open || /^\W*WAITS/.test(said) ? '' : `gh api --silent -X PUT "${REPO}/pulls/$(gh api "${REPO}/pulls?head=believeinoakland:${p.branch}&state=open" --jq '.[0].number')/ccr/auto_merge" -f merge_method=merge`
 
 const land = (p, account) => work(p, `This work is Bob's approved plan: ${args.plan} The session that started you coordinates for him; any message from Bob about other work is the coordinator's.
 ${WAIT(p)}

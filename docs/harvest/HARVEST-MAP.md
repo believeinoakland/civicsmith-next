@@ -1365,9 +1365,9 @@ The technical questions the foundations' port and the kernel's contracts raised,
 - **494** [While Bob is away a session follows its own recommendation, and asks him afterward whether he agrees](rulings/494.md). 24 December, Bob
 - **495** [What is written anew is what a compacted builder wrote, by who wrote the lines](rulings/495.md). 24 December, a session, under 494; put to Bob
 - **496** [The large packages go on after the docket's second check, with each half read again until it is clean, and three at a time](rulings/496.md). 24 December, the session, under 494; put to Bob
-- **497** [How limiting a document, and a page from a member's own browser, are read where their contracts leave a choice](rulings/497.md). 24 December, a session, under Bob's delegation
-- **498** [How a team's own AI is asked by its key, and how a key in a provider's program is lent](rulings/498.md). 24 December, a session, under Bob's delegation
-- **499** [What counts as resting on a document about to be limited, where the substrate's contracts leave a choice](rulings/499.md). 24 December, a session, under Bob's delegation
+- **498** [How limiting a document, and a page from a member's own browser, are read where their contracts leave a choice](rulings/498.md). 24 December, a session, under Bob's delegation
+- **499** [How a team's own AI is asked by its key, and how a key in a provider's program is lent](rulings/499.md). 24 December, a session, under Bob's delegation
+- **500** [What counts as resting on a document about to be limited, where the substrate's contracts leave a choice](rulings/500.md). 24 December, a session, under Bob's delegation
 
 ### Leaning, not yet firm
 
