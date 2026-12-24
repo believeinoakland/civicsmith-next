@@ -70,17 +70,20 @@ export const thinkingOf: typeof C.thinkingOf = (projects, project, withheld: rea
     const asked = reading.eyes.question(stance.question);
     const isLimited = asked === null || asked.limitedTo !== null;
     const said = reading.said(book.id);
-    const judged = (what: string, item: C.ThinkingOpened | null): C.ThinkingOpened =>
+    const judged = (what: readonly string[], item: C.ThinkingOpened | null): C.ThinkingOpened =>
       isLimited || item === null
         ? { withheld: "limited_material" }
-        : tells(stance.question) || tells(what)
+        : [stance.question, ...what].some(tells)
           ? { withheld: "source" }
           : item;
+    // Where the project stands is said by the acts it comes of, and tells whatever one of them does.
+    const { aside, conclusion, stands } = stance;
+    const saying = [aside, conclusion, stands?.by].flatMap((act) => (act == null ? [] : [act.act]));
     const [first] = book.acts;
-    all.push({ at: first?.at as Instant, key: book.id, item: judged(book.id, stanceShown(reading, held, null, said)) });
+    all.push({ at: first?.at as Instant, key: book.id, item: judged([book.id, ...saying], stanceShown(reading, held, null, said)) });
     for (const act of book.acts) {
       const entry = entryOf(reading, said, stance.question, act);
-      if (entry !== null) all.push({ at: act.at, key: act.act, item: judged(act.act, entry) });
+      if (entry !== null) all.push({ at: act.at, key: act.act, item: judged([act.act], entry) });
     }
   }
   all.sort((a, b) => compareInstants(a.at, b.at));
