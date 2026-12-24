@@ -193,7 +193,8 @@ export const Cases = casesObject({
     const [told, ...more] = await itemsOf(w, "bo");
     assert.deepEqual(more, []);
     assert.partialDeepStrictEqual(told, {
-      subject: { id: open },
+      subject: { kind: "document", id: open },
+      options: [{ on: { kind: "document", id: open } }],
       detail: { code: "confidential" },
       addressed: [{ to: "member", member: "dee" }],
     });
@@ -537,6 +538,9 @@ export const Cases = casesObject({
         innerPath: "a.txt",
       },
     });
+    // One that came as another of its document did is reached in provenance too, by its receipt's own instant.
+    const twice = await filed(w, "ann", "brought twice at once");
+    assert.equal(await filed(w, "ann", "brought twice at once", signedIn(long, "ann"), 0), twice);
     const at = arrivalRows(state, mine)[0]?.at;
     assert(at !== undefined);
     const cut = async (who: Who, document: string, keep: string | null, over: "whole" | "bundle" = "whole") => {

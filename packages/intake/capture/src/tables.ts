@@ -99,9 +99,10 @@ const arrival = {
   /** Its name, given as it is filed and never again. */
   arrival: unique(words<C.ArrivalId>()),
   document: documents(),
-  /** The receipt's own instant, unique within its document. */
+  /** When it came, unique within its document: its receipt's instant, or the next that no other arrival has. */
   at: instants(),
-  receipt: flags(),
+  /** The instant provenance knows its receipt by, which two that came at once share; nothing where it has none. */
+  receipt_at: orNone(instants()),
   first: flags(),
   /** The member who brought it, or whom the fetch presented as; nobody for one no member stood behind. */
   by_actor: orNone(actors()),
@@ -549,13 +550,19 @@ const waiting = {
   kind: json<FileKind>(),
   at: instants(),
 };
-/** The files that wait outside the record, for the package that keeps the inbox. */
-export const WAITING = table("waiting", waiting, never);
+/** The files that wait outside the record, for the package that keeps the inbox. No purge takes the inbox, so none takes
+ *  these, or what is kept of a page among them. */
+// canon:xvmk0h — A source's records are exempt from purge and never leak
+export const WAITING = table("waiting_file", waiting, { ...never, purge: "exempt" });
 export type WaitingRow = RowOf<typeof waiting>;
 const waiting_page = { digest: digests(), idx: whole(), page: words() };
 /** Of a page that waits: what it is read for as it is pulled, when nothing can be awaited; its text, in as many rows as
  *  it takes. */
-export const WAITING_PAGE = table("waiting_page", waiting_page, { ...never, also: "PRIMARY KEY (digest, idx)" });
+export const WAITING_PAGE = table("waiting_page", waiting_page, {
+  ...never,
+  purge: "exempt",
+  also: "PRIMARY KEY (digest, idx)",
+});
 
 // ---- what is made of a document ----
 

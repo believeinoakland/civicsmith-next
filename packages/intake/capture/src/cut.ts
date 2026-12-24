@@ -3,7 +3,7 @@
 // keeps the marks, and reaches every other arrival of the same address that isn't a public one.
 import { cutAddress, type PublicAddress, readPublicAddress, type Through } from "@civicsmith/intake-fetch";
 import type { Outcome } from "@civicsmith/kernel-grammar";
-import { cutReceiptAddress, isCutBack } from "@civicsmith/kernel-provenance";
+import { cutReceiptAddress, isCutBack, type ReceiptCut } from "@civicsmith/kernel-provenance";
 import { type Actor, sql, type Transaction } from "@civicsmith/kernel-store";
 import { cutLookAddress } from "@civicsmith/slice-looks";
 import type * as C from "../contract.ts";
@@ -111,14 +111,15 @@ export const cutPaidAddress: typeof C.cutPaidAddress = (capturing, given, hold, 
   const { address, kept, norm, nothing } = cut;
   const found = arrivalsOf(state, ctx.caller, cut);
   const wholeElsewhere = !nothing && found.whole.length > 0;
-  // A file whose archive is held is found by its receipt, which provenance follows from the archive's.
-  const receipts = found.cut
-    .filter((one) => one.receipt)
-    .filter((one) => one.address !== null || one.from_document === null || docRow(state, one.from_document) === null)
-    .map(({ document: of, at }) => ({ document: of, at }));
-  if (receipts.length > 0)
+  // A file whose archive is held is found by its receipt, which provenance follows from the archive's. Receipts of one
+  // document and one instant are named to it once.
+  const receipts = new Map<string, ReceiptCut["arrivals"][number]>();
+  for (const { document: of, receipt_at: at, address: own, from_document: from } of found.cut)
+    if (at !== null && (own !== null || from === null || docRow(state, from) === null))
+      receipts.set(`${of} ${at}`, { document: of, at });
+  if (receipts.size > 0)
     must(
-      cutReceiptAddress(state.given.provenance, given, ctx, { arrivals: receipts, kept, hold }),
+      cutReceiptAddress(state.given.provenance, given, ctx, { arrivals: [...receipts.values()], kept, hold }),
       "the cut of the receipts",
     );
   for (const one of found.cut) cutArrival(tx, one, cut);

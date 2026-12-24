@@ -1368,7 +1368,8 @@ export const recordUncaptured: Op<
 
 /** The files that wait outside the record, such as what a stranger hands in, held for the package that keeps the
  *  inbox. Waiting is no capture: the bytes have no document, no receipt and no grade. `put` holds bytes under their
- *  digest, `drop` lets them go, and neither touches a file the record itself holds, nor tells that it does. */
+ *  digest, `drop` lets them go, and neither touches a file the record itself holds, nor tells that it does. A purge
+ *  leaves them, as it leaves the inbox. */
 // canon:zefg95 — Nothing leaves the inbox except by a signed-in member, or a gatekeeper the team turned on, recorded with when and by whom
 // canon:kdt899 — What arrives at the doorbell is material, never an act
 export type WaitingFiles = {

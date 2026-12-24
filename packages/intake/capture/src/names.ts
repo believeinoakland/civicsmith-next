@@ -11,7 +11,7 @@ export const PRODUCED_BY = { component: PACKAGE_NAME, version: "0.1.0" } as cons
 export const ITSELF = must(parseActor("capture"), "the package's own name as an actor");
 
 /** The kinds of object an act here is on. An item that offers an act names its object by the act's own word. */
-export const ON_DOCUMENT = "information_document";
+export const ON_DOCUMENT = "document";
 export const ON_REQUEST = "capture_request";
 export const ON_REDACTION = "redaction";
 export const ON_QUESTION = "question";

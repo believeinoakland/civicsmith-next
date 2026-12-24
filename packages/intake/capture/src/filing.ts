@@ -42,7 +42,7 @@ import type { FileKind } from "./kinds.ts";
 import { completeness } from "./parts.ts";
 import { isOpen } from "./plan.ts";
 import { insert } from "./rows.ts";
-import { arrivalAt, arrivalRows, docRow, limitsOf, ownSession, purposeRows, seenDoc } from "./sight.ts";
+import { arrivalRows, docRow, limitsOf, ownSession, purposeRows, seenDoc } from "./sight.ts";
 import { changed, type Named, nextNumber, type State, writeAct } from "./state.ts";
 import { ARRIVAL, type ArrivalRow, DOCUMENT, type NewArrival, PURPOSE } from "./tables.ts";
 import { accept, must, refuse } from "./values.ts";
@@ -109,8 +109,8 @@ export type Filing = Arriving & {
   /** The archive it was cut from: what it opens under, and how deep that one lies. */
   readonly archive?: { readonly opening: string; readonly depth: number } | null;
 };
-/** What was filed: the document; its arrival's name and instant, the receipt's own where one was written; and, for a
- *  second sighting, how it was confirmed. */
+/** What was filed: the document; its arrival's name and instant, which no other of the document's has; whether a receipt
+ *  was written; and, for a second sighting, how it was confirmed. */
 export type Filed = {
   readonly document: C.InformationId;
   readonly arrival: C.ArrivalId;
@@ -238,7 +238,9 @@ function saidBy(state: State, ctx: CallContext, given: Filing): Said {
     }
     case "with_page": {
       const from = observed.pageDocument as C.InformationId;
-      const page = arrivalAt(state, from, observed.pageArrival.at);
+      // Of several of one instant by one member, provenance refuses a part of any but where all were made alike.
+      const { by, at } = observed.pageArrival;
+      const page = arrivalRows(state, from).find((one) => one.receipt_at === at && one.by_actor === by) ?? null;
       if (page === null) throw new TypeError("capture: a part names an arrival its page doesn't have");
       const archived = observed.archivedAt !== null;
       return {
@@ -454,7 +456,7 @@ export function file(
   const statement = statedOf(observed);
   const stated = statement === null ? null : state.sealed(tx, statement);
   const same = (one: ArrivalRow): boolean =>
-    one.receipt &&
+    one.receipt_at !== null &&
     one.stated === stated &&
     one.letter === letter &&
     one.route === said.route &&
@@ -486,7 +488,7 @@ export function file(
   }
   const source = from === null ? null : (arrivalRows(state, from)[0] ?? null);
   const evidence = given.evidence ?? source?.evidence ?? "document";
-  let at = instantAfter(state, held);
+  let receiptAt: Instant | null = null;
   if (receipted) {
     const receipt = recordReceipt(state.given.provenance, tx, ctx, capture, document, evidence, observed);
     if (!receipt.ok) {
@@ -495,12 +497,13 @@ export function file(
         return refuse(code);
       return must(receipt, "a receipt");
     }
-    at = receipt.value.at;
+    receiptAt = receipt.value.at;
     oweAttestations(state.given.fetching, tx, ctx, capture, document, given.archiveSave, {
       givenByPerson: givenByPerson(state, said.came, from),
       place: given.place,
     });
   } else keepPlace(state, tx, document, given);
+  const at = instantFor(held, receiptAt ?? state.instant());
   // What the source came signed in through is forgotten with this document too.
   if (from !== null && from !== document) keepDocumentPlace(state.given.fetching, tx, document, { document: from });
 
@@ -529,7 +532,7 @@ export function file(
   const transport = given.fetched !== null && "transport" in given.fetched ? given.fetched : null;
   const arrival = arrived(state, tx, document, at, given, {
     ...said,
-    receipt: receipted,
+    receipt_at: receiptAt,
     first: home.value === null,
     evidence,
     letter,
@@ -609,12 +612,13 @@ function keepPlace(
   if (by === null) throw new TypeError("capture: somebody is signed in wherever a source was asked so");
   keepDocumentPlace(state.given.fetching, tx, document, { member: by, place });
 }
-/** An instant for an arrival that has no receipt to take one from, which no other of the document's has. */
-function instantAfter(state: State, held: readonly ArrivalRow[]): Instant {
-  const taken = new Set<string>(held.map((one) => one.at));
-  let at = state.now();
-  while (taken.has(instantAt(at, "millisecond"))) at += 1;
-  return instantAt(at, "millisecond");
+/** The instant of an arrival that came at the one given: that, or the next that no other of the document's has. The clock
+ *  may stand still between two, whose receipts then carry one instant. */
+function instantFor(held: readonly ArrivalRow[], came: Instant): Instant {
+  const taken = new Set<Instant>(held.map((one) => one.at));
+  let at = came;
+  while (taken.has(at)) at = instantAt(Date.parse(at) + 1, "millisecond");
+  return at;
 }
 /** The ways of arriving by which no material is received in confidence. */
 const PUBLISHED: ReadonlySet<C.Arrived["came"]> = new Set([
@@ -691,9 +695,8 @@ export function secondSighting(
   const { document, fetched, signedIn } = given;
   const row = seenDoc(state, ctx, document);
   if (row === null || row.capture === null) return refuse("document_unknown");
-  const at = instantAfter(state, arrivalRows(state, document));
+  const at = instantFor(arrivalRows(state, document), state.instant());
   const arrival = arrived(state, tx, document, at, given, {
-    receipt: false,
     first: false,
     came: "fetched",
     route: fetched.transport.through.route,
@@ -745,7 +748,6 @@ export function fileCitation(
   });
   const address = "address" in source ? source.address : null;
   arrived(state, tx, document, at, given, {
-    receipt: false,
     first: true,
     came: "cited",
     address,

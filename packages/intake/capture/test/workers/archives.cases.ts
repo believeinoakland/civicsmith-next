@@ -47,7 +47,6 @@ async function bring(
   const bytes = typeof given === "string" ? bytesOf(given) : given;
   const kept = value(await keepStream(state, "a-test", new Response(bytes).body as never, 500_000_000));
   const kind = value(await kindOf(state, kept, null, name));
-  // Two arrivals of one document are never at one instant.
   w.clock.advance(1);
   const filing: Filing = {
     kept,

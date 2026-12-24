@@ -97,13 +97,13 @@ function servedWith({ page, part }: Asked, arrival: NonNullable<ReturnType<typeo
   const through = by?.through ?? null;
   const pageThrough = arrival.transport?.through ?? null;
   const ofPage = pageThrough?.route === "archive" ? pageThrough.archivedAt : null;
-  if (page.capture === null || arrival.by_actor === null)
-    throw new TypeError("capture: a page that was fetched has its bytes, and a member it was fetched for");
+  if (page.capture === null || arrival.by_actor === null || arrival.receipt_at === null)
+    throw new TypeError("capture: a page that was fetched has its bytes, a receipt, and a member it was fetched for");
   return {
     route: "with_page",
     page: page.capture,
     pageDocument: page.document,
-    pageArrival: { by: arrival.by_actor, at: arrival.at },
+    pageArrival: { by: arrival.by_actor, at: arrival.receipt_at },
     locator: { locator: "address", address },
     retrievedFrom: by?.observed.servedFrom ?? address,
     servedBy: by?.observed.servedBy ?? hostOf(address),

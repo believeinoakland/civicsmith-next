@@ -223,7 +223,8 @@ export const Cases = casesObject({
     ] as const;
     for (const [over, address, came] of cases) {
       const { document } = await bring(w, `brought ${came} ${address}`, over);
-      assert.partialDeepStrictEqual(arrivalRows(stateOf(w), document), [{ came, address, receipt: true }]);
+      const [arrival] = arrivalRows(stateOf(w), document);
+      assert.partialDeepStrictEqual(arrival, { came, address, receipt_at: arrival?.at ?? "" });
     }
   },
 
@@ -417,6 +418,8 @@ export const Cases = casesObject({
     assert.partialDeepStrictEqual(await waiting.put(sha256("other"), bytes), { code: "digest_mismatch" });
     value(await waiting.put(capture, bytes));
     value(await waiting.put(capture, bytes));
+    // A purge leaves the inbox, and so what waits for it, past the day in which files that nothing names are removed.
+    await w.purge(null);
     await w.pass(3 * DAY);
     const pulled: Pulled = {
       capture,

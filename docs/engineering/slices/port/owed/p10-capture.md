@@ -10,11 +10,12 @@
 - `fleet/archive-worker`: its image has never been built or started on Cloudflare, so an archive that needs more memory (`k2b07q`) is proved read against a stand-in alone.
 - `app/plane`: the report on each part (`partsProbe`) reads an archive worker installed without its file store or its container (`WorkerVersion.bound`) as healthy. Such archives then wait, and their members are told so.
 - The direct deploy (`cye777`): the main program now calls the archive worker, and the trial installation as Bob allowed it (harvest map §6 item 454; `dist.md`) leaves that worker out. So the deploy leaves out the binding `ARCHIVE_WORKER` as well; archives that need more memory then say `no_archive_worker`.
+- `kernel/provenance`: receipts of one document in one millisecond carry one instant, by which alone `ReceiptCut` and `ServedWithPage` name them. So a cut of one address may reach a public receipt of that millisecond too, and a part of a page captured twice in it for one member, in two ways, can't be filed on its own. A receipt named by a number of its own would mend both.
 
 ## Owes
 
 - `intake/capture`: the third route of `c3bj1m`, a web archive that held the target at the date, is given of no link: nothing here keeps which copy an archive had standing at an instant, and the canon doesn't say how near the date one must be.
-- `intake/capture`: an arrival with a receipt that comes in the very millisecond of the same document's last arrival throws, and nothing of it is filed. The act can be made again. It was so before, but more arrivals have receipts now.
+- `intake/capture`: a file that waits in the inbox, and whose very bytes the team was putting in as an upload of several parts, is held by those parts until the alarm has made them one, moments later. A purge of the whole store in between takes the parts, and the file then reads as altered.
 - `intake/capture`: an archive whose unpacking ends `stuck` lists the files still waiting without a reason.
 
 ## Must act

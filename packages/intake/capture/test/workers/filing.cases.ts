@@ -78,8 +78,9 @@ const upload = (from: string): Observation => ({
   source: { source: "stated", giver: from },
 });
 
-/** Keeps and files a file as a route does: given by a clerk, at letter B, unless stated otherwise. */
-async function bring(w: World, who: Who, given: string | Uint8Array, over: Partial<Filing> = {}) {
+/** Keeps and files a file as a route does: given by a clerk, at letter B, unless stated otherwise, so many milliseconds
+ *  on. */
+async function bring(w: World, who: Who, given: string | Uint8Array, over: Partial<Filing> = {}, passes = 1) {
   const state = stateOf(w);
   const ctx = await w.as(who);
   const bytes = typeof given === "string" ? bytesOf(given) : given;
@@ -106,8 +107,7 @@ async function bring(w: World, who: Who, given: string | Uint8Array, over: Parti
     place: null,
     ...over,
   };
-  // Two arrivals of one document are never at one instant.
-  w.clock.advance(1);
+  w.clock.advance(passes);
   const done = state.transact(ctx, (tx) => file(state, tx, ctx, filing));
   if (!done.ok) giveUp(state, kept);
   return done;
@@ -385,6 +385,56 @@ export const Cases = casesObject({
       rests: "container",
       by: "bo",
     });
+  },
+
+  "arrivals of one document in one instant are each filed, at an instant of its own": async (storage, env) => {
+    const w = world(storage, env);
+    const state = stateOf(w);
+    const bo = actor("bo");
+    const markup = "<!doctype html><title>Minutes</title><p>Item 1</p>";
+    const page = await filed(w, "ann", markup, { ...fetched(w, ann, { unprotected: true }), partsAnew: true });
+    const given = await filed(w, "cy", markup, {}, 0);
+    const again = await filed(w, "cy", markup, {}, 0);
+    const publicly = await filed(w, "bo", markup, { ...fetched(w, bo), partsAnew: true }, 0);
+    const next = await filed(w, "dee", markup, {}, 1);
+    const all = [page, given, again, publicly, next];
+    assert.deepEqual([...new Set(all.map((one) => one.document))], [page.document]);
+    assert.deepEqual(
+      all.map((one) => one.receipt),
+      [true, true, false, true, true],
+    );
+    const from = Date.parse(page.at);
+    assert.deepEqual(
+      all.map((one) => Date.parse(one.at) - from),
+      [0, 1, 2, 3, 4],
+    );
+    const ctx = await w.as("cy");
+    assert.deepEqual(
+      receiptsOf(state.given.provenance, ctx, page.capture).map((one) => Date.parse(one.at) - from),
+      [0, 0, 0, 1],
+    );
+    assert.partialDeepStrictEqual(await gradeFor(w, "cy", page.document), { letter: "B", unprotected: false });
+
+    // A part served with one of them has that one's letter.
+    const address = "https://records.example.gov/style.css";
+    const part = await filed(w, "cy", "p { margin: 0 }", {
+      letter: null,
+      fetched: { unprotected: false },
+      by: bo,
+      observed: {
+        route: "with_page",
+        page: page.capture,
+        pageDocument: page.document,
+        pageArrival: { by: bo, at: page.at },
+        locator: { locator: "address", address },
+        retrievedFrom: address,
+        servedBy: "records.example.gov",
+        servedAt: page.at,
+        archivedAt: null,
+      },
+    });
+    assert.equal(arrivalRows(state, part.document)[0]?.through_at, publicly.at);
+    assert.partialDeepStrictEqual(await gradeFor(w, "cy", part.document), { letter: "B", unprotected: false });
   },
 
   "every route is filed with the receipt its observation makes": async (storage, env) => {

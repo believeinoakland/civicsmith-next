@@ -103,10 +103,12 @@ function noteOf(reading: Reading, row: DocRow, at: ArrivalRow["at"] | null = nul
     sql`SELECT 1 AS found FROM ${PART} WHERE document = ${row.document} AND unprotected = 1 AND capture IS NOT NULL
         LIMIT 1`,
   );
-  const received = all.filter((arrival) => arrival.receipt && (at === null || arrival.at === at));
+  const received = all.filter((arrival) => arrival.receipt_at !== null && (at === null || arrival.at === at));
   const seen = seenReceipts(reading, row);
   // What a file was made from may be gone, and its receipt with it: the note kept as it was made then speaks for it.
-  const shown = received.filter((arrival) => seen === null || seen.has(arrival.at) || arrival.grade_kept !== null);
+  const shown = received.filter(
+    (arrival) => seen === null || seen.has(arrival.receipt_at) || arrival.grade_kept !== null,
+  );
   const notes = (shown.length > 0 ? shown : received)
     .map((arrival) => noteOfArrival(reading, row, arrival, part !== undefined))
     .filter((note) => note !== null);
@@ -120,7 +122,7 @@ function noteOf(reading: Reading, row: DocRow, at: ArrivalRow["at"] | null = nul
 }
 
 /** The instants of a document's receipts that the call sees, `null` where no sight is applied. */
-function seenReceipts({ state, ctx, whole }: Reading, row: DocRow): ReadonlySet<string> | null {
+function seenReceipts({ state, ctx, whole }: Reading, row: DocRow): ReadonlySet<ArrivalRow["receipt_at"]> | null {
   if (whole || row.capture === null) return null;
   // The same bytes may be other documents too: what is said of those says nothing of this one.
   const receipts = receiptsOf(state.given.provenance, ctx, row.capture).filter((one) => one.document === row.document);

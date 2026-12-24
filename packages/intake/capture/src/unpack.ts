@@ -25,7 +25,7 @@ import { cutLarge, listLarge } from "./large.ts";
 import { insert, remove, rowOf, update } from "./rows.ts";
 import { arrivalRows, seenDoc } from "./sight.ts";
 import type { State } from "./state.ts";
-import { ARCHIVE, ARRIVAL, type ArchiveRow, DOCUMENT, type DocRow, ENTRY, type EntryRow, OPENING } from "./tables.ts";
+import { ARCHIVE, type ArchiveRow, DOCUMENT, type DocRow, ENTRY, type EntryRow, OPENING } from "./tables.ts";
 import { accept, digestOf, must, refuse } from "./values.ts";
 
 const MiB = 1_048_576;
@@ -47,9 +47,8 @@ type Turn = { readonly state: State; readonly ctx: CallContext; readonly taken: 
 type Left = { files: number; readonly until: number };
 /** How a turn at an archive, or one file of it, ended. `gone`: the archive is held no more, another run has it, or it
  *  was refused. `away`: the store or the archive worker couldn't be reached, or broke off. `busy`: that worker reads
- *  another archive. `soon`: only the instant stood in the way. `stuck`: nothing more can be cut from it, unless it comes
- *  again. */
-type End = "settled" | "away" | "busy" | "soon" | "stuck" | "gone";
+ *  another archive. `stuck`: nothing more can be cut from it, unless it comes again. */
+type End = "settled" | "away" | "busy" | "stuck" | "gone";
 
 /** Lists archives and cuts their files, the longest waiting first, each for a bounded turn, after which it goes behind
  *  the others. One that fails keeps no other waiting: what it threw is thrown at the end. A run asks the archive worker
@@ -119,7 +118,7 @@ function leave(turn: Turn, end: End, settled: boolean): void {
       end !== "stuck" &&
       (archive.state === "not_opened" ||
         (archive.state === "listed" && entriesToCut(state, document, -1, 1).length > 0));
-    const wait = end === "soon" ? 1 : end !== "away" && end !== "busy" ? 0 : idle_runs >= IDLE_RUNS ? DAY : MINUTE;
+    const wait = end !== "away" && end !== "busy" ? 0 : idle_runs >= IDLE_RUNS ? DAY : MINUTE;
     const next_at = goesOn ? state.later(wait) : null;
     return accept(update(tx, ARCHIVE, { document }, { claim_mark: null, next_at, idle_runs }));
   });
@@ -348,8 +347,9 @@ async function cut(turn: Turn, left: Left): Promise<End> {
     if (end === "settled") {
       left.files -= 1;
       if (last === "away") last = "settled";
-    } else if (end === "soon") last = "soon";
-    else return end;
+    } else {
+      return end;
+    }
     if (state.now() >= until) break;
   }
   return last;
@@ -434,7 +434,6 @@ function fileOne(
     const entry = entryToCut(turn, idx);
     if (now === null || entry === null || now.own.capture === null) return refuse("gone");
     const { archive, own } = now;
-    if (hasArrivedNow(state, cutOut.kept, entry.again ? null : own.document)) return refuse("soon");
     const filed = file(state, tx, ctx, {
       ...cutOut,
       name: baseOf(entryName(entry, own)),
@@ -476,7 +475,6 @@ function fileOne(
   // Nothing waits between that transaction and the next, so what it judged still holds.
   switch (done.code) {
     case "gone":
-    case "soon":
       return unfiled(done.code);
     case "files_unavailable":
       return unfiled("away");
@@ -488,7 +486,7 @@ function fileOne(
       return must(done, "a file cut from an archive");
   }
 }
-type Unfiled = Extract<ReturnType<typeof file>, { readonly ok: false }>["code"] | "gone" | "soon";
+type Unfiled = Extract<ReturnType<typeof file>, { readonly ok: false }>["code"] | "gone";
 
 /** What provenance finds to lie too deep is refused whole, as one this package finds so; but where files of it were
  *  filed before, those stay, and the rest wait. */
@@ -501,11 +499,3 @@ function tooDeep(turn: Turn): End {
   refused(turn, "container_too_deep", null);
   return "gone";
 }
-/** Whether a document of these bytes had a receipt at this very instant, by which each is named; a second file of the
- *  archive given needs none. */
-const hasArrivedNow = (state: State, { digest }: Kept, archive: C.InformationId | null): boolean =>
-  state.rows(
-    sql`SELECT 1 AS found FROM ${DOCUMENT} AS d JOIN ${ARRIVAL} AS a ON a.document = d.document
-        WHERE d.capture = ${digest} AND a.receipt = 1 AND a.at = ${state.instant()}
-          AND (${archive} IS NULL OR a.from_document IS NOT ${archive}) LIMIT 1`,
-  ).length > 0;
