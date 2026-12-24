@@ -497,6 +497,60 @@ export const ITEMS = {
       no_longer_read: "The assistant can't read for your question any more. The question goes on without it.",
     },
   },
+  milestone_overdue: {
+    name: "A milestone is past its date",
+    says: {
+      overdue: "The day set for this milestone has passed, and something it waits for isn't done.",
+      overdue_and_stuck:
+        "The day set for this milestone has passed, and something it waits for was dropped. Take it off, or take it up again.",
+    },
+  },
+  milestone_reminder: {
+    name: "Your reminder of a milestone",
+    says: {
+      reminder: "You asked to be reminded about this milestone today. Only you are told.",
+    },
+  },
+  project_went_quiet: {
+    name: "Nothing is left to do in a project",
+    says: {
+      met: "Every step has ended and nothing is awaited. The record holds what the project asked for.",
+      not_met:
+        "Every step has ended and nothing is awaited. The record doesn't yet hold what the project asked for. You can watch its sources, close it, or change what it wants to establish.",
+      undetermined:
+        "Every step has ended and nothing is awaited. Whether the record holds what the project asked for can't be told.",
+      cannot_be_computed:
+        "Every step has ended and nothing is awaited. The project doesn't say what would settle it, so how far it has come can't be worked out.",
+    },
+  },
+  project_stance_moved: {
+    name: "A conclusion of your project to look at again",
+    says: {
+      finding_moved: "Something this conclusion rests on has changed since your project concluded.",
+      version_moved: "The account your project concluded on is no longer accepted, or was removed.",
+      question_moved: "The question your project concluded on was set aside or divided.",
+      flagged: "Something happened to the question this conclusion is on.",
+      worked_out_from: "It is worked out from the record as it stands now.",
+    },
+  },
+  project_source_news: {
+    name: "Something new at a source your project watches",
+    says: {
+      first: "A document came in from a source your project watches.",
+      changed: "A source your project watches has changed. What the change means is for you to say.",
+      removed: "A document is gone from a source your project watches. Your team's copy stays.",
+    },
+  },
+  project_gaps: {
+    name: "What your project still needs",
+    says: {
+      stage: "The record holds no document or event for a stage that your project asks for.",
+      connection: "What ties this together is weaker than your project asks for.",
+      evidence: "The evidence on this question is weaker than your project asks for.",
+      any_instance: "The record holds nothing yet of what your project asks about.",
+      read_against_condition: "It is read from the record against what your project asks for.",
+    },
+  },
   step_overdue: {
     name: "A step is past its date",
     says: {

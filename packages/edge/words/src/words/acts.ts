@@ -588,6 +588,87 @@ export const ACTS = {
   ],
   stop_standing: ["Stop asking", "Nothing more is looked for. What it found stays for a while."],
   accept_step: ["Take up this step", "It is planned as proposed, or as you changed it."],
+  apply_in_project: [
+    "Read this through the project's own statement",
+    "Only this project's reading changes. The question stays as it is for everybody else.",
+  ],
+  change_selection: [
+    "Change what the project selected",
+    "The project's members see what was added and taken out, and by whom.",
+  ],
+  close_project: [
+    "Close this project",
+    "What is still missing is kept with it. Its sources stop being watched. You can open it again.",
+  ],
+  conclude_in_project: [
+    "Conclude for this project",
+    "The project takes this account's claim as its own. The question and other projects stay as they are.",
+  ],
+  declare_bar: ["Set this project's bar", "Each finding is shown beside it. It stops nobody from concluding."],
+  draw_on_question: ["Work on this question in the project", "The project's members see it among its questions."],
+  keep_interview: [
+    "Keep these answers",
+    "The project's members can read them. They say where to look, and are never evidence.",
+  ],
+  keep_own_words: [
+    "Check and keep my words",
+    "They are kept with their check for you alone, whoever joins the project later.",
+  ],
+  keep_status_report: [
+    "Keep this report",
+    "The project's members can read it. It is never published, and a later one corrects it.",
+  ],
+  looked_again: ["Say that the conclusion stands", "What had changed counts as looked at, until it changes again."],
+  looked_at_flag: [
+    "Say that you looked at this",
+    "The mark goes until something changes again. Nothing else is changed.",
+  ],
+  record_claim: [
+    "Record this as something to find",
+    "It is shown as recalled until somebody ties what was found to it.",
+  ],
+  remind_me_of_milestone: ["Remind me of this", "Only you are told, on the day you choose."],
+  reopen_project: [
+    "Open this project again",
+    "Its stage is worked out afresh. Its sources are not watched until somebody asks.",
+  ],
+  set_condition: [
+    "Say what would settle it",
+    "How far the record has come is worked out from this. Earlier ones stay in the history.",
+  ],
+  set_milestone: ["Set this milestone", "The project's members see it. It says nothing about any public body."],
+  set_stance: ["Change where the project stands on this", "Only this project is affected. Your reason is kept."],
+  share_note: [
+    "Share this note with the project",
+    "Whoever can read the project can read this copy, administrators too where the project can be found. Your own note stays private.",
+  ],
+  stand_on_version: ["Rest the project on this account", "The project reads the question by it from now on."],
+  start_from_project: [
+    "Bring over what the other project set out to do",
+    "Its aim, bar, questions, selection and dates come as your own. No conclusion or account does.",
+  ],
+  state_objective: [
+    "Say what this project wants to establish",
+    "The project's members see it. Earlier ones stay in the history.",
+  ],
+  take_off_milestone: ["Take this off", "What was taken off stays on the record, with your reason."],
+  tie_to_claim: ["Tie this to the claim", "The claim stays as it was told. What was found speaks for itself."],
+  undo_selection: [
+    "Undo this change",
+    "What it added goes and what it took out comes back, where nobody changed it since.",
+  ],
+  watch_work: [
+    "Watch this project's sources",
+    "The project is told once of each thing found there. You stand behind the watches.",
+  ],
+  withdraw_account: [
+    "Take back what I gave",
+    "Nobody can read it from now on. That it was given and taken back stays, and so does the text until it is removed for good.",
+  ],
+  withdraw_project_conclusion: [
+    "Take back this conclusion",
+    "The record keeps that the project had concluded, and why it no longer does.",
+  ],
   add_step_cost: ["Add a cost", "Everybody who sees the step can see it."],
   ask_for_steps: ["Ask what could be done next", "Members see your request among the work to be done."],
   end_step: ["This is done", "Each question it serves waits for somebody to say what it showed."],
@@ -1076,6 +1157,10 @@ export const WARNED_ACTS = {
   delete_step: [
     "Delete this step here",
     "It is taken off this question, or off the project it was planned for. If nothing else uses it, it is gone for good, and what was waited for with it.",
+  ],
+  expunge_from_project: [
+    "Remove these words for good",
+    "They are destroyed wherever this project keeps them. What they were part of stays. Your reason isn't kept. This can never be undone.",
   ],
   expunge_from_step: [
     "Remove these words for good",

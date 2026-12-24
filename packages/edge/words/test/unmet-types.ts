@@ -1260,6 +1260,11 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     ],
     names: ["PublishedList"],
   },
+  "slice/projects": {
+    starting: ["RegistrationRefused", "SlotFilled"],
+    names: ["ProjectsConsumer"],
+    between_packages: ["OpenedTo", "ProjectChanged", "StakeUnread"],
+  },
   "slice/registers": {
     starting: ["RegistrationRefused"],
     names: ["RegistersConsumer"],

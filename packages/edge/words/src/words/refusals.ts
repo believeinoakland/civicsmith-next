@@ -30,6 +30,7 @@ import type * as Inquiry from "@civicsmith/slice-inquiry";
 import type * as Looks from "@civicsmith/slice-looks";
 import type * as Network from "@civicsmith/slice-network";
 import type * as Operations from "@civicsmith/slice-operations";
+import type * as Projects from "@civicsmith/slice-projects";
 import type * as PublicRead from "@civicsmith/slice-public-read";
 import type * as Publication from "@civicsmith/slice-publication";
 import type * as Registers from "@civicsmith/slice-registers";
@@ -80,6 +81,7 @@ type OfOps =
   | RefusedBy<typeof Looks>
   | RefusedBy<typeof Network>
   | RefusedBy<typeof Operations>
+  | RefusedBy<typeof Projects>
   | RefusedBy<typeof PublicRead>
   | RefusedBy<typeof Registers>
   | RefusedBy<typeof Restore>
@@ -134,6 +136,78 @@ type OfOthers = Codes<
 >;
 
 export const REFUSALS = {
+  account_unknown: [
+    "The project holds no such report, interview, note or claim that you can see.",
+    "Reload the page and choose one it shows.",
+  ],
+  bar_unchanged: ["The project's bar is as you ask already.", "There is nothing more to do."],
+  cause_withheld: [
+    "Part of what changed here is something you can't see.",
+    "Ask a member of the project who can see all of it to look and clear this.",
+  ],
+  condition_missing: [
+    "The project doesn't say yet what the record must hold, so there is nothing to watch.",
+    "Say first what would settle the question.",
+  ],
+  member_not_joined: ["That member has not joined this project.", "Choose somebody from the list of its members."],
+  milestone_unknown: [
+    "The project has no such milestone, or it was taken off.",
+    "Reload the page to see its milestones.",
+  ],
+  moved: ["Somebody changed this after you opened it.", "Read it as it stands now, and decide again."],
+  need_malformed: [
+    "Something you ask of the record is incomplete, or can't be measured as written.",
+    "Look at each one marked. A share is from 1 to 100, an amount needs a lower or an upper bound, and evidence needs a letter.",
+  ],
+  need_unknown: [
+    "The project's condition asks for no such thing any more, or it isn't about a flow.",
+    "Reload the page to see what the condition asks for.",
+  ],
+  not_concluded_here: [
+    "This project has no conclusion on the question.",
+    "Conclude first, or choose a question it has concluded on.",
+  ],
+  not_drawn_on: ["This project doesn't work on that question.", "Add the question to the project first."],
+  not_empty: [
+    "This project already holds something of its own, so nothing is brought into it.",
+    "Start a new project from the other one.",
+  ],
+  not_flagged_here: [
+    "Nothing here waits to be looked at under that name.",
+    "Reload the page. Somebody may have looked already.",
+  ],
+  not_in_account: [
+    "Those words are not in the account you quote, or its words are gone.",
+    "Copy the words exactly as they stand there, or record the claim without a source.",
+  ],
+  not_yours_to_withdraw: [
+    "Only the member who gave this can take it back, and a report is never taken back.",
+    "Ask them. A report is corrected by another.",
+  ],
+  note_unknown: ["You keep no such note.", "Choose one of your own notes."],
+  nothing_to_undo: ["Nothing of that change is left to undo.", "Reload the page to see what is selected now."],
+  objective_missing: ["The project doesn't say yet what it wants to establish.", "Write that first."],
+  own_words_unchecked: [
+    "Your words can't be checked now, so they were not kept.",
+    "Copy them somewhere safe and try again later.",
+  ],
+  project_closed: ["The project is closed, so its sources aren't watched.", "An owner can open it again."],
+  set_moved: [
+    "What you had selected has changed, or it can't be told whether it did.",
+    "Look at the selection again, or go on with it as it is now.",
+  ],
+  stance_aside: ["This project set the question aside.", "Take it up again first."],
+  stance_concluded: ["This project has concluded on the question.", "Take the conclusion back first."],
+  stance_unchanged: ["It stands so in this project already.", "There is nothing more to do."],
+  thing_unknown: ["One of these is not in the record, or you can't see it.", "Take it out, or choose another."],
+  waits_for_nothing: [
+    "A milestone waits for at least one question or step.",
+    "Add one, or take the whole milestone off.",
+  ],
+  watch_unchanged: [
+    "The project's sources are watched, or not watched, as you ask already.",
+    "There is nothing more to do.",
+  ],
   key_route_unavailable: [
     "The part of your team's Civicsmith that holds keys is missing or did not answer.",
     "Try again in a few minutes. If it keeps happening, an administrator can check how your team's Civicsmith was set up.",

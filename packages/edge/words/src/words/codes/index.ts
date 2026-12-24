@@ -165,6 +165,18 @@ import {
   operationsFoundUnreachableFound,
   operationsLookBecause,
 } from "./slice-operations.ts";
+import {
+  projects,
+  projectsFlagShownOn,
+  projectsLookAgain,
+  projectsObjectiveHistoryWas,
+  projectsOwnSentence,
+  projectsReportLineSays,
+  projectsStanceEntryDid,
+  projectsThinkingOpenedWithheld,
+  projectsWordsGone,
+  projectsWordsKeptOn,
+} from "./slice-projects.ts";
 import { publicRead, publicReadUnmet } from "./slice-public-read.ts";
 import { publication, publicationEntryBodyKind, publicationUnmet } from "./slice-publication.ts";
 import {
@@ -363,6 +375,16 @@ export const VOCABULARIES = {
   "public-read": publicRead,
   publication,
   "publication.entry-body.kind": publicationEntryBodyKind,
+  projects,
+  "projects.objective-history.was": projectsObjectiveHistoryWas,
+  "projects.words-gone": projectsWordsGone,
+  "projects.stance-entry.did": projectsStanceEntryDid,
+  "projects.look-again": projectsLookAgain,
+  "projects.flag-shown.on": projectsFlagShownOn,
+  "projects.report-line.says": projectsReportLineSays,
+  "projects.own-sentence": projectsOwnSentence,
+  "projects.words-kept.on": projectsWordsKeptOn,
+  "projects.thinking-opened.withheld": projectsThinkingOpenedWithheld,
   registers,
   "registers.alert-not-running": registersAlertNotRunning,
   "registers.name-part": registersNamePart,
