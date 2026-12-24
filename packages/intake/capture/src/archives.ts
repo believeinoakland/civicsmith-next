@@ -10,7 +10,8 @@ import {
   type RangeSource,
   streamMember,
 } from "@civicsmith/found-formats-container";
-import { armAttestations, type SourcePlace } from "@civicsmith/intake-fetch";
+import { armAttestations } from "@civicsmith/intake-attestations";
+import { type SourcePlace } from "@civicsmith/intake-fetch";
 import type { Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type Actor, type Row, sql, type Transaction } from "@civicsmith/kernel-store";

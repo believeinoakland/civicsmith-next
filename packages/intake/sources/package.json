@@ -11,6 +11,9 @@
   },
   "dependencies": {
     "@civicsmith/intake-capture": "workspace:*",
+    "@civicsmith/intake-gathering": "workspace:*",
+    "@civicsmith/intake-review": "workspace:*",
+    "@civicsmith/intake-withholding": "workspace:*",
     "@civicsmith/kernel-authority": "workspace:*",
     "@civicsmith/kernel-grammar": "workspace:*",
     "@civicsmith/kernel-notice": "workspace:*",
@@ -23,6 +26,7 @@
   "devDependencies": {
     "@civicsmith/fleet-browser": "workspace:*",
     "@civicsmith/intake-fetch": "workspace:*",
+    "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/kernel-credentials": "workspace:*",
     "@civicsmith/slice-looks": "workspace:*",
     "@civicsmith/workers-test": "workspace:*",

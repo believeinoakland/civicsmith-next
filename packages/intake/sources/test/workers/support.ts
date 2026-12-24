@@ -3,34 +3,32 @@
 // package that stands for those above; and sources started over them.
 import assert from "node:assert/strict";
 import {
-  type Arrival,
-  approveRedaction,
   arrivalsOf,
-  beginUpload,
-  CAPTURE_ITEMS,
   CAPTURE_PACKAGE,
   type CaptureStart,
-  captureAddress,
-  type FileStated,
-  finishUpload,
   INFORMATION,
-  limitToProjects,
-  openToTeam,
-  putUploadPart,
-  redactDocument,
   registerFileUse,
   startCapture,
   type WaitingFiles,
   waitingFiles,
 } from "@civicsmith/intake-capture";
+import { FETCH_PACKAGE, registerMandateReader, registerUnattendedGate, startFetch } from "@civicsmith/intake-fetch";
 import {
-  beginOwnBrowserFetch,
-  FETCH_PACKAGE,
-  OWN_BROWSER_COSTS,
-  registerMandateReader,
-  registerUnattendedGate,
-  startFetch,
-} from "@civicsmith/intake-fetch";
+  type Arrival,
+  beginUpload,
+  captureAddress,
+  type FileStated,
+  finishUpload,
+  putUploadPart,
+} from "@civicsmith/intake-gathering";
+import { beginOwnBrowserFetch, OWN_BROWSER_COSTS } from "@civicsmith/intake-member-sign-ins";
+import {
+  approveRedaction,
+  CAPTURE_ITEMS,
+  limitToProjects,
+  openToTeam,
+  redactDocument,
+} from "@civicsmith/intake-withholding";
 import { AUTHORITY_PACKAGE, startAuthority } from "@civicsmith/kernel-authority";
 import { CREDENTIALS_PACKAGE, registerQuestionCheck, startCredentials } from "@civicsmith/kernel-credentials";
 import {

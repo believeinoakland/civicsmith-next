@@ -1,6 +1,7 @@
 // Starting file safety: what it registers with the packages below, its consumers and producers, every op provided, and
 // its handle made.
-import { registerDocumentForgetter, registerFileUse } from "@civicsmith/intake-capture";
+import { registerFileUse } from "@civicsmith/intake-capture";
+import { registerDocumentForgetter } from "@civicsmith/intake-withholding";
 import type { NotAnAdministrator, NotASession } from "@civicsmith/kernel-authority";
 import type { Id, JsonValue, Outcome } from "@civicsmith/kernel-grammar";
 import { registerItemProducer } from "@civicsmith/kernel-notice";

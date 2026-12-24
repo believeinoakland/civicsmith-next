@@ -1,6 +1,8 @@
 // What sources puts before members: that an item, or a document, still holds a file removed elsewhere. It is worked out
 // at each read, and says nothing of who a source is.
-import { expungeDocument, type HolderTold, heldDocument, holdersOf } from "@civicsmith/intake-capture";
+import { type HolderTold, holdersOf } from "@civicsmith/intake-capture";
+import { heldDocument } from "@civicsmith/intake-review";
+import { expungeDocument } from "@civicsmith/intake-withholding";
 import { type Instant, type Outcome, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import {
   declareItemKind,

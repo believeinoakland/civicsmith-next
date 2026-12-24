@@ -1,7 +1,9 @@
 // A team's copy put back into an empty store with files of its own, over the real capture: every file is scanned there,
 // each document comes into use or stays out of it as its files are found, and what is in use reads as it did.
 import assert from "node:assert/strict";
-import { captureRebuild, companionOf, digestsOf, linksOf, partsOf } from "@civicsmith/intake-capture";
+import { captureRebuild } from "@civicsmith/intake-capture";
+import { partsOf } from "@civicsmith/intake-gathering";
+import { companionOf, digestsOf, linksOf } from "@civicsmith/intake-review";
 import { type Id, type Sha256Hex, sha256 } from "@civicsmith/kernel-grammar";
 import { arm } from "@civicsmith/kernel-scheduler";
 import * as kernelStore from "@civicsmith/kernel-store";

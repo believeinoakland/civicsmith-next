@@ -1,6 +1,7 @@
 // The inbox as members see it: its orders and pages, what each may see of it, and what they do with an item.
 import assert from "node:assert/strict";
-import { heldDocument, observationsOf } from "@civicsmith/intake-capture";
+import { observationsOf } from "@civicsmith/intake-capture";
+import { heldDocument } from "@civicsmith/intake-review";
 import { sha256 } from "@civicsmith/kernel-grammar";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import {

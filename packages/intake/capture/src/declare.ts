@@ -113,6 +113,14 @@ const purpose = fields({ question: orNull(text), project: orNull(text) });
 const archiveSave = oneOf("ask", "declined", "team_setting");
 const whose = orNull(oneOf("member", "team"));
 
+// canon:r3y9ev — The browser tool reads one page at a press, asks for no site, holds no credential, and leaves out hidden text and what stands in fields
+const leftOut = oneOf("scripts", "field_entries", "hidden", "other_origins_frames", "media", "parts_unread");
+const copyStated = fields({
+  copy: oneOf("as_sent", "as_shown"),
+  takenAt: text,
+  left: list(fields({ what: leftOut, count: whole })),
+});
+
 const arrival = either(
   fields({
     came: oneOf("given"),
@@ -130,7 +138,7 @@ const arrival = either(
     ticket: text,
     means: oneOf("page", "saved_file", "browser_tool"),
     signedInAs: whose,
-    copy: orNull(fields({ copy: text, takenAt: text, left: list(fields({ what: text, count: whole })) })),
+    copy: orNull(copyStated),
   }),
   fields({ came: oneOf("in_person"), madeAt: text, deviceOrSetting: text, custody: text, attestation: text }),
 );

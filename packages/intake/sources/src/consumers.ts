@@ -1,7 +1,8 @@
 // What hangs on the alarm for sources: clearing what is over and dropping the files nothing holds; telling of what a
 // member's act changed; and the gatekeeper. Each works out what is due from its rows alone, does what has waited longest
 // first, a batch at a time, and leaves nothing a second run would double.
-import { type CaptureFeedPosition, documentsGone, holdersOf } from "@civicsmith/intake-capture";
+import { type CaptureFeedPosition, holdersOf } from "@civicsmith/intake-capture";
+import { documentsGone } from "@civicsmith/intake-withholding";
 import { type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import { type ConsumerRun, type ConsumerSpec, parsePhase } from "@civicsmith/kernel-scheduler";
