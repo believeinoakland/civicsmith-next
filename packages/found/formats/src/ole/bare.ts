@@ -21,7 +21,7 @@ export function bareFile(file: FileSource, name: string): Ole {
     find: (path) => (path.toUpperCase() === name.toUpperCase() ? stream : null),
     async read(_, offset, length) {
       const want = Math.min(length, file.size - offset);
-      return want > 0 ? ((await windows.read(offset, want)) ?? sourceUnreadable) : new Uint8Array(0);
+      return offset >= 0 && want > 0 ? ((await windows.read(offset, want)) ?? sourceUnreadable) : new Uint8Array(0);
     },
   };
 }
