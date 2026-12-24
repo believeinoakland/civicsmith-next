@@ -1,6 +1,6 @@
 # How the packages over 100 KB are split
 
-Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is built. One reader has since read all the drawings together (below); nobody but the workers who drew them has read them against the contracts whole. Every exported item is assigned to exactly one piece, checked again by script for all 23 that are divided anew. **The order of building and what becomes of the held pull requests: [`ORDER.md`](ORDER.md).** Heads, bindings and new promises are estimates, and so are the sizes below, in KB of contract. Names are proposals. A figure in brackets was counted again by hand.
+Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is built. One reader has since read all the drawings together (below); nobody but the workers who drew them has read them against the contracts whole. Every exported item is assigned to exactly one piece, checked again by script for all 24 that are divided anew. **The order of building and what becomes of the held pull requests: [`ORDER.md`](ORDER.md).** Heads, bindings and new promises are estimates, and so are the sizes below, in KB of contract. Names are proposals. A figure in brackets was counted again by hand.
 
 **To be written, or written anew**
 
@@ -34,11 +34,13 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is b
 | [content](content.md) | 113 | `content` 80, `renditions` 43 |
 | [case-drafts](case-drafts.md) | 113 | `case-drafts` 65, `review-copies` 62 |
 | [time](time.md) | 111 | `time` 66, `calendar` 54 |
+| [norms](norms.md) | 101, with 396 | `norms` 84, `norm-binding` 31 |
 | [analysis](analysis.md) | 105 | `datasets` 42, `analysis` 74 (77, with 396) |
 | [organisations](organisations.md) | 100 | `organisations` 92, `interest-checks` 15; the trim doesn't last |
 
 **Read together** (24 December 2026)
 
+- **`norms` was drawn after this reading,** and put into the same script: 156 packages, no circle, no new name used twice. No second reader has read it.
 - **No cycle.** By script over all 117 packages and the five held branches, the 23 divided anew replaced by their pieces: 155 packages, no circle in what they run on, none with the tests' uses added, none on a higher tier. Each user was taken to use from *every* piece of its own whatever the whole uses today, so the answer holds however the source is divided. New uses that only the drawings state were added by hand. One name still pointed upward inside a package (`FollowedId`, in `following.md`), and is moved.
 - **The sizes.** The bytes assigned are right to within 3 KB. The new promises are the weak part: a function that isn't an op takes about 870 bytes in the contracts as they are (255 counted in nine), and some drawings allowed 400 to 600. The brackets above are the result. No piece passes 100; `action` comes nearest, with `docket` at 95.
 - **What was mended** stands at the head of each drawing. Most were users named by the undivided package, since the drawings were made side by side.
@@ -46,7 +48,6 @@ Drawn on paper, 24 December 2026, by harvest map §6 item 528. Nothing here is b
 
 **Open**
 
-- **`substrate/norms` is the twenty-sixth.** It has 98,738 bytes on `main` and 100,586 on pull request 396. *Recommended:* draw its split before 396's code lands; a trim would last as long as the one of `organisations`.
 - **`substrate/organisations` is divided now** and not at its next growth, since the split of the record is that growth. The session's to overturn: about 30 bytes more taken from its comments would do for a while.
 - **`slice/action`:** cut into four at once, or only if its written contract passes 90 KB? *Recommended:* the second; it costs one contract job if it fails.
 - **`follows` in the order of what is due** (`following.md`): *recommended,* `follow-readings` gives the order and `following` filters it.

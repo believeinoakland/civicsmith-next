@@ -1,8 +1,8 @@
 # The order of the splits, and the held pull requests
 
-Written on paper, 24 December 2026, after reading the 25 drawings together (rulings 525, 528 and 529). Nothing was built or run. The second part is a proposal: it is Bob's or the session's to decide.
+Written on paper, 24 December 2026, after reading the 25 drawings together (rulings 525, 528 and 529); the 26th, `norms`, was put in afterward. Nothing was built or run. The second part is a proposal: it is Bob's or the session's to decide.
 
-**In short: 66 pieces, 14 waves, 123 jobs:** 25 for contracts, 66 for pieces, 32 for users and landings. 21 pieces are written, 45 moved.
+**In short: 68 pieces, 14 waves, 127 jobs:** 26 for contracts, 68 for pieces, 33 for users and landings. 21 pieces are written, 47 moved.
 
 ## How a split goes
 
@@ -22,11 +22,11 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 
 | Wave | Families side by side | Contract first | Jobs: contracts + pieces + others |
 |---|---|---|---|
-| 1 | 28 new names; 55 users; the readers of files (398, 404, 411, then what 405 changed under `found/`) | none | 0 + 0 + 19 (6, 11, 2) |
+| 1 | 29 new names; 55 users; the readers of files (398, 404, 411, then what 405 changed under `found/`) | none | 0 + 0 + 19 (6, 11, 2) |
 | 2 | **M** `record-declared`, `record`, `passages`; **M** `members`, `authority`; **M** `case-facts`, `case-document`, `case-judging` | what is declared, as the record asks it; where a member stands | 3 + 8 + 0 |
 | 3 | **M** `time`, `calendar`; **M** (400) `fetch`, `member-sign-ins`, `attestations`; **M** `ai-catalog`, `ai-accounts`, `ai-use` | an event as the whole team sees it; `registerMemberPlaces`; what was used of an account | 3 + 8 + 0 |
-| 4 | **M** (400) `capture`, `gathering`, `review`, `withholding`; **M** `organisations`, `interest-checks`; 403 lands | filing a document in an open transaction, and the slot after it | 2 + 6 + 3 (users of capture 2, 403) |
-| 5 | **M** (406) `inbox`, `sources`; **M** (396) `datasets`, `analysis`; **M** (401) `public-docket`, `publication` | the kind `answer`; a table's rows whole; the slot by which an order's reach is asked, written out in full | 3 + 6 + 3 (analysis 1, publication 2) |
+| 4 | **M** (400) `capture`, `gathering`, `review`, `withholding`; **M** `organisations`, `interest-checks`; **M** (396, its part of norms) `norms`, `norm-binding`; 403 lands | filing a document in an open transaction, and the slot after it; `takeUpInNorms`, and the slot beside norms | 3 + 8 + 5 (users of capture 2, of norms 2, 403) |
+| 5 | **M** (406) `inbox`, `sources`; **M** (396) `datasets`, `analysis`; **M** (401) `public-docket`, `publication` | the kind `answer`; a table's rows whole; the slot by which an order's reach is asked, written out in full | 3 + 6 + 2 (publication 2) |
 | 6 | **M** (405) `text`, `interpretation`, `acquisition` | the landing | 1 + 3 + 1 |
 | 7 | **M** `standing-acts`, `operations`, `sweeps`; **M** `content`, `renditions` | `registerActKind` | 2 + 5 + 0 |
 | 8 | **W** `inquiry`, `question-reading`, `citing`; **W** `follow-readings`, `following`, `watches` | `HeldQuestion`, `writeHeld`; `registerFollowed`, and who gives the order of what is due | 2 + 6 + 0 |
@@ -38,8 +38,8 @@ A job changes at most five packages and ends in one pull request (489). Some pac
 | 14 | **W** `action`, `litigation-holds`, `action-dates` | `ActionHeld`, `entryIn`, `registerLawCites`; cut again if `action` passes 90 KB | 1 + 3 + 1 |
 
 - **Side by side:** the families of a wave, except that they land one after another, since each touches `app/plane`. In wave 2 the record lands first. Contracts may be written a wave ahead. A family need not wait for the whole wave before it, only for the packages it uses: `ai-accounts` can go at any time after wave 1, `case-document` too; `publication` waits for `capture` only by the fault of 401.
-- **What each wave makes stale.** After wave 1 the items keep their text and their names, so users run their tests once and have nothing to change. Users that must change are counted above as "others": after `capture` those that #400 names (`file-safety`, `sources`, `operations`, `following`, `restore`; tests of others), after `analysis` `norms` and `standards`, after `publication` those of #401 (`docket`, `public-read`, `import`, `inquiry`, `case-drafts`, `network`), after `acquisition` `content` and `edge/words`, after the docket the root and the words, and after waves 11 to 14 the packages that have a contract alone, `filings` and `ui/settings`.
-- **Not counted:** what a blind check sends back; a piece split again (3 jobs or so); the canon's entries for 41 new packages and their keys, which the architecture role folds before a family lands; `substrate/norms`, below; what the designs ask of `money`, `obligations`, `steps` and `guides`; and the six slices never built that stand under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`.
+- **What each wave makes stale.** After wave 1 the items keep their text and their names, so users run their tests once and have nothing to change. Users that must change are counted above as "others": after `capture` those that #400 names (`file-safety`, `sources`, `operations`, `following`, `restore`; tests of others), after `norms` the tests of `obligations`, `standards`, `analysis`, `judgments`, `law` and `policies` (eight more slices may drop two lines of their test worlds later, each at its own next job), after `publication` those of #401 (`docket`, `public-read`, `import`, `inquiry`, `case-drafts`, `network`), after `acquisition` `content` and `edge/words`, after the docket the root and the words, and after waves 11 to 14 the packages that have a contract alone, `filings` and `ui/settings`.
+- **Not counted:** what a blind check sends back; a piece split again (3 jobs or so); the canon's entries for 42 new packages and their keys, which the architecture role folds before a family lands; what the designs ask of `money`, `obligations`, `steps` and `guides`; and the six slices never built that stand under 100 KB: `determinations` before wave 14, then `case-signing`, `filings`, `escalation`, `plans`, `assistant`.
 - **The likeliest to be compacted,** in this order: `registers` (even after `register-files` is out: 230 KB of source to write), `action` (225 KB, contract about 94), `follow-readings` (275), `understanding` (195), `case-checks` (190). Then the moved ones that must be read and divided: `gathering` (345), `interpretation` (304), `capture` (300). The largest built singly without compaction had 350 KB, with contracts of 33 and 93.
 
 ## The held pull requests: a proposal
@@ -54,7 +54,7 @@ None of the eleven merges as it stands. The five large ones aren't a compacted b
 |---|---|---|
 | 398, 404, 411 | **Landed first, together, as one,** with today's `intake/acquisition` and `found/reading` mended in the same job: `styles-untold` counts as no loss of text, the two new codes are told to members, web links are kept out of `besideText`, `textLost` is read. That ends the faults they name | 1 job, on code that is replaced in wave 6. Waiting for wave 6 instead costs no job, but holds 396 and lets `found/formats` drift |
 | 405 | What it changed under `found/` lands next, by itself. **Contract kept, code moved** into `text`, `interpretation`, `acquisition` | 1 job, and wave 6. Its "possibly serious" open point needs an act of `intake/file-safety` first |
-| 396 | **Contract kept, code moved** into `datasets` and `analysis`; its one fault (numbers kept as text) is mended there, once 398 has landed. Its change to `substrate/norms` brings that contract to 100,586 bytes, so norms is cut or shortened first | wave 5, and norms |
+| 396 | **Contract kept, code moved** into `datasets` and `analysis`; its one fault (numbers kept as text) is mended there, once 398 has landed. Its change to `substrate/norms` (100,586 bytes) lands a wave earlier, in the two pieces of `norms` | waves 4 and 5 |
 | 400 | **Contract kept, code moved:** its `fetch` and `kernel/provenance` in wave 3, its `capture` in four pieces in wave 4 | the pieces' jobs, and 2 for users |
 | 403 | **Landed as it is after wave 4,** its imports mended. No known fault; it waited for a fault of `main` in capture. Its lines in `slice/registers` go when that is written; the promise stays | 1 job |
 | 401 | **Contract kept, code moved** into `public-docket` and `publication`. Its fault (what was deleted as unlawful can come back by another document of the same bytes) is mended with what the new capture tells | wave 5, 2 jobs for users |
