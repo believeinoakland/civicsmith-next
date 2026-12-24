@@ -38,6 +38,8 @@ const response = {
   received: "2026-12-19",
   captured: {
     sha256: sha256("a reply"),
+    sealed: false,
+    copy: null,
     origin: "a letter",
     grade: null,
     archived: null,

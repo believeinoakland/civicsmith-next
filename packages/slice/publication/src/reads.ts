@@ -342,7 +342,7 @@ export const casesResting: typeof Contract.casesResting = (publication, captures
   const names = JSON.stringify([...documents, ...bytes]);
   return Kernel.of(publication)
     .rows(
-      sql`SELECT case_id FROM ${NAMINGS} WHERE name IN (SELECT value FROM json_each(${names})) UNION SELECT case_id FROM ${ENTRIES} WHERE captured_sha256 IN (SELECT value FROM json_each(${names})) ORDER BY case_id`,
+      sql`SELECT case_id FROM ${NAMINGS} WHERE name IN (SELECT value FROM json_each(${names})) UNION SELECT case_id FROM ${ENTRIES} WHERE captured_named IN (SELECT value FROM json_each(${names})) OR captured_sha256 IN (SELECT value FROM json_each(${names})) ORDER BY case_id`,
     )
     .map((row) => text(row, "case_id") as Id<string>);
 };

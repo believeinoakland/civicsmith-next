@@ -186,7 +186,7 @@ export function reachOf(
       const { material } = part;
       const named = kernel.rows(sql`SELECT case_id, edition FROM ${NAMINGS} WHERE name = ${material}`);
       const placed = kernel.rows(
-        sql`SELECT case_id, entry, text_sha256 FROM ${ENTRIES} WHERE captured_sha256 = ${material}`,
+        sql`SELECT case_id, entry, text_sha256, captured_named, captured_sha256 FROM ${ENTRIES} WHERE captured_named = ${material} OR captured_sha256 = ${material}`,
       );
       if (![...named, ...placed].some((row) => row["case_id"] === of)) return null;
       files.add(material);
@@ -211,7 +211,10 @@ export function reachOf(
       }
       sameWords(words);
       // An entry has no part of its own that could be left out, so one that brings the document is withheld whole.
-      for (const row of placed) entryOf(text(row, "case_id") as Id<"CASE">, row);
+      for (const row of placed) {
+        entryOf(text(row, "case_id") as Id<"CASE">, row);
+        files.add(text(row, "captured_named") as Sha256Hex).add(text(row, "captured_sha256") as Sha256Hex);
+      }
       break;
     }
     case "file": {

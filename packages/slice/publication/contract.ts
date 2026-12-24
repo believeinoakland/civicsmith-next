@@ -67,6 +67,7 @@ import type {
   Manifest,
   PreviousEdition,
   RecordNamed,
+  Travels,
 } from "@civicsmith/slice-case-document";
 import {
   abandonCarrying as abandonCarryingImpl,
@@ -521,7 +522,7 @@ export const clearEdition: (
 // ---- the files that cross ----
 
 /** One file a signed act carries: the digest its text states, and, for an edition, what the file is in the case file. An
- *  entry's one file is the captured copy it carries. */
+ *  entry's one file is the captured copy it carries, or the copy made of it. */
 // canon:vby91z — Other material crosses only as evidence a finding of a signed case rests on
 // canon:rjqgja — What a relied-on finding rests on travels whole in the case file, with its text and fingerprints
 export type OwedFile = { readonly sha256: Sha256Hex; readonly as: CaseFileEntry | "captured_copy" };
@@ -778,19 +779,42 @@ export type EntryFrom =
   | { readonly who: "holder"; readonly name: string; readonly grant: number }
   | { readonly who: "other"; readonly name: string };
 
-/** The captured copy of what an entry brings from outside the team: its digest; where it came from; the grade of its
+/** The copy an entry carries in the place of a captured one, stated as a case states how its material travels: of a photo,
+ *  or of a document a member supplied, cleaned of its hidden details. Only a cleaned copy with `nothingToClean` is the
+ *  captured file itself. */
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
+// canon:pnfpzw — The raw bytes as served are the primary evidence, and every derived file says it is derived
+export type EntryCopy = Extract<Travels, { readonly as: "photo_copy" | "cleaned_copy" }>;
+
+/** The captured copy of what an entry brings from outside the team: its fingerprint; where it came from; the grade of its
  *  capture, or `null` where the way it came earns none; and its copy in a public archive, or `null` where none is held.
- *  `carried` says whether the copy itself is published with the entry, whole. An entry that brings nothing from outside
+ *  `carried` says whether a file is published with the entry: the captured copy, whole, or, where `copy` is not `null`,
+ *  that copy made of it, by its own digest, the captured one staying with the team. The fingerprint is the captured
+ *  copy's own digest, or, where `sealed`, `slice/case-document`'s `sealedFingerprint` of it, the same that a case states
+ *  of the same document. It is sealed where the copy carried is another file, and may be where nothing is carried, since
+ *  the plain one would let what a copy leaves out be found by trying; where the captured copy itself is carried it is
+ *  plain. An entry that brings nothing from outside
  *  has none: its own signed text is what is captured, and its origin the team. */
 // canon:8z96g9 — Every docket entry is dated, attributed, names its edition and has a captured copy; checks are on form, never merit
 // canon:8ja28f — An outside response is captured with its grade and an archive copy, and a member chooses where it goes, with a reason
 // canon:yz1ber — There are no confidential docket entries
+// canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details
 export type EntryCapture = {
   readonly sha256: Sha256Hex;
+  readonly sealed: boolean;
+  readonly copy: EntryCopy | null;
   readonly origin: string;
   readonly grade: GradeLetter | null;
   readonly archived: string | null;
   readonly carried: boolean;
+};
+
+/** What somebody outside the team sent, or said in public: it goes as it came, and no copy is made of it. */
+// canon:yq4kcs — Only the submitter redacts its own material
+export type CapturedAsSent = EntryCapture & {
+  readonly sealed: false;
+  readonly copy: null;
+  readonly carried: true;
 };
 
 /** A day of the calendar, `YYYY-MM-DD`. A text that writes any other is not a docket entry. */
@@ -803,7 +827,8 @@ export type EntryDay = string;
  *
  *  - `edition`: each edition its entry concerns, whole; and what the next edition says of it, which is its title and
  *    each finding's claim, role and strength again. What another edition carries or says of its own stays there;
- *  - `material`: one document or observation, by the fingerprint the text states of it: every file of it; and in every signed text all
+ *  - `material`: one document or observation, by the fingerprint the text states of it, or, of what a docket entry
+ *    brings, by the digest of the file it carries too: every file of it; and in every signed text all
  *    that is said of it but its id and digest, the passages quoted from it, the timeline's items and a contradiction's
  *    side taken from it, each sentence that cites it, or a leg on it, and quotes it, and what a determination or an
  *    outcome states that is shown by it, or by a leg on it, and by nothing else the case carries, or that quotes it;
@@ -875,7 +900,7 @@ export type EntryBody =
       readonly shelf: "listed";
       readonly from: EntryFrom;
       readonly received: EntryDay;
-      readonly captured: EntryCapture & { readonly carried: true };
+      readonly captured: CapturedAsSent;
     }
   /** A public statement the subject, or a holder of the subject's rights, made elsewhere, whole. */
   // canon:ta9082 — The subject named in a case has standing, and a team may grant it to others
@@ -884,7 +909,7 @@ export type EntryBody =
       readonly shelf: "listed";
       readonly from: Extract<EntryFrom, { who: "subject" | "holder" }>;
       readonly received: EntryDay;
-      readonly captured: EntryCapture & { readonly carried: true };
+      readonly captured: CapturedAsSent;
     }
   /** Something said elsewhere: where it is, its archived copy, and a summary in the team's words; never the article. */
   // canon:41fn5w — A public "Reactions elsewhere" entry shows date, source, links and a summary in the team's words, never the article whole
@@ -893,7 +918,7 @@ export type EntryBody =
       readonly shelf: "reactions";
       readonly from: EntryFrom;
       readonly received: EntryDay;
-      readonly captured: EntryCapture & { readonly archived: string; readonly carried: false };
+      readonly captured: EntryCapture & { readonly copy: null; readonly archived: string; readonly carried: false };
       readonly summary: string;
     }
   /** A reply received that names a private person, or gives a home address or a telephone number that is not to be public:
@@ -1488,7 +1513,8 @@ export type CaptureReader = (documents: readonly Id<string>[]) => readonly (Sha2
 
 /** Takes the handle and the reader of documents' bytes, and returns the reader by which is told which published cases rest
  *  on documents that are about to be limited to some projects: each with an edition whose signed text names one of them,
- *  by its id or by its bytes, or with a docket entry whose captured copy is those bytes. What is published is read by
+ *  by its id or by its bytes, or with a docket entry that states or carries those bytes. An entry with a sealed
+ *  fingerprint names no document, and is told of by the reader of `slice/docket`, which knows of which one it is. What is published is read by
  *  everybody, so whichever projects are named, such a case is outside them; an edition deleted names nothing any more,
  *  and an order that withholds a naming changes nothing here. The composition root fills the reader from
  *  `intake/capture`, gives what this returns to its `registerRestingReader`, and names this package among
@@ -1541,7 +1567,7 @@ export type FileDeleted = "file_deleted";
 export type FileLost = "file_lost";
 
 /** Where a published file is carried: in an edition's case file, at a path; as one of its archives, by part, from
- *  one; or by a docket entry, as its text or its captured copy; or that an edition names a document of that digest
+ *  one; or by a docket entry, as its text or its captured copy, which may be a copy made of it (`EntryCopy`); or that an edition names a document of that digest
  *  which it does not carry: only its fingerprint, origin and archived copy, or, of a standard whose text is not free
  *  to publish, its citation, its fingerprint and the passages relied on, or, of a register's file, the rows relied on; or
  *  that an edition since deleted carried it,

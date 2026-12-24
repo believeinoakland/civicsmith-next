@@ -31,6 +31,7 @@ import type {
 } from "../contract.ts";
 import type { EditionAct, EntryAct } from "./crossing.ts";
 import { beingDestroyed, copyDeletedBy, deletedBy, deletionAt } from "./deletion.ts";
+import { fileOf } from "./entry-format.ts";
 import { type Kernel, text, whole } from "./kernel.ts";
 import {
   documentAt,
@@ -407,11 +408,15 @@ export function judgeEntry(
   const itself: OrderRef = { case: of, entry: entry.entry };
   const own = (reached: "file" | "words", digest: string): boolean =>
     effects.reached.some((one) => one.reached === reached && one.sha256 === digest);
-  const captured = "captured" in body ? (body.captured?.sha256 ?? null) : null;
+  const captured = "captured" in body ? body.captured : null;
   if (captured !== null) {
-    const by = own("file", captured) ? itself : (firstWithheld(kernel, "file", [captured])?.by ?? null);
-    if (by !== null) return no("material_under_order", { file: captured, order: by });
-    if (beingDestroyed(kernel, [captured]) !== null) return no("file_being_destroyed", { file: captured });
+    const file = fileOf(captured);
+    // An order that names a document does so by its fingerprint, and one over a file by its digest.
+    for (const one of new Set([file, captured.sha256])) {
+      const by = own("file", one) ? itself : (firstWithheld(kernel, "file", [one])?.by ?? null);
+      if (by !== null) return no("material_under_order", { file: one, order: by });
+    }
+    if (beingDestroyed(kernel, [file]) !== null) return no("file_being_destroyed", { file });
   }
   const said = wordsOfEntry(entry);
   const itsOwn = said.find((one) => own("words", wordsDigest(one.text)));
