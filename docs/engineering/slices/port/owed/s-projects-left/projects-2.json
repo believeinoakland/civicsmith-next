@@ -1,0 +1,205 @@
+[
+ {
+  "id": "H2-1",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/expunge.ts:152-157",
+  "what": "Expunging a member's note on a flag destroys other texts for good. `lookedAtFlag` on an account writes its note in that account's bundle (page.ts, keepAct on one.book). removeWords takes the account of ANY row that goes as an account whose words go, and adds every claim quoted from it. So naming only the act of the flag note on an interview (flagged through its step edge) also expunges every claim quoted from that interview, whose own words stay. It is terminal, and nothing tells the member. It should look only at rows of the account's `kept` act.",
+  "source": "contract expungeFromProject: 'removes those words ... a claim quoted from them among it'; canon:9vk4q9"
+ },
+ {
+  "id": "H2-2",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/consumers.ts:448 (with readers.ts:407, account-words.ts)",
+  "what": "Words closed because a document was expunged under a litigation hold stay findable. project-forgetting only sets the row `forget <bundle>` in AT and writes no bundle; projectsTeamTexts then reads such an account, and the claims quoted from it, as []. slice/find reads an item again only on a write to its bundle (TeamText: the owner 'changes nothing it returned without a write to the bundle, since that is what has the item read again'). So the indexed words answer searches for as long as the hold stands. Withdrawal does it properly, with noteForgotten.",
+  "source": "contract projectsTeamTexts: 'What was withdrawn or expunged is found by none'; ProjectsConsumer project-forgetting: 'told to nobody meanwhile'; slice/find TeamText"
+ },
+ {
+  "id": "H2-3",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/consumers.ts:467 (and 448)",
+  "what": "One account waiting under a hold blocks the rest. The loop over waiting accounts does `if (!isDone) break`, so the first one on the confidential ground stops every later one in name order, those on a court order, a lawful demand or unlawful material among them, until the hold is released. Also, line 448 keeps one ground for each account: a later confidential expunging of a second document it names overwrites an earlier, non-confidential one that had not run yet or that was blocked. (The consumer's doc is in the other half; the promise is expunging's.)",
+  "source": "canon:5qbxm3; contract project-forgetting and expungeFromProject: 'the confidential ground waits, and the other three go on'"
+ },
+ {
+  "id": "H2-4",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/start-from.ts:92 (with items.ts:160,175 and readers.ts:351)",
+  "what": "A fork's milestones take the original's keys (`key` is copied; setMilestone draws a fresh one). The items' keys are `overdue:<key>:<day>` and `reminder:<key>:<day>`, without the project, so a member in both projects gets two items with one key: muting, snoozing or having seen one does it to the other. Their subject and `rests` ids, and the timeline's item ids, are the same for the two as well.",
+  "source": "kernel/notice Item: 'the same thing raised again has the same key, and another thing never takes it'; contract MilestoneKey 'within its project'; PROJECTS_ITEMS 'A milestone overdue ... once for each day set, to all who have joined'"
+ },
+ {
+  "id": "H2-5",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/objective.ts:194-210 and page.ts:89-98",
+  "what": "Watching and rewriting the condition at the same time go wrong both ways. (1) conditionRun takes `work.watched` from its first, cached Reading, before its awaits; if watchWork lands meanwhile, `measured` is null while `standing.watched` is not, so fitWatches(reading, []) runs: watchInvestigation stops every watch just set up, and `watches_fitted` with no sources is kept, the project still reading as watched. (2) watchRun measures the first Reading's condition, awaits, reads the work again and never checks that the condition is the same, so it fits the watches to the condition just replaced. No refusal tells either member; `was` covers acts on the condition only.",
+  "source": "contract watchWork: 'makes the project's watches fit in the same act'; canon:343836; CLAUDE.md 'What must be asked at length is asked first, and the project is read again'"
+ },
+ {
+  "id": "H2-6",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/page.ts:31-38",
+  "what": "changedSinceClosed can be true when nothing changed since the closing. `closingHeld(acts) ?? acts.findLast(closed)` takes the last closing written here even if the project was reopened after it. Closed here as resolved, reopened, worked on, then deactivated by authority's own act: it counts from the old closing, finds `reopened` and all the work after it, and answers true at the moment of deactivation. life.at has the right instant and is only a fallback.",
+  "source": "contract ProjectShown: 'whether anything here was changed since it was closed'"
+ },
+ {
+  "id": "H2-7",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/goes-on.ts:56-97 (with items.ts:204)",
+  "what": "quietSince is the closing of the last step only; the end of a question's wait is ignored. A step ends in January, a question waits until March: quietSince reads January, though something was awaited until March. The item's key is `quiet:<project>:<quietSince>`, so the second quiet spell has the first one's key and, set aside once, is never told. The same happens where a question that held the only open step is left.",
+  "source": "contract WorkGoesOn 'since when there is no step open and nothing awaited'; PROJECTS_ITEMS 'once for each time it does'; canon:p9sry9"
+ },
+ {
+  "id": "H2-8",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/selection.ts:95,206; page.ts:164,181; milestones.ts:218; accounts.ts:67-75,113-120; report-draft.ts:145; goes-on.ts watchedShown; readers.ts:351-357",
+  "what": "Once a project is opened, what would tell of a withheld source is judged in only a few reads. tellsOfSource is asked for acts' words, for `selection`, for the question of a stance and for a claim's `found`; elsewhere an outsider gets the ids. selectionHistory judges only the change's act and lists each thing added or removed, so a document that `selection` withholds as `sourceWithheld` is named there. flagsOn gives each `moved.source`, milestones what is waited for, reports `rests`, accounts the steps of a claim or interview, draftReport every line's `about`, readProject the watched documents and the condition's needs, projectsTimeline conclusions and milestones; none judges them, and flagsOn, milestones and draftReport say `sourceWithheld: false` as a constant.",
+  "source": "contract registerOpened: 'What would tell of a source is then withheld ... and anything else as its page's sourceWithheld'; canon:98qhc1; canon:hcfewr"
+ },
+ {
+  "id": "H2-9",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/accounts.ts:76 and correctedIn",
+  "what": "A report on a question the reader may not see is left out of `reports`, but correctedIn runs over every report, so a visible report it corrects lists its id in `correctedBy`; `corrects` likewise names a hidden one. The reader learns that such a report exists and which report it corrects, and draftReport or withdrawAccount answer that id as unknown. The same goes for one left out as telling of a source.",
+  "source": "contract StatusReport, ProjectsPage.withheld ('with no count'); canon:m3nb22; canon:8vc2p7; CLAUDE.md rule 7"
+ },
+ {
+  "id": "H2-10",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/consumers.ts:380-384 (with readers.ts:204)",
+  "what": "A measurement is shown to members who can't see all it was worked out from. keepMeasured keeps the needs' subjects, the instances' subjects, what is placed in them and the documents, but not the money facts an amount was added up from (keepReadFrom does keep `amount.from`), nor an instance left out for its amount, nor the questions nested under an evidence need. A reader from whom a fact is withheld still gets the dated entry, whose date tells that something hidden moved.",
+  "source": "contract measurements: 'for whoever may ... see everything both readings were worked out from. To any other it is left out whole'; canon:m3nb22"
+ },
+ {
+  "id": "H2-11",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/items.ts:337,348 (with consumers.ts, GAP and ADDED)",
+  "what": "The gaps item carries what was worked out under a sight of everything. Its key holds the ADDED counter, raised by any gap new under the whole sight, and `raised.at` is min(at) over all gaps kept for the need. A gap the reader may not see (an instance that counts only by a hidden money fact) brings a set-aside item back to them with nothing new in it, and may date it. Conversely a gap new only under the reader's own sight brings nothing back.",
+  "source": "contract PROJECTS_ITEMS: 'that it is there, its code, its instances and its dates are what that reader's own ... say', 'comes back when a gap is added'; ProjectsConsumer 'neither a state, a date nor that it is there'; canon:m3nb22"
+ },
+ {
+  "id": "H2-12",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/items.ts:235",
+  "what": "For a closed project with any published case, every stance that moved is told of, whether or not the case rests on it: the test is only casesOf(reading).length > 0.",
+  "source": "contract PROJECTS_ITEMS: 'told no more once the project is closed, but for a reminder and a stance that a published case rests on'"
+ },
+ {
+  "id": "H2-13",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/items.ts:252",
+  "what": "The key of 'a conclusion to look at again' is the stance's last act, so any act on the stance that settles nothing (applyInProject) gives the same unsettled causes a new key, and a member's snooze or handling of it is lost.",
+  "source": "kernel/notice Item: 'the same thing raised again has the same key'"
+ },
+ {
+  "id": "H2-14",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/milestones.ts:37-74; contract.ts:1590,1673",
+  "what": "`milestones` answers the milestones taken off after those that stand, but nothing on a Milestone says that it was taken off, by whom, when or why: `off` is dropped. One taken off reads `open`, `stuck`, `overdue` or even `met` like any other, and its reason is reached only through projectWordsKept. The type needs a field; `takenOff` is for items alone.",
+  "source": "contract takeOffMilestone 'takes it off, on the record', milestones 'then those taken off'; canon:a796a9; canon:psdvea"
+ },
+ {
+  "id": "H2-15",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/milestones.ts endReminders, called at consumers.ts:275 alone",
+  "what": "A reminder ends only when project-moves next runs, not when the member leaves. For an open project that is up to a day; for a closed one the task has no daily wake, so perhaps never, though reminders are still told of closed projects. A member who leaves and rejoins before then has the old reminder back, and the owners are told nothing.",
+  "source": "contract remindMeOfMilestone: 'ends when they leave it'; the REMINDER table's own comment; canon:fvhdxe"
+ },
+ {
+  "id": "H2-16",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/selection.ts:206-211",
+  "what": "selectionHistory takes a thing the record no longer holds for one withheld: it is dropped from `added`/`removed`, a change that names only such things is left out whole, and the page says `withheld: true` to everybody, though nobody is kept from anything. `selection` tells the two apart with `gone`.",
+  "source": "contract selectionHistory 'answers each change', ProjectsPage.withheld; canon:tnxf4b"
+ },
+ {
+  "id": "H2-17",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/selection.ts:173-181 and accounts.ts:67-68",
+  "what": "A thing withheld from a reader while it was held is shown to them, by id, once it is gone: `selection` and a report's `rests` show anything the whole sight no longer finds, never asking whether this reader could have seen it. The entry moves from `withheld` to a named, `gone` one. The package has the right test (Eyes.everSeen, by bundleHistory, which answers a removed restricted bundle only as it was seen) and uses it for flags alone.",
+  "source": "contract StatusReport 'what it rests on, of what the caller may see'; kernel/record bundleHistory; canon:8vc2p7; CLAUDE.md rule 7"
+ },
+ {
+  "id": "H2-18",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/page.ts:137-143",
+  "what": "flagsOn filters out flagged accounts and stances on questions the caller may not see before `withheld` is worked out, so a flag none of whose causes they may see is left out and the page says `withheld: false`.",
+  "source": "contract flagsOn: 'a flag of whose causes the caller may see none left out, and the page saying so'"
+ },
+ {
+  "id": "H2-19",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/page.ts:38",
+  "what": "changedSinceClosed counts acts on questions, accounts and things withheld from the caller, so the flag moves for something they may not see, with nothing visible changed.",
+  "source": "canon:8vc2p7 ('a total does not move for a row the viewer may not see'); CLAUDE.md rule 7"
+ },
+ {
+  "id": "H2-20",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/accounts.ts:102,115-126,395",
+  "what": "A claim's or interview's step that is withheld from the reader is dropped unsaid: accountsRun passes `() => true`, so the page's `withheld` is always false. The claim then states `looked: not_yet` (or `looked_not_found`) though the hidden step is looking, which is an untruth where the rule asks for 'not told'; the type has no word for it.",
+  "source": "contract RecalledClaim 'whether anyone has looked', ProjectsPage.withheld; canon:2gckj4; CLAUDE.md rule 7"
+ },
+ {
+  "id": "H2-21",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/report-draft.ts:42-66",
+  "what": "The draft's lines from steps are not what they say. (a) Finds are read as one page of 200 and `next` is ignored, so the rest are cut off unsaid. (b) A step that yields no line of its own (planned, set aside, or ended before `since`) is met again under each question it serves, so its finds are listed again each time: the check for repeats looks only for a line about the step. (c) `step_under_way` gives the doer as `by` and StepListed.at, which is when the step was planned, as `at`: a member is named beside an instant at which they did nothing.",
+  "source": "contract draftReport 'what was done, what was found', ReportLine 'named only as the author of an act, and when'; slice/steps StepListed, stepFinds"
+ },
+ {
+  "id": "H2-22",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/report-draft.ts:95,139-141",
+  "what": "A milestone that can't be told for a withheld item is left out of the draft, and the page doesn't say so: `withheld` weighs only needs and drawn questions, and is always false for a draft on one question.",
+  "source": "ProjectsPage.withheld; canon:s801ga"
+ },
+ {
+  "id": "H2-23",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/page.ts:96-102 and objective.ts:195-210 (watches.ts sourcesOf)",
+  "what": "A member who sees less stops watches another's sight named. watchWork and setCondition fit the watches to the documents found under the caller's own sight. Where a need asks evidence of a question limited to another project, its open documents aren't found for this caller; watchInvestigation stops every investigation watch not named. So asking again to take in one new source silently ends the watches under the hidden need.",
+  "source": "contract watchWork 'it takes in the sources named since'; CLAUDE.md rule 11 'leaves what is withheld from the member as it was'; canon:0k5j2t"
+ },
+ {
+  "id": "H2-24",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/expunge.ts:107,118 and 64-66",
+  "what": "`stands` in projectWordsKept is false for texts nobody replaced or took back: the note on a flag of the work or of a stance that isn't concluded, the reason for withdrawing a conclusion while it is withdrawn, for reopening a project that is open, and for taking a whole milestone off. The same flag note on the selection or on an account reads true. And a flag note another member wrote on an account is answered as `withdrawn`, without its words, once the account's author withdraws theirs.",
+  "source": "contract WordsKept: 'whether it still stands, or was replaced, taken back or withdrawn since'"
+ },
+ {
+  "id": "H2-25",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/expunge.ts:231-233 (and shapes.ts list)",
+  "what": "An act named twice in `acts` that is one of the caller's own checked texts makes expungeFromProject throw: `own` keeps the duplicate, the second `expunge` is refused `nothing_to_expunge` by the store, and that becomes a TypeError. Nothing is removed, and the member gets a fault for a harmless repeat; shared acts named twice go through.",
+  "source": "contract expungeFromProject's refusals"
+ },
+ {
+  "id": "H2-26",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/start-from.ts:45,92",
+  "what": "startFrom copies the statement and the milestones' names into the new project's WORDS as new acts. Expunging them in one project leaves the other's copy, and neither the answer nor any read tells the member that a copy may exist. Either the promise 'wherever this package keeps them' or the code has to give; telling must not disclose a fork.",
+  "source": "contract expungeFromProject 'removes those words for good wherever this package keeps them'; canon:2tmbhk; canon:8q1yq0"
+ },
+ {
+  "id": "H2-27",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/reading.ts:87-92",
+  "what": "The project's lens reaches only the legs of the question read. For a question beneath it, the project's own version is used (standsIn), but statements the project applied there are not, so a question whose own reading is lowered counts at its unlowered letter in the reading of the one above, and from there in progress, the gaps and the bar.",
+  "source": "contract ProjectReading: 'with the project's own stance taken on each question beneath, and its lens applied'; canon:3ez2qf"
+ },
+ {
+  "id": "H2-28",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/reading.ts:247; contract.ts:1121",
+  "what": "readStance promises 'every act on it', but looking at a flag on a stance (`flag_looked_at`), which becomes the stance's last act and its `act`, is no StanceEntry and is dropped. The member's note is then only in projectWordsKept, and `act` names an entry the record doesn't show.",
+  "source": "contract readStance: 'its record, newest first: every act on it'; canon:a7tmjt"
+ },
+ {
+  "id": "H2-29",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/readers.ts:139-144",
+  "what": "concernsReader leaves out what a condition's evidence need is about when the project doesn't draw on that question, which setCondition allows. A member's tie to an entity named only there is not matched.",
+  "source": "contract concernsReader: 'the entities its objective, its condition and its questions are about'; canon:g14nxg"
+ }
+]

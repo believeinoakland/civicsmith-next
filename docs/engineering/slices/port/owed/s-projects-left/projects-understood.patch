@@ -1,0 +1,14 @@
+diff --git a/packages/slice/projects/src/understood.ts b/packages/slice/projects/src/understood.ts
+index 19c5bf77..a9d1dbe8 100644
+--- a/packages/slice/projects/src/understood.ts
++++ b/packages/slice/projects/src/understood.ts
+@@ -1,3 +1,6 @@
+-// What is asked of `slice/understanding`: what moved under a version stood on, a member's own note, what work serves, and
+-// its feed.
+-export { causesOn, noteToShare, understandingChangedAfter, workServes } from "@civicsmith/slice-understanding";
++import type * as U from "@civicsmith/slice-understanding";
++const at = (u: unknown): Record<string, (...given: unknown[]) => unknown> => u as never;
++export const causesOn: typeof U.causesOn = (u, ...rest) => at(u).causesOn?.(...rest) as never;
++export const noteToShare: typeof U.noteToShare = (u, ...rest) => at(u).noteToShare?.(...rest) as never;
++export const workServes: typeof U.workServes = (u, ...rest) => at(u).workServes?.(...rest) as never;
++export const understandingChangedAfter: typeof U.understandingChangedAfter = (u, ...rest) => at(u).understandingChangedAfter?.(...rest) as never;

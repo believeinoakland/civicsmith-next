@@ -1,0 +1,184 @@
+[
+ {
+  "id": "H1-1",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/objective.ts:195-201,210; packages/slice/projects/src/measure.ts:56-59; packages/slice/projects/src/watches.ts:11-14",
+  "what": "setCondition stops watches the member can't see. While the work is watched, it fits the watches to sourcesOf(reading, measured), but measure() reads only the needs this member may see (`seen`), and sourcesOf keeps only documents they may see. watchInvestigation stops every investigation watch whose document isn't named. So a member with narrower sight who revises the condition, without touching the withheld need, silently stops the watches of the withheld need's sources and of any limited document. If only withheld needs are left (foreseen.length > 0), every watch is stopped while the work still reads as watched. The answer says nothing of it.",
+  "source": "packages/slice/projects/contract.ts:823-826 'A need withheld from the member stands as it was ... the project's watches are made to fit what it now names'; canon 8gg67j; package CLAUDE.md rule 11"
+ },
+ {
+  "id": "H1-2",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/objective.ts:194-210",
+  "what": "Two members at once: `measured` is null when the work wasn't watched at the first read. If another member's watchWork lands during the awaits (readProgression, personsNamedIn), `standing.watched` is then set, isLast(last.condition) still passes since watching isn't an act on the condition, and `measured === null ? [] : ...` has fitWatches called with no documents. That stops every watch the other member just set up and writes `watches_fitted` with no sources, with needs still standing. (The mirror case is page.ts:89-105: watchWork measures the old condition and fits to it after a new one has landed.)",
+  "source": "packages/slice/projects/contract.ts:825-826 'the project's watches are made to fit what it now names, in the same act'; canon 8gg67j, 343836"
+ },
+ {
+  "id": "H1-3",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/consumers.ts:452-468",
+  "what": "project-forgetting ends its loop with `if (!isDone) break`. isDone is false for a confidential ground under a litigation hold (or an unknown one). Marks are read in order of account id, so one held confidential account keeps back every later one, those on a court order, a lawful demand or unlawful_to_hold among them, for as long as the hold stands: each daily run stops at the same place. It should pass over the held one and go on.",
+  "source": "packages/slice/projects/contract.ts:412-416 (only the confidential ground waits); canon 5qbxm3, 2tmbhk"
+ },
+ {
+  "id": "H1-4",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/life.ts:39-48; packages/slice/projects/src/measure.ts:312-313; act shape packages/slice/projects/src/acts.ts:27-32",
+  "what": "What was left unknown is shown by the wrong test of sight. leftShown asks whether a need of the condition standing NOW is withheld, not of the one that stood at the closing, and nothing kept with the closing says what it was read from. (a) A project closed with a met need on question Q, its condition later revised to drop Q: a reader who may not see Q is told state `met`, withheld false. (b) The state was worked out under the closer's sight; a reader who may not see a limited document it was read from is still told `met` or `not_met`. (c) A kept `stage` gap carries the closer's StageReading whole. For a stage reading undetermined/order_undetermined, `placed` is not empty (substrate/time progressions.ts:447-461), so ids of documents or events the reader may not see are given: seesGap checks only the entity. The reverse also happens: a need withheld now that wasn't in the closing's condition marks an old closing withheld.",
+  "source": "packages/slice/projects/contract.ts:536-541 'how the condition stood ... `undetermined` to a reader who may not see everything it was read from'; canon m3nb22, s801ga, 8vc2p7"
+ },
+ {
+  "id": "H1-5",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/reading.ts:108 (also 36-43, 239-240); packages/slice/projects/src/standing.ts:335; packages/slice/projects/src/reads.ts:48",
+  "what": "Statements applied to a leg the caller may not see are given to them whole. ProjectReading.applied keeps `legs.some(one => one.leg === leg)` without `.seen`; applyInProject answers appliedIn(after.stance) unfiltered; readStance's record gives every `applied` entry with its leg. A LegKey is the digest of what the leg rests on and its role, so a colleague without sight learns that a withheld leg exists, a key they can test a guess against, and what was done to it (letter, axis or exclusion), once per leg.",
+  "source": "packages/slice/projects/contract.ts:18-21 (rule: what is withheld: 'never what, how many or how it stands'); slice/inquiry's head ('withheld ... with no id, kind, role or number'); canon s801ga, m3nb22"
+ },
+ {
+  "id": "H1-6",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/reading.ts:270,286-307; packages/slice/projects/src/reads.ts:18-36,43-60,66-82",
+  "what": "To a team member a hidden project's thinking was opened to, a conclusion that tells of a withheld source is still given. stances, readStance and whereEvidenceStands filter by the question only. readStance leaves the `concluded` entry out of `record` as `sourceWithheld`, yet its `stance.conclusion` carries the same act's claim word for word, version and digest: claimOf never asks tellsOfSource. thinkingOf (above.ts:79-87) does judge a stance by the acts it comes of.",
+  "source": "packages/slice/projects/contract.ts:2368-2376 (registerOpened) and the comment on ProjectsPage; canon 98qhc1"
+ },
+ {
+  "id": "H1-7",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/objective.ts:274,311,324; packages/slice/projects/src/objective.ts:32-40; packages/slice/projects/src/measure.ts:56-61; packages/slice/projects/src/life.ts:217; packages/slice/projects/src/stage.ts:170; packages/slice/projects/src/reads.ts:44",
+  "what": "For the same opened readers, only words, stances and the selection are judged for a withheld source. Conditions and their history, progressOf, gapsOf, instancesOf and projectStage's earnedBy name questions, entities, documents, requests and money facts without asking tellsOfSource. Their pages say `sourceWithheld: false` as a constant, so what would tell of the source is shown and nothing is said to be withheld. readStance on a question that tells of the source answers `question_unknown`, with no reason.",
+  "source": "packages/slice/projects/contract.ts:2372-2374 'What would tell of a source is then withheld ... and said to be, with that reason: words as `gone` (`source`), and anything else as its page's `sourceWithheld`'; canon 98qhc1"
+ },
+ {
+  "id": "H1-8",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/measure.ts:150-164,290-301",
+  "what": "Every stage state but `present` is counted as lacking. (a) A stage that has its document or event placed, but whose date order isn't settled, reads `undetermined`/`order_undetermined` (substrate/time progressions.ts:447-461): the record does hold it, yet the instance is told `short` and a gap is raised for a stage that is held. (b) A stage that owes nothing (`owes_nothing`, the meeting was cancelled) or can't be told (`undetermined`) also makes the instance `short`, never `undetermined`, so a condition can read `not_met` on what the record can't tell. Progress, instancesOf, gapsOf, the kept closing and the order of work all take it.",
+  "source": "packages/slice/projects/contract.ts:930-935 (InstanceRead) and the comment on gapsOf ('What cannot be told is no gap'); canon 8ghvb1, 24qc73, erj0js"
+ },
+ {
+  "id": "H1-9",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/measure.ts:151-152",
+  "what": "A stage a need names that the flow's definition no longer has (`read === undefined`) is passed over like one that is present. After a revision of the progression that drops or renames the stage, every instance counts as having it: the condition can turn `met` with nothing in the record for it. It should be undetermined and said.",
+  "source": "packages/slice/projects/contract.ts:755-757 'Each is to have the stages named'; canon 8ghvb1, 9543p5"
+ },
+ {
+  "id": "H1-10",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/standing.ts:168-172,257-271; packages/slice/projects/src/stance.ts:60-61",
+  "what": "Looking again undoes a colleague's looking again. `closed` is replaced by the new act's `closes`, which holds only the causes this member's sight (and what could be read at that moment) gave. Member A, who sees a limited document, closes its cause; member B, who doesn't, then looks again (or concludes again on the same version): A's cause is no longer in `closed` and is told anew, though nothing moved. The same follows a causesOn that couldn't be read during B's act. Causes closed before and still standing must be carried on.",
+  "source": "packages/slice/projects/contract.ts:1140 'What was looked at since is not among them until it moves again', and lookedAgain; canon rmtb4v"
+ },
+ {
+  "id": "H1-11",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/moves.ts:89-98; packages/slice/projects/src/reading.ts:158-167",
+  "what": "A cause looked at comes back when something else on the question moves. version_not_accepted, question_set_aside and version_expunged are closed by the name `<cause> <times>`, and `times` rises on every `state` or `version` change of the question, whichever version it is of (QuestionChanged.version is read and dropped; inquiry tells `version` for each version written or judged, versions.ts:391,583). A project that looked again at an unaccepted version and let its conclusion stand is asked again each time anybody writes or judges another version there.",
+  "source": "packages/slice/projects/contract.ts:1140; canon rmtb4v, z5zsfd"
+ },
+ {
+  "id": "H1-12",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/reading.ts:169-178",
+  "what": "LookAgain says that all is well when a cited passage was read again otherwise or lost. causesOn says of itself that it tells nothing of a cited passage a newer copy or reading changed, that slice/inquiry tells of those (LegCondition, e.g. `read_again`), 'and whoever says from this that a finding is unaffected asks it too'. Nothing here asks (chainOf's findings carry `conditions`, unused in the package), so both lists are empty and lookAgain reads `false`.",
+  "source": "packages/slice/projects/contract.ts:1140-1141 'With both lists empty and nothing withheld, everything was read and nothing moved'; slice/understanding `Reevaluation`; canon rmtb4v, z5zsfd"
+ },
+ {
+  "id": "H1-13",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/life.ts:94-107,136-161",
+  "what": "One owner's words are shown as another's. Where owner A deactivated the project by authority's own act and owner B then makes it good with closeProject `abandoned` (the case the contract names), lifeOf takes `by` and `at` from authority (A) and `why` and `left` from B's act, so B's reason and gaps read as A's at A's instant. The same comes of two owners abandoning at once: the project stays open here until authority answers, so B's act is written over A's during A's await and both are accepted, neither told `lifecycle_unchanged`. reopenRun has the like (187-195): two owners at once both write a `reopened`.",
+  "source": "packages/slice/projects/contract.ts:550-552 'by whom and when ... with their words', and closeProject on making good a deactivation by authority's own act; canon tg3dnr, c8ww8a"
+ },
+ {
+  "id": "H1-14",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/life.ts:94-98",
+  "what": "To a caller authority doesn't give its history (an administrator who takes no part, a team member it was opened to), a stale closing passes for the present one. `turned` is null, so isOf is true for any abandoning act kept here. Closed as abandoned here, reactivated by authority's own act, then deactivated by authority's own act: participants rightly get no words, while these callers are shown the first closing's who, when, why and gaps as this one's.",
+  "source": "packages/slice/projects/contract.ts:550-551 'both `null` where authority's own act closed it and the call may not read its history there'; canon tg3dnr"
+ },
+ {
+  "id": "H1-15",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/life.ts:206-213",
+  "what": "projectLife's history is only the acts kept here. A closing or a reopening made by authority's own act is missing from it, without a word, so a project deactivated and reactivated there shows no history at all. An `abandoned` closing cut short before authority landed (life.ts:143) stands in it as a closing that never was, twice once the act is made again.",
+  "source": "packages/slice/projects/contract.ts:618-619 'each time it was closed or opened again, newest first, with who, when, why'; canon tg3dnr"
+ },
+ {
+  "id": "H1-16",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/objective.ts:157-168; packages/slice/projects/src/books.ts:100",
+  "what": "An unchanged need with an amount gets a new name at a revision. bareNeed sorts only the outer fields and stringifies `amount` in the order its keys came. The held need was written with canonicalJson and reads back with sorted keys (currency, from, kind, max, ...), while one built in the contract's order (min, max, currency, ...) gives another text: probed, the two don't match. Its NeedKey changes, every gap under it takes a new GapKey, and project-gaps counts them all as added (consumers.ts:327-331). keyOf is the comparison the package has for this.",
+  "source": "packages/slice/projects/contract.ts:736 'kept while the need stays the same', 965 (GapKey 'the same while the same thing is missing'); canon k57r2b"
+ },
+ {
+  "id": "H1-17",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/objective.ts:138-169",
+  "what": "The same need given twice isn't refused. judgeNeeds checks only the number. If the need stood already, both copies get the same NeedKey (`known.get`), so one name means two needs and gap keys repeat within a page, by which pageOf finds its place; if it is new, one thing missing is told as two gaps. stateObjective does refuse a duplicate in `about`.",
+  "source": "packages/slice/projects/contract.ts:529 'A list holds more than its bound, or the same thing twice' (TooMany, which setCondition lists)"
+ },
+ {
+  "id": "H1-18",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/life.ts:124-161",
+  "what": "closeProject measures under the first read, awaits at length, then writes the closing without checking that the condition is still the one measured. If a member revises the condition meanwhile, the gaps and state kept are the old condition's, while whether a need is withheld is asked of the new one, and closeProject has no `was` by which the owner would learn of it.",
+  "source": "packages/slice/projects/contract.ts:573-574 'keeping beside it the gaps as they stand'; canon 2k0v3e, 343836, wqpag1"
+ },
+ {
+  "id": "H1-19",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/stage.ts:44-52,108",
+  "what": "StageRead.withheld is left unsaid where a visible leg already earns the stage: once a question has one leg the caller sees, `basis.withheld` is ignored (`untold` is set only where legs.length is 0). `withheld` then reads false though something the question rests on is withheld, and turns true if the visible leg goes, so it varies with whether it would decide the stage.",
+  "source": "packages/slice/projects/contract.ts:657 'whether a question it draws on, or what one rests on, is withheld from the caller', and 19-21; canon s801ga"
+ },
+ {
+  "id": "H1-20",
+  "severity": "defect",
+  "where": "packages/slice/projects/src/stage.ts:84,103",
+  "what": "The `forming` step's `since` is the instant the project drew on its first question, taken from all stances with no sight applied, and from one since left too. Where that question is hidden from the caller they are given the date on which something withheld was drawn on.",
+  "source": "packages/slice/projects/contract.ts:18-21, and the comment on StageShown; canon s801ga, m3nb22"
+ },
+ {
+  "id": "H1-21",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/measure.ts:168",
+  "what": "`weakest` is null always. The contract gives it as the link that sets an instance's letter, and in a `connection` gap as the link to strengthen, so a member is told only that something in the chain is weak. substrate/time's Instance gives a grade with no link, so either that must be asked of it or the promise taken out.",
+  "source": "packages/slice/projects/contract.ts:933 (InstanceRead), 968 (Gap); canon wz8wnr, erj0js"
+ },
+ {
+  "id": "H1-22",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/consumers.ts:64-80",
+  "what": "The order of work isn't the one promised. `now - last > cadence` measures time since the task last ran in the project, not how long its work has waited. A project idle for two days whose first change came a second ago (or one never run) goes first, before one with an open gap, whenever more than 20 are due. The last resort, 'waited longest', is likewise by last run.",
+  "source": "packages/slice/projects/contract.ts:365-367; canon n8zqgv, pnt2q9"
+ },
+ {
+  "id": "H1-23",
+  "severity": "gap",
+  "where": "packages/slice/projects/src/moves.ts:82-92",
+  "what": "project-gaps isn't stirred by all that its condition reads. takeMoves sets GAPS_DUE only for questions the project has a stance on, while setCondition takes an evidence need on any question the member sees, with no need to draw on it. A move on such a question is taken up only by the daily run.",
+  "source": "packages/slice/projects/contract.ts:403 'when what its condition reads moved, and once a day besides'"
+ },
+ {
+  "id": "H1-24",
+  "severity": "standard",
+  "where": "packages/slice/projects/src/edges.ts:45-52; packages/slice/projects/src/work.ts:76-77",
+  "what": "A milestone taken off whole keeps its `measured_by` edges live: foldWork leaves its waitsFor beside `off`, and edgesOf doesn't look at `off`. The work then goes on being flagged for a question or step that neither the condition nor any standing milestone names.",
+  "source": "packages/slice/projects/contract.ts:434 '`measured_by`, from the work to what its condition and milestones name'; canon 75741y"
+ },
+ {
+  "id": "H1-25",
+  "severity": "standard",
+  "where": "packages/slice/projects/src/edges.ts:45-52",
+  "what": "The work's bundle cites what its condition and milestones name, but not what its objective is about, so an entity in the objective's scope that is removed or changed flags nothing. The contract says both things: the edge kinds name only the condition and milestones, the bundle type says it cites each thing the objective names. One of the two is to be put right.",
+  "source": "packages/slice/projects/contract.ts:288-289 (PROJECTS_TYPES: 'holds the objective, the condition ... and cites each thing they name') against 434; canon tnxf4b"
+ },
+ {
+  "id": "H1-26",
+  "severity": "standard",
+  "where": "packages/slice/projects/src/reading.ts:163,169-181",
+  "what": "For a question since divided, lookAgain neither asks what moved on the version nor says that it wasn't asked, and leaves `withheld` false even where the version rests on something the caller may not see.",
+  "source": "packages/slice/projects/contract.ts:1138-1140 '`withheld` ... said whether or not anything became of it'; canon rmtb4v"
+ }
+]

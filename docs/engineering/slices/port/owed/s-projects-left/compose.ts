@@ -1,0 +1,1313 @@
+// The whole object put together: every package started over one store, each after those it depends on, and then every
+// slot one package offers filled with what another makes for it. There is no rule here: what each part does is its
+// package's, and a line that is missing leaves a slot empty, which its owner refuses by.
+//
+// A package is added in two places: its start among the others, with its slots below, and its line in `own.ts`.
+import { listSource, sendToService } from "@civicsmith/dist-ai-list";
+import { PASS_MARKS } from "@civicsmith/found-ai-gate";
+import { localDay } from "@civicsmith/found-civil-time";
+import { type ProfileId } from "@civicsmith/found-jurisdictions";
+import {
+  ACQUISITION_ITEMS,
+  ACQUISITION_PACKAGE,
+  liveCalibration,
+  READING_WORK,
+  registerPurposeWords,
+  registerWorkOrder as registerReadingOrder,
+  registerRegisterFiles,
+  startAcquisition,
+  textReader,
+} from "@civicsmith/intake-acquisition";
+import {
+  CAPTURE_ITEMS,
+  CAPTURE_PACKAGE,
+  type Capturing,
+  heldDocuments,
+  heldInConfidence,
+  INFORMATION,
+  newerDocuments,
+  originReader,
+  type RestingReader,
+  rawFiles,
+  registerContested,
+  registerRestingReader,
+  registerWatchedReader,
+  startCapture,
+  waitingFiles,
+} from "@civicsmith/intake-capture";
+import { FETCH_PACKAGE, startFetch } from "@civicsmith/intake-fetch";
+import {
+  captureReader,
+  FILE_SAFETY_ITEMS,
+  FILE_SAFETY_PACKAGE,
+  type FileKeyReader,
+  forgetWaiting,
+  registerWaitingFiles,
+  startFileSafety,
+  TOOL_KEY,
+  useReader,
+} from "@civicsmith/intake-file-safety";
+import { SOURCES_ITEMS, SOURCES_PACKAGE, sourceReader, startSources, waitingFile } from "@civicsmith/intake-sources";
+import {
+  ACCESS_ITEMS,
+  AUTHORITY_PACKAGE,
+  activeMemberReader,
+  activeProjectReader,
+  contributeReader,
+  counselMatterReader,
+  coverReader,
+  custodyReader,
+  everyProjectReader,
+  hiddenReader,
+  installClaim,
+  joinedReader,
+  memberContributesReader,
+  ownMatterReader,
+  positionReader,
+  projectFence,
+  projectReader,
+  registerAccessItems,
+  registerConfidentialReader,
+  registerKeepAway,
+  registerMemberSecrets,
+  registerPauseReader,
+  startAuthority,
+} from "@civicsmith/kernel-authority";
+import {
+  attemptCounter,
+  attemptFigures,
+  attemptsWaiting,
+  awayCredentials,
+  bindSecretsPackage,
+  CREDENTIALS_PACKAGE,
+  firstEntry,
+  liveToken,
+  ownerKeyReader,
+  registerQuestionCheck,
+  registerSecurityItems,
+  SECURITY_ITEMS,
+  startCredentials,
+} from "@civicsmith/kernel-credentials";
+import { dimensionsReader } from "@civicsmith/kernel-dimension";
+import { type Id } from "@civicsmith/kernel-grammar";
+import {
+  INSTANCE_PACKAGE,
+  installInstance,
+  profilesReader,
+  startInstance,
+  teamDescriptionReader,
+  teamFiscalYearReader,
+  teamReader,
+  teamZoneReader,
+} from "@civicsmith/kernel-instance";
+import { itemReader } from "@civicsmith/kernel-notice";
+import {
+  admitCaller,
+  type CallContext,
+  registerClassResolver,
+  registerPasswordCheck,
+  registerSightProducer,
+  registerSourceKey,
+} from "@civicsmith/kernel-ops";
+import { PROVENANCE_PACKAGE, startProvenance } from "@civicsmith/kernel-provenance";
+import {
+  type BundleType,
+  heldAndVisible,
+  type OutsideReader,
+  openProjector,
+  readPassage,
+  registerNewerDocumentsReader,
+  registerPassageReader,
+  registerProjectReader as registerRecordProjects,
+  registerTeamReader,
+  registerUseReader,
+  standsOutside,
+} from "@civicsmith/kernel-record";
+import { arm, bindSchedulerPackage, parsePhase, registerConsumer } from "@civicsmith/kernel-scheduler";
+import { fileKey, nameExporter, nameRestorer, type PackageDeclaration } from "@civicsmith/kernel-store";
+import {
+  AI_ACCOUNTS_PACKAGE,
+  AI_PROGRAM_LOAN_PURPOSE,
+  AI_PROGRAM_SIGN_IN_PURPOSE,
+  type FederatedAccount,
+  gatewayKeys,
+  keepAwayReader,
+  startAiAccounts,
+  suggestionsReader,
+} from "@civicsmith/slice-ai-accounts";
+import {
+  BIAS_BUNDLE,
+  BIAS_PACKAGE,
+  biasSetText,
+  POLICY_STATEMENTS_WORK,
+  registerTeamDescription,
+  registerWorkOrder as registerWeighingOrder,
+  startBias,
+} from "@civicsmith/slice-bias";
+import {
+  CASE_DRAFTS_ITEMS,
+  CASE_DRAFTS_PACKAGE,
+  DRAFTING_WORK,
+  draftsResting,
+  startCaseDrafts,
+} from "@civicsmith/slice-case-drafts";
+import {
+  CONTENT_PACKAGE,
+  memberAccounts,
+  OBSERVATION,
+  observationText,
+  passageReader,
+  registerCited,
+  registerRowPlaces,
+  startContent,
+} from "@civicsmith/slice-content";
+import {
+  CONTRADICTION_ITEMS,
+  CONTRADICTION_PACKAGE,
+  CONTRADICTION_WORK,
+  contestedReader,
+  restingReader as contradictionResting,
+  startContradiction,
+} from "@civicsmith/slice-contradiction";
+import {
+  DOCKET_ITEMS,
+  DOCKET_PACKAGE,
+  restingReader as docketResting,
+  publishedLane,
+  RESPONSE_WORK,
+  startDocket,
+} from "@civicsmith/slice-docket";
+import { EXPORT_PACKAGE, registerLeftOut, registerOwnerReadings, startExport } from "@civicsmith/slice-export";
+import { FIND_PACKAGE, registerMarks, registerTeamText, startFind, type TeamText } from "@civicsmith/slice-find";
+import {
+  FOLLOW_BUNDLE,
+  FOLLOW_TEAM_TEXT,
+  FOLLOW_WORK,
+  FOLLOWING_ITEMS,
+  FOLLOWING_PACKAGE,
+  standingBehind as followingBehind,
+  watchedReader as followingWatched,
+  followsResting,
+  interestTurns,
+  marksReader,
+  registerFollowOrder,
+  registerInterestSource,
+  registerStandingQuestions,
+  startFollowing,
+} from "@civicsmith/slice-following";
+import { GUIDE_WORK_KINDS, GUIDES_PACKAGE, startGuides } from "@civicsmith/slice-guides";
+import {
+  IMPORT_ITEMS,
+  IMPORT_PACKAGE,
+  importsResting,
+  importsStandingBehind,
+  startImport,
+} from "@civicsmith/slice-import";
+import {
+  bindQuestionOpener,
+  citedReader,
+  INQUIRY_ITEMS,
+  INQUIRY_PACKAGE,
+  INQUIRY_TYPES,
+  restingReader as inquiryResting,
+  purposeWordsReader,
+  questionCheck,
+  registerWorkOrder as registerQuestionOrder,
+  startInquiry,
+  VERSION_WORK,
+} from "@civicsmith/slice-inquiry";
+import { LOOKS_PACKAGE, leadsLeftOut, startLooks } from "@civicsmith/slice-looks";
+import { NETWORK_PACKAGE, startNetwork } from "@civicsmith/slice-network";
+import {
+  actsResting,
+  OPERATIONS_BUNDLES,
+  OPERATIONS_ITEMS,
+  OPERATIONS_PACKAGE,
+  OPERATIONS_TEAM_TEXTS,
+  standingBehind as operationsBehind,
+  watchedReader as operationsWatched,
+  registerWorkOrder as registerActOrder,
+  registerProjectStanding,
+  registerRestingSources,
+  STANDING_WORK,
+  startOperations,
+} from "@civicsmith/slice-operations";
+import {
+  claimedHost,
+  displayNameOf,
+  PUBLIC_READ_ITEMS,
+  PUBLIC_READ_PACKAGE,
+  type PublicRead,
+  startPublicRead,
+} from "@civicsmith/slice-public-read";
+import {
+  casesResting,
+  PUBLICATION_PACKAGE,
+  readPosition,
+  restingDocuments,
+  startPublication,
+} from "@civicsmith/slice-publication";
+import {
+  ALERT_KEY,
+  interestSource,
+  REGISTER_WORK,
+  REGISTERS_BUNDLES,
+  REGISTERS_ITEMS,
+  REGISTERS_PACKAGE,
+  registerInterestTurns,
+  standingBehind as registersBehind,
+  registersResting,
+  rowPlaces,
+  startRegisters,
+} from "@civicsmith/slice-registers";
+import {
+  RESTORE_PACKAGE,
+  registerOwnerRebuild,
+  registerRestoredReadings,
+  restorationUnderway,
+  startRestore,
+} from "@civicsmith/slice-restore";
+import { STANDING_ITEMS, STANDING_PACKAGE, standingWatches, startStanding } from "@civicsmith/slice-standing";
+import {
+  registerStepOrder,
+  STEP_WORK,
+  STEPS_ITEMS,
+  STEPS_PACKAGE,
+  startSteps,
+  restingReader as stepsResting,
+  stepTimeline,
+} from "@civicsmith/slice-steps";
+import {
+  HYPOTHESIS_WORK,
+  isHypothesis,
+  startUnderstanding,
+  UNDERSTANDING_ITEMS,
+  UNDERSTANDING_PACKAGE,
+  restingReader as understandingResting,
+  workServes,
+} from "@civicsmith/slice-understanding";
+import { startWebSearch, WEB_SEARCH_PACKAGE } from "@civicsmith/slice-web-search";
+import {
+  ANALYSIS_PACKAGE,
+  ANALYSIS_WORK_KINDS,
+  analysesResting,
+  registerHypothesisTest as analysisHypotheses,
+  bindingResolver,
+  calculationsOutside,
+  occurrenceEvidence,
+  registerSuggestionsReader,
+  rosterSource,
+  startAnalysis,
+} from "@civicsmith/substrate-analysis";
+import {
+  CONTRACT_BUNDLE,
+  CONTRACTS_PACKAGE,
+  contractsResting,
+  registerMoneyReader,
+  registerPartyReader,
+  startContracts,
+} from "@civicsmith/substrate-contracts";
+import {
+  ENTITIES_PACKAGE,
+  entitiesResting,
+  entityOf,
+  registerPassageJudge,
+  startEntities,
+} from "@civicsmith/substrate-entities";
+import { JUDGMENTS_PACKAGE, proceedingOf, proceedingsResting, startJudgments } from "@civicsmith/substrate-judgments";
+import { LAW_PACKAGE, startLaw } from "@civicsmith/substrate-law";
+import {
+  contractMoneyReader,
+  factsOutside,
+  factsResting,
+  MONEY_PACKAGE,
+  MONEY_WORK_KINDS,
+  registerHypothesisTest as moneyHypotheses,
+  moneyLane,
+  registerPositionReader as moneyPositions,
+  registerBindingResolver,
+  registerLineReader,
+  startMoney,
+} from "@civicsmith/substrate-money";
+import {
+  NORM_BUNDLE,
+  NORMS_PACKAGE,
+  NORMS_WORK_KIND,
+  normsResting,
+  openNorms,
+  registerCommitmentsReader,
+  startNorms,
+} from "@civicsmith/substrate-norms";
+import {
+  bindingReader,
+  commitmentsReader,
+  dutiesOutside,
+  dutiesResting,
+  liveDeadlines,
+  OBLIGATIONS_PACKAGE,
+  OBLIGATIONS_WORK_KINDS,
+  registerHypothesisTest as obligationsHypotheses,
+  registerOccurrenceEvidence,
+  registerProceedingReader,
+  startObligations,
+} from "@civicsmith/substrate-obligations";
+import {
+  lineKinds,
+  lineReader,
+  linesOutside,
+  linesResting,
+  ORGANISATIONS_PACKAGE,
+  ORGANISATIONS_WORK_KINDS,
+  registerHypothesisTest as organisationsHypotheses,
+  registerPositionReader as organisationsPositions,
+  overlapKinds,
+  partyReader,
+  registerBindingReader,
+  registerRosterSource,
+  registerSourceReader,
+  startOrganisations,
+} from "@civicsmith/substrate-organisations";
+import { POLICIES_PACKAGE, registerTextOriginCheck, startPolicies } from "@civicsmith/substrate-policies";
+import { STANDARDS_PACKAGE, startStandards } from "@civicsmith/substrate-standards";
+import {
+  connectionsResting,
+  linksTo,
+  registerOverlapKinds,
+  registerTextReader,
+  startTies,
+  THEME_PLACEMENT_WORK,
+  TIES_PACKAGE,
+  registerHypothesisTest as tiesHypotheses,
+} from "@civicsmith/substrate-ties";
+import {
+  eventKinds,
+  registerHypothesisTest as eventsHypotheses,
+  eventsOutside,
+  eventsResting,
+  registerGoverningLines,
+  registerLiveDeadlines,
+  registerTimeItems,
+  registerTimelineSource,
+  startTime,
+  TIME_ITEMS,
+  TIME_PACKAGE,
+  TIME_WORK_KIND,
+} from "@civicsmith/substrate-time";
+import { startTraverse, TRAVERSE_PACKAGE } from "@civicsmith/substrate-traverse";
+
+import type { Installed, Release } from "../contract.ts";
+import { type AlarmStorage, bindKernel, kept } from "./bound.ts";
+import { checkerOf, fleetOf, ownHosts, ownNetwork, partsProbe, redactor, sheetEngine } from "./outside.ts";
+import { PACKAGES, PLANE_PACKAGE, READINGS, RESTING, rebuildsOf } from "./own.ts";
+import { jurisdictionOf } from "./profiles.ts";
+import { Strangers } from "./strangers.ts";
+
+export type Instance = Awaited<ReturnType<typeof compose>>;
+
+/** What a package is given before what gives it has started: it throws where it is asked too early, which no start does. */
+function later<A extends readonly unknown[], T>(what: () => ((...given: A) => T) | undefined): (...given: A) => T {
+  return (...given) => {
+    const made = what();
+    if (made === undefined) throw new Error("app/plane: a reader was asked before its package had started");
+    return made(...given);
+  };
+}
+
+/** The fewest characters of the key outside secrets are sealed under. `kernel/credentials` starts with a shorter one and
+ *  refuses each secret as it is given, long after the installation that lost the key. */
+const SEAL_KEY_LEAST = 32;
+
+const jsonOf = <T>(text: string | undefined, none: T): T => (text === undefined ? none : (JSON.parse(text) as T));
+
+/** Takes the object's storage, what the installation bound and what the release fixes, and starts every package. It
+ *  serves nothing and sets no alarm. */
+// canon:kr2j97 — Code is safe for Workers: no state between requests, no lost promises, clock and randomness passed in
+export async function compose(storage: AlarmStorage, env: Installed, release: Release) {
+  if (!liveToken(env.SEAL_KEY) || env.SEAL_KEY.length < SEAL_KEY_LEAST) kept({ ok: false, code: "seal_key_missing" });
+  const clock = { now: () => Date.now() };
+  const randomness = { fill: (bytes: Uint8Array) => void crypto.getRandomValues(bytes as Uint8Array<ArrayBuffer>) };
+  const bound = await bindKernel(storage, env, clock, randomness, PACKAGES);
+  const { ops, record, holds, recordOf, dimensionOf, itemsOf, workOf, opsOf, storeOf, derivedOf, filesOf } = bound;
+  const fleet = fleetOf(env);
+
+  // ---- the head: which team, who its members are, and who is asking ----
+
+  const instance = kept(
+    startInstance(storeOf(INSTANCE_PACKAGE), opsOf(INSTANCE_PACKAGE), partsProbe(env, release, fleet), clock),
+  );
+  const authority = kept(startAuthority(storeOf(AUTHORITY_PACKAGE), opsOf(AUTHORITY_PACKAGE), clock, randomness));
+  const members = authority.root;
+  const credentials = kept(
+    startCredentials(
+      storeOf(CREDENTIALS_PACKAGE),
+      opsOf(CREDENTIALS_PACKAGE),
+      clock,
+      randomness,
+      env.OPERATOR_TOKEN,
+      env.SEAL_KEY,
+    ),
+  );
+  kept(registerClassResolver(ops, credentials.resolver));
+  kept(registerSightProducer(ops, authority.sight));
+  kept(registerSourceKey(ops, env.SOURCE_KEY));
+  kept(registerPasswordCheck(ops, credentials.confirmPassword));
+  kept(registerMemberSecrets(members, credentials.secrets));
+  // Nothing works by itself until every package has started.
+  let works = (): boolean => false;
+  bound.schedule(credentials.scheduler, () => works());
+  // Refused attempts whose country waits are settled within the hour, where nobody uses the site to do it sooner.
+  const waiting = attemptsWaiting(credentials.root);
+  const attempts = kept(bindSchedulerPackage(bound.schedulerNow(), CREDENTIALS_PACKAGE));
+  kept(
+    registerConsumer(attempts, {
+      name: "sign-in-attempts",
+      phase: kept(parsePhase(0)),
+      wake: waiting.due,
+      due: waiting.due,
+      run: async () => {
+        waiting.settle();
+        return { endedRows: true };
+      },
+      holdsItself: false,
+    }),
+  );
+  kept(registerAccessItems(members, itemsOf(AUTHORITY_PACKAGE, ACCESS_ITEMS)));
+  kept(registerSecurityItems(credentials.root, itemsOf(CREDENTIALS_PACKAGE, SECURITY_ITEMS)));
+
+  // ---- what is given to many ----
+
+  const team = teamReader(instance);
+  kept(registerTeamReader(record, team));
+  const profiles = jurisdictionOf(profilesReader(instance), teamZoneReader(instance));
+  const position = positionReader(members);
+  const owners = projectReader(members);
+  kept(registerRecordProjects(record, owners));
+  // The scheduler's own context, which sees the whole record: admitted once everything here has started.
+  let whole: CallContext | null = null;
+  const common = {
+    contribute: contributeReader(members),
+    position,
+    owners,
+    activeMember: activeMemberReader(members),
+    everyProject: everyProjectReader(members),
+    activeProject: activeProjectReader(members),
+    joined: joinedReader(members),
+    custody: custodyReader(members),
+    fence: projectFence(members),
+    hidden: hiddenReader(members),
+    ownMatter: ownMatterReader(members),
+    counselMatter: counselMatterReader(members),
+    cover: coverReader(members),
+    jurisdiction: profiles.jurisdiction,
+    view: profiles.view,
+    zone: profiles.zone,
+    demandKnown: profiles.demandKnown,
+    demandKinds: profiles.demandKinds,
+    whole: (): CallContext => {
+      if (whole === null) throw new Error("app/plane: the whole record was read before the program had started");
+      return whole;
+    },
+  };
+  const { everyProject, jurisdiction } = common;
+
+  // ---- what the head keeps for the assistant and for searches ----
+
+  const service =
+    env.SERVICE_ADDRESS === undefined
+      ? null
+      : { address: env.SERVICE_ADDRESS, fetch: (address: string, init: RequestInit) => fetch(address, init) };
+  const aiAccounts = kept(
+    startAiAccounts({
+      ...holds(AI_ACCOUNTS_PACKAGE),
+      ...common,
+      projects: owners,
+      secrets: kept(
+        bindSecretsPackage(credentials.sealed, AI_ACCOUNTS_PACKAGE.name, [
+          AI_PROGRAM_SIGN_IN_PURPOSE,
+          AI_PROGRAM_LOAN_PURPOSE,
+        ]),
+      ),
+      confirmPassword: credentials.confirmPassword,
+      reach: {
+        keys: fleet.keyholder === null ? null : gatewayKeys(fleet.keyholder),
+        programs: fleet.programs,
+        keyholder: fleet.keyholder,
+        federated: jsonOf<readonly FederatedAccount[]>(env.FEDERATED_ACCOUNTS, []),
+        references: null,
+        fetchList: service === null ? null : listSource(service),
+        tester: fleet.tester,
+        send: service === null ? null : sendToService(service),
+      },
+      // With no adapter no AI is offered for any work.
+      adapters: [],
+      marks: PASS_MARKS,
+      listKeys: release.listKeys,
+      shippedList: release.list,
+    }),
+  );
+  kept(registerKeepAway(members, keepAwayReader(aiAccounts)));
+  const hosting =
+    env.AI === undefined || env.SEARCH_GATEWAY === undefined ? null : { search: env.AI, gateway: env.SEARCH_GATEWAY };
+  kept(startWebSearch({ ...holds(WEB_SEARCH_PACKAGE), reach: { hosting, keyholder: fleet.keyholder } }));
+
+  // ---- the registries that what is captured leans on ----
+
+  const provenance = kept(
+    startProvenance(storeOf(PROVENANCE_PACKAGE), recordOf(PROVENANCE_PACKAGE), opsOf(PROVENANCE_PACKAGE), clock),
+  );
+  const hasJoined = (ctx: CallContext, project: Id<string>): boolean =>
+    ctx.session !== null && ["joined", "owner"].includes(position(ctx, project) ?? "");
+  const looks = kept(
+    startLooks({ ...holds(LOOKS_PACKAGE), ...common, record: recordOf(LOOKS_PACKAGE), provenance, joined: hasJoined }),
+  );
+  const own = recordOf(PLANE_PACKAGE);
+  const sees = (ctx: CallContext, document: Id<string>): boolean => heldAndVisible(own, ctx, document).ok;
+  const entities = kept(
+    startEntities(
+      storeOf(ENTITIES_PACKAGE),
+      opsOf(ENTITIES_PACKAGE),
+      dimensionOf(ENTITIES_PACKAGE),
+      jurisdiction,
+      sees,
+      clock,
+    ),
+  );
+  kept(
+    registerPassageJudge(
+      entities,
+      async (ctx, passage) => {
+        const said = await readPassage(own, ctx, passage, null);
+        return said.ok ? { ok: true, value: { bounds: said.value.bounds } } : said;
+      },
+      (ctx, document) => {
+        const held = heldAndVisible(own, ctx, document);
+        return held.ok && held.value.held === "bundle"
+          ? { inUse: held.value.inUse, heldFor: held.value.heldFor }
+          : { inUse: false, heldFor: null };
+      },
+    ),
+  );
+  const dimensions = dimensionsReader(bound.dimensions);
+  const traverse = kept(startTraverse(opsOf(TRAVERSE_PACKAGE), dimensions));
+  /** The holds of a package that keeps a dimension, with the work it asks for. */
+  const dimensional = <P extends PackageDeclaration>(
+    declaration: P,
+    kinds: readonly unknown[],
+    types?: readonly BundleType[],
+  ) => ({
+    ...holds(declaration),
+    dimension: dimensionOf(declaration),
+    record: recordOf(declaration, types),
+    work: workOf(declaration, kinds),
+    entities,
+    traverse,
+  });
+  let capturingMade: Capturing | null = null;
+  const ties = kept(
+    startTies({
+      ...dimensional(TIES_PACKAGE, [THEME_PLACEMENT_WORK]),
+      ...common,
+      origin: later(() => (capturingMade === null ? undefined : originReader(capturingMade))),
+    }),
+  );
+  const time = kept(startTime({ ...dimensional(TIME_PACKAGE, [TIME_WORK_KIND]), ...common }));
+  kept(registerTimeItems(time, itemsOf(TIME_PACKAGE, TIME_ITEMS)));
+
+  // ---- intake: what is fetched, given, scanned and read ----
+
+  let publicReadMade: PublicRead | null = null;
+  const fetching = kept(
+    startFetch({
+      ...holds(FETCH_PACKAGE),
+      ...common,
+      provenance,
+      memberContributes: memberContributesReader(members),
+      ownHosts: () => ownHosts(env, () => (publicReadMade === null ? null : claimedHost(publicReadMade))),
+      locale: profiles.locale,
+      browser: fleet.browser,
+      ownNetwork,
+      signingKey: env.SIGNING_KEY,
+      settings: { appetitePerMinute: env.FETCH_APPETITE === undefined ? undefined : Number(env.FETCH_APPETITE) },
+    }),
+  );
+  const capturing = kept(
+    startCapture({
+      ...holds(CAPTURE_PACKAGE),
+      ...common,
+      files: filesOf("captured"),
+      derived: derivedOf(CAPTURE_PACKAGE),
+      record: recordOf(CAPTURE_PACKAGE, [INFORMATION]),
+      items: itemsOf(CAPTURE_PACKAGE, CAPTURE_ITEMS),
+      provenance,
+      fetching,
+      looks,
+      linksTo: linksTo(ties),
+      systemOf: profiles.systemOf,
+      systemKnown: profiles.systemKnown,
+      redactor,
+      // Each keeps something of a document and removes it as the document goes: until all have said how, none is removed.
+      forgetters: [
+        FILE_SAFETY_PACKAGE,
+        ACQUISITION_PACKAGE,
+        CONTENT_PACKAGE,
+        OPERATIONS_PACKAGE,
+        FOLLOWING_PACKAGE,
+        REGISTERS_PACKAGE,
+        FIND_PACKAGE,
+        STANDING_PACKAGE,
+      ].map(({ name }) => name),
+      resting: RESTING.map(({ name }) => name),
+    }),
+  );
+  capturingMade = capturing;
+  kept(registerNewerDocumentsReader(record, newerDocuments(capturing)));
+  const keyOf: FileKeyReader = (files, digest) =>
+    files === "derived"
+      ? fileKey(bound.name, files, digest, FILE_SAFETY_PACKAGE.name)
+      : fileKey(bound.name, files, digest);
+  const safety = kept(
+    startFileSafety({
+      ...holds(FILE_SAFETY_PACKAGE),
+      ...common,
+      capturing,
+      raw: rawFiles(capturing),
+      derived: derivedOf(FILE_SAFETY_PACKAGE),
+      keyOf,
+      scanner: fleet.scanner,
+      record: recordOf(FILE_SAFETY_PACKAGE),
+      secrets: kept(bindSecretsPackage(credentials.sealed, FILE_SAFETY_PACKAGE.name, [TOOL_KEY])),
+      items: itemsOf(FILE_SAFETY_PACKAGE, FILE_SAFETY_ITEMS),
+      provenance,
+      figures: attemptFigures(credentials.root),
+    }),
+  );
+  kept(registerUseReader(record, useReader(safety)));
+  const acquiring = kept(
+    startAcquisition({
+      ...holds(ACQUISITION_PACKAGE),
+      ...common,
+      capturing,
+      safety,
+      looks,
+      pdf: fleet.pdf,
+      ocr: fleet.ocr,
+      build: release.build,
+      record: recordOf(ACQUISITION_PACKAGE),
+      work: workOf(ACQUISITION_PACKAGE, [READING_WORK]),
+      items: itemsOf(ACQUISITION_PACKAGE, ACQUISITION_ITEMS),
+    }),
+  );
+  kept(registerTextReader(ties, textReader(acquiring)));
+  const contents = kept(
+    startContent({
+      ...holds(CONTENT_PACKAGE),
+      ...common,
+      derived: derivedOf(CONTENT_PACKAGE),
+      record: recordOf(CONTENT_PACKAGE, [OBSERVATION]),
+      capturing,
+      safety,
+      acquiring,
+      provenance,
+      ties,
+    }),
+  );
+  kept(registerPassageReader(record, passageReader(contents)));
+  const sources = kept(
+    startSources({
+      ...holds(SOURCES_PACKAGE),
+      ...common,
+      waiting: waitingFiles(capturing),
+      forgetWaiting: (tx, item) => forgetWaiting(safety, tx, item),
+      record: recordOf(SOURCES_PACKAGE),
+      items: itemsOf(SOURCES_PACKAGE, SOURCES_ITEMS),
+      provenance,
+      capturing,
+      secretKey: env.KNOCK_KEY,
+    }),
+  );
+  kept(registerWaitingFiles(safety, (ctx, item) => waitingFile(sources, ctx, item)));
+
+  // ---- the substrate ----
+
+  const money = kept(
+    startMoney({
+      ...dimensional(MONEY_PACKAGE, MONEY_WORK_KINDS),
+      ...common,
+      time,
+      fiscalYear: teamFiscalYearReader(instance),
+    }),
+  );
+  const contracts = kept(
+    startContracts(
+      storeOf(CONTRACTS_PACKAGE),
+      opsOf(CONTRACTS_PACKAGE),
+      recordOf(CONTRACTS_PACKAGE, [CONTRACT_BUNDLE]),
+      dimensionOf(CONTRACTS_PACKAGE),
+      entities,
+      jurisdiction,
+      clock,
+    ),
+  );
+  const organisations = kept(
+    startOrganisations({ ...dimensional(ORGANISATIONS_PACKAGE, ORGANISATIONS_WORK_KINDS), ...common, time, money }),
+  );
+  const norms = kept(
+    startNorms({ ...dimensional(NORMS_PACKAGE, [NORMS_WORK_KIND], [NORM_BUNDLE]), ...common, provenance, time }),
+  );
+  kept(startLaw(opsOf(LAW_PACKAGE), norms, jurisdiction));
+  kept(startStandards(opsOf(STANDARDS_PACKAGE), norms));
+  const judgments = kept(
+    startJudgments({
+      ...holds(JUDGMENTS_PACKAGE),
+      ...common,
+      norms,
+      entities,
+      organisations,
+      time,
+      documents: sees,
+    }),
+  );
+  const policies = kept(startPolicies(opsOf(POLICIES_PACKAGE), norms, jurisdiction, entities, sees));
+  kept(openNorms(norms));
+  const obligations = kept(
+    startObligations({
+      ...dimensional(OBLIGATIONS_PACKAGE, OBLIGATIONS_WORK_KINDS),
+      ...common,
+      time,
+      money,
+      organisations,
+      norms,
+      contracts,
+    }),
+  );
+  const analysis = kept(
+    startAnalysis({
+      ...dimensional(ANALYSIS_PACKAGE, ANALYSIS_WORK_KINDS),
+      ...common,
+      time,
+      money,
+      organisations,
+      obligations,
+      norms,
+      policies,
+      captures: captureReader(safety),
+      sheets: sheetEngine(fleet, bound.name, (engine, version) => liveCalibration(acquiring, engine, version)),
+    }),
+  );
+
+  // ---- the slices ----
+
+  // The record reads a project's scope only once some package has bound it there, and what gathers from every scope asks
+  // for each project's. The drafts' package keeps no bundle, and binds it for that alone.
+  recordOf(CASE_DRAFTS_PACKAGE);
+
+  const bias = kept(
+    startBias({
+      ...holds(BIAS_PACKAGE),
+      ...common,
+      record: recordOf(BIAS_PACKAGE, [BIAS_BUNDLE]),
+      work: workOf(BIAS_PACKAGE, [POLICY_STATEMENTS_WORK]),
+      entities,
+      projects: owners,
+      active: common.activeMember,
+    }),
+  );
+  const publication = kept(
+    startPublication({
+      ...holds(PUBLICATION_PACKAGE),
+      record: recordOf(PUBLICATION_PACKAGE),
+      files: filesOf("published"),
+      team,
+      displayName: later(() =>
+        publicReadMade === null ? undefined : () => displayNameOf(publicReadMade as PublicRead),
+      ),
+      projects: owners,
+    }),
+  );
+  const network = kept(
+    startNetwork({
+      ...holds(NETWORK_PACKAGE),
+      record: recordOf(NETWORK_PACKAGE),
+      projector: kept(openProjector(record, NETWORK_PACKAGE.name, ["head", "corpus", "meaning", "project"])),
+      publication,
+      projects: everyProject,
+      team,
+      fetching,
+    }),
+  );
+  const publicRead = kept(
+    startPublicRead({
+      ...holds(PUBLIC_READ_PACKAGE),
+      items: itemsOf(PUBLIC_READ_PACKAGE, PUBLIC_READ_ITEMS),
+      publication,
+      network,
+      team,
+      keys: ownerKeyReader(credentials.root, owners),
+      fetching,
+      origin: () => env.ADDRESS ?? null,
+      checker: checkerOf(env, release),
+    }),
+  );
+  publicReadMade = publicRead;
+  const inquiries = kept(
+    startInquiry({
+      ...holds(INQUIRY_PACKAGE),
+      ...common,
+      record: recordOf(INQUIRY_PACKAGE, INQUIRY_TYPES),
+      work: workOf(INQUIRY_PACKAGE, [VERSION_WORK]),
+      items: itemsOf(INQUIRY_PACKAGE, INQUIRY_ITEMS),
+      dimension: dimensionOf(INQUIRY_PACKAGE),
+      dimensions,
+      contents,
+      capturing,
+      acquiring,
+      sources,
+      bias,
+      publication,
+      entities,
+      norms,
+      obligations,
+      analysis,
+    }),
+  );
+  const contradictions = kept(
+    startContradiction({
+      ...holds(CONTRADICTION_PACKAGE),
+      ...common,
+      record: recordOf(CONTRADICTION_PACKAGE),
+      work: workOf(CONTRADICTION_PACKAGE, CONTRADICTION_WORK),
+      items: itemsOf(CONTRADICTION_PACKAGE, CONTRADICTION_ITEMS),
+      dimension: dimensionOf(CONTRADICTION_PACKAGE),
+      opener: kept(bindQuestionOpener(inquiries, CONTRADICTION_PACKAGE.name)),
+      inquiries,
+      contents,
+      capturing,
+      acquiring,
+      entities,
+      money,
+      norms,
+    }),
+  );
+  const steps = kept(
+    startSteps({
+      ...holds(STEPS_PACKAGE),
+      ...common,
+      record: recordOf(STEPS_PACKAGE),
+      work: workOf(STEPS_PACKAGE, [STEP_WORK]),
+      items: itemsOf(STEPS_PACKAGE, STEPS_ITEMS),
+      inquiries,
+      capturing,
+      looks,
+    }),
+  );
+  const intake = { fetching, capturing, safety, acquiring, provenance, looks };
+  const operating = kept(
+    startOperations({
+      ...holds(OPERATIONS_PACKAGE),
+      ...common,
+      ...intake,
+      record: recordOf(OPERATIONS_PACKAGE, OPERATIONS_BUNDLES),
+      work: workOf(OPERATIONS_PACKAGE, [STANDING_WORK]),
+      items: itemsOf(OPERATIONS_PACKAGE, OPERATIONS_ITEMS),
+    }),
+  );
+  const following = kept(
+    startFollowing({
+      ...holds(FOLLOWING_PACKAGE),
+      ...common,
+      ...intake,
+      record: recordOf(FOLLOWING_PACKAGE, [FOLLOW_BUNDLE]),
+      work: workOf(FOLLOWING_PACKAGE, [FOLLOW_WORK]),
+      items: itemsOf(FOLLOWING_PACKAGE, FOLLOWING_ITEMS),
+      operating,
+      entities,
+      time,
+      norms,
+      obligations,
+    }),
+  );
+  const registers = kept(
+    startRegisters({
+      ...holds(REGISTERS_PACKAGE),
+      ...common,
+      ...intake,
+      derived: derivedOf(REGISTERS_PACKAGE),
+      record: recordOf(REGISTERS_PACKAGE, REGISTERS_BUNDLES),
+      work: workOf(REGISTERS_PACKAGE, [REGISTER_WORK]),
+      items: itemsOf(REGISTERS_PACKAGE, REGISTERS_ITEMS),
+      secrets: kept(bindSecretsPackage(credentials.sealed, REGISTERS_PACKAGE.name, [ALERT_KEY])),
+      operating,
+      contents,
+      following,
+      entities,
+      // No profile lists a register yet, so a team brings in those its members name.
+      listed: () => ({ registers: [], limits: [] }),
+    }),
+  );
+  const importing = kept(
+    startImport({
+      ...holds(IMPORT_PACKAGE),
+      ...common,
+      ...intake,
+      files: filesOf("imported"),
+      record: recordOf(IMPORT_PACKAGE),
+      items: itemsOf(IMPORT_PACKAGE, IMPORT_ITEMS),
+      operating,
+      inquiries,
+      bias,
+      publication,
+      team,
+      subjectNamed: (ctx, subject) => {
+        const named = entityOf(entities, ctx, subject);
+        return named.ok ? named.value.label : null;
+      },
+    }),
+  );
+  const docket = kept(
+    startDocket({
+      ...holds(DOCKET_PACKAGE),
+      ...common,
+      ...intake,
+      record: recordOf(DOCKET_PACKAGE),
+      work: workOf(DOCKET_PACKAGE, [RESPONSE_WORK]),
+      items: itemsOf(DOCKET_PACKAGE, DOCKET_ITEMS),
+      sources,
+      contents,
+      inquiries,
+      contradictions,
+      publication,
+      team,
+      today: () => {
+        const now = new Date(clock.now()).toISOString();
+        const day = localDay(now, profiles.zone() ?? "UTC");
+        return typeof day === "string" ? day : now.slice(0, 10);
+      },
+    }),
+  );
+  const understanding = kept(
+    startUnderstanding({
+      ...holds(UNDERSTANDING_PACKAGE),
+      ...common,
+      record: recordOf(UNDERSTANDING_PACKAGE),
+      work: workOf(UNDERSTANDING_PACKAGE, [HYPOTHESIS_WORK]),
+      items: itemsOf(UNDERSTANDING_PACKAGE, UNDERSTANDING_ITEMS),
+      dimension: dimensionOf(UNDERSTANDING_PACKAGE),
+      opener: kept(bindQuestionOpener(inquiries, UNDERSTANDING_PACKAGE.name)),
+      inquiries,
+      contradictions,
+      steps,
+      publication,
+      docket,
+      importing,
+      contents,
+      capturing,
+      entities,
+      time,
+      money,
+      norms,
+      obligations,
+      organisations,
+      analysis,
+    }),
+  );
+  // Every dimension has registered by now, which a search needs.
+  const searched = ["corpus", "meaning", "project"] as const;
+  const finding = kept(
+    startFind({
+      ...holds(FIND_PACKAGE),
+      ...common,
+      record: recordOf(FIND_PACKAGE),
+      projector: kept(openProjector(record, FIND_PACKAGE.name, searched)),
+      scopes: searched,
+      dimensions,
+      capturing,
+      provenance,
+      acquiring,
+      contents,
+      entities,
+    }),
+  );
+  const standing = kept(
+    startStanding({
+      ...holds(STANDING_PACKAGE),
+      ...common,
+      items: itemsOf(STANDING_PACKAGE, STANDING_ITEMS),
+      finding,
+      capturing,
+      away: awayCredentials(credentials.root),
+      questions: questionCheck(inquiries),
+      // What work serves is told by the package that keeps aspirations, which is started after this one.
+      serves: (over, project) => workServes(understanding, over, project),
+    }),
+  );
+  const drafts = kept(
+    startCaseDrafts({
+      ...holds(CASE_DRAFTS_PACKAGE),
+      ...common,
+      work: workOf(CASE_DRAFTS_PACKAGE, [DRAFTING_WORK]),
+      items: itemsOf(CASE_DRAFTS_PACKAGE, CASE_DRAFTS_ITEMS),
+      capturing,
+      sources,
+      inquiries,
+      bias,
+      publication,
+      publicRead,
+      projects: everyProject,
+    }),
+  );
+  const guides = kept(
+    startGuides({
+      ...holds(GUIDES_PACKAGE),
+      ...common,
+      work: workOf(GUIDES_PACKAGE, GUIDE_WORK_KINDS),
+      actionKinds: profiles.actionKinds,
+      team,
+    }),
+  );
+
+  // ---- the slots: what one package makes for another ----
+
+  kept(registerConfidentialReader(members, heldInConfidence(capturing)));
+  kept(registerPauseReader(members, "sweep", operationsBehind(operating, "sweep")));
+  kept(
+    registerPauseReader(members, "watch", async (member) => {
+      const behind = [
+        operationsBehind(operating, "watch"),
+        followingBehind(following),
+        registersBehind(registers),
+        importsStandingBehind(importing),
+      ];
+      const said = await Promise.all(behind.map((read) => read(member)));
+      return said.includes(null) ? null : said.flatMap((stood) => stood ?? []);
+    }),
+  );
+  kept(registerQuestionCheck(credentials.root, questionCheck(inquiries)));
+
+  kept(registerContested(capturing, contestedReader(contradictions)));
+  kept(
+    registerWatchedReader(capturing, (address, from, to) => {
+      const said = [operationsWatched(operating), followingWatched(following)].map((read) => read(address, from, to));
+      return said.includes(true) ? true : said.includes(null) ? null : false;
+    }),
+  );
+  const digests = (documents: readonly Id<string>[]) =>
+    documents.flatMap((_, at) =>
+      at % 200 > 0
+        ? []
+        : heldDocuments(capturing, common.whole(), documents.slice(at, at + 200)).map((one) => one?.capture ?? null),
+    );
+  const { whole: wholeNow } = common;
+  // How whatever the record names stands once documents are limited. A norm's fact and a published case are told of by
+  // their own readers, and a theme names no document. A slice's rows are given no reader, so they can't be told.
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  const apart = () => () => "apart" as const;
+  const stands: OutsideReader = (asked) =>
+    standsOutside(own, {
+      EVT: (some) => eventsOutside(time, some),
+      PAR: (some) => eventsOutside(time, some),
+      MNY: (some) => factsOutside(money, wholeNow, some),
+      LIN: linesOutside(organisations),
+      IDC: linesOutside(organisations),
+      PFA: linesOutside(organisations),
+      DUT: dutiesOutside(obligations, wholeNow),
+      CALC: calculationsOutside(analysis, common.hidden, stands),
+      NRF: apart,
+      CASE: apart,
+      THEME: apart,
+    })(asked);
+  const resting: Readonly<Record<string, RestingReader>> = {
+    [ENTITIES_PACKAGE.name]: entitiesResting(entities),
+    [TIES_PACKAGE.name]: connectionsResting(ties, stands),
+    [TIME_PACKAGE.name]: eventsResting(time),
+    [MONEY_PACKAGE.name]: factsResting(money, wholeNow),
+    [ORGANISATIONS_PACKAGE.name]: linesResting(organisations, wholeNow),
+    [NORMS_PACKAGE.name]: normsResting(norms),
+    [JUDGMENTS_PACKAGE.name]: proceedingsResting(judgments),
+    [CONTRACTS_PACKAGE.name]: contractsResting(contracts, wholeNow),
+    [OBLIGATIONS_PACKAGE.name]: dutiesResting(obligations, wholeNow),
+    [ANALYSIS_PACKAGE.name]: analysesResting(analysis, common.hidden, stands),
+    [PUBLICATION_PACKAGE.name]: casesResting(publication, digests),
+    [OPERATIONS_PACKAGE.name]: actsResting(operating),
+    [FOLLOWING_PACKAGE.name]: followsResting(following),
+    [REGISTERS_PACKAGE.name]: registersResting(registers),
+    [INQUIRY_PACKAGE.name]: inquiryResting(inquiries),
+    [STEPS_PACKAGE.name]: stepsResting(steps),
+    [CONTRADICTION_PACKAGE.name]: contradictionResting(contradictions),
+    [IMPORT_PACKAGE.name]: importsResting(importing),
+    [DOCKET_PACKAGE.name]: docketResting(docket),
+    [UNDERSTANDING_PACKAGE.name]: understandingResting(understanding),
+    [CASE_DRAFTS_PACKAGE.name]: draftsResting(drafts),
+  };
+  for (const { name } of RESTING) kept(registerRestingReader(capturing, name, resting[name] as RestingReader));
+
+  // What work serves, told by the package that keeps aspirations to each that orders any: over what it is over, and, for
+  // an act or a follow, over that itself, the stronger answer standing.
+  // canon:pnt2q9 — Work beyond a consumer's batch is ordered by what it serves
+  const serves = (over: Id<string>, project: Id<string> | null) => workServes(understanding, over, project);
+  const servesEither = (own: Id<string>, over: Id<string> | null, project: Id<string> | null) => {
+    const said = [serves(own, project), over === null ? null : serves(over, project)];
+    return said.includes("objective_gap") ? "objective_gap" : said.includes("aspiration") ? "aspiration" : null;
+  };
+  kept(registerReadingOrder(acquiring, (document) => serves(document, null)));
+  kept(registerQuestionOrder(inquiries, (question) => serves(question, null)));
+  kept(registerStepOrder(steps, (question) => serves(question, null)));
+  kept(registerWeighingOrder(bias, serves));
+  kept(registerActOrder(operating, ({ act, over, project }) => servesEither(act as Id<string>, over, project)));
+  kept(
+    registerFollowOrder(following, ({ followed, over, project }) =>
+      servesEither(followed as Id<string>, over, project),
+    ),
+  );
+
+  kept(registerPurposeWords(acquiring, purposeWordsReader(inquiries)));
+  kept(registerCited(contents, citedReader(inquiries)));
+  const rowsAt = rowPlaces(registers);
+  kept(registerRowPlaces(contents, rowsAt));
+  kept(registerRegisterFiles(acquiring, rowsAt.holds));
+  kept(registerInterestSource(following, interestSource(registers)));
+  kept(registerInterestTurns(registers, interestTurns(following)));
+
+  for (const register of [
+    () => tiesHypotheses(ties, isHypothesis),
+    () => eventsHypotheses(time, isHypothesis),
+    () => moneyHypotheses(money, isHypothesis),
+    () => organisationsHypotheses(organisations, isHypothesis),
+    () => obligationsHypotheses(obligations, isHypothesis),
+    () => analysisHypotheses(analysis, isHypothesis),
+    () => registerOverlapKinds(ties, [...overlapKinds(organisations), ...Object.values(eventKinds(time).roles)]),
+    () => registerGoverningLines(time, [lineKinds(organisations).lines.part_of]),
+    () => registerTimelineSource(time, "money", moneyLane(money)),
+    () => registerTimelineSource(time, "steps", stepTimeline(steps)),
+    () => registerTimelineSource(time, "published", publishedLane(docket)),
+    () => registerLiveDeadlines(time, "obligations", liveDeadlines(obligations)),
+    () => registerPartyReader(contracts, partyReader(organisations)),
+    () => registerMoneyReader(contracts, contractMoneyReader(money)),
+    () => registerLineReader(money, lineReader(organisations)),
+    () => moneyPositions(money, position),
+    () => registerBindingResolver(money, bindingResolver(analysis)),
+    () => organisationsPositions(organisations, position),
+    () => registerBindingReader(organisations, bindingReader(obligations)),
+    () => registerRosterSource(organisations, "analysis", rosterSource(analysis)),
+    () => registerSourceReader(organisations, sourceReader(sources)),
+    () => registerCommitmentsReader(norms, commitmentsReader(obligations)),
+    () => registerOccurrenceEvidence(obligations, "analysis", occurrenceEvidence(analysis)),
+    () => registerProceedingReader(obligations, (ctx, proceeding) => proceedingOf(judgments, ctx, proceeding).ok),
+    () => registerSuggestionsReader(analysis, suggestionsReader(aiAccounts)),
+    () => registerTextOriginCheck(policies, "member_account", memberAccounts(contents)),
+    () => registerTeamDescription(bias, teamDescriptionReader(instance)),
+  ])
+    kept<unknown>(register());
+
+  kept(
+    registerRestingSources(operating, "finding", (after, limit) => {
+      const from = after === null ? null : readPosition({ of: "restingDocuments" }, after);
+      if (from?.ok === false) return null;
+      const { items, next } = restingDocuments(publication, from?.value ?? null, limit);
+      return {
+        sources: items.flatMap(({ document, findings }) => findings.map(({ project }) => ({ document, project }))),
+        next,
+      };
+    }),
+  );
+  // The head knows a project that is deactivated, and of none that it is closed.
+  kept(
+    registerProjectStanding(operating, (project) =>
+      owners(project) === null ? null : common.activeProject(project) ? "open" : "deactivated",
+    ),
+  );
+  kept(registerStandingQuestions(following, standingWatches(standing)));
+  for (const text of [
+    observationText(contents),
+    biasSetText(bias),
+    FOLLOW_TEAM_TEXT,
+    ...OPERATIONS_TEAM_TEXTS,
+  ] as readonly TeamText[])
+    kept(registerTeamText(finding, text));
+  kept(registerMarks(finding, marksReader(following)));
+
+  // ---- a copy taken, and a copy put back ----
+
+  const files = { captured: filesOf("captured"), published: filesOf("published"), imported: filesOf("imported") };
+  const exporting = kept(
+    startExport({
+      ...holds(EXPORT_PACKAGE),
+      ...files,
+      exporter: kept(nameExporter(bound.store, EXPORT_PACKAGE.name)),
+      team,
+      entities,
+      time,
+      money,
+      organisations,
+    }),
+  );
+  const restoring = kept(
+    startRestore({
+      ...holds(RESTORE_PACKAGE),
+      ...files,
+      restorer: kept(nameRestorer(bound.store, RESTORE_PACKAGE.name)),
+      firstEntry: firstEntry(credentials.root, common.custody),
+    }),
+  );
+  kept(registerLeftOut(exporting, leadsLeftOut(looks)));
+  for (const readings of READINGS) {
+    kept(registerOwnerReadings(exporting, readings));
+    kept(registerRestoredReadings(restoring, readings));
+  }
+  const started = {
+    scopes: bound.scopes,
+    everyProject,
+    provenance,
+    time,
+    looks,
+    capturing,
+    acquiring,
+    contents,
+    bias,
+    publication,
+    publicRead,
+    guides,
+    operating,
+    following,
+    registers,
+    finding,
+  };
+  for (const rebuild of rebuildsOf(started)) kept(registerOwnerRebuild(restoring, rebuild));
+
+  works = () => !restorationUnderway(restoring) && common.custody().administrators.length > 0;
+  return {
+    ops,
+    scheduler: bound.schedulerNow(),
+    items: itemReader(bound.catalog),
+    exporting,
+    restoring,
+    publicRead,
+    fetching,
+    safety,
+    contents,
+    counted: attemptCounter(credentials.root),
+    strangers: new Strangers(clock),
+    /** Called as each request and each firing begins. */
+    begins: profiles.forget,
+    /** Whether the copy is somebody's, so that its clock may run: it was claimed, or put back, and is not being put back
+     *  now. Until then no package works by itself, since a row it wrote would keep a team's copy from being put back. */
+    works,
+    /** Arms the alarm for the refused attempts whose country waits, called after each refusal at the door. */
+    // canon:9pt351 — An act that creates work for a consumer leaves the alarm armed at that consumer's wake
+    settlesAttempts: async (): Promise<void> => {
+      if (waiting.due() !== null) await arm(attempts);
+    },
+    /** What the installation itself does: the founder's one-time password and the profiles, each once. */
+    // canon:ghdev7 — The founder claims it with the one-time password and chooses their own password
+    install: (): void => {
+      if (env.CLAIM !== undefined) {
+        const done = installClaim(members, env.CLAIM);
+        if (!done.ok && done.code !== "claim_spent") kept(done);
+      }
+      if (env.PROFILES !== undefined) kept(installInstance(instance, jsonOf<readonly ProfileId[]>(env.PROFILES, [])));
+    },
+    /** Admits the scheduler's own context, by which the whole record is read. No package joins after it. */
+    admitWhole: async (): Promise<void> => {
+      whole = kept(await admitCaller(ops, credentials.scheduler));
+    },
+  };
+}
