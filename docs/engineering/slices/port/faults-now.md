@@ -1,5 +1,13 @@
 # Known faults on `main`, 24 December 2026 (origin/main at 0badbfc0, pull request 441)
 
+**Brought up to date the same evening** (origin/main at 39f07a5a, pull request 460), as the notices of item 531 were raised, by reading alone. The last column of each table says how each row stands. The text below is as first written, save where it says otherwise.
+
+- **Section 1: 35 of the 47 hold, 10 are mended** (37 to 43, 45 to 47) **and 2 are none** (11, 19).
+- **Section 2: all 60 hold.** Each was read against its contract. The two of `slice/escalation` `EdgeShown` stand in the canon as well (`ksjztj`, worded by a session), so they are folded first.
+- **Section 3: of the 18, some name several points. 6 points are flaws,** one more is the flaw of `slice/action` `holdCheck` in section 2, and the rest are none. No question for Bob came of them.
+- **Notices raised: 87,** one for each item: 39 on packages with code, 48 on contracts without. Each says what goes wrong, what it breaks, how sure it is, and who mends it and when. **Eight items have none yet:** seven of `slice/filings`, and `slice/action` `RemovedUnderHold`. `edge/words` takes them, so a notice would stand in the way of whatever changes that package, and a job of wave 1 does (what 405 changed under `found/`, with its words).
+- **Left to mend before wave 2** (531, 532): nothing. Every row that holds is of a package written anew, or one of the nine of item 532.
+
 By reading alone: no test or build was run, and no fault was reproduced. Nothing is installed, so no member or reader has met one.
 
 **47 faults hold in packages that have code. Beside them, the contracts of ten packages without code contradict the canon or themselves in 60 places** (section 2). 18 more are doubtful (section 3).
@@ -10,55 +18,55 @@ Mend: the number is an open pull request. "Held": its code won't be used, since 
 
 ## 1. Packages with code
 
-| # | Item to raise the notice on | What goes wrong | Harm | Will be | Mend on a branch | Size | How sure | Written down in | Known since, or landed by |
-|---|---|---|---|---|---|---|---|---|---|
-| 1 | `slice/docket` `HomeDetails`, `PlacingBar` | A home address printed in an order, a disclosure or an outcome that the team adds itself is asked about nowhere and can be published (`vkn739`). | P | anew | 407, held | unit | seen in the code | OWED.md; faults-on-main 1 | 315, 23 Dec |
-| 2 | `slice/docket` `PlacingBar` | A response can be published although its sender's withdrawal waits in the inbox: the contract excepts responses (`jp8djv`). | P | anew | 407, held | unit | stated in the contract | docket-split.md, fault 1.8 | 24 Dec |
-| 3 | `slice/docket` `placeEntry` | A file carried for an entry that is then refused or stopped stays in the public store, named by nothing: nobody calls `dropCarried`. | minor | anew | 410, held | small | seen in the code | OWED.md; 370, "Not done" | 24 Dec, 370 |
-| 4 | `slice/publication` `clearEdition`, `MaterialUnderOrder` | A document a court ordered withheld can go out again in another edition under its other fingerprint, since orders are judged by fingerprint. | P | moved | 401 | unit | seen in the code | docket-split.md; 401 | 24 Dec |
-| 5 | `slice/publication` `clearEdition`, `clearEntry` | What was deleted as unlawful to hold isn't refused when somebody publishes it again (`mtb4xp`). 401 itself leaves a gap: the same bytes held as another document. | P | moved | 401, in part | unit | seen in the code | docket-split.md; 401; HANDOFF.md | 24 Dec |
-| 6 | `slice/looks` `ReferenceSubject`, `SubjectSeen` | A name a document mentioned stays in the log of looks after that document is expunged (`2tmbhk`). | P | neither | 403 | unit | seen in the code (nothing on main forgets it) | 403 | 24 Dec |
-| 7 | `slice/registers` `expungeRegisterWords` | After an import is expunged the log of looks keeps the address asked, with the person's or committee's number in it. | P | anew | 403 | small | seen in the code (registers makes no call to cut it) | OWED.md; faults-on-main 3; registers-build A1 | 318, 23 Dec |
-| 8 | `slice/registers` `planImport` | Files asked of a register's source to count, or in a reading that was stopped, are in no log of looks (`sygewt`). | F | anew | 403 | small | seen in part (one call writes the log, as an import's reading ends) | 403 | 24 Dec |
-| 9 | `slice/registers` `importRegister` | A line with one comma too many and a blank last cell is taken as good, its cells recorded one column off. | L | anew | no | small | seen in the code | OWED.md; faults-on-main 4 | 318, 23 Dec |
-| 10 | `slice/registers` `importRegister`, `ImportRefused` | Bringing in an older file makes old amounts the latest and marks newer rows gone. | L | anew | no | unit | seen in part (the order goes by the turn of reading; no refusal exists) | registers-build A3 | 24 Dec |
-| 11 | `slice/registers` `removeRow` | A removal stopped midway can't be gone on with: asked again it says the row is removed though files may still hold it. | P | anew | no | small | only written down, not verified | registers-build A4 | 24 Dec |
-| 12 | `slice/registers` `Searched`, `searchRegisters` | A search answers "none" without saying that rows out of use or not ready weren't searched (`wwwc20`). | F | anew | no | small | stated in the contract | registers-build A5 | 24 Dec |
-| 13 | `slice/registers` `readingRows` | A neighborhood or district that Civicsmith worked out better is told as a change the register made. | F | anew | no | unit | seen in part (the worked-out area is written into the cell) | registers-build A6 | 24 Dec |
-| 14 | `slice/registers` `FileOrigin` | The address of a source document stays on its rows after that document is expunged or its address cut back. | P | anew | no | small | stated in the contract | registers-build A8 | 24 Dec |
-| 15 | `slice/registers` `rowsRemovedUnderHold`, `expungeRegisterWords` | Words expunged from a register while a litigation hold stands are told to nobody (`5qbxm3`). | F | anew | no | small | stated in the contract | registers-build A2 | 24 Dec |
-| 16 | `slice/following` `expungeFollowWords`, `FollowWordsItem` | The address and identifier of a follow can't be expunged by any act, though a court order may ask it (`9vk4q9`, `2tmbhk`). | P | anew | no | unit | stated in the contract | contract-findings 2; following-build A | 24 Dec |
-| 17 | `slice/following` `followWordsExpungedUnderHold` | An expunging under a hold doesn't say whose hold it was, so its placer can't be told (`5qbxm3`). | F | anew | no | small | stated in the contract | contract-findings 3 | 24 Dec |
-| 18 | `slice/following` `SecondLook` | A note removed for good reads as an empty note, without saying that or on what ground (`2fvj3r`). | F | anew | no | small | stated in the contract | contract-findings 4 | 24 Dec |
-| 19 | `slice/following` `followLooks`, `FollowReading` | When a document is expunged, the look that found it vanishes from the follow's history (`sygewt`). | F | anew | no | small | only written down, not verified | following-build E | 24 Dec |
-| 20 | `slice/inquiry` `concludeQuestion` | A question opened on a conflict that went with an expunged document can never be concluded, only set aside. | R | anew | no | small | stated in the contract | OWED.md; faults-on-main 14; inquiry-build C2 | 306, 23 Dec |
-| 21 | `slice/inquiry` `writeVersion` | A leg later held as a hunch comes out of an older version as an ordinary leg that counts as evidence (`crekvg`). | F | anew | no | small | stated in the contract | inquiry-build C4 | 24 Dec |
-| 22 | `slice/inquiry` `makeTeamQuestion`, `concludeQuestion` | A question nobody asked can be concluded or divided, and then never opened to the team. | R | anew | no | small | stated in the contract | inquiry-build C1 | 24 Dec |
-| 23 | `slice/inquiry` `QuestionAct`, `HunchClearedShown` | A reason that was expunged reads as if none was given (`d5kpaf`, `2fvj3r`). | F | anew | no | small | stated in the contract | inquiry-build C7 | 24 Dec |
-| 24 | `slice/inquiry` `QuestionOrigin` | A question the machine raised through another package doesn't say so, nor who took it up and why (`0m0wv0`, `b386fv`). | F | anew | no | small | only written down, not verified | inquiry-build C3 | 24 Dec |
-| 25 | `slice/inquiry` `LegUncitable` | A version whose document was limited meanwhile is accepted without a word. | F | anew | no | small | only written down, not verified | inquiry-build C5 | 24 Dec |
-| 26 | `slice/inquiry` `RequirementHeld` | A requirement whose question was divided can never be asked about again. | R | anew | no | small | stated in the contract | inquiry-build C6 | 24 Dec |
-| 27 | `slice/inquiry` `drawingsMovedAfter` | In a team's copy put back, this feed starts below what its readers have read, so contradictions go unseen. | L | anew | no | small | seen in the code (inquiry offers no rebuild) | inquiry-build C8 | 24 Dec |
-| 28 | `intake/capture` `NotCaptured` | A capture that Civicsmith's own calls broke off is told as the source's failure. | F | anew | 400, held | unit | only written down, not verified | 400 | 24 Dec |
-| 29 | `intake/capture` `digestsOf` | For a source that is cited and was never captured it answers "not worked out yet" for good. | F | anew | 400, held | small | only written down, not verified | 400 | 24 Dec |
-| 30 | `intake/capture` `captureUnder` | That a source went back to an earlier text may go untold where only an archive shows it. | F | anew | no | small | only written down, not verified | OWED.md; faults-on-main 18 | 290, 23 Dec |
-| 31 | `intake/acquisition` `interpretPart` | A register behind a fee that Civicsmith fetched signed in stays plain text: its entries aren't read (`x05tda`). | R | anew | 405, held | small | seen in the code | OWED.md; faults-on-main 13 | 285, 23 Dec |
-| 32 | `kernel/provenance` `recordReceipt` | Two arrivals of one document in the same millisecond can't be told apart, so an address may not be cut back. It also makes a test of capture fail at times. | minor | neither | 400 (this part is carried over) | small | only written down, not verified | 400; 403 | 24 Dec |
-| 33 | `substrate/analysis` `calculationForCase`, `CalculationStale` | A calculation whose input changed is refused to a case, where the publisher should be able to disclose it (`v9cwcd`). | R | moved | 396 | unit | seen in the code | contract-findings 7 | 24 Dec |
-| 34 | `substrate/analysis` `Workbook` | A stored text `7` is said to agree with the computed number 7 (`56smyt`). | F | moved | 396 | small | only written down (that `found/formats` doesn't tell the two apart was seen) | 396 | 24 Dec |
-| 35 | `substrate/analysis` `LintKind` | The check for numbers stored as text is promised, never made, and nobody is told so (`w44jb0`). | F | moved | 396 with 398 | small | seen in the code | 396 | 24 Dec |
-| 36 | `substrate/norms` `BindingBasis` | The answer on what a rule rests on leaves out the basis of the rule that incorporates it, which its comment promises. | minor | moved | 396 | small | stated in the contract | 396 | 24 Dec |
-| 37 | `found/formats` `openDocument` | Hidden words in the first Word for the Macintosh are given as shown, and nothing says so (`vkfdk1`). | F | neither | 398 | small | stated in the contract | contract-findings 8 | 24 Dec |
-| 38 | `found/formats` `openDocument`, `Unread` | In quickly saved older Word files, headings and hidden words may be told wrongly, unsaid. | F | neither | 398 | unit | only written down, not verified | 398 | 24 Dec |
-| 39 | `found/formats` `readWorkbook` | Sound Excel 5 and 95 files with links to their own sheets are refused, and some of their words are missed (15 gaps). | R | neither | 398 | unit | only written down, not verified | 398 | 24 Dec |
-| 40 | `found/formats` `DocumentStructure` | A picture inside a paragraph can be counted twice when a web page is read in pieces. | minor | neither | 404 | small | only written down, not verified | 404 | 24 Dec |
-| 41 | `found/formats` `Unread` | A web page with a very long tag says no text was lost where some may be, or leaves a picture unstated. | F | neither | 411 | small | only written down, not verified | 411 | 24 Dec |
-| 42 | `found/recognisers` `Entity` | An agenda item can get the subject of the item before it, or a line of the page's foot as its subject or sender. | L | neither | 411 | unit | seen in the code | 411 | 24 Dec |
-| 43 | `found/reading` `Counters` | This package and `intake/acquisition` judge differently whether text was lost, so one document is whole to one and in part to the other. | F | neither | 411 with 405; claude/w1-readers (not pushed) | small | only written down, not verified | 411; Port #13 | 24 Dec |
-| 44 | `slice/contradiction` `CandidateShown` | A member's first act on what a hidden project's run found opens it to everybody who sees both sides, and the screen (`ui/document`) doesn't warn. Can't happen until the assistant judges pairs. | P | moved | no | small | seen in the code (the words exist, no screen uses them) | OWED.md; owed/p13-small.md; 433 | 306, 23 Dec |
-| 45 | `slice/public-read` `PUBLIC_CASE_LIMITS` | A value withheld at the deepest place comes to depth 37, past the promised 36. No known field is that deep. | minor | neither | no | small | stated in the contract | OWED.md; 390 | 24 Dec, 390 |
-| 46 | `slice/looks` `expungeWords` | Eight packages call an expunging "irreversible", which the ladder keeps for publishing (`21ce86`); it should be "terminal". The password is asked either way. Also: `slice/operations` `expungeStandingWords`, `slice/content` `expungeObservation`, `slice/docket` `expungeFromDocket`, `slice/following` `expungeFollowWords`, `slice/guides` `expungeGuideWords`, `intake/capture` `expungeDocument`, `intake/sources` `expungeItem`. | minor | neither | no | small in each | stated in the contract | OWED.md; HANDOFF.md; 390 | 24 Dec |
-| 47 | `ui/entry` `setup` | Setup sends members to "AI providers" and "People", screens that don't exist. | minor | neither | no | small | seen in the code | 433; owed/p13-small.md | 24 Dec |
+| # | Item to raise the notice on | What goes wrong | Harm | Will be | Mend on a branch | Size | How sure | Written down in | Known since, or landed by | State on 24 December, evening, and its notice |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | `slice/docket` `HomeDetails`, `PlacingBar` | A home address printed in an order, a disclosure or an outcome that the team adds itself is asked about nowhere and can be published (`vkn739`). | P | anew | 407, held | unit | seen in the code | OWED.md; faults-on-main 1 | 315, 23 Dec | Holds. `nc2c5ew9c` on `HomeDetails` |
+| 2 | `slice/docket` `PlacingBar` | A response can be published although its sender's withdrawal waits in the inbox: the contract excepts responses (`jp8djv`). | P | anew | 407, held | unit | stated in the contract | docket-split.md, fault 1.8 | 24 Dec | Holds. `nw64wzkr0` on `PlacingBar` |
+| 3 | `slice/docket` `placeEntry` | A file carried for an entry that is then refused or stopped stays in the public store, named by nothing: nobody calls `dropCarried`. | minor | anew | 410, held | small | seen in the code | OWED.md; 370, "Not done" | 24 Dec, 370 | Holds. `ng4vytzhb` on `placeEntry` |
+| 4 | `slice/publication` `clearEdition`, `MaterialUnderOrder` | A document a court ordered withheld can go out again in another edition under its other fingerprint, since orders are judged by fingerprint. | P | moved | 401 | unit | seen in the code | docket-split.md; 401 | 24 Dec | Holds, and wider: what an order reaches is judged by fingerprint too, so a part stays readable where a text states its other one. `nsge677kq` on `clearEdition`, `n66wnxbqy` on `clearEntry`, `n8a83rg7f` on `OrderedPart` |
+| 5 | `slice/publication` `clearEdition`, `clearEntry` | What was deleted as unlawful to hold isn't refused when somebody publishes it again (`mtb4xp`). 401 itself leaves a gap: the same bytes held as another document. | P | moved | 401, in part | unit | seen in the code | docket-split.md; 401; HANDOFF.md | 24 Dec | Holds. `nsge677kq` on `clearEdition`, `n66wnxbqy` on `clearEntry` |
+| 6 | `slice/looks` `ReferenceSubject`, `SubjectSeen` | A name a document mentioned stays in the log of looks after that document is expunged (`2tmbhk`). | P | neither | 403 | unit | seen in the code (nothing on main forgets it) | 403 | 24 Dec | Holds. `njkw330j4` on `SubjectSeen` |
+| 7 | `slice/registers` `expungeRegisterWords` | After an import is expunged the log of looks keeps the address asked, with the person's or committee's number in it. | P | anew | 403 | small | seen in the code (registers makes no call to cut it) | OWED.md; faults-on-main 3; registers-build A1 | 318, 23 Dec | Holds. `n5xgxk5p4` on `expungeRegisterWords` |
+| 8 | `slice/registers` `planImport` | Files asked of a register's source to count, or in a reading that was stopped, are in no log of looks (`sygewt`). | F | anew | 403 | small | seen in part (one call writes the log, as an import's reading ends) | 403 | 24 Dec | Holds, seen in the code: no look is written of a count read to its end, nor where the headings had changed. `neef2n7at` on `planImport` |
+| 9 | `slice/registers` `importRegister` | A line with one comma too many and a blank last cell is taken as good, its cells recorded one column off. | L | anew | no | small | seen in the code | OWED.md; faults-on-main 4 | 318, 23 Dec | Holds. `new10q472` on `importRegister` |
+| 10 | `slice/registers` `importRegister`, `ImportRefused` | Bringing in an older file makes old amounts the latest and marks newer rows gone. | L | anew | no | unit | seen in part (the order goes by the turn of reading; no refusal exists) | registers-build A3 | 24 Dec | Holds. `new10q472` on `importRegister` |
+| 11 | `slice/registers` `removeRow` | A removal stopped midway can't be gone on with: asked again it says the row is removed though files may still hold it. | P | anew | no | small | only written down, not verified | registers-build A4 | 24 Dec | **None.** The code goes on: asked again, `removeRow` finds the files still to be emptied (`unfinished`, `src/removing.ts`) and empties them, and says `row_removed` only when none is left. The contract doesn't say so, and the wave 9 contract job adds it (registers-build A4), since the code is written anew. |
+| 12 | `slice/registers` `Searched`, `searchRegisters` | A search answers "none" without saying that rows out of use or not ready weren't searched (`wwwc20`). | F | anew | no | small | stated in the contract | registers-build A5 | 24 Dec | Holds. `nrn5g6s3d` on `Searched` |
+| 13 | `slice/registers` `readingRows` | A neighborhood or district that Civicsmith worked out better is told as a change the register made. | F | anew | no | unit | seen in part (the worked-out area is written into the cell) | registers-build A6 | 24 Dec | Holds in part: the neighborhood and the district are left out of what is compared; the town and the postal code aren't. `n2363re3q` on `readingRows` |
+| 14 | `slice/registers` `FileOrigin` | The address of a source document stays on its rows after that document is expunged or its address cut back. | P | anew | no | small | stated in the contract | registers-build A8 | 24 Dec | Holds. `nz270fskv` on `FileOrigin` |
+| 15 | `slice/registers` `rowsRemovedUnderHold`, `expungeRegisterWords` | Words expunged from a register while a litigation hold stands are told to nobody (`5qbxm3`). | F | anew | no | small | stated in the contract | registers-build A2 | 24 Dec | Holds. `n5xgxk5p4` on `expungeRegisterWords` |
+| 16 | `slice/following` `expungeFollowWords`, `FollowWordsItem` | The address and identifier of a follow can't be expunged by any act, though a court order may ask it (`9vk4q9`, `2tmbhk`). | P | anew | no | unit | stated in the contract | contract-findings 2; following-build A | 24 Dec | Holds. `n115fsra4` on `expungeFollowWords` |
+| 17 | `slice/following` `followWordsExpungedUnderHold` | An expunging under a hold doesn't say whose hold it was, so its placer can't be told (`5qbxm3`). | F | anew | no | small | stated in the contract | contract-findings 3 | 24 Dec | Holds. `n78qx3m7p` on `followWordsExpungedUnderHold` |
+| 18 | `slice/following` `SecondLook` | A note removed for good reads as an empty note, without saying that or on what ground (`2fvj3r`). | F | anew | no | small | stated in the contract | contract-findings 4 | 24 Dec | Holds. `nakhwgshs` on `SecondLook` |
+| 19 | `slice/following` `followLooks`, `FollowReading` | When a document is expunged, the look that found it vanishes from the follow's history (`sygewt`). | F | anew | no | small | only written down, not verified | following-build E | 24 Dec | **None.** As a document is expunged its look stays and names it no longer (`src/forget.ts`), and is still shown (`seesLook`, `src/looks.ts`). The contract doesn't say so, and the wave 8 contract job adds it (following-build E). |
+| 20 | `slice/inquiry` `concludeQuestion` | A question opened on a conflict that went with an expunged document can never be concluded, only set aside. | R | anew | no | small | stated in the contract | OWED.md; faults-on-main 14; inquiry-build C2 | 306, 23 Dec | Holds. `nwzbapbnm` on `concludeQuestion` |
+| 21 | `slice/inquiry` `writeVersion` | A leg later held as a hunch comes out of an older version as an ordinary leg that counts as evidence (`crekvg`). | F | anew | no | small | stated in the contract | inquiry-build C4 | 24 Dec | Holds. `nmrthqe10` on `writeVersion` |
+| 22 | `slice/inquiry` `makeTeamQuestion`, `concludeQuestion` | A question nobody asked can be concluded or divided, and then never opened to the team. | R | anew | no | small | stated in the contract | inquiry-build C1 | 24 Dec | Holds. `nwn652cc4` on `makeTeamQuestion`, `nwzbapbnm` on `concludeQuestion` |
+| 23 | `slice/inquiry` `QuestionAct`, `HunchClearedShown` | A reason that was expunged reads as if none was given (`d5kpaf`, `2fvj3r`). | F | anew | no | small | stated in the contract | inquiry-build C7 | 24 Dec | Holds. `n0x4kyta4` on `QuestionAct` |
+| 24 | `slice/inquiry` `QuestionOrigin` | A question the machine raised through another package doesn't say so, nor who took it up and why (`0m0wv0`, `b386fv`). | F | anew | no | small | only written down, not verified | inquiry-build C3 | 24 Dec | Holds, stated in the contract. `nsebscrpg` on `QuestionOrigin` |
+| 25 | `slice/inquiry` `LegUncitable` | A version whose document was limited meanwhile is accepted without a word. | F | anew | no | small | only written down, not verified | inquiry-build C5 | 24 Dec | Holds, stated in the contract. `nh6bnf90p` on `LegUncitable` |
+| 26 | `slice/inquiry` `RequirementHeld` | A requirement whose question was divided can never be asked about again. | R | anew | no | small | stated in the contract | inquiry-build C6 | 24 Dec | Holds, seen in the code. `nc31fb0qs` on `RequirementHeld` |
+| 27 | `slice/inquiry` `drawingsMovedAfter` | In a team's copy put back, this feed starts below what its readers have read, so contradictions go unseen. | L | anew | no | small | seen in the code (inquiry offers no rebuild) | inquiry-build C8 | 24 Dec | Holds. `nb2csc3hn` on `drawingsMovedAfter` |
+| 28 | `intake/capture` `NotCaptured` | A capture that Civicsmith's own calls broke off is told as the source's failure. | F | anew | 400, held | unit | only written down, not verified | 400 | 24 Dec | Holds, seen in the code, where our own time runs out twice on a file whose source can't go on where it stopped. `nee07ts06` on `NotCaptured` |
+| 29 | `intake/capture` `digestsOf` | For a source that is cited and was never captured it answers "not worked out yet" for good. | F | anew | 400, held | small | only written down, not verified | 400 | 24 Dec | Holds, seen in the code. `n9n5sk9q0` on `digestsOf` |
+| 30 | `intake/capture` `captureUnder` | That a source went back to an earlier text may go untold where only an archive shows it. | F | anew | no | small | only written down, not verified | OWED.md; faults-on-main 18 | 290, 23 Dec | Holds, seen in the code of `slice/operations`. `njh20b4hs` on `captureUnder` |
+| 31 | `intake/acquisition` `interpretPart` | A register behind a fee that Civicsmith fetched signed in stays plain text: its entries aren't read (`x05tda`). | R | anew | 405, held | small | seen in the code | OWED.md; faults-on-main 13 | 285, 23 Dec | Holds. `ntmvtb6bt` on `interpretPart` |
+| 32 | `kernel/provenance` `recordReceipt` | Two arrivals of one document in the same millisecond can't be told apart, so an address may not be cut back. It also makes a test of capture fail at times. | minor | neither | 400 (this part is carried over) | small | only written down, not verified | 400; 403 | 24 Dec | Holds, seen in the code: a cut of one address reaches both arrivals. `nt24c0r7d` on `recordReceipt` |
+| 33 | `substrate/analysis` `calculationForCase`, `CalculationStale` | A calculation whose input changed is refused to a case, where the publisher should be able to disclose it (`v9cwcd`). | R | moved | 396 | unit | seen in the code | contract-findings 7 | 24 Dec | Holds. `ndr821k2t` on `calculationForCase` |
+| 34 | `substrate/analysis` `Workbook` | A stored text `7` is said to agree with the computed number 7 (`56smyt`). | F | moved | 396 | small | only written down (that `found/formats` doesn't tell the two apart was seen) | 396 | 24 Dec | Holds, seen in the code. `n6a7ev269` on `Workbook` |
+| 35 | `substrate/analysis` `LintKind` | The check for numbers stored as text is promised, never made, and nobody is told so (`w44jb0`). | F | moved | 396 with 398 | small | seen in the code | 396 | 24 Dec | Holds. `found/formats` now says it (`numberAsText`), and the lint doesn't use it yet. `nsj5sx3s1`, the contract notice of 457's merge, asks for just this, so no second one was raised. |
+| 36 | `substrate/norms` `BindingBasis` | The answer on what a rule rests on leaves out the basis of the rule that incorporates it, which its comment promises. | minor | moved | 396 | small | stated in the contract | 396 | 24 Dec | Holds. `nq7rqpe67` on `BindingBasis` |
+| 37 | `found/formats` `openDocument` | Hidden words in the first Word for the Macintosh are given as shown, and nothing says so (`vkfdk1`). | F | neither | 398 | small | stated in the contract | contract-findings 8 | 24 Dec | **Mended** by 457: hidden words that can't be told are stated (`hidden-words-untold`). |
+| 38 | `found/formats` `openDocument`, `Unread` | In quickly saved older Word files, headings and hidden words may be told wrongly, unsaid. | F | neither | 398 | unit | only written down, not verified | 398 | 24 Dec | **Mended** by 457: a fast save's changes are followed, or stated (`styles-untold`). |
+| 39 | `found/formats` `readWorkbook` | Sound Excel 5 and 95 files with links to their own sheets are refused, and some of their words are missed (15 gaps). | R | neither | 398 | unit | only written down, not verified | 398 | 24 Dec | **Mended** by 457, which holds the 15 mends of 398. |
+| 40 | `found/formats` `DocumentStructure` | A picture inside a paragraph can be counted twice when a web page is read in pieces. | minor | neither | 404 | small | only written down, not verified | 404 | 24 Dec | **Mended** by 457: such a picture is an entry of its own. |
+| 41 | `found/formats` `Unread` | A web page with a very long tag says no text was lost where some may be, or leaves a picture unstated. | F | neither | 411 | small | only written down, not verified | 411 | 24 Dec | **Mended** by 457: `textLost` says it for a long tag, and the picture is stated. |
+| 42 | `found/recognisers` `Entity` | An agenda item can get the subject of the item before it, or a line of the page's foot as its subject or sender. | L | neither | 411 | unit | seen in the code | 411 | 24 Dec | **Mended** by 457: an item has its own stretch, and gets no subject where two could be its. |
+| 43 | `found/reading` `Counters` | This package and `intake/acquisition` judge differently whether text was lost, so one document is whole to one and in part to the other. | F | neither | 411 with 405; claude/w1-readers (not pushed) | small | only written down, not verified | 411; Port #13 | 24 Dec | **Mended** by 457: both packages go by the reader's `textLost`, and neither has a list of codes any more. |
+| 44 | `slice/contradiction` `CandidateShown` | A member's first act on what a hidden project's run found opens it to everybody who sees both sides, and the screen (`ui/document`) doesn't warn. Can't happen until the assistant judges pairs. | P | moved | no | small | seen in the code (the words exist, no screen uses them) | OWED.md; owed/p13-small.md; 433 | 306, 23 Dec | Holds. `n0febwv3y` on `CandidateShown` |
+| 45 | `slice/public-read` `PUBLIC_CASE_LIMITS` | A value withheld at the deepest place comes to depth 37, past the promised 36. No known field is that deep. | minor | neither | no | small | stated in the contract | OWED.md; 390 | 24 Dec, 390 | **Mended** by 458: the depth is 37. |
+| 46 | `slice/looks` `expungeWords` | Eight packages call an expunging "irreversible", which the ladder keeps for publishing (`21ce86`); it should be "terminal". The password is asked either way. Also: `slice/operations` `expungeStandingWords`, `slice/content` `expungeObservation`, `slice/docket` `expungeFromDocket`, `slice/following` `expungeFollowWords`, `slice/guides` `expungeGuideWords`, `intake/capture` `expungeDocument`, `intake/sources` `expungeItem`. | minor | neither | no | small in each | stated in the contract | OWED.md; HANDOFF.md; 390 | 24 Dec | **Mended** by 459 and 460: all are `terminal` and never undone, `slice/registers` too; no package's act is declared `irreversible`. |
+| 47 | `ui/entry` `setup` | Setup sends members to "AI providers" and "People", screens that don't exist. | minor | neither | no | small | seen in the code | 433; owed/p13-small.md | 24 Dec | **Mended** by 455: a way is offered only to a screen that stands (`whetherStands`, `src/setup.ts`). |
 
 **Rows 4 and 5 stay open** though 401's commit 4a843341 is being brought to `main` now (item 533): it mends notice `n47cy3k68`, that a docket entry can't say it carries a cleaned copy, which is no row here. Judging by document, which mends row 4 and part of row 5, is 401's later commit 1fb0b6d9.
 
@@ -68,91 +76,93 @@ Two columns are judgments of this reading: the size of a mend, and the harm. "Kn
 
 From section 5 of each `docs/engineering/slices/contracts/<package>-build.md` (24 December). Those pages were read; the contracts were not read against them, only that the item exists. No member can meet these: nothing runs. `slice/filings` has only its phrasings as code. Points that only ask for a missing item, or that the page calls possibly Bob's, are left out, so this isn't every point there. Each contract is changed before its code is written.
 
-| Item | Point | What it gets wrong |
+Read again on the evening of 24 December, now against the contracts: each holds. "None yet" is explained at the top.
+
+| Item | Point | What it gets wrong | Notice |
+|---|---|---|---|
+| `slice/case-preparation` `CaseFault` | C2 | an owner isn't told of a court order until after signing (`k69p2v`) | `nrqwadcb6` |
+| `slice/case-preparation` `HeldState` | C3 | a case is told as held though signing would refuse it | `n6h98r47s` |
+| `slice/case-preparation` `VoidCause` | C4 | a determination that waits voids the case it waits for | `n1psj4xka` |
+| `slice/case-preparation` `registerDeterminations` | C5 | two slots can't do what they promise | `npg7vb2t8` |
+| `slice/case-preparation` `recheck` | C6 | a case set to publish later stops, since nobody is signed in | `ncq1cdkmv` |
+| `slice/case-preparation` `preparedCaseSeen` | C8 | texts are cleared under a litigation hold (`6v3f9w`) | `n1ns85q53` |
+| `slice/case-preparation` `CHECK_VOIDS` | C9 | a change of bar voids nothing | `nq3g8n7s6` |
+| `slice/case-signing` `signCase` | C3 | a repeated press is refused once the case is out | `nczn60sdx` |
+| `slice/case-signing` `signCase` | C4 | what must be withheld never matches by its fingerprint | `nczn60sdx` |
+| `slice/case-signing` `PublishRefused` | C5 | a thing judged after preparing to reveal a source is published for good (`98qhc1`) | `nfkf51p9g` |
+| `slice/case-signing` `PublishRefused` | C6 | three refusals are missing or come after signing (`k69p2v`) | `nfkf51p9g` |
+| `slice/case-signing` `StoppedBy` | C7 | "can't be told" is told as "not held" | `n83t174zr` |
+| `slice/projects` `startProjects` | C1 | a machine is to expunge, which the record refuses (`9vk4q9`) | `np0pkbn1t` on `ProjectsConsumer`, where it stands |
+| `slice/projects` `lookedAgain` | C2 | looking again closes causes the member never saw (`rmtb4v`) | `ntmdza55t` |
+| `slice/projects` `setCondition` | C8 | a member who sees less stops a watch | `nbp0kcj25` |
+| `slice/projects` `stancesTaken` | C10 | a statement can be lost in silence, which makes a reading stronger | `nw6w06rjn` |
+| `slice/projects` `startFrom` | C16 | a second project hints at a hidden first one (`8q1yq0`) | `nyj7mze7j` |
+| `slice/understanding` `startUnderstanding` | C4 | a hypothesis that rests on a document doesn't stop its being limited (`72kdx3`) | `nx6xfn98f` |
+| `slice/understanding` `HypothesisUnknown` | C5 | a hypothesis naming something removed is seen by nobody and can't be withdrawn | `ntz2fwgdq` |
+| `slice/understanding` `askOfNoticed` | C6 | a finding can be left undecided for good | `nzqzsrf99` |
+| `slice/understanding` `NoticedDecided` | C7 | a decision shows its reader what they may not see | `nsht4gy8k` |
+| `slice/understanding` `reevaluations` | C10 | an empty list can be false (`rmtb4v`) | `ndbpzm81t` |
+| `slice/determinations` `outcomesPublished` | C2 | a determination on a held case voids that case (`zx7qjw`) | `nvw7c5mk3` |
+| `slice/determinations` `Standing` | C3 | what was put back reads as never moved (`e2accy`) | `ndts44z8h` |
+| `slice/determinations` `Affected` | C5 | what is withheld has no form | `nypm2pjmx` |
+| `slice/determinations` `Follows` | C6 | a question answered "no" proves the harm (`gaggfp`) | `nq9f05t57` |
+| `slice/determinations` `determine` | C7 | it accepts what a case can't state, and then blocks the case | `na7x9y2ym` |
+| `slice/determinations` `expungeFromDeterminations` | C8 | a person named as harmed can't be removed (`9vk4q9`) | `n307xd1gf` |
+| `slice/determinations` `reevaluate` | C10 | looking again is refused where nothing changed | `nm3wfs70r` |
+| `slice/determinations` `CureShown` | C11 | a cure that came before the breach still stands | `nh8xqa8bv` |
+| `slice/action` `holdCheck` | C1 | what belongs to no project escapes every litigation hold (`5qbxm3`) | `nzpr2d8jd` |
+| `slice/action` `RemovedUnderHold` | C3 | whose hold it was isn't told (`5qbxm3`) | none yet, see above |
+| `slice/action` `releaseHold` | C6 | somebody let in only to look could release a hold for good | `ndrs78cyg` |
+| `slice/action` `remindMe` | C7 | a reminder that nobody can end | `nk3xv3mer` |
+| `slice/action` `startActions` | C9 | an entry that rests on a document doesn't stop its being limited (`72kdx3`) | `n5w9a03y0` |
+| `slice/action` `takeBackEntry` | C11 | a reply recorded by mistake stays a step's product | `nn8yq0343` |
+| `slice/assistant` `runMandate` | C4 | a site that redirects can never be read | `nkvnce66w` |
+| `slice/assistant` `readWebPage` | C5 | an AI's own words can pass as the record's (`rf0e22`) | `nc8yv90eh` |
+| `slice/assistant` `RunResult` | C6 | an AI led by a page could offer an expunging | `ndqvncn7g` |
+| `slice/assistant` `Withheld` | C7 | an AI may say that something was done | `n62nveayj` |
+| `slice/assistant` `expungeFromAssistant` | C8 | an expunged run goes on without knowing what it was asked | `n6ymnv4nf` |
+| `slice/escalation` `EdgeShown` | C2 | an answer can be passed over for good | `n8hfsx3v3` |
+| `slice/escalation` `EdgeShown` | C3 | what was filed before it was attached never counts | `n8hfsx3v3` |
+| `slice/escalation` `escalationActs` | C4 | a published case would tell of what is only planned (`mdzrps`) | `n6gg5r8h0` |
+| `slice/escalation` `escalationActs` | C5 | a published case would tell of a breach not yet public (`m6s7s4`) | `n6gg5r8h0` |
+| `slice/escalation` `Written` | C12 | withheld and removed look alike | `ne97yxsmq` |
+| `slice/filings` `FaceLine` | C2 | findings a text cites are not disclosed | none yet, see above |
+| `slice/filings` `TextSent` | C3 | a sending taken back closes the text for good | none yet, see above |
+| `slice/filings` `TextCite` | C4 | a colleague who sees less strips a cite | none yet, see above |
+| `slice/filings` `TextShown` | C5 | a blank can tell a colleague what they may not see | none yet, see above |
+| `slice/filings` `TextMoved` | C7 | a reason nobody saw counts as answered | none yet, see above |
+| `slice/filings` `Approval` | C12 | removed words can't be said to be removed (`9vk4q9`) | none yet, see above |
+| `slice/filings` `approveText` | C13 | words expunged in an action stay in approved files | none yet, see above |
+| `slice/plans` `PlanShown` | C1 | a suspected matter never becomes determined (`99rc80`) | `nemag8xpe` |
+| `slice/plans` `startPlans` | C2 | a plan keeps its question from ever being dismissed | `n4tscx3jk` |
+| `slice/plans` `MatterStands` | C4 | what is withheld has no form, or is lost | `np8r8egk5` |
+| `slice/plans` `OptionDate` | C5 | an option written again loses its reminders | `nxm14zc0f` |
+| `slice/plans` `PLAN_ITEMS` | C6 | a mark can blame the wrong reply | `n2t9pdhcp` |
+| `slice/plans` `layOutScenario` | C12 | a scenario can't be laid out again once an option is done | `ntyfccyqs` |
+| `slice/plans` `OptionOrigin` | C13 | how a proposal was taken up isn't told (`b386fv`) | `n81m164bb` |
+
+## 3. Doubtful, not counted; settled since
+
+| Where | Why it is doubtful | Settled on 24 December, evening |
 |---|---|---|
-| `slice/case-preparation` `CaseFault` | C2 | an owner isn't told of a court order until after signing (`k69p2v`) |
-| `slice/case-preparation` `HeldState` | C3 | a case is told as held though signing would refuse it |
-| `slice/case-preparation` `VoidCause` | C4 | a determination that waits voids the case it waits for |
-| `slice/case-preparation` `registerDeterminations` | C5 | two slots can't do what they promise |
-| `slice/case-preparation` `recheck` | C6 | a case set to publish later stops, since nobody is signed in |
-| `slice/case-preparation` `preparedCaseSeen` | C8 | texts are cleared under a litigation hold (`6v3f9w`) |
-| `slice/case-preparation` `CHECK_VOIDS` | C9 | a change of bar voids nothing |
-| `slice/case-signing` `signCase` | C3 | a repeated press is refused once the case is out |
-| `slice/case-signing` `signCase` | C4 | what must be withheld never matches by its fingerprint |
-| `slice/case-signing` `PublishRefused` | C5 | a thing judged after preparing to reveal a source is published for good (`98qhc1`) |
-| `slice/case-signing` `PublishRefused` | C6 | three refusals are missing or come after signing (`k69p2v`) |
-| `slice/case-signing` `StoppedBy` | C7 | "can't be told" is told as "not held" |
-| `slice/projects` `startProjects` | C1 | a machine is to expunge, which the record refuses (`9vk4q9`) |
-| `slice/projects` `lookedAgain` | C2 | looking again closes causes the member never saw (`rmtb4v`) |
-| `slice/projects` `setCondition` | C8 | a member who sees less stops a watch |
-| `slice/projects` `stancesTaken` | C10 | a statement can be lost in silence, which makes a reading stronger |
-| `slice/projects` `startFrom` | C16 | a second project hints at a hidden first one (`8q1yq0`) |
-| `slice/understanding` `startUnderstanding` | C4 | a hypothesis that rests on a document doesn't stop its being limited (`72kdx3`) |
-| `slice/understanding` `HypothesisUnknown` | C5 | a hypothesis naming something removed is seen by nobody and can't be withdrawn |
-| `slice/understanding` `askOfNoticed` | C6 | a finding can be left undecided for good |
-| `slice/understanding` `NoticedDecided` | C7 | a decision shows its reader what they may not see |
-| `slice/understanding` `reevaluations` | C10 | an empty list can be false (`rmtb4v`) |
-| `slice/determinations` `outcomesPublished` | C2 | a determination on a held case voids that case (`zx7qjw`) |
-| `slice/determinations` `Standing` | C3 | what was put back reads as never moved (`e2accy`) |
-| `slice/determinations` `Affected` | C5 | what is withheld has no form |
-| `slice/determinations` `Follows` | C6 | a question answered "no" proves the harm (`gaggfp`) |
-| `slice/determinations` `determine` | C7 | it accepts what a case can't state, and then blocks the case |
-| `slice/determinations` `expungeFromDeterminations` | C8 | a person named as harmed can't be removed (`9vk4q9`) |
-| `slice/determinations` `reevaluate` | C10 | looking again is refused where nothing changed |
-| `slice/determinations` `CureShown` | C11 | a cure that came before the breach still stands |
-| `slice/action` `holdCheck` | C1 | what belongs to no project escapes every litigation hold (`5qbxm3`) |
-| `slice/action` `RemovedUnderHold` | C3 | whose hold it was isn't told (`5qbxm3`) |
-| `slice/action` `releaseHold` | C6 | somebody let in only to look could release a hold for good |
-| `slice/action` `remindMe` | C7 | a reminder that nobody can end |
-| `slice/action` `startActions` | C9 | an entry that rests on a document doesn't stop its being limited (`72kdx3`) |
-| `slice/action` `takeBackEntry` | C11 | a reply recorded by mistake stays a step's product |
-| `slice/assistant` `runMandate` | C4 | a site that redirects can never be read |
-| `slice/assistant` `readWebPage` | C5 | an AI's own words can pass as the record's (`rf0e22`) |
-| `slice/assistant` `RunResult` | C6 | an AI led by a page could offer an expunging |
-| `slice/assistant` `Withheld` | C7 | an AI may say that something was done |
-| `slice/assistant` `expungeFromAssistant` | C8 | an expunged run goes on without knowing what it was asked |
-| `slice/escalation` `EdgeShown` | C2 | an answer can be passed over for good |
-| `slice/escalation` `EdgeShown` | C3 | what was filed before it was attached never counts |
-| `slice/escalation` `escalationActs` | C4 | a published case would tell of what is only planned (`mdzrps`) |
-| `slice/escalation` `escalationActs` | C5 | a published case would tell of a breach not yet public (`m6s7s4`) |
-| `slice/escalation` `Written` | C12 | withheld and removed look alike |
-| `slice/filings` `FaceLine` | C2 | findings a text cites are not disclosed |
-| `slice/filings` `TextSent` | C3 | a sending taken back closes the text for good |
-| `slice/filings` `TextCite` | C4 | a colleague who sees less strips a cite |
-| `slice/filings` `TextShown` | C5 | a blank can tell a colleague what they may not see |
-| `slice/filings` `TextMoved` | C7 | a reason nobody saw counts as answered |
-| `slice/filings` `Approval` | C12 | removed words can't be said to be removed (`9vk4q9`) |
-| `slice/filings` `approveText` | C13 | words expunged in an action stay in approved files |
-| `slice/plans` `PlanShown` | C1 | a suspected matter never becomes determined (`99rc80`) |
-| `slice/plans` `startPlans` | C2 | a plan keeps its question from ever being dismissed |
-| `slice/plans` `MatterStands` | C4 | what is withheld has no form, or is lost |
-| `slice/plans` `OptionDate` | C5 | an option written again loses its reminders |
-| `slice/plans` `PLAN_ITEMS` | C6 | a mark can blame the wrong reply |
-| `slice/plans` `layOutScenario` | C12 | a scenario can't be laid out again once an option is done |
-| `slice/plans` `OptionOrigin` | C13 | how a proposal was taken up isn't told (`b386fv`) |
-
-## 3. Doubtful, not counted
-
-| Where | Why it is doubtful |
-|---|---|
-| slice/registers `RowRemovedAlready` | the digest left of a removed row could be guessed by trying (registers-build A7); the page itself marks it as possibly Bob's |
-| slice/registers `ImportReading` | the address of an answer for one number shows the filter that it promises not to tell (A9); not verified |
-| slice/inquiry `RestsOnLimited`, `LegMoved`, `setQuestionAside`, `acceptSuggestedVersion` | inquiry-build C9, C10, C12 and C11: improvements or a decision, more than a plainly broken promise. C11 (accepting an account from a hidden project's run shows it to the whole team, unsaid) would be serious if the canon is read so |
-| slice/following `acceptFollow`, `FollowReading` | following-build K and F: the contract is silent, so it is not sure what the code does |
-| slice/following and slice/operations, expunging under a hold of a thing of no project | a confidential expunging would go through (following-build D); `slice/action`, which holds the holds, has no code, so nothing can be held yet |
-| dist/ai-list and fleet/agent, field `store` | calls to an AI such as Mistral's would be refused (faults-on-main 10); no such AI is listed on main |
-| slice/content `carriageLapsed` | an archive nobody asked about reads as lapsed (faults-on-main 17); its contract says so openly |
-| kernel/authority `deactivateMember` | a member's sign-ins at sources go at the next wake (faults-on-main 21, there judged none) |
-| slice/standing | the id of an expunged observation stays, shown to nobody (faults-on-main 23, there judged none) |
-| slice/publication `clearEdition` | a team's copy older than its last publishing could give an edition's number to another text (HANDOFF.md, case-signing-build); no contract speaks of it, and nothing can be signed yet |
-| substrate/time, stages (`vh3ss6`) | two items can stand in a stage that holds one, and no act takes one out; OWED.md calls it undecided |
-| kernel/ops | a refusal drops which bound or cell was wrong (below2-money-org V12); the contracts say what is missing |
-| fleet/provider-programs | Junie, and Gemini's program with no model named, send a member's prompt twice (418, p12-mimo.md); no contract promises once. Eight other programs weren't run |
-| found/recognisers, found/readers-civic | English words in the code that `kgbb6h` wants in the jurisdiction's profile (V10, V19); not looked up whether they still stand |
-| substrate/contracts | a contract for which the profile can't supply part of the key can't be held with its terms (V4); a gap between two canon entries |
-| app/plane | limiting a document is refused where a member's connection names a slice's row; it can't be told, and nobody is offered such a connection |
-| slice/export | the day a canceled event shows, and a town never being rendered (OWED.md) |
-| substrate/money `acceptMoneyProposal` | lists a refusal that can't happen |
+| slice/registers `RowRemovedAlready` | the digest left of a removed row could be guessed by trying (registers-build A7); the page itself marks it as possibly Bob's | **Flaw.** The digest is a plain one of the row's cells and leaves with an export, so whoever has it can find a name, an amount and a day by trying (`d5kpaf`, `razm7v`). Technical, with the mend in registers-build A7: not Bob's. `n1h7danhm` on `RowRemovedAlready` |
+| slice/registers `ImportReading` | the address of an answer for one number shows the filter that it promises not to tell (A9); not verified | **Flaw,** stated in the contract: it promises "never the filter", and gives the address that holds the number. `nxtynbw0y` on `ImportReading` |
+| slice/inquiry `RestsOnLimited`, `LegMoved`, `setQuestionAside`, `acceptSuggestedVersion` | inquiry-build C9, C10, C12 and C11: improvements or a decision, more than a plainly broken promise. C11 (accepting an account from a hidden project's run shows it to the whole team, unsaid) would be serious if the canon is read so | `LegMoved` (C10): **flaw,** `nhcsqv9qm`: of two changes in one millisecond the second is written over unseen (`343836`). `acceptSuggestedVersion` (C11): **flaw,** `nv84d3xgn`: `3b8zze` names an account beside a question, and `jzwjqt` has an act that can't be undone say so, so the canon settles it. `RestsOnLimited` (C9) and `setQuestionAside` (C12): **none.** The contract states both refusals openly, and no canon entry promises otherwise; they stay as improvements for the wave 8 contract job. |
+| slice/following `acceptFollow`, `FollowReading` | following-build K and F: the contract is silent, so it is not sure what the code does | **Both flaws,** seen in the code. `acceptFollow` (K): an edit may name a hidden project, and the proposal then leaves everybody's list with no word. `FollowReading` (F): a change in a file held from use and released later is never told. `npsqh258p`, `nvxazjeqv` |
+| slice/following and slice/operations, expunging under a hold of a thing of no project | a confidential expunging would go through (following-build D); `slice/action`, which holds the holds, has no code, so nothing can be held yet | **A flaw, and the one of `slice/action` `holdCheck`** (section 2, C1), which both ask: `nzpr2d8jd`. Once that answers as `5qbxm3` has it, neither needs a change. |
+| dist/ai-list and fleet/agent, field `store` | calls to an AI such as Mistral's would be refused (faults-on-main 10); no such AI is listed on main | **None on main.** The adapter can leave `store` out (`src/adapters/chat.ts`), and no AI that would need it is listed. |
+| slice/content `carriageLapsed` | an archive nobody asked about reads as lapsed (faults-on-main 17); its contract says so openly | **None.** The contract says that what can't be told counts as lapsed, and that is the careful way. |
+| kernel/authority `deactivateMember` | a member's sign-ins at sources go at the next wake (faults-on-main 21, there judged none) | **None.** `intake/fetch` says that its consumer destroys the sign-ins at its next wake where nobody tells it, and `dmfxpy` asks that they be destroyed, not at which instant. The member's access ends at once. |
+| slice/standing | the id of an expunged observation stays, shown to nobody (faults-on-main 23, there judged none) | **None.** `d5kpaf` has a tombstone keep the key of what was removed. |
+| slice/publication `clearEdition` | a team's copy older than its last publishing could give an edition's number to another text (HANDOFF.md, case-signing-build); no contract speaks of it, and nothing can be signed yet | **None on main, and still to be settled.** No promise is broken: nobody can sign, and neither canon nor contract says what a copy put back is to do. case-signing-build.md has it answered in the contract round of `slice/publication` (wave 5), before a first case is signed. |
+| substrate/time, stages (`vh3ss6`) | two items can stand in a stage that holds one, and no act takes one out; OWED.md calls it undecided | **None.** `vh3ss6` now says that both stand, and that whoever may see both sees the conflict. An act that takes one out is a missing item, on OWED.md. |
+| kernel/ops | a refusal drops which bound or cell was wrong (below2-money-org V12); the contracts say what is missing | **None any more.** A refusal carries `heldFor` and `outside`, with the figure (`RefusedWhy`), and a bound that can't be checked says at which level and why (`UncheckedBound`). |
+| fleet/provider-programs | Junie, and Gemini's program with no model named, send a member's prompt twice (418, p12-mimo.md); no contract promises once. Eight other programs weren't run | **None.** No canon entry or contract promises that a prompt goes once. |
+| found/recognisers, found/readers-civic | English words in the code that `kgbb6h` wants in the jurisdiction's profile (V10, V19); not looked up whether they still stand | **None any more.** Their document words and street words come from the profiles (`src/content/vocab.ts`, `languagePiece`). What stays in the code are the shapes and field names of a vendor's pages. |
+| substrate/contracts | a contract for which the profile can't supply part of the key can't be held with its terms (V4); a gap between two canon entries | **None.** The code follows both entries: without a key a contract's terms can't be held (`1feb1y`), and the key is undetermined with the reason (`0cqtb8`). |
+| app/plane | limiting a document is refused where a member's connection names a slice's row; it can't be told, and nobody is offered such a connection | **None.** `72kdx3` has the limit refused where it can't be checked. OWED.md has the row. |
+| slice/export | the day a canceled event shows, and a town never being rendered (OWED.md) | **None.** The event is exported with its status beside its day, and `vkn739` allows a town to be published but doesn't ask it. |
+| substrate/money `acceptMoneyProposal` | lists a refusal that can't happen | **None.** A code that can't be met breaks no promise; it goes with the contract's next change (OWED.md). |
 
 ## 4. Looked at, and no longer there
 
@@ -175,9 +185,9 @@ From section 5 of each `docs/engineering/slices/contracts/<package>-build.md` (2
 
 ## 6. What could not be verified
 
-- 14 rows are only written down; none was reproduced, and several say so of the open pull requests' own words.
+- 14 rows were only written down (all read in the code or the contract since; the last column says what was seen); none was reproduced, and several say so of the open pull requests' own words.
 - The rebuilt code of 396, 400, 405, 407 and 410 mended many faults found *in itself*. Whether the older code on `main` has the same ones isn't known, so they aren't listed. That code was written by compacted builders and was never read again for this.
-- `claude/w1-readers`, named by Port #13 as holding 398, 404 and 411, wasn't pushed when this was written.
+- `claude/w1-readers`, named by Port #13 as holding 398, 404 and 411, wasn't pushed when this was written. It has merged since, as 457.
 - The seven older reports were read in their sections of what is left, not whole.
 - The canon was asked for one entry (`21ce86`); other keys are cited as the sources give them.
-- Open notices on `main`: 2, on `slice/projects` and `slice/understanding`, neither for a fault above.
+- Open notices on `main` when this was first written: 2, on `slice/projects` and `slice/understanding`, neither for a fault above.
