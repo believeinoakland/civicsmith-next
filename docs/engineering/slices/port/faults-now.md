@@ -60,6 +60,8 @@ Mend: the number is an open pull request. "Held": its code won't be used, since 
 | 46 | `slice/looks` `expungeWords` | Eight packages call an expunging "irreversible", which the ladder keeps for publishing (`21ce86`); it should be "terminal". The password is asked either way. Also: `slice/operations` `expungeStandingWords`, `slice/content` `expungeObservation`, `slice/docket` `expungeFromDocket`, `slice/following` `expungeFollowWords`, `slice/guides` `expungeGuideWords`, `intake/capture` `expungeDocument`, `intake/sources` `expungeItem`. | minor | neither | no | small in each | stated in the contract | OWED.md; HANDOFF.md; 390 | 24 Dec |
 | 47 | `ui/entry` `setup` | Setup sends members to "AI providers" and "People", screens that don't exist. | minor | neither | no | small | seen in the code | 433; owed/p13-small.md | 24 Dec |
 
+**Rows 4 and 5 stay open** though 401's commit 4a843341 is being brought to `main` now (item 533): it mends notice `n47cy3k68`, that a docket entry can't say it carries a cleaned copy, which is no row here. Judging by document, which mends row 4 and part of row 5, is 401's later commit 1fb0b6d9.
+
 Two columns are judgments of this reading: the size of a mend, and the harm. "Known since" is when it was written down, as far as was easily told. Each item named was found as an export of its package's contract.
 
 ## 2. Contracts of packages without code
