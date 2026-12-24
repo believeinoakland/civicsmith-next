@@ -2,7 +2,7 @@
 // its text, and what the document holds beside it. Every function joins the transaction of the piece, so that a piece
 // lands whole or not at all, and one landed twice is one.
 import { type StructurePiece, type Unit, type Unread, unitKinds } from "@civicsmith/found-formats";
-import type { PdfLink } from "@civicsmith/found-formats-pdf";
+import type { Note, PdfLink } from "@civicsmith/found-formats-pdf";
 import type { DocumentFacts, Extent, ImageExtent, Rect } from "@civicsmith/found-passages";
 import {
   type OcrLine,
@@ -482,6 +482,7 @@ export function landPiece(
   }
   keepBeside(tx, document, reading, "link", links.map(linkOf));
   keepBeside(tx, document, reading, "unread", piece.unread);
+  noteLosses(tx, document, reading, [...(piece.first?.notes ?? []), ...piece.notes]);
   const { structure } = piece;
   if (structure?.ok) {
     for (const [what, items] of besideOf(structure)) keepBeside(tx, document, reading, what, items);
@@ -495,14 +496,42 @@ export function landPiece(
 /** What a document's structure states unread, until the reading ends: most of it is stated with the units too. */
 const UNREAD_BESIDE = "unread_beside";
 
+const statedUnread = (tx: Transaction, reading: string, what: string): readonly Unread[] =>
+  runIn(tx, sql`SELECT items FROM ${BESIDE} WHERE reading = ${reading} AND what = ${what} ORDER BY n`).flatMap(
+    ({ items }) => json<readonly Unread[]>(items),
+  );
+
+/** The notes of a PDF's reader by which text may be missing, as what any reader states: a part unread, nobody knows
+ *  where. */
+// canon:8ghvb1 — Undetermined is a first-class answer
+const lossesIn = (notes: readonly Note[]): readonly Unread[] =>
+  notes.flatMap(({ code, textLost }) =>
+    textLost
+      ? [
+          {
+            code: "part-unreadable",
+            textLost,
+            part: null,
+            at: null,
+            detail: code === "over-bound" || code === "stream-over-bound" ? "over-inline-bound" : null,
+            count: null,
+          },
+        ]
+      : [],
+  );
+
+/** Keeps such losses, each once however many notes and ranges of pages tell of it. */
+function noteLosses(tx: Transaction, document: string, reading: string, notes: readonly Note[]): void {
+  const losses = new Map(lossesIn(notes).map((one) => [written(one), one]));
+  if (losses.size === 0) return;
+  for (const one of statedUnread(tx, reading, "unread")) losses.delete(written(one));
+  keepBeside(tx, document, reading, "unread", [...losses.values()]);
+}
+
 /** Sets what the structure stated unread beside what the units did, each thing once. */
 export function joinUnread(tx: Transaction, document: string, reading: string): void {
-  const listed = (what: string): readonly Unread[] =>
-    runIn(tx, sql`SELECT items FROM ${BESIDE} WHERE reading = ${reading} AND what = ${what} ORDER BY n`).flatMap(
-      ({ items }) => json<readonly Unread[]>(items),
-    );
-  const known = new Set(listed("unread").map((one) => written(one)));
-  const more = listed(UNREAD_BESIDE).filter((one) => !known.has(written(one)));
+  const known = new Set(statedUnread(tx, reading, "unread").map((one) => written(one)));
+  const more = statedUnread(tx, reading, UNREAD_BESIDE).filter((one) => !known.has(written(one)));
   keepBeside(tx, document, reading, "unread", more);
   runIn(tx, sql`DELETE FROM ${BESIDE} WHERE reading = ${reading} AND what = ${UNREAD_BESIDE}`);
 }
@@ -541,10 +570,12 @@ export function leftUnread(tx: Transaction, reading: string, rest: boolean): Lef
   }
   for (const { items } of runIn(tx, sql`SELECT items FROM ${BESIDE} WHERE reading = ${reading} AND what = 'unread'`))
     for (const one of json<readonly Unread[]>(items)) {
+      // Whether text may be missing is its reader's to say, and one code may be said either way.
+      if (!one.textLost) continue;
       if (one.code === "picture-unread") {
         // Which member a place shows is not told, so the places are read once every member is.
         if (members === 0 || membersUnread > 0) unreadPictures += one.count ?? 1;
-      } else if (!NO_TEXT_LOST.has(one.code)) lost++;
+      } else lost++;
       overLimit ||= /over|limit/.test(one.code) || /over|limit/.test(String(one.detail ?? ""));
     }
   const [held] = runIn(tx, sql`SELECT 1 AS held FROM ${UNIT} WHERE reading = ${reading} LIMIT 1`);
@@ -553,16 +584,6 @@ export function leftUnread(tx: Transaction, reading: string, rest: boolean): Lef
   const complete = other + shown > 0 ? "partial" : held === undefined ? "none" : "whole";
   return { complete, pictures: shown, onlyPictures: shown > 0 && other === 0, overLimit, owed, owedPdf, rest };
 }
-
-/** What a reader states that costs no text, and so is no part unread. */
-export const NO_TEXT_LOST = new Set<Unread["code"]>([
-  "hidden-words-kept",
-  "hidden-words-untold",
-  "deleted-words-untold",
-  "furniture-kept",
-  "links-unread",
-  "properties-unread",
-]);
 
 export const isUnlisted = ({ marks }: PageRecord): boolean =>
   marks.some(({ reason }) => reason === "images-undetermined");

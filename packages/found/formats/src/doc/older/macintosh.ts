@@ -172,7 +172,7 @@ async function openLater(v: DataView, streams: Streams, version: 3 | 4 | 5): Pro
     properties: propertiesOf(await table(TABLES.summary, false), () => lost(false)),
     unread: [],
     // canon:8ghvb1 — Undetermined is a first-class answer
-    untold: restyled ? [unread("styles-untold", { part: MAIN_STREAM })] : [],
+    untold: restyled ? [unread("styles-untold", false, { part: MAIN_STREAM })] : [],
   };
 }
 

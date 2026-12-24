@@ -531,7 +531,7 @@ test("characters the PDF worker counts as undecoded are marked, and the document
 test("what a PDF's reader notes in a later range is with that range's piece, the PDF worker asked or not", async () => {
   const note = { code: "over-bound", textLost: true, key: "limit.pdf.operands", size: 9, bound: 8 } as const;
   const pages: MadePage[] = [...pagesOf(200), { text: "ab", marks: missing(200, 9) }];
-  const { pieces } = await drive(told(), {
+  const { pieces, finished } = await drive(told(), {
     ...pdf(pages),
     pages: (step) => ({
       ok: true,
@@ -546,6 +546,8 @@ test("what a PDF's reader notes in a later range is with that range's piece, the
     pieces.map(({ notes }) => notes),
     [[], [note], [note]],
   );
+  // Text may be missing for it that no page tells of, and it is one thing however often it is noted.
+  assert.deepEqual([finished.counters.skipped, finished.completeness, finished.words.total], [1, "partial", null]);
 });
 
 // canon:yb20jr — A reading records, per page, which tier and worker produced it, and a hash of the exact text it classified

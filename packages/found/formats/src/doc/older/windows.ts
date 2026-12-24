@@ -190,7 +190,7 @@ async function open(head: Uint8Array, streams: Streams): Promise<Older | null> {
     picture: null,
     properties: propertiesOf(tables.associations ?? null, settings, codePage, version),
     unread: [],
-    untold: untold.map((code) => unread(code, { part: MAIN_STREAM })),
+    untold: untold.map((code) => unread(code, false, { part: MAIN_STREAM })),
   };
 }
 
