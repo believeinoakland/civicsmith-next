@@ -74,6 +74,9 @@
       "path": "packages/kernel/record/test"
     },
     {
+      "path": "packages/kernel/passages"
+    },
+    {
       "path": "packages/kernel/authority/test"
     },
     {
@@ -110,6 +113,9 @@
       "path": "packages/substrate/time/test"
     },
     {
+      "path": "packages/substrate/calendar"
+    },
+    {
       "path": "packages/substrate/contracts/test"
     },
     {
@@ -143,6 +149,12 @@
       "path": "packages/intake/fetch/test"
     },
     {
+      "path": "packages/intake/member-sign-ins"
+    },
+    {
+      "path": "packages/intake/attestations"
+    },
+    {
       "path": "packages/intake/capture/test"
     },
     {
@@ -159,6 +171,9 @@
     },
     {
       "path": "packages/intake/sources/test"
+    },
+    {
+      "path": "packages/intake/inbox"
     },
     {
       "path": "packages/intake/acquisition/test"

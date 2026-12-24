@@ -101,11 +101,15 @@
     "@civicsmith/found-jurisdictions": "workspace:*",
     "@civicsmith/found-readers-civic": "workspace:*",
     "@civicsmith/found-signatures": "workspace:*",
+    "@civicsmith/intake-attestations": "workspace:*",
     "@civicsmith/intake-gathering": "workspace:*",
+    "@civicsmith/intake-inbox": "workspace:*",
     "@civicsmith/intake-interpretation": "workspace:*",
+    "@civicsmith/intake-member-sign-ins": "workspace:*",
     "@civicsmith/intake-review": "workspace:*",
     "@civicsmith/intake-text": "workspace:*",
     "@civicsmith/intake-withholding": "workspace:*",
+    "@civicsmith/kernel-passages": "workspace:*",
     "@civicsmith/kernel-scheduler": "workspace:*",
     "@civicsmith/slice-assistant": "workspace:*",
     "@civicsmith/slice-case-preparation": "workspace:*",
@@ -117,6 +121,7 @@
     "@civicsmith/slice-projects": "workspace:*",
     "@civicsmith/slice-registers": "workspace:*",
     "@civicsmith/slice-understanding": "workspace:*",
+    "@civicsmith/substrate-calendar": "workspace:*",
     "@types/node": "^22",
     "typescript": "7.1.2"
   }
