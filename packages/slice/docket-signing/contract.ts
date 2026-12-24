@@ -104,11 +104,25 @@ import type {
 } from "@civicsmith/slice-publication";
 import type { TimelineSource } from "@civicsmith/substrate-time";
 import {
+  beforeDeletion as beforeDeletionImpl,
+  citationsMoved as citationsMovedImpl,
   DOCKET_SIGNING_PACKAGE as DOCKET_SIGNING_PACKAGEImpl,
+  deleteForCause as deleteForCauseImpl,
   docketOwes as docketOwesImpl,
+  enterCourtOrder as enterCourtOrderImpl,
+  expungeReasons as expungeReasonsImpl,
+  letMaterialIn as letMaterialInImpl,
+  placeEntry as placeEntryImpl,
+  placings as placingsImpl,
   prepareEntry as prepareEntryImpl,
+  withdrawEditions as withdrawEditionsImpl,
 } from "./src/declare.ts";
+import {
+  publishedLane as publishedLaneImpl,
+  signingExpungedUnderHold as signingExpungedUnderHoldImpl,
+} from "./src/handle.ts";
 import { PLACING_ID as PLACING_IDImpl } from "./src/ids.ts";
+import { DOCKET_SIGNING_ITEMS as DOCKET_SIGNING_ITEMSImpl } from "./src/items.ts";
 import { registerLateDisclosures as registerLateDisclosuresImpl } from "./src/owed.ts";
 import { DOCKET_SIGNING_READINGS as DOCKET_SIGNING_READINGSImpl } from "./src/readings.ts";
 import { startDocketSigning as startDocketSigningImpl } from "./src/start.ts";
@@ -644,12 +658,12 @@ export type PlacedAtOnce = Extract<Placed, { readonly state: "placed" }>;
 // canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
 // canon:13rwhh — After publication the world responds without changing the case, on a docket that grows beside it
 // canon:1952m5 — An act whose effect cannot be taken back outside the record opens the full dialog, whatever its rung
-export declare const placeEntry: Op<
+export const placeEntry: Op<
   Signed<ListingAsked>,
   Placed,
   ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused,
   "authored"
->;
+> = placeEntryImpl;
 
 /** Takes a withdrawal an owner signed, and places it: each edition it names is stamped, stays readable, and is never
  *  stood behind again. An edition published later is not withdrawn by it. What rests on a withdrawn edition is raised
@@ -660,12 +674,12 @@ export declare const placeEntry: Op<
 // canon:66req8 — The withdrawn edition stays readable under a stamp linked to the notice
 // canon:47afa3 — A withdrawal is not a correction
 // canon:evhzgm — A withdrawal raises re-evaluation notices on everything that rests on the withdrawn edition
-export declare const withdrawEditions: Op<
+export const withdrawEditions: Op<
   Signed<WithdrawalAsked>,
   PlacedAtOnce,
   ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused,
   "authored"
->;
+> = withdrawEditionsImpl;
 
 /** Takes a court order's entry an owner signed, and places it: what it names is withheld from readers from that moment,
  *  wherever the published record has it, a document in each form in which it stands, and each edition reached says which
@@ -676,12 +690,12 @@ export declare const withdrawEditions: Op<
 // canon:0dzqr5 — A court order addressed to the team is complied with, never silently
 // canon:t5w5rx — What a court order names is no longer shown in any edition or docket that carries it, and each says that an order did it
 // canon:h8z6wy — A court order's hold ends only by a later order's signed docket entry, which names the order it ends and what it ends it for
-export declare const enterCourtOrder: Op<
+export const enterCourtOrder: Op<
   Signed<OrderAsked>,
   PlacedAtOnce,
   ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused,
   "authored"
->;
+> = enterCourtOrderImpl;
 
 /** A placing as members see it: the case and entry; what kind of thing was signed; who signed it and when; the session
  *  it was delivered by being the signer's own always; and how it stands: carrying a file; placed; or stopped, with why,
@@ -727,12 +741,12 @@ export type PlacingShown = {
  *  Admitted to a member's session. */
 // canon:2dg6xp — The record states both the signer and the session that delivered an attested act
 // canon:xx89t3 — Every authored act is attributed
-export declare const placings: Op<
+export const placings: Op<
   { readonly case: string; readonly after: string | null; readonly limit: number },
   DocketPageOf<PlacingShown>,
   ArgumentsMalformed | NotASession | CaseUnknown | PositionMalformed,
   "look"
->;
+> = placingsImpl;
 
 // ---- deleting for cause ----
 
@@ -795,12 +809,12 @@ export type DeletionTold = {
  *  to an owner of the case's project, in their own session. */
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
-export declare const beforeDeletion: Op<
+export const beforeDeletion: Op<
   DeletionAsked,
   DeletionTold,
   ArgumentsMalformed | NotASession | NotAnOwner | PrepareRefused,
   "look"
->;
+> = beforeDeletionImpl;
 /** What `beforeDeletion` told has changed since. It is read again. */
 export type DeletionMoved = "deletion_moved";
 /** Takes a deletion an owner signed and what they were told, and deletes: from the commit of its entry nobody is shown
@@ -816,12 +830,12 @@ export type DeletionMoved = "deletion_moved";
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:18rb1g — The marker that says a piece of work is complete is written last
-export declare const deleteForCause: Op<
+export const deleteForCause: Op<
   Signed<DeletionAsked> & { readonly seen: string },
   PlacedAtOnce,
   ArgumentsMalformed | NotASession | NotAnOwner | PlaceRefused | DeletionMoved,
   "authored"
->;
+> = deleteForCauseImpl;
 
 /** Takes the file that was given as the cause when an edition or a copy was deleted as unlawful to hold, by that
  *  deletion's entry and the file's digest, or by a document that is refused for it (`MaterialUnlawful`); and why it may be
@@ -832,7 +846,7 @@ export declare const deleteForCause: Op<
 // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
 // canon:25dvvb — Material unlawful to possess is met by discovery and action, never by pre-screening
 // canon:xx89t3 — Every authored act is attributed
-export declare const letMaterialIn: Op<
+export const letMaterialIn: Op<
   {
     readonly material:
       | { readonly case: string; readonly entry: number; readonly cause: string }
@@ -850,7 +864,7 @@ export declare const letMaterialIn: Op<
   | NotAnOwner
   | TextMalformed,
   "authored"
->;
+> = letMaterialInImpl;
 /** Nothing deleted as unlawful to hold stands against that document. */
 export type NotRefused = "not_refused";
 
@@ -881,7 +895,7 @@ export type CitationMoved = {
 // canon:17htym — Publication is one-way
 // canon:kjh8hf — A newer version in a project the caller cannot see is not in the history that caller reads
 // canon:8ghvb1 — Undetermined is a first-class answer
-export declare const citationsMoved: Op<
+export const citationsMoved: Op<
   { readonly case: string; readonly after: string | null; readonly limit: number },
   DocketPageOf<CitationMoved> & {
     readonly untold: readonly { readonly document: Id<string>; readonly why: CitedUntold }[];
@@ -889,7 +903,7 @@ export declare const citationsMoved: Op<
   },
   ArgumentsMalformed | NotASession | CaseUnknown | NotAnOwner | PositionMalformed,
   "look"
->;
+> = citationsMovedImpl;
 
 // ---- what members are told ----
 
@@ -979,13 +993,13 @@ export type StillHeldCode = "unlawful_still_held" | "ordered_still_held";
 // canon:3d7khy — When bytes are removed from one home, what another home's readers are told depends on the ground
 // canon:ngdkqw — What has already crossed stays crossed
 // canon:0rc6yv — A To-do is addressed to somebody or honestly unassigned, and its refusal says who it is with
-export declare const DOCKET_SIGNING_ITEMS: readonly [
+export const DOCKET_SIGNING_ITEMS: readonly [
   ItemKind<DocketOwesCode>,
   ItemKind<PlacingStoppedCode>,
   ItemKind<PublishedCitationCode>,
   ItemKind<StillPublishedCode>,
   ItemKind<StillHeldCode>,
-];
+] = DOCKET_SIGNING_ITEMSImpl;
 
 // ---- removing what may not be held ----
 
@@ -996,18 +1010,19 @@ export declare const DOCKET_SIGNING_ITEMS: readonly [
 export type ReasonPlace =
   | { readonly at: "address_left_visible"; readonly placing: string }
   | { readonly at: "let_in"; readonly case: string; readonly entry: number; readonly cause: string };
-/** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, by whom and
- *  when. An entry of an owner's own whose reason goes before it is public stops in the same commit (`DocumentBarred`); what
- *  was let in stays let in. It reaches the team's record alone, never the public docket. Under a litigation hold the
- *  confidential ground waits, and the other three go on. Admitted to a session of a member who holds contribute and may see
- *  the document the reason is about. Rung: irreversible. */
+/** Takes what is to go, the ground and why, and removes it for good, leaving that it was done, on what ground, why, by
+ *  whom and when. Why is kept for good and travels with an export, so it never holds what is removed. An entry of an
+ *  owner's own whose reason goes before it is public stops in the same commit (`DocumentBarred`); what was let in stays
+ *  let in. It reaches the team's record alone, never the public docket. Under a litigation hold the confidential ground
+ *  waits, and the other three go on. Admitted to a session of a member who holds contribute and may see the document the
+ *  reason is about. Rung: irreversible. */
 // canon:9vk4q9 — Expunging is a named member's act on one of four grounds
 // canon:etn4a5 — Expunging is under the same authority as release and redaction, and discovery is met by prompt recorded action
 // canon:2tmbhk — Expunging reaches history and its manifest, leaving a tombstone
 // canon:d5kpaf — An expunging leaves a tombstone, never the content
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
 // canon:7jqj2r — An expunging reaches live state and what comes after, not past editions
-export declare const expungeReasons: Op<
+export const expungeReasons: Op<
   {
     readonly places: readonly ReasonPlace[];
     readonly ground: AsData<ExpungeGround>;
@@ -1024,7 +1039,7 @@ export declare const expungeReasons: Op<
   | HoldUnknown
   | TextMalformed,
   "authored"
->;
+> = expungeReasonsImpl;
 
 // ---- for the packages above ----
 
@@ -1036,7 +1051,7 @@ export type SigningPosition = Branded<number, "SigningPosition">;
  *  for the package that keeps the holds: the placing by which it was deleted, or whose reason for an address left visible
  *  went; or the deletion's entry and the file of which why it was let in again went. Internal: it applies no sight. */
 // canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
-export declare const signingExpungedUnderHold: (
+export const signingExpungedUnderHold: (
   signing: DocketSigning,
   after: SigningPosition | null,
   limit: number,
@@ -1050,7 +1065,7 @@ export declare const signingExpungedUnderHold: (
     readonly hold: "in_place" | "unknown";
   }[];
   readonly next: SigningPosition | null;
-};
+} = signingExpungedUnderHoldImpl;
 
 /** Takes the handle, and returns the published lane of the timeline (`registerTimelineSource`, under the name
  *  `published`), in "what we did": each edition published of a case with a finding whose question, which the call may
@@ -1064,4 +1079,4 @@ export declare const signingExpungedUnderHold: (
 // canon:xcmqr9 — The team's own acts and the record's own acts are not events, and are read beside world events in the "what we did" lane
 // canon:brye5m — A timeline is read over a stated set; bands are shown as bands, and an undated item as "placed nowhere"
 // canon:3f6drk — A docket entry never makes anything evidence
-export declare const publishedLane: (signing: DocketSigning) => TimelineSource;
+export const publishedLane: (signing: DocketSigning) => TimelineSource = publishedLaneImpl;

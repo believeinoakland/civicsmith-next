@@ -44,6 +44,11 @@ function askedOf(asked: C.EntryAsked): ToPublish | null {
       return null;
   }
 }
+/** What the docket is asked again of a signed entry as it is placed: nothing of an order that goes without its copy, which
+ *  waits for nothing and publishes nothing. */
+// canon:0dzqr5 — A court order addressed to the team is complied with, never silently
+export const goesOut = (asked: C.EntryAsked): ToPublish | null =>
+  asked.place === "court_order" && !asked.carries ? null : askedOf(asked);
 export async function weighed(
   state: State,
   ctx: CallContext,

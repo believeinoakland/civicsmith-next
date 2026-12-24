@@ -182,6 +182,12 @@ import {
   startDocket,
 } from "@civicsmith/slice-docket";
 import {
+  DOCKET_SIGNING_ITEMS,
+  DOCKET_SIGNING_PACKAGE,
+  publishedLane,
+  startDocketSigning,
+} from "@civicsmith/slice-docket-signing";
+import {
   EXPORT_PACKAGE,
   registerBeforeExport,
   registerLeftOut,
@@ -998,6 +1004,11 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       },
     }),
   );
+  const today = () => {
+    const now = new Date(clock.now()).toISOString();
+    const day = localDay(now, profiles.zone() ?? "UTC");
+    return typeof day === "string" ? day : now.slice(0, 10);
+  };
   const docket = kept(
     startDocket({
       ...holds(DOCKET_PACKAGE),
@@ -1009,11 +1020,23 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
       sources,
       contents,
       publication,
-      today: () => {
-        const now = new Date(clock.now()).toISOString();
-        const day = localDay(now, profiles.zone() ?? "UTC");
-        return typeof day === "string" ? day : now.slice(0, 10);
-      },
+      today,
+    }),
+  );
+  const signing = kept(
+    startDocketSigning({
+      ...holds(DOCKET_SIGNING_PACKAGE),
+      ...common,
+      ...intake,
+      record: recordOf(DOCKET_SIGNING_PACKAGE),
+      items: itemsOf(DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_ITEMS),
+      docket,
+      contents,
+      inquiries,
+      contradictions,
+      publication,
+      team,
+      today,
     }),
   );
   // Every dimension has registered by now, which a search needs.
@@ -1166,6 +1189,7 @@ export async function compose(storage: AlarmStorage, env: Installed, release: Re
     () => registerGoverningLines(time, [lineKinds(organisations).lines.part_of]),
     () => registerTimelineSource(time, "money", moneyLane(money)),
     () => registerTimelineSource(time, "steps", stepTimeline(steps)),
+    () => registerTimelineSource(time, "published", publishedLane(signing)),
     () => registerLiveDeadlines(time, "obligations", liveDeadlines(obligations)),
     () => registerPartyReader(contracts, partyReader(organisations)),
     () => registerMoneyReader(contracts, contractMoneyReader(money)),

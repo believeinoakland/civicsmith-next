@@ -1,11 +1,14 @@
 // What the published record answers of a case and its docket. It applies no sight: what is published is anybody's.
-import type { Id, Sha256Hex } from "@civicsmith/kernel-grammar";
+import { localDay } from "@civicsmith/found-civil-time";
+import { governingZone } from "@civicsmith/found-jurisdictions";
+import { type Id, type Instant, instantAt, type Sha256Hex } from "@civicsmith/kernel-grammar";
 import { sql } from "@civicsmith/kernel-store";
 import {
   docketEntryAt,
   docketOf,
   type EditionRef,
   type EntryCapture,
+  type EntryDay,
   editionsOf,
   type PublishedCase,
   type PublishedEntry,
@@ -63,6 +66,22 @@ export function shownFacts(state: State, ref: EditionRef): unknown {
 }
 export const isWithholding = (value: unknown): boolean =>
   isObject(value) && ["part", "at", "effect", "by"].every((key) => Object.hasOwn(value, key));
+/** Every text of what is shown, and none of what is withheld. */
+export function* textsIn(value: unknown): Generator<string> {
+  if (typeof value === "string") yield value;
+  else if (typeof value === "object" && value !== null && !isWithholding(value))
+    for (const one of Object.values(value)) yield* textsIn(one);
+}
+
+/** The zone the team is in. */
+export const zoneOf = (state: State): string => governingZone(state.given.jurisdiction().view.profiles, null) ?? "UTC";
+/** The local day of an instant where the team is. */
+export function dayOf(state: State, instant: Instant): EntryDay {
+  const zone = zoneOf(state);
+  const day = localDay(instantAt(Date.parse(instant), "second"), zone);
+  if (typeof day !== "string") throw new TypeError(`docket signing: no local day in ${zone} (${day.refused})`);
+  return day;
+}
 
 // ---- the public docket ----
 

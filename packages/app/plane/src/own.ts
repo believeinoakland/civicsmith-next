@@ -30,6 +30,7 @@ import { CASE_DRAFTS_PACKAGE, CASE_DRAFTS_READINGS } from "@civicsmith/slice-cas
 import { CONTENT_PACKAGE, CONTENT_READINGS, type Contents, contentRebuild } from "@civicsmith/slice-content";
 import { CONTRADICTION_PACKAGE, CONTRADICTION_READINGS, CONTRADICTION_REBUILD } from "@civicsmith/slice-contradiction";
 import { DOCKET_PACKAGE, DOCKET_READINGS } from "@civicsmith/slice-docket";
+import { DOCKET_SIGNING_PACKAGE, DOCKET_SIGNING_READINGS } from "@civicsmith/slice-docket-signing";
 import { EXPORT_PACKAGE, EXPORT_READINGS, type TableExpected } from "@civicsmith/slice-export";
 import { FIND_PACKAGE, type Finding, findRebuild } from "@civicsmith/slice-find";
 import { FOLLOWING_PACKAGE, FOLLOWING_READINGS, type Following, followingRebuild } from "@civicsmith/slice-following";
@@ -124,6 +125,7 @@ export const PACKAGES: readonly PackageDeclaration[] = [
   STANDING_PACKAGE,
   IMPORT_PACKAGE,
   DOCKET_PACKAGE,
+  DOCKET_SIGNING_PACKAGE,
   CASE_DRAFTS_PACKAGE,
   GUIDES_PACKAGE,
   EXPORT_PACKAGE,
@@ -169,6 +171,7 @@ export const READINGS: readonly OwnerReadings[] = [
   REGISTERS_READINGS,
   IMPORT_READINGS,
   DOCKET_READINGS,
+  DOCKET_SIGNING_READINGS,
   CASE_DRAFTS_READINGS,
   GUIDES_READINGS,
   EXPORT_READINGS,

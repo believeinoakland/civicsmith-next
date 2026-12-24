@@ -109,6 +109,13 @@ export const STILL = table("still", ["id"], (t) => [
   sql`CREATE TABLE ${t} (id TEXT PRIMARY KEY, about TEXT NOT NULL, case_id TEXT, edition INTEGER, entry INTEGER, document TEXT, removal TEXT NOT NULL, ground TEXT NOT NULL, day TEXT NOT NULL, at TEXT NOT NULL)`,
 ]);
 
+// ---- what was expunged here ----
+
+/** Why something was expunged, kept for good; the tombstone has the rest. `what` is JSON, as in `UNDER_HOLD`. */
+export const WHY_GONE = table("why_gone", ["what", "at"], (t) => [
+  sql`CREATE TABLE ${t} (what TEXT NOT NULL, words TEXT NOT NULL, by_actor TEXT NOT NULL, at TEXT NOT NULL, PRIMARY KEY (what, at))`,
+]);
+
 // ---- for the packages above ----
 
 /** The feed `signingExpungedUnderHold`; a position is a row's `write_order`. `what` is JSON. */
@@ -135,6 +142,7 @@ export const TABLES: readonly TableDeclaration[] = Object.freeze([
   CONFLICT,
   CITED_TOLD,
   STILL,
+  WHY_GONE,
   UNDER_HOLD,
   KEPT,
 ]);

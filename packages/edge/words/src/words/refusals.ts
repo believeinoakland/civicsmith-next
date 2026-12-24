@@ -20,6 +20,7 @@ import type * as CaseDrafts from "@civicsmith/slice-case-drafts";
 import type * as Content from "@civicsmith/slice-content";
 import type * as Contradiction from "@civicsmith/slice-contradiction";
 import type * as Docket from "@civicsmith/slice-docket";
+import type * as DocketSigning from "@civicsmith/slice-docket-signing";
 import type * as Export from "@civicsmith/slice-export";
 import type * as Filings from "@civicsmith/slice-filings";
 import type * as Find from "@civicsmith/slice-find";
@@ -70,6 +71,7 @@ type OfOps =
   | RefusedBy<typeof Content>
   | RefusedBy<typeof Contradiction>
   | RefusedBy<typeof Docket>
+  | RefusedBy<typeof DocketSigning>
   | RefusedBy<typeof Export>
   | RefusedBy<typeof Filings>
   | RefusedBy<typeof Find>
@@ -2914,6 +2916,97 @@ export const REFUSALS = {
     "What you state is not of the document, the case or the edition that was suggested.",
     "State it of those, or set the suggestion aside and file the other yourself.",
   ],
+  already_deleted: ["This was deleted already.", "There is nothing more to do."],
+  already_withdrawn: ["Every edition named was withdrawn already.", "There is nothing more to do."],
+  copy_would_wait: [
+    "The copy of this order is too large to be published at once, and an order can't wait.",
+    "Enter the order without its copy, and say why the copy is not shown.",
+  ],
+  deletion_moved: ["What you were told about this deletion has changed since.", "Read it again, then decide."],
+  document_barred: [
+    "This document can't be published: it is held back, limited to projects, or came from somebody who has not agreed to be shown or has asked to take it back; or nobody has said who gave it; or a home address or a person's phone number in it was not looked for yet, or still has to be covered.",
+    "Open the document to see which, say who gave it, and say what it gives of anybody's home. A court order can be entered without its copy.",
+  ],
+  entry_differs: [
+    "What you signed is not what would be published now. Something it rests on has changed, or the text was altered.",
+    "Prepare it again and sign it.",
+  ],
+  entry_final: [
+    "This entry can't be taken back. A withdrawal, a deletion and a court order stand, and so does an entry that gives or ends the right to have responses listed, or that takes another back.",
+    "Add a later entry that says what has changed.",
+  ],
+  entry_misdated: [
+    "The day of this entry can't be right. It lies too far ahead, or before something the entry is about.",
+    "Check the days in it, then prepare it again.",
+  ],
+  entry_stale: ["Another entry or edition was published since you prepared this.", "Prepare it again and sign it."],
+  entry_too_long: [
+    "This is longer than an entry of the docket may be, and nothing is ever cut.",
+    "Shorten what you wrote. An order that names many parts can be divided between several entries.",
+  ],
+  file_being_destroyed: [
+    "A file this would publish is being destroyed just now, because what carried it was deleted.",
+    "Try again in a few minutes.",
+  ],
+  file_not_carried: ["The document's copy did not reach the published record.", "Prepare it again and sign it."],
+  filing_barred: ["This can't be listed as things stand.", "Open it to see what keeps it back."],
+  key_not_accepted: [
+    "Your signing key is not accepted for this now.",
+    "Look at your keys to see how it stands. An administrator approves a new one.",
+  ],
+  material_under_order: [
+    "This would show a document that a court order withholds.",
+    "Leave the document out. It can be shown again only after a later order.",
+  ],
+  nothing_carried: [
+    "The entry carries no copy to delete, or one of the files given is not in what would be deleted.",
+    "Look again at what the entry or the edition carries.",
+  ],
+  nothing_owed: [
+    "The docket has nothing left of this to list. It may have been listed since.",
+    "Reload the page to see what is still to be done.",
+  ],
+  order_not_fitting: [
+    "That entry is no court order that stands and requires this to be deleted. An order that only seals, covers or removes something from view is no ground to delete it.",
+    "Choose the order that requires it, or enter that order first.",
+  ],
+  order_unmatched: [
+    "The order names a part that this case, this edition or its docket does not have, or that an earlier order does not withhold.",
+    "Check each part it names.",
+  ],
+  placing_goes_on: [
+    "Another entry of this docket is still being published.",
+    "Wait until it is on the docket, then try again.",
+  ],
+  quote_differs: [
+    "What this quotes is not what the newer edition says has changed.",
+    "Prepare it again; the words are taken from the edition.",
+  ],
+  receipt_not_fitting: [
+    "Nobody has said that this names a private person, or gives a home address or a phone number that is not to be public, so it is listed with its text.",
+    "List it as it is, or first say what in it is not to be public.",
+  ],
+  signer_not_owner: [
+    "Whoever signed this does not own the case's project, so it can't be published under that signature.",
+    "Ask one of the project's owners to sign it.",
+  ],
+  team_differs: [
+    "This names another team than yours, or your team's name has not been recorded.",
+    "Ask an administrator to look at how your team is named, then prepare it again.",
+  ],
+  words_under_order: ["This repeats words that a court order withholds.", "Say it without them."],
+  cause_unknown: [
+    "The file named is not one that this deletes, or was deleted for, as unlawful to hold.",
+    "Choose the file again.",
+  ],
+  material_unlawful: [
+    "This would show a document that your team deleted because it may not be held.",
+    "Leave the document out. If deleting it was a mistake, an owner can let it in again and say why.",
+  ],
+  not_refused: [
+    "Nothing keeps this document out for having been deleted as unlawful to hold.",
+    "There is nothing to let in. Prepare what you want to publish with it.",
+  ],
   file_withheld: ["A court order withholds this file.", "The docket says which."],
   file_deleted: ["This file was published and has since been deleted.", "The docket says why."],
   file_lost: ["This file was published, and can't be found any more.", "Tell the team that published it."],
@@ -2980,6 +3073,12 @@ export const OWNERS_REFUSALS = {
     filed_already: [
       "This document is already filed on this edition.",
       "Open what is filed, and change what it says there.",
+    ],
+  },
+  "docket-signing": {
+    entry_unknown: [
+      "The case's docket has no such entry, or it is of another kind.",
+      "Open the docket to see its entries.",
     ],
   },
   export: {
@@ -3089,6 +3188,7 @@ export const OWNERS_REFUSALS = {
   contradiction: OwnRefusals<typeof Contradiction>;
   credentials: OwnRefusals<typeof Credentials>;
   docket: OwnRefusals<typeof Docket>;
+  "docket-signing": OwnRefusals<typeof DocketSigning>;
   export: OwnRefusals<typeof Export>;
   "file-safety": OwnRefusals<typeof FileSafety>;
   find: OwnRefusals<typeof Find>;

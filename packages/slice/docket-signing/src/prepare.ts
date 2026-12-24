@@ -432,7 +432,7 @@ const asSigned = (digest: Sha256Hex) => {
 /** How often what changed while it was weighed is weighed again within one call. */
 const WEIGHED_MOST = 5;
 /** The entry asked for, on the day `dayFor` gives for its docket; the same bytes for the same state; with the same again,
- *  at once, for the transaction that takes it up. It judges the session and the ownership first. */
+ *  at once, for the turn that takes it up, asked outside any transaction. It judges the session and the ownership first. */
 export async function prepare(
   state: State,
   ctx: CallContext,

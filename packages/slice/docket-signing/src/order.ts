@@ -123,8 +123,9 @@ function* documentsUnder(state: State, material: string): Generator<Document> {
   );
   for (const { document } of rows) yield String(document) as Document;
 }
-/** The documents a part of an order names, for this alone: what an order withholds or refuses, `slice/publication` says. */
-function* namedBy(state: State, of: Id<"CASE">, part: OrderedPart): Generator<Document> {
+/** The documents that stand now under what a part of an order names, for telling an owner alone: what an order withholds
+ *  or refuses, `slice/publication` says. */
+export function* namedBy(state: State, of: Id<"CASE">, part: OrderedPart): Generator<Document> {
   if (part.part === "material") yield* documentsUnder(state, part.material);
   if (part.part === "file") {
     const file = readCaseFilePath(part.path);

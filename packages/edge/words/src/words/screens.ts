@@ -51,6 +51,59 @@ export const SCREEN_WORDS = {
     protected: true,
   },
   "screen.documents.words-wider": { en: "Some of these words may stand outside the place marked." },
+  // What an owner is told before they sign an entry (`EntryTold`) or a deletion (`quotedIn`), and what
+  // `citationsMoved` could not look for (`untold`).
+  "screen.docket.copy-signed-in": {
+    en: "This document was fetched signed in, or it can't be told whether it was. It may hold something that lets a reader in as whoever was signed in. Look through it before you sign.",
+    protected: true,
+  },
+  "screen.docket.copy-supplied": {
+    en: "Somebody brought this file, and it is published just as it is. It may hold hidden details, such as who wrote it or where a photo was taken.",
+    protected: true,
+  },
+  "screen.docket.copy-cleaned": {
+    en: "A copy of this document without its hidden details is published, and the entry says so. Your team keeps the original.",
+    protected: true,
+  },
+  "screen.docket.copy-photo": {
+    en: "A copy of this photo is published, without the camera's details and with the areas your team marked covered. The entry says so, and your team keeps the original.",
+    protected: true,
+  },
+  "screen.docket.points-to-original": {
+    en: "The entry says where this document came from, or where a public archive has it. Whoever goes there may read the original, with everything that is covered or left out here. You can say in other words where it came from.",
+    protected: true,
+  },
+  "screen.docket.order-other-forms": {
+    en: "A document this order names is published in another form too. The order withholds it there as well.",
+    protected: true,
+  },
+  "screen.docket.order-copies-apart": {
+    en: "Your team keeps a copy of a document this order names, with parts left out. The order does not reach that copy. If it has to be withheld too, name it in the order before you sign.",
+    protected: true,
+  },
+  "screen.docket.sender-untold": {
+    en: "Nobody has said who gave this to your team, so it can't be told whether its sender took it back. Say who it was, or ask them, before you sign.",
+    protected: true,
+  },
+  "screen.docket.contacts": {
+    en: "These words of the entry read as a phone number or a street address. An office's may stand. Nobody's home address or personal phone number may be published: take it out before you sign.",
+    protected: true,
+  },
+  "screen.docket.contacts-no-streets": {
+    en: "Street addresses could not be looked for in the entry's words. Read them through for anybody's home address before you sign.",
+    protected: true,
+  },
+  "screen.docket.quoted-in-editions": {
+    en: "Later editions repeat what this one says, and stay readable: {editions}",
+    protected: true,
+  },
+  "screen.docket.quoted-in-entries": {
+    en: "Entries of the docket repeat what this edition says, and stay readable: {entries}",
+    protected: true,
+  },
+  "screen.docket.citations-untold": {
+    en: "It can't be told whether newer copies of these documents still hold all that this case quotes from them.",
+  },
   "screen.filings.immediate-first-words": {
     en: "The words that ask for immediate disclosure stand at the top of the page, above everything printed before a letter.",
   },

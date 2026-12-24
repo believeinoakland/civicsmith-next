@@ -120,6 +120,7 @@ import {
 } from "./slice-contradiction.ts";
 import { determinations } from "./slice-determinations.ts";
 import { docket, docketHomeDetails, docketPressureKind, docketPrintedDetails } from "./slice-docket.ts";
+import { docketSigning, docketSigningContact, docketSigningContactIn } from "./slice-docket-signing.ts";
 import { exported, exportedUnmet } from "./slice-export.ts";
 import { filings, filingsBlankFilledFrom, filingsFaceLineLine, filingsUnmet } from "./slice-filings.ts";
 import {
@@ -317,6 +318,9 @@ export const VOCABULARIES = {
   "docket.home-details": docketHomeDetails,
   "docket.pressure-kind": docketPressureKind,
   "docket.printed-details": docketPrintedDetails,
+  "docket-signing": docketSigning,
+  "docket-signing.contact": docketSigningContact,
+  "docket-signing.contact.in": docketSigningContactIn,
   export: exported,
   filings,
   "filings.blank-filled.from": filingsBlankFilledFrom,

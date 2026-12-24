@@ -1161,6 +1161,9 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["PlacingsRegistered", "RegistrationRefused"],
     between_packages: ["DocketMoved", "EntryDid", "ToPublish"],
   },
+  "slice/docket-signing": {
+    starting: ["LateDisclosuresRegistered", "RegistrationRefused"],
+  },
   "slice/export": {
     starting: ["LeftOutRegistered", "ReadingsRegistered", "SlotClosed"],
     between_packages: ["CopyLacks", "CopyUnreadable", "FileEntry", "ReadingFault"],

@@ -252,6 +252,7 @@ export const SAME_CONDITION: Readonly<Record<string, readonly string[]>> = {
   changed_first: ["slice/case-drafts", "slice/inquiry"],
   check_unknown: ["slice/ai-accounts"],
   clause_unknown: ["substrate/contracts", "substrate/obligations"],
+  counsel_matter: ["slice/case-drafts", "slice/docket-signing"],
   cover_absent: ["slice/case-drafts", "substrate/organisations"],
   date_malformed: [
     "substrate/analysis",

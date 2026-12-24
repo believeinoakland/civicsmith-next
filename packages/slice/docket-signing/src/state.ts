@@ -1,10 +1,16 @@
 // The state, which the handle is: what the composition root gave, and what startup filled. It holds nothing read from
 // storage, so nothing outlives a request.
+import { heldDocuments } from "@civicsmith/intake-capture";
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
 import type { CallContext, OffendingItems, Op } from "@civicsmith/kernel-ops";
+import { bundleHistory, purgedBundle } from "@civicsmith/kernel-record";
+import { parsePhase } from "@civicsmith/kernel-scheduler";
 import {
   type Actor,
   append,
+  type ExpungeGround,
+  type HoldAnswer,
+  joinTransaction,
   parseActor,
   type Row,
   read,
@@ -18,9 +24,11 @@ import {
 import { DOCKET_TEXT_MAX, type PositionMalformed } from "@civicsmith/slice-docket";
 import type * as C from "../contract.ts";
 import { PRODUCED_BY } from "./declare.ts";
-import { KEPT } from "./tables.ts";
+import { KEPT, UNDER_HOLD } from "./tables.ts";
 import { accept, lineOf, must, refuse } from "./values.ts";
 
+/** When its consumers run: after those of the packages whose feeds they read. */
+export const PHASE = must(parsePhase(8), "the phase");
 /** Who a write is attributed to that no call makes. */
 const ITSELF = must(parseActor("docket-signing"), "the package's own name as an actor");
 
@@ -49,6 +57,10 @@ export class State {
   /** Runs the work as one transaction, attributed to the caller; a refusal it returns undoes it. */
   transact<R extends Outcome<unknown, string, object>>(ctx: CallContext | null, work: (tx: Transaction) => R): R {
     return transact(this.given.store, { producedBy: PRODUCED_BY, actor: ctx?.caller ?? ITSELF }, work) as R;
+  }
+  /** Writes in the open transaction of another package of the scope. */
+  join(tx: Transaction): Transaction {
+    return joinTransaction(tx, this.given.store);
   }
   kept(name: string): string | null {
     const [row] = this.rows(sql`SELECT value FROM ${KEPT} WHERE name = ${name}`);
@@ -96,11 +108,48 @@ export const keep = (tx: Transaction, name: string, value: string | number): voi
 /** A column as text, `null` for none. */
 export const maybe = (value: unknown): string | null => (value === null || value === undefined ? null : String(value));
 
+/** What `signingExpungedUnderHold` names. */
+export type Gone = ReturnType<typeof C.signingExpungedUnderHold>["expunged"][number]["what"];
+/** Keeps that something was expunged, or deleted from the published record, while a hold stood or couldn't be told. */
+// canon:5qbxm3 — A litigation hold stops an expunging for confidentiality; one for the other three grounds proceeds, with the hold recorded on it
+export function underHoldIn(
+  state: State,
+  tx: Transaction,
+  what: Gone,
+  ground: ExpungeGround["ground"],
+  by: Actor,
+  hold: HoldAnswer,
+): void {
+  if (hold.stands === false) return;
+  addTo(tx, UNDER_HOLD, {
+    what: JSON.stringify(what),
+    ground,
+    by_actor: by,
+    at: state.instant(),
+    hold: hold.stands === null ? "unknown" : "in_place",
+  });
+}
+
 // ---- who may do what ----
 
 export const isSession = (ctx: CallContext): boolean => ctx.class === "interface" && ctx.session !== null && !ctx.away;
 export const owns = (state: State, member: Actor, project: Id<string>): boolean =>
   state.given.owners(project)?.owners.includes(member) === true;
+/** Why a call may not make an act any member who holds contribute may. */
+export function actRefused(state: State, ctx: CallContext): "not_a_session" | "capability_missing" | null {
+  if (!isSession(ctx)) return "not_a_session";
+  return state.given.contribute(ctx) ? null : "capability_missing";
+}
+export const sees = (state: State, ctx: CallContext, document: Id<string>): boolean =>
+  heldDocuments(state.given.capturing, ctx, [document])[0] !== null;
+/** Whether the call may see a document, or could as it last was, where it was expunged since. */
+export function saw(state: State, ctx: CallContext, document: Id<string>): boolean {
+  if (sees(state, ctx, document)) return true;
+  const { record } = state.given;
+  if (purgedBundle(record, document)) return false;
+  const history = bundleHistory(record, ctx, document, 0, 1);
+  return history.ok && (history.value.deletion !== null || history.value.expunged.length > 0);
+}
 /** Why a call may not make an act, or a read, that is an owner's of the project alone. */
 export function ownerRefused(
   state: State,

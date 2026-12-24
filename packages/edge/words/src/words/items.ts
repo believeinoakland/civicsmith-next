@@ -434,6 +434,59 @@ export const ITEMS = {
       submission_waits: "Somebody sent something about this case. It waits for a member to file it or discard it.",
     },
   },
+  docket_owes: {
+    name: "Something waits to be put on a case's docket",
+    says: {
+      response_owed: "A response waits to be listed.",
+      response_withdrawn: "A response was taken back by whoever sent it, and is not to be listed. An owner closes it.",
+      statement_owed: "Something the subject said in public elsewhere waits to be listed.",
+      edition_owed: "A newer edition was published, and the docket doesn't say yet what changed.",
+      disclosure_owed: "Something the case would have had to disclose waits to be listed.",
+      order_to_enter: "A court order waits to be entered.",
+      contradiction_found: "A contradiction was found since this case was signed, and has to be disclosed.",
+      late_disclosure: "Something else has come up since this case was signed, and has to be disclosed.",
+      listing_chosen: "A member chose this for the public docket. An owner lists it or declines.",
+      not_looked_for: "Not everything could be looked for. This case may have more to disclose than is listed here.",
+    },
+  },
+  docket_placing_stopped: {
+    name: "An entry that was signed was not published",
+    says: {
+      sign_again: "This entry was not published. Prepare it again and sign it.",
+    },
+  },
+  docket_cited_passage: {
+    name: "A passage a published case quotes may have changed at its source",
+    says: {
+      changed: "A newer copy of the document holds this passage with other words.",
+      not_found: "A newer copy of the document no longer holds this passage.",
+      undetermined: "It can't be told whether a newer copy of the document still holds this passage.",
+      newer_copy: "Your team holds a newer copy of a document this case quotes. The published case stays as it is.",
+      newer_copies_unknown:
+        "It can't be told which newer copies there are of a document this case quotes. The published case stays as it is.",
+      by_comparison: "The two texts were compared.",
+    },
+  },
+  docket_still_published: {
+    name: "Something removed elsewhere is still published",
+    says: {
+      unlawful_still_published:
+        "Something this case or its docket carries was removed elsewhere because it is unlawful to hold.",
+      ordered_still_published:
+        "Something this case or its docket carries was removed elsewhere because a court ordered it.",
+      demanded_still_published:
+        "Something this case or its docket carries was removed elsewhere on a lawful demand. It may stay published.",
+    },
+  },
+  docket_still_held: {
+    name: "Something deleted from what is published is still held here",
+    says: {
+      unlawful_still_held:
+        "A file of this document was deleted from what your team has published because it is unlawful to hold. The document is still in your team's record.",
+      ordered_still_held:
+        "A file of this document was deleted from what your team has published because a court ordered it. The document is still in your team's record.",
+    },
+  },
   standing_found: {
     name: "Your question turned something up",
     says: {

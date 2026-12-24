@@ -142,6 +142,9 @@ importers:
       '@civicsmith/slice-docket':
         specifier: workspace:*
         version: link:../../slice/docket
+      '@civicsmith/slice-docket-signing':
+        specifier: workspace:*
+        version: link:../../slice/docket-signing
       '@civicsmith/slice-export':
         specifier: workspace:*
         version: link:../../slice/export

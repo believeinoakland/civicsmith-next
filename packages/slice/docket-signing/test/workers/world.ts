@@ -15,7 +15,7 @@ import { contentsOf } from "@civicsmith/world/slice-content";
 import { contradictionsOf } from "@civicsmith/world/slice-contradiction";
 import { inquiriesOf } from "@civicsmith/world/slice-inquiry";
 import { publicationOf } from "@civicsmith/world/slice-publication";
-import { DOCKET_SIGNING_PACKAGE, startDocketSigning } from "../../contract.ts";
+import { DOCKET_SIGNING_ITEMS, DOCKET_SIGNING_PACKAGE, startDocketSigning } from "../../contract.ts";
 
 const today = (w: World) => () => String(localDay(instantAt(w.clock.now(), "second"), "America/Halifax"));
 
@@ -57,7 +57,7 @@ export const signingOf = starter("slice-docket-signing", (w) => {
       ops: own.ops,
       scheduler: own.scheduler,
       record: own.record(),
-      items: own.items([]),
+      items: own.items(DOCKET_SIGNING_ITEMS),
       docket: docketOf(w),
       capturing: capturingOf(w),
       safety: safetyOf(w),

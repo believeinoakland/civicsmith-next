@@ -31,7 +31,7 @@ Rules a change must keep.
 
 ## How it is built
 
-- `weighing.ts` is the only place that asks `slice/docket` what may be published, and passes its answer on. What was weighed holds for one call; what changed meanwhile is weighed again as an entry is prepared, and refused as `entry_differs` in the transaction that takes a signed one up (`Prepared`'s `again`).
+- `weighing.ts` is the only place that asks `slice/docket` what may be published, and passes its answer on. What was weighed holds for one call; what changed meanwhile is weighed again as an entry is prepared, and refused as `entry_differs` in the turn that takes a signed one up (`Prepared`'s `again`).
 - An order that goes without its copy is weighed only for whether its captured address may be told, where its owner states none, and is refused for nothing else (`order.ts`).
 - `PLACED` keeps what an entry names, since an order may withhold the entry itself from the public docket afterwards. Whatever the public docket still says is read there (`record.ts`).
 - `copiesApart` is worked out in `order.ts`, for telling an owner alone: `slice/publication` doesn't say which documents an order it foresees names.

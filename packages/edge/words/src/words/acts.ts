@@ -421,6 +421,10 @@ export const ACTS = {
     "Send your response",
     "It goes to this team's inbox, where its members read it. It is on the docket only once the team lists it.",
   ],
+  let_material_in: [
+    "Let this be published again",
+    "It was deleted as unlawful to hold. It can be brought into an edition or the docket again, and every member reads your reason. Nothing that was deleted comes back.",
+  ],
   set_claim_aside: [
     "Say that this is no response of theirs",
     "It leaves the inbox without being filed, and your reason is kept.",
@@ -1016,6 +1020,26 @@ export const WARNED_ACTS = {
   expunge_from_docket: [
     "Remove these words for good",
     "They are destroyed in your team's record. What is published stays as it is. Your reason is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
+  ],
+  delete_for_cause: [
+    "Delete for cause",
+    "Nobody can read it any more, and its files are destroyed. Its number and a public entry with your reason stay. Copies that others have made are not reached. This can never be undone.",
+  ],
+  enter_court_order: [
+    "Enter this court order",
+    "What the order names is withheld from every reader at once, in each case that carries it, and each says which order did it. Only a later order ends it. This can never be undone.",
+  ],
+  place_entry: [
+    "Publish on the docket",
+    "Everyone can read it from now on, signed with your key. If it carries a document, look in it first for somebody's home address: it is published as it stands. A later entry can take this one back, and what was read can't be called back.",
+  ],
+  withdraw_editions: [
+    "Withdraw",
+    "Your team no longer stands behind these editions, for the reason you publish. They stay readable, marked as withdrawn. This can never be undone.",
+  ],
+  expunge_reasons: [
+    "Remove this reason for good",
+    "It is destroyed in your team's record. What is published stays as it is. Why you remove it is kept and can't be removed, so don't repeat the words in it. This can never be undone.",
   ],
   set_response_aside: ["Set aside", "The suggestion ends for good. This can never be undone."],
   expunge_follow_words: [
