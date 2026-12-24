@@ -35,7 +35,7 @@ node tools/canon/cli/canon.mjs ask k7m2qx question.txt --kind question --also   
 
 When a question for Bob is raised, and by whom: the root `CLAUDE.md`, "Questions for Bob". `ask` refuses a second question or challenge on an entry that already has one open, and names the open one's id and first line; `--also` raises it all the same. A lapse neither blocks nor is blocked, and a question on no entry (`-`) is not checked. The command makes this check, not the Worker.
 
-In the viewer, `<CANON_URL>/#question:<id>` shows one question, whatever its state, with its answer: give Bob that link, never the bare id.
+In the viewer, `<CANON_URL>/#question:<key>` shows one question, whatever its state, with its answer: give Bob that link, or the key. Every question shows its key (like `qqc8qe7rz`), and a key named in another question's text or answer is a link to it. The search box above the questions finds them by words or by key in every state: those not on the open tab follow the list, each with its state. A whole key, or a question's address, finds that one alone; in the box at the top of the page it opens the question.
 
 ## Update notices
 
