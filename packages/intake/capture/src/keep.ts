@@ -447,7 +447,8 @@ export const namesStill = (state: State, digest: Sha256Hex, store: StoreWord): b
         sql`SELECT 1 AS named FROM ${PIECE} WHERE digest = ${digest} LIMIT 1`,
         sql`SELECT 1 AS named FROM ${SPOOL} WHERE digest = ${digest} AND until_at IS NOT NULL LIMIT 1`,
         sql`SELECT 1 AS named FROM ${LOAD} WHERE capture = ${digest} LIMIT 1`,
-        sql`SELECT 1 AS named FROM ${REQUEST} WHERE json_extract(served, '$.digest') = ${digest} LIMIT 1`,
+        sql`SELECT 1 AS named FROM ${REQUEST} WHERE json_extract(served, '$.digest') = ${digest}
+            OR json_extract(served, '$.rendered.digest') = ${digest} LIMIT 1`,
       ]));
 /** Says that a row named these files and names them no more: `capture-clear` removes each that no row names by then. */
 export function letGo(

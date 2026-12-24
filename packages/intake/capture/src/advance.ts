@@ -9,19 +9,28 @@ import type { RequestRow } from "./tables.ts";
 import { notWritten, untilWritten } from "./unwritten.ts";
 
 /** Works a request as far as it goes until `until`, in milliseconds by the clock: under its claim, and not at all while
- *  another call has that. A sign-in is used in this call and is in no row. What it came to is read from the row. */
+ *  another call has that. A sign-in is used in this call and is in no row. What it came to is read from the row. One that is refused is reset by whoever goes on with it: `state` "waiting", `until_at` now, in a
+ *  transaction of theirs right before this call. Answers the order's refusal where the call is signed in and the place
+ *  can't be used now, else `null`. */
 export const workRequest = (
   _state: State,
   _ctx: CallContext,
   _request: C.CaptureRequestId,
   _how: { readonly signIn: SignInGiven; readonly until: number },
-): Promise<void> => notWritten("workRequest");
+): Promise<OrderCode | null> => notWritten("workRequest");
 /** When the next request wants the alarm: a wait's end, a claim's, a run's expiry. Those that ended, need a login or
  *  are paused want none; one whose member can't be told of is looked at in an hour. */
 export const nextRequest = (_state: State, _now: Instant): Instant | null => untilWritten("nextRequest", null);
 /** Works the requests that are due, the longest waiting first, and ends those that ran out. */
 export const workRequests = (_state: State, _ctx: CallContext, _until: number): Promise<boolean> =>
   notWritten("workRequests");
+
+/* What a row says of its request, which every reader here goes by:
+ * - `until_at` is the instant from which the alarm works it; none, and there is nothing left for the alarm to do.
+ * - `state` "working" beside a claim (`claim_mark`, live until `claim_until`): a call is at it. A document that is in
+ *   keeps `state` "captured", or "needs_login" for its parts, whoever is at it, and `step` "parts".
+ * - A waiting or captured request whose `refusal` is "member_gone" is another package's act's that is paused: it is
+ *   looked at again each hour. A member's own is told paused by whether the member is active, and by that alone. */
 
 /** How a request ends. */
 export type RequestEnd =
