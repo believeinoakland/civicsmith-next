@@ -1,0 +1,265 @@
+// All that the record holds, with no words given: a list or one table, what a member watches and what somebody asked the
+// team to look at again; or what was placed in a theme.
+
+import {
+  act,
+  called,
+  day,
+  field,
+  fold,
+  layout,
+  link,
+  type Missing,
+  type Phrase,
+  paragraph,
+  row,
+  rows,
+  said,
+  screenAddress,
+  state,
+  strong,
+  subsection,
+  table,
+  together,
+  undetermined,
+  type View,
+  withIcon,
+  written,
+} from "@civicsmith/ui-shell";
+import type { Browsed, FindView, Reads } from "./find-seen.ts";
+import { OPS } from "./ops.ts";
+import {
+  AT,
+  asked,
+  asText,
+  documentAmong,
+  itemNamed,
+  kindNamed,
+  line,
+  markedKind,
+  placeOf,
+  sentences,
+  space,
+  stateOf,
+  turning,
+} from "./parts.ts";
+
+type Listed = Browsed["items"][number];
+
+/** How a member names something listed, to watch it or to have it looked at again; `null` for what can't be. */
+const marked = ({ kind, id }: Listed): { readonly kind: string; readonly id: string } | null => {
+  const named = markedKind(kind);
+  return named === null ? null : { kind: named, id };
+};
+
+const watching = (item: { readonly kind: string; readonly id: string }, on: boolean): View =>
+  act(OPS.markWatched, {
+    key: item.id,
+    label: on ? "screen.find.watch" : "screen.find.watch-off",
+    ...(on ? {} : { tone: "quiet" as const }),
+    args: () => ({ item, on }),
+  });
+
+/** What was marked on something: the member's own watch, told to nobody else, and that the team is asked to look at it
+ *  again, by whom and why. */
+// canon:25nyjs — A watch mark is read back only to the member who set it
+const marksOf = ({ marks, awaitsReview }: Listed): readonly View[] => [
+  ...(awaitsReview ? [strong(said("screen.find.awaits-review"))] : []),
+  ...(marks === null ? [undetermined(said("screen.find.marks-unread"))] : []),
+  ...(marks?.watched ? [strong(said("screen.find.watched"))] : []),
+  ...(marks?.flagged
+    ? [
+        sentences(
+          strong(said("screen.find.flagged")),
+          said({ key: "screen.find.flagged-by", values: { member: asText(marks.flagged.by) } }),
+          marks.flagged.note === "" ? null : written(marks.flagged.note),
+        ),
+      ]
+    : []),
+];
+const endOf = (item: Listed): View | null => {
+  const named = marked(item);
+  if (named === null || item.marks === null) return null;
+  const { watched, flagged } = item.marks;
+  return !watched && flagged === null
+    ? null
+    : layout(
+        "acts",
+        watched ? watching(named, false) : null,
+        flagged === null
+          ? null
+          : act(OPS.clearSecondLook, { key: named.id, tone: "quiet", args: () => ({ item: named }) }),
+      );
+};
+
+/** What is done with those picked: held together, however many; watched or flagged one at a time, since each is an act on
+ *  one thing. */
+// canon:crnvxr — Find
+function onPicked({ remember }: FindView, items: readonly Listed[], picked: readonly string[]): View {
+  const chosen = items.filter(({ id }) => picked.includes(id));
+  const only = chosen.length === 1 ? chosen[0] : undefined;
+  const named = only === undefined ? null : marked(only);
+  return together(
+    act(OPS.holdSelection, {
+      key: "listed",
+      label: "screen.find.hold",
+      icon: "hold",
+      args: () => ({ ask: { of: "things" as const, things: chosen.map(({ id }) => ({ id })) } }),
+      then: ({ written: held }) => remember({ held, opened: null, let: null }),
+    }),
+    named === null || only?.marks?.watched ? null : watching(named, true),
+    chosen.length < 2 ? null : layout("small", said("screen.find.mark-one")),
+    named === null || only?.marks?.flagged
+      ? null
+      : fold(
+          `flag-${named.id}`,
+          "screen.find.flag",
+          together(
+            field({
+              name: `flag-${named.id}`,
+              label: "screen.find.flag-note",
+              help: "screen.find.flag-note-help",
+              takes: "line",
+              ownWords: true,
+            }),
+            act(OPS.flagSecondLook, {
+              key: named.id,
+              args: ({ typed }) => {
+                const note = typed(`flag-${named.id}`).trim();
+                const missing: Missing = { missing: "screen.find.flag-note-needed" };
+                return note === "" ? missing : { item: named, note };
+              },
+            }),
+          ),
+        ),
+  );
+}
+
+const changedOn = ({ changed }: Listed): View =>
+  changed === null
+    ? undetermined(said("screen.find.changed-untold"))
+    : day(asText(changed).slice(0, "2026-01-01".length));
+
+const EMPTY: Phrase = "screen.find.nothing-listed";
+
+/** All that is held, as the member narrowed it. */
+export function browsing(view: FindView): View {
+  const { memory, readings, remember } = view;
+  if (memory.theme !== null) return state(asked(readings.theme), (placed) => inTheme(placed));
+  return state(asked(readings.listed), (listed) => {
+    const { items, next, total, awaitingReview, leftOut, within, unread } = listed;
+    const hold = { acts: (picked: readonly string[]) => onPicked(view, items, picked) };
+    return together(
+      layout("small", said("screen.find.browse-says")),
+      layout(
+        "small",
+        line(
+          strong(said({ key: "screen.find.total", values: { count: total } })),
+          strong(said({ key: "screen.find.total-awaiting", values: { count: awaitingReview } })),
+        ),
+      ),
+      leftOut.length === 0
+        ? null
+        : layout(
+            "small",
+            together(
+              said("screen.find.left-out-kinds"),
+              space,
+              ...leftOut.map((kind) => said(kindNamed(kind))),
+              called("."),
+            ),
+          ),
+      unread ? layout("small", said("screen.find.unread")) : null,
+      within.in === "focus" && within.documents + within.others === 0
+        ? layout("note", said("screen.find.looked-focus-empty"))
+        : null,
+      memory.as === "table"
+        ? table({
+            name: "all",
+            rows: items,
+            key: ({ id }) => id,
+            columns: [
+              {
+                heading: "screen.find.column-item",
+                means: "screen.find.column-item-means",
+                cell: named,
+                sortedBy: ({ name }) => name ?? "",
+              },
+              {
+                heading: "screen.find.column-kind",
+                means: "screen.find.column-kind-means",
+                cell: ({ kind }) => said(kindNamed(kind)),
+                sortedBy: ({ kind }) => kind,
+              },
+              {
+                heading: "screen.find.column-state",
+                means: "screen.find.column-state-means",
+                cell: ({ kind, state: stands }) => (stands === null ? null : stateOf(kind, stands)),
+                sortedBy: ({ state: stands }) => stands ?? "",
+              },
+              {
+                heading: "screen.find.column-changed",
+                means: "screen.find.column-changed-means",
+                cell: changedOn,
+                sortedBy: ({ changed }) => changed ?? "",
+              },
+            ],
+            panel: (item) => layout("stack", line(...marksOf(item)), endOf(item)),
+            hold,
+            empty: said(EMPTY),
+          })
+        : rows({
+            name: "all",
+            rows: items.map((item) => ({
+              key: item.id,
+              pick: called(item.name ?? item.id),
+              words: strong(named(item)),
+              beneath: line(
+                said(kindNamed(item.kind)),
+                item.state === null ? null : stateOf(item.kind, item.state),
+                item.changed === null ? null : together(said("screen.find.changed"), space, changedOn(item)),
+                ...marksOf(item),
+              ),
+              end: endOf(item),
+            })),
+            hold,
+            empty: said(EMPTY),
+          }),
+      turning("listed", memory.turned, next, (turned) => remember({ turned })),
+    );
+  });
+}
+const named = ({ kind, id, name }: Listed): View => itemNamed(kind, id, name);
+
+/** What a member placed in a theme, and apart from it what was only proposed for it. */
+// canon:zkyqpz — A machine's proposed placement is a hunch until a member confirms it, never membership
+function inTheme({ given: { theme, members, hunches, truncated }, each }: Reads["theme"]): View {
+  const placed = (all: typeof members): View =>
+    layout(
+      "sheet",
+      ...all.map(({ target, byHandle, note }) =>
+        row({
+          key: `${target.document}-${target.extent.ref}`,
+          words: documentAmong(each, target.document),
+          beneath: line(placeOf(target.extent), said({ key: "screen.find.placed-by", values: { member: byHandle } })),
+          says: note === null ? null : written(note),
+          end: link(
+            screenAddress(AT.findIn, { subject: target.document }),
+            withIcon("search", said("screen.find.find-in-it")),
+          ),
+        }),
+      ),
+    );
+  return together(
+    paragraph(strong(called(theme.name)), called(": "), written(theme.test)),
+    members.length === 0 ? layout("note", said("screen.find.theme-empty")) : placed(members),
+    hunches.length === 0
+      ? null
+      : subsection(
+          "screen.find.theme-hunches",
+          layout("small", said("screen.find.theme-hunches-says")),
+          placed(hunches),
+        ),
+    truncated ? layout("small", said("screen.find.theme-cut")) : null,
+  );
+}

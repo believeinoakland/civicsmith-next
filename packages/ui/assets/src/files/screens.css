@@ -1181,6 +1181,11 @@ button.mk-avatar {
   margin: 0 0 2px;
   font: 600 var(--t-sm) var(--f-sans);
 }
+.rec mark {
+  color: inherit;
+  background: color-mix(in srgb, var(--c-accent) 16%, transparent);
+  box-shadow: inset 0 -2px 0 var(--c-accent);
+}
 .mk-compare p {
   margin: 8px 0 0;
 }

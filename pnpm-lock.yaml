@@ -6156,6 +6156,76 @@ importers:
         specifier: 7.1.2
         version: 7.1.2
 
+  packages/ui/find:
+    dependencies:
+      '@civicsmith/edge-words':
+        specifier: workspace:*
+        version: link:../../edge/words
+      '@civicsmith/intake-acquisition':
+        specifier: workspace:*
+        version: link:../../intake/acquisition
+      '@civicsmith/intake-capture':
+        specifier: workspace:*
+        version: link:../../intake/capture
+      '@civicsmith/kernel-authority':
+        specifier: workspace:*
+        version: link:../../kernel/authority
+      '@civicsmith/kernel-instance':
+        specifier: workspace:*
+        version: link:../../kernel/instance
+      '@civicsmith/slice-content':
+        specifier: workspace:*
+        version: link:../../slice/content
+      '@civicsmith/slice-find':
+        specifier: workspace:*
+        version: link:../../slice/find
+      '@civicsmith/slice-following':
+        specifier: workspace:*
+        version: link:../../slice/following
+      '@civicsmith/slice-inquiry':
+        specifier: workspace:*
+        version: link:../../slice/inquiry
+      '@civicsmith/slice-looks':
+        specifier: workspace:*
+        version: link:../../slice/looks
+      '@civicsmith/slice-standing':
+        specifier: workspace:*
+        version: link:../../slice/standing
+      '@civicsmith/substrate-analysis':
+        specifier: workspace:*
+        version: link:../../substrate/analysis
+      '@civicsmith/substrate-entities':
+        specifier: workspace:*
+        version: link:../../substrate/entities
+      '@civicsmith/substrate-money':
+        specifier: workspace:*
+        version: link:../../substrate/money
+      '@civicsmith/substrate-norms':
+        specifier: workspace:*
+        version: link:../../substrate/norms
+      '@civicsmith/substrate-organisations':
+        specifier: workspace:*
+        version: link:../../substrate/organisations
+      '@civicsmith/substrate-ties':
+        specifier: workspace:*
+        version: link:../../substrate/ties
+      '@civicsmith/substrate-time':
+        specifier: workspace:*
+        version: link:../../substrate/time
+      '@civicsmith/ui-assets':
+        specifier: workspace:*
+        version: link:../assets
+      '@civicsmith/ui-shell':
+        specifier: workspace:*
+        version: link:../shell
+    devDependencies:
+      '@types/node':
+        specifier: ^22
+        version: 22.20.8
+      typescript:
+        specifier: 7.1.2
+        version: 7.1.2
+
   packages/ui/intake:
     dependencies:
       '@civicsmith/edge-words':
@@ -6222,6 +6292,9 @@ importers:
       '@civicsmith/ui-entry':
         specifier: workspace:*
         version: link:../entry
+      '@civicsmith/ui-find':
+        specifier: workspace:*
+        version: link:../find
       '@civicsmith/ui-intake':
         specifier: workspace:*
         version: link:../intake

@@ -1,0 +1,297 @@
+// What these screens say and offer, drawn from given readings. They need no browser.
+import assert from "node:assert/strict";
+import test from "node:test";
+import * as acquisition from "@civicsmith/intake-acquisition";
+import * as capture from "@civicsmith/intake-capture";
+import * as authority from "@civicsmith/kernel-authority";
+import * as instance from "@civicsmith/kernel-instance";
+import * as finding from "@civicsmith/slice-find";
+import * as following from "@civicsmith/slice-following";
+import * as inquiry from "@civicsmith/slice-inquiry";
+import * as looks from "@civicsmith/slice-looks";
+import * as standing from "@civicsmith/slice-standing";
+import * as analysis from "@civicsmith/substrate-analysis";
+import * as entities from "@civicsmith/substrate-entities";
+import * as money from "@civicsmith/substrate-money";
+import * as norms from "@civicsmith/substrate-norms";
+import * as organisations from "@civicsmith/substrate-organisations";
+import * as ties from "@civicsmith/substrate-ties";
+import * as time from "@civicsmith/substrate-time";
+import { actsIn, keysIn, misnamed, type Reading, type Screen, type ScreenView } from "@civicsmith/ui-shell";
+import { find } from "../src/find.ts";
+import { findIn } from "../src/find-in.ts";
+import { OPS } from "../src/ops.ts";
+import { withWords } from "../src/parts.ts";
+
+const MEMBER = {
+  member: "ana",
+  active: true,
+  administrator: false,
+  founder: false,
+  capabilities: ["contribute"],
+  expertise: [],
+  cover: null,
+};
+const AT = "2026-10-04T16:12:00.000Z";
+const yes = (value: unknown): Reading<never> => ({ is: "read", value: value as never });
+const UNREAD: Reading<never> = { is: "refused", refusal: { code: "failed" }, op: null };
+const WAITING: Reading<never> = { is: "waiting" };
+
+type Given = {
+  readonly memory?: object;
+  readonly readings?: Readonly<Record<string, Reading<never>>>;
+  readonly subject?: string | null;
+};
+/** A screen as it stands with what is given, by the words it says and the acts it offers. */
+function drawn<R, M>(screen: Screen<R, M>, { memory, readings = {}, subject = null }: Given = {}) {
+  const view = screen.draw({
+    address: { subject, within: null, secret: null },
+    beside: null,
+    me: MEMBER,
+    // What a test doesn't give is still being asked for.
+    readings: new Proxy(readings, { get: (given, name: string) => given[name] ?? WAITING }),
+    memory: { ...screen.memory, ...memory },
+    remember: () => {},
+    offers: () => true,
+    go: () => {},
+    now: () => Date.parse(AT),
+  } as unknown as ScreenView<R, M>);
+  const [keys, acts] = [keysIn(view) as readonly string[], actsIn(view)];
+  return { keys, acts, says: (key: string) => keys.includes(key) };
+}
+
+// canon:rzqj80 — Every use of another package names an item of its contract
+test("each op is asked for by its own name", () => {
+  const ops = {
+    ...acquisition,
+    ...capture,
+    ...authority,
+    ...instance,
+    ...finding,
+    ...following,
+    ...inquiry,
+    ...looks,
+    ...standing,
+    ...analysis,
+    ...entities,
+    ...money,
+    ...norms,
+    ...organisations,
+    ...ties,
+    ...time,
+  };
+  assert.deepEqual(misnamed(OPS, ops as unknown as Parameters<typeof misnamed>[1]), []);
+});
+
+const LEVELS = [
+  { level: "documents", found: "none", whole: true },
+  { level: "internet", found: "not_looked", whole: false },
+];
+const lane = (over: object = {}) => ({
+  lane: "documents",
+  searched: true,
+  of: "documents",
+  hits: [],
+  looked: "whole",
+  order: { by: "relevance" },
+  next: null,
+  ...over,
+});
+const answer = (over: object = {}) => ({
+  read: { warnings: [], sort: null },
+  joined: "all",
+  allFoundNone: null,
+  within: { in: "whole", widenedFrom: null },
+  notSearched: [],
+  unread: false,
+  at: AT,
+  zone: null,
+  lanes: [lane()],
+  levels: LEVELS,
+  tally: null,
+  documents: [],
+  observations: [],
+  limit: 10,
+  ...over,
+});
+const searched = (over: object = {}, memory: object = {}) =>
+  drawn(find, { memory: { words: "sewer fund", ...memory }, readings: { found: yes(answer(over)) } });
+
+// canon:9yzbj1 — A screen that cannot tell "could not read" from "none" says "could not read"
+test("what could not be read is never said to be none", () => {
+  for (const [{ says }, none] of [
+    [drawn(find, { memory: { words: "sewer" }, readings: { found: UNREAD } }), "screen.find.nothing"],
+    [drawn(find, { readings: { listed: UNREAD } }), "screen.find.nothing-listed"],
+    [
+      drawn(find, {
+        memory: { frontier: { level: "documents", part: "not_looked", turned: [] } },
+        readings: { frontier: UNREAD },
+      }),
+      "screen.find.frontier-none",
+    ],
+    [
+      drawn(findIn, {
+        subject: "INFO-1",
+        memory: { asked: { kinds: ["money"], term: null } },
+        readings: { found: UNREAD },
+      }),
+      "screen.find-in.nothing",
+    ],
+  ] as const) {
+    assert.ok(says("screen.shell.could-not-read"), none);
+    assert.ok(!says(none), none);
+  }
+});
+
+// canon:crnvxr — Find
+test("nothing found is said of the whole only where all of it was looked through", () => {
+  assert.ok(searched().says("screen.find.nothing"));
+  const cut = searched({ lanes: [lane({ looked: "bounded", cuts: [{ by: "own_bound" }] })] });
+  assert.ok(cut.says("screen.find.nothing-so-far") && !cut.says("screen.find.nothing"));
+  const unread = searched({
+    lanes: [lane(), { lane: "money", searched: false, not: { why: "unreadable", code: "failed" } }],
+  });
+  assert.ok(unread.says("screen.find.nothing-so-far"));
+});
+
+// canon:crnvxr — Find
+test("a field nobody knows is said to have been looked for as plain words", () => {
+  const warnings = [{ typed: "colour:red", dropped: false, code: "field_unknown", field: "colour" }];
+  const { says } = searched({ read: { warnings, sort: null } });
+  assert.ok(says("query.field_unknown") && says("screen.find.read-as-words"));
+});
+
+// canon:k8nvg1 — When all the words find nothing, the any-of-them reading is run and the answer says so
+test("a search that was widened says that nothing held all of the words, or that this isn't known yet", () => {
+  const hits = [{ key: "d", undetermined: [], document: "INFO-1" }];
+  const wider = (cut: readonly string[]) => searched({ joined: "any", allFoundNone: { cut }, lanes: [lane({ hits })] });
+  assert.ok(wider([]).says("screen.find.none-of-all"));
+  assert.ok(wider([]).says("screen.find.any-of-them"));
+  assert.ok(wider(["passages"]).says("screen.find.none-of-all-so-far"));
+  assert.ok(wider(["passages"]).says("screen.find.look-on-for-all"));
+});
+
+// canon:crnvxr — Find
+test("where nobody looked is told from where somebody looked and found nothing", () => {
+  const frontier = (part: string, entry: object) =>
+    drawn(find, {
+      memory: { frontier: { level: "documents", part, turned: [] } },
+      readings: {
+        frontier: yes({
+          level: "documents",
+          opened: { first: AT, since: AT },
+          entries: { items: [entry], next: null },
+          tally: null,
+          notRead: [],
+        }),
+      },
+    });
+  const address = { kind: "address", address: "https://example.org/minutes" };
+  const missing = { missing: "nobody_looked", notRuledOut: [], atOpening: false };
+  const none = frontier("not_looked", {
+    looked: false,
+    missing,
+    subject: address,
+    channel: "link",
+    foundIn: null,
+    throughHunch: false,
+  });
+  const absent = frontier("looked", {
+    looked: true,
+    latest: { subject: address, state: "looked_absent", at: AT, lastSeen: null },
+    lastVerified: null,
+    unreachableSince: null,
+    candidate: true,
+    repair: null,
+    known: [],
+  });
+  assert.ok(!none.says("looks.looked_absent") && absent.says("looks.looked_absent"));
+  // The term stands at the head of the section too, which both have.
+  const nobody = ({ keys }: { readonly keys: readonly string[] }) =>
+    keys.filter((key) => key === "mark.gap.nobody.name").length;
+  assert.equal(nobody(none), nobody(absent) + 1);
+});
+
+const match = (key: string, kind: string, read: object) => ({
+  key,
+  kind,
+  document: "INFO-1",
+  place: { kind: "pdf-page", ref: "page 3", page: 2 },
+  words: "as written",
+  part: "body",
+  says: "document",
+  hidden: false,
+  machineRead: false,
+  read,
+  row: null,
+  recorded: [],
+  recordedMore: false,
+});
+const foundIn = (matches: readonly object[], memory: object = {}, cameOut = "found") =>
+  drawn(findIn, {
+    subject: "INFO-1",
+    memory: { asked: { kinds: ["people", "dates"], term: null }, ...memory },
+    readings: {
+      zone: yes({ zone: "America/Los_Angeles" }),
+      questions: yes({ items: [{ question: "INQ-1", words: "Why?" }], next: null }),
+      found: yes({
+        given: {
+          matches,
+          next: null,
+          limit: 25,
+          kinds: [
+            { kind: "people", cameOut },
+            { kind: "dates", cameOut },
+          ],
+          readIn: "en",
+          notRead: [],
+          inScope: 1,
+          lookedIn: 1,
+          recordedUnread: [],
+          recordedUntold: [],
+          documents: [],
+          within: { in: "documents", documents: 1, others: 0 },
+          at: AT,
+        },
+        each: [
+          yes([
+            { id: "ENT-1", label: "L. Chen", kind: "person" },
+            { id: "ENT-2", label: "Public Works", kind: "body" },
+          ]),
+        ],
+      }),
+    },
+  });
+
+// canon:r36beb — "Find in this", and browse
+test("that there is nothing of a kind is said only once every document was read whole for it", () => {
+  assert.ok(foundIn([], {}, "nothing").says("screen.find-in.nothing"));
+  const some = foundIn([], {}, "none_so_far");
+  assert.ok(some.says("screen.find-in.none-so-far") && !some.says("screen.find-in.nothing"));
+});
+
+// canon:zdr2jj — Find in this
+test("what is found is recorded by the act of its own kind, and nothing is until a member opens one", () => {
+  const person = match("a", "people", { as: "people", entity: "ENT-1", name: "L. Chen", by: "words" });
+  const body = match("b", "people", { as: "people", entity: "ENT-2", name: "Public Works", by: "words" });
+  const date = match("c", "dates", { as: "date", date: "2025-03-03" });
+  const period = match("d", "dates", { as: "period", amount: 7, unit: "days" });
+  // Having it looked for again records nothing of what it found.
+  assert.deepEqual(foundIn([person, body, date, period]).acts, ["ask_standing"]);
+  for (const [one, doing, op] of [
+    [person, "person", "record_person_fact"],
+    [date, "dated", "record_dated_facts"],
+    [period, "norm", "declare_norm"],
+    [body, "cite", "cite_leg"],
+  ] as const)
+    assert.deepEqual(foundIn([one], { open: { key: one.key, doing } }).acts, ["ask_standing", op]);
+  assert.ok(foundIn([person]).says("screen.find-in.add-fact"));
+  assert.ok(!foundIn([body]).says("screen.find-in.add-fact"));
+});
+
+// canon:crnvxr — Find
+test("words looked for stand only after the # of an address, which no server is sent", () => {
+  const address = withWords("/app/find", 'sewer "fund"');
+  assert.deepEqual(new URL(address, "https://team.example").pathname, "/app/find");
+  assert.equal(decodeURIComponent(new URL(address, "https://team.example").hash), '#sewer "fund"');
+});

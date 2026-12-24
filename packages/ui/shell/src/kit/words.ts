@@ -1,12 +1,27 @@
 // What a view says: Civicsmith's words by their keys, what people wrote, what a machine checks, and dates and figures.
 
 import type { View, ViewPart } from "../../contract.ts";
-import { contentOf, element, made, type Phrase, parts, several } from "../view.ts";
+import { type Content, contentOf, element, made, type Phrase, parts, several } from "../view.ts";
 
 export const said = (word: Phrase): View => made({ is: "said", said: word });
 
 // canon:sbqqjh — A serif for words people wrote, a sans for Civicsmith's words, a monospaced face only for identifiers a machine checks
 export const written = (text: string): View => made(element("span", { class: "rec" }, [{ is: "text", text }]));
+export function foundIn(text: string, marked: readonly { readonly from: number; readonly to: number }[]): View {
+  const words: Content[] = [];
+  let until = 0;
+  for (const { from, to } of [...marked].sort((one, other) => one.from - other.from)) {
+    // Two that lie over each other are marked as one.
+    const begins = Math.max(from, until);
+    if (to <= begins) continue;
+    words.push(
+      { is: "text", text: text.slice(until, begins) },
+      element("mark", {}, [{ is: "text", text: text.slice(begins, to) }]),
+    );
+    until = to;
+  }
+  return made(element("span", { class: "rec" }, [...words, { is: "text", text: text.slice(until) }]));
+}
 export const called = (text: string): View => made({ is: "text", text });
 export const identifier = (text: string): View => made(element("span", { class: "id" }, [{ is: "text", text }]));
 

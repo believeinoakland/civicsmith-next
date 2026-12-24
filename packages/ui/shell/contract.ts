@@ -110,6 +110,7 @@ import {
   day as dayImpl,
   figure as figureImpl,
   forWidth as forWidthImpl,
+  foundIn as foundInImpl,
   identifier as identifierImpl,
   moment as momentImpl,
   said as saidImpl,
@@ -149,6 +150,10 @@ export const said: (word: Phrase) => View = saidImpl;
 /** Shows words people wrote (a question, a note, a passage quoted), in the serif that says so. */
 // canon:sbqqjh — A serif for words people wrote, a sans for Civicsmith's words, a monospaced face only for identifiers a machine checks
 export const written: (text: string) => View = writtenImpl;
+/** Shows words people wrote with what was looked for in them marked, each by where it begins and ends among the
+ *  characters. */
+export const foundIn: (text: string, marked: readonly { readonly from: number; readonly to: number }[]) => View =
+  foundInImpl;
 /** Shows a name as the record has it (a member's handle, an office, a place, a file), in the face around it. */
 // canon:zyv5at — Other members are named by their handle, as the record shows them
 export const called: (text: string) => View = calledImpl;

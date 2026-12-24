@@ -2,6 +2,7 @@
 
 import { contradiction, document } from "@civicsmith/ui-document";
 import { about, chooseNewPassword, doorbell, forgot, front, give, join, setup, tour } from "@civicsmith/ui-entry";
+import { find, findIn } from "@civicsmith/ui-find";
 import { add, archive, file, held, inbox, leads, source, watched } from "@civicsmith/ui-intake";
 import {
   account,
@@ -43,6 +44,9 @@ export const SCREENS: readonly AnyScreen[] = [
   // `ui/document`
   document,
   contradiction,
+  // `ui/find`
+  find,
+  findIn,
   // `ui/settings`
   settings,
   account,
