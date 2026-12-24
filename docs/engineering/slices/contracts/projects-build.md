@@ -2,21 +2,21 @@
 
 24 December 2026, for the building sessions and their workers (harvest map §6 items 482, 483, 496, 497, 517). Read: the contract whole, the canon it cites, its notes and their check, `faults-splitting.md`, `faults-causes.md`, and the items used of the packages beneath (publication on its branch; inquiry and understanding by their designs). The thrown-out code was not opened; nothing was run.
 
-**In short.** The settled division into three holds, with three moves: the bar and "how far a project was opened" go down to `slice/project-stances`, and "is it closed" reaches it by a slot (§6). Fourteen facts need one holder (§1), eleven things a table (§2). Sixteen points of the contract are settled first (§5); one may be Bob's (C5).
+**In short.** The settled division into three holds, with three moves: the bar and "how far a project was opened" go down to `slice/project-stances`, and "is it closed" reaches it by a slot (§6). Fourteen facts need one holder, eleven things a table. Sixteen points are settled first (§5); one may be Bob's (C5).
 
 **S** is `slice/project-stances`, **R** `slice/project-recall`, **P** `slice/projects`.
 
 ## 1. Facts asked for in more than one place
 
 **F1. May this call read this project's thinking, and may it act? S:** `gate(ctx, project) -> { reads: "part" | "sees" | "opened", acts } | NotForYou`.
-- *Asked by:* every op and every reader with a context, in all three packages. Beneath: authority's position and sight; the slot `registerOpened`.
+- *Asked by:* every op and every reader with a context, in all three. Beneath: authority's position and sight; the slot `registerOpened`.
 - *Form:* nothing of a project is read without its answer. `part` has joined (an assistant in its run too, which never acts); `sees` is an administrator; `opened` a member let in by a published case, to look alone.
 - *Never:* `opened` where the slot answers `null`; `opened` for `projectSkeleton`, `ifTheyLeave`, reminders, or a member's own words (a writer who left is let in like anybody, and must get none of theirs).
 
 **F2. May this call see this thing, and is it there? S:** `thingFor(ctx, held) -> "seen" | "gone" | "withheld"`, and `openToAll(held)` for `thinkingOf`.
 - *Asked by:* everything that names a thing: reads, flags, kept gaps, items, refusals' `items`, readers for other packages.
 - *A removed thing:* its owner answers "unknown" to everybody, so "gone" can't be told from "withheld", and a flag on it could never be cleared by anyone (`cause_withheld`). So each edge keeps how its target was limited when named, renewed at each write; `kernel/record`'s `wholeRestriction` decides, the kept value where that says `null`.
-- *Two rules on it.* `withheld` is said only of what the project's own work names. What nothing of the project's names (a document in an instance, limited elsewhere) is answered as not held, unsaid.
+- *`withheld` is said* only of what the project's own work names. What nothing of it names (a document in an instance, limited elsewhere) is answered as not held, unsaid.
 - *Never:* an id, count, code, date or page position that tells of a withheld thing. Positions are `kernel/record`'s `positionShown`, or as opaque.
 
 **F3. Are these words shown, and why not? Each package, for its own words:** `written(act, eyes) -> Written`, in one form (S's type). The order: expunged, withdrawn, source.
@@ -101,7 +101,7 @@ One function each, too: the last act on a thing (`Moved`), and what was done sin
 
 **T11. `startFrom`** (P): empty; under way, with the project it is from; done. The mark is written first and closed last. Only the same `from` goes on; another is `not_empty`. An act in between is admitted, and what it wrote isn't overwritten.
 
-**What a copy put back knows.** Kept: bundles, own words' and watching's rows. Lost: positions, reminders, gaps kept, drawings (inquiry's side too). So each package offers a rebuild (C11).
+**What a copy put back knows.** Kept: the bundles. Lost: positions, reminders, gaps kept, drawings (inquiry's side too), and own words, which no export carries. So each package offers a rebuild (C11).
 
 ## 3. One spelling
 
@@ -140,7 +140,7 @@ Every act: read and judge, wait for what must be waited for, then in the transac
 - **C5. Possibly Bob's: which stages count as held.** `Need` asks "to have the stages named", and `StageReading` has eight states. The contract speaks of two: placed, and answered that none exists (`jh2h1e`). Unsaid: `skipped_with_exception` (a document makes the skip lawful) and `owes_nothing` (the event didn't happen). *I recommend:* both count as held, and the instance says how, by `sjvtj7`: a rule shown to be followed meets the objective. `undetermined` can't be told; the other four lack. *Cost:* "met" where no such record was ever made. Otherwise a gap stays open that nobody can close.
 - **C6. The weakest link isn't told.** `InstanceRead.weakest`: "the link that sets it". `substrate/time`'s `Instance` has the grade alone. *Add* there `weakest: Id | null`; or leave the field out here, and a gap can't say what to strengthen (`erj0js`).
 - **C7. Since when the work is quiet can't be read.** `quietSince` needs when a step and a wait ended. `StepListed` and `WaitShown` have no such instant (a step's history has, read step by step), and `questionsChangedAfter` tells of no wait. *Add* `ended: Instant | null` to both, and `waits` to inquiry's feed. A wait looked at and not ended is still awaited.
-- **C8. A member who sees less stops a watch.** `setCondition` makes the watches "fit what it now names", and `watchInvestigation` ends what isn't given. A source the member can't see would be dropped, though a need withheld "stands as it was". *Should stand:* "a source watched already that they may not see stays". Not said to them, by F2's second rule.
+- **C8. A member who sees less stops a watch.** `setCondition` makes the watches "fit what it now names", and `watchInvestigation` ends what isn't given. A source the member can't see would be dropped, though a need withheld "stands as it was". *Should stand:* "a source watched already that they may not see stays". They aren't told (F2).
 - **C9. Which money an instance comes to** is said nowhere. *Should stand,* on `AmountWanted`: "of the standing facts that concern the entity followed or an event placed in the instance". Each is read under the call's sight (`factOf`), since `factsConcerning` applies none.
 - **C10. What becomes of a version and its statements** when the project leaves, returns or stands elsewhere is unsaid. A statement lost silently makes a reading stronger. *Should stand:* as T2; and `stancesTaken` names no question left.
 - **C11. What the start lacks.** `ProjectsStart` has no `stake: StakeReader` (it exists; `showStake` and `project-stakes` need it), no `fence: ProjectFence` (for `supersededBy`), no `lifecycle` (C3), no `ownMatter` (C12). No rebuild is offered, though positions "only increase" and inquiry asks for drawings again (its C8). *Add* the four, a rebuild in each package, and in S's that every drawing is told anew.
@@ -212,7 +212,7 @@ P's `wordsKept` and `flagsOn` join the pages of three, with a position in each.
 
 **The canon:** entries for the two new packages beside `zxxx5t`, whose text is divided; `py1ncz` ("four packages") reworded; the lists of keys divided. No meaning changes.
 
-**A fourth package?** The objective, progress and gaps (some 35 KB) could leave P. Closing, reports, the page, watching and the consumers all read them, so I don't recommend it: one reader can hold 88 KB.
+**A fourth package** for the objective, progress and gaps (some 35 KB)? Not recommended: closing, reports, the page and watching all read them, and one reader can hold 88 KB.
 
 ### Built so
 
@@ -240,7 +240,7 @@ Tests: about 110, 45 and 120 KB. S and P each by a session, R by a workflow of t
 2. **A colleague who sees less:** one world with a withheld question, step, document and entity, each named by condition, stance, milestone, selection, report and claim; every read, item, position, refusal and count compared; again once each is expunged.
 3. **T1 walked,** with a stop after each step of closing and reopening, and authority's own acts between.
 4. **T2 walked,** each act from each state, with the edge, the entry, the drawing, the work product and the item after each.
-5. **T3:** a cause between the reading and the act; one withheld; one that moves twice; one that can't be read.
+5. **T3:** a cause that comes between reading and act, is withheld, moves twice, or can't be read.
 6. **T5; the share** at its edges; the eight stage states (C5).
 7. **Expunging and withdrawing:** one word put wherever it can stand, quoted twice, in three packages, stopped midway and repeated; then every table, version, feed and search text searched for it.
 8. **Own words:** with some and with none, every other answer equal, `startFrom`'s and `ifTheyLeave`'s included.
