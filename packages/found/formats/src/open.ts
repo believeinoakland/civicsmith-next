@@ -15,7 +15,7 @@ import type {
   UnitsCursor,
 } from "../contract.ts";
 import { type CursorState, readCursor, writeCursor } from "./cursor.ts";
-import { HEAD_BYTES, readHead, tellCompound, tellContainer } from "./detect.ts";
+import { HEAD_BYTES, openBare, readHead, tellCompound, tellContainer } from "./detect.ts";
 import { openDoc } from "./doc/index.ts";
 import { openDocx } from "./docx/index.ts";
 import { openHtml } from "./html/index.ts";
@@ -172,26 +172,21 @@ async function openOffice(
   );
 }
 
-/** An office file from before 2007: a compound file, told Word or Excel by what its root holds, then opened. */
+/** An office file from before 2007: a compound file, or one older still that is given as one, told Word or Excel by what
+ * its root holds, then opened. */
 async function openCompound(
   file: FileSource,
   format: DocumentFormat,
   reader: CompoundReader,
   breathe: Breathe,
 ): Promise<OpenedDocument | DocumentRefusal> {
-  const ole = await openOle(file.source);
+  let ole = await openOle(file.source);
   if (!ole.ok) {
     if (ole.code !== "not-ole") return ole;
     const head = await file.read(0, HEAD_BYTES);
     if (head === null) return sourceUnreadable;
-    const { named } = readHead(head, file.size > head.length, null);
-    if (named !== null) return refused("format-differs", "unread" in named ? named.unread : named.format);
-    const told = await tellContainer(file);
-    if (told === null) return sourceUnreadable;
-    return refused(
-      "format-differs",
-      !told.ok && told.code === "not-a-zip" ? "no-evidence" : "code" in told ? told.code : told.format,
-    );
+    ole = openBare(file.source, head) ?? ole;
+    if (!ole.ok) return notCompound(file, head);
   }
   const found = tellCompound(ole);
   if (!("format" in found) || found.format !== format)
@@ -199,7 +194,8 @@ async function openCompound(
   const opened = await reader({ format, ole, breathe });
   if (!opened.ok) return opened;
   let mark: string | null = null;
-  // The directory names every stream, its size and where it is; an end of the file tells what is changed in place.
+  // The directory names every stream, its size and where it is; an end of the file tells what is changed in place, and
+  // the two ends alone tell a file that has no directory.
   const markOf = async (): Promise<string | null> => {
     if (mark !== null) return mark;
     const head = await file.read(0, MARK_HEAD);
@@ -219,6 +215,18 @@ async function openCompound(
     },
     { units: pagerOf(opened), structure: opened.structure },
     markOf,
+  );
+}
+
+/** What a file is that was asked for as one from before 2007 and is none. */
+async function notCompound(file: FileSource, head: Uint8Array): Promise<DocumentRefusal> {
+  const { named } = readHead(head, file.size > head.length, null);
+  if (named !== null) return refused("format-differs", "unread" in named ? named.unread : named.format);
+  const told = await tellContainer(file);
+  if (told === null) return sourceUnreadable;
+  return refused(
+    "format-differs",
+    !told.ok && told.code === "not-a-zip" ? "no-evidence" : "code" in told ? told.code : told.format,
   );
 }
 

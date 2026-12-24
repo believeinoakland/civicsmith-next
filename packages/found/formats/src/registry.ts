@@ -480,7 +480,8 @@ export const OPENINGS: readonly (Named & { readonly opens: (head: Head) => boole
 ]);
 
 /** The leading bytes a delimited file never begins with: a ZIP's, a PDF's, and each signature above that is sure by its
- * leading bytes alone. */
+ * leading bytes alone. Two letters of a table may be how an old Word file begins, so such a row states what else it
+ * `holds`. */
 export const BINARY_SIGNATURES: readonly (readonly number[])[] = Object.freeze([
   [0x50, 0x4b, 0x03, 0x04],
   ascii("%PDF-"),

@@ -15,7 +15,7 @@ import type {
   WorkbookRefusal,
 } from "../../contract.ts";
 import { Cells } from "../cell-list.ts";
-import { tellCompound } from "../detect.ts";
+import { HEAD_BYTES, openBare, tellCompound } from "../detect.ts";
 import { OLE_SIGNATURE, type Ole, openOle, pathOf } from "../ole/index.ts";
 import { carries } from "../openings.ts";
 import { overLimit } from "../package.ts";
@@ -29,19 +29,23 @@ import { bookOf, codeOf, objectsOf } from "./file.ts";
 import { outsideOf } from "./hyperlink.ts";
 import type { Outside } from "./links.ts";
 
-/** Whether bytes are a compound file's, by how they begin. */
-export const isCompound = (bytes: Uint8Array): boolean => carries(bytes, OLE_SIGNATURE);
+const bareOf = (bytes: Uint8Array): Ole | null => openBare(bytes, bytes.subarray(0, HEAD_BYTES));
+
+/** Whether bytes are a file's from before 2007, by how they begin: a compound file's, or an older Word's or Excel's. */
+export const isLegacy = (bytes: Uint8Array): boolean => carries(bytes, OLE_SIGNATURE) || bareOf(bytes) !== null;
 
 type Refusal = PackageRefused | PartRefused | OverLimit;
 
-/** Opens the workbook of a compound file whose bytes are in hand. */
+/** Opens the workbook of such a file whose bytes are in hand. */
 async function open(
   bytes: Uint8Array,
 ): Promise<{ readonly ok: true; readonly ole: Ole; readonly book: Book } | Refusal> {
   const bound = readBounds.workbook.bytes;
   if (bytes.length > bound.standard) return overLimit(bound.key, bound.standard, bytes.length);
-  const ole = await openOle(bytes);
-  if (!ole.ok) return ole.code === "not-ole" ? malformed("header") : inHand(ole);
+  const opened = await openOle(bytes);
+  if (!opened.ok && opened.code !== "not-ole") return inHand(opened);
+  const ole = opened.ok ? opened : bareOf(bytes);
+  if (ole === null) return malformed("header");
   const told = tellCompound(ole);
   const name = "format" in told ? told.format : told.unread;
   if (name !== "xls")

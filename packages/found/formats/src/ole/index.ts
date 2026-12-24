@@ -76,7 +76,8 @@ const damaged = (part: string, damage: OleDamage): PartRefused =>
 const WINDOW = 128 * 1024;
 const WINDOWS = 16;
 
-class Windows {
+/** A file's bytes by ranges, through the windows kept of it. */
+export class Windows {
   private readonly file: FileSource;
   private readonly kept = new Map<number, Uint8Array>();
   constructor(file: FileSource) {
