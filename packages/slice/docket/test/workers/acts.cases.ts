@@ -276,6 +276,45 @@ export const Cases = casesObject({
     assert.equal(await w.refused("bo", fileToDocket, early), "day_malformed");
   },
 
+  // canon:yq4kcs — Only the submitter redacts its own material
+  // canon:ycvscw — The member who approves publication judges a document that was fetched signed in
+  "one copy of two statements stands for the one it leaves only a key out of, whichever was redacted first": async (
+    s,
+    env,
+  ) => {
+    const w = world(s, env);
+    const { case: of } = await aCase(w);
+    const { inPlaceOf, ...said } = response(of);
+    const statement = { ...said, kind: "statement" } as unknown as FilingStated;
+    const arrivals = s.storage.sql
+      .exec("SELECT name FROM sqlite_master WHERE type = 'table' AND name LIKE '%intake_capture%_arrival'")
+      .one();
+    for (const [text, isKeyFirst] of [
+      ["We disagree.", true],
+      ["We disagree still.", false],
+    ] as const) {
+      const keyed = await bring(w, `${text} Session 4711.`);
+      const homed = await bring(w, `${text} 12 Oak Street.`);
+      for (const { document } of [keyed, homed])
+        s.storage.sql.exec(`UPDATE "${String(arrivals.name)}" SET came = 'own_browser' WHERE document = ?`, document);
+      const makes = [
+        () => redacted(w, keyed.document, text, "security"),
+        () => redacted(w, homed.document, text, "home_address"),
+      ];
+      const copies: string[] = [];
+      for (const make of isKeyFirst ? makes : makes.reverse()) copies.push(await make());
+      const [copy, same] = copies;
+      assert.ok(copy !== undefined && copy === same);
+      const restates = async (document: string) => {
+        const { filing } = await w.done("bo", fileToDocket, { states: statement, rests: on(document) });
+        const { seen } = await w.done("bo", readFiling, { filing });
+        return { filing, seen, states: statement, why: "It is safer so.", copy };
+      };
+      assert.equal(await w.refused("bo", restateFiling, await restates(homed.document)), "copy_not_fitting");
+      await w.done("bo", restateFiling, await restates(keyed.document));
+    }
+  },
+
   // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
   "what was said while a project alone saw a filing isn't opened by its redacted copy, and only the first document's purge takes the filing":
     async (s, env) => {

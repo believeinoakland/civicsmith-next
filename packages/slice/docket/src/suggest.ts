@@ -19,7 +19,7 @@ import {
 import type * as C from "../contract.ts";
 import { RESPONSE_WORK } from "./declare.ts";
 import { arrivedJudged } from "./entering.ts";
-import { filedAlready, filedAs, fileIn, partyRefused, statedJudged } from "./filing.ts";
+import { filedAlready, filedAs, fileIn, keylessOf, partyRefused, statedJudged } from "./filing.ts";
 import { DOCKET_PAGE_MAX } from "./limits.ts";
 import { caseOf, standingGiven, subjectsNamed } from "./record.ts";
 import { actRefused, addTo, maybe, orderAfter, positionAt, type Run, type State } from "./state.ts";
@@ -203,8 +203,10 @@ export const takeUpResponseRun: Run<typeof C.takeUpResponse> = async (
   state,
   ctx,
   { proposal, taken, came: named, ...stated },
-) =>
-  state.transact(ctx, (tx) => {
+) => {
+  const document = openSeen(state, ctx, proposal)?.sent.document ?? null;
+  const keyless = await keylessOf(state, ctx, stated.states.kind, document as InformationId | null);
+  return state.transact(ctx, (tx) => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
     const open = openSeen(state, ctx, proposal);
@@ -219,10 +221,10 @@ export const takeUpResponseRun: Run<typeof C.takeUpResponse> = async (
       (how.uptake === "as_proposed" || (isOfIt(how.content) && how.content.document === sent.document));
     if (!isSame) return refuse("suggestion_other");
 
-    const on = { document: sent.document as InformationId, own: null };
+    const on = { document: sent.document as InformationId, own: null, keyless };
     const judged = statedJudged(state, ctx, marked(states, open, how.uptake), on);
     if (!judged.ok) return judged;
-    const came = arrivedJudged(state, ctx, judged.value.states, on.document, { named });
+    const came = arrivedJudged(state, ctx, judged.value.states, on, { named });
     if (!came.ok) return came;
     const filing = fileIn(state, tx, ctx, {
       ...judged.value,
@@ -236,6 +238,7 @@ export const takeUpResponseRun: Run<typeof C.takeUpResponse> = async (
     decide(state, tx, ctx, open, { uptake: isChanged ? "edited" : how.uptake, filing });
     return accept(filedAs(state, ctx, filing));
   });
+};
 
 export const setResponseAsideRun: Run<typeof C.setResponseAside> = async (state, ctx, { proposal, reason }) =>
   state.transact(ctx, (tx) => {

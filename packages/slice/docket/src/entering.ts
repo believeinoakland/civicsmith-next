@@ -15,6 +15,9 @@ import {
   fileIn,
   filingsOfItem,
   isUnfitCopy,
+  type Keyless,
+  keylessOf,
+  NOT_KEYLESS,
   seenOf,
   statedJudged,
 } from "./filing.ts";
@@ -62,7 +65,7 @@ export function arrivedJudged(
   state: State,
   ctx: CallContext,
   states: States,
-  document: Id<string> | null,
+  { document, keyless }: { readonly document: Id<string> | null; readonly keyless: Keyless },
   by: { readonly came: Came | null } | { readonly named: C.CameNamed | null },
 ): Outcome<Came | null, FileRefused, OffendingItems> {
   const already = (came: Came | null | "not_asked") => filedAlready(state, ctx, states, { document, own: null }, came);
@@ -71,15 +74,17 @@ export function arrivedJudged(
   if (standing !== null) return refuse("filed_already", { items: [standing] });
   const arrived = "came" in by ? accept(by.came) : arrivalFor(state, ctx, states, document, by.named);
   if (!arrived.ok) return arrived;
-  if (isUnfitCopy(state, ctx, states.kind, document, arrived.value)) return refuse("copy_not_fitting");
+  if (isUnfitCopy(state, ctx, states.kind, { document, own: null, keyless }, arrived.value))
+    return refuse("copy_not_fitting");
   const same = already(arrived.value);
   return same === null ? accept(arrived.value) : refuse("filed_already", { items: [same] });
 }
 
 /** What a filing is made on: a document of the record, with the arrival a member names, or what an item became. */
-type FiledOn =
+type FiledOn = { readonly keyless: Keyless } & (
   | { readonly document: Id<string> | null; readonly item: null; readonly named: C.CameNamed | null }
-  | { readonly document: Id<string>; readonly item: InboxId; readonly came: Came | null };
+  | { readonly document: Id<string>; readonly item: InboxId; readonly came: Came | null }
+);
 /** Judges and files, in the open transaction. */
 function fileHere(
   state: State,
@@ -90,10 +95,10 @@ function fileHere(
 ): Outcome<C.Filed, FileRefused, OffendingItems> {
   const refused = actRefused(state, ctx);
   if (refused !== null) return refuse(refused);
-  const { document, item } = on;
-  const judged = statedJudged(state, ctx, states, { document, own: null });
+  const { document, item, keyless } = on;
+  const judged = statedJudged(state, ctx, states, { document, own: null, keyless });
   if (!judged.ok) return judged;
-  const arrived = arrivedJudged(state, ctx, judged.value.states, document, on);
+  const arrived = arrivedJudged(state, ctx, judged.value.states, on, on);
   if (!arrived.ok) return arrived;
   const found = item === null ? foundBy(state, document) : "sent";
   const given = { ...judged.value, document, item, came: arrived.value, suggestion: null, found };
@@ -110,21 +115,23 @@ function foundBy(state: State, document: Id<string> | null): C.FoundBy {
   return first?.came === "fetched" && first.by === null ? "watch" : "member";
 }
 
-const heldOf = (rests: C.RestsHeld): FiledOn => ({
+const heldOf = (rests: C.RestsHeld, keyless: Keyless): FiledOn => ({
+  keyless,
   document: (rests?.document ?? null) as Id<string> | null,
   item: null,
   named: rests?.came ?? null,
 });
-export const fileToDocketRun: Run<typeof C.fileToDocket> = async (state, ctx, { states, rests }) =>
-  rests !== null && "item" in rests
-    ? fileSent(state, ctx, states as States, rests)
-    : state.transact(ctx, (tx) => fileHere(state, tx, ctx, states as States, heldOf(rests)));
+export const fileToDocketRun: Run<typeof C.fileToDocket> = async (state, ctx, { states, rests }) => {
+  if (rests !== null && "item" in rests) return fileSent(state, ctx, states as States, rests);
+  const keyless = await keylessOf(state, ctx, states.kind, (rests?.document ?? null) as Id<string> | null);
+  return state.transact(ctx, (tx) => fileHere(state, tx, ctx, states as States, heldOf(rests, keyless)));
+};
 
 export const fileFor: typeof C.fileFor = (docket, tx, ctx, states, rests) => {
   if (!isStated(states) || !isRestsHeld(rests))
     throw new TypeError("docket: a package states a filing in another shape");
   const state = State.of(docket);
-  return fileHere(state, state.join(tx), ctx, states, heldOf(rests));
+  return fileHere(state, state.join(tx), ctx, states, heldOf(rests, NOT_KEYLESS));
 };
 
 const NOT_MADE: Partial<
@@ -177,7 +184,7 @@ async function fileSent(
   let made: { readonly document: Id<string>; readonly came: Came | null } | null = first.value.left;
   if (first.value.filed === null && made === null) {
     // What can be judged is, before a document is made that nothing would rest on.
-    const sound = statedJudged(state, ctx, states, { document: null, own: null, isComing: true });
+    const sound = statedJudged(state, ctx, states, { document: null, own: null, keyless: NOT_KEYLESS, isComing: true });
     if (!sound.ok) return sound;
     const purpose = { question: null, project: null };
     const became = await fileItem(hold, ctx, sent.item, { ...stated, purpose, limitedTo: null });
@@ -196,7 +203,7 @@ async function fileSent(
     // Another call may have filed it meanwhile, and that filing been taken back.
     const on = now.value.left ?? made;
     if (on === null) throw new TypeError(`docket: ${sent.item} has no document to be filed on`);
-    return fileHere(state, tx, ctx, states, { ...on, item: sent.item });
+    return fileHere(state, tx, ctx, states, { ...on, item: sent.item, keyless: NOT_KEYLESS });
   });
   // The same thing sent twice: its document is made, so nobody could discard the second any more. It is filed all the same
   // once it is stated otherwise. One that claims standing waits for an owner.

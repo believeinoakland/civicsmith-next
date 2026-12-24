@@ -22,14 +22,15 @@
 //
 // Rule: how a response came. Of each response is kept the one arrival by which its document came to the team, chosen as
 // it is filed and never after: an item's own, for what was sent to the docket; else the only one of its document's
-// arrivals that may have reached the team on the day the response came or since (when one did isn't always known:
-// `ArrivalShown.reached`) and that no other filing of the same document on that edition, but one taken back, came by.
+// arrivals that may have reached the team on the day the response came or since and that no other filing of the same
+// document on that edition, but one taken back, came by. When one did isn't always known (`ArrivalShown.reached`): such
+// a one may have on any day up to the one it came into the record on, and is never taken for the only one.
 // Every arrival counts, one that a member says no person gave too, since who gave one may be stated otherwise later.
 // Where that leaves none, though there be but one arrival, or leaves several, or where there may be others behind those
 // the member is told of, it isn't guessed: the filing is refused (`ArrivalUnclear`), and the member says which, or that
 // they can't tell. Where they are told of none and there may be some, that is kept as not told, with nothing to ask. An
-// arrival that no person can have given, as when the document was fetched, is kept as none, whichever of several such it
-// was. Whether its sender
+// arrival that no person can have given, as when the document was fetched, is kept as none once it is the one, whichever
+// of several such it was. Whether its sender
 // withdrew a response goes by that arrival and no other, by the day the filing says it came: neither another person's
 // withdrawal, nor another sending of the same bytes, nor the end of the document changes it. For what came through the
 // inbox the instant it came counts; for what a member brought in, a withdrawal of the very day the response came is of
@@ -617,14 +618,14 @@ export type SubmissionOther = "submission_other";
 export type OwnerDecides = "owner_decides";
 
 /** The response can't be told to have come by one arrival of its document (rule: how a response came): none fits, or
- *  several do, or there may be others that the caller is not told of. Nothing is filed. The member reads them (`arrivalsToName`), and files
+ *  several do, or it isn't known whether the only one does, or there may be others that the caller is not told of. Nothing is filed. The member reads them (`arrivalsToName`), and files
  *  it again with the one it came by, or with `not_told`. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export type ArrivalUnclear = "arrival_unclear";
 /** One arrival of a document: the document it is an arrival of, which is the page, the archive or the original where the
  *  one asked of was made from another; when it came into the record; when it reached the
- *  team, which for what came through the inbox is earlier, and `null` where that isn't known, as of what was taken from
- *  the inbox before the team's copy was put back; whether it came through the inbox; whether the caller
+ *  team, which for what came through the inbox is earlier, and `null` where this package isn't told it: of what was taken
+ *  from the inbox before the team's copy was put back, or of which a member has said that no person gave it; whether it came through the inbox; whether the caller
  *  brought it in; and whether a person gave it, no person did, as when it was fetched, or a member has still to say, as
  *  `intake/sources`' `sourcesOf` tells it. It tells of no source, and gives the arrival no other name. */
 export type ArrivalShown = {
@@ -706,7 +707,9 @@ export const fileToDocket: Op<
 /** Takes the handle, the open transaction of a package of the meaning scope, which it joins, the context of a member's
  *  own act, what a filing states and what it rests on, and files it as `fileToDocket` does, so that a reply or an outcome
  *  is on the docket in the commit that records it, or refuses, and the caller's commit then keeps nothing. Refused as
- *  `ArrivalUnclear`, it is asked again with what the member answers. It is for `slice/action` and the package that keeps
+ *  `ArrivalUnclear`, it is asked again with what the member answers. It answers at once, and what was taken out of a
+ *  redacted copy has to be waited for: so a statement on one is refused as `CopyNotFitting` here, and is filed by
+ *  `fileToDocket`. It is for `slice/action` and the package that keeps
  *  plans. */
 // canon:5x14zt — The case changes only through evidence, and a member's act puts a relevant reply on the docket at once
 // canon:q97db6 — Endings: harm addressed part by part, an outcome on the docket, and what the team would do differently
@@ -980,7 +983,9 @@ export type KindFixed = "kind_fixed";
  *  the arrival the filing came by (rule: how a response came), an item's among them; one of which none is kept, or can't
  *  be told, is refused. A statement whose document was fetched signed in, or of which that can't be told, may rest on one
  *  that leaves out only what may be a key to that session: every removal is of the class `security` or `other`
- *  (`intake/capture`'s `RemovalClass`), and the caller may see the document it was made from. */
+ *  (`intake/capture`'s `RemovalClass`), and the caller may see the document it was made from. The same copy may have been
+ *  made from several documents: put in a filing's document's place, it goes by what was taken out of that one, and filed
+ *  on from the start, by any of them. */
 // canon:yq4kcs — Only the submitter redacts its own material
 // canon:yz1ber — There are no confidential docket entries
 // canon:ycvscw — The member who approves publication judges a document that was fetched signed in

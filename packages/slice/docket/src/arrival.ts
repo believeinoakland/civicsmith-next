@@ -46,6 +46,7 @@ export function arrivalsHere(
         // Of these a member said that no one gave them, and may say otherwise yet.
         const isNobodys = came !== "given" && came !== "pulled";
         const throughInbox = came === "pulled";
+        // `intake/sources` tells of none that is no one's, so when one of them came to the inbox isn't known here.
         const reached = throughInbox ? null : at;
         const own = by === ctx.caller;
         found.set(arrival, { arrival, of, at, reached, throughInbox, own, gave: "no_one", isNobodys });
@@ -61,8 +62,9 @@ const cameBy = ({ arrival, at, throughInbox, isNobodys }: Arrival): Came | null 
 
 /** The arrival by which a response came that a member files from its document: the one they name; else the only one that
  *  may fit its day and that none of `taken` came by, though there be but one; `null` where no person can have given it.
- *  One of which it isn't known when it reached the team may fit any day. Where others may stand unseen behind the
- *  document, none is taken for the only one. */
+ *  One of which it isn't known when it reached the team may fit any day up to the one it entered the record on, and
+ *  since it may as well have come before the response did, it is never taken for the only one. Nor is any where others
+ *  may stand unseen behind the document. */
 // canon:jp8djv — A withdrawal waiting in the inbox holds publication
 export function arrivalChosen(
   state: State,
@@ -82,21 +84,20 @@ export function arrivalChosen(
   const here = arrivalsHere(state, ctx, document);
   if (!here.ok) return here;
   const { arrivals, whole } = here.value;
-  const isNobodys = whole && arrivals.every((one) => one.isNobodys);
-  if (named === "not_told") return accept(isNobodys ? null : "not_told");
+  if (named === "not_told") return accept("not_told");
   if (named !== null) {
     const its = arrivals.find(({ of, at }) => of === named.of && at === named.at);
     return its === undefined ? refuse("arrival_unknown") : accept(cameBy(its));
   }
-  if (isNobodys) return accept(null);
   if (!whole) return arrivals.length === 0 ? accept("not_told") : refuse("arrival_unclear");
   const passed = new Set(taken.flatMap((one) => (one === null || one === "not_told" ? [] : one.arrival)));
   const fits = arrivals.filter(
-    ({ arrival, reached }) => (reached === null || dayOf(state, reached) >= received) && !passed.has(arrival),
+    ({ arrival, at, reached }) => dayOf(state, reached ?? at) >= received && !passed.has(arrival),
   );
-  const [only, ...more] = fits;
-  if (only === undefined || (more.length > 0 && !fits.every((one) => one.isNobodys))) return refuse("arrival_unclear");
-  return accept(cameBy(only));
+  const [first, ...more] = fits;
+  if (first === undefined) return refuse("arrival_unclear");
+  const isCertain = (more.length === 0 && first.reached !== null) || fits.every((one) => one.isNobodys);
+  return isCertain ? accept(cameBy(first)) : refuse("arrival_unclear");
 }
 
 /** A response as its sender's withdrawal is asked of. */

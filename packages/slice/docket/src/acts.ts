@@ -20,6 +20,7 @@ import {
   isPurged,
   isSettled,
   isWithdrawn,
+  keylessOf,
   originalsOf,
   owes,
   type Seen,
@@ -105,8 +106,9 @@ function markKept(states: States, before: States | null): States {
   return states;
 }
 
-export const restateFilingRun: Run<typeof C.restateFiling> = async (state, ctx, asked) =>
-  state.transact(ctx, (tx) => {
+export const restateFilingRun: Run<typeof C.restateFiling> = async (state, ctx, asked) => {
+  const keyless = await keylessOf(state, ctx, asked.states.kind, asked.copy as Id<string> | null);
+  return state.transact(ctx, (tx) => {
     const refused = actRefused(state, ctx);
     if (refused !== null) return refuse(refused);
     const one = filingSeen(state, ctx, asked.filing);
@@ -120,7 +122,7 @@ export const restateFilingRun: Run<typeof C.restateFiling> = async (state, ctx, 
     if (one.item !== null && states.edition !== one.kept.edition) return refuse("submission_other");
     const staysOwed = isOwedKind(states.kind, "from" in states ? states.from.who : null);
     if (owes(one) && !staysOwed && !owns(state, ctx.caller, one.project)) return refuse("owner_decides");
-    const on = { document: asked.copy === null ? one.document : (asked.copy as Id<string>), own: one };
+    const on = { document: asked.copy === null ? one.document : (asked.copy as Id<string>), own: one, keyless };
     const judged = statedJudged(state, ctx, states, on);
     if (!judged.ok) return judged;
     const reason = state.words(asked.why, "reason");
@@ -132,6 +134,7 @@ export const restateFilingRun: Run<typeof C.restateFiling> = async (state, ctx, 
     actOn(state, tx, one, callerOf(ctx), { did: "restated", states: kept, document, reason });
     return accept(filedAs(state, ctx, one.filing));
   });
+};
 
 // ---- ended ----
 
