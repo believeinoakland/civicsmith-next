@@ -1,0 +1,170 @@
+[
+ {
+  "id": "H1-1",
+  "severity": "defect",
+  "where": "packages/slice/action/src/basis.ts:215-224 (claimRefused); also document.ts:167-177",
+  "what": "The breach gate ignores whether a determination is rested on or only advanced. claimRefused accepts any basis row with kind 'determination' that is live, and never reads `as`. So createAction, changeAction (rests, to) and changeWithReason (claims_breach) let an action claim a breach with no ground when the live determination is given as 'advances'. The package itself writes such a link as a 'severed' edge (document.ts:105-113), which the record says discharges support; the record check claimChecked counts severed edges too, so it does not catch it. overrideShown.carriedSince (basis.ts:253) has the same fault.",
+  "source": "contract BreachUngrounded ('rests on no determination that stands and finds one'), OverrideShown; canon 7tkt9r, 5b700g"
+ },
+ {
+  "id": "H1-2",
+  "severity": "defect",
+  "where": "packages/slice/action/src/shown.ts:78-88 (thanksFor); basis.ts:240-255 (carriedSince); basis.ts:260-274 (disclosuresOf); basis.ts:172-184 (movedUnder)",
+  "what": "Four parts of an action's answer tell about something on it that is withheld. (a) thanksFor answers 'success' from any success row with no sight check, so a reader who may not see the success record learns that the withheld thing is one; an unseen compliant determination instead gives the false answer 'promise_only'. (b) carriedSince calls breachOf, which applies no sight, so a reader who may not see the determination learns that a live noncompliant one is there. (c) disclosuresOf and movedUnder take `eyes`, not the `Sight`: in a project opened by a published case, a determination that OpenedReader.tellsOfSource withholds is left out of `rests`, but its held or accepted findings, the other team's name and stake, are still answered in `discloses`, and basisMoved still turns on it.",
+  "source": "contract head ('told that something is withheld, and not what or how many'); registerOpened ('what would tell of a source the case withholds is then withheld'); canon 98qhc1, yw3b6b"
+ },
+ {
+  "id": "H1-3",
+  "severity": "defect",
+  "where": "packages/slice/action/src/laws.ts:94-100; changing.ts:294-301",
+  "what": "What stood before a change of laws is lost. writeLaws DELETEs the LAW rows taken off the list and overwrites `norm` in place, and changeReasoned keeps `was` as {} for 'laws' (`return accept({})`), unlike every other change. The level, the norm and the fact that the citation was on the list are nowhere afterwards; only orphan words under an old act remain.",
+  "source": "contract changeWithReason ('what stood before staying in the history with its reason'); canon 5sa174, 70tr0q"
+ },
+ {
+  "id": "H1-4",
+  "severity": "defect",
+  "where": "packages/slice/action/src/recording.ts:452-453 (receiptRun, with keepQuoted at 104-108); replying.ts:88-93 (notQuotableRun)",
+  "what": "Two acts overwrite quoted words with no trace. A later receipt overwrites receiptMeans and receiptOn of the earlier one in the single QUOTED row, so by what means and on whom the first was served is destroyed, though its RECEIPT row stays. sayNotQuotable overwrites, or with null deletes, the reply's own words on quoting, and its history line keeps neither `was` nor `what`.",
+  "source": "canon 5sa174 (nothing in history is modified or deleted but by purge or expunging), 6yqh7m; contract recordReceipt, sayNotQuotable"
+ },
+ {
+  "id": "H1-5",
+  "severity": "defect",
+  "where": "packages/slice/action/src/replying.ts:79-95 with entry.ts:185,224; expunging.ts:99",
+  "what": "sayNotQuotable writes words onto an entry whose words were expunged. It never looks at entry.expunged and inserts a new QUOTED row, so entryShown answers notQuotable beside expunged: true. Those words can then never be expunged: goingOf treats an entry already expunged as absent and answers nothing_there, and the words stand under no act in WORDS. recordReceipt goes the other way on such an entry: it accepts the receipt and silently drops its means and on whom (recording.ts:453).",
+  "source": "contract EntryShown ('Once expunged, every quoted word and name of it reads null'), expungeFromAction; canon d5kpaf"
+ },
+ {
+  "id": "H1-6",
+  "severity": "defect",
+  "where": "packages/slice/action/src/recording.ts:383-389 (tieToStep), called at 370",
+  "what": "A reply can be lost to its step for good. tieToStep ignores the Outcome of recordProduct and always sets tie = 0. receivedRun calls it with the recording member's context, so where that member may not see the step (one on questions of another project) or steps refuses for any reason (step_unknown, product_unknown), the tie is cleared and the action-step-products consumer, which could have made it, never sees the entry.",
+  "source": "contract recordReceived ('A reply to a request that a step started is tied to the step'), ActionConsumer 'action-step-products' ('again until slice/steps answers'); canon tbh9sh, rmtktn"
+ },
+ {
+  "id": "H1-7",
+  "severity": "gap",
+  "where": "packages/slice/action/src/recording.ts:334; 479-507 (takeBackRun)",
+  "what": "Two gaps in the tie to a step. (a) `tie` is set only where the reply is held as a document, so a reply held by the member's own account (a phone call, say) is never tied, now or later, though the entry is itself a row the record holds. (b) takeBackEntry clears only a tie still waiting: a product already given to the step stays when the reply is taken back as a mistake, and slice/steps lets nobody untie it (untieProduct refuses a tie made by an act: 'tie_recorded'). A take-back that lands while tieToStep awaits has the same end.",
+  "source": "contract recordReceived, takeBackEntry ('counts for nothing from then on'); canon tbh9sh"
+ },
+ {
+  "id": "H1-8",
+  "severity": "gap",
+  "where": "packages/slice/action/src/entry.ts:149-157; replying.ts:99-132, 218; reading.ts",
+  "what": "What arose is read from one end only. ARISEN is read by `came` (entryShown, responsesOf, pressures); the only read by target is the unsighted feed (feeds.ts:35). No op or reader answers, for a project or a question, the reply it arose from, and the registered edge kind arose_from is never written. A question opened from an action with entry null is linked to the action's own id, which no read asks for, so that link can be seen by nobody.",
+  "source": "contract linkArisen ('read from either end by whoever may see both'); canon gvzb94 ('Read both ways'), j4zh0b ('the link is kept both ways')"
+ },
+ {
+  "id": "H1-9",
+  "severity": "gap",
+  "where": "packages/slice/action/src/entry.ts:181-236 (entryShown), 149-157; contract.ts EntryShown",
+  "what": "An entry never says that part of it is withheld. A claim of the layout or a thing that arose that the reader may not see is dropped silently, and where the opened case withholds the act, `by`, officeSays, exemptions, the fee's basis, the receipt's words and notQuotable read null, which the contract defines as 'nothing was stated'. The Sight notes `withheld`, but correspondence, responsesOf and every entry act throw it away, and EntryShown has no field for it.",
+  "source": "contract head ('told that something is withheld'), registerOpened ('withheld, and said to be'), EntryShown; canon 98qhc1"
+ },
+ {
+  "id": "H1-10",
+  "severity": "defect",
+  "where": "packages/slice/action/src/changing.ts:159-167 with write.ts:70-74; replying.ts:53",
+  "what": "A member who may not see part of the basis removes it unknowingly. changeAction 'rests' replaces the whole list; the member is told only that something is withheld and can't name it (it would be refused determination_unknown), so any change they make deletes the hidden determination, question or document, with no refusal and no word. On an action that claims a breach this can also turn into breach_ungrounded or drop the basis of the claim. layOutReply does the same to claims of the earlier layout that the member can't see.",
+  "source": "contract head on what is withheld; ActionChange 'rests'; canon 343836 (nothing silently applied), mqv3vn"
+ },
+ {
+  "id": "H1-11",
+  "severity": "defect",
+  "where": "packages/slice/action/src/recording.ts:33-40 (heldJudged); basis.ts:141; sight.ts:38-40 (Eyes.document)",
+  "what": "Any id the record holds passes as a document. Eyes.document checks only heldAndVisible(...).ok and never the kind, so {document: <a question, an action, an entry or a determination>} is accepted as what a sending, reply, receipt or notice is held as, and as a 'document' basis. A reply 'found elsewhere' thereby escapes document_missing, and InformationId is answered for an id that is none. slice/docket checks the id kind and INFORMATION.name for the same thing.",
+  "source": "contract DocumentUnknown ('The record holds no such document'), HeldAsAsked, DocumentMissing"
+ },
+ {
+  "id": "H1-12",
+  "severity": "gap",
+  "where": "packages/slice/action/src/basis.ts:141; sight.ts:31-33",
+  "what": "A document not in use (not released by file safety, or taken out of use) can be newly cited as what an action rests on: `inUse` is never read here. kernel/record says a new citation of such a bundle 'is refused by the package that takes it', and inquiry, norms, money, obligations and others do so. The contract has no code for it.",
+  "source": "kernel/record HeldBundle"
+ },
+ {
+  "id": "H1-13",
+  "severity": "defect",
+  "where": "packages/slice/action/src/sight.ts:20,31-36 (Eyes.#things), met in reading.ts:136-137 (seesBasis)",
+  "what": "Eyes.thing and Eyes.question share one memory keyed by the id alone. seesBasis asks question(id) first; for a document or a success record that is false and is remembered, so thing(id) then answers the remembered false. `actions` listed by restsOn therefore always answers an empty list for a document or a success record, whoever asks. The same memory makes question(id) answer thing's verdict wherever thing was asked first. (The op stands in the other half; the fault is in the shared sight.)",
+  "source": "contract actions ('something it rests on'), BasisAsked"
+ },
+ {
+  "id": "H1-14",
+  "severity": "defect",
+  "where": "packages/slice/action/src/reading.ts:283-315 (responsesRun)",
+  "what": "Two counts of responsesOf are wrong. (a) `answered` takes every entry that is not a sending, whoever said it, and recordReceived fills `answers` with the last sending by default; so a press piece or a letter by somebody else ends the wait for the office, though the action still reads `awaiting`. (b) A silence recorded of a sending that was since taken back is still counted in `unanswered`.",
+  "source": "contract responsesOf ('how many sendings still wait'), takeBackEntry ('counts for nothing'); canon ypzfpq"
+ },
+ {
+  "id": "H1-15",
+  "severity": "gap",
+  "where": "packages/slice/action/src/reading.ts:275-289 (responsesRun)",
+  "what": "Replies in the office's own words to an action addressed to somebody else are left out. Only actions with to_entity = office are read, and said_entity is never consulted, so a reply recorded as said by { other: <this office> } is in no list and no count.",
+  "source": "contract responsesOf ('every reply to the team's actions in that office's own words'); canon ypzfpq"
+ },
+ {
+  "id": "H1-16",
+  "severity": "defect",
+  "where": "packages/slice/action/src/starting.ts:56-108; basis.ts:128-146",
+  "what": "beforeStarting does not answer every code. basisJudged stops at its first fault, so an unknown determination hides an unknown question, document or too_many behind it, and the whole of `rests` and `discloses` is then answered empty. Since a failed `rests` is replaced by [] at line 84, a claim whose live determination was given beside one unknown document is also told breach_ungrounded, which is not so. claimRefused likewise gives breach_needs_office and hides breach_ungrounded.",
+  "source": "contract beforeStarting ('every code it would be refused with, not the first alone'; 'how each thing it rests on stands')"
+ },
+ {
+  "id": "H1-17",
+  "severity": "defect",
+  "where": "packages/slice/action/src/starting.ts:76-83,142-150,229-248; changing.ts:304-329",
+  "what": "A ground given with no claim is kept or half kept. createAction with claimsBreach false and an override stores it, and the action and everything prepared from it then disclose an override of a claim nobody makes. changeWithReason { claims_breach, claims: false, ground } on an action that claims nothing passes nothing_changed (its test needs ground === null), writes the ground's words under the act, names them nowhere, and records a change that changed nothing.",
+  "source": "contract ActionAsked ('with the ground where no determination says so'), OverrideShown, NothingChanged; canon mdja54"
+ },
+ {
+  "id": "H1-18",
+  "severity": "gap",
+  "where": "packages/slice/action/src/reading.ts:213-238 (historyRun)",
+  "what": "What stood before is stored in ACT.was but no read answers it. actionHistory gives one text of each act: for 'started' the name alone, for an addressee or partners the first text alone, for a change of tier, copied, press, rests, seeks or contact no value at all. So once `asks`, the addressee or the override given at the start is replaced, the first one, with the override's ground and reason, can be read by nobody.",
+  "source": "contract changeAction and changeWithReason ('what stood before staying in the history'); canon 5sa174, mpqwbt ('The override stays in its history')"
+ },
+ {
+  "id": "H1-19",
+  "severity": "defect",
+  "where": "packages/slice/action/src/shown.ts:122 (from: said.from)",
+  "what": "The plan and option an action came from are answered with no look at whether the reader may see the plan, unlike `step` and `follows` beside it. createFor takes a project of its own in what it states, so an action made in no project from a hidden project's plan would show that plan's id and option to every member; so would an opened project's action for a plan its case withholds.",
+  "source": "contract head ('may not see something it names is told that something is withheld'); canon yw3b6b"
+ },
+ {
+  "id": "H1-20",
+  "severity": "gap",
+  "where": "packages/slice/action/src/reading.ts:54-92 (officesRun)",
+  "what": "suggestOffices can never answer for something that is not an entity: linesOf takes entities only, refuses the id, and the loop breaks, so the answer is an empty list, which the contract defines as 'the record names none'. Any other refusal, on a later page too, is passed off as a complete answer in the same way.",
+  "source": "contract suggestOffices ('Takes an entity, or something the record holds'; 'none says that the record names none'); canon 8ghvb1, dw24zk"
+ },
+ {
+  "id": "H1-21",
+  "severity": "defect",
+  "where": "packages/slice/action/src/starting.ts:91-93",
+  "what": "An action can be started as following a reply that was taken back, or a sending or a silence: the check on `follows.entry` looks only at the id and the action, not at taken_at or is_what. Every other act refuses such an entry as entry_unknown.",
+  "source": "contract EntryUnknown ('No such entry stands'), ActionAsked ('the action, and the reply, it follows'), takeBackEntry"
+ },
+ {
+  "id": "H1-22",
+  "severity": "standard",
+  "where": "packages/slice/action/src/reading.ts:46-49 (kindsRun)",
+  "what": "The kinds 'for that office' are found by whether the venue's name contains the office's label or an alias anywhere, not by whole words. An office with the alias 'Port' matches 'public records request portal', and one called 'City' matches every venue that says so; those kinds are then put first as the profile's for that office.",
+  "source": "contract actionKinds ('those the profiles give for that office first'); canon ws0537, 3c0nw4"
+ },
+ {
+  "id": "H1-23",
+  "severity": "standard",
+  "where": "packages/slice/action/src/changing.ts:147-148",
+  "what": "changeAction refuses an active member as contact with contact_unknown where they have not joined the action's project. The rule is sensible but the contract states only 'no active member', so the member is given a reason that is not so.",
+  "source": "contract ContactUnknown"
+ },
+ {
+  "id": "H1-24",
+  "severity": "standard",
+  "where": "packages/slice/action/src/entry.ts:159-162 (saidByShown)",
+  "what": "SaidBy promises the entity as null where the call may not see it. The code answers saidEntity with no check. Entities have no sight of their own today, so nothing leaks through the registry, but the promise has no code, and an opened project's withheld act still tells who spoke.",
+  "source": "contract SaidBy"
+ }
+]

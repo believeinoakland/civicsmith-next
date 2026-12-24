@@ -1,0 +1,205 @@
+[
+ {
+  "id": "H2-1",
+  "severity": "defect",
+  "where": "packages/slice/action/src/clocks.ts:216",
+  "what": "A hidden document is named by a dated entry. basisShown empties `basis.cites.document` for a call that may not see it, but `due` is passed on whole, and for a commitment substrate/time puts the citation as given into `due.trace.citation` (found/civil-time src/rules.ts:719-723; probed: the document id and any other field of `cites` come back). So `clocks`, `readAction.next` and every ClockShown give a member the id and the passage of a document they may not see; `openRequestsFor.closes` (src/readers.ts:190) passes the same `due`.",
+  "source": "contract.ts:1303-1304 'A document or an event that its basis names and the call may not see is left out of it, its id empty'; canon:yw3b6b"
+ },
+ {
+  "id": "H2-2",
+  "severity": "defect",
+  "where": "packages/slice/action/src/clocks.ts:276-289",
+  "what": "A basis is not held to its shape. `cites` is taken as any object with a text `document` (cast to CitedPassage), and `lead` as any object; found/civil-time answers an odd lead 'undetermined, rule_invalid' and never refuses (probed with {} and {foo:1}), so stateClock accepts and stores both where `basis_malformed` is owed. Free text put in `cites` or `lead` is then kept in CLOCK.basis, outside WORDS and QUOTED, is shown to every reader, and no expunging can reach it. substrate/time judges the same shape strictly (src/due.ts:253 leadOf, :280 dueAskOf).",
+  "source": "contract.ts:1229 BasisMalformed; the package's own rule that no table but WORDS, QUOTED and PROPOSAL_WORDS holds a text; canon:2tmbhk"
+ },
+ {
+  "id": "H2-3",
+  "severity": "defect",
+  "where": "packages/slice/action/src/calendar.ts:167-172; src/when.ts:110-122; src/clocks.ts:129-134",
+  "what": "A date given with less than a day's precision (EDTF, such as 2027-03 for a commitment, a window or the other side's day, which whenGiven admits) has one candidate, so endsOf answers it as both first and last and dayIn reads it as its last day. The calendar file therefore shows it as a certain single day (31 March), neither standing over every day it may fall on nor saying it is uncertain and why; and dueDay calls that last day 'the one local day', so takeReminder, holdsDay, `step` and the reminder item go by a day nobody stated.",
+  "source": "contract.ts:1392-1393 'An uncertain one stands over every day it may fall on, and says that it is uncertain and why'; canon:8ghvb1"
+ },
+ {
+  "id": "H2-4",
+  "severity": "defect",
+  "where": "packages/slice/action/src/clocks.ts:495-505",
+  "what": "A date the rules give stops being proposed though nobody stated it for the present request. While the last sending has no receipt `from` is null, and then any dated entry on the action under the same rule counts as stating it, whichever entry it is on. State the date on sending A, take A back (its clock reads `taken_back`), record the sending again as B: clocksProposed answers nothing for B until a receipt is recorded, instead of an undetermined date saying which start it wants. The same for a second request sent under one action.",
+  "source": "contract.ts:1363-1365 (dates nobody has stated or waived; one whose start is not recorded is undetermined and says so); package rule 3 (an entry taken back counts for nothing)"
+ },
+ {
+  "id": "H2-5",
+  "severity": "gap",
+  "where": "packages/slice/action/src/clocks.ts:330-338",
+  "what": "`proposed` is only looked up among the ids clocksProposed gives; that the basis stated is the one proposed is never compared. A member may name a rule's proposal and state a window or another rule, and the entry is kept and shown with proposed: 'rule'.",
+  "source": "contract.ts:1213-1217 and 1302-1303 ('whether the machine or a rule proposed it'); canon:x7ct7b"
+ },
+ {
+  "id": "H2-6",
+  "severity": "gap",
+  "where": "packages/slice/action/src/calendar.ts:95-105",
+  "what": "A rule's date with no law on the action (allowed for every kind but a records request) is written in the file as only 'Set by law.', though the count's own trace carries the rule's citation.",
+  "source": "contract.ts:1390 'the law, with its citation'; canon:3x3dej"
+ },
+ {
+  "id": "H2-7",
+  "severity": "defect",
+  "where": "packages/slice/action/src/clocks.ts:576-592 (remindRun); src/holds.ts:36-46, 95-99 (placeRun, releaseRun, noticeRun); src/pressure.ts:219 with src/holds.ts:269 (noHoldRun); src/proposing.ts:82-139 (proposeRun)",
+  "what": "Acts are opened by a published case. These judge by Eyes.action, which also answers for a project whose case opened its thinking to the team, and ask no position after it. So a member who only reads an opened project may set a reminder in it, place or release a hold on its actions (releasing lets what it kept go), record a notice, decline a hold and send a proposal. The package's CLAUDE.md, written after 01:43, says 'An act never goes by an opened reading'.",
+  "source": "contract.ts:2258-2262 registerOpened: 'No act is opened by it'; canon:98qhc1. (Whether a hold should be an exception under canon:zvg7vw is for the contract to say; the reminder is plain.)"
+ },
+ {
+  "id": "H2-8",
+  "severity": "defect",
+  "where": "packages/slice/action/src/items.ts:130-138, used at :185, :214, :240",
+  "what": "One reminder can cost a member every item this package raises. b3f75cb9 (after 01:43) made filedUnder and used it for the hold items, but about(), which files the reminder, passed and moved items, still names action.project whatever the reader's sight. reminderItem goes by eyes.action, true for an opened reading. A member who set a reminder in an opened project (previous finding), or set one while joined and then left a project later opened, gets an item whose `case` is a project out of ctx.sight.projects; kernel/notice judge.ts projectInSight throws and withholds the producer's whole page (items_nonconforming), each time it is read.",
+  "source": "contract.ts:2076-2077; kernel/notice contract ItemsNonconforming; canon:2bsz3c; the rule this same commit wrote in CLAUDE.md"
+ },
+ {
+  "id": "H2-9",
+  "severity": "defect",
+  "where": "packages/slice/action/src/items.ts:438-442 with :315-324; src/tables.ts REMOVED",
+  "what": "The item for a removal under a hold is keyed and has as its subject `removed:<n>`, n being the table's running row number. Whoever is told of two of them reads from the gap how many other removals went on in projects they may not see.",
+  "source": "canon:m3nb22 A count is a disclosure; contract.ts:2096-2097 (told only that it happened, by whom and when)"
+ },
+ {
+  "id": "H2-10",
+  "severity": "defect",
+  "where": "packages/slice/action/src/items.ts:310-312, 329, 334-338",
+  "what": "The item about a hold is addressed by name to every placer at once, and each reads the same `addressed`. For a removal in no project placersOf takes the placer of every hold standing anywhere in the team, so each learns that the others have holds on things they may not see. For a release, an administrator who may not see what was held is told the placer's name beside whoever released it.",
+  "source": "contract.ts:2095-2097 'One who may not see what was held is told only that it happened, by whom and when'; :1922-1925 (only administrators are told who placed an unseen hold)"
+ },
+ {
+  "id": "H2-11",
+  "severity": "gap",
+  "where": "packages/slice/action/src/items.ts:334-338; src/expunging.ts:274-278",
+  "what": "'Whoever placed the hold' is taken by project alone. A removal from action B of a project also tells whoever holds only action A of it; a removal from an action of no project (UNDER_HOLD.project null) tells every placer in the team, although this package knew the action and what covered it when it wrote the row. They are told of something under a hold of theirs that was not.",
+  "source": "contract.ts:2095-2096; canon:5qbxm3"
+ },
+ {
+  "id": "H2-12",
+  "severity": "gap",
+  "where": "packages/slice/action/src/items.ts:442",
+  "what": "`hold: null` is given for every removal, so also a placer who may see what was held, and the project's own members, are told only that something was removed, never under which hold or project.",
+  "source": "contract.ts:2095-2097 (the bare form is only for one who may not see what was held)"
+ },
+ {
+  "id": "H2-13",
+  "severity": "standard",
+  "where": "packages/slice/action/src/items.ts:254",
+  "what": "A basis that moved is raised `at: action.at`, the instant the action was started, which is not when it moved and may be months before; the shape has `at: null` with a code for an instant that can't be told, as leftItem uses.",
+  "source": "kernel/notice ItemRaised ('when an item was raised: the instant, or null with the code of why it is undetermined'); canon:8ghvb1"
+ },
+ {
+  "id": "H2-14",
+  "severity": "defect",
+  "where": "packages/slice/action/src/pressure.ts:229-231 (cameShown), used by src/holds.ts:123",
+  "what": "What prompted a hold is told without sight where it was a filing: cameShown returns `{filing, case}` at once, while an entry or outside pressure is checked. A hold on an action, prompted by a filing that rests on a limited document (slice/docket's seesFiling hides it), gives that filing and its case to everybody who sees the action, through litigationHolds, beforeReleasing and the acts' answers.",
+  "source": "src/pressure.ts:228 'null where it may not see it'; contract.ts:1828-1829, 1839; canon:yw3b6b"
+ },
+ {
+  "id": "H2-15",
+  "severity": "defect",
+  "where": "packages/slice/action/src/holds.ts:95-99, 114-135; src/state.ts knowsProject",
+  "what": "The words of a hold on a hidden project are read by an administrator who takes no part in it, and by a member only invited. knowsProject is true wherever authority gives a position, and seenBy gives an administrator 'uninvited' in every hidden project and an invited member 'invited'; seesHold goes by it, and holdShown then gives the member's reason, who placed it, what prompted it, the accounts of notices and why it was released. For the same reason such a hold is never in `unseen`. Being let to place a hold there (nvzqqy, zvg7vw) needs none of that. The test of `unseen` (holding.cases.ts:125-127) uses a hold on an action only.",
+  "source": "contract.ts:1922-1925 ('nothing of what or why'); canon:nvzqqy Of a hidden project, an administrator sees only its existence, name and owners; canon:7cvd5p"
+ },
+ {
+  "id": "H2-16",
+  "severity": "gap",
+  "where": "packages/slice/action/src/pressure.ts:219-225 (fromSeen)",
+  "what": "A reply taken back still counts as pressure for a hold. pressedNow leaves its mark out, but fromSeen never looks at `entry.taken`, so placeHold may name it as what prompted a hold and sayNoHoldNeeded declines one for it, where pressure_unknown is owed.",
+  "source": "contract.ts:1822-1826; package rule 3; canon:7vkb7r"
+ },
+ {
+  "id": "H2-17",
+  "severity": "gap",
+  "where": "packages/slice/action/src/holds.ts:283-287",
+  "what": "Saying that no hold is needed keeps only the last to say it: ON CONFLICT writes a second member's act, name and time over the first's. The reason given is shown by no read, nor is its act's id, and no ActionAct says it was done; so the words required here can be neither read nor, since expungeFromAction wants the act's id, removed.",
+  "source": "contract.ts:1913-1921, 2021; canon:5sa174 History is append-only; canon:2tmbhk"
+ },
+ {
+  "id": "H2-18",
+  "severity": "gap",
+  "where": "packages/slice/action/src/holds.ts:224-230 (keptBy)",
+  "what": "beforeReleasing understates what goes. A hold on an action also keeps the drafts, approved texts and counsel packets of the packages in state.bundles (covering.ts:59-64), but the answer for it is only `actions` and `documents`, so a member releases it without being told that those too are open to a purge.",
+  "source": "contract.ts:1883-1887 ('to be released with open eyes'), 1969-1970; canon:7vkb7r"
+ },
+ {
+  "id": "H2-19",
+  "severity": "defect",
+  "where": "packages/slice/action/src/expunging.ts:142-151 with :238-246",
+  "what": "An expunging destroys words nobody named. `wherever` finds every act under the bundle any of whose texts equals any text of the acts named, and clearGroup then removes all of each such act's rows. Two acts sharing one short text (a law's citation, a role, a note 'See attached') are enough for the other act's reason, promise, account or a hold's reason to go for good, on a terminal act that can never be undone. Only the equal text should go (the table's declared key is `act` alone, which is why it can't).",
+  "source": "contract.ts:2021-2023 'removes those words for good wherever they show'; canon:5sa174; canon:2tmbhk"
+ },
+ {
+  "id": "H2-20",
+  "severity": "gap",
+  "where": "packages/slice/action/src/expunging.ts:142-158",
+  "what": "The reverse too: the same words stay elsewhere. Expunging a proposal that was taken up leaves its words under the act that took it up; words quoted by an entry (QUOTED) are not looked for in WORDS, nor an act's in QUOTED; and an open proposal with the same words, taken up by no act, is not reached.",
+  "source": "contract.ts:2021-2023 'wherever they show'; canon:2tmbhk"
+ },
+ {
+  "id": "H2-21",
+  "severity": "defect",
+  "where": "packages/slice/action/src/expunging.ts:99; src/replying.ts notQuotableRun",
+  "what": "Words written to an entry after it was expunged can never be expunged. sayNotQuotable writes `notQuotable` into QUOTED without looking at `expunged` (receiptRun does look), entryShown shows it, and goingOf answers nothing_there for any entry already marked expunged.",
+  "source": "contract.ts:2021 (an entry, whose quoted words go with it), 2016 NothingThere; canon:9vk4q9"
+ },
+ {
+  "id": "H2-22",
+  "severity": "gap",
+  "where": "packages/slice/action/src/expunging.ts:248-272",
+  "what": "Why something was expunged is asked for, judged and dropped where it stands on no action: for pressure recorded outside any, and for the words of a hold on a project or a case, no act and no reason is kept anywhere; the store's tombstone holds the ground alone.",
+  "source": "contract.ts:2021-2022, 2042 (the ground and why); canon:9vk4q9 (authored and stated)"
+ },
+ {
+  "id": "H2-23",
+  "severity": "defect",
+  "where": "packages/slice/action/src/reading.ts:120-134; src/basis.ts:172-184 (movedUnder), 260-274 (disclosuresOf); src/shown.ts:75-88 (thanksFor); src/proposing.ts:162-196; src/readers.ts:311-330",
+  "what": "What a published case withholds is told by other ways. Only Sight.tells asks tellsOfSource, and these go by Eyes. In an opened project, `actions({restsOn: X})` lists the action whose link to X basisShown withholds; `basisMoved` and its filter answer for a withheld determination; `discloses` carries its findings' source team; openActionProposals gives proposals whole, with documents and claims that are withheld on the action; and the timeline gives the withheld thing in `concerns`.",
+  "source": "contract.ts:2259-2261 'what would tell of a source the case withholds is then withheld, and said to be'; canon:98qhc1"
+ },
+ {
+  "id": "H2-24",
+  "severity": "defect",
+  "where": "packages/slice/action/src/shown.ts:75-88",
+  "what": "thanksFor tells, or misstates, a basis the call may not see. An action resting on a success record out of the reader's sight still reads 'success'; one resting on a compliant determination the reader may not see reads 'promise_only', a false statement of fact where only `withheld` may be said.",
+  "source": "contract.ts:1473-1474, and 1447-1449 (of anything unseen `withheld` alone being said); canon:kcwkwe; canon:yw3b6b"
+ },
+ {
+  "id": "H2-25",
+  "severity": "defect",
+  "where": "packages/slice/action/src/readers.ts:265-282 (ownActsReader)",
+  "what": "A sending taken back still makes its document the team's own act. It has no `taken_at IS NULL`, as ownSendingCheck beside it has. If the office's letter is recorded by mistake as sent, taken back and recorded as received, it is told to slice/determinations as the team's own act for good, so the body's response can't stand as evidence.",
+  "source": "contract.ts:2332-2333 'A reply never is'; canon:zs5006; canon:6zes3v; package rule 3"
+ },
+ {
+  "id": "H2-26",
+  "severity": "gap",
+  "where": "packages/slice/action/src/readers.ts:123-125, 153, 160-166",
+  "what": "The risk given with a case leaves out confidential actions: `held` is selected with confidential = 0 and riskIn reads only that. A confidential action that claims a breach and that a member stated `not_without_counsel` is ignored, and the package may read `file_freely`. The contract bars confidential ones from the acts and says the risk is that of the project's actions that claim a breach. Either the strictest should count or the contract should say it doesn't.",
+  "source": "contract.ts:2269-2275; canon:11j3g7; canon:pnhs15"
+ },
+ {
+  "id": "H2-27",
+  "severity": "defect",
+  "where": "packages/slice/action/src/readers.ts:104-112 (printed)",
+  "what": "A reporter's name can go to print. An action's name is printed unless it contains the whole name now held for the addressee. 'Ask Doe for a correction' with the reporter 'Jane Doe', the same name with other spacing, or a reporter replaced by an earlier change of the addressee whose name still stands in the action's, passes into the published record of actions.",
+  "source": "contract.ts:2273-2274 'no reporter's name ... is in it'; canon:6rk4cv"
+ },
+ {
+  "id": "H2-28",
+  "severity": "gap",
+  "where": "packages/slice/action/src/tables.ts PROPOSAL and PROPOSAL_WORDS (exportClass 'never')",
+  "what": "Proposals that were taken up are never exported, though only those not yet taken up are said to stay behind; and nothing readable keeps how one was taken up: `uptake` is written and read by no op, feed or history entry, so an accepted risk or `seeks` shows no sign that it was proposed at all.",
+  "source": "contract.ts:1691-1693 'keeping that it was proposed and how it was taken up', 219-220; canon:b386fv"
+ },
+ {
+  "id": "H2-29",
+  "severity": "gap",
+  "where": "packages/slice/action/src/readers.ts:53-56 (recordSentFor); src/clocks.ts:361",
+  "what": "recordSentFor may write a dated entry (`next`) whose look_at is work for action-dates, inside another package's transaction, and nobody arms the alarm: act() is passed over, and the contract doesn't tell slice/filings to. With no other wake set, the date is not noted as passed until some other act arms or a firing happens.",
+  "source": "kernel/scheduler `arm` ('Called by an owner after an act that created work for its consumer'); canon:9pt351; contract.ts:2141-2150"
+ }
+]
