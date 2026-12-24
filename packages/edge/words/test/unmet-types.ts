@@ -637,7 +637,14 @@ export const UNMET_TYPES: Readonly<Record<string, Readonly<Partial<Record<WhyUnm
     starting: ["RegistrationRefused", "WaitingFilesRegistered"],
   },
   "intake/sources": {
-    between_packages: ["InboxKindMalformed", "Rests", "SecretKeyMalformed", "TimestampsShown", "WithheldReason"],
+    between_packages: [
+      "InboxKindMalformed",
+      "Rests",
+      "SecretKeyMalformed",
+      "TimestampsShown",
+      "WithheldReason",
+      "Withdrawn",
+    ],
     starting: ["InboxKindTaken"],
   },
   "kernel/authority": {
