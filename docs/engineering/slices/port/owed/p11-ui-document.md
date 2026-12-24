@@ -32,7 +32,7 @@
 - Taking back one's own attestation (`withdraw_attestation`). Moving a citation that stands in a version a member wrote is the question's page's.
 - Taking up a proposed reading edited, or in one's own words (`edited`, `own_words` of `accept_reading`). A proposal can be taken up as it is, with all of it shown, or declined.
 - The full list where a document names more than 500 subjects.
-- Opening a redacted copy to the whole team as it is approved (`copyTo`, `team`). It is approved for whoever may see the original, and opened to more on its own page.
+- Opening a redacted copy to the whole team as it is approved (`copyTo`, `team`). It is approved for whoever may see the original. Where that is limited, the member who holds it opens the copy to the team afterward, on the copy's own page.
 
 ## Where the screens differ from their drawings
 

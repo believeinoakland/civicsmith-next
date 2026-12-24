@@ -40,6 +40,7 @@ import { quoteOf } from "./citing.ts";
 import { WHOLE_DOCUMENT } from "./mending.ts";
 import { OPS } from "./ops.ts";
 import {
+  alsoLeftOut,
   documentAt,
   fileWith,
   heldWhy,
@@ -460,21 +461,18 @@ function toldOfCopy({ told, removals }: Redaction): View | null {
             }),
           ),
         ),
-    leftOut.length === 0
-      ? null
-      : together(
-          layout("small", said("screen.document.copy-left-out")),
-          list(leftOut.map((one) => said(codeWord("redaction", one)))),
-        ),
+    alsoLeftOut(leftOut),
   );
 }
 
 /** A copy that was made: what it covers, what of it may still be read, the way to look at it, and approving it.
  *
  *  Until it is approved it is a file held with the original, looked at on that file's page by whoever sees the original.
- *  It is approved here for the same people alone; it is opened to more on the page it then has. */
+ *  It is approved here for the same people alone: the whole team, unless the original is limited. The copy of a limited
+ *  one is opened to the team later, on the page it then has, by the member who holds the original and nobody else. */
+// canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
-function copyMade(one: Redaction): View {
+function copyMade(one: Redaction, limitedTo: HeldDocument["limitedTo"]): View {
   const { redaction, document, copy, approved, heldFrom, removals, by, at } = one;
   return layout(
     "box",
@@ -493,7 +491,12 @@ function copyMade(one: Redaction): View {
           heldFrom !== null
             ? layout("note", said("screen.document.copy-waits"), space, heldWhy(heldFrom))
             : together(
-                layout("note", said("screen.document.copy-look-first")),
+                layout(
+                  "note",
+                  said("screen.document.copy-look-first"),
+                  space,
+                  said(limitedTo === null ? "screen.document.copy-seen-by-team" : "screen.document.copy-seen-limited"),
+                ),
                 act(OPS.approveRedaction, {
                   key: redaction,
                   reason: "asked",
@@ -505,7 +508,7 @@ function copyMade(one: Redaction): View {
 }
 
 // canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
-function covered(view: DocumentView, { document, capture }: HeldDocument): View | null {
+function covered(view: DocumentView, { document, capture, limitedTo }: HeldDocument): View | null {
   const { memory, remember, readings, offers } = view;
   if (capture === null || !offers(OPS.redactDocument)) return null;
   const { covers } = memory;
@@ -561,7 +564,7 @@ function covered(view: DocumentView, { document, capture }: HeldDocument): View 
             then: () => remember({ covers: [] }),
           }),
           refused === null ? null : copyRefused(view, refused),
-          ...redactions.map(copyMade),
+          ...redactions.map((one) => copyMade(one, limitedTo)),
         ),
       ),
     ),

@@ -257,10 +257,10 @@ test("a name chosen stays that name once another has left the list", () => {
 
 // canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
 test("a redacted copy can be looked at before it is approved, and one out of use can't be approved", () => {
-  const made = (heldFrom: string | null) =>
+  const made = (heldFrom: string | null, limitedTo: readonly string[] | null = null) =>
     drawn(document, {
       readings: {
-        document: holding(),
+        document: holding({ limitedTo }),
         redactions: yes({
           candidates: [],
           redactions: [
@@ -286,6 +286,18 @@ test("a redacted copy can be looked at before it is approved, and one out of use
   assert.ok(usable.text.includes("/app/file/INFO-1/c0b7") && usable.acts.includes("approve_redaction"));
   assert.ok(held.text.includes("/app/file/INFO-1/c0b7") && !held.acts.includes("approve_redaction"));
   assert.ok(held.keys.includes(codeWord("file-safety", "scan_hold")));
+  // canon:72kdx3 — A member who receives material in confidence may limit the material itself to named projects, and may open it to the team later
+  const limited = made(null, []);
+  const [byTeam, asLimited] = ["screen.document.copy-seen-by-team", "screen.document.copy-seen-limited"];
+  assert.ok(usable.keys.includes(byTeam) && !usable.keys.includes(asLimited));
+  assert.ok(limited.keys.includes(asLimited) && !limited.keys.includes(byTeam));
+});
+
+// canon:ebkgzt — Redaction produces a derived document that removes data, logged by class and reason
+test("the page of a redacted copy says what else it leaves out", () => {
+  const redacted = { withheld: [{ class: "health", reason: "r" }], made: "here", leftOut: ["attached_files"] };
+  const { keys } = drawn(document, { readings: { document: holding({ redacted }) } });
+  assert.ok(keys.includes(codeWord("redaction", "attached_files")));
 });
 
 // canon:k8jkfx — A relied-on photo travels with members' marked areas covered, a member's document cleaned, and every published picture without camera details

@@ -10,6 +10,7 @@ import {
   identifier,
   layout,
   link,
+  list,
   type Phrase,
   paragraph,
   press,
@@ -171,6 +172,16 @@ export const heldWhy = (why: HeldFrom): View => {
     foreignCodeWord("@civicsmith/kernel-record" as never, why);
   return word === null ? undetermined(said("screen.document.held-unworded")) : said(word);
 };
+
+/** What a redacted copy leaves out that nobody marked, said wherever the copy is, or its reader would think it whole. */
+// canon:grd3vj — The member is told what a redacted copy leaves out unmarked, and where it may show words nobody could read
+export const alsoLeftOut = (leftOut: NonNullable<HeldDocument["redacted"]>["leftOut"]): View | null =>
+  leftOut.length === 0
+    ? null
+    : together(
+        layout("small", said("screen.document.copy-left-out")),
+        list(leftOut.map((one) => said(codeWord("redaction", one)))),
+      );
 
 /** The kinds of unit that need no word of what they are: the running text itself. */
 export const RUNNING: ReadonlySet<UnitShown["kind"]> = new Set([

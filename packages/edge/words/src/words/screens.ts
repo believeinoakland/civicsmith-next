@@ -2238,11 +2238,19 @@ export const SCREEN_WORDS = {
   "screen.document.copy-left-out": { en: "The copy also leaves out:" },
   "screen.document.copy-look": { en: "Look at the copy" },
   "screen.document.copy-look-first": {
-    en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own, and only whoever may see the original can open it. It can be opened to more people there.",
+    en: "Look at the copy before you approve it, and check that everything is covered. Once you approve it, it gets a page of its own.",
     protected: true,
   },
   "screen.document.copy-made-by": { en: "{member} asked for this copy on" },
   "screen.document.copy-refused": { en: "The last copy you asked for could not be made. You asked on" },
+  "screen.document.copy-seen-by-team": {
+    en: "Your whole team can open that page, as they can the original.",
+    protected: true,
+  },
+  "screen.document.copy-seen-limited": {
+    en: "Only whoever may see the original can open that page. Only the member who brought the original in, or the one it was handed to since, can open the copy to the whole team later.",
+    protected: true,
+  },
   "screen.document.copy-unread": { en: "Parts of the copy that could not be read again to check them: {count}" },
   "screen.document.copy-unsought": {
     en: "These are covered where you marked them. The rest of the copy was not searched for them, because they are too short or stand in a picture:",
