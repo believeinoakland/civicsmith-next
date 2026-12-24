@@ -1,20 +1,137 @@
 // By which arrival a filing's document came to the team, and whether whoever gave it has withdrawn it. Nothing else
-// chooses the one, reads the other, or keeps either: `FILING.came` alone holds what is chosen here.
-import { type ArrivalId, arrivalsOf, heldDocuments, type InformationId } from "@civicsmith/intake-capture";
+// chooses the one, reads the other, or keeps either: `FILING.came` alone holds what is chosen here. What follows from
+// what is known of an arrival stands in `ARRIVAL_TABLE` and nowhere else: the functions below only find the row.
+import {
+  type ArrivalId,
+  arrivalNamed,
+  arrivalsOf,
+  heldDocuments,
+  type InformationId,
+} from "@civicsmith/intake-capture";
 import { type ArrivalGiven, arrivalsGiven, type Withdrawn, withdrawnOf } from "@civicsmith/intake-sources";
 import type { Id, Instant, Outcome } from "@civicsmith/kernel-grammar";
 import type { CallContext } from "@civicsmith/kernel-ops";
 import type { EntryDay } from "@civicsmith/slice-publication";
 import type * as C from "../contract.ts";
-import { dayOf, firstReached } from "./record.ts";
+import { dayOf, firstInstantOf } from "./record.ts";
 import type { State } from "./state.ts";
 import { accept, refuse } from "./values.ts";
 
 /** The arrival a filing's document came by, for good, though somebody states since that a person gave it, or that none
- *  did: that is asked of `intake/sources` each time (`withdrawnBySender`), and never kept here. `broughtAt` is when a member brought it in, `null` for what came
- *  through the inbox, whose instant `intake/sources` knows but in a team's copy put back; `not_told`, that it isn't known
- *  which arrival it was. */
+ *  did: that is asked of `intake/sources` each time (`senderAsked`), and never kept here. `broughtAt` is when a member
+ *  brought it in, `null` for what came through the inbox, whose instant `intake/sources` knows but in a team's copy put
+ *  back; `not_told`, that it isn't known which arrival it was. */
 export type Came = { readonly arrival: ArrivalId; readonly broughtAt: Instant | null } | "not_told";
+
+// ---- the table ----
+
+/** When an arrival reached the team beside the day the response came: on it or `since`; `before`, which one that entered
+ *  the record before that day did, whenever that was; or `unknown`. */
+type Reached = "since" | "before" | "unknown";
+/** Whether another filing of the document on that edition, but one taken back, came by an arrival; `perhaps` where it
+ *  isn't known by which that one came and the arrival was there as it was filed. A response kept as come by one that no
+ *  person can have given came by the only such one that was there then, and perhaps by each of several. */
+type Taken = "no" | "yes" | "perhaps";
+/** What an arrival is to a response: it `fits`; it `may`, which nobody can tell; or it is `out`. */
+type Fit = "fits" | "may" | "out";
+
+/** What is left to choose from, where the member named none: `none_told`, no arrival, and there may be some; `some_untold`,
+ *  some, and there may be others; and where every one is told: `none_fits`; `in_doubt`, one that only may is among them;
+ *  `nobodys`, all fit, and no person can have given any; `one` fits, and somebody may have given it; `several` do. Or what
+ *  the member said: `named` one; one that no person can have given (`named_nobodys`); one that isn't there; or that they
+ *  can't tell. */
+type Choice =
+  | "none_told"
+  | "some_untold"
+  | "none_fits"
+  | "in_doubt"
+  | "nobodys"
+  | "one"
+  | "several"
+  | "named"
+  | "named_nobodys"
+  | "named_unknown"
+  | "cannot_tell";
+/** What is kept, `it` being the arrival itself and `none` that no person can have given it; or why nothing is filed. */
+type Chosen = "it" | "none" | "not_told" | C.ArrivalUnclear | "arrival_unknown";
+
+/** Of a document with the same bytes as a redacted copy that the team made, the arrival it came by: its `own`; that of
+ *  the page or the archive it was cut from; that of the `original` the copy was made of, or one of which it can't be told
+ *  that it isn't; none kept; or not told. */
+type Rests = "own" | "cut_from" | "original" | "none" | "not_told";
+
+/** When a response came to be in the record: through the inbox; or brought in by a member on the day it came, on a later
+ *  one, or before, as where they named an arrival of an earlier day. */
+type Brought = "through_inbox" | "that_day" | "later" | "earlier";
+
+/** What is known of whoever sent a response: what `intake/sources` answers of its arrival, `none` standing too for one
+ *  that no person can have given; that it `refused` to, as of one that was purged; or that it isn't told which it was. */
+type Asked = Withdrawn | "refused" | "not_told";
+/** What follows for the response: what bars it, a receipt too; whether an owner may close it as withdrawn; whether it is
+ *  said that nobody can tell; and whether, itself new, it is filed beside one of the same sender's that waits to be closed
+ *  so. */
+type Sender = {
+  readonly bar: "sender_withdrew" | "source_protected" | null;
+  readonly closes: boolean;
+  readonly untold: boolean;
+  readonly isAnew: boolean;
+};
+
+/** Every case of by which arrival a response came, and of what its giver's withdrawal does.
+ *
+ *  What isn't a column makes no difference: whether a source is stated for an arrival, somebody has still to say, or a
+ *  member says that no one gave it, since that may be stated otherwise yet; whether it came through the inbox, but for when
+ *  it reached the team; whether it is the document's own or that of what it was made from, but for a redacted copy
+ *  (`rests`); and whether its giver has withdrawn it, which is no reason to take another. */
+// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+// canon:877fx6 — Consent is obtained for any source identity a case would reveal
+// canon:yq4kcs — Only the submitter redacts its own material
+export const ARRIVAL_TABLE = {
+  /** One arrival, of those by which the document is what somebody sent (`rests`), no other being counted or told of: when
+   *  it reached the team, and whether another filing took it. */
+  fits: {
+    since: { no: "fits", perhaps: "may", yes: "out" },
+    unknown: { no: "may", perhaps: "may", yes: "out" },
+    before: { no: "out", perhaps: "out", yes: "out" },
+  },
+  /** All of them together. */
+  chosen: {
+    none_told: "not_told",
+    some_untold: "arrival_unclear",
+    none_fits: "arrival_unclear",
+    in_doubt: "arrival_unclear",
+    nobodys: "none",
+    one: "it",
+    several: "arrival_unclear",
+    named: "it",
+    named_nobodys: "none",
+    named_unknown: "arrival_unknown",
+    cannot_tell: "not_told",
+  },
+  /** Whether the document is what somebody sent, though the team made a copy with the same bytes. */
+  rests: { own: true, cut_from: true, original: false, none: false, not_told: false },
+  /** From when a withdrawal of whoever gave it counts. Of what came through the inbox `intake/sources` goes by when that
+   *  was, and by this only where it isn't known. */
+  counts: { through_inbox: "the_day", that_day: "its_arrival", later: "the_day", earlier: "its_arrival" },
+  /** Whether whoever sent it has withdrawn it. */
+  sender: {
+    stands: { bar: "sender_withdrew", closes: true, untold: false, isAnew: false },
+    waits: { bar: "source_protected", closes: false, untold: false, isAnew: true },
+    ended: { bar: null, closes: false, untold: false, isAnew: true },
+    none: { bar: null, closes: false, untold: false, isAnew: true },
+    unstated: { bar: null, closes: false, untold: true, isAnew: true },
+    not_told: { bar: null, closes: false, untold: true, isAnew: false },
+    refused: { bar: "source_protected", closes: false, untold: false, isAnew: false },
+  },
+} as const satisfies {
+  readonly fits: Readonly<Record<Reached, Readonly<Record<Taken, Fit>>>>;
+  readonly chosen: Readonly<Record<Choice, Chosen>>;
+  readonly rests: Readonly<Record<Rests, boolean>>;
+  readonly counts: Readonly<Record<Brought, "the_day" | "its_arrival">>;
+  readonly sender: Readonly<Record<Asked, Sender>>;
+};
+
+// ---- what is known of each arrival ----
 
 /** An arrival by which a response may have come. `isNobodys` is that no person gave it and none can be said to have, as
  *  when it was fetched: which of several such it was makes no difference, and none is kept (`null`). */
@@ -22,14 +139,36 @@ type Arrival = Omit<ArrivalGiven, "gave"> & {
   readonly gave: C.ArrivalShown["gave"];
   readonly isNobodys: boolean;
 };
+/** What a document was made from, itself first, and what that was made from in its turn, those since expunged among
+ *  them; `isCut`, but for what lies behind a redacted copy, which the team made. */
+function madeFrom(state: State, document: string, isCut: boolean): ReadonlySet<string> {
+  const all = new Set([document]);
+  // What is added to it on the way is gone through too.
+  for (const one of all)
+    for (const { came, from } of arrivalsOf(state.given.capturing, one as InformationId))
+      if (from !== null && !(isCut && came === "redacted")) all.add(from);
+  return all;
+}
+/** The originals of which a document, or what it was cut from, is a redacted copy. */
+const originalsBehind = (state: State, cut: ReadonlySet<string>): readonly InformationId[] =>
+  [...cut].flatMap((one) =>
+    arrivalsOf(state.given.capturing, one as InformationId).flatMap(({ came, from }) =>
+      came === "redacted" && from !== null ? [from] : [],
+    ),
+  );
+
 /** Every arrival of a document that the call may be told of, and of what it was made from, the first first: those that
- *  `intake/sources` says a person gave, or may have; and beside them each other. `whole` is false where there may be
- *  more. */
+ *  `intake/sources` says a person gave, or may have; and beside them each other. A response can have come by those in
+ *  `arrivals` alone; `originals` are those of the original of a redacted copy (`ARRIVAL_TABLE.rests`). `whole` is false
+ *  where there may be more of the first. */
 export function arrivalsHere(
   state: State,
   ctx: CallContext,
   document: Id<string>,
-): Outcome<{ readonly arrivals: readonly Arrival[]; readonly whole: boolean }, C.DocumentUnknown> {
+): Outcome<
+  { readonly arrivals: readonly Arrival[]; readonly originals: readonly Arrival[]; readonly whole: boolean },
+  C.DocumentUnknown
+> {
   const { capturing, sources } = state.given;
   const given = arrivalsGiven(sources, ctx, document);
   if (!given.ok) return refuse("document_unknown");
@@ -54,18 +193,46 @@ export function arrivalsHere(
     }
   };
   look(document as InformationId);
-  const arrivals = [...found.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
-  return accept({ arrivals, whole: given.value.whole });
+  const all = [...found.values()].sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+  const isSent = ({ arrival }: Arrival): boolean => ARRIVAL_TABLE.rests[restsOn(state, ctx, document, arrival)];
+  // What `intake/sources` can't tell of may lie behind an original alone, and then none is missing here.
+  const cut = madeFrom(state, document, true);
+  const isCutKnown = (): boolean =>
+    originalsBehind(state, cut).length > 0 &&
+    [...cut].every((one) => heldDocuments(capturing, ctx, [one as InformationId])[0] !== null);
+  return accept({
+    arrivals: all.filter(isSent),
+    originals: all.filter((one) => !isSent(one)),
+    whole: given.value.whole || isCutKnown(),
+  });
 }
-const cameBy = ({ arrival, at, throughInbox, isNobodys }: Arrival): Came | null =>
-  isNobodys ? null : { arrival, broughtAt: throughInbox ? null : at };
 
-/** The arrival by which a response came that a member files from its document: the one they name; else the only one that
- *  may fit its day and that none of `taken` came by, though there be but one; `null` where no person can have given it.
- *  One of which it isn't known when it reached the team may fit any day up to the one it entered the record on, and
- *  since it may as well have come before the response did, it is never taken for the only one. Nor is any where others
- *  may stand unseen behind the document. */
-// canon:jp8djv — A withdrawal waiting in the inbox holds publication
+function reachedOf(state: State, { at, reached }: Arrival, received: EntryDay): Reached {
+  if (dayOf(state, reached ?? at) < received) return "before";
+  return reached === null ? "unknown" : "since";
+}
+/** Another filing of the same document on that edition: by which arrival it came, and when it was filed. `null` is, as in
+ *  `FILING.came` of a response, that no person can have given it. */
+export type Other = { readonly came: Came | null; readonly at: Instant };
+/** `among` are all by which a response from the document can have come. */
+function takenOf({ arrival, at, isNobodys }: Arrival, among: readonly Arrival[], others: readonly Other[]): Taken {
+  const takes = ({ came, at: filed }: Other): Taken => {
+    if (came !== null && came !== "not_told") return came.arrival === arrival ? "yes" : "no";
+    const wasThere = (its: Instant): boolean => Date.parse(its) <= Date.parse(filed);
+    if (!wasThere(at) || (came === null && !isNobodys)) return "no";
+    const isOnly = came === null && among.filter((one) => one.isNobodys && wasThere(one.at)).length === 1;
+    return isOnly ? "yes" : "perhaps";
+  };
+  const all = others.map(takes);
+  return all.includes("yes") ? "yes" : all.includes("perhaps") ? "perhaps" : "no";
+}
+
+// ---- which it was ----
+
+const cameBy = ({ arrival, at, throughInbox }: Arrival): Came => ({ arrival, broughtAt: throughInbox ? null : at });
+
+/** The arrival by which a response came that a member files from its document: the one they name, or else what the table
+ *  has for the arrivals there are; `null` where no person can have given it. `others` are the other filings of it. */
 export function arrivalChosen(
   state: State,
   ctx: CallContext,
@@ -73,33 +240,101 @@ export function arrivalChosen(
     document,
     received,
     named,
-    taken,
+    others,
   }: {
     readonly document: Id<string>;
     readonly received: EntryDay;
     readonly named: C.CameNamed | null;
-    readonly taken: readonly (Came | null)[];
+    readonly others: readonly Other[];
   },
 ): Outcome<Came | null, C.DocumentUnknown | C.ArrivalUnclear | "arrival_unknown"> {
   const here = arrivalsHere(state, ctx, document);
   if (!here.ok) return here;
-  const { arrivals, whole } = here.value;
-  if (named === "not_told") return accept("not_told");
-  if (named !== null) {
-    const its = arrivals.find(({ of, at }) => of === named.of && at === named.at);
-    return its === undefined ? refuse("arrival_unknown") : accept(cameBy(its));
+  const { arrivals, originals, whole } = here.value;
+  const left = arrivals.flatMap((one) => {
+    const fit = ARRIVAL_TABLE.fits[reachedOf(state, one, received)][takenOf(one, arrivals, others)];
+    return fit === "out" ? [] : [{ one, fit }];
+  });
+  const choose = (): { readonly is: Choice; readonly one?: Arrival } => {
+    if (named === "not_told") return { is: "cannot_tell" };
+    if (named !== null) {
+      // One of an original's is told from one that isn't there: the filing is then refused for the copy (`isAsSent`).
+      const one = [...arrivals, ...originals].find(({ of, at }) => of === named.of && at === named.at);
+      return one === undefined ? { is: "named_unknown" } : { is: one.isNobodys ? "named_nobodys" : "named", one };
+    }
+    if (!whole) return { is: arrivals.length === 0 ? "none_told" : "some_untold" };
+    const [first, ...more] = left;
+    if (first === undefined) return { is: "none_fits" };
+    if (left.some(({ fit }) => fit === "may")) return { is: "in_doubt" };
+    if (left.every(({ one }) => one.isNobodys)) return { is: "nobodys" };
+    return more.length === 0 ? { is: "one", one: first.one } : { is: "several" };
+  };
+  const { is, one } = choose();
+  const chosen: Chosen = ARRIVAL_TABLE.chosen[is];
+  switch (chosen) {
+    case "it":
+      if (one === undefined) throw new TypeError(`docket: no arrival is meant by ${is}`);
+      return accept(cameBy(one));
+    case "none":
+      return accept(null);
+    case "not_told":
+      return accept("not_told");
+    default:
+      return refuse(chosen);
   }
-  if (!whole) return arrivals.length === 0 ? accept("not_told") : refuse("arrival_unclear");
-  const passed = new Set(taken.flatMap((one) => (one === null || one === "not_told" ? [] : one.arrival)));
-  const fits = arrivals.filter(
-    ({ arrival, at, reached }) => dayOf(state, reached ?? at) >= received && !passed.has(arrival),
-  );
-  const [first, ...more] = fits;
-  if (first === undefined) return refuse("arrival_unclear");
-  const isCertain = (more.length === 0 && first.reached !== null) || fits.every((one) => one.isNobodys);
-  return isCertain ? accept(cameBy(first)) : refuse("arrival_unclear");
 }
 
+/** Of which document an arrival is, beside one that rests on it. Its name still tells that once that one is expunged. Where
+ *  one that lay between them was, so that they can't be followed to each other, the document came by it all the same if
+ *  it is told of as the document's, and not as any original's; where that can't be told, it counts as the original's. */
+function restsOn(state: State, ctx: CallContext, document: Id<string>, arrival: ArrivalId): Rests {
+  const { capturing, sources } = state.given;
+  const its = arrivalNamed(capturing, arrival)?.document;
+  if (its === document) return "own";
+  const cut = madeFrom(state, document, true);
+  const originals = originalsBehind(state, cut);
+  if (originals.length === 0 || (its !== undefined && cut.has(its))) return "cut_from";
+  const isBroken = (all: ReadonlySet<string>): boolean =>
+    [...all].some((one) => arrivalsOf(capturing, one as InformationId).length === 0);
+  if (its === undefined || !isBroken(cut)) return "original";
+  /** `null` where the call isn't told. */
+  const isToldOf = (of: Id<string>): boolean | null => {
+    const given = arrivalsGiven(sources, ctx, of);
+    return given.ok ? given.value.arrivals.some((one) => one.arrival === arrival) : null;
+  };
+  const isApart = (original: InformationId): boolean => {
+    const behind = madeFrom(state, original, false);
+    if (behind.has(its)) return false;
+    return !isBroken(behind) || (isToldOf(original) === false && isToldOf(document) === true);
+  };
+  return originals.every(isApart) ? "cut_from" : "original";
+}
+/** Whether a document that has the bytes of a redacted copy the team made is what somebody sent, by the arrival a filing
+ *  came by; and while that isn't chosen yet, whether any may be named by which it is. */
+export function isAsSent(
+  state: State,
+  ctx: CallContext,
+  document: Id<string>,
+  came: Came | null | "not_chosen",
+): boolean {
+  if (came === "not_chosen") return arrivalsOf(state.given.capturing, document).some((one) => one.came !== "redacted");
+  const rests = came === null ? "none" : came === "not_told" ? came : restsOn(state, ctx, document, came.arrival);
+  return ARRIVAL_TABLE.rests[rests];
+}
+
+// ---- whether its giver withdrew ----
+
+/** The first instant at which a response may have been given, for `withdrawnOf`: when its arrival was brought in, or the
+ *  first of the day it came. */
+function givenFrom(state: State, broughtAt: Instant | null, received: EntryDay): Instant {
+  const brought = (): Brought => {
+    if (broughtAt === null) return "through_inbox";
+    const day = dayOf(state, broughtAt);
+    return day === received ? "that_day" : day > received ? "later" : "earlier";
+  };
+  const isItsOwn = ARRIVAL_TABLE.counts[brought()] === "its_arrival";
+  return isItsOwn && broughtAt !== null ? broughtAt : firstInstantOf(state, received);
+}
 /** A response as its sender's withdrawal is asked of. */
 type Sent = {
   readonly kind: C.FilingKind;
@@ -107,20 +342,16 @@ type Sent = {
   readonly came: Came | null;
   readonly received: EntryDay | null;
 };
-/** Whether whoever sent a response has withdrawn it, asked of the arrival it came by alone; `not_asked` of what is no
- *  response, or of one that no person can have given; `refused` where `intake/sources` can't be asked. `unstated` is said of one
- *  whose arrival isn't known too. */
-// canon:jp8djv — A withdrawal waiting in the inbox holds publication
-// canon:877fx6 — Consent is obtained for any source identity a case would reveal
-export function withdrawnBySender(
-  state: State,
-  ctx: CallContext,
-  { kind, filedOn, came, received }: Sent,
-): Withdrawn | "not_asked" | "refused" {
-  if (kind !== "response" || filedOn === null || came === null) return "not_asked";
-  if (came === "not_told") return "unstated";
-  const { arrival, broughtAt } = came;
-  const given = received === null ? broughtAt : firstReached(state, broughtAt, received);
-  const found = withdrawnOf(state.given.sources, ctx, { document: filedOn, arrival, given }, "public");
-  return found.ok ? found.value : "refused";
+/** What follows of a filing from whether whoever sent it has withdrawn it, asked of the arrival it came by alone. Of what
+ *  is no response nothing does. */
+export function senderAsked(state: State, ctx: CallContext, { kind, filedOn, came, received }: Sent): Sender {
+  const asked = (): Asked => {
+    if (kind !== "response" || filedOn === null || received === null || came === null) return "none";
+    if (came === "not_told") return "not_told";
+    const { arrival, broughtAt } = came;
+    const given = givenFrom(state, broughtAt, received);
+    const found = withdrawnOf(state.given.sources, ctx, { document: filedOn, arrival, given }, "public");
+    return found.ok ? found.value : "refused";
+  };
+  return ARRIVAL_TABLE.sender[asked()];
 }

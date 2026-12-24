@@ -51,13 +51,11 @@ export function dayOf(state: State, instant: Instant): EntryDay {
   return day;
 }
 
-/** The first instant at which what came on a day may have reached the team, brought in at the instant given: that one,
- *  where it was the same day. For what came through the inbox, whose instant isn't known here (`null`), it is the day's. */
-export function firstReached(state: State, at: Instant | null, received: EntryDay): Instant {
-  if (at !== null && received === dayOf(state, at)) return at;
-  const day = bounds({ value: received, precision: "day", zone: zoneOf(state) });
-  if ("refused" in day || day.earliest === null) throw new TypeError(`docket: ${received} is no day`);
-  return must(parseInstant(day.earliest), "a day's first instant");
+/** The first instant of a day where the team is. */
+export function firstInstantOf(state: State, day: EntryDay): Instant {
+  const its = bounds({ value: day, precision: "day", zone: zoneOf(state) });
+  if ("refused" in its || its.earliest === null) throw new TypeError(`docket: ${day} is no day`);
+  return must(parseInstant(its.earliest), "a day's first instant");
 }
 
 // ---- the public docket ----

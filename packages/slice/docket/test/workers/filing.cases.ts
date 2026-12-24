@@ -1,10 +1,11 @@
 import assert from "node:assert/strict";
+import { arrivalsOf } from "@civicsmith/intake-capture";
 import { fileItem, inboxItem } from "@civicsmith/intake-sources";
 import { sql } from "@civicsmith/kernel-store";
 import { casesObject } from "@civicsmith/workers-test/cases";
 import { id, STRANGER, TIPS, type World } from "@civicsmith/world";
 import { placed } from "@civicsmith/world/editions";
-import { bring, limit } from "@civicsmith/world/intake-capture";
+import { bring, capturingOf, limit } from "@civicsmith/world/intake-capture";
 import { arrivalsToName, fileFor, fileToDocket, readFiling, sendToDocket } from "../../contract.ts";
 import { actOn, callerOf, fileIn, filingHeld } from "../../src/filing.ts";
 import { State } from "../../src/state.ts";
@@ -133,13 +134,16 @@ export const Cases = casesObject({
     w.clock.advance(1000);
     await bring(w, "We disagree.");
     const { arrivals } = await w.done("bo", arrivalsToName, { document: copy });
-    const [first, last] = [arrivals.find((one) => one.of === letter.document), arrivals.at(-1)];
-    assert.ok(first !== undefined && last?.of === copy);
+    // By the first letter's own arrival no response can have come: it isn't offered, and is refused where it is named.
+    assert.ok(arrivals.every((one) => one.of === copy));
+    const [first] = arrivalsOf(capturingOf(w), letter.document);
+    const last = arrivals.at(-1);
+    assert.ok(first !== undefined && last !== undefined);
     const files = (came: unknown) => ({
       states: response(of, { from: { who: "other", name: "Another neighbor" } }),
       rests: { document: copy, came } as never,
     });
-    assert.equal(await w.refused("bo", fileToDocket, files({ of: first.of, at: first.at })), "copy_not_fitting");
+    assert.equal(await w.refused("bo", fileToDocket, files({ of: letter.document, at: first.at })), "copy_not_fitting");
     assert.equal(await w.refused("bo", fileToDocket, files("not_told")), "copy_not_fitting");
     await w.done("bo", fileToDocket, files({ of: last.of, at: last.at }));
   },
