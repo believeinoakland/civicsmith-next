@@ -16,7 +16,6 @@
 - `ui/shell`: reads `own_settings` as somebody signs in, and keeps by `set_own_settings` what it now keeps on the device alone (`Liking`, whose four names and values are the same). `language: null` is the device's own.
 - `ui/shell`, or each screen that draws a non-public act: the court notice at a member's first act of each kind, by `told_of_court` with the act's name. Which acts are non-public nothing publishes yet.
 - The screen "Where else to go", which the survey has in no package: over `places_to_turn_to`.
-- `ui/feed`: whether an administrator is told once, or until the place is chosen, of `place_held_now`; the item stands until then, and each may mute it.
 
 ## For the canon
 
