@@ -3,7 +3,7 @@
 // section uses: transactions, numbers, positions of a page, claims, and the arming of the alarm.
 import { armAttestations, type SignIn } from "@civicsmith/intake-fetch";
 import { type Id, type Instant, instantAt, type Outcome, sha256 } from "@civicsmith/kernel-grammar";
-import type { CallContext, OffendingItems, Op, WouldRefuse } from "@civicsmith/kernel-ops";
+import type { CallContext, ItemOutcome, OffendingItems, Op, WouldRefuse } from "@civicsmith/kernel-ops";
 import type { EdgeKind, MechanicalOperation } from "@civicsmith/kernel-record";
 import { arm } from "@civicsmith/kernel-scheduler";
 import {
@@ -254,8 +254,14 @@ export type Run<O> = (
   ctx: CallContext,
   args: ArgsOf<O>,
 ) => Promise<Outcome<AnswerOf<O>, CodesOf<O>, OffendingItems>>;
-/** What an op refuses for the caller and its one target alone, in the order the op would. It writes nothing. */
-export type Standing<O> = (state: State, ctx: CallContext, target: Id<string>) => readonly WouldRefuse<CodesOf<O>>[];
+/** What an op refuses for the caller and its one target alone, in the order the op would, with what an act that answers
+ *  each of a set by itself would refuse of that one. It writes nothing. */
+export type Standing<O> = (
+  state: State,
+  ctx: CallContext,
+  target: Id<string>,
+) => readonly WouldRefuse<CodesOf<O> | ItemCodesOf<O>>[];
+type ItemCodesOf<O> = AnswerOf<O> extends readonly ItemOutcome<infer _T, infer C>[] ? C : never;
 export type ArgsOf<O> = O extends Op<infer A, infer _T, infer _C, infer _N> ? A : never;
 export type AnswerOf<O> = O extends Op<infer _A, infer T, infer _C, infer _N> ? T : never;
 export type CodesOf<O> = O extends Op<infer _A, infer _T, infer C, infer _N> ? C : never;
