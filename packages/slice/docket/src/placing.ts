@@ -540,7 +540,7 @@ export const placingsRun: Run<typeof C.placings> = async (state, ctx, { case: as
   const of = caseOf(state, asked);
   if (of === null) return refuse("case_unknown");
   // canon:mtb4xp — A published edition is deleted where a court orders it or its material is unlawful to hold, and a later edition can say why
-  const goneAt = ({ place: its, entry, at }: Row) =>
+  const goneAt = ({ place: its, entry }: Row) =>
     its === "deletion" ? destroyed(state, { case: of.case, entry: Number(entry) }) : null;
   const list = `placings\n${of.case}`;
   const from = orderAfter(state, list, after, Number.MAX_SAFE_INTEGER);
