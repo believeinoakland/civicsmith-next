@@ -16,6 +16,7 @@
 
 ## Owes
 
+- `intake/capture`: `documentsGone` names the places in public of a document alone. A file expunged from the inbox that never became one is in no feed here, so the owners of a published case that carries the same bytes aren't told by it; `intake/sources` could ask the same reader. It wasn't looked up whether it tells them another way.
 - `intake/capture`: while the team's files can't be reached, a page whose parts are coming is tried every ten minutes without an end. It asks the source nothing meanwhile.
 - `intake/capture`: a stylesheet that a rendering had loaded, and that is settled only as the page's last request ends, or after three calls in a row that ended at it, is held without being read, so what it names is told of only where the rendering loaded that too.
 - `intake/capture`: after a call that was signed in is cut off, its member or run waits up to 20 minutes, until its claim ends, before a login goes on with the request.
@@ -29,6 +30,10 @@
 
 ## Must act
 
+- `intake/capture` `registerPublishedReader`, `documentsGone` -> `slice/docket-signing`: register at its start a reader made from `slice/publication`'s `placesCarrying`: each edition that carries the digest at a path or as an archive, and each entry by its captured copy, each once; not `fingerprintOnly`, an entry's own text, nor what was deleted. In `docket-late` join `publishedIn` with what is found by the document and by `stillHeld`, one To-do for each removal and place, none for a place deleted since, saying the ground and the day alone; and strike from `DOCKET_SIGNING_ITEMS` and from its owed page that an archive or a document brought in again raises none.
+- `intake/capture` `registerPublishedReader`, `documentsGone` -> none: the other readers of the feed may pass over `publishedIn`, and `slice/publication`'s `placesCarrying` is for this use already.
+- `intake/capture` `expungeDocument`, `CAPTURE_PACKAGE` -> none: the comments now say that the places in public which carried the bytes are kept for good, for administrators, and never of a confidence; and that a place which is a docket entry names the one copy it carries, though of an edition it isn't said which file it was.
+- `intake/capture` `takeOverCaptureRequest` -> none: what the member who left had tried last is in the log of looks once another takes the request over, in the name of the one who left.
 - `intake/capture` `Arrived`, `arrivalNamed`, `ArrivalId` -> `intake/sources`: build `arrivalsGiven` and `withdrawnOf` on the arrival's name; keep it, and its document's id, with each giver.
 - `intake/capture` `Captured`, `AlreadyHeld` -> `intake/sources`: `pullItem.filed` now carries `arrival`; keep it with the item.
 - `intake/capture` `documentsGone` -> `slice/docket`: raise "still published" for each edition or entry that carries a document of `stillHeld`, and nothing on `null`.

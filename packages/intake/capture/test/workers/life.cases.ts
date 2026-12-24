@@ -133,7 +133,8 @@ function faults(line: Line, before: RequestRow | null, after: RequestRow | null)
     }
   for (const [column, is] of Object.entries(sets)) holds(after[column as keyof RequestRow] === is, `${column} is set`);
   if (lets.includes("bytes")) holds(after.served === null, "its bytes");
-  if (line.attempt !== undefined && before !== null) {
+  // What an event says that the call met is of no row before it.
+  if (line.attempt === "to_tell" && before !== null) {
     const { trying, untold } = before;
     const asks = before.step === "fetch" || before.step === "render";
     const told = asks ? (trying ?? untold) : (untold ?? trying);
@@ -407,8 +408,7 @@ class Walk {
       }
     }
     if (line.look === "attempt") assert(looks > 0, "the attempt is told");
-    const untold = before?.untold ?? (line.look === "untold" ? before?.trying : null);
-    if (line.look !== undefined && line.look !== "attempt" && untold != null)
+    if (line.look === "untold" && (before?.untold ?? before?.trying) != null)
       assert(looks > 0, "that there was an attempt is told");
     // Where more happened, what that told isn't told apart.
     if (isLast && line.look === undefined) assert.equal(looks, 0, "nothing is told");

@@ -26,6 +26,7 @@ export class Slots {
   watched: C.WatchedReader | null = null;
   paid: C.PaidReader | null = null;
   fileUse: UseReader | null = null;
+  published: C.PublishedReader | null = null;
   readonly forgetters = new Map<PackageName, C.DocumentForgetter>();
   readonly resting = new Map<PackageName, C.RestingReader>();
 }
@@ -54,6 +55,8 @@ export const registerPaidReader: typeof C.registerPaidReader = (handle, reader) 
   fill(handle, "paid", reader, "paid_reader_registered");
 export const registerFileUse: typeof C.registerFileUse = (handle, reader) =>
   fill(handle, "fileUse", reader, "use_reader_registered");
+export const registerPublishedReader: typeof C.registerPublishedReader = (handle, reader) =>
+  fill(handle, "published", reader, "published_reader_registered");
 
 export const registerDocumentForgetter: typeof C.registerDocumentForgetter = (handle, owner, forget) => {
   const { given, slots } = State.of(handle);

@@ -1,10 +1,12 @@
 // What each refusal of fetch's is to a request, of all that may happen to one (`life.ts`): what then becomes of it, and
 // until when it waits, stands there.
-import type { FetchRefusal, NextStep, OrderCode, Tried } from "@civicsmith/intake-fetch";
+import type { FetchRefusal, NextStep, OrderCode, PublicAddress, Tried } from "@civicsmith/intake-fetch";
 import type * as C from "../contract.ts";
 import { CAPTURE_LIMITS, LARGEST_FILE } from "./kinds.ts";
 import { ENDED_IN_USE, type Given } from "./life.ts";
+import { orderOf } from "./order.ts";
 import { notCaptured, untoldLook } from "./outcomes.ts";
+import { hostOf } from "./plan.ts";
 import { happens, type Job, still, type Turn } from "./settle.ts";
 import type { RequestRow } from "./tables.ts";
 
@@ -30,43 +32,32 @@ const OF_THE_LOGIN: ReadonlySet<OrderCode> = new Set<OrderCode>([
 // canon:zk9t2b — When the member behind a watch or a sweep leaves the team, it pauses until another member takes it over
 export function orderRefused(job: Job, row: RequestRow, code: OrderCode): Turn {
   job.refused = code;
-  // The source may have been asked: that is an attempt, and whoever asks is told that the request waits.
-  // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
-  if (code === ENDED_IN_USE) job.answered = true;
   if (OF_THE_LOGIN.has(code)) return happens(job, "login_needed", { word: row.document === null ? code : null });
   const pauses = code === "member_gone" && row.asked_by !== "run";
   if (!pauses && code !== "unattended_paused") return happens(job, "order_refused", { word: code });
   return waits(job, job.state.later(HOUR), { word: pauses && row.asked_by === "act" ? code : null });
 }
 /** Puts a request off until what holds it back ends, which says nothing of its source. `held`: what the log is told that
- *  this attempt met, if there is none after it, but not in place of one before it that may have asked the source, where
- *  this one didn't; none where nobody was to be asked at all. */
+ *  this attempt met, where it is the one to tell of (`attemptToTell`); none where nobody was to be asked at all. */
 // canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
 export function waits(
   job: Job,
   until: Given["held"]["until"],
-  { held = null, ...also }: Partial<Omit<Given["held"], "untold">> & { readonly held?: C.NotCaptured | null } = {},
+  { held = null, ...also }: Partial<Omit<Given["held"], "met">> & { readonly held?: C.NotCaptured | null } = {},
 ): Turn {
   const { state, ctx } = job;
   const row = still(job);
   if (row === null) return "rest";
-  const met = held === null || row.document !== null ? null : untoldLook(state, ctx, row, held);
-  const untold = job.answered || met === null ? met : hasAsked(row) ? null : ({ ...met, held: true } as const);
   return happens(job, "held", {
     until,
     browser: null,
     word: null,
     answer: null,
     inAlarm: ctx.class === "scheduler",
-    untold: untold ?? row.untold,
+    met: held === null || row.document !== null ? null : untoldLook(state, ctx, row, held),
     ...also,
   });
 }
-
-/** Whether the last attempt that is to be told of may have asked the source, however it ended, and is of the member whose
- *  request it still is: a call that is held before it asks leaves that as it is. */
-const hasAsked = ({ asked_by, member, untold }: RequestRow): boolean =>
-  untold !== null && untold.held !== true && (asked_by !== "member" || untold.who.by === member);
 
 /** The team's files can't be reached. */
 export const storeDown = (job: Job): Turn => happens(job, "store_away", { answer: notCaptured("files_unavailable") });
@@ -112,6 +103,36 @@ export function told(refused: FetchRefusal, { tried, next }: Explained): C.NotCa
   }
 }
 
+/** Whether a call that fetch refused may have asked the source all the same. `address`: the one it was to ask first, of
+ *  the document or of the page to be rendered. */
+// canon:c486z7 — A capture attempt made outside any project is shown to the whole team, with who made it
+// canon:9vj5qy — A pacing refusal is a fact about the team's copy, never about the source
+export function mayHaveAsked(
+  refused: FetchRefusal | { readonly ok: false; readonly code: "visit_over" | "render_empty" },
+  address: PublicAddress,
+  tried: readonly Tried[] = [],
+): boolean {
+  // Where the publisher was held back, another of its routes may not have been. An archive is not the source.
+  const byAnother = tried.some(({ route, outcome }) => route !== "archive" && !HELD_BACK.has(outcome));
+  switch (refused.code) {
+    // It is refused so too where a host is held that the source's own answer led to.
+    case "host_held":
+      return byAnother || refused.host !== hostOf(address).replace(/:\d+$/, "");
+    case "browser_down":
+      return byAnother || refused.fault === "stopped";
+    case "browser_full":
+      return byAnother;
+    case "visit_over":
+      return false;
+    case "render_empty":
+    case ENDED_IN_USE:
+      return true;
+    default:
+      return told(refused, { tried, next: [] }) !== null;
+  }
+}
+const HELD_BACK: ReadonlySet<Tried["outcome"]> = new Set(["host_held", "browser_down", "browser_full"]);
+
 /** The browser didn't carry a request. That says nothing of the source and is no failure of it: it is asked again within
  *  the hour, for as long as that lasts. But one that stopped at this very work is asked so a few times in all: `answer`
  *  is what is then told. */
@@ -132,10 +153,11 @@ export function browserHeld(
 /** The source failed, and did not refuse: `failure` is what the log is told if it is never asked again, and `answer`
  *  what is told where this was the last time. */
 export const failedOnce = (job: Job, row: RequestRow, failure: C.NotCaptured, answer = failure): Turn =>
-  happens(job, "source_failed", { untold: untoldLook(job.state, job.ctx, row, failure), answer });
+  happens(job, "source_failed", { met: untoldLook(job.state, job.ctx, row, failure), answer });
 
 /** What fetch refused as the address itself was asked. */
 export function fetchRefused(job: Job, row: RequestRow, refused: FetchRefusal & Explained): Turn {
+  job.answered ||= mayHaveAsked(refused, orderOf(row, job.signIn).address, refused.tried);
   const answer = told(refused, refused);
   if (answer === null) return orderRefused(job, row, refused.code as OrderCode);
   switch (refused.code) {

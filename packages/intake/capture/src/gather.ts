@@ -34,7 +34,7 @@ import { servedAs } from "./derive.ts";
 import { keepGradesFrom } from "./grade.ts";
 import { giveUp, intended, isHeld, type Kept, letGo, putWhole, readBytes } from "./keep.ts";
 import { LARGEST_FILE } from "./kinds.ts";
-import { type Given, isLast } from "./life.ts";
+import { ENDED_IN_USE, type Given, isLast } from "./life.ts";
 import { markupOf } from "./pages.ts";
 import type { PartGiven, PartLine, PartSettled } from "./part-life.ts";
 import {
@@ -84,7 +84,8 @@ type How = {
   readonly order: Order;
   readonly until: number;
   readonly still: () => RequestRow | null;
-  /** Told once a source answered, or a part was settled: the order was then not refused before anybody was asked. */
+  /** Told once a source answered or may have been asked, or a part was settled: the order was then not refused before
+   *  anybody was asked. */
   readonly answered: () => void;
 };
 
@@ -509,6 +510,7 @@ class Work {
       if (code === "no_part_left") return later(null);
       if (code === "address_malformed" || code === "address_not_https" || code === "address_not_public")
         return this.lose(step, code);
+      if (code === ENDED_IN_USE) how.answered();
       return this.refused(step, served as FetchRefusal);
     }
   }
@@ -643,7 +645,10 @@ class Work {
       unlessChanged: null,
       from: null,
     });
-    if (!asked.ok) return this.pageRefused(asked);
+    if (!asked.ok) {
+      if (asked.code === ENDED_IN_USE) how.answered();
+      return this.pageRefused(asked);
+    }
     if (asked.value.answer !== "served") return DONE;
     const { through, visit, body } = asked.value;
     await body.stop();
