@@ -15,7 +15,7 @@ function uint32(value: number): Bytes {
   return bytes;
 }
 
-function string(value: string | Uint8Array): Bytes {
+export function string(value: string | Uint8Array): Bytes {
   const bytes = typeof value === "string" ? utf8(value) : value;
   return joined(uint32(bytes.length), bytes);
 }

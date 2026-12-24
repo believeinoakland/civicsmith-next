@@ -689,10 +689,14 @@ export type KeyKindOffered = { readonly kind: KeyKind; readonly canBeCopied: boo
 /** The kinds of key a member may register, in the order they are offered: a personal key first, which is the ordinary
  *  way and asks for no device, and then a device's. This is the one place the advice is kept. A screen says it once,
  *  where a key is registered, and nowhere else: a key's kind changes nothing that its member may do, and neither
- *  `keyRoster` nor `keyStanding` advises or warns. */
+ *  `keyRoster` nor `keyStanding` advises or warns. The type states each fact, so that a package that runs in the
+ *  browser, and can't bring this one there, is held to them by the type alone. */
 // canon:pgs9qk — An owner signs in their own browser, with a registered key, as a deliberate act
 // canon:yj3j5p — The member is respected
-export const SIGNING_KEY_KINDS: readonly KeyKindOffered[] = SIGNING_KEY_KINDSImpl;
+export const SIGNING_KEY_KINDS: readonly [
+  { readonly kind: "personal"; readonly canBeCopied: true; readonly advised: false },
+  { readonly kind: "device"; readonly canBeCopied: false; readonly advised: true },
+] = SIGNING_KEY_KINDSImpl;
 
 /** A key's standing: waiting for an administrator's approval, approved, or revoked. */
 export type KeyStatus = "pending" | "approved" | "revoked";
